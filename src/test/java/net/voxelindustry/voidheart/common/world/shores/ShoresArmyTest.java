@@ -69,10 +69,31 @@ class ShoresArmyTest
     }
 
     @Test
+    void heraldsStandOnTheSeawardWallsWalkLookingOutToSea()
+    {
+        forEachArmy((seed, plan, dominion, army) ->
+        {
+            var heralds = army.posts().stream().filter(post -> post.kind() == ShoresArmy.Kind.WALL).toList();
+            assertThat(heralds).hasSize(2 * ShoresArmy.HERALD_U.length);
+            var world = new World(plan, dominion);
+            for (var herald : heralds)
+            {
+                assertThat(-herald.z()).isBetween(ShoresMuster.CAMP_START, ShoresMuster.CAMP_START + ShoresMuster.WALL - 1);
+                assertThat(herald.yaw()).isEqualTo(ShoresArmy.FACING_SEAWARD);
+                // Over the camp's floor, up on the wall, and nothing over its head that would hide the strand
+                assertThat(herald.y()).isGreaterThan(plan.muster(dominion).levelAt(-herald.z()));
+                assertThat(world.solid(herald.x(), herald.y() - 1, -herald.z())).as("wall under %s, seed %d", herald, seed).isTrue();
+                for (int up = 0; up < HEADROOM; up++)
+                    assertThat(world.solid(herald.x(), herald.y() + up, -herald.z())).as("room %d over %s", up, herald).isFalse();
+            }
+        });
+    }
+
+    @Test
     void theArmyIsDrawnFromManyWorlds()
     {
         var seen = EnumSet.noneOf(TakenOrigin.class);
-        forEachArmy((seed, plan, dominion, army) -> army.posts().forEach(post -> seen.add(post.origin())));
+        forEachArmy((seed, plan, dominion, army) -> army.posts().stream().filter(post -> post.kind() != ShoresArmy.Kind.WALL).forEach(post -> seen.add(post.origin())));
         assertThat(seen).containsAll(List.of(TakenOrigin.values()));
     }
 

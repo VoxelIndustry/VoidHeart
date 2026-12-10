@@ -33,13 +33,15 @@ import java.util.UUID;
  * Each muster's answer to its throne seeing someone outside its camp: a wave of Taken made in its kilns from captives out of its pens, as many as its
  * standing kilns and its pens allow ({@link ShoresArmy#waveSize}). The wave forms in two files on the drill yard, marches down the road and out of the
  * gatehouse as one column by {@link ShoresMarch}, breaks up round where they were seen and hunts there; once it has found nobody for a while, each of its
- * Taken walks back in at the gate on its own. The chunks it marches through are kept loaded while it goes. A muster sends one wave at a time, and rests
- * between them. Waves are not saved: one cut short by the server stopping walks back in.
+ * Taken walks back in at the gate on its own. A herald's call sends one sooner, and to someone inside the camp too. The chunks it marches through are
+ * kept loaded while it goes. A muster sends one wave at a time, and rests between them. Waves are not saved: one cut short by the server stopping walks back in.
  */
 public final class MusterWaves
 {
     /** How long a muster rests after sending a wave before it answers another sighting. */
     public static final int WAVE_EVERY   = 3 * 60 * 20;
+    /** How long a muster rests after a wave before a herald's call sends another. */
+    public static final int CALLED_REST  = 60 * 20;
     /** How long a wave waits for the drill yard's chunks to load before it is given up. */
     static final int        FORM_WAIT    = 30 * 20;
     /** The longest a wave takes to spread round a sighting before it hunts wherever it stands. */
@@ -78,6 +80,8 @@ public final class MusterWaves
         long               since;
         long               lastFight;
         @Nullable Vec3     huntAt;
+        /** Whether it was called to someone inside its own camp, so it spreads over the camp's floor rather than the land's. */
+        boolean            inCamp;
 
         Wave(int dominion, Vec3 sighting, int size, long sent)
         {
@@ -107,6 +111,12 @@ public final class MusterWaves
         public double head()
         {
             return head;
+        }
+
+        /** Where the column's head stops, a depth inland. */
+        public double stop()
+        {
+            return stop;
         }
     }
 
@@ -201,7 +211,8 @@ public final class MusterWaves
 
         var wave = new Wave(dominion, toward, size, now);
         wave.head = ShoresMarch.formingHead(muster);
-        wave.stop = ShoresMarch.headStop(-toward.z, tideLine(level, now));
+        wave.stop = ShoresMarch.headStop(muster, toward.x, -toward.z, tideLine(level, now));
+        wave.inCamp = ShoresMarch.inCamp(muster, toward.x, -toward.z);
         WAVES[dominion] = wave;
         var kilns = muster.kilns();
         for (int kiln = 0; kiln < kilns.size(); kiln++)
@@ -212,6 +223,20 @@ public final class MusterWaves
         }
         holdLoaded(level, wave);
         return size;
+    }
+
+    /**
+     * A herald's call to its muster: sends the wave toward someone it saw, wherever seaward of the camp's north end, inside the camp or out, once the muster
+     * has rested {@link #CALLED_REST} since its last wave.
+     *
+     * @return how many Taken it sends, 0 if its kilns are broken or its pens empty, -1 if the muster does not heed the call
+     */
+    public static int call(ServerLevel level, int dominion, Vec3 toward, long now)
+    {
+        if (level.getDifficulty() == Difficulty.PEACEFUL || !ThroneWatch.stands(dominion) || !ShoresMarch.heeds(-toward.z)
+                || now - MusterState.get(level.getServer()).lastWave(dominion) < CALLED_REST)
+            return -1;
+        return send(level, dominion, toward, now);
     }
 
     /** Calls a dominion's wave back, for review: its Taken make for its gate at once. */
@@ -246,7 +271,7 @@ public final class MusterWaves
         switch (wave.phase)
         {
             case MARCHING -> march(muster, wave, members, line, now);
-            case SPREADING -> spread(level, wave, members, line, now);
+            case SPREADING -> spread(level, muster, wave, members, line, now);
             case HUNTING ->
             {
                 boolean fighting = false;
@@ -306,7 +331,7 @@ public final class MusterWaves
     }
 
     /** Steps the column's head on while its ranks keep up, and breaks it up once it has come as near the sighting as the road goes. */
-    private static void march(ShoresMuster muster, Wave wave, List<Taken> members, double line, long now)
+    private static void march(ShoresMuster muster, Wave wave, List<ArmyMob> members, double line, long now)
     {
         wave.stop = Math.max(wave.stop, ShoresMarch.clearOfTide(wave.stop, line));
         double lag = 0;
@@ -332,7 +357,7 @@ public final class MusterWaves
     }
 
     /** Sends each Taken to its place round the sighting, then sets them hunting once they are there. */
-    private static void spread(ServerLevel level, Wave wave, List<Taken> members, double line, long now)
+    private static void spread(ServerLevel level, ShoresMuster muster, Wave wave, List<ArmyMob> members, double line, long now)
     {
         boolean there = true;
         for (var taken : members)
@@ -340,7 +365,7 @@ public final class MusterWaves
             var spot = ShoresMarch.spread(indexOf(wave, taken), wave.size, wave.sighting.x, -wave.sighting.z, line);
             int x = Mth.floor(spot[0]);
             int z = Mth.floor(-spot[1]);
-            var to = new Vec3(spot[0], level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), -spot[1]);
+            var to = new Vec3(spot[0], floor(level, muster, wave, x, z), -spot[1]);
             taken.order(to, SPREAD_SPEED);
             there &= taken.getTarget() != null || Math.hypot(taken.getX() - to.x, taken.getZ() - to.z) < SPREAD_THERE;
         }
@@ -348,7 +373,7 @@ public final class MusterWaves
             return;
         int x = Mth.floor(wave.sighting.x);
         int z = Mth.floor(-ShoresMarch.clearOfTide(-wave.sighting.z, line));
-        var centre = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z);
+        var centre = new BlockPos(x, floor(level, muster, wave, x, z), z);
         wave.huntAt = Vec3.atBottomCenterOf(centre);
         for (var taken : members)
         {
@@ -360,6 +385,14 @@ public final class MusterWaves
         wave.lastFight = now;
     }
 
+    /** The height feet stand at for a wave's place: the land's top, or inside the camp the floor of its terrace, under the barracks' and kilns' roofs. */
+    private static int floor(ServerLevel level, ShoresMuster muster, Wave wave, int x, int z)
+    {
+        if (wave.inCamp && ShoresMarch.inCamp(muster, x + 0.5, -z - 0.5))
+            return muster.levelAt(-z);
+        return level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+    }
+
     /** Where a muster's wave goes back in: on the road just inside its gatehouse. */
     public static BlockPos gate(ShoresMuster muster)
     {
@@ -367,7 +400,7 @@ public final class MusterWaves
         return new BlockPos(muster.axis(), muster.floorAt(inland), -inland);
     }
 
-    private static int indexOf(Wave wave, Taken taken)
+    private static int indexOf(Wave wave, ArmyMob taken)
     {
         var id = taken.getUUID();
         for (int member = 0; member < wave.members.length; member++)
@@ -379,15 +412,15 @@ public final class MusterWaves
     }
 
     /** The wave's Taken still about, forgetting the places of those gone. */
-    private static List<Taken> members(ServerLevel level, Wave wave)
+    private static List<ArmyMob> members(ServerLevel level, Wave wave)
     {
-        var found = new ArrayList<Taken>();
+        var found = new ArrayList<ArmyMob>();
         for (int member = 0; member < wave.members.length; member++)
         {
             var id = wave.members[member];
             if (id == null)
                 continue;
-            if (level.getEntity(id) instanceof Taken taken && taken.isAlive())
+            if (level.getEntity(id) instanceof ArmyMob taken && taken.isAlive())
                 found.add(taken);
             else
                 wave.members[member] = null;

@@ -1,0 +1,154 @@
+package net.voxelindustry.voidheart.gametest;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.content.shores.army.Herald;
+import net.voxelindustry.voidheart.common.content.shores.army.MusterWaves;
+import net.voxelindustry.voidheart.common.world.shores.ShoresArmy;
+import net.voxelindustry.voidheart.common.world.shores.ShoresMuster;
+import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
+import net.voxelindustry.voidheart.common.world.shores.VoidShores;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+
+import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
+
+/**
+ * A muster's heralds on real blocks: one stands at each of its posts on the seaward wall, one seeing a survival player inside the camp raises its horn,
+ * and killed before it sounds it, calls nothing. Another left to sound it calls the muster's wave, which marches down the road only as far as the player
+ * inside the gate. Takes pictures of a herald at its post, one with its horn raised, and the wave come down to the gate.
+ */
+public class ShoresHeraldClientTest implements FabricClientGameTest
+{
+    private static final int    DOMINION            = 2;
+    private static final int    CHUNK_TIMEOUT_TICKS = 1200;
+    private static final int    SETTLE_TICKS        = 20;
+    private static final int    RAISE_TICKS         = 100;
+    private static final int    CALL_TICKS          = 200;
+    private static final int    MARCH_TICKS         = 6000;
+    private static final double POST_SEARCH         = 2;
+    private static final double NEAR_GATE           = 100;
+    private static final int    WALK_OFF            = 4;
+
+    @Override
+    public void runTest(ClientGameTestContext context)
+    {
+        try (var world = context.worldBuilder().create())
+        {
+            var server = world.getServer();
+            server.runCommand("voidheart shores weep calm 600");
+            server.runCommand("voidheart shores tide low");
+            world.getConnection().waitForChunksRender();
+            server.runCommand("gamemode spectator @a");
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+            hideGui(context, true);
+
+            server.runCommand("execute as @a run voidheart shores herald " + DOMINION);
+            context.waitTicks(SETTLE_TICKS);
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+
+            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+            var plan = ShoresPlan.of(seed);
+            var muster = plan.muster(DOMINION);
+            var near = plan.army(DOMINION).posts().stream()
+                    .filter(post -> post.kind() == ShoresArmy.Kind.WALL && Math.abs(post.x() - muster.axis()) < 20)
+                    .toList();
+            expect(near.size() == 2, "Two heralds should stand on the wall either side of the gate, not " + near.size());
+            var east = near.stream().filter(post -> post.x() > muster.axis()).findFirst().orElseThrow();
+            var west = near.stream().filter(post -> post.x() < muster.axis()).findFirst().orElseThrow();
+            // From over the camp behind it, its horn slung on its back as it watches the strand
+            server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + aimedPose(east.x() + 3.5, east.y() + 0.5, east.z() - 3.5,
+                    east.x() + 0.5, east.y() + 1.2, east.z() + 0.5));
+            context.waitTicks(SETTLE_TICKS);
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            context.takeScreenshot("shores-herald-post");
+            server.runOnServer(minecraft ->
+            {
+                for (var post : near)
+                    expect(heraldAt(minecraft, post) != null, "A herald should stand at its post on the wall at " + post);
+                // Only the one east of the gate keeps watch, so each call is that one's
+                for (var herald : VoidShores.level(minecraft).getEntitiesOfClass(Herald.class, gateBox(muster)))
+                    herald.setNoAi(herald != heraldAt(minecraft, east));
+            });
+
+            // Seen from along the wall's walk, a few steps east of it
+            server.runCommand("effect give @a minecraft:resistance 1000 4 true");
+            server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + aimedPose(east.x() + WALK_OFF + 0.5, east.y(), east.z() + 0.5,
+                    east.x() + 0.5, east.y() + 1.4, east.z() + 0.5));
+            server.runCommand("gamemode survival @a");
+            waitFor(context, server, RAISE_TICKS, "The herald should raise its horn at a survival player inside the camp", minecraft ->
+            {
+                var herald = heraldAt(minecraft, east);
+                return herald != null && herald.isCalling();
+            });
+            context.waitTicks(Herald.WIND / 4);
+            context.takeScreenshot("shores-herald-calling");
+
+            // Killed with its horn still raised, it calls nothing
+            server.runOnServer(minecraft ->
+            {
+                var herald = heraldAt(minecraft, east);
+                expect(herald != null && herald.winding() > 0, "The herald should still be raising its horn");
+                herald.kill(VoidShores.level(minecraft));
+            });
+            context.waitTicks(Herald.WIND + SETTLE_TICKS);
+            server.runOnServer(minecraft -> expect(MusterWaves.wave(DOMINION) == null, "A herald killed before it sounds should call no wave"));
+
+            // The one west of the gate sounds it, and the wave comes down the road to the player inside the gate
+            server.runCommand("execute as @a run voidheart shores herald " + DOMINION);
+            server.runOnServer(minecraft ->
+            {
+                var herald = heraldAt(minecraft, west);
+                expect(herald != null, "The herald west of the gate should stand at its post");
+                herald.setNoAi(false);
+            });
+            waitFor(context, server, CALL_TICKS, "The second herald's horn should call the muster's wave", minecraft -> MusterWaves.wave(DOMINION) != null);
+            server.runOnServer(minecraft ->
+            {
+                var wave = MusterWaves.wave(DOMINION);
+                expect(wave.stop() >= ShoresMuster.CAMP_START, "A wave called to someone inside the gate should stop inside the camp, not at " + wave.stop());
+            });
+            server.runCommand("gamemode spectator @a");
+            int gateInland = ShoresMuster.CAMP_START + 4;
+            server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + aimedPose(muster.axis() + 3.5, muster.floorAt(gateInland) + 2,
+                    -gateInland + 0.5, muster.axis() + 0.5, muster.floorAt(gateInland + 20) + 1, -(gateInland + 20) + 0.5));
+            waitFor(context, server, MARCH_TICKS, () -> "The wave should come down the road to the gate, " + describe(server), minecraft ->
+            {
+                var wave = MusterWaves.wave(DOMINION);
+                return wave != null && wave.phase() != MusterWaves.Phase.FORMING && wave.phase() != MusterWaves.Phase.MARCHING;
+            });
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            context.waitTicks(SETTLE_TICKS);
+            context.takeScreenshot("shores-herald-wave");
+            server.runOnServer(minecraft -> MusterWaves.recall(VoidShores.level(minecraft), DOMINION));
+            hideGui(context, false);
+        }
+    }
+
+    private static AABB gateBox(ShoresMuster muster)
+    {
+        return new AABB(new BlockPos(muster.axis(), muster.floorAt(ShoresMuster.CAMP_START), -ShoresMuster.CAMP_START)).inflate(NEAR_GATE);
+    }
+
+    private static @Nullable Herald heraldAt(MinecraftServer minecraft, ShoresArmy.Post post)
+    {
+        List<Herald> found = VoidShores.level(minecraft).getEntitiesOfClass(Herald.class,
+                new AABB(new BlockPos(post.x(), post.y(), post.z())).inflate(POST_SEARCH), Herald::isAlive);
+        return found.isEmpty() ? null : found.getFirst();
+    }
+
+    private static String describe(TestServerContext server)
+    {
+        return server.computeOnServer(minecraft ->
+        {
+            var wave = MusterWaves.wave(DOMINION);
+            return wave == null ? "no wave" : wave.phase() + " head " + wave.head() + " stop " + wave.stop() + ", " + wave.members().size() + " out";
+        });
+    }
+}

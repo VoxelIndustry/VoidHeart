@@ -98,6 +98,29 @@ class ShoresMarchTest
         assertThat(ShoresMarch.answers(muster, axis, ShoresMuster.CAMP_END + 10)).as("on the way").isFalse();
     }
 
+    @Test
+    void aHeraldsCallInsideTheCampStopsTheColumnNearestThemOnTheRoad()
+    {
+        forEachMuster((seed, plan, muster) ->
+        {
+            int axis = muster.axis();
+            int forming = ShoresMarch.formingHead(muster);
+            // Just inside the gate, the column comes down the road almost to it
+            double inside = ShoresMarch.headStop(muster, axis + 12, ShoresMuster.CAMP_START + 8, 0);
+            assertThat(inside).isEqualTo(ShoresMuster.CAMP_START + 8);
+            // In the gate's passage, it stops short of it, inside the walls
+            assertThat(ShoresMarch.headStop(muster, axis, ShoresMuster.CAMP_START, 0)).isEqualTo(ShoresMuster.CAMP_START + ShoresMarch.IN_GATE);
+            // On the drill yard north of where it forms, it does not march at all
+            assertThat(ShoresMarch.headStop(muster, axis + 20, ShoresMuster.CAMP_END - 2, 0)).isEqualTo(forming);
+            // Outside, as for its throne
+            assertThat(ShoresMarch.headStop(muster, axis, 60, 0)).isEqualTo(ShoresMarch.headStop(60, 0));
+            assertThat(ShoresMarch.inCamp(muster, axis + ShoresMuster.CAMP_HALF + 1, ShoresMuster.CAMP_START + 8)).isFalse();
+        });
+        assertThat(ShoresMarch.heeds(ShoresMuster.CAMP_START + 30)).isTrue();
+        assertThat(ShoresMarch.heeds(30)).isTrue();
+        assertThat(ShoresMarch.heeds(ShoresMuster.CAMP_END + 1)).isFalse();
+    }
+
     private interface MusterCheck
     {
         void check(long seed, ShoresPlan plan, ShoresMuster muster);

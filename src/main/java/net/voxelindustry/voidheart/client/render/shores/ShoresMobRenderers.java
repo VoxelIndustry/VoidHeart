@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.client.render.shores;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.voxelindustry.voidheart.client.model.mob.CaptiveModel;
+import net.voxelindustry.voidheart.client.model.mob.HeraldModel;
 import net.voxelindustry.voidheart.client.model.mob.TakenModel;
 import net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
@@ -21,5 +22,7 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.TAKEN, TakenRender::new);
         ModelLayerRegistry.registerModelLayer(CaptiveModel.LAYER, CaptiveModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.CAPTIVE, CaptiveRender::new);
+        ModelLayerRegistry.registerModelLayer(HeraldModel.LAYER, HeraldModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.HERALD, HeraldRender::new);
     }
 }

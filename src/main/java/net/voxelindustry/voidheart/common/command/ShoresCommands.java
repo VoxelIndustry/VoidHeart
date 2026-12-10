@@ -67,6 +67,7 @@ final class ShoresCommands
                 .then(place("kiln", Place.KILN))
                 .then(place("army", Place.ARMY))
                 .then(place("pen", Place.PEN))
+                .then(place("herald", Place.HERALD))
                 .then(literal("wave").executes(context -> wave(context, -1))
                         .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
                                 .executes(context -> wave(context, IntegerArgumentType.getInteger(context, "dominion")))))
@@ -96,6 +97,10 @@ final class ShoresCommands
     private static final int ARMY_BEFORE = 6;
     /** How far seaward of a pen's middle the pen command stands the player, on its rim's parapet, and how far down they look into it. */
     private static final int   PEN_BEFORE = 4;
+    /** How far inside the gate the herald's place stands, and the look from there up to the herald east of it on the wall. */
+    private static final int   HERALD_BEFORE = 6;
+    private static final float HERALD_YAW    = -62;
+    private static final float HERALD_PITCH  = -14;
     private static final float PEN_PITCH  = 55;
 
     /** Sends a dominion's muster's wave toward the player now, rested or not. */
@@ -148,6 +153,7 @@ final class ShoresCommands
         KILN,
         ARMY,
         PEN,
+        HERALD,
         WAY,
         CITADEL,
         THRONE
@@ -383,7 +389,7 @@ final class ShoresCommands
         var plan = ShoresPlan.of(level.getSeed());
         var citadel = plan.citadel(dominion);
         var muster = plan.muster(dominion);
-        if (muster == null && (place == Place.MUSTER || place == Place.KILN || place == Place.ARMY || place == Place.PEN))
+        if (muster == null && (place == Place.MUSTER || place == Place.KILN || place == Place.ARMY || place == Place.PEN || place == Place.HERALD))
         {
             context.getSource().sendFailure(Component.literal("Dominion " + dominion + " has no muster"));
             return 0;
@@ -396,12 +402,16 @@ final class ShoresCommands
             case ARMY -> new int[] { muster.axis(), muster.terraces().getLast().level(), -(muster.terraces().getLast().north() - ARMY_BEFORE) };
             // On the parapet along the first pen's seaward rim, looking down into it
             case PEN -> new int[] { muster.pits().getFirst()[0], muster.pits().getFirst()[1] + ShoresMuster.PIT_DEEP + 1, muster.pits().getFirst()[2] + PEN_BEFORE };
+            // On the road just inside the gatehouse, looking up at the nearest herald east of it on the seaward wall
+            case HERALD -> new int[] { muster.axis(), muster.floorAt(ShoresMuster.CAMP_START + HERALD_BEFORE), -(ShoresMuster.CAMP_START + HERALD_BEFORE) };
             case WAY -> new int[] { citadel.axis(), citadel.floorAt(ShoresCitadel.WAY_START), -ShoresCitadel.WAY_START + 2 };
             case CITADEL -> new int[] { citadel.axis(), citadel.level(), -(citadel.forecourt() + 2) };
             case THRONE -> citadel.beforeThrone();
         };
-        float yaw = place == Place.KILN ? (at[3] > 0 ? FACING_EAST : FACING_WEST) : place == Place.ARMY ? FACING_SEAWARD : FACING_INLAND;
-        TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yaw, place == Place.PEN ? PEN_PITCH : 0);
+        float yaw = place == Place.KILN ? (at[3] > 0 ? FACING_EAST : FACING_WEST) : place == Place.ARMY ? FACING_SEAWARD : place == Place.HERALD ? HERALD_YAW
+                : FACING_INLAND;
+        float pitch = place == Place.PEN ? PEN_PITCH : place == Place.HERALD ? HERALD_PITCH : 0;
+        TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yaw, pitch);
         ShoresConnections.forget(player);
         return 1;
     }

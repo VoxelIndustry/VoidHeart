@@ -1,0 +1,182 @@
+package net.voxelindustry.voidheart.common.content.shores.army;
+
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
+import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
+import net.voxelindustry.voidheart.common.world.shores.VoidShores;
+import org.jspecify.annotations.Nullable;
+
+import java.util.UUID;
+
+/**
+ * A muster's lookout, posted on its camp's seaward wall with a long horn slung on its back. Once it sees someone, it raises the horn and, if nobody kills it
+ * first, sounds it, and its muster sends its next wave to where they stood ({@link MusterWaves#call}), sooner than for its throne's sight and inside the camp
+ * too. It never fights, and goes down to a few blows.
+ */
+public class Herald extends ArmyMob
+{
+    private static final EntityDataAccessor<Boolean> DATA_CALLING = SynchedEntityData.defineId(Herald.class, EntityDataSerializers.BOOLEAN);
+
+    private static final int    EXPERIENCE = 10;
+    private static final double HEALTH     = 16;
+    private static final double DAMAGE     = 1;
+    private static final double SPEED      = 0.24;
+
+    /** How far it sees, how often it looks, how long it takes to raise its horn and sound it, and how long it holds it up after. */
+    private static final double SIGHT      = 40;
+    private static final int    LOOK_EVERY = 5;
+    public static final int     WIND       = 40;
+    private static final int    HOLD       = 30;
+    /** How long it waits after sounding its horn before it watches again. */
+    public static final int     CALL_EVERY = 30 * 20;
+    private static final float  CALL_VOLUME = 8;
+    private static final float  WIND_VOLUME = 1.5F;
+
+    private int            dominion = -1;
+    private @Nullable UUID heard;
+    /** Ticks left before it sounds its horn, 0 when it isn't raising it. */
+    private int            winding;
+    private long           lastCall = Long.MIN_VALUE / 2;
+
+    public Herald(EntityType<? extends Herald> type, Level level)
+    {
+        super(type, level);
+        xpReward = EXPERIENCE;
+    }
+
+    public static AttributeSupplier.Builder createAttributes()
+    {
+        return attributes(HEALTH, DAMAGE, SPEED);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder)
+    {
+        super.defineSynchedData(builder);
+        builder.define(DATA_CALLING, false);
+    }
+
+    @Override
+    protected void registerGoals()
+    {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        addArmyGoals(1, 4);
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, (float) SIGHT));
+    }
+
+    /** Posts it as the herald of a dominion's muster. */
+    public void serve(int dominion)
+    {
+        this.dominion = dominion;
+    }
+
+    /** Whether its horn is raised, sounding or about to. */
+    public boolean isCalling()
+    {
+        return entityData.get(DATA_CALLING);
+    }
+
+    public int winding()
+    {
+        return winding;
+    }
+
+    private int dominion()
+    {
+        return dominion >= 0 ? dominion : ShoresTerrain.dominionNear(getBlockX());
+    }
+
+    @Override
+    protected void customServerAiStep(ServerLevel level)
+    {
+        super.customServerAiStep(level);
+        long now = level.getGameTime();
+        if (winding > 0)
+        {
+            var player = heard == null ? null : level.getPlayerByUUID(heard);
+            if (player != null)
+                getLookControl().setLookAt(player);
+            if (--winding == 0)
+                sound(level, player, now);
+            return;
+        }
+        if (isCalling() && now - lastCall > HOLD)
+            entityData.set(DATA_CALLING, false);
+        if (level.dimension() != VoidShores.WORLD_KEY || now - lastCall < CALL_EVERY || tickCount % LOOK_EVERY != 0)
+            return;
+        var seen = nearestSeen(level);
+        if (seen != null)
+            raise(level, seen);
+    }
+
+    /** The nearest player in survival or adventure it can see, if any. */
+    private @Nullable Player nearestSeen(ServerLevel level)
+    {
+        Player nearest = null;
+        double best = SIGHT * SIGHT;
+        for (var player : level.players())
+        {
+            if (player.isSpectator() || player.isCreative())
+                continue;
+            double distance = distanceToSqr(player);
+            if (distance < best && hasLineOfSight(player))
+            {
+                best = distance;
+                nearest = player;
+            }
+        }
+        return nearest;
+    }
+
+    /** Raises its horn toward someone it saw, to sound it once {@link #WIND} has passed. */
+    public void raise(ServerLevel level, Player player)
+    {
+        heard = player.getUUID();
+        winding = WIND;
+        entityData.set(DATA_CALLING, true);
+        level.playSound(null, getX(), getEyeY(), getZ(), VoidHeartSounds.HERALD_WIND, SoundSource.HOSTILE, WIND_VOLUME, 1);
+    }
+
+    /** Sounds its horn and calls its muster's wave to where it last saw them. */
+    private void sound(ServerLevel level, @Nullable Player player, long now)
+    {
+        lastCall = now;
+        level.playSound(null, getX(), getEyeY(), getZ(), VoidHeartSounds.HERALD_CALL, SoundSource.HOSTILE, CALL_VOLUME, 1);
+        if (player != null && player.isAlive() && !player.isSpectator())
+            MusterWaves.call(level, dominion(), player.position(), now);
+        heard = null;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output)
+    {
+        super.addAdditionalSaveData(output);
+        output.putInt("dominion", dominion);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input)
+    {
+        super.readAdditionalSaveData(input);
+        dominion = input.getIntOr("dominion", -1);
+    }
+
+    @Override
+    protected MobSounds sounds()
+    {
+        return VoidHeartSounds.HERALD;
+    }
+}

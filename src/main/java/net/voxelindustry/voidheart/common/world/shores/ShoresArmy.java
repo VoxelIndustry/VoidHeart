@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * Where a muster stands its army when the camp generates: Taken before some of every barrack's niches, facing across the hall, and two companies drawn up in
- * ranks on the drill yard either side of the road, facing the way to the citadel; and the captives its kilns make them of, one to three in each pen. Each is
+ * Where a muster stands its army when the camp generates: Taken before some of every barrack's niches, facing across the hall, two companies drawn up in
+ * ranks on the drill yard either side of the road, facing the way to the citadel, and heralds on the seaward wall watching the strand; and the captives its kilns make them of, one to three in each pen. Each is
  * drawn an origin by weight. They are placed once and never come back, so a camp fought through stays thinned; the kilns' waves are what replaces them, and
  * each Taken a wave brings is a captive gone from the pens. Pure, so it can be tested without a world.
  */
@@ -36,10 +36,15 @@ public final class ShoresArmy
     private static final long ARMY_SALT    = 0xA2_3170L;
     private static final long CAPTIVE_SALT = 0xCA_9714L;
 
+    /** Across from the axis, where heralds stand on the seaward wall's walk either side of the gatehouse. */
+    static final int[] HERALD_U = { 12, 40 };
+
     public enum Kind
     {
         BARRACK,
-        YARD
+        YARD,
+        /** A herald on the seaward wall, watching the strand. */
+        WALL
     }
 
     /** One of the army at its post, in world coordinates, feet on the floor. */
@@ -91,6 +96,15 @@ public final class ShoresArmy
                     posts.add(post(random, muster.axis() + u, yard.level(), -inland, FACING_INLAND, Kind.YARD));
                 }
             }
+        }
+
+        // The heralds stand on the wall's inner row, behind its merlons, looking out to sea
+        int walk = ShoresMuster.CAMP_START + ShoresMuster.WALL - 1;
+        for (int u : HERALD_U)
+        {
+            for (int sign = -1; sign <= 1; sign += 2)
+                posts.add(new Post(muster.axis() + sign * u, muster.levelAt(walk) + ShoresMuster.WALL_TOP + 1, -walk, FACING_SEAWARD, TakenOrigin.OVERWORLD,
+                        false, Kind.WALL));
         }
 
         var held = new SplittableRandom(plan.seed() ^ CAPTIVE_SALT ^ muster.dominion() * 0x9E37_79B9L);

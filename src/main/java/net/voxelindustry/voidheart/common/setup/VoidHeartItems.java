@@ -279,6 +279,7 @@ public class VoidHeartItems
         registerSpawnEgg("lammergeier", VoidHeartEntities.LAMMERGEIER);
         registerSpawnEgg("taken", VoidHeartEntities.TAKEN);
         registerSpawnEgg("captive", VoidHeartEntities.CAPTIVE);
+        registerSpawnEgg("herald", VoidHeartEntities.HERALD);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)

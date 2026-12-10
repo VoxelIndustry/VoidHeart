@@ -3,10 +3,13 @@ package net.voxelindustry.voidheart.common.world.shores;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.voxelindustry.voidheart.common.content.shores.army.ArmyMob;
+import net.voxelindustry.voidheart.common.content.shores.army.Herald;
+import net.voxelindustry.voidheart.common.content.shores.army.Taken;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
 /**
- * Stands a chunk's share of its muster's army at its posts and its captives in its pens, once, as the chunk first generates ({@link ShoresArmy}).
+ * Stands a chunk's share of its muster's army at its posts, Taken and heralds, and its captives in its pens, once, as the chunk first generates ({@link ShoresArmy}).
  */
 public final class ShoresArmySpawner
 {
@@ -25,18 +28,23 @@ public final class ShoresArmySpawner
             return;
         for (var post : army.inChunk(chunk.x(), chunk.z()))
         {
-            var taken = VoidHeartEntities.TAKEN.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
-            if (taken == null)
+            ArmyMob mob = post.kind() == ShoresArmy.Kind.WALL
+                    ? VoidHeartEntities.HERALD.create(region.getLevel(), EntitySpawnReason.STRUCTURE)
+                    : VoidHeartEntities.TAKEN.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+            if (mob == null)
                 continue;
             var pos = new BlockPos(post.x(), post.y(), post.z());
-            taken.snapTo(post.x() + 0.5, post.y(), post.z() + 0.5, post.yaw(), 0);
-            taken.setYHeadRot(post.yaw());
-            taken.setYBodyRot(post.yaw());
-            taken.setPersistenceRequired();
-            taken.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
-            taken.setOrigin(post.origin(), post.secondWeapon());
-            taken.setPost(pos, post.yaw());
-            region.addFreshEntity(taken);
+            mob.snapTo(post.x() + 0.5, post.y(), post.z() + 0.5, post.yaw(), 0);
+            mob.setYHeadRot(post.yaw());
+            mob.setYBodyRot(post.yaw());
+            mob.setPersistenceRequired();
+            mob.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
+            if (mob instanceof Taken taken)
+                taken.setOrigin(post.origin(), post.secondWeapon());
+            if (mob instanceof Herald herald)
+                herald.serve(dominion);
+            mob.setPost(pos, post.yaw());
+            region.addFreshEntity(mob);
         }
 
         var captives = army.captives();

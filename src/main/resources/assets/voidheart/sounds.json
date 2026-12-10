@@ -4681,6 +4681,67 @@
       }
     ]
   },
+  "entity.herald.ambient": {
+    "subtitle": "subtitles.voidheart.entity.herald.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.ambient",
+        "type": "event",
+        "pitch": 0.75,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.herald.hurt": {
+    "subtitle": "subtitles.voidheart.entity.herald.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.pillager.hurt",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.herald.death": {
+    "subtitle": "subtitles.voidheart.entity.herald.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.death",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.herald.step": {
+    "subtitle": "subtitles.voidheart.entity.herald.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.step",
+        "type": "event",
+        "pitch": 0.85
+      }
+    ]
+  },
+  "entity.herald.wind": {
+    "subtitle": "subtitles.voidheart.entity.herald.wind",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.inhale",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.herald.call": {
+    "subtitle": "subtitles.voidheart.entity.herald.call",
+    "sounds": [
+      {
+        "name": "minecraft:item.goat_horn.sound.5",
+        "type": "event",
+        "pitch": 0.75
+      }
+    ]
+  },
   "block.void_altar.ignite": {
     "subtitle": "subtitles.voidheart.block.void_altar.ignite",
     "sounds": [

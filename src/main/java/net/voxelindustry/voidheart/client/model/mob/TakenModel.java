@@ -90,10 +90,30 @@ public class TakenModel extends EntityModel<TakenRenderState>
     public static LayerDefinition createLayer(TakenOrigin.Weapon weapon)
     {
         var mesh = new MeshDefinition();
-        var root = mesh.getRoot();
+        var figure = figure(mesh.getRoot());
+        figure.rightArm().addOrReplaceChild("weapon", switch (weapon)
+        {
+            case AXE -> axe();
+            case PITCHFORK -> pitchfork();
+            case BLADE -> blade();
+            case GLAIVE -> glaive();
+        }, PartPose.offset(0, FIST_Y, FIST_Z));
+        return LayerDefinition.create(mesh, 128, 64);
+    }
 
+    /** The parts of the figure others of the army hang their own things on. */
+    record Figure(PartDefinition head, PartDefinition body, PartDefinition rightArm)
+    {
+    }
+
+    /**
+     * The hooded figure every one of the army is built on, its texture laid out as {@code .claude/tools/taken_texture.lua} paints it: hood, body with its
+     * mantle and tabard, arms and legs.
+     */
+    static Figure figure(PartDefinition root)
+    {
         // The hood: a deep cowl standing a hair clear of the mantle under it, a point on its crown and a tail drooping behind
-        root.addOrReplaceChild("head", CubeListBuilder.create()
+        var head = root.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-4.5F, -9.2F, -4.5F, 9, 9, 9)
                 .texOffs(36, 0).addBox(-1.5F, -8, 4, 3, 5, 2)
                 .texOffs(46, 0).addBox(-1, -10.5F, -0.5F, 2, 2, 3), PartPose.ZERO);
@@ -109,17 +129,9 @@ public class TakenModel extends EntityModel<TakenRenderState>
 
         var rightArm = addArm(root, "right_arm", -5.45F, false);
         addArm(root, "left_arm", 5.45F, true);
-        rightArm.addOrReplaceChild("weapon", switch (weapon)
-        {
-            case AXE -> axe();
-            case PITCHFORK -> pitchfork();
-            case BLADE -> blade();
-            case GLAIVE -> glaive();
-        }, PartPose.offset(0, FIST_Y, FIST_Z));
-
         addLeg(root, "right_leg", -2, false);
         addLeg(root, "left_leg", 2, true);
-        return LayerDefinition.create(mesh, 128, 64);
+        return new Figure(head, body, rightArm);
     }
 
     private static PartDefinition addArm(PartDefinition root, String name, float x, boolean mirror)

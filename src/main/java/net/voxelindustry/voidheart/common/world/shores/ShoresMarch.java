@@ -3,7 +3,8 @@ package net.voxelindustry.voidheart.common.world.shores;
 /**
  * How a muster's wave marches: it forms in two files on the road just inside the drill yard's south edge, marches down the road, through the gatehouse and
  * on toward where someone was seen, its head stepping on only while its ranks keep up; where the road comes nearest the sighting it breaks up, each Taken
- * to its own place on a ring round it, and hunts there. It keeps clear of the tide of nothing throughout. Depths are counted inland, as the coast's plans
+ * to its own place on a ring round it, and hunts there. Called by a herald to someone inside the camp, it marches down the road only as far as the depth
+ * nearest them. It keeps clear of the tide of nothing throughout. Depths are counted inland, as the coast's plans
  * count them. Pure, so it can be tested without a world.
  */
 public final class ShoresMarch
@@ -20,6 +21,8 @@ public final class ShoresMarch
     public static final double STRAGGLE  = 3;
     /** How far outside the gatehouse the column may stop, so it always comes out of the gate. */
     static final int        OUT_OF_GATE = 10;
+    /** How far inside the gatehouse a column marching to someone inside the camp may stop, clear of the gate's passage. */
+    static final int        IN_GATE   = 6;
     /** How far the army keeps from the tide's line while the tide is in. */
     public static final int KEEP_CLEAR = 3;
     /** The ring the wave spreads to round a sighting: its nearest and how much further out every third Taken stands. */
@@ -88,6 +91,23 @@ public final class ShoresMarch
         return clearOfTide(stop, line);
     }
 
+    /**
+     * Where the column's head stops for a sighting at a place: outside the camp as {@link #headStop(double, double)} says, or inside it, where only a
+     * herald's call sends a wave, on the road at the depth nearest the sighting between the gatehouse and where the column forms.
+     */
+    public static double headStop(ShoresMuster muster, double x, double sightingInland, double line)
+    {
+        if (!inCamp(muster, x, sightingInland))
+            return headStop(sightingInland, line);
+        return Math.clamp(sightingInland, ShoresMuster.CAMP_START + IN_GATE, formingHead(muster));
+    }
+
+    /** Whether a place lies inside a camp's walls. */
+    public static boolean inCamp(ShoresMuster muster, double x, double inland)
+    {
+        return inland >= ShoresMuster.CAMP_START && inland < ShoresMuster.CAMP_END && Math.abs(x - muster.axis()) <= ShoresMuster.CAMP_HALF;
+    }
+
     /** The head's next depth: a step toward its stop, or where it is while a rank lags more than {@link #STRAGGLE} behind its place. */
     public static double advance(double head, double stop, double lag)
     {
@@ -117,5 +137,11 @@ public final class ShoresMarch
             return false;
         boolean inCamp = inland >= ShoresMuster.CAMP_START - AT_CAMP && Math.abs(x - muster.axis()) <= ShoresMuster.CAMP_HALF + AT_CAMP;
         return !inCamp;
+    }
+
+    /** Whether a herald's call sends a wave to someone it saw at a place: anywhere seaward of the camp's north end, inside the camp or out. */
+    public static boolean heeds(double inland)
+    {
+        return inland < ShoresMuster.CAMP_END;
     }
 }

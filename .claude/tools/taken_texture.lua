@@ -1,7 +1,8 @@
 -- Draws the Taken: the same pale hood, mantle and tattered tabard over the gear of the world each was taken from, one texture per origin, and its spawn egg;
 -- and in each origin's free corner the bare head and wrist cord of its captives, who wear the same gear under no hood, with their spawn egg.
 -- Run with Aseprite: --script-param "out=src/main/resources/assets/voidheart/textures" --script this file.
--- Writes entity/taken/<origin>.png for every TakenOrigin, item/taken_spawn_egg.png and item/captive_spawn_egg.png. Each box of TakenModel is painted where its texOffs unwraps it:
+-- Writes entity/taken/<origin>.png for every TakenOrigin, entity/shores/herald.png, and item/taken_spawn_egg.png, item/captive_spawn_egg.png and
+-- item/herald_spawn_egg.png. Each box of TakenModel is painted where its texOffs unwraps it:
 -- top and bottom side by side, then right, front, left and back in a row. Only the tabard, a flat plate, may hold clear texels.
 local out = app.params["out"]
 local pc = app.pixelColor
@@ -188,9 +189,10 @@ local function paint(origin)
   band(0, 18, 8, 4, 8, 8, shade(origin.dark, -10), 12, 4)
 
   -- Mantle: the hood's cloth over the shoulders, ragged at its hem
-  box(24, 18, 10, 4, 6, CLOTH, 20)
+  local mantle = origin.mantle or CLOTH
+  box(24, 18, 10, 4, 6, mantle, 20)
   for x = 24, 55 do
-    if hash(x, 77, 21) < 0.45 then put(x, 27, CLOTH_DARK) end
+    if hash(x, 77, 21) < 0.45 then put(x, 27, origin.mantle and shade(mantle, -36) or CLOTH_DARK) end
   end
 
   -- Arms: a sleeve, a bracer, a grey hand
@@ -209,20 +211,34 @@ local function paint(origin)
   for x = 36, 51 do put(x, 32 + 7, shade(origin.boots, 14)) end
 
   -- Tabard: the pilgrims' cloth front and back, a dark band under the mantle, a faded mark down the front, the hem torn to holes
+  local tabard = origin.tabard or CLOTH
+  local tabardBand = origin.tabard and shade(origin.tabard, -14) or CLOTH_DARK
   for side = 0, 1 do
     local x0 = side * 6
-    fill(x0, 34, 6, 17, side == 0 and CLOTH or shade(CLOTH, -8), 50 + side)
-    for x = x0, x0 + 5 do put(x, 34, CLOTH_DARK) put(x, 35, shade(CLOTH_DARK, 10)) end
+    fill(x0, 34, 6, 17, side == 0 and tabard or shade(tabard, -8), 50 + side)
+    for x = x0, x0 + 5 do put(x, 34, tabardBand) put(x, 35, shade(tabardBand, 10)) end
     for y = 36, 50 do
       if hash(x0, y, 52) < 0.5 then put(x0, y, shade(get(x0, y), -10)) end
       if hash(x0 + 5, y, 53) < 0.5 then put(x0 + 5, y, shade(get(x0 + 5, y), -10)) end
     end
   end
-  -- the muster's mark: a stroke with two bars, worn
-  for y = 38, 46 do if hash(2, y, 54) > 0.15 then put(2, y, shade(CLOTH_DARK, -24)) put(3, y, shade(CLOTH_DARK, -18)) end end
-  for x = 1, 4 do put(x, 40, shade(CLOTH_DARK, -20)) put(x, 44, shade(CLOTH_DARK, -20)) end
-  -- a run of black blood from the mark, on some
-  if hash(seed0, 1, 55) < 0.5 then for y = 46, 49 do put(3, y, BLOOD) end end
+  if origin.herald then
+    -- a herald's mark, front and back: a pale horn curling up from its bell, faded
+    for side = 0, 1 do
+      local x0 = side * 6
+      local horn = { {1, 46}, {2, 46}, {2, 45}, {3, 45}, {3, 44}, {3, 43}, {4, 42}, {4, 41}, {3, 40}, {2, 39} }
+      for _, p in ipairs(horn) do
+        if hash(x0 + p[1], p[2], 57) > 0.12 then put(x0 + p[1], p[2], shade(CLOTH, -10)) end
+      end
+      put(x0 + 1, 47, shade(CLOTH, -24)) put(x0 + 2, 47, shade(CLOTH, -24))
+    end
+  else
+    -- the muster's mark: a stroke with two bars, worn
+    for y = 38, 46 do if hash(2, y, 54) > 0.15 then put(2, y, shade(CLOTH_DARK, -24)) put(3, y, shade(CLOTH_DARK, -18)) end end
+    for x = 1, 4 do put(x, 40, shade(CLOTH_DARK, -20)) put(x, 44, shade(CLOTH_DARK, -20)) end
+    -- a run of black blood from the mark, on some
+    if hash(seed0, 1, 55) < 0.5 then for y = 46, 49 do put(3, y, BLOOD) end end
+  end
   for side = 0, 1 do
     local x0 = side * 6
     for x = x0, x0 + 5 do
@@ -230,6 +246,24 @@ local function paint(origin)
       for k = 0, torn - 1 do clear(x, 50 - k) end
       if torn == 0 then put(x, 50, CLOTH_DARK) end
     end
+  end
+
+  if origin.herald then
+    -- The horn: bone gone yellow, banded dark where it was bound, its bell's mouth a hollow; each box of HeraldModel.horn where its texOffs unwraps it
+    local bone = origin.horn
+    box(64, 0, 1, 1, 3, shade(bone, -10), 90)
+    box(64, 4, 2, 2, 7, bone, 91)
+    for y = 11, 12 do for x = 64, 81 do put(x, y, shade(bone, -16)) end end
+    for x = 64, 81 do if (x - 64) % 9 == 4 or (x - 64) % 9 == 5 then for y = 11, 12 do put(x, y, shade(bone, -44)) end end end
+    box(84, 0, 3, 3, 4, shade(bone, 6), 92)
+    for y = 4, 6 do put(84, y, shade(bone, -40)) put(91, y, shade(bone, -40)) end
+    box(98, 0, 5, 5, 2, shade(bone, 12), 93)
+    -- the mouth, its north face: a dark hollow ringed in bone
+    for y = 3, 5 do for x = 101, 103 do put(x, y, SHADOW) end end
+    put(102, 4, hex("000000"))
+    app.fs.makeAllDirectories(out .. "/entity/shores")
+    img:saveAs(out .. "/entity/shores/" .. origin.id .. ".png")
+    return
   end
 
   -- Weapons: the haft of the world's wood, the head of its metal
@@ -296,6 +330,11 @@ end
 
 for _, origin in ipairs(ORIGINS) do paint(origin) end
 
+-- A herald: the pale hood over a dark mantle and tabard marked with a horn, a grey robe under it, bone bracers, and its horn of bone
+local HERALD = { id = "herald", herald = true, body = hex("5A5650"), dark = hex("3E3B36"), sleeve = hex("6A665E"), bracer = hex("C8BCA0"),
+  legs = hex("4A4640"), boots = hex("2E2A26"), trim = hex("3E9C7A"), work = "robe", mantle = hex("343A36"), tabard = hex("2C322E"), horn = hex("D2C6A8") }
+paint(HERALD)
+
 -- The eggs keep the shape and spots of the Legionary's, recoloured: its shades ranked onto a ramp, its outline the ramp's first, its spots two colours
 local function lightOf(v) return (pc.rgbaR(v) + pc.rgbaG(v) + pc.rgbaB(v)) / 3 end
 local function isSpot(v) return math.max(pc.rgbaR(v), pc.rgbaG(v), pc.rgbaB(v)) - math.min(pc.rgbaR(v), pc.rgbaG(v), pc.rgbaB(v)) > 50 end
@@ -342,3 +381,5 @@ end
 -- The Taken's: its pale cloth, spotted with hollow hoods and grey skin; the captive's: pallid skin spotted with hair and cord
 egg("taken", { SHADOW_RIM, CLOTH_DARK, shade(CLOTH, -8), shade(CLOTH, 10) }, SHADOW, SKIN)
 egg("captive", { SHADOW_RIM, shade(PALLID, -28), shade(PALLID, -8), shade(PALLID, 8) }, HAIRS[1], CORD)
+-- The herald's: its dark tabard, spotted with its bone horn and pale hood
+egg("herald", { SHADOW_RIM, shade(HERALD.tabard, -8), HERALD.tabard, shade(HERALD.tabard, 18) }, HERALD.horn, CLOTH)

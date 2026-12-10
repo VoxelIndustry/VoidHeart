@@ -111,6 +111,7 @@ class MobModelGeometryTest
             new Model("taken_blade", () -> TakenModel.createLayer(TakenOrigin.Weapon.BLADE), "taken/overworld"),
             new Model("taken_glaive", () -> TakenModel.createLayer(TakenOrigin.Weapon.GLAIVE), "taken/overworld"),
             new Model("captive", CaptiveModel::createLayer, "taken/overworld"),
+            new Model("herald", HeraldModel::createLayer, "shores/herald"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
             new Model("wraith", WraithModel::createBodyLayer, "wraith"),
