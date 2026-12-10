@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.works;
 
 import net.minecraft.server.MinecraftServer;
+import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 
@@ -11,7 +12,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Each owner's catalogue, kept while their hoard, stations and recipes set aside stay as they were, since building one reads every crafting recipe.
+ * Each owner's catalogue, kept while their hoard, stations and recipes set aside stay as they were, since building one reads every crafting recipe. A
+ * covenant has one per member who orders from it: the stations are those of the Officiants widened to it, the hoard is the covenant's, and the
+ * research and recipes set aside are the member's.
  */
 public final class WorksCatalogues
 {
@@ -22,15 +25,38 @@ public final class WorksCatalogues
     {
     }
 
-    private static final Map<UUID, Cached> CACHE = new HashMap<>();
+    /** Whose hoard and whose research a catalogue was built for. */
+    private record Key(HoardKey scope, UUID researcher)
+    {
+    }
+
+    private static final Map<Key, Cached> CACHE = new HashMap<>();
 
     private WorksCatalogues()
     {
     }
 
+    /**
+     * @return the game time the catalogue for that hoard and researcher was last built, for tests; Long.MIN_VALUE when none is cached
+     */
+    public static long builtAt(HoardKey scope, UUID researcher)
+    {
+        var cached = CACHE.get(new Key(scope, researcher));
+        return cached == null ? Long.MIN_VALUE : cached.builtAt();
+    }
+
     public static WorksCatalogue of(MinecraftServer server, UUID owner, PocketHoard.Hoard hoard)
     {
-        var officiants = OfficiantTile.loadedOf(owner);
+        return of(server, HoardKey.personal(owner), owner, hoard);
+    }
+
+    /**
+     * @param scope      the hoard crafted from and into, which sets the stations: a player's own Officiants, or those widened to the covenant
+     * @param researcher who orders, whose research and recipes set aside it holds to
+     */
+    public static WorksCatalogue of(MinecraftServer server, HoardKey scope, UUID researcher, PocketHoard.Hoard hoard)
+    {
+        var officiants = scope.isCovenant() ? OfficiantTile.loadedFor(scope.id()) : OfficiantTile.loadedOf(scope.id());
         var kinds = EnumSet.noneOf(StationKind.class);
         var forgeRecipes = new HashSet<ShatterForgeRecipe>();
         for (var officiant : officiants)
@@ -43,14 +69,15 @@ public final class WorksCatalogues
         }
         var stations = kinds.hashCode() * 31 + forgeRecipes.size();
         var now = server.overworld().getGameTime();
-        var setAside = java.util.List.copyOf(WorksState.get(server).owner(owner).setAside());
+        var setAside = java.util.List.copyOf(WorksState.get(server).owner(researcher).setAside());
 
-        var cached = CACHE.get(owner);
+        var key = new Key(scope, researcher);
+        var cached = CACHE.get(key);
         if (cached != null && cached.hoardVersion() == hoard.version() && cached.stations() == stations && cached.setAside().equals(setAside) && now - cached.builtAt() < MAX_AGE)
             return cached.catalogue();
 
-        var catalogue = WorksCatalogue.of(server, owner, kinds, forgeRecipes, hoard.view(), new java.util.LinkedHashSet<>(setAside));
-        CACHE.put(owner, new Cached(catalogue, hoard.version(), stations, setAside, now));
+        var catalogue = WorksCatalogue.of(server, researcher, kinds, forgeRecipes, hoard.view(), new java.util.LinkedHashSet<>(setAside));
+        CACHE.put(key, new Cached(catalogue, hoard.version(), stations, setAside, now));
         return catalogue;
     }
 }

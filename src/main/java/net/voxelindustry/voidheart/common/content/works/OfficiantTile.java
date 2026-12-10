@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.hoard.Widening;
@@ -39,7 +40,8 @@ import java.util.WeakHashMap;
 
 /**
  * Serves the station above it for its placer: takes one craft at a time from the placer's orders once the hoard holds its ingredients, lays them out
- * one by one through small folds, the catalyst last, and puts what comes back in the hoard. Each item it lays out or takes back costs void energy from
+ * one by one through small folds, the catalyst last, and puts what comes back in the hoard. Widened to its placer's covenant, it also takes the
+ * covenant's orders, the older order first, crafting those from and into the covenant's hoard. Each item it lays out or takes back costs void energy from
  * the field around it. What it holds is saved, so an unloaded Officiant picks up where it was, and a broken one gives it back to the hoard.
  */
 public class OfficiantTile extends TileBase
@@ -64,6 +66,14 @@ public class OfficiantTile extends TileBase
     @Getter
     @Nullable
     private WorksQueue.Claim claim;
+    /**
+     * The hoard the craft it works or what it holds came from and goes back to, and who ordered it; null while it works for no one, or for its placer
+     * alone.
+     */
+    @Nullable
+    private HoardKey serving;
+    @Nullable
+    private UUID servingFor;
     /** What goes back to the hoard: results, remainders, strays, or the ingredients of a craft that never ran. */
     private final List<ItemStack> held = new ArrayList<>();
     private int waited;
@@ -184,14 +194,19 @@ public class OfficiantTile extends TileBase
         if (!VoidPocketState.getVoidPocketState(serverLevel).hasPocket(owner))
             return Blocker.NO_POCKET;
         if (!held.isEmpty())
-            return PocketHoard.get(serverLevel.getServer()).of(owner).room() <= 0 ? Blocker.HOARD_FULL : null;
+            return PocketHoard.get(serverLevel.getServer()).of(servingKey()).room() <= 0 ? Blocker.HOARD_FULL : null;
         if (claim != null || isLaying() || BuildProjectorTile.above(serverLevel, worldPosition) != null)
             return null;
         var station = Stations.above(level, worldPosition);
         if (station == null || station.isFree())
             return null;
         var kind = station.kind();
-        boolean ordered = WorksState.get(serverLevel.getServer()).of(owner).jobs().stream()
+        var state = WorksState.get(serverLevel.getServer());
+        var queues = new ArrayList<WorksQueue>();
+        queues.add(state.of(owner));
+        if (servesCovenant())
+            queues.add(state.of(HoardKey.covenant(widenedTo)));
+        boolean ordered = queues.stream().flatMap(queue -> queue.jobs().stream())
                 .anyMatch(job -> job.tasks().stream().anyMatch(task -> task.station() == kind && task.remaining() > 0));
         if (!ordered)
             return null;
@@ -230,6 +245,22 @@ public class OfficiantTile extends TileBase
     }
 
     /**
+     * @return the hoard its present work came from and goes back to: its placer's own, unless it took a covenant's order
+     */
+    public HoardKey servingKey()
+    {
+        return serving != null ? serving : HoardKey.personal(owner);
+    }
+
+    /**
+     * @return who ordered its present work, whose research it is laid out with
+     */
+    public UUID orderer()
+    {
+        return servingFor != null ? servingFor : owner;
+    }
+
+    /**
      * @return the kind of station above, or null when it stands under nothing it serves
      */
     public @Nullable StationKind stationKind()
@@ -244,6 +275,15 @@ public class OfficiantTile extends TileBase
     static List<OfficiantTile> loadedOf(UUID owner)
     {
         return LOADED.stream().filter(officiant -> !officiant.isRemoved() && owner.equals(officiant.owner) && !HoardReach.forbidden(officiant.level)).toList();
+    }
+
+    /**
+     * @return the loaded Officiants serving the covenant, widened to it by a placer still in it, leaving out those where hoards can't be reached
+     */
+    static List<OfficiantTile> loadedFor(UUID covenant)
+    {
+        return LOADED.stream().filter(officiant -> !officiant.isRemoved() && covenant.equals(officiant.widenedTo) && officiant.servesCovenant()
+                && !HoardReach.forbidden(officiant.level)).toList();
     }
 
     /**
@@ -283,10 +323,19 @@ public class OfficiantTile extends TileBase
         LOADED.add(this);
         if (owner == null || HoardReach.forbidden(level) || !VoidPocketState.getVoidPocketState(level).hasPocket(owner))
             return;
-        var hoard = PocketHoard.get(level.getServer()).of(owner);
+        var server = level.getServer();
+        var hoards = PocketHoard.get(server);
 
-        if (!held.isEmpty() && !store(level, hoard))
+        if (!held.isEmpty() && !store(level, hoards.of(servingKey())))
             return;
+        // Done with what it worked on, it works for no one until it takes another craft
+        if (claim == null && !isLaying() && serving != null)
+        {
+            serving = null;
+            servingFor = null;
+            setChanged();
+        }
+        var hoard = hoards.of(servingKey());
 
         // A projector stands on it: it rebuilds what the projector remembers, once any craft it was working is given back
         var projector = BuildProjectorTile.above(level, worldPosition);
@@ -312,25 +361,24 @@ public class OfficiantTile extends TileBase
             return;
         }
 
-        var catalogue = WorksCatalogues.of(level.getServer(), owner, hoard);
         if (isLaying())
         {
-            layStep(level, hoard, station, catalogue);
+            layStep(level, hoard, station, WorksCatalogues.of(server, servingKey(), orderer(), hoard));
             return;
         }
         if (claim != null)
         {
             waited += TICK_PERIOD;
-            var outcome = station.poll(catalogue.source(claim.recipe()), waited, ticket);
+            var outcome = station.poll(WorksCatalogues.of(server, servingKey(), orderer(), hoard).source(claim.recipe()), waited, ticket);
             if (!outcome.finished())
                 return;
             held.addAll(outcome.items());
             if (!outcome.failed() && !outcome.items().isEmpty())
                 fold(level, station.resultFold(), outcome.items().getFirst(), OfficiantFolds.TAKE);
             if (outcome.failed())
-                WorksState.get(level.getServer()).edit(owner).giveBack(claim);
+                WorksState.get(server).edit(servingKey()).giveBack(claim);
             else
-                WorksState.get(level.getServer()).edit(owner).finish(claim);
+                WorksState.get(server).edit(servingKey()).finish(claim);
             release();
             setChanged();
             store(level, hoard);
@@ -340,13 +388,68 @@ public class OfficiantTile extends TileBase
         if (!station.isFree())
             return;
 
-        var affordable = charge / WorksBalance.ITEM_COST;
-        var spoken = buildingHeld(level.getServer(), owner);
-        var picked = new WorksRecipe[1];
-        var queue = WorksState.get(level.getServer()).of(owner);
-        var batched = station.kind().isBatched();
-        var claimed = queue.claimBatch(station.kind(), task ->
+        // Its placer's own orders, and the covenant's while it is widened to one its placer still belongs to; the older order's craft goes first
+        var offer = offer(level, station, HoardKey.personal(owner), buildingHeld(server, owner));
+        if (servesCovenant())
         {
+            var covenant = offer(level, station, HoardKey.covenant(widenedTo), java.util.Map.of());
+            if (covenant != null && (offer == null || covenant.candidate().before(offer.candidate())))
+                offer = covenant;
+        }
+        if (offer == null)
+            return;
+
+        var claimed = WorksState.get(server).edit(offer.scope()).take(offer.candidate());
+        var recipe = offer.recipe();
+        var from = hoards.of(offer.scope());
+        var batched = station.kind().isBatched();
+        var ingredients = batched ? Ingredients.takeBatch(recipe, from, offer.spoken(), claimed.count()) : Ingredients.take(recipe, from, offer.spoken());
+        charge -= Ingredients.items(ingredients) * WorksBalance.ITEM_COST;
+        claim = claimed;
+        serving = offer.scope().isCovenant() ? offer.scope() : null;
+        servingFor = offer.scope().isCovenant() ? offer.orderer() : null;
+        ticket = UUID.randomUUID();
+        workedAt = station.pos().immutable();
+        waited = 0;
+        held.addAll(station.clear());
+        laying.clear();
+        laying.addAll(ingredients);
+        step = 0;
+        steps = station.steps(ingredients);
+        layingAt = station.kind();
+        layStep(level, from, station, WorksCatalogues.of(server, offer.scope(), offer.orderer(), from));
+    }
+
+    /**
+     * Crafts one queue could start on the station now, not yet claimed.
+     *
+     * @param spoken  what of the hoard is held back from crafts
+     * @param orderer who ordered them, whose research they were checked against
+     */
+    private record Offer(HoardKey scope, UUID orderer, java.util.Map<ItemVariant, Long> spoken, WorksQueue.Candidate candidate,
+                         WorksRecipe<ItemVariant> recipe)
+    {
+    }
+
+    /**
+     * @return the first crafts of the hoard's queue the station can start now, from that hoard and paid from the charge, each order's checked against
+     * its orderer's research; null when none can
+     */
+    private @Nullable Offer offer(ServerLevel level, OfficiantStation station, HoardKey scope, java.util.Map<ItemVariant, Long> spoken)
+    {
+        var server = level.getServer();
+        var hoard = PocketHoard.get(server).of(scope);
+        var affordable = charge / WorksBalance.ITEM_COST;
+        var batched = station.kind().isBatched();
+        @SuppressWarnings("unchecked")
+        var picked = (WorksRecipe<ItemVariant>[]) new WorksRecipe[1];
+        var by = new UUID[1];
+        var candidate = WorksState.get(server).of(scope).peek(station.kind(), (job, task) ->
+        {
+            var orderer = WorksContent.ordererOf(scope, job);
+            if (orderer == null)
+                return 0;
+            var catalogue = WorksCatalogues.of(server, scope, orderer, hoard);
             var source = catalogue.source(task.recipe());
             if (source == null || !station.canRun(source) || !station.canSupply(source))
                 return 0;
@@ -359,6 +462,7 @@ public class OfficiantTile extends TileBase
                     if (batch != null)
                     {
                         picked[0] = recipe;
+                        by[0] = orderer;
                         return batch.count();
                     }
                     continue;
@@ -367,30 +471,13 @@ public class OfficiantTile extends TileBase
                 if (taken != null && Ingredients.count(taken) <= affordable)
                 {
                     picked[0] = recipe;
+                    by[0] = orderer;
                     return 1;
                 }
             }
             return 0;
         });
-        if (claimed == null)
-            return;
-
-        WorksState.get(level.getServer()).setDirty();
-        @SuppressWarnings("unchecked")
-        var recipe = (WorksRecipe<ItemVariant>) picked[0];
-        var ingredients = batched ? Ingredients.takeBatch(recipe, hoard, spoken, claimed.count()) : Ingredients.take(recipe, hoard, spoken);
-        charge -= Ingredients.items(ingredients) * WorksBalance.ITEM_COST;
-        claim = claimed;
-        ticket = UUID.randomUUID();
-        workedAt = station.pos().immutable();
-        waited = 0;
-        held.addAll(station.clear());
-        laying.clear();
-        laying.addAll(ingredients);
-        step = 0;
-        steps = station.steps(ingredients);
-        layingAt = station.kind();
-        layStep(level, hoard, station, catalogue);
+        return candidate == null ? null : new Offer(scope, by[0], spoken, candidate, picked[0]);
     }
 
     public boolean isLaying()
@@ -536,7 +623,7 @@ public class OfficiantTile extends TileBase
                 || !officiant.holds(ticket) || officiant.owner == null)
             return false;
         items.stream().filter(stack -> !stack.isEmpty()).forEach(stack -> officiant.held.add(stack.copy()));
-        WorksState.get(serverLevel.getServer()).edit(officiant.owner).finish(officiant.claim, done);
+        WorksState.get(serverLevel.getServer()).edit(officiant.servingKey()).finish(officiant.claim, done);
         officiant.release();
         officiant.setChanged();
         return true;
@@ -580,7 +667,7 @@ public class OfficiantTile extends TileBase
             return;
         }
         var fold = station.foldOf(step, steps);
-        var laid = station.lay(step, owner, claim.recipe(), source, laying, ticket);
+        var laid = station.lay(step, orderer(), claim.recipe(), source, laying, ticket);
         held.addAll(laid.back());
         if (!laid.placed())
         {
@@ -618,7 +705,7 @@ public class OfficiantTile extends TileBase
         if (layingAt != null)
             Stations.unlaid(layingAt, step, laying).forEach(stack -> held.add(stack.copy()));
         if (claim != null)
-            WorksState.get(level.getServer()).edit(owner).giveBack(claim);
+            WorksState.get(level.getServer()).edit(servingKey()).giveBack(claim);
         release();
         finishLaying();
         setChanged();
@@ -632,7 +719,7 @@ public class OfficiantTile extends TileBase
      */
     private void abandonClaim(ServerLevel level, PocketHoard.Hoard hoard)
     {
-        var works = WorksState.get(level.getServer()).edit(owner);
+        var works = WorksState.get(level.getServer()).edit(servingKey());
         var left = Stations.leftAt(level, workedAt, ticket);
         held.addAll(left.items());
         if (claim.station().isInstant())
@@ -695,13 +782,13 @@ public class OfficiantTile extends TileBase
         {
             // Broken, it rebuilds nothing more, so its building holds nothing back
             holdForBuilding(serverLevel, java.util.Map.of());
-            var hoard = HoardReach.forbidden(serverLevel) ? null : PocketHoard.get(serverLevel.getServer()).of(owner);
+            var hoard = HoardReach.forbidden(serverLevel) ? null : PocketHoard.get(serverLevel.getServer()).of(servingKey());
             // What was still to be laid out goes back too, and its craft counts again
             if (isLaying() && layingAt != null)
             {
                 Stations.unlaid(layingAt, step, laying).forEach(stack -> held.add(stack.copy()));
                 if (claim != null)
-                    WorksState.get(serverLevel.getServer()).edit(owner).giveBack(claim);
+                    WorksState.get(serverLevel.getServer()).edit(servingKey()).giveBack(claim);
                 release();
                 finishLaying();
             }
@@ -726,9 +813,9 @@ public class OfficiantTile extends TileBase
                         Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5, stack);
                 }
                 if (left.items().isEmpty())
-                    WorksState.get(serverLevel.getServer()).edit(owner).finish(claim);
+                    WorksState.get(serverLevel.getServer()).edit(servingKey()).finish(claim);
                 else
-                    WorksState.get(serverLevel.getServer()).edit(owner).finish(claim, left.done());
+                    WorksState.get(serverLevel.getServer()).edit(servingKey()).finish(claim, left.done());
             }
             release();
         }
@@ -742,6 +829,8 @@ public class OfficiantTile extends TileBase
         owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
         widenedTo = tag.read("widened_to", UUIDUtil.CODEC).orElse(null);
         claim = tag.read("claim", WorksQueue.Claim.CODEC).orElse(null);
+        serving = tag.read("serving", HoardKey.CODEC).orElse(null);
+        servingFor = serving == null ? null : tag.read("serving_for", UUIDUtil.CODEC).orElse(null);
         ticket = claim == null ? null : tag.read("ticket", UUIDUtil.CODEC).orElse(null);
         workedAt = claim == null ? null : tag.read("worked_at", BlockPos.CODEC).orElse(null);
         held.clear();
@@ -768,6 +857,10 @@ public class OfficiantTile extends TileBase
             tag.store("widened_to", UUIDUtil.CODEC, widenedTo);
         if (claim != null)
             tag.store("claim", WorksQueue.Claim.CODEC, claim);
+        if (serving != null)
+            tag.store("serving", HoardKey.CODEC, serving);
+        if (serving != null && servingFor != null)
+            tag.store("serving_for", UUIDUtil.CODEC, servingFor);
         if (claim != null && ticket != null)
             tag.store("ticket", UUIDUtil.CODEC, ticket);
         if (claim != null && workedAt != null)

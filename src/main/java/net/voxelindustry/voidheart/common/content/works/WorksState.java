@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -19,7 +20,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Every owner's works, kept with the overworld's data: the queue of orders, the plan drawn for each, the levels to keep in the hoard, and the recipes
- * set aside. Changes go through {@link #edit}, which marks it to be saved.
+ * set aside. Each covenant's are kept beside them, by covenant id in a map of their own, as its hoard is. Changes go through {@link #edit}, which marks
+ * it to be saved.
  */
 public class WorksState extends SavedData
 {
@@ -27,17 +29,19 @@ public class WorksState extends SavedData
      * @param keepJobs the order placed for each kept item, so a level is not ordered again while one is running
      * @param holds    what each Officiant rebuilding a projector holds back from crafts
      * @param setAside ids of the recipes the owner set aside, oldest first, which plans never use until brought back
+     * @param keepers  who set each kept level, in a covenant's works, whose research its orders are planned with
      */
     public record Owner(WorksQueue queue, Map<Integer, WorksGraph> graphs, Map<ItemVariant, Long> keeps, Map<ItemVariant, Integer> keepJobs,
-                        BuildingHolds<ItemVariant> holds, java.util.Set<String> setAside)
+                        BuildingHolds<ItemVariant> holds, java.util.Set<String> setAside, Map<ItemVariant, UUID> keepers)
     {
 
-        private record Keep(ItemVariant item, long level, int job)
+        private record Keep(ItemVariant item, long level, int job, java.util.Optional<UUID> keeper)
         {
             static final Codec<Keep> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     ItemVariant.CODEC.fieldOf("item").forGetter(Keep::item),
                     Codec.LONG.fieldOf("level").forGetter(Keep::level),
-                    Codec.INT.optionalFieldOf("job", 0).forGetter(Keep::job)
+                    Codec.INT.optionalFieldOf("job", 0).forGetter(Keep::job),
+                    UUIDUtil.CODEC.optionalFieldOf("keeper").forGetter(Keep::keeper)
             ).apply(instance, Keep::new));
         }
 
@@ -52,19 +56,21 @@ public class WorksState extends SavedData
 
         static Owner empty()
         {
-            return new Owner(new WorksQueue(), new HashMap<>(), new LinkedHashMap<>(), new HashMap<>(), new BuildingHolds<>(), new java.util.LinkedHashSet<>());
+            return new Owner(new WorksQueue(), new HashMap<>(), new LinkedHashMap<>(), new HashMap<>(), new BuildingHolds<>(), new java.util.LinkedHashSet<>(),
+                    new HashMap<>());
         }
 
         private static Owner of(WorksQueue queue, Map<Integer, WorksGraph> graphs, List<Keep> keeps, java.util.Optional<BuildingHolds<ItemVariant>> holds,
                                 List<String> setAside)
         {
             var owner = new Owner(queue, new HashMap<>(graphs), new LinkedHashMap<>(), new HashMap<>(), holds.orElseGet(BuildingHolds::new),
-                    new java.util.LinkedHashSet<>(setAside));
+                    new java.util.LinkedHashSet<>(setAside), new HashMap<>());
             for (var keep : keeps)
             {
                 owner.keeps.put(keep.item(), keep.level());
                 if (keep.job() != 0)
                     owner.keepJobs.put(keep.item(), keep.job());
+                keep.keeper().ifPresent(keeper -> owner.keepers.put(keep.item(), keeper));
             }
             return owner;
         }
@@ -81,7 +87,8 @@ public class WorksState extends SavedData
 
         private List<Keep> keepList()
         {
-            return keeps.entrySet().stream().map(entry -> new Keep(entry.getKey(), entry.getValue(), keepJobs.getOrDefault(entry.getKey(), 0))).toList();
+            return keeps.entrySet().stream().map(entry -> new Keep(entry.getKey(), entry.getValue(), keepJobs.getOrDefault(entry.getKey(), 0),
+                    java.util.Optional.ofNullable(keepers.get(entry.getKey())))).toList();
         }
 
         /**
@@ -92,25 +99,29 @@ public class WorksState extends SavedData
             var live = queue.jobs().stream().map(WorksQueue.Job::id).toList();
             graphs.keySet().retainAll(live);
             keepJobs.values().removeIf(job -> !live.contains(job));
+            keepers.keySet().retainAll(keeps.keySet());
         }
     }
 
-    public static final Codec<WorksState> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Owner.CODEC)
-            .fieldOf("owners")
-            .codec()
-            .xmap(WorksState::new, state -> state.owners);
+    /** Saved with each covenant's works beside the owners'; a save from before covenants had works still loads. */
+    public static final Codec<WorksState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Owner.CODEC).fieldOf("owners").forGetter(state -> state.owners),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Owner.CODEC).optionalFieldOf("covenants", Map.of()).forGetter(state -> state.covenants)
+    ).apply(instance, WorksState::new));
 
     public static final SavedDataType<WorksState> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "works"), WorksState::new, CODEC, null);
 
-    private final Map<UUID, Owner> owners = new HashMap<>();
+    private final Map<UUID, Owner> owners    = new HashMap<>();
+    private final Map<UUID, Owner> covenants = new HashMap<>();
 
     public WorksState()
     {
     }
 
-    private WorksState(Map<UUID, Owner> owners)
+    private WorksState(Map<UUID, Owner> owners, Map<UUID, Owner> covenants)
     {
         this.owners.putAll(owners);
+        this.covenants.putAll(covenants);
     }
 
     public static WorksState get(MinecraftServer server)
@@ -121,6 +132,38 @@ public class WorksState extends SavedData
     public Map<UUID, Owner> owners()
     {
         return owners;
+    }
+
+    /**
+     * @return each covenant's works, by covenant id
+     */
+    public Map<UUID, Owner> covenants()
+    {
+        return covenants;
+    }
+
+    /**
+     * @return the works of the hoard the key names, a player's own or a covenant's
+     */
+    public Owner works(HoardKey key)
+    {
+        return (key.isCovenant() ? covenants : owners).computeIfAbsent(key.id(), id -> Owner.empty());
+    }
+
+    public WorksQueue of(HoardKey key)
+    {
+        return works(key).queue();
+    }
+
+    /**
+     * @return the queue of the hoard the key names, marked to be saved
+     */
+    public WorksQueue edit(HoardKey key)
+    {
+        setDirty();
+        var works = works(key);
+        works.tidy();
+        return works.queue();
     }
 
     public Owner owner(UUID owner)

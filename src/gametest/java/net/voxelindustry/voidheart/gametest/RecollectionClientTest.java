@@ -444,21 +444,9 @@ public class RecollectionClientTest implements FabricClientGameTest
     /** When the owner's catalogue of what their Officiants can make was last built, read from its cache. */
     private static long catalogueBuiltAt(net.minecraft.server.MinecraftServer minecraft)
     {
-        try
-        {
-            var field = net.voxelindustry.voidheart.common.content.works.WorksCatalogues.class.getDeclaredField("CACHE");
-            field.setAccessible(true);
-            var cached = ((java.util.Map<?, ?>) field.get(null)).get(player(minecraft).getUUID());
-            if (cached == null)
-                return Long.MIN_VALUE;
-            var builtAt = cached.getClass().getDeclaredMethod("builtAt");
-            builtAt.setAccessible(true);
-            return (long) builtAt.invoke(cached);
-        }
-        catch (ReflectiveOperationException e)
-        {
-            throw new AssertionError("The works catalogue cache should be readable", e);
-        }
+        var owner = player(minecraft).getUUID();
+        return net.voxelindustry.voidheart.common.content.works.WorksCatalogues.builtAt(
+                net.voxelindustry.voidheart.common.content.hoard.HoardKey.personal(owner), owner);
     }
 
     private static ItemVariant rod()

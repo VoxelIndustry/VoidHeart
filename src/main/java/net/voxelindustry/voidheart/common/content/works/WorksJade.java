@@ -60,7 +60,8 @@ public final class WorksJade
             var claim = officiant.getClaim();
             if (claim == null || owner == null)
                 return;
-            var recipes = WorksCatalogues.of(level.getServer(), owner, PocketHoard.get(level.getServer()).of(owner)).byId(claim.recipe());
+            var serving = officiant.servingKey();
+            var recipes = WorksCatalogues.of(level.getServer(), serving, officiant.orderer(), PocketHoard.get(level.getServer()).of(serving)).byId(claim.recipe());
             tag.putString("making", recipes.isEmpty() ? claim.recipe() : recipes.getFirst().outputs().getFirst().item().toStack().getHoverName().getString());
             if (officiant.isLaying())
             {
