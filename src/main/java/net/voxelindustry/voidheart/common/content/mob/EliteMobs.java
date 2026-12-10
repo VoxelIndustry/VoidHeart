@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -21,6 +23,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonBalance;
 import net.voxelindustry.voidheart.common.world.dungeon.EliteAffix;
 import net.voxelindustry.voidheart.common.world.dungeon.EliteWard;
@@ -57,6 +60,7 @@ public final class EliteMobs
 
     public static void register()
     {
+        WardGlancePayload.register();
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(EliteMobs::beforeDamage);
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damage, blocked) -> afterDamage(entity, source, damage));
         ServerLivingEntityEvents.AFTER_DEATH.register(EliteMobs::onDeath);
@@ -81,8 +85,10 @@ public final class EliteMobs
         addModifier(mob, Attributes.MAX_HEALTH, HEALTH_MODIFIER, DungeonBalance.ELITE_HEALTH - 1);
         if (affix == EliteAffix.HASTENED)
         {
-            addModifier(mob, Attributes.MOVEMENT_SPEED, SPEED_MODIFIER, DungeonBalance.HASTENED_SPEED);
-            addModifier(mob, Attributes.FLYING_SPEED, SPEED_MODIFIER, DungeonBalance.HASTENED_SPEED);
+            // A mob already quick at its own pace is hastened less, or it can't be hit at all
+            double haste = mob instanceof net.voxelindustry.voidheart.common.content.marionette.MarionetteDancer ? DungeonBalance.HASTENED_SPEED_QUICK : DungeonBalance.HASTENED_SPEED;
+            addModifier(mob, Attributes.MOVEMENT_SPEED, SPEED_MODIFIER, haste);
+            addModifier(mob, Attributes.FLYING_SPEED, SPEED_MODIFIER, haste);
         }
         if (affix == EliteAffix.WARDED)
             mob.setAttached(WARD, EliteWard.FULL);
@@ -112,7 +118,7 @@ public final class EliteMobs
         if (entity.damageCooldownTime > INVULNERABLE_THRESHOLD)
             return true;
 
-        if (!wardTurnsAside(entity))
+        if (!wardTurnsAside(entity, null, struckFrom(source)))
             return true;
 
         // As though the hit had landed: until the cooldown passes, only a harder blow gets through, and only by what it adds
@@ -124,19 +130,55 @@ public final class EliteMobs
     /**
      * Strikes a warded elite's ward, by a blow on it or on something it guards, such as a Marionette's strings.
      *
+     * @param at   where the blow landed, or null for where a line from {@code from} meets the body
+     * @param from where the blow came from, or null if unknown
      * @return whether a charge turned the blow aside
      */
-    public static boolean wardTurnsAside(LivingEntity entity)
+    public static boolean wardTurnsAside(LivingEntity entity, @Nullable Vec3 at, @Nullable Vec3 from)
     {
         if (affix(entity) != EliteAffix.WARDED)
             return false;
         long now = entity.level().getGameTime();
         var ward = entity.getAttachedOrElse(WARD, EliteWard.FULL);
-        entity.setAttached(WARD, ward.struck(now));
+        var struck = ward.struck(now);
+        entity.setAttached(WARD, struck);
         if (!ward.turnsAside(now))
             return false;
         entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1, 0.6F);
+        glance(entity, at, from, struck.charges() == 0);
         return true;
+    }
+
+    /** Where a blow came from: the eyes of whoever swung it, or the projectile, or the source's own position. */
+    private static @Nullable Vec3 struckFrom(DamageSource source)
+    {
+        if (source.getDirectEntity() instanceof LivingEntity swinger)
+            return swinger.getEyePosition();
+        if (source.getDirectEntity() != null)
+            return source.getDirectEntity().position();
+        return source.getSourcePosition();
+    }
+
+    /**
+     * Tells everyone who sees the elite where the blow glanced off its ward: where a line from the blow's origin to the middle of its body meets
+     * the body's box, or failing an origin, the front of its chest.
+     */
+    private static void glance(LivingEntity entity, @Nullable Vec3 at, @Nullable Vec3 from, boolean broken)
+    {
+        var box = entity.getBoundingBox();
+        var middle = box.getCenter();
+        if (at == null)
+        {
+            if (from != null && !box.contains(from))
+                at = box.clip(from, middle).orElse(middle);
+            else
+                at = middle.add(entity.getLookAngle().multiply(1, 0, 1).normalize().scale(entity.getBbWidth() / 2));
+        }
+        var outward = from != null ? from.subtract(at) : at.subtract(middle);
+        if (outward.lengthSqr() < 1.0E-6)
+            outward = entity.getLookAngle();
+        var payload = new WardGlancePayload(entity.getId(), at, outward.normalize(), broken, entity.getRandom().nextInt());
+        PlayerLookup.tracking(entity).forEach(viewer -> ServerPlayNetworking.send(viewer, payload));
     }
 
     private static void afterDamage(LivingEntity entity, DamageSource source, float damage)

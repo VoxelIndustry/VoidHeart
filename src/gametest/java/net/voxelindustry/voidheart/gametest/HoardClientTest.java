@@ -526,11 +526,52 @@ public class HoardClientTest implements FabricClientGameTest
                 .map(entry -> entry.variant().toStack().getHoverName().getString()).toList());
         expect(names.equals(List.of("Diamond")), "reopened with its search, the hoard shows " + names);
 
-        // Cleared, so later checks see every plate
-        click(context, context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).searchCenter()));
-        for (int i = 0; i < 4; i++)
+        // A right click on the search clears it, so later checks see every plate
+        var center = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).searchCenter());
+        double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
+        context.getInput().setCursorPos(center[0] * scale, center[1] * scale);
+        context.waitTicks(2);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(2);
+        typed = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).searchText());
+        expect(typed.isEmpty(), "a right click on the search left '" + typed + "' in it");
+
+        // Part of a name held is finished after the caret, and Tab takes it
+        context.getInput().typeChars("cob");
+        context.waitTicks(2);
+        var suggested = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).searchSuggestion());
+        expect(suggested.equals("blestone"), "typing 'cob', the hoard suggested '" + suggested + "'");
+        context.takeScreenshot("hoard-search-hint");
+        context.getInput().pressKey(InputConstants.KEY_TAB);
+        context.waitTicks(2);
+        typed = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).searchText());
+        expect(typed.equals("cobblestone"), "Tab left '" + typed + "' in the search, expected 'cobblestone'");
+        for (int i = 0; i < typed.length(); i++)
             context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
         context.waitTicks(2);
+
+        // A kind is found by what its tooltip says too, after those found by name however many are held
+        var stand = ItemVariant.of(Items.ARMOR_STAND);
+        var graft = ItemVariant.of(net.voxelindustry.voidheart.common.setup.VoidHeartItems.AVENGING_REACH[0]);
+        server.runOnServer(minecraft ->
+        {
+            hoard(minecraft).insert(stand, 1);
+            hoard(minecraft).insert(graft, 5);
+        });
+        context.getInput().typeChars("arm");
+        context.waitFor(minecraft -> ((HoardScreen) minecraft.gui.screen()).shownPlates().size() == 2, 60);
+        names = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).shownPlates().stream()
+                .map(entry -> entry.variant().toStack().getHoverName().getString()).toList());
+        expect(names.equals(List.of("Armor Stand", "Avenging Reach I")), "searching 'arm', the hoard shows " + names);
+        context.takeScreenshot("hoard-search-tooltip");
+        for (int i = 0; i < 3; i++)
+            context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+        server.runOnServer(minecraft ->
+        {
+            hoard(minecraft).extract(stand, 1);
+            hoard(minecraft).extract(graft, 5);
+        });
+        context.waitTicks(5);
         context.runOnClient(minecraft -> minecraft.player.closeContainer());
         context.waitTicks(3);
     }

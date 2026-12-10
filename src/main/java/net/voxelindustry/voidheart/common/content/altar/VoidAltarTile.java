@@ -1316,10 +1316,28 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private void consumeItemStack()
     {
         VoidPillarTile pillar = pillars.get(consumingPillarIndex);
-        recipeState.consumeSlotless(ItemStack.class, pillar.getStack());
+        // Into a pillar's slot, never the catalyst's: a rite whose catalyst is also laid on a pillar would otherwise count the pillar's toward the
+        // catalyst, which is only taken at the end, and wait on one more
+        int slot = pillarSlotFor(pillar.getStack());
+        if (slot > 0)
+            recipeState.consumeSlotted(ItemStack.class, pillar.getStack(), slot);
         pillar.setStack(ItemStack.EMPTY);
         PartialTileSync.syncPart(this, AltarCraftingSyncElement.IDENTIFIER);
         setChanged();
+    }
+
+    /**
+     * @return the first pillar slot, past the catalyst's, still waiting on this item, or -1
+     */
+    private int pillarSlotFor(ItemStack eaten)
+    {
+        var left = recipeState.getIngredientsLeft(ItemStack.class);
+        for (int index = 1; index < left.size(); index++)
+        {
+            if (!left.get(index).isEmpty() && ItemStack.isSameItemSameComponents(left.get(index), eaten))
+                return index;
+        }
+        return -1;
     }
 
     private ItemStack getNextItemToEat()

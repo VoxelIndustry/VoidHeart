@@ -147,8 +147,37 @@ public class AltarRiteClientTest implements FabricClientGameTest
             altar(minecraft).setStack(player(minecraft), ItemStack.EMPTY);
         });
         sounds.waitFor(VoidHeartSounds.ALTAR_FAIL, 40, "a rite stopped by taking its catalyst was never heard failing");
+        catalystAlsoOnAPillar(context, server);
         server.runOnServer(minecraft -> minecraft.overworld().removeBlock(ALTAR, false));
         server.runCommand("kill @e[type=item]");
+    }
+
+    /**
+     * A rite whose catalyst is also laid on a pillar, as the first Avenging Reach's bone is, eats just the one on the pillar and finishes, rather than
+     * counting it toward the catalyst and waiting on another.
+     */
+    private static void catalystAlsoOnAPillar(ClientGameTestContext context, TestServerContext server)
+    {
+        var laid = List.of("voidheart:obsidian_shard", "voidheart:obsidian_shard", "voidheart:ender_shard", "voidheart:ender_shard", "minecraft:bone",
+                "minecraft:rotten_flesh", "minecraft:rotten_flesh");
+        server.runCommand("kill @e[type=item]");
+        server.runOnServer(minecraft ->
+        {
+            Knowledge.lockOf(minecraft.registryAccess(), id("altar/avenging_reach_1")).ifPresent(knowledge(minecraft)::grant);
+            for (int index = 0; index < PILLARS.size(); index++)
+                pillar(minecraft, PILLARS.get(index)).setStack(index < laid.size() ? stack(laid.get(index)) : ItemStack.EMPTY);
+            altar(minecraft).setStack(player(minecraft), stack("minecraft:bone"));
+            expect(altar(minecraft).isCrafting(), "the first Avenging Reach rite did not start");
+        });
+        waitForClient(context, 1200, "the first Avenging Reach rite never finished on one bone laid on a pillar",
+                minecraft -> minecraft.level.getBlockEntity(ALTAR) instanceof VoidAltarTile altar
+                             && altar.getStack().is(BuiltInRegistries.ITEM.getValue(id("avenging_reach_1"))));
+        server.runOnServer(minecraft ->
+        {
+            for (var offset : PILLARS)
+                expect(pillar(minecraft, offset).getStack().isEmpty(), "a pillar kept " + pillar(minecraft, offset).getStack() + " after the rite");
+            altar(minecraft).setStack(player(minecraft), ItemStack.EMPTY);
+        });
     }
 
     /**

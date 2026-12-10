@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
 import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
@@ -24,9 +25,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Function;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -506,6 +509,9 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
      * The plates in order. A new search or sort orders them at once, but a listing that arrives while they are held after a take or put keeps every plate
      * in its place, a kind all taken as an empty plate, until the hold runs out.
      */
+    /** Each kind's tooltip as the search last read it, so a listing arriving after every take or put does not read them all again. */
+    private final Map<ItemVariant, String> tooltips = new HashMap<>();
+
     private List<HoardPayloads.Entry> shown()
     {
         var query = query();
@@ -518,14 +524,22 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         // Each name is read once here, rather than on every comparison of the sort
         var names = new HashMap<ItemVariant, String>();
         var entries = new ArrayList<HoardPayloads.Entry>();
+        // Kinds the search finds only in their tooltip go after those it finds by name
+        var byTooltip = new HashSet<ItemVariant>();
         for (var entry : menu.getEntries())
         {
-            var name = entry.variant().toStack().getHoverName().getString();
+            var stack = entry.variant().toStack();
+            var name = stack.getHoverName().getString();
             names.put(entry.variant(), name);
-            if (query.isEmpty() || name.toLowerCase(Locale.ROOT).contains(query))
-                entries.add(entry);
+            int match = HoardOrder.match(query, name, () -> tooltips.computeIfAbsent(entry.variant(), variant -> tooltipText(minecraft, stack)));
+            if (match == HoardOrder.NO_MATCH)
+                continue;
+            if (match == HoardOrder.TOOLTIP_MATCH)
+                byTooltip.add(entry.variant());
+            entries.add(entry);
         }
-        var order = comparator(sort, entry -> names.computeIfAbsent(entry.variant(), variant -> variant.toStack().getHoverName().getString()));
+        var order = Comparator.<HoardPayloads.Entry, Boolean>comparing(entry -> byTooltip.contains(entry.variant()))
+                .thenComparing(comparator(sort, entry -> names.computeIfAbsent(entry.variant(), variant -> variant.toStack().getHoverName().getString())));
         if (!asked && holdTicks > 0)
         {
             shown = HoardOrder.held(shown, entries, HoardPayloads.Entry::variant, entry -> new HoardPayloads.Entry(entry.variant(), 0), order);
@@ -542,6 +556,49 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         shownSort = sort;
         scroll = Math.clamp(scroll, 0, maxScroll());
         return shown;
+    }
+
+    private Bounds searchBounds()
+    {
+        return new Bounds(leftPos + WELL_X, topPos + SEARCH_Y, worksTab ? WELL_W : searchWidth(), SEARCH_H);
+    }
+
+    private String hintFor = "";
+    private Object hintListing;
+    private String hint = "";
+
+    /**
+     * The rest of a name the search could be typing: among what the hoard holds, the most held first, or among what the works can make. Worked out
+     * again only when the search or the list changes.
+     */
+    private String searchHint()
+    {
+        var typed = search.getValue();
+        Object listing = worksTab ? "works" + menu.getMakeableListing() : menu.getListing();
+        if (typed.equals(hintFor) && java.util.Objects.equals(listing, hintListing))
+            return hint;
+        hintFor = typed;
+        hintListing = listing;
+        var names = new ArrayList<String>();
+        if (worksTab)
+            menu.getMakeable().forEach(item -> names.add(item.toStack().getHoverName().getString()));
+        else
+            menu.getEntries().stream().sorted(Comparator.comparingLong(HoardPayloads.Entry::count).reversed())
+                    .forEach(entry -> names.add(entry.variant().toStack().getHoverName().getString()));
+        hint = SearchHint.complete(typed, names);
+        return hint;
+    }
+
+    /**
+     * What an item's tooltip says under its name, as the player would read it, for the search.
+     */
+    static String tooltipText(Minecraft minecraft, ItemStack stack)
+    {
+        var lines = getTooltipFromItem(minecraft, stack);
+        var text = new StringBuilder();
+        for (int line = 1; line < lines.size(); line++)
+            text.append(lines.get(line).getString()).append('\n');
+        return text.toString();
     }
 
     private static Comparator<HoardPayloads.Entry> comparator(HoardOrder.Sort sort, Function<HoardPayloads.Entry, String> nameOf)
@@ -587,6 +644,14 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     public String searchText()
     {
         return search.getValue();
+    }
+
+    /**
+     * @return the suggestion the search shows after its caret, for tests
+     */
+    public String searchSuggestion()
+    {
+        return searchHint();
     }
 
     public int[] sortCenter()
@@ -661,6 +726,14 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
+        // A right click on the search clears it
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && searchBounds().contains(event.x(), event.y()))
+        {
+            search.setValue("");
+            setFocused(search);
+            search.setFocused(true);
+            return true;
+        }
         // The container screen takes every click, so the works view's plates go first: they lie clear of every button
         if (worksTab)
         {
@@ -750,6 +823,17 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
             if (amountBox.isFocused() && event.key() != InputConstants.KEY_ESCAPE)
                 return amountBox.keyPressed(event) || true;
         }
+        // Tab takes the suggestion shown after the caret
+        if (search.isFocused() && event.key() == InputConstants.KEY_TAB)
+        {
+            var hint = searchHint();
+            if (!hint.isEmpty() && SearchHint.shown(search))
+            {
+                search.setValue(search.getValue() + hint);
+                search.moveCursorToEnd(false);
+            }
+            return true;
+        }
         // Typing in the search never closes the screen or drops an item
         if (search.isFocused() && event.key() != InputConstants.KEY_ESCAPE)
             return search.keyPressed(event) || true;
@@ -773,7 +857,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
             graphics.fill(x, y, x + CELL, y + CELL, SLOT_BACK);
             graphics.outline(x, y, CELL, CELL, CELL_LINE);
         }
-        ResearchScreen.tablet(graphics, new Bounds(leftPos + WELL_X, topPos + SEARCH_Y, worksTab ? WELL_W : searchWidth(), SEARCH_H));
+        ResearchScreen.tablet(graphics, searchBounds());
         if (amountBox != null && amountBox.visible)
             ResearchScreen.tablet(graphics, new Bounds(amountBox.getX() - 2, amountBox.getY() - 2, amountBox.getWidth() + 2, BUTTON_H));
     }
@@ -792,6 +876,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         sortButton.visible = !worksTab;
         search.setWidth((worksTab ? WELL_W : searchWidth()) - 4);
         super.extractContents(graphics, mouseX, mouseY, partialTick);
+        SearchHint.extract(graphics, font, search, searchHint());
         if (worksTab)
         {
             works.extract(graphics, font, leftPos, topPos, query(), mouseX, mouseY);

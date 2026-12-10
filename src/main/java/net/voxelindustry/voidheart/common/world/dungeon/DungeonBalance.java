@@ -16,6 +16,8 @@ public final class DungeonBalance
     public static final int ELITE_EXTRA_LOOT_ROLLS = 1;
 
     public static final double HASTENED_SPEED = 0.35;
+    /** Hastened, for a mob already too quick to hit at its own pace, such as the Marionette's dancer. */
+    public static final double HASTENED_SPEED_QUICK = 0.15;
     public static final int WARD_CHARGES = 3;
     /** Ticks without being hit for a ward to regrow one charge. */
     public static final int WARD_REGROWTH_TICKS = 200;

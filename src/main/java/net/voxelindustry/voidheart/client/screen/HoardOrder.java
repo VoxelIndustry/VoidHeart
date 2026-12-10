@@ -5,7 +5,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -31,6 +33,27 @@ public final class HoardOrder
 
     private HoardOrder()
     {
+    }
+
+    /** A kind the search does not find. */
+    public static final int NO_MATCH      = -1;
+    /** A kind found by its name, shown first. */
+    public static final int NAME_MATCH    = 0;
+    /** A kind found only by what its tooltip says, shown after those found by name. */
+    public static final int TOOLTIP_MATCH = 1;
+
+    /**
+     * How a search finds a kind: by its name first, and only failing that by the rest of its tooltip, which is not read otherwise.
+     *
+     * @param query   what was typed, trimmed and in lower case; empty finds everything by name
+     * @param name    the kind's name
+     * @param tooltip the tooltip's lines under the name
+     */
+    public static int match(String query, String name, Supplier<String> tooltip)
+    {
+        if (query.isEmpty() || name.toLowerCase(Locale.ROOT).contains(query))
+            return NAME_MATCH;
+        return tooltip.get().toLowerCase(Locale.ROOT).contains(query) ? TOOLTIP_MATCH : NO_MATCH;
     }
 
     /**

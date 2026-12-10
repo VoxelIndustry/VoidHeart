@@ -5,13 +5,26 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.AvengingReachRender;
+import net.voxelindustry.voidheart.client.screen.ResearchScreen;
 import net.voxelindustry.voidheart.common.content.avengingreach.AvengingReach;
 import net.voxelindustry.voidheart.common.content.avengingreach.ReachArms;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryTile;
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
 import java.util.ArrayList;
@@ -33,6 +46,7 @@ public class AvengingReachClientTest implements FabricClientGameTest
     // An iron sword's 6, less what a husk's two points of armor turn aside
     private static final float MIN_DAMAGE = 5.5F;
     private static final float MAX_DAMAGE = 6.01F;
+    private static final BlockPos REPOSITORY = new BlockPos(-3, FLAT_FEET, -3);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -53,6 +67,7 @@ public class AvengingReachClientTest implements FabricClientGameTest
             context.getInput().pressKey(InputConstants.KEY_F1);
 
             grafts(server);
+            takenGraft(context, server);
 
             var husk = server.computeOnServer(minecraft -> spawnHusk(minecraft, HUSK_X, HUSK_Z).getUUID());
             context.waitTicks(10);
@@ -156,6 +171,53 @@ public class AvengingReachClientTest implements FabricClientGameTest
             for (int arm = 0; arm < 4; arm++)
                 player.getInventory().setItem(arm, new ItemStack(VoidHeartItems.AVENGING_REACH[arm]));
         });
+    }
+
+    /**
+     * The bearer's client knows the arm it grew: the first graft's tooltip says so and the research card strikes it out, the others left as they were.
+     */
+    private static void takenGraft(ClientGameTestContext context, TestServerContext server)
+    {
+        context.waitFor(client -> AvengingReach.armsOf(client.player) == 1, 40);
+        for (int arm = 0; arm < 2; arm++)
+        {
+            int graft = arm;
+            boolean told = context.computeOnClient(client -> new ItemStack(VoidHeartItems.AVENGING_REACH[graft])
+                    .getTooltipLines(Item.TooltipContext.EMPTY, client.player, TooltipFlag.NORMAL).stream()
+                    .anyMatch(line -> line.getContents() instanceof TranslatableContents text && text.getKey().equals("voidheart.avenging_reach.already")));
+            expect(told == (graft == 0), "Expected only the grown arm's graft to say it is taken, graft " + (graft + 1) + " said " + told);
+        }
+
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = player.level();
+            level.setBlockAndUpdate(REPOSITORY, VoidHeartBlocks.KNOWLEDGE_REPOSITORY.defaultBlockState());
+            if (level.getBlockEntity(REPOSITORY) instanceof KnowledgeRepositoryTile repository)
+                repository.setOwner(player.getUUID());
+            Knowledge.bind(minecraft, player.getUUID(), GlobalPos.of(level.dimension(), REPOSITORY));
+            Knowledge.of(minecraft, player.getUUID()).grant(id("avenging_reach"));
+            player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(REPOSITORY), Direction.UP, REPOSITORY, false));
+        });
+        context.waitFor(client -> client.gui.screen() instanceof ResearchScreen);
+        context.waitTicks(30);
+        context.runOnClient(client -> ((ResearchScreen) client.gui.screen()).show(id("avenging_reach")));
+        context.waitTicks(10);
+        expectClient(context, "Expected the research card to strike out the first graft only", client ->
+        {
+            var screen = (ResearchScreen) client.gui.screen();
+            return screen.unlockTaken(0) && !screen.unlockTaken(1) && !screen.unlockTaken(2) && !screen.unlockTaken(3);
+        });
+        context.takeScreenshot("avenging-reach-research-card");
+        var first = context.computeOnClient(client -> ((ResearchScreen) client.gui.screen()).unlockPosition(0));
+        hover(context, first);
+        context.waitTicks(5);
+        context.takeScreenshot("avenging-reach-research-card-hover");
+
+        context.runOnClient(client -> client.player.closeContainer());
+        context.waitTicks(5);
+        server.runOnServer(minecraft -> minecraft.overworld().removeBlock(REPOSITORY, false));
     }
 
     /**
