@@ -8377,5 +8377,27 @@
         "volume": 1.0
       }
     ]
+  },
+  "entity.dark_hand.rise": {
+    "subtitle": "subtitles.voidheart.entity.dark_hand.rise",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.dig",
+        "type": "event",
+        "pitch": 1.7,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.dark_hand.grasp": {
+    "subtitle": "subtitles.voidheart.entity.dark_hand.grasp",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.bite",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.9
+      }
+    ]
   }
 }

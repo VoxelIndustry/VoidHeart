@@ -176,6 +176,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman> FERRYMAN;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent> FERRYMAN_CURRENT;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Lamplighter> LAMPLIGHTER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.DarkHand> DARK_HAND;
 
     public static void registerEntities()
     {
@@ -362,6 +363,13 @@ public class VoidHeartEntities
                 .fireImmune()
                 .clientTrackingRange(12));
         FabricDefaultAttributeRegistry.register(LAMPLIGHTER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        DARK_HAND = register("dark_hand", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.DarkHand>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.DarkHand::new, MobCategory.MISC)
+                .sized(0.8F, 1.2F)
+                .clientTrackingRange(8)
+                .updateInterval(20)
+                .noSave()
+                .noSummon());
         FERRYMAN_CURRENT = register("ferryman_current", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent>of(
                         net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent::new, MobCategory.MISC)
                 .sized(0.5F, 0.5F)

@@ -8,8 +8,11 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.effect.MobEffects;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.DarkHand;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Lamplighter;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.LamplighterHands;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.LamplighterPattern;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.NaveLampBlock;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
@@ -21,6 +24,7 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
@@ -29,9 +33,11 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The Lamplighter on real blocks: it hangs dormant before its throne, its lantern hanging from its right hand, every lamp of its nave burning full; struck
  * it wakes and the dark falls over its hall beyond the lamps' light; it raises its left hand and the lamp the player stands by gutters, then is snuffed;
- * the player stands at it and kindles it again; a rune breaking snuffs the lamp lighting the player; with its pattern grown its lamps burn lower; and slain
- * it falls, every lamp burning full again, and re-forms when reset. Takes pictures of it dormant, its hall gone dark round the lamps, the snuff's
- * telegraph and the lamp snuffed, a lamp kindling, the dark after a rune, and its lamps burning low.
+ * the player stands at it and kindles it again, no hand reaching for them while they tend it or stand in its light; lingering in the dark, a hand reaches
+ * up at them and closes, slowing them; a rune breaking snuffs the lamp lighting the player; with its pattern grown its lamps burn lower and hands come
+ * several at once; and slain it falls, every lamp burning full again, and re-forms when reset. Takes pictures of it dormant, its hall gone dark round the
+ * lamps, the snuff's telegraph and the lamp snuffed, a lamp kindling, a hand rising and closing, the dark after a rune, its lamps burning low, and hands
+ * at eight runes.
  */
 public class ShoresLamplighterClientTest implements FabricClientGameTest
 {
@@ -53,6 +59,8 @@ public class ShoresLamplighterClientTest implements FabricClientGameTest
     private static final int    NAVE_BACK    = 16;
     /** With its pattern grown to its third step, its lamps burn at their lowest. */
     private static final int    GROWN        = PilgrimRunes.STEP_EVERY * 2;
+    /** How far ahead down the nave the player looks while hands reach for them, so they are seen from behind and above. */
+    private static final int    HAND_LOOK    = 3;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -148,7 +156,8 @@ public class ShoresLamplighterClientTest implements FabricClientGameTest
                 expect(VoidShores.level(minecraft).getBlockState(lampAt).is(ShoresContent.NAVE_LAMP), "A snuffed lamp should stay in place");
             });
 
-            // Stood at it a few seconds, the player kindles it again
+            // Stood at it a few seconds, the player kindles it again, no hand reaching for them while they tend it nor once they stand in its light
+            boolean[] reached = new boolean[1];
             context.waitTicks(LamplighterPattern.KINDLE_TICKS / 2);
             context.takeScreenshot("shores-lamplighter-kindling");
             waitFor(context, server, LamplighterPattern.KINDLE_TICKS * 2, "Standing at a snuffed lamp should kindle it again", minecraft ->
@@ -156,10 +165,32 @@ public class ShoresLamplighterClientTest implements FabricClientGameTest
                 var player = player(minecraft);
                 if (player.distanceToSqr(byX, byY, byZ) > 0.25)
                     player.teleportTo(byX, byY, byZ);
+                reached[0] |= !hands(minecraft, hall).isEmpty();
                 return flame(minecraft, lamp) > LamplighterPattern.GUTTERING;
             });
+            for (int tick = 0; tick < LamplighterHands.GRACE + SETTLE_TICKS; tick++)
+            {
+                context.waitTick();
+                server.runOnServer(minecraft -> reached[0] |= !hands(minecraft, hall).isEmpty());
+            }
+            expect(!reached[0], "No hand should reach for a player tending a lamp or standing in its light");
+
+            // Lingering in the dark down the nave, a hand reaches up at them once their grace is out and closes on them
+            double darkX = throne[0], darkZ = throne[2] + NAVE_LOOK / 2.0;
+            server.runCommand(in + aimedPose(darkX, hall[1], darkZ, darkX, hall[1], darkZ - HAND_LOOK));
+            waitFor(context, server, LamplighterHands.GRACE + LamplighterHands.CLOSES + SETTLE_TICKS, "A hand should reach up at the player lingering in the dark",
+                    minecraft -> hands(minecraft, hall).stream().anyMatch(hand -> hand.tickCount >= LamplighterHands.CLOSES - 3));
+            context.takeScreenshot("shores-lamplighter-hand-rising");
+            waitFor(context, server, LamplighterHands.LIFE, "The hand should close on the player standing over it", minecraft ->
+                    hands(minecraft, hall).stream().anyMatch(DarkHand::caught));
+            context.waitTicks(2);
+            context.takeScreenshot("shores-lamplighter-hand-grasp");
+            server.runOnServer(minecraft -> expect(player(minecraft).hasEffect(MobEffects.SLOWNESS), "A hand closing on the player should slow them"));
+            server.runCommand(in + aimedPose(byX, byY, byZ, byX, byY, byZ - 1));
+            waitFor(context, server, LamplighterHands.LIFE + SETTLE_TICKS, "The hands should sink away", minecraft -> hands(minecraft, hall).isEmpty());
 
             // A rune breaking snuffs the lamp lighting the player
+            server.runCommand("execute as @a at @a run voidheart shores pilgrim kindle");
             server.runCommand("execute as @a at @a run voidheart shores pilgrim rune 1");
             waitFor(context, server, SETTLE_TICKS * 3, "A broken rune should snuff the lamp lighting the player",
                     minecraft -> lamplighter(minecraft, hall).broken() >= 1 && flame(minecraft, lamp) == LamplighterPattern.OUT);
@@ -169,10 +200,18 @@ public class ShoresLamplighterClientTest implements FabricClientGameTest
             context.waitTicks(SETTLE_TICKS * 2);
             context.takeScreenshot("shores-lamplighter-rune-dark");
 
-            // With its pattern grown its lamps burn lower and reach less far
+            // With its pattern grown its lamps burn lower and reach less far, and hands come three at a time
             server.runCommand("execute as @a at @a run voidheart shores pilgrim kindle");
             server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + GROWN);
             waitFor(context, server, SETTLE_TICKS * 3, "The Lamplighter's runes should break", minecraft -> lamplighter(minecraft, hall).broken() == GROWN);
+            server.runCommand("effect give @a minecraft:invisibility 1000 0 true");
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            server.runCommand(in + aimedPose(darkX, hall[1], darkZ, darkX, hall[1], darkZ - HAND_LOOK));
+            waitFor(context, server, LamplighterHands.GRACE + LamplighterHands.CLOSES + SETTLE_TICKS, "Several hands should reach up at once with its pattern grown",
+                    minecraft -> hands(minecraft, hall).stream().filter(hand -> hand.tickCount >= LamplighterHands.CLOSES - 3).count() >= 2);
+            context.takeScreenshot("shores-lamplighter-hands-grown");
+            server.runCommand("effect clear @a minecraft:invisibility");
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             server.runCommand(fromDais);
             context.waitTicks(SETTLE_TICKS * 2);
             context.takeScreenshot("shores-lamplighter-low");
@@ -219,6 +258,12 @@ public class ShoresLamplighterClientTest implements FabricClientGameTest
     {
         var found = VoidShores.level(minecraft).getEntitiesOfClass(Lamplighter.class, box(hall), Lamplighter::isAlive);
         return found.isEmpty() ? null : found.getFirst();
+    }
+
+    /** The hands risen in its hall. */
+    private static List<DarkHand> hands(MinecraftServer minecraft, int[] hall)
+    {
+        return VoidShores.level(minecraft).getEntitiesOfClass(DarkHand.class, box(hall));
     }
 
     /** The flame a lamp burns at now, or -1 where it is gone. */

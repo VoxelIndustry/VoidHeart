@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.shores.pilgrim;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +20,12 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * The Lamplighter, whose gift was light. Lamps on stands light its hall's floor, and it takes their light away: as each rune breaks it snuffs the one
@@ -53,6 +59,8 @@ public class Lamplighter extends Pilgrim
     /** The lamp it is about to snuff, or -1. */
     private int                   snuffing = -1;
     private long                  lastSnuff;
+    /** How long each fighter has stood in the dark, by who they are; stepping into the light forgets them. */
+    private final Map<UUID, Integer> inDark = new HashMap<>();
 
     public Lamplighter(EntityType<? extends Lamplighter> type, Level level)
     {
@@ -172,6 +180,7 @@ public class Lamplighter extends Pilgrim
             return;
         var fighters = fightersIn(level, citadel, false);
         long now = level.getGameTime();
+        var tending = new HashSet<UUID>();
         for (int i = 0; i < all.size(); i++)
         {
             var pos = at(i);
@@ -183,7 +192,11 @@ public class Lamplighter extends Pilgrim
             }
             boolean tended = false;
             for (var fighter : fighters)
-                tended |= tends(fighter, i, pos);
+                if (tends(fighter, i, pos))
+                {
+                    tended = true;
+                    tending.add(fighter.getUUID());
+                }
             kindling[i] = tended ? kindling[i] + 1 : Math.max(0, kindling[i] - KINDLE_FADES);
             if (kindling[i] >= LamplighterPattern.KINDLE_TICKS)
             {
@@ -200,6 +213,62 @@ public class Lamplighter extends Pilgrim
                         0.04, 0.06, 0.01);
             }
         }
+        reachForTheLingering(level, citadel, fighters, tending);
+    }
+
+    /**
+     * Whoever stands in the dark past their grace has hands reach up at them, wave after wave while they stay; whoever tends a snuffed lamp stands in
+     * its kindling and is let be.
+     */
+    private void reachForTheLingering(ServerLevel level, ShoresCitadel citadel, List<Player> fighters, Set<UUID> tending)
+    {
+        boolean[] lit = litNow(level);
+        int broken = broken();
+        var still = new HashSet<UUID>();
+        for (var fighter : fighters)
+        {
+            if (tending.contains(fighter.getUUID()) || LamplighterPattern.lit(fighter.getX(), fighter.getZ(), stands, lit, broken))
+                continue;
+            still.add(fighter.getUUID());
+            int ticks = inDark.merge(fighter.getUUID(), 1, Integer::sum);
+            if (LamplighterHands.comes(ticks, broken))
+                reachFor(level, citadel, fighter, lit, broken);
+        }
+        inDark.keySet().retainAll(still);
+    }
+
+    /** A wave of hands round a fighter, each on the dark floor of its hall where it falls, the first where they are heading. */
+    private void reachFor(ServerLevel level, ShoresCitadel citadel, Player fighter, boolean[] lit, int broken)
+    {
+        double dx = fighter.getX() - fighter.xo, dz = fighter.getZ() - fighter.zo;
+        var hands = LamplighterHands.wave(fighter.getX(), fighter.getZ(), dx, dz, LamplighterHands.count(broken), random.nextDouble() * Math.TAU);
+        for (double[] at : hands)
+        {
+            if (LamplighterPattern.lit(at[0], at[1], stands, lit, broken))
+                continue;
+            double floor = floorUnder(level, at[0], fighter.getY(), at[1]);
+            if (Double.isNaN(floor) || !citadel.inHall(at[0], floor, at[1]))
+                continue;
+            double toX = fighter.getX() - at[0], toZ = fighter.getZ() - at[1];
+            float heading = Math.hypot(toX, toZ) < 0.3 ? fighter.getYRot() + 180 : (float) Math.toDegrees(Math.atan2(-toX, toZ));
+            DarkHand.raise(level, this, at[0], floor, at[1], heading);
+        }
+    }
+
+    /** The top of the floor under a place near someone's feet, or NaN where there is none or a stand or wall rises there. */
+    private static double floorUnder(ServerLevel level, double x, double feet, double z)
+    {
+        var cursor = new BlockPos.MutableBlockPos();
+        for (int y = (int) Math.floor(feet) + 1; y >= (int) Math.floor(feet) - FLOOR_BELOW; y--)
+        {
+            cursor.set(Math.floor(x), y, Math.floor(z));
+            var shape = level.getBlockState(cursor).getCollisionShape(level, cursor);
+            if (shape.isEmpty())
+                continue;
+            double top = y + shape.max(Direction.Axis.Y);
+            return top > feet + FLOOR_ABOVE ? Double.NaN : top;
+        }
+        return Double.NaN;
     }
 
     /** Whether a player stands at a lamp's stand, near enough and on the floor or slab it rises from. */
@@ -229,6 +298,10 @@ public class Lamplighter extends Pilgrim
         if (state.is(ShoresContent.NAVE_LAMP) && state.getValue(NaveLampBlock.FLAME) != flame)
             level.setBlock(pos, state.setValue(NaveLampBlock.FLAME, flame), Block.UPDATE_CLIENTS);
     }
+
+    /** How far under someone's feet a hand may rise from, and how far over them a floor may lie before it counts as a stand or a wall. */
+    private static final int    FLOOR_BELOW = 3;
+    private static final double FLOOR_ABOVE = 0.6;
 
     /** Snuffs the lamp nearest a place, for review. */
     public void snuffNear(ServerLevel level, double x, double z)
@@ -265,5 +338,6 @@ public class Lamplighter extends Pilgrim
         kindleAll(level);
         snuffing = -1;
         lastSnuff = 0;
+        inDark.clear();
     }
 }
