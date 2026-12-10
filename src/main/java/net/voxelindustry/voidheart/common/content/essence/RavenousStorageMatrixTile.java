@@ -3,13 +3,20 @@ package net.voxelindustry.voidheart.common.content.essence;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.level.block.Block;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.hoard.ReserveVessels;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Six aspects, each slot showing on its own face of the matrix, its column reaching out as it fills. Standing in a pocket, each slot pours into the
@@ -21,6 +28,12 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
 
     private MultiEssenceStorage storage = new MultiEssenceStorage(CAPACITY, 6);
     private boolean vessel;
+    /** The reserve it joined, or null if none, or its pocket owner's if it joined before covenants were kept. */
+    @Nullable
+    private HoardKey joinedKey;
+    /** The covenant its pocket's owner widened it to, or null while it is kept for them. */
+    @Nullable
+    private UUID widenedTo;
 
     public RavenousStorageMatrixTile(BlockPos pos, BlockState state)
     {
@@ -80,6 +93,8 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
 
         storage = nbt.read("storage", MultiEssenceStorage.CODEC).orElse(storage);
         vessel = nbt.getBooleanOr("vessel", false);
+        joinedKey = nbt.read("joined", HoardKey.CODEC).orElse(null);
+        widenedTo = nbt.read("widened_to", UUIDUtil.CODEC).orElse(null);
     }
 
     @Override
@@ -90,6 +105,10 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
         nbt.store("storage", MultiEssenceStorage.CODEC, storage);
         if (vessel)
             nbt.putBoolean("vessel", true);
+        if (vessel && joinedKey != null)
+            nbt.store("joined", HoardKey.CODEC, joinedKey);
+        if (widenedTo != null)
+            nbt.store("widened_to", UUIDUtil.CODEC, widenedTo);
     }
 
     // As a vessel of its pocket's reserve
@@ -114,9 +133,35 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
         return worldPosition;
     }
 
+    @Override
     public boolean isVessel()
     {
         return vessel;
+    }
+
+    @Override
+    public @Nullable HoardKey joinedTo()
+    {
+        return vessel ? joinedKey : null;
+    }
+
+    @Override
+    public @Nullable UUID widenedTo()
+    {
+        return widenedTo;
+    }
+
+    /**
+     * Flips it between its pocket's owner and their covenant, for a player who sneak-clicked it.
+     */
+    public void toggleWidening(ServerPlayer player)
+    {
+        var next = ReserveVessels.toggle(this, player);
+        if (!Objects.equals(next, widenedTo))
+        {
+            widenedTo = next;
+            setChanged();
+        }
     }
 
     private static EssenceType typeOrEmpty(EssenceType type)
@@ -137,6 +182,7 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
         if (!vessel)
         {
             vessel = true;
+            joinedKey = hoard.key();
             setChanged();
         }
 
@@ -158,14 +204,16 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
     }
 
     /**
-     * Leaves the pocket's reserve, each slot taking its share back into itself, as it is broken or dropped.
+     * Leaves the reserve it joined, each slot taking its share back into itself, as it is broken or dropped or its reserve changes.
      */
+    @Override
     public void leaveReserve()
     {
         if (!vessel || !(level instanceof ServerLevel server))
             return;
         vessel = false;
-        var hoard = ReserveVessels.pocketAt(server, worldPosition);
+        var hoard = ReserveVessels.joinedHoard(server, worldPosition, joinedKey);
+        joinedKey = null;
         var held = new MultiEssenceStorage(CAPACITY, storage.storageCount());
         for (int slot = 0; slot < storage.storageCount(); slot++)
         {

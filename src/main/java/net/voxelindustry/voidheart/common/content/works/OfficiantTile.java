@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.works;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageMatrixBlock;
 import net.voxelindustry.voidheart.common.content.essence.GreatRavenousStorageBlock;
 import lombok.Getter;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.content.hoard.Widening;
 import net.voxelindustry.voidheart.common.content.recollection.BuildProjectorTile;
 import net.voxelindustry.voidheart.common.content.recollection.RecollectionContent;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -52,6 +54,13 @@ public class OfficiantTile extends TileBase
     @Getter
     @Nullable
     private UUID owner;
+    /**
+     * The covenant its placer widened it to, or null while it serves only them. Widened, it serves its placer's own orders and the covenant's, its
+     * placer's included; the covenant's orders come with the covenant's works.
+     */
+    @Getter
+    @Nullable
+    private UUID widenedTo;
     @Getter
     @Nullable
     private WorksQueue.Claim claim;
@@ -196,6 +205,28 @@ public class OfficiantTile extends TileBase
         this.owner = owner;
         setChanged();
         sync();
+    }
+
+    /**
+     * Flips it between its placer and their covenant, for a player who sneak-clicked it.
+     */
+    public void toggleWidening(ServerPlayer player)
+    {
+        var outcome = Widening.toggle(player, owner, widenedTo);
+        if (!outcome.changed())
+            return;
+        widenedTo = outcome.widenedTo();
+        setChanged();
+        sync();
+    }
+
+    /**
+     * @return whether it is widened to a covenant its placer still belongs to
+     */
+    public boolean servesCovenant()
+    {
+        return widenedTo != null && level instanceof ServerLevel serverLevel
+                && Widening.keyOf(serverLevel.getServer(), owner, widenedTo).isPresent();
     }
 
     /**
@@ -709,6 +740,7 @@ public class OfficiantTile extends TileBase
     {
         super.loadAdditional(tag);
         owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
+        widenedTo = tag.read("widened_to", UUIDUtil.CODEC).orElse(null);
         claim = tag.read("claim", WorksQueue.Claim.CODEC).orElse(null);
         ticket = claim == null ? null : tag.read("ticket", UUIDUtil.CODEC).orElse(null);
         workedAt = claim == null ? null : tag.read("worked_at", BlockPos.CODEC).orElse(null);
@@ -732,6 +764,8 @@ public class OfficiantTile extends TileBase
     {
         if (owner != null)
             tag.store("owner", UUIDUtil.CODEC, owner);
+        if (widenedTo != null)
+            tag.store("widened_to", UUIDUtil.CODEC, widenedTo);
         if (claim != null)
             tag.store("claim", WorksQueue.Claim.CODEC, claim);
         if (claim != null && ticket != null)

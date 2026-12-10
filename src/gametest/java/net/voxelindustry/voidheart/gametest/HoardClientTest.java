@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -16,6 +17,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
+import net.voxelindustry.voidheart.common.content.hoard.AspectFoldTile;
+import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
+import net.voxelindustry.voidheart.common.content.works.OfficiantTile;
+import net.voxelindustry.voidheart.common.content.works.WorksContent;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.VoidNetworkProvider;
 import net.minecraft.client.CameraType;
@@ -63,7 +69,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * Items kept in the pocket's hoard: a coffer gives room only inside the pocket, hoppers fill the hoard through a Fold in the overworld and an attuned
  * Fold gives its item back, an unpowered Fold refuses, a hoard over its room after a coffer breaks keeps everything, the hoard view lists it and gives
  * a stack, no Fold or view reaches it from the dungeons or the Daedalus, and the hoard outlives a save. A covenant's hoard, filled by command, stays
- * apart from the player's own through the save.
+ * apart from the player's own through the save, and sneak-clicking a coffer, Fold, Aspect Fold, Ravenous Storage or Officiant widens it to the
+ * covenant.
  */
 public class HoardClientTest implements FabricClientGameTest
 {
@@ -112,6 +119,7 @@ public class HoardClientTest implements FabricClientGameTest
             kept = server.computeOnServer(minecraft -> hoard(minecraft).count(COBBLE));
             checkOverCapacity(server);
             ownDiamonds = checkCovenantHoardApart(server);
+            checkWidening(context, server);
         }
 
         try (var world = save.open())
@@ -388,9 +396,8 @@ public class HoardClientTest implements FabricClientGameTest
             voidLevel.setBlockAndUpdate(coffer, HoardContent.HOARD_COFFER.defaultBlockState());
             ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(largeMemoriam());
 
-            player.setShiftKeyDown(true);
+            // A plain click takes a bundle out; sneaking would widen the coffer instead
             voidLevel.getBlockState(coffer).useWithoutItem(voidLevel, player, new BlockHitResult(Vec3.atCenterOf(coffer), Direction.UP, coffer, false));
-            player.setShiftKeyDown(false);
             expect(!((HoardCofferTile) voidLevel.getBlockEntity(coffer)).getBundle().isEmpty(), "a coffer in someone else's pocket gave its bundle up");
             expect(!player.getInventory().contains(stack -> stack.is(largeMemoriam().getItem())), "the bundle from someone else's coffer ended up with the player");
             voidLevel.removeBlock(coffer, false);
@@ -673,6 +680,118 @@ public class HoardClientTest implements FabricClientGameTest
             expect(hoard(minecraft).count(DIAMOND) == own, "filling the covenant's hoard put diamonds in the player's own");
         });
         return own;
+    }
+
+    private static final BlockPos WIDE_ASPECT_FOLD = FOLD.offset(6, 0, -4);
+    private static final BlockPos WIDE_OFFICIANT   = FOLD.offset(7, 0, -4);
+    private static final int      WIDE_ESSENCE     = 1_000;
+
+    private static void sneakClick(ServerPlayer player, ServerLevel level, BlockPos pos)
+    {
+        player.setShiftKeyDown(true);
+        level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+        player.setShiftKeyDown(false);
+    }
+
+    private static void plainClick(ServerPlayer player, ServerLevel level, BlockPos pos)
+    {
+        player.setShiftKeyDown(false);
+        level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+    }
+
+    private static UUID covenantId(MinecraftServer minecraft)
+    {
+        return Covenants.of(minecraft, player(minecraft).getUUID()).orElseThrow().id();
+    }
+
+    /**
+     * Sneak-clicking widens each kind of block to the player's covenant and back: a coffer's room and a storage's essence move between the hoards, a
+     * Fold and an Aspect Fold open onto the covenant's hoard, a mate's widened Fold opens for the player but won't flip for them, and an Officiant
+     * keeps its covenant.
+     */
+    private static void checkWidening(ClientGameTestContext context, TestServerContext server)
+    {
+        var storagePos = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            var pocket = VoidPocketState.getVoidPocketState(minecraft.overworld()).getHeartData(player.getUUID()).pocketPos();
+            var own = hoard(minecraft);
+            var covenant = covenantHoard(minecraft);
+            long ownRoom = own.capacity();
+            long covenantRoom = covenant.capacity();
+
+            // A coffer's room
+            var coffer = pocket.offset(-3, 0, 3);
+            voidLevel.setBlockAndUpdate(coffer, HoardContent.HOARD_COFFER.defaultBlockState());
+            var cofferTile = (HoardCofferTile) voidLevel.getBlockEntity(coffer);
+            cofferTile.setBundle(largeMemoriam());
+            var room = cofferTile.capacity();
+            expect(own.capacity() == ownRoom + room, "a kept coffer gave the player's own hoard " + (own.capacity() - ownRoom) + " room, expected " + room);
+            sneakClick(player, voidLevel, coffer);
+            expect(cofferTile.getWidenedTo() != null, "sneak-clicking the player's coffer did not widen it");
+            expect(own.capacity() == ownRoom, "a widened coffer still gives the player's own hoard room");
+            expect(covenant.capacity() == covenantRoom + room, "a widened coffer gave the covenant's hoard " + (covenant.capacity() - covenantRoom) + " room");
+            sneakClick(player, voidLevel, coffer);
+            expect(own.capacity() == ownRoom + room && covenant.capacity() == covenantRoom, "a coffer kept again did not give its room back to the player");
+            voidLevel.removeBlock(coffer, false);
+            expect(own.capacity() == ownRoom && covenant.capacity() == covenantRoom, "a broken coffer left its room behind");
+
+            // A Fold, the player's then a mate's
+            var level = minecraft.overworld();
+            var fold = fold(level);
+            sneakClick(player, level, FOLD);
+            expect(fold.getWidenedTo() != null && fold.hoard() != null && fold.hoard().key().isCovenant(), "a widened Fold should open onto the covenant's hoard");
+            fold.setOwner(MATE);
+            plainClick(player, level, FOLD);
+            expect(player.containerMenu instanceof HoardMenu, "a mate's widened Fold should open for the player");
+            player.closeContainer();
+            sneakClick(player, level, FOLD);
+            expect(fold.getWidenedTo() != null, "the player flipped a Fold their mate set down");
+            fold.setOwner(player.getUUID());
+            sneakClick(player, level, FOLD);
+            expect(fold.getWidenedTo() == null && fold.hoard() != null && !fold.hoard().key().isCovenant(), "a Fold kept again should open onto the player's own hoard");
+
+            // An Aspect Fold and an Officiant
+            level.setBlockAndUpdate(WIDE_ASPECT_FOLD, HoardContent.ASPECT_FOLD.defaultBlockState());
+            var aspectFold = (AspectFoldTile) level.getBlockEntity(WIDE_ASPECT_FOLD);
+            aspectFold.setOwner(player.getUUID());
+            sneakClick(player, level, WIDE_ASPECT_FOLD);
+            expect(aspectFold.hoard() != null && aspectFold.hoard().key().equals(HoardKey.covenant(covenantId(minecraft))),
+                    "a widened Aspect Fold should open onto the covenant's reserve");
+            level.removeBlock(WIDE_ASPECT_FOLD, false);
+            level.setBlockAndUpdate(WIDE_OFFICIANT, WorksContent.OFFICIANT.defaultBlockState());
+            var officiant = (OfficiantTile) level.getBlockEntity(WIDE_OFFICIANT);
+            officiant.setOwner(player.getUUID());
+            sneakClick(player, level, WIDE_OFFICIANT);
+            expect(covenantId(minecraft).equals(officiant.getWidenedTo()) && officiant.servesCovenant(), "sneak-clicking an Officiant did not widen it");
+            level.removeBlock(WIDE_OFFICIANT, false);
+
+            // A storage, which pours into its pocket owner's reserve once a second
+            var storage = pocket.offset(-3, 0, -3);
+            voidLevel.setBlockAndUpdate(storage, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState());
+            var held = new EssenceStorage(EssenceRegistry.FIERY, RavenousStorageTile.CAPACITY);
+            held.fill(EssenceRegistry.FIERY, WIDE_ESSENCE);
+            ((RavenousStorageTile) voidLevel.getBlockEntity(storage)).restoreStorage(held);
+            return storage;
+        });
+        // Standing in the pocket keeps the storage loaded while it joins
+        server.runCommand("execute in " + VoidHeart.VOID_WORLD_KEY.identifier() + " run tp @a " + (storagePos.getX() + 0.5) + " " + (storagePos.getY() + 1) + " "
+                + (storagePos.getZ() - 2.5));
+        waitFor(context, server, 100, "the storage should pour into the player's own reserve",
+                minecraft -> hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == WIDE_ESSENCE);
+        server.runOnServer(minecraft -> sneakClick(player(minecraft), minecraft.getLevel(VoidHeart.VOID_WORLD_KEY), storagePos));
+        waitFor(context, server, 100, "a widened storage should carry its essence into the covenant's reserve",
+                minecraft -> covenantHoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == WIDE_ESSENCE
+                        && hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == 0);
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            voidLevel.removeBlock(storagePos, false);
+            expect(covenantHoard(minecraft).reserve().slots().isEmpty(), "a broken widened storage stayed a vessel of the covenant's reserve");
+        });
+        server.runCommand("execute in minecraft:overworld run tp @a " + (FOLD.getX() + 0.5) + " " + FLAT_FEET + " " + (FOLD.getZ() - 2.5));
+        context.waitTicks(20);
     }
 
     private static void checkOverCapacity(TestServerContext server)

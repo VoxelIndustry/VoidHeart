@@ -54,8 +54,9 @@ public class HoardMenu extends AbstractContainerMenu
     private final BlockPos source;
     @Getter
     private final boolean works;
+    /** The hoard it shows, null on the client. */
     @Nullable
-    private final UUID owner;
+    private final HoardKey key;
     private long sentVersion = -1;
     @Nullable
     private final WorksSession session;
@@ -94,14 +95,16 @@ public class HoardMenu extends AbstractContainerMenu
         this(containerId, inventory, opening, null);
     }
 
-    private HoardMenu(int containerId, Inventory inventory, Opening opening, @Nullable UUID owner)
+    private HoardMenu(int containerId, Inventory inventory, Opening opening, @Nullable HoardKey key)
     {
         super(HoardContent.HOARD_MENU, containerId);
         this.player = inventory.player;
         this.source = opening.source();
         this.works = opening.works();
-        this.owner = owner;
-        this.session = works && owner != null && inventory.player instanceof ServerPlayer serverPlayer ? new WorksSession(serverPlayer, owner, containerId) : null;
+        this.key = key;
+        // Works are planned on a player's own hoard
+        this.session = works && key != null && !key.isCovenant() && inventory.player instanceof ServerPlayer serverPlayer
+                ? new WorksSession(serverPlayer, key.id(), containerId) : null;
 
         for (int row = 0; row < 3; row++)
             for (int column = 0; column < 9; column++)
@@ -123,7 +126,20 @@ public class HoardMenu extends AbstractContainerMenu
      */
     public static void open(ServerPlayer player, @Nullable UUID owner, BlockPos source, boolean works)
     {
-        if (owner == null)
+        open(player, owner == null ? null : HoardKey.personal(owner), source, works);
+    }
+
+    /**
+     * Opens a hoard, a player's own or a covenant's, seen from the block at source.
+     */
+    public static void open(ServerPlayer player, @Nullable HoardKey key, BlockPos source)
+    {
+        open(player, key, source, false);
+    }
+
+    private static void open(ServerPlayer player, @Nullable HoardKey key, BlockPos source, boolean works)
+    {
+        if (key == null)
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".hoard.no_pocket"));
             return;
@@ -151,16 +167,16 @@ public class HoardMenu extends AbstractContainerMenu
             @Override
             public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player)
             {
-                return new HoardMenu(containerId, inventory, opening, owner);
+                return new HoardMenu(containerId, inventory, opening, key);
             }
         });
     }
 
     private PocketHoard.@Nullable Hoard hoard()
     {
-        if (owner == null || !(player instanceof ServerPlayer serverPlayer) || HoardReach.forbidden(serverPlayer.level()))
+        if (key == null || !(player instanceof ServerPlayer serverPlayer) || HoardReach.forbidden(serverPlayer.level()))
             return null;
-        return PocketHoard.get(serverPlayer.level().getServer()).of(owner);
+        return PocketHoard.get(serverPlayer.level().getServer()).of(key);
     }
 
     public @Nullable WorksSession session()

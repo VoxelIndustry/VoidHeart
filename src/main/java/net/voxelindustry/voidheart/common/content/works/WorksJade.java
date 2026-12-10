@@ -85,6 +85,8 @@ public final class WorksJade
             if (!data.contains("station"))
                 return;
             data.getString("owner").ifPresent(name -> tooltip.add(Component.translatable(MODID + ".jade.officiant.owner", name).withStyle(ChatFormatting.GRAY)));
+            if (accessor.getBlockEntity() instanceof OfficiantTile officiant && officiant.getWidenedTo() != null)
+                tooltip.add(Component.translatable(MODID + ".jade.widened").withStyle(ChatFormatting.DARK_AQUA));
             data.getString("blocker").ifPresent(blocker -> tooltip.add(switch (blocker)
             {
                 case "forbidden" -> Component.translatable(MODID + ".hoard.forbidden").withStyle(ChatFormatting.RED);

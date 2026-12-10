@@ -13,6 +13,9 @@ import snownee.jade.api.ITooltip;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.config.IPluginConfig;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -33,6 +36,15 @@ public final class HoardJade
         registration.registerBlockDataProvider(new CofferServer(), HoardCofferTile.class);
     }
 
+    /**
+     * Says a block is widened to its placer's covenant.
+     */
+    static void widened(ITooltip tooltip, @Nullable UUID widenedTo)
+    {
+        if (widenedTo != null)
+            tooltip.add(Component.translatable(MODID + ".jade.widened").withStyle(ChatFormatting.DARK_AQUA));
+    }
+
     public static void registerClient(IWailaClientRegistration registration)
     {
         registration.registerBlockComponent(new AspectFoldClient(), AspectFoldBlock.class);
@@ -51,6 +63,7 @@ public final class HoardJade
                 return;
             accessor.getServerData().getString("owner").ifPresent(name ->
                     tooltip.add(Component.translatable(MODID + ".jade.fold.owner", name).withStyle(ChatFormatting.GRAY)));
+            widened(tooltip, fold.getWidenedTo());
             var attuned = fold.getAttuned();
             if (attuned == null)
                 tooltip.add(Component.translatable(MODID + ".jade.fold.only_takes").withStyle(ChatFormatting.GRAY));
@@ -130,6 +143,8 @@ public final class HoardJade
             if (!data.contains("open"))
                 return;
             data.getString("owner").ifPresent(name -> tooltip.add(Component.translatable(MODID + ".jade.aspect_fold.owner", name).withStyle(ChatFormatting.GRAY)));
+            if (accessor.getBlockEntity() instanceof AspectFoldTile fold)
+                widened(tooltip, fold.getWidenedTo());
             if (!data.getBooleanOr("open", false))
                 tooltip.add(Component.translatable(MODID + ".jade.aspect_fold.closed").withStyle(ChatFormatting.YELLOW));
             var aspects = data.getListOrEmpty("aspects");
@@ -164,7 +179,7 @@ public final class HoardJade
         public void appendServerData(CompoundTag tag, BlockAccessor accessor)
         {
             if (accessor.getBlockEntity() instanceof HoardCofferTile coffer && coffer.addsRoom() && accessor.getLevel().getServer() != null)
-                coffer.pocketOwner().ifPresent(owner -> tag.putBoolean("full", PocketHoard.get(accessor.getLevel().getServer()).of(owner).room() <= 0));
+                coffer.registeredTo().ifPresent(key -> tag.putBoolean("full", PocketHoard.get(accessor.getLevel().getServer()).of(key).room() <= 0));
         }
 
         @Override
@@ -190,9 +205,12 @@ public final class HoardJade
             }
             if (!coffer.addsRoom())
             {
-                tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.outside").withStyle(ChatFormatting.RED));
+                // Widened to a covenant its owner has left, or standing outside any pocket
+                tooltip.add(Component.translatable(MODID + (coffer.getWidenedTo() != null ? ".widening.lapsed" : ".jade.hoard_coffer.outside"))
+                        .withStyle(ChatFormatting.RED));
                 return;
             }
+            widened(tooltip, coffer.getWidenedTo());
             tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.room", coffer.capacity()).withStyle(ChatFormatting.GRAY));
             // Full only on the server's exact count; the synced fill is rounded, so a hoard two items short may read 100
             if (accessor.getServerData().getBooleanOr("full", false))

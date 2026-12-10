@@ -62,8 +62,18 @@ public class FoldBlock extends Block implements EntityBlock
 
         if (!level.isClientSide())
         {
-            fold.attune(ItemVariant.of(stack));
-            player.sendOverlayMessage(Component.translatable(MODID + ".fold.attuned", stack.getHoverName()));
+            // The item it already gives back sets it to only take again
+            var variant = ItemVariant.of(stack);
+            if (variant.equals(fold.getAttuned()))
+            {
+                fold.attune(null);
+                player.sendOverlayMessage(Component.translatable(MODID + ".fold.only_takes"));
+            }
+            else
+            {
+                fold.attune(variant);
+                player.sendOverlayMessage(Component.translatable(MODID + ".fold.attuned", stack.getHoverName()));
+            }
         }
         return InteractionResult.SUCCESS;
     }
@@ -73,25 +83,35 @@ public class FoldBlock extends Block implements EntityBlock
     {
         if (!(level.getBlockEntity(pos) instanceof FoldTile fold))
             return InteractionResult.PASS;
-        if (refuses(fold, player))
-            return InteractionResult.FAIL;
 
+        // Sneaking widens it to its placer's covenant, or keeps it for them again
         if (player.isShiftKeyDown())
         {
-            if (!level.isClientSide())
-            {
-                fold.attune(null);
-                player.sendOverlayMessage(Component.translatable(MODID + ".fold.only_takes"));
-            }
+            if (player instanceof ServerPlayer serverPlayer)
+                fold.toggleWidening(serverPlayer);
             return InteractionResult.SUCCESS;
         }
 
         if (player instanceof ServerPlayer serverPlayer)
-            HoardMenu.open(serverPlayer, fold.getOwner(), pos);
+        {
+            if (fold.getOwner() != null && !Widening.reaches(serverPlayer.level().getServer(), player.getUUID(), fold.getOwner(), fold.getWidenedTo()))
+            {
+                serverPlayer.sendOverlayMessage(Component.translatable(MODID + ".fold.not_yours"));
+                return InteractionResult.FAIL;
+            }
+            var key = fold.hoardKey();
+            if (key.isEmpty() && fold.getWidenedTo() != null)
+                serverPlayer.sendOverlayMessage(Component.translatable(MODID + ".widening.lapsed"));
+            else
+                HoardMenu.open(serverPlayer, key.orElse(null), pos);
+        }
         return InteractionResult.SUCCESS;
     }
 
-    /** A fold opens onto its placer's hoard, and onto nobody else's: anyone else is turned away, though hoppers still feed it. */
+    /**
+     * Only its placer attunes a fold. It opens onto their hoard, or once widened onto their covenant's for every member; anyone else is turned away,
+     * though hoppers still feed it.
+     */
     private static boolean refuses(FoldTile fold, Player player)
     {
         if (fold.getOwner() == null || fold.getOwner().equals(player.getUUID()))

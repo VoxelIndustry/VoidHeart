@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.works;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -56,6 +57,13 @@ public class OfficiantBlock extends Block implements EntityBlock
     {
         if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof OfficiantTile officiant))
             return InteractionResult.SUCCESS;
+
+        // Sneaking widens it to its placer's covenant, or keeps it for them again
+        if (player.isShiftKeyDown())
+        {
+            officiant.toggleWidening((ServerPlayer) player);
+            return InteractionResult.SUCCESS;
+        }
 
         var kind = officiant.stationKind();
         if (kind == null)

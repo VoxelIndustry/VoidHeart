@@ -2,8 +2,10 @@ package net.voxelindustry.voidheart.common.content.essence;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +24,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -279,6 +282,19 @@ public class RavenousStorageMatrixBlock extends Block implements EntityBlock
         if (!(state.getBlock() instanceof RavenousStorageMatrixBlock) || state.getValue(PART) == RavenousStorageMatrixPart.BASE)
             return false;
         return pos.relative(state.getValue(PART).face().getOpposite()).equals(core);
+    }
+
+    /** Sneaking widens it to its pocket owner's covenant, or keeps it for them again. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
+    {
+        var part = state.getValue(PART);
+        var core = part == RavenousStorageMatrixPart.BASE ? pos : pos.relative(part.face().getOpposite());
+        if (!player.isShiftKeyDown() || !(level.getBlockEntity(core) instanceof RavenousStorageMatrixTile tile))
+            return InteractionResult.PASS;
+        if (player instanceof ServerPlayer serverPlayer)
+            tile.toggleWidening(serverPlayer);
+        return InteractionResult.SUCCESS;
     }
 
     @Nullable
