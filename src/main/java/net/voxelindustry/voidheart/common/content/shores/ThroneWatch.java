@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.shores;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -69,6 +70,12 @@ public final class ThroneWatch
     public static void register()
     {
         PayloadTypeRegistry.clientboundPlay().register(Seen.TYPE, Seen.STREAM_CODEC);
+        // A world closed and another opened in the same game must not inherit its sightings, which its musters would answer
+        ServerLifecycleEvents.SERVER_STOPPED.register(server ->
+        {
+            reset();
+            java.util.Arrays.fill(SIGHTINGS, null);
+        });
     }
 
     /** Forgets who was caught in which pass, for review after a sight is moved. */
