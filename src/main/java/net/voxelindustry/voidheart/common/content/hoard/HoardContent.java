@@ -1,9 +1,11 @@
 package net.voxelindustry.voidheart.common.content.hoard;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -23,6 +25,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.item.LoreBlockItem;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
@@ -91,18 +94,48 @@ public final class HoardContent
     /**
      * Adds /voidheart hoard, on the caller's own pocket: list, fill an item, capacity, clear, and the essence reserve.
      */
+    private static final SimpleCommandExceptionType NO_COVENANT = new SimpleCommandExceptionType(Component.literal("You are in no covenant"));
+
+    /** Finds the hoard a review command works on. */
+    @FunctionalInterface
+    private interface HoardSource
+    {
+        PocketHoard.Hoard of(CommandContext<CommandSourceStack> context) throws CommandSyntaxException;
+    }
+
+    /** A review command's work on the hoard it found. */
+    @FunctionalInterface
+    private interface HoardCommand
+    {
+        int run(CommandContext<CommandSourceStack> context, PocketHoard.Hoard hoard) throws CommandSyntaxException;
+    }
+
     public static void registerCommands(LiteralArgumentBuilder<CommandSourceStack> builder, CommandBuildContext registries)
     {
-        builder.then(literal("hoard")
-                .then(literal("list").executes(HoardContent::list))
-                .then(literal("capacity").executes(HoardContent::capacity))
-                .then(literal("clear").executes(HoardContent::clear))
-                .then(literal("reserve").executes(HoardContent::reserve)
+        builder.then(hoardCommands(literal("hoard"), registries, HoardContent::callerHoard)
+                .then(hoardCommands(literal("covenant"), registries, HoardContent::covenantHoard)));
+    }
+
+    /**
+     * Adds the review commands to a node, each working on the hoard the source finds.
+     */
+    private static <T extends ArgumentBuilder<CommandSourceStack, T>> T hoardCommands(T node, CommandBuildContext registries, HoardSource source)
+    {
+        return node
+                .then(literal("list").executes(on(source, HoardContent::list)))
+                .then(literal("capacity").executes(on(source, HoardContent::capacity)))
+                .then(literal("clear").executes(on(source, HoardContent::clear)))
+                .then(literal("reserve").executes(on(source, HoardContent::reserve))
                         .then(argument("aspect", net.minecraft.commands.arguments.IdentifierArgument.id())
-                                .then(argument("amount", IntegerArgumentType.integer(1)).executes(HoardContent::pour))))
+                                .then(argument("amount", IntegerArgumentType.integer(1)).executes(on(source, HoardContent::pour)))))
                 .then(literal("fill").then(argument("item", ItemArgument.item(registries))
                         .then(argument("count", IntegerArgumentType.integer(1))
-                                .executes(HoardContent::fill)))));
+                                .executes(on(source, HoardContent::fill)))));
+    }
+
+    private static com.mojang.brigadier.Command<CommandSourceStack> on(HoardSource source, HoardCommand command)
+    {
+        return context -> command.run(context, source.of(context));
     }
 
     private static PocketHoard.Hoard callerHoard(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
@@ -111,32 +144,46 @@ public final class HoardContent
         return PocketHoard.get(context.getSource().getServer()).of(player.getUUID());
     }
 
-    private static int list(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    /**
+     * @return the hoard of the caller's covenant
+     */
+    private static PocketHoard.Hoard covenantHoard(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
     {
-        var hoard = callerHoard(context);
+        var player = context.getSource().getPlayerOrException();
+        var server = context.getSource().getServer();
+        var covenant = Covenants.of(server, player.getUUID()).orElseThrow(NO_COVENANT::create);
+        return PocketHoard.get(server).ofCovenant(covenant.id());
+    }
+
+    private static String title(PocketHoard.Hoard hoard)
+    {
+        return hoard.key().isCovenant() ? "Covenant hoard" : "Hoard";
+    }
+
+    private static int list(CommandContext<CommandSourceStack> context, PocketHoard.Hoard hoard)
+    {
         var source = context.getSource();
-        source.sendSuccess(() -> Component.literal("Hoard: " + hoard.total() + "/" + hoard.capacity() + " in " + hoard.view().size() + " kind(s)"), false);
+        source.sendSuccess(() -> Component.literal(title(hoard) + ": " + hoard.total() + "/" + hoard.capacity() + " in " + hoard.view().size() + " kind(s)"), false);
         hoard.view().forEach((variant, count) -> source.sendSuccess(() -> Component.literal(count + " ").append(variant.toStack().getHoverName()), false));
         return hoard.view().size();
     }
 
-    private static int capacity(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    private static int capacity(CommandContext<CommandSourceStack> context, PocketHoard.Hoard hoard)
     {
-        var hoard = callerHoard(context);
         context.getSource().sendSuccess(() -> Component.literal(hoard.cofferCount() + " coffer(s) give room for " + hoard.capacity()), false);
         return (int) Math.min(Integer.MAX_VALUE, hoard.capacity());
     }
 
-    private static int clear(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    private static int clear(CommandContext<CommandSourceStack> context, PocketHoard.Hoard hoard)
     {
-        callerHoard(context).clear();
-        context.getSource().sendSuccess(() -> Component.literal("Hoard emptied"), false);
+        hoard.clear();
+        context.getSource().sendSuccess(() -> Component.literal(title(hoard) + " emptied"), false);
         return 1;
     }
 
-    private static int reserve(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    private static int reserve(CommandContext<CommandSourceStack> context, PocketHoard.Hoard hoard)
     {
-        var reserve = callerHoard(context).reserve();
+        var reserve = hoard.reserve();
         var source = context.getSource();
         source.sendSuccess(() -> Component.literal("Reserve: " + reserve.slots().size() + " vessel slot(s), " + reserve.freeCapacity() + " free room"), false);
         reserve.amounts().forEach((aspect, amount) -> source.sendSuccess(() -> Component.translatable(aspect.translatableName())
@@ -147,20 +194,20 @@ public final class HoardContent
     /**
      * Pours essence straight into the reserve, for review.
      */
-    private static int pour(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    private static int pour(CommandContext<CommandSourceStack> context, PocketHoard.Hoard hoard)
     {
         var id = net.minecraft.commands.arguments.IdentifierArgument.getId(context, "aspect");
         var aspect = net.voxelindustry.voidheart.common.content.essence.EssenceRegistry.ESSENCE_REGISTRY.getValue(id);
-        var put = callerHoard(context).insertEssence(aspect, IntegerArgumentType.getInteger(context, "amount"));
+        var put = hoard.insertEssence(aspect, IntegerArgumentType.getInteger(context, "amount"));
         context.getSource().sendSuccess(() -> Component.literal("Poured " + put + " ").append(Component.translatable(aspect.translatableName())), false);
         return (int) put;
     }
 
-    private static int fill(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    private static int fill(CommandContext<CommandSourceStack> context, PocketHoard.Hoard hoard) throws CommandSyntaxException
     {
         var stack = ItemArgument.getItem(context, "item").createItemStack(1);
-        var put = callerHoard(context).insert(ItemVariant.of(stack), IntegerArgumentType.getInteger(context, "count"));
-        context.getSource().sendSuccess(() -> Component.literal("Put " + put + " ").append(stack.getHoverName()).append(" in the hoard"), false);
+        var put = hoard.insert(ItemVariant.of(stack), IntegerArgumentType.getInteger(context, "count"));
+        context.getSource().sendSuccess(() -> Component.literal("Put " + put + " ").append(stack.getHoverName()).append(" in the " + title(hoard).toLowerCase(java.util.Locale.ROOT)), false);
         return (int) put;
     }
 }

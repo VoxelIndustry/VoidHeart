@@ -45,6 +45,7 @@ import net.voxelindustry.voidheart.common.content.hoard.HoardCofferTile;
 import net.voxelindustry.voidheart.common.content.hoard.HoardContent;
 import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
 import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
@@ -61,7 +62,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * Items kept in the pocket's hoard: a coffer gives room only inside the pocket, hoppers fill the hoard through a Fold in the overworld and an attuned
  * Fold gives its item back, an unpowered Fold refuses, a hoard over its room after a coffer breaks keeps everything, the hoard view lists it and gives
- * a stack, no Fold or view reaches it from the dungeons or the Daedalus, and the hoard outlives a save.
+ * a stack, no Fold or view reaches it from the dungeons or the Daedalus, and the hoard outlives a save. A covenant's hoard, filled by command, stays
+ * apart from the player's own through the save.
  */
 public class HoardClientTest implements FabricClientGameTest
 {
@@ -79,6 +81,7 @@ public class HoardClientTest implements FabricClientGameTest
     {
         TestWorldSave save;
         long kept;
+        long ownDiamonds;
         try (var world = context.worldBuilder().create())
         {
             save = world.getWorldSave();
@@ -108,6 +111,7 @@ public class HoardClientTest implements FabricClientGameTest
             checkCofferPool(context, server);
             kept = server.computeOnServer(minecraft -> hoard(minecraft).count(COBBLE));
             checkOverCapacity(server);
+            ownDiamonds = checkCovenantHoardApart(server);
         }
 
         try (var world = save.open())
@@ -120,6 +124,12 @@ public class HoardClientTest implements FabricClientGameTest
                 var hoard = hoard(minecraft);
                 expect(hoard.count(COBBLE) == kept, "the hoard holds " + hoard.count(COBBLE) + " cobblestone after reopening, expected " + kept);
                 expect(hoard.capacity() == 0, "the broken coffer's room came back after reopening: " + hoard.capacity());
+                expect(hoard.count(DIAMOND) == ownDiamonds, "the player's own hoard holds " + hoard.count(DIAMOND) + " diamonds after reopening, expected "
+                        + ownDiamonds);
+                var covenant = covenantHoard(minecraft);
+                expect(covenant.count(DIAMOND) == COVENANT_DIAMONDS,
+                        "the covenant's hoard holds " + covenant.count(DIAMOND) + " diamonds after reopening, expected " + COVENANT_DIAMONDS);
+                expect(covenant.capacity() == COVENANT_ROOM, "the covenant's hoard has " + covenant.capacity() + " room after reopening");
             });
         }
     }
@@ -623,6 +633,48 @@ public class HoardClientTest implements FabricClientGameTest
     /**
      * Breaking the pocket's only coffer leaves the hoard with no room: it keeps everything and refuses more.
      */
+    private static final UUID         MATE              = UUID.fromString("2b7d5e1a-8c4f-4f0e-b1a2-6d3c9e8f7a10");
+    private static final ItemVariant  DIAMOND           = ItemVariant.of(Items.DIAMOND);
+    private static final int          COVENANT_DIAMONDS = 5;
+    private static final long         COVENANT_ROOM     = 64;
+
+    private static PocketHoard.Hoard covenantHoard(MinecraftServer minecraft)
+    {
+        var covenant = Covenants.of(minecraft, player(minecraft).getUUID()).orElseThrow(() -> new AssertionError("the player is in no covenant"));
+        return PocketHoard.get(minecraft).ofCovenant(covenant.id());
+    }
+
+    /**
+     * Without a covenant the covenant commands refuse. Once in one, its hoard is filled by command and the player's own hoard is untouched.
+     */
+    private static long checkCovenantHoardApart(TestServerContext server)
+    {
+        server.runOnServer(minecraft -> expect(Covenants.of(minecraft, player(minecraft).getUUID()).isEmpty(), "the player starts in a covenant"));
+        // Earlier checks leave diamonds of their own in the player's hoard
+        long own = server.computeOnServer(minecraft -> hoard(minecraft).count(DIAMOND));
+        server.runCommand("execute as @p run voidheart hoard covenant fill minecraft:diamond " + COVENANT_DIAMONDS);
+        server.runOnServer(minecraft ->
+        {
+            expect(hoard(minecraft).count(DIAMOND) == own, "the covenant command without a covenant filled the player's own hoard");
+
+            var self = player(minecraft).getUUID();
+            var covenants = Covenants.get(minecraft);
+            expect(covenants.change(book -> book.invite(self, MATE)).done() && covenants.change(book -> book.accept(MATE, self)).done(),
+                    "the player should found a covenant with a mate");
+            // Room a member's coffer would lend, set straight on the covenant's hoard
+            covenantHoard(minecraft).setCoffer(new BlockPos(0, -60, 0), COVENANT_ROOM);
+        });
+        server.runCommand("execute as @p run voidheart hoard covenant fill minecraft:diamond " + COVENANT_DIAMONDS);
+        server.runOnServer(minecraft ->
+        {
+            var covenant = covenantHoard(minecraft);
+            expect(covenant.count(DIAMOND) == COVENANT_DIAMONDS, "the covenant's hoard holds " + covenant.count(DIAMOND) + " diamonds");
+            expect(covenant.key().isCovenant(), "the covenant's hoard is keyed as a player's own");
+            expect(hoard(minecraft).count(DIAMOND) == own, "filling the covenant's hoard put diamonds in the player's own");
+        });
+        return own;
+    }
+
     private static void checkOverCapacity(TestServerContext server)
     {
         server.runOnServer(minecraft ->

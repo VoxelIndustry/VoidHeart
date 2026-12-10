@@ -22,8 +22,8 @@ import java.util.UUID;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Every pocket's hoard, by the UUID of the pocket's owner. Kept with the overworld's data rather than in blocks, so a Fold anywhere reaches it while
- * the pocket itself stays unloaded.
+ * Every pocket's hoard, by the UUID of the pocket's owner, and every covenant's, by the covenant's id. Kept with the overworld's data rather than in
+ * blocks, so a Fold anywhere reaches it while the pockets lending it room stay unloaded. The two kinds are kept in separate maps, never mixed.
  */
 public class PocketHoard extends SavedData
 {
@@ -71,10 +71,16 @@ public class PocketHoard extends SavedData
         ).apply(instance, Saved::new));
     }
 
-    public static final Codec<PocketHoard> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Saved.CODEC)
-            .fieldOf("hoards")
-            .codec()
-            .xmap(PocketHoard::new, PocketHoard::save);
+    private record Root(Map<UUID, Saved> hoards, Map<UUID, Saved> covenants)
+    {
+        static final Codec<Map<UUID, Saved>> BY_ID = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Saved.CODEC);
+        static final Codec<Root> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                BY_ID.fieldOf("hoards").forGetter(Root::hoards),
+                BY_ID.optionalFieldOf("covenants", Map.of()).forGetter(Root::covenants)
+        ).apply(instance, Root::new));
+    }
+
+    public static final Codec<PocketHoard> CODEC = Root.CODEC.xmap(PocketHoard::new, PocketHoard::save);
 
     public static final SavedDataType<PocketHoard> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(MODID, "pocket_hoard"),
@@ -82,44 +88,53 @@ public class PocketHoard extends SavedData
             CODEC,
             null);
 
+    /** Players' own hoards, by pocket owner. */
     private final Map<UUID, Hoard> hoards = new HashMap<>();
+    /** Covenants' hoards, by covenant id. */
+    private final Map<UUID, Hoard> covenants = new HashMap<>();
 
     public PocketHoard()
     {
     }
 
-    private PocketHoard(Map<UUID, Saved> saved)
+    private PocketHoard(Root saved)
     {
-        saved.forEach((owner, data) ->
-        {
-            var hoard = of(owner);
-            data.coffers().forEach(coffer -> hoard.coffers.put(coffer.pos(), coffer.capacity()));
-            var items = new LinkedHashMap<ItemVariant, Long>();
-            data.items().forEach(item -> items.merge(item.variant(), item.count(), Long::sum));
-            hoard.counts.load(items, hoard.cofferCapacity());
-
-            var vessels = new LinkedHashMap<PocketReserve.SlotId, PocketReserve.Slot<EssenceType>>();
-            data.vessels().forEach(vessel -> vessels.put(new PocketReserve.SlotId(vessel.pos(), vessel.index()),
-                    new PocketReserve.Slot<>(vessel.aspect().orElse(null), vessel.capacity())));
-            var essence = new LinkedHashMap<EssenceType, Long>();
-            data.essence().forEach(held -> essence.merge(held.aspect(), held.amount(), Long::sum));
-            hoard.reserve.load(vessels, essence);
-        });
+        saved.hoards().forEach((owner, data) -> load(of(owner), data));
+        saved.covenants().forEach((covenant, data) -> load(ofCovenant(covenant), data));
     }
 
-    private Map<UUID, Saved> save()
+    private static void load(Hoard hoard, Saved data)
+    {
+        data.coffers().forEach(coffer -> hoard.coffers.put(coffer.pos(), coffer.capacity()));
+        var items = new LinkedHashMap<ItemVariant, Long>();
+        data.items().forEach(item -> items.merge(item.variant(), item.count(), Long::sum));
+        hoard.counts.load(items, hoard.cofferCapacity());
+
+        var vessels = new LinkedHashMap<PocketReserve.SlotId, PocketReserve.Slot<EssenceType>>();
+        data.vessels().forEach(vessel -> vessels.put(new PocketReserve.SlotId(vessel.pos(), vessel.index()),
+                new PocketReserve.Slot<>(vessel.aspect().orElse(null), vessel.capacity())));
+        var essence = new LinkedHashMap<EssenceType, Long>();
+        data.essence().forEach(held -> essence.merge(held.aspect(), held.amount(), Long::sum));
+        hoard.reserve.load(vessels, essence);
+    }
+
+    private Root save()
     {
         var saved = new HashMap<UUID, Saved>();
-        hoards.forEach((owner, hoard) ->
-        {
-            var items = hoard.counts.view().entrySet().stream().map(entry -> new Item(entry.getKey(), entry.getValue())).toList();
-            var coffers = hoard.coffers.entrySet().stream().map(entry -> new Coffer(entry.getKey(), entry.getValue())).toList();
-            var vessels = hoard.reserve.slots().entrySet().stream().map(entry -> new Vessel(entry.getKey().pos(), entry.getKey().index(),
-                    Optional.ofNullable(entry.getValue().aspect()), entry.getValue().capacity())).toList();
-            var essence = hoard.reserve.amounts().entrySet().stream().map(entry -> new Essence(entry.getKey(), entry.getValue())).toList();
-            saved.put(owner, new Saved(items, coffers, vessels, essence));
-        });
-        return saved;
+        hoards.forEach((owner, hoard) -> saved.put(owner, saved(hoard)));
+        var savedCovenants = new HashMap<UUID, Saved>();
+        covenants.forEach((covenant, hoard) -> savedCovenants.put(covenant, saved(hoard)));
+        return new Root(saved, savedCovenants);
+    }
+
+    private static Saved saved(Hoard hoard)
+    {
+        var items = hoard.counts.view().entrySet().stream().map(entry -> new Item(entry.getKey(), entry.getValue())).toList();
+        var coffers = hoard.coffers.entrySet().stream().map(entry -> new Coffer(entry.getKey(), entry.getValue())).toList();
+        var vessels = hoard.reserve.slots().entrySet().stream().map(entry -> new Vessel(entry.getKey().pos(), entry.getKey().index(),
+                Optional.ofNullable(entry.getValue().aspect()), entry.getValue().capacity())).toList();
+        var essence = hoard.reserve.amounts().entrySet().stream().map(entry -> new Essence(entry.getKey(), entry.getValue())).toList();
+        return new Saved(items, coffers, vessels, essence);
     }
 
     public static PocketHoard get(MinecraftServer server)
@@ -127,20 +142,56 @@ public class PocketHoard extends SavedData
         return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
+    /**
+     * @return the player's own hoard, made empty if they have none yet
+     */
     public Hoard of(UUID owner)
     {
-        return hoards.computeIfAbsent(owner, id -> new Hoard());
+        return hoards.computeIfAbsent(owner, id -> new Hoard(HoardKey.personal(id)));
     }
 
     /**
-     * One pocket's hoard and its essence reserve. Each change counts up its version, so a screen showing it knows when to send it again.
+     * @return the covenant's hoard, made empty if it has none yet
+     */
+    public Hoard ofCovenant(UUID covenant)
+    {
+        return covenants.computeIfAbsent(covenant, id -> new Hoard(HoardKey.covenant(id)));
+    }
+
+    public Hoard of(HoardKey key)
+    {
+        return key.isCovenant() ? ofCovenant(key.id()) : of(key.id());
+    }
+
+    /**
+     * @return the covenant's hoard if it has one, without making one
+     */
+    public Optional<Hoard> findCovenant(UUID covenant)
+    {
+        return Optional.ofNullable(covenants.get(covenant));
+    }
+
+    /**
+     * One hoard and its essence reserve, a player's own or a covenant's. Each change counts up its version, so a screen showing it knows when to send
+     * it again.
      */
     public class Hoard
     {
+        private final HoardKey key;
         private final HoardCounts<ItemVariant> counts = new HoardCounts<>();
         private final Map<BlockPos, Long> coffers = new HashMap<>();
         private final PocketReserve<EssenceType> reserve = new PocketReserve<>();
         private long version;
+
+        private Hoard(HoardKey key)
+        {
+            this.key = key;
+        }
+
+        public HoardKey key()
+        {
+            return key;
+        }
 
         private long cofferCapacity()
         {
