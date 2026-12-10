@@ -40,6 +40,8 @@ public class BulkheadLintelTile extends BlockEntity
     private long shift;
 
     private BulkheadClock clock;
+    // A row something solid stopped, which waits for the plate to rise before it tries again
+    private boolean jammed;
     private int known = -1;
 
     public BulkheadLintelTile(BlockPos pos, BlockState state)
@@ -91,12 +93,21 @@ public class BulkheadLintelTile extends BlockEntity
             while (known > wanted)
                 raise(level, false);
         }
-        else if (known < wanted)
-            lower(level, state, true);
+        else if (known < wanted && !jammed)
+        {
+            // Something solid in its way holds the plate there until it rises, and the next drop comes after the next warning
+            if (!lower(level, state, true))
+                jammed = true;
+            else if (known == rows)
+                seated(level);
+        }
         else if (known > wanted)
             raise(level, true);
+        var clockPhase = clock.phase(clockTime);
+        if (clockPhase != BulkheadClock.Phase.CLOSING && clockPhase != BulkheadClock.Phase.SHUT)
+            jammed = false;
 
-        var phase = burst ? (known > 0 ? BulkheadLintelBlock.Phase.MOVING : BulkheadLintelBlock.Phase.OPEN) : shown(clock.phase(clockTime));
+        var phase = burst ? (known > 0 ? BulkheadLintelBlock.Phase.MOVING : BulkheadLintelBlock.Phase.OPEN) : shown(clockPhase);
         var previous = state.getValue(BulkheadLintelBlock.PHASE);
         if (phase != previous)
         {
@@ -105,16 +116,18 @@ public class BulkheadLintelTile extends BlockEntity
                 return;
             if (phase == BulkheadLintelBlock.Phase.WARNING)
                 sound(level, VoidHeartSounds.BULKHEAD_GRIND, 0.9F);
-            else if (phase == BulkheadLintelBlock.Phase.SHUT)
-            {
-                sound(level, VoidHeartSounds.BULKHEAD_SLAM, 1);
-                // Loud enough for a warren's horns to carry
-                if (voice)
-                    level.gameEvent(null, GameEvent.BLOCK_CLOSE, worldPosition.below());
-            }
             else if (phase == BulkheadLintelBlock.Phase.MOVING && previous == BulkheadLintelBlock.Phase.SHUT)
                 sound(level, VoidHeartSounds.BULKHEAD_RAISE, 0.9F);
         }
+    }
+
+    /** The plate's last row has come down: only a plate seated in full slams, which a jammed one never is. */
+    private void seated(ServerLevel level)
+    {
+        sound(level, VoidHeartSounds.BULKHEAD_SLAM, 1);
+        // Loud enough for a warren's horns to carry
+        if (voice)
+            level.gameEvent(null, GameEvent.BLOCK_CLOSE, worldPosition.below());
     }
 
     private static BulkheadLintelBlock.Phase shown(BulkheadClock.Phase phase)
@@ -183,7 +196,7 @@ public class BulkheadLintelTile extends BlockEntity
         if (!(level.getBlockEntity(cursor) instanceof BulkheadLintelTile hit))
             return;
         long time = level.getGameTime();
-        long until = hit.clock().nextOpening(time + hit.shift) - hit.shift;
+        long until = hit.clock().burstEnd(time + hit.shift) - hit.shift;
         for (var lintel : hit.doorway(level))
         {
             lintel.burstUntil = until;

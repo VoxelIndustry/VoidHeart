@@ -100,6 +100,25 @@ class DaedalusBulkheadsTest
     }
 
     @Test
+    void aBurstWhileRisingEndsWithThatOpening()
+    {
+        var clock = new BulkheadClock(42, 4);
+        for (long time = 0; time < 4000; time++)
+        {
+            long end = clock.burstEnd(time);
+            if (clock.phase(time) == BulkheadClock.Phase.OPENING)
+            {
+                assertThat(clock.phase(end - 1)).isEqualTo(BulkheadClock.Phase.OPENING);
+                assertThat(clock.phase(end)).isIn(BulkheadClock.Phase.OPEN, BulkheadClock.Phase.WARNING);
+                // So the next closure still comes
+                assertThat(end).isLessThan(clock.nextOpening(time));
+            }
+            else
+                assertThat(end).isEqualTo(clock.nextOpening(time));
+        }
+    }
+
+    @Test
     void shiftingTheClockStartsThePhaseAskedFor()
     {
         for (int rows = 2; rows <= DaedalusBulkheads.MOST_ROWS; rows++)

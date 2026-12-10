@@ -72,11 +72,15 @@ public final class DaedalusCanvas
     /** Marks a box a hazard sweeps, so no mob is set to stand in it. */
     public void keepClear(int x0, int y0, int z0, int x1, int y1, int z1)
     {
-        for (int y = y0; y <= y1; y++)
+        // Only the part over this canvas, since a hazard's box may reach well past it
+        int fromX = Math.max(x0, minX), toX = Math.min(x1, maxX());
+        int fromZ = Math.max(z0, minZ), toZ = Math.min(z1, maxZ());
+        int fromY = Math.max(y0, 0), toY = Math.min(y1, DistrictPos.HEIGHT - 1);
+        for (int y = fromY; y <= toY; y++)
         {
-            for (int z = z0; z <= z1; z++)
+            for (int z = fromZ; z <= toZ; z++)
             {
-                for (int x = x0; x <= x1; x++)
+                for (int x = fromX; x <= toX; x++)
                     keptClear.add(packClear(x, y, z));
             }
         }

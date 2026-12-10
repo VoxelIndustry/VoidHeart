@@ -226,6 +226,19 @@ public final class WrithingGrip
                 return face() - maxZ;
             return minZ - face();
         }
+
+        /**
+         * Whether a box still lies before this block's face, within {@link #LOOSE} of it across the face and up it. A creature moved along the
+         * wall, as a teleport moves it, has left the fold even though it stands no further out.
+         */
+        public boolean before(double minX, double minY, double minZ, double maxX, double maxY, double maxZ)
+        {
+            if (maxY <= y - LOOSE || minY >= y + 1 + LOOSE)
+                return false;
+            if (stepX != 0)
+                return maxZ > z - LOOSE && minZ < z + 1 + LOOSE;
+            return maxX > x - LOOSE && minX < x + 1 + LOOSE;
+        }
     }
 
     private static final int[][] STEPS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};

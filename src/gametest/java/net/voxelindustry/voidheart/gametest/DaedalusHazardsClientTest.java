@@ -89,22 +89,29 @@ public class DaedalusHazardsClientTest implements FabricClientGameTest
             server.runCommand("difficulty normal");
             server.runCommand("gamemode creative @a");
             context.waitTicks(20);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            var saved = context.computeOnClient(minecraft -> new GameTestKit.ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            checkIntake(context, world, server);
-            server.runCommand("execute as @a run voidheart daedalus leave");
-            context.waitTicks(10);
-            checkHornArena(context, server);
-            checkWarrenHorns(context, world, server);
-            checkArcs(context, world, server);
-            checkStacks(context, world, server);
-            checkFlights(context, world, server);
-            checkWrithing(context, world, server);
+                checkIntake(context, world, server);
+                server.runCommand("execute as @a run voidheart daedalus leave");
+                context.waitTicks(10);
+                checkHornArena(context, server);
+                checkWarrenHorns(context, world, server);
+                checkArcs(context, world, server);
+                checkStacks(context, world, server);
+                checkFlights(context, world, server);
+                checkWrithing(context, world, server);
 
-            context.getInput().pressKey(InputConstants.KEY_F1);
-            server.runCommand("execute as @a run voidheart daedalus leave");
-            context.waitTicks(10);
+                server.runCommand("execute as @a run voidheart daedalus leave");
+                context.waitTicks(10);
+            }
+            finally
+            {
+                GameTestKit.restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -576,6 +583,14 @@ public class DaedalusHazardsClientTest implements FabricClientGameTest
 
         setArc(context, server, pair, ArcCycle.Phase.ARC);
         context.takeScreenshot("daedalus-arc");
+        var legionary = server.computeOnServer(minecraft ->
+        {
+            var mobs = witnesses(minecraft, pair);
+            expect(mobs.size() == 4, "All four witnesses should stand by the arc, found " + mobs.size());
+            var automata = mobs.stream().filter(mob -> mob instanceof net.voxelindustry.voidheart.common.content.mob.Automaton).toList();
+            expect(automata.size() == 1, "The Legionary should stand in the aisle among the witnesses");
+            return automata.getFirst().getUUID();
+        });
         server.runOnServer(minecraft ->
         {
             for (var mob : witnesses(minecraft, pair))
@@ -611,11 +626,9 @@ public class DaedalusHazardsClientTest implements FabricClientGameTest
         context.waitTicks(ArcCycle.OVERLOAD_TICKS + 5);
         server.runOnServer(minecraft ->
         {
-            for (var mob : witnesses(minecraft, pair))
-            {
-                if (mob instanceof net.voxelindustry.voidheart.common.content.mob.Automaton automaton)
-                    expect(!automaton.isOverloaded(), "The Legionary should come back to itself once the charge runs out");
-            }
+            var entity = VoidDaedalus.level(minecraft).getEntity(legionary);
+            expect(entity instanceof net.voxelindustry.voidheart.common.content.mob.Automaton automaton && automaton.isAlive() && !automaton.isOverloaded(),
+                    "The Legionary the arc struck should come back to itself once the charge runs out, found " + entity);
         });
         server.runCommand("kill @e[tag=" + ARC_WITNESS + "]");
 
@@ -680,6 +693,21 @@ public class DaedalusHazardsClientTest implements FabricClientGameTest
         return true;
     }
 
+    /** Each slab across the bay as it stands: # carriage, . aisle, ~ moving, ? mixed. */
+    private static String slabs(net.minecraft.world.level.Level level, DaedalusStacks.Bay bay)
+    {
+        var read = new StringBuilder();
+        for (int across = 0; across < bay.width(); across++)
+        {
+            boolean full = slabIs(level, bay, across, true), empty = slabIs(level, bay, across, false);
+            boolean moving = false;
+            for (int along = 0; along < bay.length() && !moving; along++)
+                moving = level.getBlockState(new BlockPos(bay.worldX(across, along), bay.y(), bay.worldZ(across, along))).is(net.minecraft.world.level.block.Blocks.MOVING_PISTON);
+            read.append(full ? '#' : moving ? '~' : empty ? '.' : '?');
+        }
+        return read.toString();
+    }
+
     /** Checks every slab across the bay is carriage or aisle, as the open aisle says. */
     private static void expectPacked(MinecraftServer minecraft, DaedalusStacks.Bay bay, int aisle, String when)
     {
@@ -687,7 +715,9 @@ public class DaedalusHazardsClientTest implements FabricClientGameTest
         for (int across = 0; across < bay.width(); across++)
         {
             boolean carriage = bay.carriageAt(across, aisle) >= 0;
-            expect(slabIs(level, bay, across, carriage), when + ": " + (carriage ? "a carriage" : "the open aisle") + " should stand " + across + " across the bay");
+            if (!slabIs(level, bay, across, carriage))
+                throw new AssertionError(when + ": " + (carriage ? "a carriage" : "the open aisle") + " should stand " + across + " across the bay, which reads "
+                                         + slabs(level, bay) + " for aisle " + aisle + ", " + stacksTile(minecraft, bay).describe(level));
         }
     }
 
@@ -758,6 +788,10 @@ public class DaedalusHazardsClientTest implements FabricClientGameTest
         server.runCommand("execute as @a at @s run kill @e[type=!minecraft:player,distance=..64]");
         server.runCommand("execute as @a run voidheart daedalus hazard stacks");
         context.waitTicks(10);
+        // A roll of its own clock the visit came upon runs out first, its last blocks set down
+        waitFor(context, server, 2 * StackCycle.WARN_TICKS + StackCycle.ROLL_TICKS + 40, () -> "The stacks should come to rest, but are "
+                + server.computeOnServer(minecraft -> stacksTile(minecraft, bay).describe(VoidDaedalus.level(minecraft))),
+                minecraft -> !stacksTile(minecraft, bay).isRolling() && slabs(VoidDaedalus.level(minecraft), bay).indexOf('~') < 0);
 
         // As generated: rails under it, panelled ends, carriages packed round the one aisle
         server.runOnServer(minecraft ->
@@ -989,12 +1023,11 @@ public class DaedalusHazardsClientTest implements FabricClientGameTest
         if (screenshots != null)
         {
             waitForClient(context, 20, "The client should draw the flight swinging", minecraft -> clientFlight(minecraft, flight) != null && clientFlight(minecraft, flight).isSwinging());
-            long seen = context.computeOnClient(minecraft -> clientFlight(minecraft, flight).seenAt());
             waitForClient(context, FlightCycle.SWING_TICKS, "A quarter of the swing should pass on the client",
-                    minecraft -> minecraft.level.getGameTime() >= seen + FlightCycle.SWING_TICKS / 4);
+                    minecraft -> clientFlight(minecraft, flight).swingProgress(minecraft.level.getGameTime(), 0) >= 0.25F);
             context.takeScreenshot(screenshots + "-swing-quarter");
             waitForClient(context, FlightCycle.SWING_TICKS, "Half the swing should pass on the client",
-                    minecraft -> minecraft.level.getGameTime() >= seen + FlightCycle.SWING_TICKS / 2);
+                    minecraft -> clientFlight(minecraft, flight).swingProgress(minecraft.level.getGameTime(), 0) >= 0.5F);
             context.takeScreenshot(screenshots + "-swing-half");
         }
         waitFor(context, server, FlightCycle.SWING_TICKS + 40, () -> "The flight should land on way " + flight.other(from) + ", but is "
@@ -1051,7 +1084,7 @@ public class DaedalusHazardsClientTest implements FabricClientGameTest
         // A zombie on its low deck falls when it is taken up, and it lands on its other way
         int first = server.computeOnServer(minecraft -> flightTile(minecraft, flight).way());
         var zombieAt = onFlight(flight, first, flight.deck() / 2);
-        server.runOnServer(minecraft ->
+        var zombieId = server.computeOnServer(minecraft ->
         {
             var level = VoidDaedalus.level(minecraft);
             var zombie = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
@@ -1060,12 +1093,19 @@ public class DaedalusHazardsClientTest implements FabricClientGameTest
             zombie.addTag(FLIGHT_WITNESS);
             zombie.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
             level.addFreshEntity(zombie);
+            return zombie.getUUID();
         });
         context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var zombie = VoidDaedalus.level(minecraft).getEntity(zombieId);
+            expect(zombie != null && zombie.isAlive() && zombie.getY() >= flight.floorY(), "The zombie should stand on the flight before it swings, found " + zombie);
+        });
+        // The same zombie, seen below the walkways while it lives or lies dying
         swing(context, server, flight, "daedalus-flight", minecraft ->
         {
-            var zombies = VoidDaedalus.level(minecraft).getEntitiesOfClass(Mob.class, new AABB(turntable(flight)).inflate(64), mob -> mob.entityTags().contains(FLIGHT_WITNESS));
-            return zombies.isEmpty() || zombies.getFirst().getY() < flight.floorY() - 1;
+            var zombie = VoidDaedalus.level(minecraft).getEntity(zombieId);
+            return zombie != null && zombie.getY() < flight.floorY() - 1;
         }, "The zombie");
         int second = flight.other(first);
         server.runOnServer(minecraft -> expectLying(VoidDaedalus.level(minecraft), flight, second, "Swung"));
@@ -1219,6 +1259,8 @@ public class DaedalusHazardsClientTest implements FabricClientGameTest
         world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
         server.runCommand("execute as @a at @s run kill @e[type=!minecraft:player,distance=..64]");
         var spot = server.computeOnServer(minecraft -> VoidDaedalus.nearestLivingWall(player(minecraft)));
+        if (spot == null)
+            throw new AssertionError("The review command should have stood the player before a living wall");
         var side = spot.face().getClockWise();
         var face = spot.face();
         double wallX = spot.wall().getX() + 0.5, wallZ = spot.wall().getZ() + 0.5, floor = spot.wall().getY();
@@ -1261,7 +1303,11 @@ public class DaedalusHazardsClientTest implements FabricClientGameTest
         {
             var zombie = wallWitness(minecraft, EntityTypes.ZOMBIE);
             expect(zombie.position().distanceTo(heldAt) < 1.0E-3, "A swallowed zombie should stay where the wall holds it, not drift to " + zombie.position());
-            expect(stageOf(wallWitness(minecraft, VoidHeartEntities.WRAITH)) == WrithingGrip.Stage.FREE, "A wraith should slip the wall");
+            // Only a wraith still there and against the wall has slipped it
+            var wraith = wallWitness(minecraft, VoidHeartEntities.WRAITH);
+            expect(wraith != null && wraith.isAlive(), "The wraith should still stand against the wall");
+            expect(gapOf(wraith, spot) <= WrithingGrip.LOOSE, "The wraith should touch the wall, " + gapOf(wraith, spot) + " from it");
+            expect(stageOf(wraith) == WrithingGrip.Stage.FREE, "A wraith should slip the wall");
         });
         waitForClient(context, 20, "The client should see the zombie swallowed", minecraft -> stageOf(minecraft.level.getEntity(zombieId)) == WrithingGrip.Stage.SWALLOWED);
         context.waitTicks(WrithingGrip.FOLD_TICKS + 3);

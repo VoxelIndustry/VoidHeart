@@ -40,6 +40,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 public class ArcCollarTile extends BlockEntity
 {
     private static final int CRACKLE_EVERY_TICKS = 10;
+    private static final int RECONCILE_EVERY_TICKS = 10;
     private static final float CRACKLE_PITCH_LOW = 0.9F;
     private static final float CRACKLE_PITCH_RISE = 1.0F;
 
@@ -49,6 +50,8 @@ public class ArcCollarTile extends BlockEntity
 
     private boolean settled;
     private final IntSet struck = new IntOpenHashSet();
+    /** The turn of the cycle whose arc {@link #struck} was dealt in. */
+    private long struckTurn = Long.MIN_VALUE;
     /** On the client, when it was first seen charging, which the sparks climb faster from. */
     private long chargeSeen = -1;
 
@@ -76,19 +79,24 @@ public class ArcCollarTile extends BlockEntity
         {
             var phase = intact(level, worldPosition, alongX) ? cycle.phase(time + shift) : Phase.REST;
             var shown = state.getValue(ArcCollarBlock.PHASE);
-            if (phase != shown)
-            {
+            // Now and then even without a change, so a collar set back in mid-phase takes it up
+            if (phase != shown || time % RECONCILE_EVERY_TICKS == 0)
                 showPair(level, worldPosition, alongX, phase);
-                // Fresh from the generator or a long unload, it takes up its phase in silence
-                if (settled && phase == Phase.ARC)
-                    sound(server, middle(alongX), VoidHeartSounds.ARC_COLLAR_ARC, 1, 1);
-            }
+            // Fresh from the generator or a long unload, it takes up its phase in silence
+            if (phase != shown && settled && phase == Phase.ARC)
+                sound(server, middle(alongX), VoidHeartSounds.ARC_COLLAR_ARC, 1, 1);
             if (settled && phase == Phase.CHARGE && time % CRACKLE_EVERY_TICKS == 0)
                 sound(server, middle(alongX), VoidHeartSounds.ARC_COLLAR_CRACKLE, 0.8F, CRACKLE_PITCH_LOW + CRACKLE_PITCH_RISE * cycle.charge(time + shift));
             if (phase == Phase.ARC)
+            {
+                long turn = cycle.turn(time + shift);
+                if (turn != struckTurn)
+                {
+                    struck.clear();
+                    struckTurn = turn;
+                }
                 strike(server, alongX);
-            else
-                struck.clear();
+            }
             settled = true;
         }
         else

@@ -97,6 +97,18 @@ public final class FlightCycle
         return Math.floorMod(startOf(phase) - cycleTime(gameTime), (long) period);
     }
 
+    /**
+     * How far through a swing begun in that cycle it is at this time, from 0 to 1: the clients draw it by the same clock the server sets it down by, so
+     * one that comes upon a swing under way draws it where it has got to.
+     */
+    public float swingProgress(long gameTime, float partialTicks, long swingCycle)
+    {
+        long cycle = cycle(gameTime);
+        if (cycle != swingCycle)
+            return cycle > swingCycle ? 1 : 0;
+        return Math.clamp((cycleTime(gameTime) - startOf(Phase.SWING) + partialTicks) / SWING_TICKS, 0, 1);
+    }
+
     /** How far round a swing has come, from 0 to 1, eased so the flight starts and stops slowly as a heavy thing does. */
     public static float swung(float progress)
     {

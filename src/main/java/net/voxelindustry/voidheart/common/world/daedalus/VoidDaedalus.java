@@ -579,8 +579,10 @@ public final class VoidDaedalus
     /**
      * The living wall nearest the player in the Writhing district they stand in: three blocks wide and two tall of writhing stone, with two blocks of
      * floor and headroom before it.
+     *
+     * @return null when there is none within reach
      */
-    public static LivingWall nearestLivingWall(ServerPlayer player)
+    public static @Nullable LivingWall nearestLivingWall(ServerPlayer player)
     {
         var level = player.level();
         var origin = player.blockPosition();
@@ -609,8 +611,6 @@ public final class VoidDaedalus
                 }
             }
         }
-        if (nearest == null)
-            throw new IllegalStateException("No living wall within " + WALL_SEARCH_RADIUS + " blocks");
         return nearest;
     }
 
@@ -638,14 +638,25 @@ public final class VoidDaedalus
         return true;
     }
 
-    /** Takes the player to a Writhing district unless they stand in one, and stands them before its nearest living wall, facing it. */
-    public static LivingWall visitLivingWall(ServerPlayer player)
+    /**
+     * Takes the player to a Writhing district unless they stand in one near a living wall, and stands them before its nearest living wall, facing it.
+     *
+     * @return null when even the district it took them to has none in reach of where they arrived
+     */
+    public static @Nullable LivingWall visitLivingWall(ServerPlayer player)
     {
         var level = level(player.level().getServer());
-        if (player.level() != level || player.getBlockY() < 0 || !DistrictPos.isInsideDistrict(player.getBlockX(), player.getBlockZ())
-            || DistrictPlans.get(level.getSeed(), DistrictPos.at(player.getBlockX(), player.getBlockZ())).theme != DaedalusTheme.WRITHING)
+        boolean inWrithing = player.level() == level && player.getBlockY() >= 0 && DistrictPos.isInsideDistrict(player.getBlockX(), player.getBlockZ())
+                             && DistrictPlans.get(level.getSeed(), DistrictPos.at(player.getBlockX(), player.getBlockZ())).theme == DaedalusTheme.WRITHING;
+        var spot = inWrithing ? nearestLivingWall(player) : null;
+        // Above the district's rooms, or too far from any wall, it goes in from the district's way in as from elsewhere
+        if (spot == null)
+        {
             visit(player, DaedalusTheme.WRITHING);
-        var spot = nearestLivingWall(player);
+            spot = nearestLivingWall(player);
+        }
+        if (spot == null)
+            return null;
         var at = new Vec3(spot.wall().getX() + 0.5 + spot.face().getStepX() * WALL_STAND_BACK, spot.wall().getY(),
                 spot.wall().getZ() + 0.5 + spot.face().getStepZ() * WALL_STAND_BACK);
         TeleportUtil.teleport(player, level, at, spot.face().getOpposite().toYRot(), 0);

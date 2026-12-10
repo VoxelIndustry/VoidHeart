@@ -75,4 +75,18 @@ class FlightCycleTest
         }
         assertThat(FlightCycle.swung(0.1F)).isLessThan(0.1F);
     }
+
+    @Test
+    void aSwingIsDrawnWhereItHasGotTo_byTheClockItLandsBy()
+    {
+        var cycle = new FlightCycle(FlightCycle.seed(4, 30, -12));
+        long start = 0;
+        while (cycle.phase(start) != FlightCycle.Phase.SWING)
+            start++;
+        long swingCycle = cycle.cycle(start);
+        assertThat(cycle.swingProgress(start, 0, swingCycle)).isZero();
+        assertThat(cycle.swingProgress(start + FlightCycle.SWING_TICKS / 2, 0, swingCycle)).as("come upon halfway").isEqualTo(0.5F);
+        assertThat(cycle.swingProgress(start - 3, 0, swingCycle)).as("a clock trailing the swing").isZero();
+        assertThat(cycle.swingProgress(start + FlightCycle.SWING_TICKS, 0, swingCycle)).as("past it, in the next cycle").isEqualTo(1);
+    }
 }

@@ -491,6 +491,8 @@ final class DaedalusCommands
         var player = context.getSource().getPlayerOrException();
         var spot = VoidDaedalus.visitLivingWall(player);
         DaedalusConnections.forget(player);
+        if (spot == null)
+            throw new SimpleCommandExceptionType(Component.literal("No living wall near where the Writhing district was entered")).create();
         context.getSource().sendSuccess(() -> Component.literal("Before the living wall at " + spot.wall().toShortString() + ", facing " + spot.face().getOpposite()), false);
         return 1;
     }
@@ -501,7 +503,11 @@ final class DaedalusCommands
         var player = context.getSource().getPlayerOrException();
         if (player.level().dimension() != VoidDaedalus.WORLD_KEY)
             throw new SimpleCommandExceptionType(Component.literal("Not inside the Daedalus")).create();
+        if (!net.voxelindustry.voidheart.common.content.daedalus.WrithingWalls.canBeSwallowed(player))
+            throw new SimpleCommandExceptionType(Component.literal("Survival players only, on foot")).create();
         var spot = VoidDaedalus.nearestLivingWall(player);
+        if (spot == null)
+            throw new SimpleCommandExceptionType(Component.literal("No living wall within reach")).create();
         player.teleportTo(player.level(), spot.touching(player.getBbWidth()).x, spot.wall().getY(), spot.touching(player.getBbWidth()).z, java.util.Set.of(),
                 spot.face().getOpposite().toYRot(), player.getXRot(), true);
         if (!net.voxelindustry.voidheart.common.content.daedalus.WrithingWalls.swallowNow(player))

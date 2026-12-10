@@ -83,6 +83,8 @@ public class RollingStacksTile extends BlockEntity
     /** When its last block of roll started; far enough back at first that the time since can't overflow. */
     private long lastStep = -StackCycle.STEP_TICKS;
     private boolean pending;
+    /** When a roll run past its cycle goes on, once it has warned again. */
+    private long resumeAt = Long.MIN_VALUE;
     /** On a client, how many blocks of roll it has rolled itself. */
     private int stepsSeen;
 
@@ -174,6 +176,7 @@ public class RollingStacksTile extends BlockEntity
             rollTo = next;
             rolled = 0;
             rollCycle = cycleIndex;
+            resumeAt = Long.MIN_VALUE;
             setChanged();
         }
 
@@ -189,6 +192,26 @@ public class RollingStacksTile extends BlockEntity
             rolled = -1;
             setChanged();
             return;
+        }
+        if (!current && !pending)
+        {
+            // Run past its cycle, by a wedge or a lagging server, it warns again before it goes on, and again whenever a wedge has held it since,
+            // so no one who came in since is caught unwarned
+            var held = DaedalusStacks.roll(rollFrom, rollTo, rolled);
+            if (jammed(level, bay(), held))
+            {
+                resumeAt = Long.MIN_VALUE;
+                if (now % GRIND_EVERY_TICKS == 0)
+                    sound(server, middle(bay(), held), VoidHeartSounds.ROLLING_STACKS_JAM, 0.9F, 1);
+                return;
+            }
+            if (resumeAt == Long.MIN_VALUE)
+                resumeAt = now + StackCycle.WARN_TICKS;
+            if (now < resumeAt)
+            {
+                warn(server, 1 - (resumeAt - now) / (float) StackCycle.WARN_TICKS);
+                return;
+            }
         }
         int due = current ? cycle().stepsDue(time) : DaedalusStacks.AISLE;
         if (pending || rolled >= due || now >= lastStep && now - lastStep < StackCycle.STEP_TICKS)

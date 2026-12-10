@@ -62,8 +62,7 @@ public class SwingingFlightRender implements BlockEntityRenderer<SwingingFlightT
 
         var flight = tile.flight();
         var pos = tile.getBlockPos();
-        float progress = tile.seenAt() == Long.MIN_VALUE ? 1 : (float) ((level.getGameTime() - tile.seenAt() + partialTicks) / FlightCycle.SWING_TICKS);
-        float turn = 90 * FlightCycle.swung(progress);
+        float turn = 90 * FlightCycle.swung(tile.swingProgress(level.getGameTime(), partialTicks));
         state.clockwise = flight.turnsClockwise(tile.swingFrom()) ? turn : -turn;
         state.middleX = (float) (flight.centreX() - pos.getX());
         state.middleZ = (float) (flight.centreZ() - pos.getZ());
