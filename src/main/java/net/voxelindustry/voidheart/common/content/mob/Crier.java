@@ -72,6 +72,8 @@ public class Crier extends Automaton
     /** Where its bell-mouth opens, from its feet: how high, and how far ahead. */
     private static final double MOUTH_HEIGHT    = 1.65;
     private static final double MOUTH_FORWARD   = 1.0;
+    /** The widest body a search for what a cry catches allows for. */
+    private static final double WIDEST_CAUGHT   = 2.0;
     /** How loud its cry is out of its own mouth and out of a horn, and its idle cry out of a horn. */
     private static final float  CRY_VOLUME      = 3;
     private static final float  HORN_VOLUME     = 2;
@@ -80,6 +82,8 @@ public class Crier extends Automaton
     private static final double DISTANT_HORN    = 8;
 
     private int cryCooldown = FIRST_CRY_DELAY;
+    /** The horns that drew breath with its cry under way, the only ones that cry with it. */
+    private final HashSet<BlockPos> warned = new HashSet<>();
     private boolean forceCry;
 
     /** A mouth the cry blasts out of: its own, or a horn's. */
@@ -227,7 +231,10 @@ public class Crier extends Automaton
     {
         double dx = target.getX() - getX();
         double dz = target.getZ() - getZ();
-        if (Math.sqrt(dx * dx + dz * dz) - target.getBbWidth() / 2 <= CrierCry.OWN_REACH && Math.abs(target.getY(0.5) - (getY() + MOUTH_HEIGHT)) <= CrierCry.VERTICAL
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        // Measured from where its mouth will be once it has turned to them, as the cry will be
+        double fromMouth = flat - Math.min(MOUTH_FORWARD, flat);
+        if (fromMouth - target.getBbWidth() / 2 <= CrierCry.OWN_REACH && Math.abs(target.getY(0.5) - (getY() + MOUTH_HEIGHT)) <= CrierCry.VERTICAL
             && getSensing().hasLineOfSight(target))
             return true;
         for (var mouth : mouths(level))
@@ -257,10 +264,12 @@ public class Crier extends Automaton
     {
         long until = level.getGameTime() + CrierCry.TELL_TICKS + HornNetwork.SOUNDING_TICKS;
         playSound(VoidHeartSounds.CRIER_DRAW, 1.6F, 1);
+        warned.clear();
         for (var mouth : mouths(level))
         {
             if (mouth.horn() == null || !(level.getBlockEntity(mouth.horn()) instanceof SpeakingHornTile horn))
                 continue;
+            warned.add(mouth.horn());
             horn.glowUntil(level, until);
             level.playSound(null, mouth.at().x, mouth.at().y, mouth.at().z, VoidHeartSounds.CRIER_DRAW, SoundSource.HOSTILE, 0.8F, 1.1F);
         }
@@ -271,7 +280,9 @@ public class Crier extends Automaton
     {
         var struck = new HashSet<Integer>();
         long time = level.getGameTime();
-        var mouths = mouths(level);
+        // Only the horns that drew breath with it cry, still standing and in reach: one it came near since gave no warning
+        var mouths = mouths(level).stream().filter(mouth -> mouth.horn() == null || warned.contains(mouth.horn())).toList();
+        warned.clear();
         // Every mouth is heard before anyone is deafened, or those it catches would never hear the cry that deafened them
         for (var mouth : mouths)
         {
@@ -280,7 +291,7 @@ public class Crier extends Automaton
         }
         for (var mouth : mouths)
         {
-            double reach = mouth.reach() + 1;
+            double reach = CrierCry.extent(mouth.reach(), WIDEST_CAUGHT);
             var around = new AABB(mouth.at(), mouth.at()).inflate(reach, CrierCry.VERTICAL + 1, reach);
             for (var creature : level.getEntitiesOfClass(LivingEntity.class, around, Crier::canBeCaught))
             {
@@ -290,10 +301,14 @@ public class Crier extends Automaton
                 creature.hurtServer(level, damageSources().source(CRY_DAMAGE, this), CrierCry.DAMAGE);
                 double[] shove = CrierCry.shove(mouth.at().x, mouth.at().z, mouth.dirX(), mouth.dirZ(), creature.getX(), creature.getZ(),
                         creature.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
-                creature.setDeltaMovement(shove[0], shove[1], shove[2]);
-                // Only a velocity marked so reaches a player's own client, which moves them, even when the blow itself was refused
-                creature.syncVelocity = true;
-                creature.needsSync = true;
+                // What can't be moved keeps the way it was going
+                if (shove[0] != 0 || shove[1] != 0 || shove[2] != 0)
+                {
+                    creature.setDeltaMovement(shove[0], shove[1], shove[2]);
+                    // Only a velocity marked so reaches a player's own client, which moves them, even when the blow itself was refused
+                    creature.syncVelocity = true;
+                    creature.needsSync = true;
+                }
                 creature.addEffect(new MobEffectInstance(VoidHeartEffects.DEAFENED, CrierCry.DEAF_TICKS, 0, false, false, true), this);
             }
             gusts(level, mouth);

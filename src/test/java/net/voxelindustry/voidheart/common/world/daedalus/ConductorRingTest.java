@@ -66,4 +66,16 @@ class ConductorRingTest
         assertEquals(3, ConductorRing.drink(2));
         assertEquals(3, ConductorRing.drink(3));
     }
+
+    @Test
+    void aBodySteppingInAcrossTheRingIsCaught()
+    {
+        // Its edge 3.1 out as the ring stands at 3, then 2.9 out as the ring runs on: it crossed the ring
+        int tick = 1;
+        while (ConductorRing.radius(tick) < 3)
+            tick++;
+        double radius = ConductorRing.radius(tick);
+        assertTrue(ConductorRing.reaches(tick + 1, radius - 0.1 + 0.3, radius + 0.1 + 0.3, 0.3));
+        assertFalse(ConductorRing.reaches(tick + 1, radius - 0.1 + 0.3, radius - 0.2 + 0.3, 0.3), "Already inside the ring last tick");
+    }
 }

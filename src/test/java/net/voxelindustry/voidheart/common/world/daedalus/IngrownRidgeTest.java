@@ -100,6 +100,18 @@ class IngrownRidgeTest
     }
 
     @Test
+    void aWallAtACornerItCrossesStopsIt()
+    {
+        // Toward (-5.5, -2) it steps from (-8, -3) to (-9, -4), crossing (-8, -4) between them
+        var clear = IngrownRidge.line(0.5, 0.5, FEET, -5.5, -2, new Room());
+        assertThat(clear).extracting(cell -> cell.x() + "," + cell.z()).containsSubsequence("-8,-3", "-9,-4");
+        var walled = IngrownRidge.line(0.5, 0.5, FEET, -5.5, -2, new Room().block(-8, FEET, -4));
+        assertThat(walled.getLast()).extracting(IngrownRidge.Cell::x, IngrownRidge.Cell::z).containsExactly(-8, -3);
+        // The other cell beside that corner is off its line, and walling it leaves the ridge as it was
+        assertThat(IngrownRidge.line(0.5, 0.5, FEET, -5.5, -2, new Room().block(-9, FEET, -3))).hasSameSizeAs(clear);
+    }
+
+    @Test
     void nothingRisesRightUnderItOrWithNoWayToGo()
     {
         assertThat(IngrownRidge.line(0.5, 0.5, FEET, 0.5, 0.5, new Room())).isEmpty();

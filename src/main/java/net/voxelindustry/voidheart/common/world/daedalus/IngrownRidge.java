@@ -58,6 +58,19 @@ public final class IngrownRidge
      *
      * @param y the block the Ingrown's feet stand in, one above its floor
      */
+    /** Whether a ridge could rise here: floor under it and room for its height. */
+    public static boolean passes(Ground ground, int x, int y, int z)
+    {
+        if (!ground.isFloor(x, y - 1, z))
+            return false;
+        for (int up = 0; up < HEIGHT; up++)
+        {
+            if (!ground.isOpen(x, y + up, z))
+                return false;
+        }
+        return true;
+    }
+
     public static List<Cell> line(double fromX, double fromZ, int y, double towardX, double towardZ, Ground ground)
     {
         double dx = towardX - fromX;
@@ -78,14 +91,18 @@ public final class IngrownRidge
             int z = (int) Math.floor(fromZ + dz * along);
             if (x == lastX && z == lastZ)
                 continue;
+            // Stepping across a corner, the line passes through one of the two cells beside it, which must let it by too: it never slips between
+            // two blocks touching at a corner
+            if (lastX != Integer.MIN_VALUE && x != lastX && z != lastZ)
+            {
+                double acrossX = ((dx > 0 ? lastX + 1 : lastX) - fromX) / dx;
+                double acrossZ = ((dz > 0 ? lastZ + 1 : lastZ) - fromZ) / dz;
+                if (acrossX < acrossZ ? !passes(ground, x, y, lastZ) : !passes(ground, lastX, y, z))
+                    break;
+            }
             lastX = x;
             lastZ = z;
-            if (!ground.isFloor(x, y - 1, z))
-                break;
-            boolean open = true;
-            for (int up = 0; up < HEIGHT; up++)
-                open &= ground.isOpen(x, y + up, z);
-            if (!open)
+            if (!passes(ground, x, y, z))
                 break;
             int risesAt = THROW_LEAD + cells.size() * TICKS_PER_CELL;
             cells.add(new Cell(x, y, z, risesAt - THROW_LEAD, risesAt));

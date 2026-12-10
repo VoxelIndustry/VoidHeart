@@ -84,6 +84,8 @@ public final class DaedalusPendulum
     /**
      * The walkway it hangs over when written: the one nearest the middle whose cell over the well lies as far from the bridge landings as any mob must, so
      * a player stepping off a bridge never finds it waiting at their level.
+     *
+     * @return -1 when no walkway does, which keeps a Pendulum out of that atrium
      */
     public static int startFloor(DistrictPlan plan, Well well)
     {
@@ -101,7 +103,7 @@ public final class DaedalusPendulum
                     return floor;
             }
         }
-        return middle;
+        return -1;
     }
 
     /** The atrium a stairwell district's Pendulum keeps, or null if the district is no stairwell or has no atrium it can swing in. */
@@ -116,7 +118,8 @@ public final class DaedalusPendulum
             if (room.shape() != RoomShape.ATRIUM)
                 continue;
             var well = wellOf(plan, room);
-            if (well == null)
+            // A well with no walkway clear of every bridge's landing would set it at a level a player steps off a bridge onto
+            if (well == null || startFloor(plan, well) < 0)
                 continue;
             boolean wide = Math.min(room.cellsWide(), room.cellsDeep()) >= WIDE_CELLS;
             boolean open = DaedalusFlights.inRoom(plan, room) == null;

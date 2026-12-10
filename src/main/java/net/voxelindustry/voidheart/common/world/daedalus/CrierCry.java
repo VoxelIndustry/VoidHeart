@@ -57,6 +57,16 @@ public final class CrierCry
         return aside <= along * TAN_HALF_ANGLE + halfWidth;
     }
 
+    /**
+     * How far across the flat a cone of this reach can catch a body as wide as given, from its apex: the bounds to search for what {@link #inCone}
+     * may accept.
+     */
+    public static double extent(double reach, double halfWidth)
+    {
+        double along = Math.max(reach + halfWidth, POINT_BLANK);
+        return Math.hypot(along, along * TAN_HALF_ANGLE + halfWidth) + halfWidth;
+    }
+
     /** Whether a horn this far from the Crier cries with it. */
     public static boolean inReach(double distanceSqr)
     {

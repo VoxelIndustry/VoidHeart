@@ -89,4 +89,24 @@ class CrierCryTest
         var onTheMouth = CrierCry.shove(0, 0, 0, -1, 0, 0, 0);
         assertThat(onTheMouth[2]).isCloseTo(-CrierCry.SHOVE_SPEED, within(1e-9));
     }
+
+    @Test
+    void everythingTheConeCatches_liesWithinItsExtent()
+    {
+        double halfWidth = 0.3;
+        double extent = CrierCry.extent(CrierCry.OWN_REACH, halfWidth);
+        // Facing between the axes, as a turned Crier may
+        double dirX = 0.8, dirZ = 0.6;
+        for (double x = -12; x <= 12; x += 0.1)
+        {
+            for (double z = -12; z <= 12; z += 0.1)
+            {
+                if (CrierCry.inCone(0, 0, 0, dirX, dirZ, CrierCry.OWN_REACH, x, 0, z, halfWidth))
+                    assertThat(Math.max(Math.abs(x), Math.abs(z)) - halfWidth).as("caught at " + x + ", " + z).isLessThanOrEqualTo(extent);
+            }
+        }
+        // The case a search reaching only the cone's length missed: six blocks out and four and a half aside
+        assertThat(CrierCry.inCone(0, 0, 0, dirX, dirZ, CrierCry.OWN_REACH, 7.5, 0, 0, halfWidth)).isTrue();
+        assertThat(extent).isGreaterThan(7.5);
+    }
 }

@@ -37,6 +37,13 @@ public final class DiverHold
         return diver != null && entity.level().getEntity(diver) instanceof Diver holder && holder.isAlive() && holder.heldId() == entity.getId();
     }
 
+    /** Whether another Diver holds it now, which leaves it to that one: a creature is held by one at a time. */
+    static boolean heldByAnother(Entity entity, Diver diver)
+    {
+        var holder = entity.getAttached(HOLD);
+        return holder != null && holder != diver.getId() && isHeld(entity);
+    }
+
     static void hold(LivingEntity creature, Diver diver)
     {
         creature.setAttached(HOLD, diver.getId());
@@ -44,8 +51,11 @@ public final class DiverHold
             mob.getNavigation().stop();
     }
 
-    static void release(LivingEntity creature)
+    /** Lets it go, unless it has since come into another Diver's hold. */
+    static void release(LivingEntity creature, Diver diver)
     {
-        creature.removeAttached(HOLD);
+        var holder = creature.getAttached(HOLD);
+        if (holder != null && holder == diver.getId())
+            creature.removeAttached(HOLD);
     }
 }

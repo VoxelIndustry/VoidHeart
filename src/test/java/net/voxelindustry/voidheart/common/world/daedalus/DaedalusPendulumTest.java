@@ -62,7 +62,9 @@ class DaedalusPendulumTest
                 var spot = DaedalusMobSpots.find(new DaedalusCanvas(16, 16), plan.pos, placement, new HashSet<>());
                 assertNotNull(spot);
                 assertTrue(spot.x() >= well.minX() && spot.x() <= well.maxX() && spot.z() >= well.minZ() && spot.z() <= well.maxZ(), "Not over the well: " + where);
-                assertEquals(well.floors().get(DaedalusPendulum.startFloor(plan, well)) + 1, spot.y(), "Not at its middle walkway: " + where);
+                int start = DaedalusPendulum.startFloor(plan, well);
+                assertTrue(start >= 0, "No walkway clear of the landings in " + where);
+                assertEquals(well.floors().get(start) + 1, spot.y(), "Not at its middle walkway: " + where);
                 checked++;
             }
         }

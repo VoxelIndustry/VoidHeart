@@ -42,8 +42,20 @@ public final class ConductorRing
      */
     public static boolean reaches(int ticks, double distance, double halfWidth)
     {
+        return reaches(ticks, distance, distance, halfWidth);
+    }
+
+    /**
+     * Whether the ring reaches a body this tick, one that may have moved since the last: its edge nearest the staff lay beyond the ring last tick and
+     * lies within it now, so one stepping in across the ring is caught as surely as one standing.
+     *
+     * @param previousDistance how far the body's middle stood from the staff last tick
+     */
+    public static boolean reaches(int ticks, double distance, double previousDistance, double halfWidth)
+    {
         double edge = Math.max(0, distance - halfWidth);
-        return ticks >= 1 && ticks <= RUN_TICKS && edge <= radius(ticks) && (ticks == 1 || edge > radius(ticks - 1));
+        double previousEdge = Math.max(0, previousDistance - halfWidth);
+        return ticks >= 1 && ticks <= RUN_TICKS && edge <= radius(ticks) && (ticks == 1 || previousEdge > radius(ticks - 1));
     }
 
     /** Whether a body stands on the ring's floor, rather than in the air over it or on something raised. */

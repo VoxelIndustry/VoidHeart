@@ -48,6 +48,8 @@ public class Pendulum extends Automaton
     private static final EntityDataAccessor<Vector3fc> DATA_ANCHOR = SynchedEntityData.defineId(Pendulum.class, EntityDataSerializers.VECTOR3);
     /** Half its well across x, the walkways' width, half its well across z. */
     private static final EntityDataAccessor<Vector3fc> DATA_SPAN   = SynchedEntityData.defineId(Pendulum.class, EntityDataSerializers.VECTOR3);
+    /** The game time its swing's phase began, so a client that comes upon it partway draws it where it has got to. */
+    private static final EntityDataAccessor<Long>      DATA_PHASE_START = SynchedEntityData.defineId(Pendulum.class, EntityDataSerializers.LONG);
 
     private static final int    EXPERIENCE  = 100;
     private static final double HEALTH      = 260;
@@ -91,6 +93,7 @@ public class Pendulum extends Automaton
         builder.define(DATA_STATE, 0);
         builder.define(DATA_ANCHOR, new Vector3f());
         builder.define(DATA_SPAN, new Vector3f());
+        builder.define(DATA_PHASE_START, 0L);
     }
 
     @Override
@@ -140,7 +143,9 @@ public class Pendulum extends Automaton
      */
     public boolean strikeNow()
     {
-        if (well == null || getTarget() == null)
+        var target = getTarget();
+        // Only a foe in its atrium, whom it would go after
+        if (well == null || target == null || !well.holds(target.getX(), target.getY(), target.getZ()))
             return false;
         forceStrike = true;
         return true;
@@ -180,10 +185,14 @@ public class Pendulum extends Automaton
         return entityData.get(DATA_SPAN);
     }
 
-    /** Ticks since this client saw its swing change. */
+    /**
+     * Ticks into its swing's phase: by the server's clock, so a client that comes upon it partway is not behind, or since this client saw it change
+     * if its clock trails the server's.
+     */
     public int phaseAge()
     {
-        return phaseAge;
+        long byClock = level().getGameTime() - entityData.get(DATA_PHASE_START);
+        return (int) Math.max(phaseAge, Math.min(byClock, Integer.MAX_VALUE));
     }
 
     // ---- Its swing ----
@@ -254,6 +263,10 @@ public class Pendulum extends Automaton
         yHeadRot = getYRot();
         entityData.set(DATA_STATE, state.phase().ordinal() | state.axis() << 4 | (state.side() > 0 ? 1 : 0) << 5
                                    | well.floors().get(state.floor()) << 6);
+        // Steady through a phase, its ticks counting up with the clock, so it is only sent as one begins; at rest its ticks stand still, and nothing
+        // is drawn from them
+        if (state.phase() != Phase.REST)
+            entityData.set(DATA_PHASE_START, level().getGameTime() - state.ticks());
     }
 
     /** It turns only on its chain, never by looking about. */
@@ -314,7 +327,9 @@ public class Pendulum extends Automaton
     {
         var atrium = new AABB(well.minX() - well.ring(), well.groundY() + 1, well.minZ() - well.ring(), well.maxX() + 1 + well.ring(), well.topAir() + 1,
                 well.maxZ() + 1 + well.ring());
-        return level().getEntitiesOfClass(Player.class, atrium, player -> canAttack(player) && !player.isCreative() && !player.isSpectator());
+        // Held to the same bounds as a foe it keeps, so one whose box only brushes the atrium is never picked
+        return level().getEntitiesOfClass(Player.class, atrium, player -> canAttack(player) && !player.isCreative() && !player.isSpectator()
+                                                                          && well.holds(player.getX(), player.getY(), player.getZ()));
     }
 
     private boolean keepsTarget()

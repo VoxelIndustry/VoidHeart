@@ -19,6 +19,8 @@ public final class DeafHearing
     public static final int RETURN_TICKS = 20;
 
     private static @Nullable DeafRinging ringing;
+    /** Whether the sound engine has taken up the ringing started last, so one it drops later, on a reload, is known for gone. */
+    private static boolean ringingHeard;
 
     private DeafHearing()
     {
@@ -69,9 +71,14 @@ public final class DeafHearing
             ringing = null;
             return;
         }
-        if (ticksLeft() > 0 && (ringing == null || ringing.isStopped()))
+        if (ringing != null && client.getSoundManager().isActive(ringing))
+            ringingHeard = true;
+        // Stopped, or dropped by the engine as sounds reload, though it never stopped itself; one not yet taken up is left to start
+        boolean gone = ringing == null || ringing.isStopped() || ringingHeard && !client.getSoundManager().isActive(ringing);
+        if (ticksLeft() > 0 && gone)
         {
             ringing = new DeafRinging(client.player.getRandom());
+            ringingHeard = false;
             client.getSoundManager().play(ringing);
         }
     }

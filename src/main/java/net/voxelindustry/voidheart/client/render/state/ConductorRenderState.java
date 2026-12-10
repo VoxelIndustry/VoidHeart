@@ -13,6 +13,8 @@ public class ConductorRenderState extends LivingEntityRenderState
     public float attackTime;
     /** How far the ring of current has run, in blocks, or 0 while none runs. */
     public float ringRadius;
+    /** Where the ring runs out from, from the Conductor's feet: where it left the staff, wherever the Conductor was pushed since. */
+    public Vec3 ringOffset = Vec3.ZERO;
     /** Which jag of the ring to draw, changing every few ticks as lightning does. */
     public long ringJag;
     public int id;

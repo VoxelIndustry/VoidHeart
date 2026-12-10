@@ -270,12 +270,16 @@ final class DaedalusCommands
 
     private static Monster nearestWarden(ServerPlayer player) throws CommandSyntaxException
     {
-        return player.level().getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(WARDEN_RANGE), mob -> mob instanceof Ingrown || mob instanceof Conductor || mob instanceof Crier
-                                                                                                                     || mob instanceof Diver || mob instanceof Registrar
-                                                                                                                     || mob instanceof Pendulum)
+        return nearest(player, Monster.class, mob -> mob instanceof Ingrown || mob instanceof Conductor || mob instanceof Crier || mob instanceof Diver
+                                                     || mob instanceof Registrar || mob instanceof Pendulum, "warden");
+    }
+
+    private static <T extends Monster> T nearest(ServerPlayer player, Class<T> kind, java.util.function.Predicate<T> which, String name) throws CommandSyntaxException
+    {
+        return player.level().getEntitiesOfClass(kind, player.getBoundingBox().inflate(WARDEN_RANGE), which)
                 .stream()
                 .min(Comparator.comparingDouble(player::distanceToSqr))
-                .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No warden within " + (int) WARDEN_RANGE + " blocks")).create());
+                .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No " + name + " within " + (int) WARDEN_RANGE + " blocks")).create());
     }
 
     /** Sets the nearest warden on the player and has it strike as soon as it can: the Ingrown slams the floor, the Conductor plants its staff, the Crier
@@ -330,8 +334,8 @@ final class DaedalusCommands
     {
         var player = context.getSource().getPlayerOrException();
         int charge = IntegerArgumentType.getInteger(context, "charge");
-        if (!(nearestWarden(player) instanceof Conductor conductor))
-            throw new SimpleCommandExceptionType(Component.literal("The nearest warden holds no charge")).create();
+        // The nearest Conductor, whatever other warden stands nearer
+        var conductor = nearest(player, Conductor.class, mob -> true, "Conductor");
         conductor.setCharge(charge);
         context.getSource().sendSuccess(() -> Component.literal("The Conductor holds " + charge + " of " + ConductorRing.MAX_CHARGE + " charges"), false);
         return 1;

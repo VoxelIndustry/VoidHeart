@@ -136,7 +136,8 @@ public class CatalogueDrawerBlock extends Block implements EntityBlock
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos)
     {
-        if (level.getBlockEntity(pos) instanceof CatalogueDrawerTile drawer && drawer.isFull() && state.getValue(CONTENTS) != Contents.OPEN)
+        // Read from its state, which the clients have too, so they never crack what the server won't break
+        if (state.getValue(CONTENTS) == Contents.FILLED)
             return 0;
         return super.getDestroyProgress(state, player, level, pos);
     }

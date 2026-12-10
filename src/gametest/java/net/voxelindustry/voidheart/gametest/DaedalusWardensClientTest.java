@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -8,6 +7,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -22,6 +22,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.effect.MobEffects;
@@ -180,6 +182,8 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
     private static final int        KEEP_WALK_TICKS = 300;
     /** How near the block before its drawer a Registrar keeping it is counted as standing there, its path being laid for a body two blocks wide. */
     private static final double     KEPT_SLACK     = 1.5;
+    /** How long a fresh Registrar is watched leaving a player in creative be, past the delay before its first stamp. */
+    private static final int        CREATIVE_WATCH_TICKS = 60;
     private static final BlockPos   LEDGER         = new BlockPos(-8, FLAT_FEET, 2);
     /** How far about a generated Registrar its room's drawers are looked for. */
     private static final int        DRAWER_SCAN    = 56;
@@ -196,77 +200,84 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
             server.runCommand("difficulty normal");
             server.runCommand("gamemode creative @a");
             context.waitTicks(20);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
-
-            server.runOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new GameTestKit.ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                expect(VoidHeartEntities.INGROWN.builtInRegistryHolder().is(VoidHeartTags.SLIPS_WRITHING_WALLS), "The living walls should never swallow the Ingrown");
-                expect(VoidHeartBlocks.INGROWN_RIDGE.defaultBlockState().is(VoidHeartTags.ENGULFING), "A ridge should be living stone that swallows");
-            });
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            checkPost(context, world, server, "writhing", VoidHeartEntities.INGROWN);
-            checkPost(context, world, server, "gallery", VoidHeartEntities.CONDUCTOR);
-            checkPost(context, world, server, "warren", VoidHeartEntities.CRIER);
-            checkHeardFirst(server);
-            checkPost(context, world, server, "cistern", VoidHeartEntities.DIVER);
-            checkPost(context, world, server, "archive", VoidHeartEntities.REGISTRAR);
-            checkDrawersAtPost(server);
-            checkDrink(context, world, server);
-            server.runCommand("execute as @a run voidheart daedalus leave");
-            context.waitTicks(10);
-            server.runCommand("effect clear @a");
+                server.runOnServer(minecraft ->
+                {
+                    expect(VoidHeartEntities.INGROWN.builtInRegistryHolder().is(VoidHeartTags.SLIPS_WRITHING_WALLS), "The living walls should never swallow the Ingrown");
+                    expect(VoidHeartBlocks.INGROWN_RIDGE.defaultBlockState().is(VoidHeartTags.ENGULFING), "A ridge should be living stone that swallows");
+                });
 
-            clearArea(server, 0);
-            clearScene(server);
-            checkSlam(context, server);
-            checkBrokenRidge(context, server);
-            checkSlain(context, server, VoidHeartEntities.INGROWN, "ingrown", 230, 8, "voidheart:ravenous_gold_ingot", "voidheart:ingrown_knot");
-            checkKnot(context, server);
+                checkPost(context, world, server, "writhing", VoidHeartEntities.INGROWN);
+                checkPost(context, world, server, "gallery", VoidHeartEntities.CONDUCTOR);
+                checkPost(context, world, server, "warren", VoidHeartEntities.CRIER);
+                checkHeardFirst(server);
+                checkPost(context, world, server, "cistern", VoidHeartEntities.DIVER);
+                checkPost(context, world, server, "archive", VoidHeartEntities.REGISTRAR);
+                checkDrawersAtPost(server);
+                checkDrink(context, world, server);
+                server.runCommand("execute as @a run voidheart daedalus leave");
+                context.waitTicks(10);
+                server.runCommand("effect clear @a");
 
-            clearArea(server, 0);
-            clearScene(server);
-            checkRing(context, server);
-            checkCharges(context, server);
-            clearScene(server);
-            checkSlain(context, server, VoidHeartEntities.CONDUCTOR, "conductor", 210, 12, "voidheart:covetous_copper_ingot", "voidheart:conductor_coil");
-            checkCoil(context, server);
+                clearArea(server, 0);
+                clearScene(server);
+                checkSlam(context, server);
+                checkBrokenRidge(context, server);
+                checkSlain(context, server, VoidHeartEntities.INGROWN, "ingrown", 230, 8, "voidheart:ravenous_gold_ingot", "voidheart:ingrown_knot");
+                checkKnot(context, server);
 
-            clearArea(server, 0);
-            clearScene(server);
-            checkCry(context, server);
-            clearScene(server);
-            checkSlain(context, server, VoidHeartEntities.CRIER, "crier", 200, 10, "voidheart:ravenous_gold_ingot", "voidheart:crier_bell");
-            checkBell(context, server);
+                clearArea(server, 0);
+                clearScene(server);
+                checkRing(context, server);
+                checkCharges(context, server);
+                clearScene(server);
+                checkSlain(context, server, VoidHeartEntities.CONDUCTOR, "conductor", 210, 12, "voidheart:covetous_copper_ingot", "voidheart:conductor_coil");
+                checkCoil(context, server);
 
-            clearArea(server, 0);
-            clearScene(server);
-            digPool(server);
-            checkPoolWalk(context, server);
-            clearScene(server);
-            checkSwimmerDrain(context, server);
-            checkHelmetUnderwater(context, server);
-            fillPool(server);
-            clearScene(server);
-            checkGrab(context, server);
-            clearScene(server);
-            checkSlain(context, server, VoidHeartEntities.DIVER, "diver", 240, 14, "voidheart:listless_lead_ingot", "voidheart:diver_helmet");
-            checkHelmet(context, server);
+                clearArea(server, 0);
+                clearScene(server);
+                checkCry(context, server);
+                clearScene(server);
+                checkSlain(context, server, VoidHeartEntities.CRIER, "crier", 200, 10, "voidheart:ravenous_gold_ingot", "voidheart:crier_bell");
+                checkBell(context, server);
 
-            clearArea(server, 0);
-            clearScene(server);
-            buildFilingWall(server);
-            checkStamp(context, server);
-            checkFull(context, server);
-            checkFall(context, server);
-            clearArea(server, 0);
-            clearScene(server);
-            checkSlain(context, server, VoidHeartEntities.REGISTRAR, "registrar", 220, 12, "voidheart:arrogant_iron_ingot", "voidheart:registrar_ledger");
-            checkLedger(context, server);
+                clearArea(server, 0);
+                clearScene(server);
+                digPool(server);
+                checkPoolWalk(context, server);
+                clearScene(server);
+                checkSwimmerDrain(context, server);
+                checkHelmetUnderwater(context, server);
+                fillPool(server);
+                clearScene(server);
+                checkGrab(context, server);
+                clearScene(server);
+                checkSlain(context, server, VoidHeartEntities.DIVER, "diver", 240, 14, "voidheart:listless_lead_ingot", "voidheart:diver_helmet");
+                checkHelmet(context, server);
 
-            context.getInput().pressKey(InputConstants.KEY_F1);
-            server.runCommand("gamemode creative @a");
-            server.runCommand("effect clear @a");
+                clearArea(server, 0);
+                clearScene(server);
+                buildFilingWall(server);
+                checkStamp(context, server);
+                checkFull(context, server);
+                checkFall(context, server);
+                clearArea(server, 0);
+                clearScene(server);
+                checkSlain(context, server, VoidHeartEntities.REGISTRAR, "registrar", 220, 12, "voidheart:arrogant_iron_ingot", "voidheart:registrar_ledger");
+                checkLedger(context, server);
+
+                server.runCommand("gamemode creative @a");
+                server.runCommand("effect clear @a");
+            }
+            finally
+            {
+                GameTestKit.restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -615,14 +626,14 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         // In the hand and the inventory
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.INGROWN_KNOT)));
         context.waitFor(minecraft -> minecraft.player.getMainHandItem().is(VoidHeartBlocks.INGROWN_KNOT.asItem()), 40);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
         aimFrom(context, server, 0.5, FLAT_FEET + 2, 14.5, 0.5, FLAT_FEET + 4, 30, 6);
         context.takeScreenshot("ingrown-knot-in-hand");
         context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
         context.waitTicks(5);
         context.takeScreenshot("ingrown-knot-inventory");
         context.setScreen(() -> null);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
     }
 
@@ -789,14 +800,14 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         // In the hand and the inventory
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.CONDUCTOR_COIL)));
         context.waitFor(minecraft -> minecraft.player.getMainHandItem().is(VoidHeartBlocks.CONDUCTOR_COIL.asItem()), 40);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
         aimFrom(context, server, 0.5, FLAT_FEET + 2, 14.5, 0.5, FLAT_FEET + 4, 30, 6);
         context.takeScreenshot("conductor-coil-in-hand");
         context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
         context.waitTicks(5);
         context.takeScreenshot("conductor-coil-inventory");
         context.setScreen(() -> null);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
     }
 
@@ -959,14 +970,14 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         // In the hand and the inventory
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.CRIER_BELL)));
         context.waitFor(minecraft -> minecraft.player.getMainHandItem().is(VoidHeartBlocks.CRIER_BELL.asItem()), 40);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
         aimFrom(context, server, 0.5, FLAT_FEET + 2, 14.5, 0.5, FLAT_FEET + 4, 30, 6);
         context.takeScreenshot("crier-bell-in-hand");
         context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
         context.waitTicks(5);
         context.takeScreenshot("crier-bell-inventory");
         context.setScreen(() -> null);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
     }
 
@@ -1149,10 +1160,18 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         waitFor(context, server, 30, "A held player with no air should drown on dry floor", minecraft -> player(minecraft).getHealth() < beforeDrowning);
         server.runOnServer(minecraft -> expect(!player(minecraft).isInWater(), "The player should be drowning out of water"));
 
-        // A blow on the Diver frees them, and their breath comes back
-        server.runOnServer(minecraft -> player(minecraft).attack(first(minecraft, VoidHeartEntities.DIVER)));
-        waitFor(context, server, 3, "A blow on the Diver should break its hold", minecraft -> !DiverHold.isHeld(player(minecraft))
+        // A blow on the Diver, struck with the attack key, frees them on both sides, and their breath comes back
+        context.runOnClient(minecraft ->
+        {
+            var diver = minecraft.level.getEntity(diverId);
+            minecraft.player.lookAt(EntityAnchorArgument.Anchor.EYES, diver.position().add(0, diver.getBbHeight() * 0.6, 0));
+        });
+        waitForClient(context, 5, "The held player should have the Diver under their crosshair",
+                minecraft -> minecraft.crosshairPickEntity != null && minecraft.crosshairPickEntity.getId() == diverId);
+        context.getInput().pressKey(options -> options.keyAttack);
+        waitFor(context, server, 5, "A blow on the Diver should break its hold", minecraft -> !DiverHold.isHeld(player(minecraft))
                                                                                                 && first(minecraft, VoidHeartEntities.DIVER).heldId() == -1);
+        waitForClient(context, 10, "The player's client should know they are let go", minecraft -> !DiverHold.isHeld(minecraft.player));
         context.waitTicks(20);
         server.runOnServer(minecraft -> expect(player(minecraft).getAirSupply() >= 60, "Let go, the player's breath should come back, has " + player(minecraft).getAirSupply()));
 
@@ -1203,14 +1222,14 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         // In the hand and the inventory
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.DIVER_HELMET)));
         context.waitFor(minecraft -> minecraft.player.getMainHandItem().is(VoidHeartBlocks.DIVER_HELMET.asItem()), 40);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
         aimFrom(context, server, 0.5, FLAT_FEET + 2, 14.5, 0.5, FLAT_FEET + 4, 30, 6);
         context.takeScreenshot("diver-helmet-in-hand");
         context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
         context.waitTicks(5);
         context.takeScreenshot("diver-helmet-inventory");
         context.setScreen(() -> null);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
     }
 
@@ -1223,6 +1242,16 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         server.runCommand("fill -7 " + FLAT_FEET + " " + FILING_WALL_Z + " 7 " + (FLAT_FEET + 2) + " " + FILING_WALL_Z + " minecraft:polished_deepslate");
         for (var drawer : FILING_DRAWERS)
             server.runCommand("setblock " + drawer.getX() + " " + drawer.getY() + " " + drawer.getZ() + " voidheart:catalogue_drawer[facing=south]");
+    }
+
+    /** Pulls a drawer as a player would: in reach before it, its face under the crosshair, with the use key. */
+    private static void pullDrawer(ClientGameTestContext context, TestServerContext server, BlockPos drawer)
+    {
+        aimFrom(context, server, drawer.getX() + 0.5, FLAT_FEET, drawer.getZ() + 2.5, drawer.getX() + 0.5, drawer.getY() + 0.5, drawer.getZ() + 1, 3);
+        waitForClient(context, 5, "The player should aim at the drawer " + drawer,
+                minecraft -> minecraft.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(drawer));
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitTicks(3);
     }
 
     private static Registrar registrar(MinecraftServer minecraft)
@@ -1310,7 +1339,14 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
 
         // Pulling the drawer gives the sword back, and the Registrar no longer keeps it
         server.runCommand("gamemode creative @a");
-        server.runOnServer(minecraft -> useOn(player(minecraft), FARTHEST));
+        // Its body stands between the player and the drawer it keeps: it is set aside, so the click reaches the drawer
+        server.runOnServer(minecraft ->
+        {
+            var registrar = registrar(minecraft);
+            registrar.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            registrar.teleportTo(FARTHEST.getX() + 5.5, FLAT_FEET, 0.5);
+        });
+        pullDrawer(context, server, FARTHEST);
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
@@ -1359,23 +1395,45 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
                 expect(drawer(minecraft, FILING_DRAWERS[index]).held().is(filed[index]), "A full drawer should keep what it holds: " + FILING_DRAWERS[index]);
         });
 
-        // A player in creative is never stamped or filed from
-        server.runCommand("gamemode creative @a");
-        context.waitTicks(RegistrarStamp.TELL_TICKS + RegistrarStamp.RECOVER_TICKS + 5);
+        // A player in creative is never taken as a foe, stamped or filed from: a fresh Registrar, with no stamp behind it to wait out and an empty drawer to
+        // file into, leaves them be, and stamps them from the same place once they are in survival
         server.runOnServer(minecraft ->
         {
+            // Taken away, not killed, so no drawer springs open
+            registrar(minecraft).discard();
             drawer(minecraft, FILING_DRAWERS[1]).takeOut();
-            registrar(minecraft).setTarget(null);
         });
-        context.waitTicks(80);
+        server.runCommand("gamemode creative @a");
+        aimCamera(server, STAMPED_X, FLAT_FEET, 0.5, REGISTRAR_X, FLAT_FEET + 2, 0.5);
         server.runOnServer(minecraft ->
         {
-            expect(registrar(minecraft).stampTicks() == 0, "The Registrar should not stamp at a player in creative");
-            expect(player(minecraft).getMainHandItem().is(Items.COMPASS) && !drawer(minecraft, FILING_DRAWERS[1]).isFull(),
-                    "Nothing should be filed from a player in creative");
-            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            var registrar = spawn(minecraft, VoidHeartEntities.REGISTRAR, REGISTRAR_X, FLAT_FEET, 0.5);
+            registrar.setPersistenceRequired();
+            registrar.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        });
+        for (int tick = 0; tick < CREATIVE_WATCH_TICKS; tick++)
+        {
+            context.waitTicks(1);
+            server.runOnServer(minecraft ->
+            {
+                var registrar = registrar(minecraft);
+                expect(registrar.getTarget() == null, "The Registrar should not take a player in creative as its foe");
+                expect(registrar.stampTicks() == 0, "The Registrar should not stamp at a player in creative");
+                expect(player(minecraft).getMainHandItem().is(Items.COMPASS) && !drawer(minecraft, FILING_DRAWERS[1]).isFull(),
+                        "Nothing should be filed from a player in creative");
+            });
+        }
+        server.runCommand("gamemode survival @a");
+        waitFor(context, server, CREATIVE_WATCH_TICKS + RegistrarStamp.TELL_TICKS, "In survival, the same player should be stamped and filed from",
+                minecraft -> drawer(minecraft, FILING_DRAWERS[1]).isFull());
+        server.runOnServer(minecraft ->
+        {
+            expect(drawer(minecraft, FILING_DRAWERS[1]).held().is(Items.COMPASS), "The compass should be filed, the drawer holds " + drawer(minecraft, FILING_DRAWERS[1]).held());
+            expect(player(minecraft).getMainHandItem().isEmpty(), "The player's hand should be empty, holds " + player(minecraft).getMainHandItem());
+            drawer(minecraft, FILING_DRAWERS[1]).takeOut();
             drawer(minecraft, FILING_DRAWERS[1]).file(new ItemStack(Items.MAP));
         });
+        server.runCommand("gamemode creative @a");
         server.runCommand("effect clear @a");
     }
 
@@ -1407,7 +1465,7 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         context.takeScreenshot("catalogue-drawer-open-close");
 
         // Pulled, an open drawer gives back what it held and stays open
-        server.runOnServer(minecraft -> useOn(player(minecraft), FILING_DRAWERS[1]));
+        pullDrawer(context, server, FILING_DRAWERS[1]);
         server.runOnServer(minecraft ->
         {
             expect(player(minecraft).getInventory().contains(stack -> stack.is(Items.MAP)), "Pulling an open drawer should give back what it held");
@@ -1464,14 +1522,14 @@ public class DaedalusWardensClientTest implements FabricClientGameTest
         // In the hand and the inventory
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.REGISTRAR_LEDGER)));
         context.waitFor(minecraft -> minecraft.player.getMainHandItem().is(VoidHeartBlocks.REGISTRAR_LEDGER.asItem()), 40);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
         aimFrom(context, server, 0.5, FLAT_FEET + 2, 14.5, 0.5, FLAT_FEET + 4, 30, 6);
         context.takeScreenshot("registrar-ledger-in-hand");
         context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
         context.waitTicks(5);
         context.takeScreenshot("registrar-ledger-inventory");
         context.setScreen(() -> null);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
     }
 }

@@ -147,9 +147,9 @@ public class Ingrown extends VoidMonster
     }
 
     /**
-     * Slams the floor toward the target at once, if a ridge can rise toward it, whatever the cooldown: for review.
+     * Arms the slam for its next tick, whatever the cooldown, so it starts there if a ridge can rise toward the target: for review.
      *
-     * @return whether it started
+     * @return whether it was armed
      */
     public boolean slamNow()
     {
@@ -258,8 +258,18 @@ public class Ingrown extends VoidMonster
                 int landed = ticks - IngrownRidge.WINDUP - 1;
                 if (landed == 0)
                     playSound(VoidHeartSounds.INGROWN_SLAM, 2, 1);
-                for (var cell : cells)
+                var ground = ground(level);
+                for (int index = 0; index < cells.size(); index++)
                 {
+                    var cell = cells.get(index);
+                    if (cell.throwAt() != landed && cell.risesAt() != landed)
+                        continue;
+                    // A block set in its way since the line was drawn ends the ridge there, as it would have had it stood there then
+                    if (!IngrownRidge.passes(ground, cell.x(), cell.y(), cell.z()))
+                    {
+                        cells = List.copyOf(cells.subList(0, index));
+                        break;
+                    }
                     if (cell.throwAt() == landed)
                         throwOver(level, cell);
                     if (cell.risesAt() == landed)

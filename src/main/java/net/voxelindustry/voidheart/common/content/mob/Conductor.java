@@ -37,6 +37,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import net.voxelindustry.voidheart.common.world.daedalus.ArcCycle;
 import net.voxelindustry.voidheart.common.world.daedalus.ConductorRing;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
@@ -60,6 +62,8 @@ public class Conductor extends Automaton
 
     private static final EntityDataAccessor<Integer> DATA_CHARGE = SynchedEntityData.defineId(Conductor.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_PLANT = SynchedEntityData.defineId(Conductor.class, EntityDataSerializers.INT);
+    /** Where the ring left the staff, which it runs out from wherever the Conductor is pushed since. */
+    private static final EntityDataAccessor<Vector3fc> DATA_RING_CENTRE = SynchedEntityData.defineId(Conductor.class, EntityDataSerializers.VECTOR3);
 
     private static final int    EXPERIENCE        = 90;
     private static final double SPEED             = 0.24;
@@ -78,6 +82,8 @@ public class Conductor extends Automaton
     /** How far it looks for a colonnade to drink from. */
     private static final double DRINK_RANGE       = 24;
     private static final int    DRINK_SEARCH_EVERY = 40;
+    /** How long an aisle it gave up reaching is passed over for another, before it tries that one again. */
+    private static final int    FAILED_AISLE_TICKS = 1200;
     /** How long it waits in an aisle for an arc before looking for another. */
     private static final int    DRINK_GIVE_UP     = 600;
     private static final int    SWING_COOLDOWN    = 20;
@@ -110,6 +116,7 @@ public class Conductor extends Automaton
         super.defineSynchedData(builder);
         builder.define(DATA_CHARGE, 0);
         builder.define(DATA_PLANT, 0);
+        builder.define(DATA_RING_CENTRE, new Vector3f());
     }
 
     /** How many arcs it holds, from 0 to {@link ConductorRing#MAX_CHARGE}. */
@@ -134,6 +141,15 @@ public class Conductor extends Automaton
     {
         int ring = plantTicks() - ConductorRing.TELL_TICKS;
         return ring > 0 && ring <= ConductorRing.RUN_TICKS ? ring : 0;
+    }
+
+    /** Where the ring running now left the staff, the middle it is drawn round and strikes from, or where it stands while none runs. */
+    public Vec3 ringCentre()
+    {
+        if (ringTicks() <= 0)
+            return position();
+        var centre = entityData.get(DATA_RING_CENTRE);
+        return new Vec3(centre.x(), centre.y(), centre.z());
     }
 
     @Override
@@ -237,12 +253,13 @@ public class Conductor extends Automaton
         int ring = ringTicks();
         if (ring > 0)
         {
+            var centre = ringCentre();
             double radius = ConductorRing.radius(ring);
             int sparks = Math.max(2, (int) (Mth.TWO_PI * radius * SPARKS_PER_BLOCK));
             for (int spark = 0; spark < sparks; spark++)
             {
                 double angle = random.nextDouble() * Mth.TWO_PI;
-                level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX() + Math.cos(angle) * radius, getY() + 0.1, getZ() + Math.sin(angle) * radius,
+                level().addParticle(ParticleTypes.ELECTRIC_SPARK, centre.x + Math.cos(angle) * radius, centre.y + 0.1, centre.z + Math.sin(angle) * radius,
                         (random.nextDouble() - 0.5) * 0.1, random.nextDouble() * 0.08, (random.nextDouble() - 0.5) * 0.1);
             }
         }
@@ -351,6 +368,7 @@ public class Conductor extends Automaton
             if (ticks == ConductorRing.TELL_TICKS + 1)
             {
                 centre = position();
+                entityData.set(DATA_RING_CENTRE, new Vector3f((float) centre.x, (float) centre.y, (float) centre.z));
                 setCharge(charge() - 1);
                 playSound(VoidHeartSounds.CONDUCTOR_RING, 2, 1);
             }
@@ -370,7 +388,8 @@ public class Conductor extends Automaton
                 if (creature == Conductor.this || struck.contains(creature.getId()))
                     continue;
                 double across = Math.hypot(creature.getX() - centre.x, creature.getZ() - centre.z);
-                if (!ConductorRing.reaches(ring, across, creature.getBbWidth() / 2) || !ConductorRing.onFloor(creature.onGround(), creature.getY(), centre.y)
+                double wasAcross = Math.hypot(creature.xo - centre.x, creature.zo - centre.z);
+                if (!ConductorRing.reaches(ring, across, wasAcross, creature.getBbWidth() / 2) || !ConductorRing.onFloor(creature.onGround(), creature.getY(), centre.y)
                     || !clearAlongFloor(level, creature))
                     continue;
                 struck.add(creature.getId());
@@ -401,6 +420,8 @@ public class Conductor extends Automaton
     {
         private @Nullable Vec3 aisle;
         private @Nullable BlockPos lead;
+        /** Aisles it gave up reaching, and until when it passes them over. */
+        private final java.util.Map<BlockPos, Long> failed = new java.util.HashMap<>();
         private int searchIn;
         private int waited;
         private int chargeAtStart;
@@ -454,6 +475,9 @@ public class Conductor extends Automaton
         @Override
         public void stop()
         {
+            // Walled off, or out of its way: it tries another aisle for a while, and this one again once something may have moved
+            if (lead != null && waited > DRINK_GIVE_UP)
+                failed.put(lead, level().getGameTime() + FAILED_AISLE_TICKS);
             aisle = null;
             lead = null;
             getNavigation().stop();
@@ -488,6 +512,8 @@ public class Conductor extends Automaton
         /** The leading collar of the nearest whole pair whose aisle lies within reach. */
         private @Nullable BlockPos nearestAisle(ServerLevel level)
         {
+            long now = level.getGameTime();
+            failed.values().removeIf(until -> until <= now);
             BlockPos best = null;
             double bestDistance = DRINK_RANGE * DRINK_RANGE;
             int chunks = SectionPos.blockToSectionCoord(DRINK_RANGE) + 1;
@@ -506,7 +532,7 @@ public class Conductor extends Automaton
                             continue;
                         var pos = collar.getBlockPos();
                         boolean alongX = ArcCollarTile.alongX(collar.getBlockState());
-                        if (!ArcCollarTile.intact(level, pos, alongX))
+                        if (failed.containsKey(pos) || !ArcCollarTile.intact(level, pos, alongX))
                             continue;
                         var middle = ArcCycle.aisle(pos.getX(), pos.getY(), pos.getZ(), alongX).getCenter();
                         double distance = middle.distanceToSqr(position());

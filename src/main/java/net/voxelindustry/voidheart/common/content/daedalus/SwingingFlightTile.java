@@ -307,6 +307,8 @@ public class SwingingFlightTile extends BlockEntity
             var pos = at(flight, way, piece);
             air.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
             level.updateNeighborsAt(pos, air.getBlock());
+            // What a piece tells round it as it goes, now none is left to drop: a powered rail's or plate's power leaving the blocks it fed
+            piece.state().affectNeighborsAfterRemoval(level, pos, false);
         }
         swingFrom = way;
         swingTo = flight.other(way);

@@ -1,12 +1,12 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -16,6 +16,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.PositionMoveRotation;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.daedalus.PendulumEyeBlock;
@@ -88,42 +90,49 @@ public class DaedalusPendulumClientTest implements FabricClientGameTest
             server.runCommand("difficulty normal");
             server.runCommand("gamemode creative @a");
             context.waitTicks(20);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            var saved = context.computeOnClient(minecraft -> new GameTestKit.ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                GameTestKit.hideGui(context, true);
 
-            // In a stairwell district's atrium
-            server.runCommand("effect give @a minecraft:night_vision infinite 0 true");
-            server.runCommand("execute as @a run voidheart daedalus warden stairwell");
-            context.waitTicks(ARRIVAL_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The stairwell's atrium should have its Pendulum",
-                    minecraft -> !DaedalusWardensClientTest.wardensNear(minecraft, VoidHeartEntities.PENDULUM).isEmpty());
-            checkPost(context, server);
-            checkTell(context, server);
-            checkWinch(context, server);
-            checkTurn(context, server);
-            server.runCommand("gamemode creative @a");
-            server.runCommand("execute as @a run voidheart daedalus leave");
-            context.waitTicks(10);
-            server.runCommand("effect clear @a");
+                // In a stairwell district's atrium
+                server.runCommand("effect give @a minecraft:night_vision infinite 0 true");
+                server.runCommand("execute as @a run voidheart daedalus warden stairwell");
+                context.waitTicks(ARRIVAL_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The stairwell's atrium should have its Pendulum",
+                        minecraft -> !DaedalusWardensClientTest.wardensNear(minecraft, VoidHeartEntities.PENDULUM).isEmpty());
+                checkPost(context, server);
+                checkTell(context, server);
+                checkWinch(context, server);
+                checkTurn(context, server);
+                server.runCommand("gamemode creative @a");
+                server.runCommand("execute as @a run voidheart daedalus leave");
+                context.waitTicks(10);
+                server.runCommand("effect clear @a");
 
-            // Over a pit on open ground
-            clearArea(server, 0);
-            clearScene(server);
-            digPit(server);
-            checkSweep(context, server);
-            checkBeat(context, server);
-            server.runCommand("gamemode creative @a");
-            clearScene(server);
-            fillPit(server);
-            clearArea(server, 0);
-            DaedalusWardensClientTest.checkSlain(context, server, VoidHeartEntities.PENDULUM, "pendulum", 260, 16, "voidheart:seething_steel_ingot",
-                    "voidheart:pendulum_eye");
-            checkEye(context, server);
+                // Over a pit on open ground
+                clearArea(server, 0);
+                clearScene(server);
+                digPit(server);
+                checkSweep(context, server);
+                checkBeat(context, server);
+                server.runCommand("gamemode creative @a");
+                clearScene(server);
+                fillPit(server);
+                clearArea(server, 0);
+                DaedalusWardensClientTest.checkSlain(context, server, VoidHeartEntities.PENDULUM, "pendulum", 260, 16, "voidheart:seething_steel_ingot",
+                        "voidheart:pendulum_eye");
+                checkEye(context, server);
 
-            context.getInput().pressKey(InputConstants.KEY_F1);
-            server.runCommand("gamemode creative @a");
-            server.runCommand("effect clear @a");
+                server.runCommand("gamemode creative @a");
+                server.runCommand("effect clear @a");
+            }
+            finally
+            {
+                GameTestKit.restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -467,21 +476,56 @@ public class DaedalusPendulumClientTest implements FabricClientGameTest
             return pendulum.phase() == Phase.BEAT && pendulum.getX() > 0;
         });
         context.takeScreenshot("pendulum-beat");
+        float health = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var pendulum = pitPendulum(minecraft);
+            // Its lash may have shoved them into the pit, and set them sliding
+            player.connection.teleport(new PositionMoveRotation(new Vec3(EAST_X, FLAT_FEET, ROW_Z), Vec3.ZERO, 0, 0), Relative.ROTATION);
+            expect(player.isWithinEntityInteractionRange(pendulum, 0), "The Pendulum should hang in the player's reach at its beat, " + player.position()
+                                                                       + " against " + pendulum.position());
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_SWORD));
+            return pendulum.getHealth();
+        });
+        // Struck as a player would, through its crosshair and the attack key, while it is still at its beat
+        var end = new Vec3(EAST_X, FLAT_FEET, ROW_Z);
+        for (int tick = 0; ; tick++)
+        {
+            String moving = context.computeOnClient(minecraft -> minecraft.player.position().distanceTo(end) < 0.05
+                                                                 && minecraft.player.getDeltaMovement().horizontalDistance() < 0.01 ? null
+                    : minecraft.player.position() + " moving " + minecraft.player.getDeltaMovement());
+            if (moving == null)
+                break;
+            if (tick >= 10)
+                throw new AssertionError("The player should stand still at their end before striking, is at " + moving);
+            context.waitTicks(1);
+        }
+        int pendulumId = server.computeOnServer(minecraft -> pitPendulum(minecraft).getId());
+        context.runOnClient(minecraft ->
+        {
+            var pendulum = minecraft.level.getEntity(pendulumId);
+            minecraft.player.lookAt(EntityAnchorArgument.Anchor.EYES, pendulum.getBoundingBox().getCenter());
+        });
+        waitForClient(context, 5, "The player should have the Pendulum under their crosshair at its beat",
+                minecraft -> minecraft.crosshairPickEntity != null && minecraft.crosshairPickEntity.getId() == pendulumId);
+        server.runOnServer(minecraft -> expect(pitPendulum(minecraft).phase() == Phase.BEAT, "The Pendulum should still be at its beat when struck"));
+        context.getInput().pressKey(options -> options.keyAttack);
+        String swung = context.computeOnClient(minecraft -> "swinging " + minecraft.player.isSwinging() + ", hit " + minecraft.hitResult.getType() + ", holds "
+                                                            + minecraft.player.getMainHandItem() + ", mode " + minecraft.gameMode.getPlayerMode());
+        context.waitTicks(3);
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
             var pendulum = pitPendulum(minecraft);
-            // Its lash may have shoved them into the pit
-            player.teleportTo(EAST_X, FLAT_FEET, ROW_Z);
-            expect(player.isWithinEntityInteractionRange(pendulum, 0), "The Pendulum should hang in the player's reach at its beat, " + player.position()
-                                                                       + " against " + pendulum.position());
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_SWORD));
-            float health = pendulum.getHealth();
-            player.attack(pendulum);
-            expect(pendulum.getHealth() < health, "The player's blow should land at its beat, health " + pendulum.getHealth() + " of " + health);
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            expect(pendulum.getHealth() < health, "The player's blow should land at its beat, health " + pendulum.getHealth() + " of " + health + ", phase "
+                                                  + pendulum.phase() + ", player at " + player.position() + ", pendulum at " + pendulum.position() + ", client "
+                                                  + swung);
+        });
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             // Struck by the player, a /kill would count as their slaying it
-            pendulum.discard();
+            pitPendulum(minecraft).discard();
         });
         server.runCommand("effect clear @a minecraft:resistance");
     }
@@ -527,14 +571,14 @@ public class DaedalusPendulumClientTest implements FabricClientGameTest
         // In the hand and the inventory
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartBlocks.PENDULUM_EYE)));
         context.waitFor(minecraft -> minecraft.player.getMainHandItem().is(VoidHeartBlocks.PENDULUM_EYE.asItem()), 40);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, false);
         aimFrom(context, server, 0.5, FLAT_FEET + 2, 14.5, 0.5, FLAT_FEET + 4, 30, 6);
         context.takeScreenshot("pendulum-eye-in-hand");
         context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
         context.waitTicks(5);
         context.takeScreenshot("pendulum-eye-inventory");
         context.setScreen(() -> null);
-        context.getInput().pressKey(InputConstants.KEY_F1);
+        hideGui(context, true);
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
     }
 }

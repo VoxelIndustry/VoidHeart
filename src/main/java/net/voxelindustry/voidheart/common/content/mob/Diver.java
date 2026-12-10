@@ -285,7 +285,7 @@ public class Diver extends Automaton
     {
         if (held == null)
             return;
-        DiverHold.release(held);
+        DiverHold.release(held, this);
         held = null;
         entityData.set(DATA_HELD, -1);
         if (grabTicks() == HOLDING)
@@ -322,8 +322,11 @@ public class Diver extends Automaton
     public void tick()
     {
         super.tick();
-        if (level() instanceof ServerLevel level && isAlive() && !isResting())
+        if (level() instanceof ServerLevel level && isAlive() && !isResting() && !isDormant())
             drainSwimmers(level);
+        // Gone dormant, its goals no longer run, so it lets go here rather than pin whoever it held
+        if (!level().isClientSide() && isDormant())
+            letGo();
         if (level().isClientSide())
             effects();
     }
@@ -444,7 +447,7 @@ public class Diver extends Automaton
             }
             if (grab == DiverDraw.TELL_TICKS)
             {
-                if (target != null && target.isAlive() && inReach(target))
+                if (target != null && target.isAlive() && inReach(target) && !DiverHold.heldByAnother(target, Diver.this))
                 {
                     takeHold(target);
                     entityData.set(DATA_GRAB, HOLDING);

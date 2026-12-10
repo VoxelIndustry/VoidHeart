@@ -98,6 +98,7 @@ public class ConductorRender extends MobRenderer<Conductor, ConductorRenderState
         int ring = conductor.ringTicks();
         state.ringRadius = ring > 0 ? (float) Math.min(ConductorRing.REACH, (ring - 1 + partialTicks) * ConductorRing.SPEED + ConductorRing.SPEED) : 0;
         state.ringJag = Math.floorDiv(conductor.level().getGameTime(), REJAG_TICKS);
+        state.ringOffset = ring > 0 ? conductor.ringCentre().subtract(state.x, state.y, state.z) : Vec3.ZERO;
         state.id = conductor.getId();
     }
 
@@ -105,7 +106,10 @@ public class ConductorRender extends MobRenderer<Conductor, ConductorRenderState
     protected AABB getBoundingBoxForCulling(Conductor conductor, float partialTicks)
     {
         var box = super.getBoundingBoxForCulling(conductor, partialTicks);
-        return conductor.ringTicks() > 0 ? box.inflate(ConductorRing.REACH + 1, 0, ConductorRing.REACH + 1) : box;
+        if (conductor.ringTicks() <= 0)
+            return box;
+        var centre = conductor.ringCentre();
+        return box.minmax(new AABB(centre, centre).inflate(ConductorRing.REACH + 1, 1, ConductorRing.REACH + 1));
     }
 
     @Override
@@ -114,11 +118,14 @@ public class ConductorRender extends MobRenderer<Conductor, ConductorRenderState
         super.submit(state, poseStack, collector, camera);
         if (state.ringRadius <= 0)
             return;
-        var eye = camera.pos.subtract(state.x, state.y, state.z);
+        var offset = state.ringOffset;
+        var eye = camera.pos.subtract(state.x + offset.x, state.y + offset.y, state.z + offset.z);
         var random = new SplittableRandom(DaedalusHash.mix(SALT, state.id, state.ringJag, SALT));
         var main = ring(state.ringRadius, random);
         var strand = ring(state.ringRadius, random);
         float fade = 1 - FADE * (float) (state.ringRadius / ConductorRing.REACH);
+        poseStack.pushPose();
+        poseStack.translate(offset.x, offset.y, offset.z);
         collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.GLOW, (pose, buffer) ->
         {
             loop(pose, buffer, main, eye, HAZE_WIDTH, HAZE_COLOR, HAZE_ALPHA * fade);
@@ -126,6 +133,7 @@ public class ConductorRender extends MobRenderer<Conductor, ConductorRenderState
             loop(pose, buffer, main, eye, CORE_WIDTH, CORE_COLOR, CORE_ALPHA * fade);
             loop(pose, buffer, strand, eye, GLOW_WIDTH * 0.6F, GLOW_COLOR, GLOW_ALPHA * 0.5F * fade);
         });
+        poseStack.popPose();
     }
 
     /** The ring's points round its rim, strayed in and out and up. */

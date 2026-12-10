@@ -349,6 +349,8 @@ public class Registrar extends Automaton
     {
         if (level() instanceof ServerLevel level)
         {
+            // Looked for afresh, so a drawer set down since the last search springs open too
+            nextDrawerSearch = 0;
             for (var drawer : drawers(level))
             {
                 drawer.springOpen();
