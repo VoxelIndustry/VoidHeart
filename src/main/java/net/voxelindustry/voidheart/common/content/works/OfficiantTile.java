@@ -82,6 +82,9 @@ public class OfficiantTile extends TileBase
     @Nullable
     private HoardKey borrowedFrom;
     private final java.util.Map<ItemVariant, Long> borrowed = new java.util.HashMap<>();
+    /** What each craft of its claim makes, kept so the ledger counts it whatever the hoard holds once it is done. */
+    @Nullable
+    private Counted madeEach;
     /** What goes back to the hoard: results, remainders, strays, or the ingredients of a craft that never ran. */
     private final List<ItemStack> held = new ArrayList<>();
     private int waited;
@@ -110,12 +113,13 @@ public class OfficiantTile extends TileBase
     private long orderedAt = Long.MIN_VALUE / 2;
 
     /** What the craft it lays out took from the hoard other than the one it crafts into, and goes back there should the craft never run. */
-    private record Borrowed(ItemVariant item, long count)
+    /** An item and how many of it, as saved: what a craft borrowed, or what each of its crafts makes. */
+    private record Counted(ItemVariant item, long count)
     {
-        static final com.mojang.serialization.Codec<Borrowed> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
-                ItemVariant.CODEC.fieldOf("item").forGetter(Borrowed::item),
-                com.mojang.serialization.Codec.LONG.fieldOf("count").forGetter(Borrowed::count)
-        ).apply(instance, Borrowed::new));
+        static final com.mojang.serialization.Codec<Counted> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
+                ItemVariant.CODEC.fieldOf("item").forGetter(Counted::item),
+                com.mojang.serialization.Codec.LONG.fieldOf("count").forGetter(Counted::count)
+        ).apply(instance, Counted::new));
     }
 
     /** An order an Officiant under a projector placed for a block the hoard lacked. */
@@ -420,7 +424,7 @@ public class OfficiantTile extends TileBase
             {
                 WorksState.get(server).edit(servingKey()).giveBack(claim);
                 // The craft never ran, so what it borrowed goes back to the hoard it came from
-                giveBackBorrowed(level);
+                giveBackCounted(level);
             }
             else
             {
@@ -460,6 +464,7 @@ public class OfficiantTile extends TileBase
         charge -= Ingredients.items(ingredients) * WorksBalance.ITEM_COST;
         borrowed.clear();
         borrowed.putAll(offer.borrowed());
+        madeEach = recipe.outputs().isEmpty() ? null : new Counted(recipe.outputs().getFirst().item(), recipe.outputs().getFirst().count());
         borrowedFrom = borrowed.isEmpty() ? null : Drawing.borrowedFrom(server, offer.scope(), offer.orderer()).orElse(null);
         claim = claimed;
         serving = offer.scope().isCovenant() ? offer.scope() : null;
@@ -690,6 +695,8 @@ public class OfficiantTile extends TileBase
                 || !officiant.holds(ticket) || officiant.owner == null)
             return false;
         items.stream().filter(stack -> !stack.isEmpty()).forEach(stack -> officiant.held.add(stack.copy()));
+        // What never smelted of what it borrowed goes back to the hoard it came from
+        officiant.giveBackCounted(serverLevel, officiant.claim.count() - (long) Math.min(done, officiant.claim.count()), officiant.claim.count());
         WorksState.get(serverLevel.getServer()).edit(officiant.servingKey()).finish(officiant.claim, done);
         officiant.logCraft(serverLevel.getServer(), Math.min(done, officiant.claim.count()));
         officiant.release();
@@ -702,33 +709,43 @@ public class OfficiantTile extends TileBase
      */
     private void logCraft(net.minecraft.server.MinecraftServer server, long crafts)
     {
-        if (logsTo == null || claim == null || crafts <= 0)
+        if (logsTo == null || claim == null || crafts <= 0 || madeEach == null)
             return;
-        var recipes = WorksCatalogues.of(server, servingKey(), orderer(), PocketHoard.get(server).of(servingKey())).byId(claim.recipe());
-        if (recipes.isEmpty() || recipes.getFirst().outputs().isEmpty())
-            return;
-        var made = recipes.getFirst().outputs().getFirst();
-        HoardLogs.item(server, HoardKey.covenant(logsTo), orderer(), HoardLedger.Kind.CRAFTED, made.item(), made.count() * crafts);
+        HoardLogs.item(server, HoardKey.covenant(logsTo), orderer(), HoardLedger.Kind.CRAFTED, madeEach.item(), madeEach.count() * crafts);
     }
 
     /**
      * Puts what the craft borrowed back where it came from, out of what it holds, whatever that hoard's room.
      */
-    private void giveBackBorrowed(ServerLevel level)
+    private void giveBackCounted(ServerLevel level)
     {
-        if (borrowedFrom == null || borrowed.isEmpty())
+        giveBackCounted(level, 1, 1);
+    }
+
+    /**
+     * Puts back the share of what the craft borrowed that its crafts never used, when only some of a batch's crafts ran.
+     *
+     * @param undone how many of the batch's crafts never ran
+     * @param crafts how many crafts the batch held
+     */
+    private void giveBackCounted(ServerLevel level, long undone, long crafts)
+    {
+        if (borrowedFrom == null || borrowed.isEmpty() || undone <= 0 || crafts <= 0)
             return;
+        var due = new java.util.HashMap<ItemVariant, Long>();
+        borrowed.forEach((variant, count) -> due.put(variant, count * Math.min(undone, crafts) / crafts));
         var to = PocketHoard.get(level.getServer()).of(borrowedFrom);
         for (var stack : held)
         {
             var variant = ItemVariant.of(stack);
-            var owed = borrowed.getOrDefault(variant, 0L);
+            var owed = due.getOrDefault(variant, 0L);
             if (owed <= 0 || stack.isEmpty())
                 continue;
             var back = (int) Math.min(owed, stack.getCount());
             to.restore(variant, back);
             stack.shrink(back);
-            borrowed.put(variant, owed - back);
+            due.put(variant, owed - back);
+            borrowed.merge(variant, (long) -back, Long::sum);
         }
         held.removeIf(ItemStack::isEmpty);
     }
@@ -737,6 +754,7 @@ public class OfficiantTile extends TileBase
     {
         claim = null;
         logsTo = null;
+        madeEach = null;
         borrowedFrom = null;
         borrowed.clear();
         ticket = null;
@@ -813,7 +831,7 @@ public class OfficiantTile extends TileBase
             Stations.unlaid(layingAt, step, laying).forEach(stack -> held.add(stack.copy()));
         if (claim != null)
             WorksState.get(level.getServer()).edit(servingKey()).giveBack(claim);
-        giveBackBorrowed(level);
+        giveBackCounted(level);
         release();
         finishLaying();
         setChanged();
@@ -833,7 +851,10 @@ public class OfficiantTile extends TileBase
         if (claim.station().isInstant())
             works.finish(claim);
         else
+        {
             works.finish(claim, left.done());
+            giveBackCounted(level, claim.count() - Math.min(left.done(), claim.count()), claim.count());
+        }
         logCraft(level.getServer(), claim.station().isInstant() ? claim.count() : left.done());
         release();
         setChanged();
@@ -899,7 +920,7 @@ public class OfficiantTile extends TileBase
                 if (claim != null)
                     WorksState.get(serverLevel.getServer()).edit(servingKey()).giveBack(claim);
                 if (hoard != null)
-                    giveBackBorrowed(serverLevel);
+                    giveBackCounted(serverLevel);
                 release();
                 finishLaying();
             }
@@ -916,13 +937,18 @@ public class OfficiantTile extends TileBase
             if (claim != null)
             {
                 var left = Stations.leftAt(level, workedAt, ticket);
-                for (var stack : left.items())
+                held.addAll(left.items());
+                // What never smelted of what it borrowed goes back to the hoard it came from
+                if (hoard != null && !left.items().isEmpty())
+                    giveBackCounted(serverLevel, claim.count() - Math.min(left.done(), claim.count()), claim.count());
+                for (var stack : held)
                 {
                     if (hoard != null)
                         stack.shrink((int) hoard.insert(ItemVariant.of(stack), stack.getCount()));
                     if (!stack.isEmpty())
                         Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.5, pos.getZ() + 0.5, stack);
                 }
+                held.clear();
                 if (left.items().isEmpty())
                     WorksState.get(serverLevel.getServer()).edit(servingKey()).finish(claim);
                 else
@@ -944,10 +970,11 @@ public class OfficiantTile extends TileBase
         serving = tag.read("serving", HoardKey.CODEC).orElse(null);
         servingFor = serving == null ? null : tag.read("serving_for", UUIDUtil.CODEC).orElse(null);
         logsTo = claim == null ? null : tag.read("logs_to", UUIDUtil.CODEC).orElse(null);
+        madeEach = claim == null ? null : tag.read("made_each", Counted.CODEC).orElse(null);
         borrowedFrom = claim == null ? null : tag.read("borrowed_from", HoardKey.CODEC).orElse(null);
         borrowed.clear();
         if (borrowedFrom != null)
-            tag.read("borrowed", Borrowed.CODEC.listOf()).orElse(List.of()).forEach(entry -> borrowed.merge(entry.item(), entry.count(), Long::sum));
+            tag.read("borrowed", Counted.CODEC.listOf()).orElse(List.of()).forEach(entry -> borrowed.merge(entry.item(), entry.count(), Long::sum));
         ticket = claim == null ? null : tag.read("ticket", UUIDUtil.CODEC).orElse(null);
         workedAt = claim == null ? null : tag.read("worked_at", BlockPos.CODEC).orElse(null);
         held.clear();
@@ -982,10 +1009,12 @@ public class OfficiantTile extends TileBase
             tag.store("ticket", UUIDUtil.CODEC, ticket);
         if (claim != null && logsTo != null)
             tag.store("logs_to", UUIDUtil.CODEC, logsTo);
+        if (claim != null && madeEach != null)
+            tag.store("made_each", Counted.CODEC, madeEach);
         if (claim != null && borrowedFrom != null && !borrowed.isEmpty())
         {
             tag.store("borrowed_from", HoardKey.CODEC, borrowedFrom);
-            tag.store("borrowed", Borrowed.CODEC.listOf(), borrowed.entrySet().stream().map(entry -> new Borrowed(entry.getKey(), entry.getValue())).toList());
+            tag.store("borrowed", Counted.CODEC.listOf(), borrowed.entrySet().stream().map(entry -> new Counted(entry.getKey(), entry.getValue())).toList());
         }
         if (claim != null && workedAt != null)
             tag.store("worked_at", BlockPos.CODEC, workedAt);

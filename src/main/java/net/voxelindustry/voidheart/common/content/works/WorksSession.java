@@ -213,14 +213,30 @@ public final class WorksSession
         state.setDirty();
     }
 
-    void begin(ItemVariant item, long count)
+    /**
+     * @return whether the works the viewer saw when they acted are still those it shows: their scope may have turned since, as when the covenant's owner
+     * stopped letting them draw, and an action meant for one queue must not land in the other
+     */
+    private boolean shows(boolean covenant)
     {
+        if (scope().isCovenant() == covenant)
+            return true;
+        broadcast(true);
+        return false;
+    }
+
+    void begin(boolean covenant, ItemVariant item, long count)
+    {
+        if (!shows(covenant))
+            return;
         WorksContent.order(player.level().getServer(), scope(), owner, item, Math.clamp(count, 1, WorksBalance.MAX_ORDER));
         broadcast(true);
     }
 
-    void cancel(int job)
+    void cancel(boolean covenant, int job)
     {
+        if (!shows(covenant))
+            return;
         WorksContent.cancel(player.level().getServer(), scope(), job, player.getUUID());
         broadcast(true);
     }
@@ -237,8 +253,10 @@ public final class WorksSession
         broadcast(true);
     }
 
-    void keep(ItemVariant item, long level)
+    void keep(boolean covenant, ItemVariant item, long level)
     {
+        if (!shows(covenant))
+            return;
         var scope = scope();
         var state = WorksState.get(player.level().getServer());
         var works = state.works(scope);

@@ -391,11 +391,17 @@ public class PocketHoard extends SavedData
 
         public void addVessel(PocketReserve.SlotId id, EssenceType aspect, long capacity, long amount)
         {
-            reserve.addSlot(id, aspect == EssenceRegistry.EMPTY ? null : aspect, capacity, amount);
-            // A storage that left a covenant while away, and joins again before it was ever loaded, brings back the share it left with
+            // A storage that left a covenant while away, and joins again before it was ever loaded, brings back the share it left with, its slot
+            // attuned to it though the storage still thinks itself empty
             var owed = stranded.remove(id);
             if (owed != null && owed.aspect() != null)
-                reserve.restore(owed.aspect(), owed.amount());
+            {
+                reserve.addSlot(id, owed.aspect(), capacity, owed.amount());
+                if (aspect != EssenceRegistry.EMPTY)
+                    reserve.restore(aspect, amount);
+            }
+            else
+                reserve.addSlot(id, aspect == EssenceRegistry.EMPTY ? null : aspect, capacity, amount);
             changed();
         }
 

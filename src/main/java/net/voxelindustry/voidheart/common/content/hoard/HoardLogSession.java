@@ -37,6 +37,11 @@ public final class HoardLogSession
     /** Whether the reader asked for the log, so it is sent again as it changes. */
     private boolean reading;
     private long sentVersion = -1;
+    /** What the reader knew when the events they hold were sent, as what they have yet to learn is veiled. */
+    private int sentKnowing;
+    /** Where the events the reader holds end, which an ask for older ones must start from. */
+    @Nullable
+    private HoardLedger.Cursor sentEnd;
 
     HoardLogSession(ServerPlayer player, int containerId, HoardKey key, boolean reckoning)
     {
@@ -72,14 +77,28 @@ public final class HoardLogSession
             held = 0;
             reading = false;
             sentVersion = -1;
+            sentEnd = null;
             send(true, List.of(), false);
             return;
         }
         if (covenant == null || !reading)
             return;
-        var version = HoardLogs.get(player.level().getServer()).version(covenant);
-        if (version != sentVersion)
-            sendFrom(null, Math.min(Math.max(held, PAGE), MOST_RESENT));
+        if (stale())
+            resend();
+    }
+
+    /**
+     * @return whether the events the reader holds changed since they were sent, or would show otherwise now
+     */
+    private boolean stale()
+    {
+        var server = player.level().getServer();
+        return HoardLogs.get(server).version(shownCovenant) != sentVersion || ItemKnowing.revision(server, player.getUUID()) != sentKnowing;
+    }
+
+    private void resend()
+    {
+        sendFrom(null, Math.min(Math.max(held, PAGE), MOST_RESENT));
     }
 
     /**
@@ -90,7 +109,11 @@ public final class HoardLogSession
         if (shownCovenant == null)
             return;
         reading = true;
-        sendFrom(after, PAGE);
+        // Asked from events since sent again, or about to be, it sends those first: the reader asks again from their new end
+        if (after != null && (!after.equals(sentEnd) || stale()))
+            resend();
+        else
+            sendFrom(after, PAGE);
     }
 
     private void sendFrom(@Nullable HoardLedger.Cursor after, int count)
@@ -99,12 +122,17 @@ public final class HoardLogSession
         var logs = HoardLogs.get(server);
         var page = logs.of(shownCovenant).map(ledger -> ledger.page(after, count + 1)).orElse(List.of());
         sentVersion = logs.version(shownCovenant);
+        sentKnowing = ItemKnowing.revision(server, player.getUUID());
         var more = page.size() > count;
         var events = new ArrayList<HoardLogPayloads.Event>();
         for (var event : more ? page.subList(0, count) : page)
             events.add(new HoardLogPayloads.Event(event.start(), event.day(), event.member(), CovenantPayloads.nameOf(server, event.member()),
                     event.lines().stream().map(this::line).toList()));
         held = after == null ? events.size() : held + events.size();
+        if (!events.isEmpty())
+            sentEnd = events.getLast().cursor();
+        else if (after == null)
+            sentEnd = null;
         send(after == null, events, more);
     }
 

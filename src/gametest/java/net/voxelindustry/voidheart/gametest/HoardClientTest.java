@@ -845,6 +845,28 @@ public class HoardClientTest implements FabricClientGameTest
      */
     private static void checkWidening(ClientGameTestContext context, TestServerContext server)
     {
+        // Through the player's own hands first: sneaking, a right click with an empty hand on their Fold widens it, and another keeps it again
+        aimFrom(context, server, FOLD.getX() + 0.5, FLAT_FEET, FOLD.getZ() - 2.5, FOLD.getX() + 0.5, FOLD.getY() + 0.5, FOLD.getZ() + 0.5, 5);
+        var inHand = server.computeOnServer(minecraft ->
+        {
+            var held = player(minecraft).getMainHandItem().copy();
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            return held;
+        });
+        context.waitTicks(2);
+        for (var widen : List.of(true, false))
+        {
+            context.getInput().holdKey(options -> options.keyShift);
+            context.waitTicks(2);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+            context.waitTicks(3);
+            context.getInput().releaseKey(options -> options.keyShift);
+            context.waitTicks(2);
+            var widened = server.computeOnServer(minecraft -> fold(minecraft.overworld()).getWidenedTo() != null);
+            expect(widened == widen, widen ? "a sneaking right click did not widen the player's Fold" : "a second sneaking right click did not keep the Fold again");
+        }
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, inHand));
+
         var storagePos = server.computeOnServer(minecraft ->
         {
             var player = player(minecraft);
@@ -993,6 +1015,8 @@ public class HoardClientTest implements FabricClientGameTest
             HoardLogs.item(minecraft, key, MATE, HoardLedger.Kind.CRAFTED, ItemVariant.of(VoidHeartItems.VOID_PEARL), 2);
             HoardLogs.clock = System::currentTimeMillis;
             player(minecraft).teleportTo(FOLD.getX() + 0.5, FLAT_FEET, FOLD.getZ() - 2.5);
+            // Widened, the Fold opens onto the covenant's hoard; it is kept again once the veiled plate is checked
+            sneakClick(player(minecraft), minecraft.overworld(), FOLD);
             HoardMenu.open(player(minecraft), key, FOLD);
         });
         waitForClient(context, 40, "the covenant's hoard screen shows no log tab",
@@ -1063,7 +1087,10 @@ public class HoardClientTest implements FabricClientGameTest
             expect(player(minecraft).getInventory().countItem(VoidHeartItems.VOID_PEARL) == 0, "the player was handed a Void Pearl they never researched");
             covenantHoard(minecraft).extract(pearl, VEILED_PEARLS);
         });
-        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+
+        // Kept for its placer again, the Fold no longer opens onto the covenant's hoard, and the screen open on it closes
+        server.runOnServer(minecraft -> sneakClick(player(minecraft), minecraft.overworld(), FOLD));
+        waitForClient(context, 40, "the covenant's hoard stayed open on a Fold kept for its placer again", minecraft -> !(minecraft.gui.screen() instanceof HoardScreen));
         context.waitTicks(3);
     }
 

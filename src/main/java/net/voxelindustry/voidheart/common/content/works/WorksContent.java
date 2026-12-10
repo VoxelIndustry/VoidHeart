@@ -72,6 +72,7 @@ public final class WorksContent
         OfficiantFolds.register();
         ServerTickEvents.END_SERVER_TICK.register(WorksContent::keepLevels);
         ReckoningSync.register();
+        ItemKnowing.register();
         VoidHeartTiles.registerTile(OFFICIANT_TILE = FabricBlockEntityTypeBuilder.create(OfficiantTile::new, OFFICIANT).build(), "officiant");
     }
 

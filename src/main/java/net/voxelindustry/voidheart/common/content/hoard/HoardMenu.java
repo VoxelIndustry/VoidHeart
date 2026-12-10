@@ -59,6 +59,8 @@ public class HoardMenu extends AbstractContainerMenu
     @Nullable
     private final HoardKey key;
     private long sentVersion = -1;
+    /** What the viewer knew when the listing was last sent, for a covenant's hoard veils what they have yet to learn. */
+    private int sentKnowing;
     @Nullable
     private final WorksSession session;
     private boolean sessionStarted;
@@ -207,9 +209,21 @@ public class HoardMenu extends AbstractContainerMenu
 
     private PocketHoard.@Nullable Hoard hoard()
     {
-        if (key == null || !(player instanceof ServerPlayer serverPlayer) || HoardReach.forbidden(serverPlayer.level()))
+        if (key == null || !(player instanceof ServerPlayer serverPlayer) || HoardReach.forbidden(serverPlayer.level()) || !foldStillOpens(serverPlayer))
             return null;
         return PocketHoard.get(serverPlayer.level().getServer()).of(key);
+    }
+
+    /**
+     * @return whether the Fold it was opened from, if it was, still opens onto the same hoard for the viewer: its placer may have widened or narrowed it,
+     * or left the covenant, since
+     */
+    private boolean foldStillOpens(ServerPlayer viewer)
+    {
+        if (!(viewer.level().getBlockEntity(source) instanceof FoldTile fold))
+            return true;
+        return fold.hoardKey().map(key::equals).orElse(false)
+                && (fold.getOwner() == null || Widening.reaches(viewer.level().getServer(), viewer.getUUID(), fold.getOwner(), fold.getWidenedTo()));
     }
 
     public @Nullable WorksSession session()
@@ -315,10 +329,14 @@ public class HoardMenu extends AbstractContainerMenu
         if (log != null)
             log.broadcast();
         var hoard = hoard();
-        if (hoard == null || hoard.version() == sentVersion || !(player instanceof ServerPlayer serverPlayer))
+        if (hoard == null || !(player instanceof ServerPlayer serverPlayer))
+            return;
+        var knowing = hoard.key().isCovenant() ? ItemKnowing.revision(serverPlayer.level().getServer(), serverPlayer.getUUID()) : 0;
+        if (hoard.version() == sentVersion && knowing == sentKnowing)
             return;
 
         sentVersion = hoard.version();
+        sentKnowing = knowing;
         var all = listing(serverPlayer, hoard);
         var pages = Math.max(1, (all.size() + HoardPayloads.PAGE_SIZE - 1) / HoardPayloads.PAGE_SIZE);
         for (int page = 0; page < pages; page++)
@@ -450,6 +468,8 @@ public class HoardMenu extends AbstractContainerMenu
     public boolean stillValid(Player player)
     {
         if (!player.isAlive() || HoardReach.forbidden(player.level()) || player.distanceToSqr(Vec3.atCenterOf(source)) > REACH_SQR)
+            return false;
+        if (key != null && player instanceof ServerPlayer serverPlayer && !foldStillOpens(serverPlayer))
             return false;
         // A covenant's hoard closes on a viewer who leaves it
         return key == null || !key.isCovenant() || !(player instanceof ServerPlayer serverPlayer)

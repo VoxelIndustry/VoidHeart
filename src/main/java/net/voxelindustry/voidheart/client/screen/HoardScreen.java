@@ -379,6 +379,8 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         cancelButton = worksButton(x + 63, y, 76, BUTTON_H, true, "cancel", button -> works.cancelShown());
         stationsButton = worksButton(x, y, 62, BUTTON_H, true, "stations", button -> works.roster = true);
         scopeButton = worksButton(x + 63, y, 76, BUTTON_H, true, "scope.personal", button -> works.toggleScope());
+        // A new button shows neither label nor tooltip of the scope until told
+        scopeTooltip = "";
 
         // The amount, typed or stepped, between its steps
         amountBox = new EditBox(font, leftPos + x + 28, topPos + y + 2, 20, BUTTON_H - 2, Component.translatable(MODID + ".works.amount"));

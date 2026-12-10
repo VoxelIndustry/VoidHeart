@@ -985,7 +985,7 @@ final class WorksView
     {
         if (!planCurrent())
             return;
-        ClientPlayNetworking.send(new WorksPayloads.Begin(menu.containerId, chosen, amount));
+        ClientPlayNetworking.send(new WorksPayloads.Begin(menu.containerId, menu.isWorksForCovenant(), chosen, amount));
         chosen = null;
         menu.clearPlan();
     }
@@ -995,7 +995,7 @@ final class WorksView
         if (!planCurrent())
             return;
         var kept = menu.getKeeps().stream().anyMatch(keep -> keep.item().equals(chosen) && keep.level() == amount);
-        ClientPlayNetworking.send(new WorksPayloads.Keep(menu.containerId, chosen, kept ? 0 : amount));
+        ClientPlayNetworking.send(new WorksPayloads.Keep(menu.containerId, menu.isWorksForCovenant(), chosen, kept ? 0 : amount));
     }
 
     /**
@@ -1013,7 +1013,7 @@ final class WorksView
     void cancelShown()
     {
         if (job != null)
-            ClientPlayNetworking.send(new WorksPayloads.Cancel(menu.containerId, job));
+            ClientPlayNetworking.send(new WorksPayloads.Cancel(menu.containerId, menu.isWorksForCovenant(), job));
         job = null;
     }
 

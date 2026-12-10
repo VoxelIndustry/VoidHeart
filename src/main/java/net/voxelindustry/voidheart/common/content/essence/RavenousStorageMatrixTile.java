@@ -228,6 +228,12 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
     }
 
     @Override
+    public void showHeld()
+    {
+        changed();
+    }
+
+    @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state)
     {
         leaveReserve();

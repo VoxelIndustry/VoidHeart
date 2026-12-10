@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.works;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -22,7 +23,8 @@ public final class ItemKnowing
     /** How long the kinds every recipe makes, and each player's, are kept before being worked out again, in ticks. */
     private static final long MAX_AGE = 20 * 60;
 
-    private record Known(Set<Item> made, long builtAt)
+    /** What a player knew when it was worked out, by the research they had finished then. */
+    private record Known(Set<Item> made, long builtAt, int revision)
     {
     }
 
@@ -31,6 +33,24 @@ public final class ItemKnowing
 
     private ItemKnowing()
     {
+    }
+
+    /** Forgets what was worked out, which belongs to the world it was worked out in. */
+    public static void register()
+    {
+        ServerLifecycleEvents.SERVER_STOPPED.register(server ->
+        {
+            everything = null;
+            BY_PLAYER.clear();
+        });
+    }
+
+    /**
+     * @return what tells whether what a player knows changed: it changes as they finish or lose a research
+     */
+    public static int revision(MinecraftServer server, UUID player)
+    {
+        return Knowledge.of(server, player).getCompleted().hashCode();
     }
 
     public static boolean knows(MinecraftServer server, UUID player, Item item)
@@ -46,8 +66,9 @@ public final class ItemKnowing
     private static Set<Item> made(MinecraftServer server, UUID player)
     {
         var now = server.overworld().getGameTime();
+        var revision = player == null ? 0 : revision(server, player);
         var cached = player == null ? everything : BY_PLAYER.get(player);
-        if (cached != null && now - cached.builtAt() >= 0 && now - cached.builtAt() < MAX_AGE)
+        if (cached != null && cached.revision() == revision && now - cached.builtAt() >= 0 && now - cached.builtAt() < MAX_AGE)
             return cached.made();
 
         var forge = new HashSet<ShatterForgeRecipe>();
@@ -55,7 +76,7 @@ public final class ItemKnowing
             if (player == null || Knowledge.canUse(server, player, recipe.getId()))
                 forge.add(recipe);
         var catalogue = WorksCatalogue.of(server, player, EnumSet.allOf(StationKind.class), forge, Map.of());
-        var known = new Known(Set.copyOf(catalogue.made()), now);
+        var known = new Known(Set.copyOf(catalogue.made()), now, revision);
         if (player == null)
             everything = known;
         else

@@ -62,6 +62,11 @@ public final class ReserveVessels
          * Leaves the reserve it joined, taking its share back into itself.
          */
         void leaveReserve();
+
+        /**
+         * Shows what it holds again once it left a reserve while still standing: its pillars or columns and the essence drawn in it.
+         */
+        void showHeld();
     }
 
     private static final Set<Vessel> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
@@ -129,6 +134,7 @@ public final class ReserveVessels
             return vessel.widenedTo();
         // Its share goes back into it at once, and pours into the other reserve within a second
         vessel.leaveReserve();
+        vessel.showHeld();
         return outcome.widenedTo();
     }
 
@@ -163,7 +169,10 @@ public final class ReserveVessels
             {
                 var joined = joinedHoard(level, vessel.vesselPos(), vessel.joinedTo()).map(PocketHoard.Hoard::key);
                 if (!joined.equals(target))
+                {
                     vessel.leaveReserve();
+                    vessel.showHeld();
+                }
             }
             target.ifPresent(key -> vessel.refreshVessel(level, PocketHoard.get(server).of(key)));
         }

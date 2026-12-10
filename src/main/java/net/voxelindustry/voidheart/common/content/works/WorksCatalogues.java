@@ -12,9 +12,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Each owner's catalogue, kept while their hoard, stations and recipes set aside stay as they were, since building one reads every crafting recipe. A
- * covenant has one per member who orders from it: the stations are those of the Officiants widened to it, the hoard is the covenant's, and the
- * research and recipes set aside are the member's.
+ * Each owner's catalogue, kept while the hoards it draws on, stations and recipes set aside stay as they were, since building one reads every crafting
+ * recipe. A covenant has one per member who orders from it: the stations are those of the Officiants widened to it, and the research and recipes set
+ * aside are the member's. Either way it draws on what the member's crafts may take from: their own hoard, and the covenant's if they may draw on it.
  */
 public final class WorksCatalogues
 {
@@ -71,13 +71,21 @@ public final class WorksCatalogues
         var now = server.overworld().getGameTime();
         var setAside = java.util.List.copyOf(WorksState.get(server).owner(researcher).setAside());
 
+        // Its crafts may take from the researcher's own hoard and the covenant's they may draw on, whichever they craft into, so a rite whose catalyst
+        // only one of them holds is offered either way
+        var hoards = PocketHoard.get(server);
+        var drawn = Drawing.drawnBy(server, researcher).flatMap(hoards::findCovenant);
+        var version = (hoard.version() * 31 + hoards.of(researcher).version()) * 31 + drawn.map(PocketHoard.Hoard::version).orElse(-1L);
+
         var key = new Key(scope, researcher);
         var cached = CACHE.get(key);
-        if (cached != null && cached.hoardVersion() == hoard.version() && cached.stations() == stations && cached.setAside().equals(setAside) && now - cached.builtAt() < MAX_AGE)
+        if (cached != null && cached.hoardVersion() == version && cached.stations() == stations && cached.setAside().equals(setAside) && now - cached.builtAt() < MAX_AGE)
             return cached.catalogue();
 
-        var catalogue = WorksCatalogue.of(server, researcher, kinds, forgeRecipes, hoard.view(), new java.util.LinkedHashSet<>(setAside));
-        CACHE.put(key, new Cached(catalogue, hoard.version(), stations, setAside, now));
+        var stock = Drawing.stock(server, scope, researcher);
+        var view = stock == null ? hoard.view() : stock.view();
+        var catalogue = WorksCatalogue.of(server, researcher, kinds, forgeRecipes, view, new java.util.LinkedHashSet<>(setAside));
+        CACHE.put(key, new Cached(catalogue, version, stations, setAside, now));
         return catalogue;
     }
 }

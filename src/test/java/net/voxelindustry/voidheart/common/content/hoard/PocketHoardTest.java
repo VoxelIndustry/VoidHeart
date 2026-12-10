@@ -65,6 +65,25 @@ class PocketHoardTest
     }
 
     @Test
+    void aStorageThatLeftWhileAwayAndRejoinsGetsItsShareBackInItsOwnSlot()
+    {
+        var hoards = new PocketHoard();
+        var covenant = hoards.ofCovenant(ID);
+        var slot = new PocketReserve.SlotId(BlockPos.ZERO.asLong(), 0);
+        covenant.addVessel(slot, EssenceRegistry.EMPTY, 1_000, 0);
+        covenant.insertEssence(EssenceRegistry.FIERY, 400);
+
+        hoards.withdrawRoom(ID, pos -> false);
+        // Unloaded all along, it still thinks itself empty as it joins again
+        covenant.addVessel(slot, EssenceRegistry.EMPTY, 1_000, 0);
+
+        assertThat(covenant.reserve().amounts()).containsEntry(EssenceRegistry.FIERY, 400L);
+        var share = covenant.removeVessel(slot);
+        assertThat(share.aspect()).isEqualTo(EssenceRegistry.FIERY);
+        assertThat(share.amount()).isEqualTo(400L);
+    }
+
+    @Test
     void aSaveKeepsBothKindsApart()
     {
         var hoards = new PocketHoard();

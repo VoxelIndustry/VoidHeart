@@ -250,6 +250,12 @@ public class RavenousStorageTile extends TileBase implements IEssenceReceiver, R
     }
 
     @Override
+    public void showHeld()
+    {
+        changed();
+    }
+
+    @Override
     public void preRemoveSideEffects(BlockPos pos, net.minecraft.world.level.block.state.BlockState state)
     {
         leaveReserve();
