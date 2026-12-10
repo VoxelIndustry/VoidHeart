@@ -42,6 +42,9 @@ final class ShoresModels
     private static final int[] POOL_WEIGHTS = { 4, 4, 1 };
     /** How often each of the coin drift's tops lies, each turned any of four ways. */
     private static final int[] DRIFT_WEIGHTS = { 4, 4, 2 };
+    /** The Precentor's grille's upright bars, each its x from and to, and its crossbars, each its y from and to, every eight pixels so they run on. */
+    private static final int[][] GRILLE_BARS      = { { 2, 5 }, { 10, 13 } };
+    private static final int[][] GRILLE_CROSSBARS = { { 3, 5 }, { 11, 13 } };
     /** How far over the ground a pool's film lies, a tenth of a pixel as vanilla lays sculk veins. */
     private static final double POOL_LIFT   = 0.1;
 
@@ -65,6 +68,7 @@ final class ShoresModels
         bloodPool(generator);
         kilnCrucible(generator);
         bloodVeil(generator);
+        precentorGrille(generator);
         naveLamp(generator);
         tallyStone(generator);
         coinDrift(generator);
@@ -239,6 +243,52 @@ final class ShoresModels
         });
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(model)));
         generator.registerSimpleItemModel(block, generator.createFlatItemModel(block.asItem(), texture("blood_veil")));
+    }
+
+    /**
+     * The Precentor's grille: two upright bars of pale stone a block and two crossbars set back between them, every eight pixels each way so the lattice
+     * runs on unbroken from block to block, its stone grained along the bars so any strip of it reads as one.
+     */
+    private static void precentorGrille(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.PRECENTOR_GRILLE;
+        var texture = MODID + ":block/shores/precentor_grille";
+        var model = ModelLocationUtils.getModelLocation(block);
+        generator.modelOutput.accept(model, () ->
+        {
+            var textures = new JsonObject();
+            textures.addProperty("particle", texture);
+            textures.addProperty("bars", texture);
+            var elements = new JsonArray();
+            for (int[] bar : GRILLE_BARS)
+                elements.add(grillePiece(decimals(bar[0], 0, 6), decimals(bar[1], 16, 10), Direction.values()));
+            for (int[] cross : GRILLE_CROSSBARS)
+                elements.add(grillePiece(decimals(0, cross[0], 6.5), decimals(16, cross[1], 9.5),
+                        new Direction[] { Direction.NORTH, Direction.SOUTH, Direction.UP, Direction.DOWN }));
+            var json = new JsonObject();
+            json.addProperty("parent", "minecraft:block/block");
+            json.add("textures", textures);
+            json.add("elements", elements);
+            return json;
+        });
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(model)));
+        generator.registerSimpleItemModel(block, model);
+    }
+
+    private static JsonObject grillePiece(JsonArray from, JsonArray to, Direction[] sides)
+    {
+        var faces = new JsonObject();
+        for (var face : sides)
+        {
+            var json = new JsonObject();
+            json.addProperty("texture", "#bars");
+            faces.add(face.getSerializedName(), json);
+        }
+        var element = new JsonObject();
+        element.add("from", from);
+        element.add("to", to);
+        element.add("faces", faces);
+        return element;
     }
 
     private static JsonArray decimals(double... values)

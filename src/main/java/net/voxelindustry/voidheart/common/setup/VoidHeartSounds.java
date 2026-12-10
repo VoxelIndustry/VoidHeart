@@ -303,6 +303,8 @@ public final class VoidHeartSounds
     public static final SoundEvent PILGRIM_RELIC         = register("entity.pilgrim.relic");
     public static final SoundEvent BLOOD_VEIL_FALL       = register("block.blood_veil.fall");
     public static final SoundEvent BLOOD_VEIL_LIFT       = register("block.blood_veil.lift");
+    public static final SoundEvent PRECENTOR_GRILLE_MOVE = register("block.precentor_grille.move");
+    public static final SoundEvent PRECENTOR_GRILLE_SHUT = register("block.precentor_grille.shut");
     public static final SoundEvent WEEPER_WEEP           = register("entity.weeper.weep");
     public static final SoundEvent WEEPER_TEAR           = register("entity.weeper.tear");
     public static final SoundEvent WEEPERS_VEIL_SPILL    = register("item.weepers_veil.spill");

@@ -38,12 +38,17 @@ public final class ShoresEnvironment
         net.voxelindustry.voidheart.common.content.shores.natives.Gleaner.register();
         net.voxelindustry.voidheart.common.content.shores.natives.BackwashSurf.register();
         ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorGate::tickServer);
         net.voxelindustry.voidheart.common.content.shores.pilgrim.WeepersVeil.register();
         net.voxelindustry.voidheart.common.content.shores.pilgrim.LamplightersSnuffer.register();
         net.voxelindustry.voidheart.common.content.shores.pilgrim.TallymansLedger.register();
         net.voxelindustry.voidheart.common.content.shores.pilgrim.AlmonersPurse.register();
         net.voxelindustry.voidheart.common.content.shores.pilgrim.ThurifersCenser.register();
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls.reset());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server ->
+        {
+            net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls.reset();
+            net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorGate.reset();
+        });
         WEEPING_SPLASH = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "weeping_splash"), FabricParticleTypes.simple(false));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ShoresClocks.sendTo(handler.getPlayer()));
     }

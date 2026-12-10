@@ -39,6 +39,7 @@ public final class ShoresContent
     // What the Weeping leaves on open ground, drying once it stops
     public static Block BLACK_BLOOD_POOL;
     public static Block BLOOD_VEIL;
+    public static Block PRECENTOR_GRILLE;
 
     // What stands on each muster kiln's hearth, where captives are made Taken
     public static Block KILN_CRUCIBLE;
@@ -115,6 +116,17 @@ public final class ShoresContent
                 BlockBehaviour.Properties.of()
                         .mapColor(MapColor.COLOR_BLACK)
                         .sound(SoundType.HONEY_BLOCK)
+                        .strength(-1, 3600000)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), false);
+
+        PRECENTOR_GRILLE = VoidHeartBlocks.registerBlock("precentor_grille", net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorGrilleBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.QUARTZ)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .sound(SoundType.STONE)
                         .strength(-1, 3600000)
                         .noOcclusion()
                         .noLootTable()

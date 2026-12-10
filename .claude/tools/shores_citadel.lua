@@ -1,6 +1,6 @@
 -- Draws the pilgrims' pale stone: bone-white ashlar of tall narrow stones laid in running bond, each block row a half stone over from the one under it
 -- (the "course" blockstate, from y), ashlar black blood has run down, the rune-cut panels whose incised lines glow green, the Tallyman's tally stones cut
--- and lit the same way, flagstones and lancet niches.
+-- and lit the same way, flagstones, lancet niches and the Precentor's grille.
 -- Each has weighted variants; the weights are the same ones ShoresModels gives the blockstates, so the sample shows what the game will.
 -- Params: out=<dir> (a textures/block folder), optional sample=<png> for a 10x10 wall and floor sample
 local out = app.params["out"]
@@ -302,6 +302,23 @@ local function niche(part)
   return img
 end
 
+-- The Precentor's grille: hewn bar stone grained along its length, a shade darker than the walls so the bars stand out against the arch, with no
+-- feature tied to a column or row, since its bars and crossbars each take any strip of it
+local function grille()
+  reseed(1100)
+  local img = newImage()
+  local grain = {}
+  for x = 0, 15 do grain[x] = (rand() - 0.5) * 1.4 end
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local index = BASE - 1.2 + grain[x] + (rand() - 0.5) * 0.9
+      if rand() < 0.05 then index = index - 1.2 end
+      put(img, x, y, col(PALE, index))
+    end
+  end
+  return img
+end
+
 local ASHLAR_WEIGHTS = { 10, 8, 4, 2 }
 local FLAG_WEIGHTS = { 10, 8, 5, 3 }
 local walls = { [0] = {}, [1] = {} }
@@ -326,6 +343,7 @@ do
   save(face, "shores/tally_stone")
   save(glow, "shores/tally_stone_glow")
 end
+save(grille(), "shores/precentor_grille")
 local flags = {}
 for variant = 0, #FLAG_WEIGHTS - 1 do
   flags[variant] = flagstone(variant)

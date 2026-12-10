@@ -244,6 +244,7 @@ class ShoresPreview
             case WRECK -> 0x8E78B0;
             case LAMP -> 0xE8F2C8;
             case TALLY -> 0x9CF6B5;
+            case GRILLE -> 0x8E8A7E;
             case EMPTY, AIR -> VOID;
         };
     }

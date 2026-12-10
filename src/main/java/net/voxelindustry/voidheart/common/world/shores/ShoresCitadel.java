@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.world.shores;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -59,6 +60,8 @@ public final class ShoresCitadel implements ShoresStructure
     // The citadel's parts, along v
     static final int FORECOURT_END = 13;
     static final int GATEHOUSE_V0  = 14, GATEHOUSE_V1 = 21, GATEHOUSE_HALF = 10, GATEHOUSE_TOP = 24;
+    /** Where the Precentor's grille hangs across its gatehouse's passage, a block in from the arch's face. */
+    static final int GRILLE_V      = GATEHOUSE_V0 + 1;
     static final int TOWER_V0      = 12, TOWER_V1 = 20, TOWER_U0 = 11, TOWER_U1 = 17, TOWER_TOP = 40;
     static final int HALL_V0       = 22, HALL_V1 = 85, HALL_HALF = 13, HALL_INNER = 11, WALL_TOP = 33;
     static final int FIRST_BAY     = 26, BAY = 8, LAST_BAY = 82;
@@ -289,8 +292,26 @@ public final class ShoresCitadel implements ShoresStructure
     /** The blocks of the hall's way in, in world coordinates x, y, z: the passage through its south wall at its inner face, which a veil closes. */
     public List<int[]> wayIn()
     {
+        return passageAt(HALL_V0 + 1);
+    }
+
+    /**
+     * The blocks of the Precentor's grille, in world coordinates x, y, z, across its gatehouse's passage a block in from the arch's face, bottom course first;
+     * none for the other citadels.
+     */
+    public List<int[]> grille()
+    {
+        if (!grand)
+            return List.of();
+        var cells = passageAt(GRILLE_V);
+        cells.sort(Comparator.comparingInt(cell -> cell[1]));
+        return cells;
+    }
+
+    /** The blocks of the pointed passage through the gatehouse and the hall's south wall, across it at a depth into the citadel. */
+    private List<int[]> passageAt(int v)
+    {
         var cells = new ArrayList<int[]>();
-        int v = HALL_V0 + 1;
         for (int u = -PAVED_HALF; u <= PAVED_HALF; u++)
             for (int h = 0; h < GATE_SPRING + PAVED_HALF - Math.abs(u); h++)
                 cells.add(new int[] { axis + u, level + h, -(forecourt + v) });
@@ -681,7 +702,12 @@ public final class ShoresCitadel implements ShoresStructure
         for (int h = 0; h <= GATE_TOP; h++)
             for (int u = -PAVED_HALF; u <= PAVED_HALF; u++)
                 if (h < GATE_SPRING + PAVED_HALF - Math.abs(u))
+                {
                     box(u, u, GATEHOUSE_V0, HALL_V0 + 1, h, h, AIR);
+                    // The Precentor's is barred by its grille, down until someone who may pass comes to it
+                    if (grand)
+                        set(u, GRILLE_V, h, GRILLE);
+                }
 
         // Raised slabs in the nave, a stair up at each end
         for (int[] slab : SLABS)

@@ -31,7 +31,9 @@ public enum ShoresBuild
     /** One of the Lamplighter's lamps, lit, on the stand its hall raises for it. */
     LAMP,
     /** One of the Tallyman's tally stones, lit, on the stand its hall raises for it. */
-    TALLY;
+    TALLY,
+    /** The grille across the Precentor's gatehouse, down until someone who may pass comes to it. */
+    GRILLE;
 
     private static final ShoresBuild[] VALUES = values();
 

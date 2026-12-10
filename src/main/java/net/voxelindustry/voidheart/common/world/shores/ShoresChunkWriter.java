@@ -169,6 +169,7 @@ final class ShoresChunkWriter
             case KILN -> ShoresContent.KILN_CRUCIBLE.defaultBlockState();
             case LAMP -> ShoresContent.NAVE_LAMP.defaultBlockState();
             case TALLY -> ShoresContent.TALLY_STONE.defaultBlockState();
+            case GRILLE -> ShoresContent.PRECENTOR_GRILLE.defaultBlockState();
         };
     }
 }

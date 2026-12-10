@@ -8205,6 +8205,28 @@
       }
     ]
   },
+  "block.precentor_grille.move": {
+    "subtitle": "subtitles.voidheart.block.precentor_grille.move",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.precentor_grille.shut": {
+    "subtitle": "subtitles.voidheart.block.precentor_grille.shut",
+    "sounds": [
+      {
+        "name": "minecraft:block.deepslate_bricks.place",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
   "entity.weeper.weep": {
     "subtitle": "subtitles.voidheart.entity.weeper.weep",
     "sounds": [

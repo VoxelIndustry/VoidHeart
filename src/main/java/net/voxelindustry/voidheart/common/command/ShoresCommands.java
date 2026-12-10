@@ -31,6 +31,7 @@ import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import net.voxelindustry.voidheart.common.world.shores.ShoresMuster;
+import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
@@ -223,6 +224,8 @@ final class ShoresCommands
         node.then(literal("mark").executes(ShoresCommands::markHere));
         node.then(literal("fling").executes(ShoresCommands::flingHere));
         node.then(literal("hymn").executes(ShoresCommands::hymnHere));
+        node.then(literal("seen").executes(context -> sightings(context, true)));
+        node.then(literal("unseen").executes(context -> sightings(context, false)));
         for (var act : PilgrimAct.values())
             node.then(literal(act.name().toLowerCase(Locale.ROOT)).executes(context -> actOnPilgrim(context, act)));
         return node;
@@ -313,6 +316,19 @@ final class ShoresCommands
                 context.getSource().sendSuccess(() -> Component.literal("The " + pilgrim.kind().getSerializedName() + "'s fight is laid out again"), true);
             }
         }
+        return 1;
+    }
+
+    /** Marks the player as having seen the six pilgrims fall, which lifts the Precentor's grille for them, or forgets every fall and relic they saw. */
+    private static int sightings(CommandContext<CommandSourceStack> context, boolean seen) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var state = PilgrimState.get(context.getSource().getServer());
+        if (seen)
+            ShoresPilgrim.SIX.forEach(kind -> state.see(player.getUUID(), kind));
+        else
+            state.forget(player.getUUID());
+        context.getSource().sendSuccess(() -> Component.literal(seen ? "You have seen the six fall" : "You forget every pilgrim's fall"), true);
         return 1;
     }
 

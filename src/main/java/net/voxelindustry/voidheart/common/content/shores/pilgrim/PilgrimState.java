@@ -164,6 +164,20 @@ public final class PilgrimState extends SavedData
         return marks != null && (marks[0] & 1 << kind.ordinal()) != 0;
     }
 
+    /** Which pilgrims a player has seen fall, a bit for each pilgrim's ordinal. */
+    public int seenMask(UUID player)
+    {
+        var marks = witnesses.get(player);
+        return marks == null ? 0 : marks[0];
+    }
+
+    /** Marks a player as having seen a pilgrim fall without owing them its relic, for review. */
+    public void see(UUID player, ShoresPilgrim kind)
+    {
+        witnesses.computeIfAbsent(player, id -> new int[3])[0] |= 1 << kind.ordinal();
+        setDirty();
+    }
+
     /** Whose relics a player is owed, a bit for each pilgrim's ordinal. */
     public int owed(UUID player)
     {
