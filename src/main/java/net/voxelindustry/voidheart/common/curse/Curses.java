@@ -52,7 +52,8 @@ public final class Curses
 
     private static void advance(ServerPlayer player, Running running)
     {
-        if (!player.isAlive() || player.level() != running.level)
+        // The dream only lasts while its sleeper lies in bed
+        if (!player.isAlive() || player.level() != running.level || running.kind == CurseKind.MATINS && !player.isSleeping())
         {
             end(player);
             return;
@@ -66,7 +67,8 @@ public final class Curses
 
     private static void roll(ServerPlayer player, long now)
     {
-        if (player.isSpectator() || now < NEXT_STRIKE_AT.getOrDefault(player.getUUID(), 0L))
+        // A sleeper is only ever struck as they lie down, see onStartSleeping
+        if (player.isSpectator() || player.isSleeping() || now < NEXT_STRIKE_AT.getOrDefault(player.getUUID(), 0L))
             return;
         float chance = strikeChance(player);
         if (chance <= 0 || player.getRandom().nextFloat() >= chance)
@@ -75,6 +77,30 @@ public final class Curses
         var kind = graded(player);
         if (kind != null)
             begin(player, kind);
+    }
+
+    /**
+     * Lying down in a bed is the one roll for the curse that waits for one, graded like any other but with nothing else to pick from.
+     */
+    public static void onStartSleeping(ServerPlayer player)
+    {
+        if (player.isSpectator() || RUNNING.containsKey(player.getUUID()))
+            return;
+        if (player.level().getServer().overworld().getGameTime() < NEXT_STRIKE_AT.getOrDefault(player.getUUID(), 0L))
+            return;
+        float chance = Math.min(CorruptionBalance.BED_CHANCE_CAP,
+                strikeChance(player) * CurseGrades.weight(Corruption.get(player), CurseKind.MATINS.grade()) * CorruptionBalance.BED_ROLLS);
+        if (chance > 0 && player.getRandom().nextFloat() < chance)
+            begin(player, CurseKind.MATINS);
+    }
+
+    /**
+     * Whether the night must wait for this sleeper, who is still dreaming.
+     */
+    public static boolean holdsSleep(Player player)
+    {
+        var running = RUNNING.get(player.getUUID());
+        return running != null && running.kind == CurseKind.MATINS;
     }
 
     /**
@@ -114,7 +140,7 @@ public final class Curses
         NEXT_STRIKE_AT.put(player.getUUID(), player.level().getServer().overworld().getGameTime() + COOLDOWN_TICKS);
         ServerPlayNetworking.send(player, new CursePayloads.Begin(kind, seed));
         if (kind.seenByOthers())
-            sendToWatchers(player, new CursePayloads.Bear(player.getId(), seed, 0));
+            sendToWatchers(player, new CursePayloads.Bear(player.getId(), kind, seed, 0));
     }
 
     /**
@@ -126,7 +152,7 @@ public final class Curses
             return;
         var running = RUNNING.get(bearer.getUUID());
         if (running != null && running.kind.seenByOthers())
-            ServerPlayNetworking.send(watcher, new CursePayloads.Bear(bearer.getId(), running.seed, running.age));
+            ServerPlayNetworking.send(watcher, new CursePayloads.Bear(bearer.getId(), running.kind, running.seed, running.age));
     }
 
     private static void sendToWatchers(ServerPlayer player, CustomPacketPayload payload)
@@ -167,11 +193,12 @@ public final class Curses
         return true;
     }
 
-    // The client of a curse that lasts until it says so tells it is over; word of one since replaced leaves the new one running
+    // The afflicted client tells a curse is over, whether one that lasts until it says so or one it ended early; word of one since replaced leaves the
+    // new one running. The one curse that really happens is the server's to end, whatever a client says
     public static void onSettled(ServerPlayer player, long seed)
     {
         var running = RUNNING.get(player.getUUID());
-        if (running != null && running.seed == seed && CurseTimings.duration(running.kind, running.seed) == Integer.MAX_VALUE)
+        if (running != null && running.seed == seed && running.kind != CurseKind.RAPTURE)
             finish(player);
     }
 

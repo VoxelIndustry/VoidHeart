@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 /**
- * Lets the read key see which slot the cursor is over, and a pinned page where the inventory starts.
+ * Lets the read key see which slot the cursor is over, and a pinned page and a curse where the inventory starts.
  */
 @Mixin(AbstractContainerScreen.class)
 public interface ContainerScreenHoveredSlotAccessor
@@ -17,4 +17,7 @@ public interface ContainerScreenHoveredSlotAccessor
 
     @Accessor("leftPos")
     int voidheart$leftPos();
+
+    @Accessor("topPos")
+    int voidheart$topPos();
 }

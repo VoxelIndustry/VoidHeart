@@ -2,7 +2,6 @@ package net.voxelindustry.voidheart.client.curse;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -11,7 +10,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.voxelindustry.voidheart.common.curse.CursePayloads;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
@@ -34,8 +32,6 @@ public final class TitheBearers
 
     public static void register()
     {
-        ClientPlayNetworking.registerGlobalReceiver(CursePayloads.Bear.TYPE, (payload, context) -> begin(payload.entityId(), payload.seed(), payload.age()));
-        ClientPlayNetworking.registerGlobalReceiver(CursePayloads.Unbear.TYPE, (payload, context) -> end(payload.entityId()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
         ClientTickEvents.END_CLIENT_TICK.register(TitheBearers::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(TitheBearers::collectSubmits);
