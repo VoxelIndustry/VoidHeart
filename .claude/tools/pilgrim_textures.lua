@@ -4,6 +4,7 @@
 -- whole loop closes in eight frames. The lace is a lattice of black thread over clear holes, a solid band at the brow embroidered in red, its hem ragged,
 -- with two tracks of blood running down from where the eyes would be. The stain spreads in six frames, ragged and wet at its rim, at a pixel a sixteenth
 -- of a block across its three blocks. The slug is a column of beads falling behind one large drop.
+-- The Ferryman's oar is driftwood with a blade stained in the tide's starry dark, on a sheet of its own.
 -- The Weeper's Veil, its relic, is the same lace worn over a player's face with a track of blood under each eye, its icon the veil hanging from its band,
 -- and the relic slot's icon a pilgrim's hood in the faint white of the other slots' icons.
 -- Params: blocks=<dir> (textures/block/shores), entity=<dir> (textures/entity/shores/pilgrim), items=<dir> (textures/item),
@@ -228,6 +229,88 @@ local function icon()
   return img
 end
 
+-- The Ferryman's oar, on a sheet of its own the figure's oar part takes its faces from: a shaft of silver driftwood, grained along its length and worn
+-- paler where the fist holds it, a bone knob at the handle's end, a band of verdigrised iron where the blade begins, and a blade stained with the starry
+-- dark of the tide it was dipped in, its rim the bare wood. Its own seed, so the other textures come out the same whatever is drawn
+local DRIFT = { "#5C5850", "#6B665C", "#7A7468", "#8A8477", "#9A9486" }
+local BONE = { "#8E8774", "#A8A08C", "#BDB6A2" }
+local IRON = { "#252C2A", "#33403B", "#4F5E57" }
+local TIDE = { "#07060D", "#0C0A16", "#120F20" }
+local SPECK, STAR = "#4E4A72", "#B8BCE0"
+-- Where each box's faces lie on the sheet, as the model lays them: corner, width (x), height (y), depth (z)
+local OAR_BOXES = {
+  knob = { 10, 0, 3, 2, 3 }, shaft = { 0, 0, 2, 54, 2 }, band = { 10, 6, 3, 1, 3 },
+  neck = { 24, 0, 1, 4, 4 }, blade = { 24, 10, 1, 13, 7 }, tip = { 24, 32, 1, 1, 6 },
+}
+-- The rows where the fist holds the shaft, from the handle's end
+local GRIP_FROM, GRIP_TO = 11, 19
+local function oar()
+  local saved = seed
+  seed = 2026
+  local img = Image(128, 128, ColorMode.RGB)
+  local function shade(ramp, base)
+    local r = rand()
+    local i = base
+    if r < 0.2 then i = base - 1 elseif r < 0.4 then i = base + 1 end
+    return ramp[math.max(1, math.min(#ramp, i))]
+  end
+  -- Every face of a box, with its own colour for each pixel from a function of its face and place in it
+  local function box(b, paint)
+    local u, v, w, h, d = b[1], b[2], b[3], b[4], b[5]
+    local faces = {
+      { "down", u + d, v, w, d }, { "up", u + d + w, v, w, d },
+      { "west", u, v + d, d, h }, { "north", u + d, v + d, w, h }, { "east", u + d + w, v + d, d, h }, { "south", u + d + w + d, v + d, w, h },
+    }
+    for _, face in ipairs(faces) do
+      for y = 0, face[5] - 1 do
+        for x = 0, face[4] - 1 do
+          local color = paint(face[1], x, y, face[4], face[5])
+          if color then img:drawPixel(face[2] + x, face[3] + y, hex(color)) end
+        end
+      end
+    end
+  end
+  -- Driftwood grain: each column of a face keeps a shade down its length, now and then shifting, lighter at the grip
+  local grain = {}
+  local function wood(face, x, y, w, h, worn)
+    local key = face .. x
+    if not grain[key] or rand() < 0.15 then grain[key] = randInt(2, 4) end
+    local base = grain[key]
+    if worn then base = base + 1 end
+    return shade(DRIFT, base)
+  end
+  box(OAR_BOXES.shaft, function(face, x, y, w, h)
+    if face == "up" or face == "down" then return DRIFT[3] end
+    return wood(face, x, y, w, h, y >= GRIP_FROM and y < GRIP_TO)
+  end)
+  box(OAR_BOXES.knob, function(face, x, y, w, h)
+    if face ~= "up" and face ~= "down" and y == 0 then return BONE[3] end
+    return shade(BONE, 2)
+  end)
+  box(OAR_BOXES.band, function(face, x, y, w, h)
+    if face ~= "up" and face ~= "down" and rand() < 0.25 then return IRON[3] end
+    return shade(IRON, 2)
+  end)
+  -- The blade's broad faces are the stained dark within a rim of bare wood; its edges and ends bare wood
+  local function stained(face, x, y, w, h, rimBottom)
+    local broad = face == "west" or face == "east"
+    if not broad then return wood(face, x, y, w, h) end
+    if x == 0 or x == w - 1 or (rimBottom and y == h - 1) then return wood(face, x, y, w, h) end
+    local r = rand()
+    if r < 0.03 then return STAR elseif r < 0.1 then return SPECK end
+    return TIDE[randInt(1, 3)]
+  end
+  box(OAR_BOXES.neck, function(face, x, y, w, h)
+    -- The stain climbs only partway up the neck, ragged
+    if (face == "west" or face == "east") and y >= 2 + (x % 2) and x > 0 and x < w - 1 then return TIDE[randInt(1, 3)] end
+    return wood(face, x, y, w, h)
+  end)
+  box(OAR_BOXES.blade, function(face, x, y, w, h) return stained(face, x, y, w, h, false) end)
+  box(OAR_BOXES.tip, function(face, x, y, w, h) return wood(face, x, y, w, h) end)
+  seed = saved
+  return img
+end
+
 -- The relic slot's empty icon: a pilgrim's hood, its opening a little brighter, in the faint white of the other slots' icons
 local function slotIcon()
   local img = Image(16, 16, ColorMode.RGB)
@@ -259,6 +342,7 @@ if entity then
   stain():saveAs(entity .. "/weeper_tear.png")
   slug():saveAs(entity .. "/weeper_tear_fall.png")
   worn():saveAs(entity .. "/weepers_veil_worn.png")
+  oar():saveAs(entity .. "/ferryman_oar.png")
 end
 if items then icon():saveAs(items .. "/weepers_veil.png") end
 if slots then slotIcon():saveAs(slots .. "/relic.png") end

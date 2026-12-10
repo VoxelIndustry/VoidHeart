@@ -17,6 +17,8 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.model.VigilFigureModel;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanPattern;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
@@ -27,7 +29,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * A pilgrim: the hooded figure of the coast's pale halls at the height of a tall door, its eleven runes in two staggered columns down its chest and robe,
- * each breaking dark in turn, the dark under its hood lit while it acts and its left hand raised at whom it acts on. Its emblem hangs in a pass of its own.
+ * each breaking dark in turn, the dark under its hood lit while it acts and its left hand raised at whom it acts on. Its emblem is drawn in a pass of its
+ * own: the Weeper's veil over its hood, the Ferryman's oar in its right hand, swung through its sweep by {@link FerrymanPattern#oarAt}.
  * Dying, it comes apart through the figure's mask.
  */
 public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
@@ -36,12 +39,15 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     private static final Identifier GLOW    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil_glow.png");
     private static final Identifier MASK    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil_mask.png");
     private static final Identifier VEIL    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/weeper_veil.png");
+    private static final Identifier OAR     = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/ferryman_oar.png");
 
     private static final RenderType BODY_TYPE      = RenderTypes.entityCutoutDissolve(TEXTURE, MASK);
     private static final RenderType GLOW_TYPE      = RenderTypes.eyes(GLOW);
     /** A broken rune: its glyph and halo drawn as soot over the robe, taking the world's light. */
     private static final RenderType DARK_RUNE_TYPE = RenderTypes.entityTranslucent(GLOW);
     private static final RenderType VEIL_TYPE      = RenderTypes.entityTranslucent(VEIL);
+    /** The oar is solid and comes apart with the figure. */
+    private static final RenderType OAR_TYPE       = RenderTypes.entityCutoutDissolve(OAR, MASK);
 
     /** How much taller than the figure's own size it stands: 3.5 blocks from hem to the point of its hood. */
     public static final float SCALE       = 1.26F;
@@ -89,6 +95,8 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     private static final float LOWER_TICKS = 10;
     /** How far ahead it looks with nobody to point at, in blocks. */
     private static final float LOOK_AHEAD  = 6;
+    /** How far its oar may reach out of its box, in blocks. */
+    private static final float OAR_CULL    = 5;
 
     public static class State extends EntityRenderState
     {
@@ -98,6 +106,7 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
         final VigilFigureModel.State[] runeStates = new VigilFigureModel.State[PilgrimRunes.RUNES];
         final VigilFigureModel.State hoodState  = new VigilFigureModel.State(pose, VigilFigureModel.Pass.HOOD);
         final VigilFigureModel.State emblemState = new VigilFigureModel.State(pose, VigilFigureModel.Pass.EMBLEM);
+        final float[] oar = new float[2];
         float   yaw;
         float   hood;
         float   dissolve;
@@ -138,7 +147,9 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     @Override
     protected AABB getBoundingBoxForCulling(Pilgrim pilgrim, float partialTicks)
     {
-        // Its raised arm reaches well out of its box
+        // Its raised arm reaches well out of its box, and an oar further, high over it and round it as it sweeps
+        if (pilgrim.kind() == ShoresPilgrim.FERRYMAN)
+            return super.getBoundingBoxForCulling(pilgrim, partialTicks).inflate(OAR_CULL, OAR_CULL, OAR_CULL);
         return super.getBoundingBoxForCulling(pilgrim, partialTicks).inflate(1.5, 0.5, 1.5);
     }
 
@@ -152,7 +163,12 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
         pose.time = time;
         pose.phase = pilgrim.getId() * 0.37F;
         pose.leader = pilgrim.kind() == ShoresPilgrim.PRECENTOR;
-        pose.emblem = pilgrim.kind() == ShoresPilgrim.WEEPER ? VigilFigureModel.Emblem.VEIL : VigilFigureModel.Emblem.NONE;
+        pose.emblem = switch (pilgrim.kind())
+        {
+            case WEEPER -> VigilFigureModel.Emblem.VEIL;
+            case FERRYMAN -> VigilFigureModel.Emblem.OAR;
+            default -> VigilFigureModel.Emblem.NONE;
+        };
 
         // Where it looks and points, in the model's frame: whom its hand is raised at, or ahead of it at the height of its hood
         float radians = state.yaw * Mth.DEG_TO_RAD;
@@ -182,14 +198,26 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
         pose.headYaw = 0;
         pose.headPitch = (float) Mth.atan2(pose.targetY - VigilFigureModel.NECK_Y, flat);
 
-        float raise = 0;
-        if (pilgrim.move() != Pilgrim.RESTING)
+        // Through a move's telegraph the hood lights, and its left hand rises unless the move shows itself another way
+        float acting = 0;
+        float age = pilgrim.moveAge() + partialTicks;
+        byte move = pilgrim.move();
+        if (move != Pilgrim.RESTING)
+            acting = smooth(age / RAISE_TICKS) * (1 - smooth((age - Pilgrim.TELEGRAPH) / LOWER_TICKS));
+        pose.raise = move != Pilgrim.RESTING && pilgrim.pointsWhile(move) ? acting : 0;
+        state.hood = pilgrim.isAwake() ? HOOD_AWAKE + (1 - HOOD_AWAKE) * acting : 0;
+        if (pose.emblem == VigilFigureModel.Emblem.OAR)
         {
-            float age = pilgrim.moveAge() + partialTicks;
-            raise = smooth(age / RAISE_TICKS) * (1 - smooth((age - Pilgrim.TELEGRAPH) / LOWER_TICKS));
+            if (move == Ferryman.SWEEP)
+                FerrymanPattern.oarAt(age, Ferryman.swings(pilgrim.broken()), state.oar);
+            else
+            {
+                state.oar[0] = FerrymanPattern.REST_BEARING;
+                state.oar[1] = FerrymanPattern.REST_LEAN;
+            }
+            pose.oarBearing = state.oar[0];
+            pose.oarLean = state.oar[1];
         }
-        pose.raise = raise;
-        state.hood = pilgrim.isAwake() ? HOOD_AWAKE + (1 - HOOD_AWAKE) * raise : 0;
 
         for (int order = 0; order < PilgrimRunes.RUNES; order++)
             state.sinceBroke[order] = pilgrim.sinceBroke(order, partialTicks);
@@ -215,7 +243,8 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
 
         collector.submitModel(model, state.bodyState, poseStack, BODY_TYPE, state.lightCoords, overlay, ARGB.white(alive), null, 0);
         if (pose.emblem != VigilFigureModel.Emblem.NONE && alive > 0)
-            collector.submitModel(model, state.emblemState, poseStack, VEIL_TYPE, state.lightCoords, overlay, ARGB.white(alive), null, 0);
+            collector.submitModel(model, state.emblemState, poseStack, pose.emblem == VigilFigureModel.Emblem.OAR ? OAR_TYPE : VEIL_TYPE, state.lightCoords,
+                    overlay, ARGB.white(alive), null, 0);
 
         var glowing = collector.order(1);
         submitRunes(state, glowing, collector, poseStack, alive);

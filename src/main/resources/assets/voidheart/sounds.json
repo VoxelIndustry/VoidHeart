@@ -8277,5 +8277,50 @@
         "volume": 0.6
       }
     ]
+  },
+  "entity.ferryman.sweep": {
+    "subtitle": "subtitles.voidheart.entity.ferryman.sweep",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.ferryman.call": {
+    "subtitle": "subtitles.voidheart.entity.ferryman.call",
+    "sounds": [
+      {
+        "name": "minecraft:ambient.underwater.enter",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.ferryman.current": {
+    "subtitle": "subtitles.voidheart.entity.ferryman.current",
+    "sounds": [
+      {
+        "name": "minecraft:ambient.underwater.exit",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:entity.player.splash.high_speed",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
   }
 }

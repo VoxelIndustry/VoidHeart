@@ -308,6 +308,9 @@ public final class VoidHeartSounds
     public static final SoundEvent WEEPERS_VEIL_SPILL    = register("item.weepers_veil.spill");
     public static final SoundEvent WEEPER_SWEEP          = register("entity.weeper.sweep");
     public static final SoundEvent WEEPER_FLOOD          = register("entity.weeper.flood");
+    public static final SoundEvent FERRYMAN_SWEEP        = register("entity.ferryman.sweep");
+    public static final SoundEvent FERRYMAN_CALL         = register("entity.ferryman.call");
+    public static final SoundEvent FERRYMAN_CURRENT      = register("entity.ferryman.current");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");

@@ -13,14 +13,16 @@ import net.voxelindustry.voidheart.client.render.shores.ThroneSightRender;
 import net.voxelindustry.voidheart.client.render.shores.TideRender;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ShoresTideEffects;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
 /**
- * The client's side of the Shores' weather: the clocks as the server last sent them, the tide drawing the player seaward, the tide's sounds, a swell
- * growing through the minute before it rises and its surf breaking near the front while it is in, and the Weeping's rain ({@link WeepingWeather}).
+ * The client's side of the Shores' weather: the clocks as the server last sent them, the tide drawing the player seaward and a Ferryman's current toward
+ * it, the tide's sounds, a swell growing through the minute before it rises and its surf breaking near the front while it is in, and the Weeping's rain
+ * ({@link WeepingWeather}).
  */
 public final class ShoresClient
 {
@@ -34,6 +36,8 @@ public final class ShoresClient
     private static final int   SURF_REACH    = 40;
     private static final int   SURF_LEAST    = 50;
     private static final int   SURF_MOST     = 110;
+    /** How far off a Ferryman's current may start and still reach the player: down the whole of its hall. */
+    private static final double CURRENT_REACH = 64;
 
     private static ShoresClocks.Times times = ShoresClocks.Times.NONE;
     private static boolean            synced;
@@ -89,6 +93,12 @@ public final class ShoresClient
 
         if (ShoresTide.inTide(time, player.getY(), player.getZ()) && !player.isSpectator() && !player.getAbilities().flying)
             player.setDeltaMovement(player.getDeltaMovement().add(0, 0, ShoresTideEffects.PULL));
+        for (var current : minecraft.level.getEntitiesOfClass(FerrymanCurrent.class, player.getBoundingBox().inflate(CURRENT_REACH)))
+        {
+            var pull = current.pull(player);
+            if (pull != null)
+                player.setDeltaMovement(player.getDeltaMovement().add(pull));
+        }
 
         double inland = -player.getZ();
         long tideTime = (long) time;

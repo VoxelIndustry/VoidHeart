@@ -149,7 +149,7 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     protected abstract byte chooseMove(ServerLevel level, int step, LivingEntity target);
 
     /**
-     * Works a move a tick, its left hand raised for {@link #TELEGRAPH} ticks first.
+     * Works a move a tick, shown for {@link #TELEGRAPH} ticks first, by its raised left hand unless {@link #pointsWhile} says otherwise.
      *
      * @param ticks how long it has been at the move, from 1
      * @return whether the move is done
@@ -159,6 +159,12 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     /** Puts away whatever its moves left in its hall, as the fight lays itself out again or it falls. */
     protected void clearMoves(ServerLevel level)
     {
+    }
+
+    /** Whether it raises its left hand at whom it acts on through a move's telegraph, rather than showing it some other way. */
+    public boolean pointsWhile(byte move)
+    {
+        return true;
     }
 
     @Override
@@ -222,7 +228,7 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
         return id < 0 ? null : level().getEntity(id);
     }
 
-    /** On the client, how long it has been at its move. */
+    /** How long it has been at its move, counted on each side from when the move changed. */
     public int moveAge()
     {
         return moveAge;
@@ -262,8 +268,7 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     public void tick()
     {
         super.tick();
-        if (level().isClientSide())
-            moveAge++;
+        moveAge++;
     }
 
     /** It never rests, so its hall lays itself out again however far its fighters have gone. */

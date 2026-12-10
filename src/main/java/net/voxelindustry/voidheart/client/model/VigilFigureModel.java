@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.voxelindustry.voidheart.client.model.mob.ModelBoxes;
 import org.joml.Vector3f;
 
 import java.util.Set;
@@ -95,6 +96,11 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     private static final float GRIP_Y       = 9;
     private static final float GRIP_BAND    = 1.05F;
     private static final int   GRIP_BANDS   = 3;
+    /** The oar's length past the fist toward its blade's end and back to its handle's knob, and its blade's breadth. */
+    public static final float  OAR_REACH    = 58;
+    private static final float OAR_HANDLE   = 14;
+    private static final float BLADE_LENGTH = 14;
+    private static final float BLADE_WIDTH  = 7;
 
     private static final float COWL_TILT        = 0.14F;
     // The lower edge of the fold under the chin, from the neck
@@ -140,6 +146,7 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     private final ModelPart   hoodCore;
     private final ModelPart   hoodHalo;
     private final ModelPart   baton;
+    private final ModelPart   oar;
     private final ModelPart   veil;
     private final ModelPart   runes;
     private final ModelPart[] runeParts = new ModelPart[RUNES];
@@ -162,6 +169,7 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         hoodCore = cowl.getChild("hood_core");
         hoodHalo = cowl.getChild("hood_halo");
         baton = root.getChild("baton");
+        oar = root.getChild("oar");
         veil = cowl.getChild("veil");
         runes = root.getChild("runes");
         for (int i = 0; i < RUNES; i++)
@@ -295,6 +303,19 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
                 CubeListBuilder.create().texOffs(108, 72).addBox(-1.5F, 25, -1.5F, 3, 1, 3, new CubeDeformation(-0.3F)),
                 PartPose.ZERO);
 
+        // The oar, turned about the fist: its shaft running toward its blade along +y, the blade thin across x so it cuts edge first when held up and
+        // meets the air flat as it sweeps, drawn only in its own pass from a texture of its own
+        float bladeFrom = OAR_REACH - BLADE_LENGTH;
+        root.addOrReplaceChild("oar",
+                CubeListBuilder.create()
+                        .texOffs(10, 0).addBox(-1.5F, -OAR_HANDLE - 2, -1.5F, 3, 2, 3, new CubeDeformation(-0.2F))
+                        .texOffs(0, 0).addBox(-1, -OAR_HANDLE, -1, 2, OAR_HANDLE + bladeFrom - 4, 2, new CubeDeformation(-0.1F))
+                        .texOffs(10, 6).addBox(-1.5F, bladeFrom - 5, -1.5F, 3, 1, 3, new CubeDeformation(-0.15F))
+                        .texOffs(24, 0).addBox(-0.5F, bladeFrom - 4, -2, 1, 4, 4, ModelBoxes.SUNK)
+                        .texOffs(24, 10).addBox(-0.5F, bladeFrom, -BLADE_WIDTH / 2, 1, BLADE_LENGTH - 1, BLADE_WIDTH)
+                        .texOffs(24, 32).addBox(-0.5F, OAR_REACH - 1, -3, 1, 1, 6, ModelBoxes.SUNK),
+                PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND / 2, BATON_Z));
+
         var runes = root.addOrReplaceChild("runes", CubeListBuilder.create(), PartPose.offset(0, RUNE_Y, RUNE_Z));
         for (int i = 0; i < RUNES; i++)
         {
@@ -315,12 +336,15 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         var pass = state.pass;
 
         clothing.visible = pass == Pass.BODY;
-        head.visible = pass == Pass.BODY || pass == Pass.HOOD || pass == Pass.EMBLEM;
+        head.visible = pass == Pass.BODY || pass == Pass.HOOD || pass == Pass.EMBLEM && pose.emblem == Emblem.VEIL;
         hoodCore.visible = pass == Pass.HOOD;
         hoodHalo.visible = pass == Pass.HOOD;
         baton.visible = pose.leader && (pass == Pass.BODY || pass == Pass.BATON);
         runes.visible = pass == Pass.RUNE;
         veil.visible = pass == Pass.EMBLEM && pose.emblem == Emblem.VEIL;
+        oar.visible = pass == Pass.EMBLEM && pose.emblem == Emblem.OAR;
+        if (oar.visible)
+            poseOar(pose);
 
         head.yRot = pose.headYaw;
         head.xRot = pose.headPitch;
@@ -347,8 +371,9 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         }
 
         poseLeft(pose);
-        rightFist.visible = pose.leader;
-        if (pose.leader)
+        boolean grips = pose.leader || pose.emblem == Emblem.OAR;
+        rightFist.visible = grips;
+        if (grips)
             poseGrip();
         else
             poseRest(rightArm, pose);
@@ -502,6 +527,16 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     }
 
     /**
+     * The oar turns about the fist: its blade heads to the bearing, from straight ahead toward the figure's right, leaning that far from straight up.
+     */
+    private void poseOar(Pose pose)
+    {
+        oar.xRot = Mth.PI - pose.oarLean;
+        oar.yRot = pose.oarBearing - Mth.PI;
+        oar.zRot = 0;
+    }
+
+    /**
      * The sleeve keeps hanging straight down from a raised arm: one curtain under the upper arm and a shorter one under the forearm. Both stay out of sight while the arm hangs.
      */
     private void placeDrapes(Arm arm, float elbowX, float elbowY, float elbowZ, float wing, float cuff)
@@ -559,7 +594,7 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     /** What a figure carries of its own, drawn in the {@link Pass#EMBLEM} pass from its own texture. */
     public enum Emblem
     {
-        NONE, VEIL
+        NONE, VEIL, OAR
     }
 
     /**
@@ -585,6 +620,9 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         public float runeZ = RUNE_Z;
         public float runeScale = RUNE_SCALE;
         public Emblem emblem = Emblem.NONE;
+        /** Where its oar's blade heads, a bearing from straight ahead toward its right, and how far it leans from straight up, both in radians. */
+        public float oarBearing = Mth.HALF_PI;
+        public float oarLean;
     }
 
     public record State(Pose pose, Pass pass)

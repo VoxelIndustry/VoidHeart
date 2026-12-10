@@ -61,6 +61,7 @@ public final class PilgrimHalls
         return switch (kind)
         {
             case WEEPER -> VoidHeartEntities.WEEPER;
+            case FERRYMAN -> VoidHeartEntities.FERRYMAN;
             default -> null;
         };
     }

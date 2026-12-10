@@ -1,0 +1,238 @@
+package net.voxelindustry.voidheart.gametest;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanPattern;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
+import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
+import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
+import net.voxelindustry.voidheart.common.world.shores.VoidShores;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+import java.util.stream.IntStream;
+
+import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
+
+/**
+ * The Ferryman on real blocks: it hangs dormant before its throne holding its oar upright, and struck it wakes; it sends a current of the tide down its
+ * hall at the player, whose floor first runs with surf, then the tide rushes in and draws the player standing in it toward the Ferryman; it draws its oar
+ * back and sweeps it round, throwing a player near it away; with its pattern grown it sends two currents at once; and slain it falls, lifting the veil, and
+ * re-forms when reset. Takes pictures of it dormant, the current's telegraph and its tide running, the oar drawn back and mid-sweep, and two currents.
+ */
+public class ShoresFerrymanClientTest implements FabricClientGameTest
+{
+    private static final int CHUNK_TIMEOUT_TICKS = 1200;
+    private static final int SETTLE_TICKS        = 20;
+    private static final int RAISE_WAIT_TICKS    = 400;
+    private static final int VEIL_WAIT_TICKS     = 200;
+    /** Long enough for it to rest and then pick the move wanted, which it may not at first. */
+    private static final int MOVE_WAIT_TICKS     = 1200;
+    /** How long the player is left standing in the current, and how far it should draw them in that time at least. */
+    private static final int DRAWN_TICKS         = 20;
+    private static final double DRAWN_AT_LEAST   = 1.5;
+    /** How far the oar should throw a player it strikes, at least. */
+    private static final double THROWN_AT_LEAST  = 1.5;
+    private static final int FALL_WAIT_TICKS     = Pilgrim.DEATH_TICKS + 100;
+    /** How far down the nave from the Ferryman the player stands to be sent a current, and how far ahead of it to be swept. */
+    private static final int CURRENT_BACK = 12;
+    private static final double SWEEP_NEAR = 3;
+    /** How far ahead of the player, down the lane, the camera looks from behind them. */
+    private static final int LANE_LOOK    = 8;
+    private static final int NAVE_BACK    = 16;
+    /** The raised slab nearest its throne on its west side, from which the two currents are seen. */
+    private static final int SLAB         = 4;
+    /** With its pattern grown to its third step, it sends two currents at once. */
+    private static final int GROWN        = PilgrimRunes.STEP_EVERY * 2;
+
+    @Override
+    public void runTest(ClientGameTestContext context)
+    {
+        try (var world = context.worldBuilder().create())
+        {
+            var server = world.getServer();
+            server.runCommand("voidheart shores weep calm 600");
+            server.runCommand("voidheart shores tide low");
+            world.getConnection().waitForChunksRender();
+            server.runCommand("gamemode spectator @a");
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+            hideGui(context, true);
+
+            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+            var plan = ShoresPlan.of(seed);
+            int dominion = IntStream.range(0, VoidShores.DOMINIONS).filter(at -> plan.pilgrim(at) == ShoresPilgrim.FERRYMAN).findFirst().orElseThrow();
+            var citadel = plan.citadel(dominion);
+            var throne = citadel.stations().getFirst();
+            int[] hall = citadel.hall();
+            String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
+
+            // Dormant before its throne, its oar held upright
+            server.runCommand("execute as @a run voidheart shores pilgrim " + dominion);
+            context.waitTicks(SETTLE_TICKS);
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            waitFor(context, server, RAISE_WAIT_TICKS, "The Ferryman should stand in its hall", minecraft -> ferryman(minecraft, hall) != null);
+            server.runCommand(in + aimedPose(throne[0], hall[1], throne[2] + NAVE_BACK, throne[0], throne[1] + 2.5, throne[2]));
+            context.waitTicks(SETTLE_TICKS);
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            context.takeScreenshot("shores-ferryman-dormant");
+            server.runOnServer(minecraft ->
+            {
+                var ferryman = ferryman(minecraft, hall);
+                expect(!ferryman.isAwake(), "The Ferryman should sleep until struck");
+                expect(PilgrimState.get(minecraft).stands(dominion), "The Ferryman's dominion should have its pilgrim standing");
+            });
+
+            // Struck, it wakes and the veil falls over the way in
+            server.runCommand("effect give @a minecraft:resistance 1000 4 true");
+            server.runCommand("gamemode survival @a");
+            server.runOnServer(minecraft ->
+            {
+                var ferryman = ferryman(minecraft, hall);
+                ferryman.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().playerAttack(player(minecraft)), 4);
+                expect(ferryman.isAwake(), "A player's blow should wake the Ferryman");
+            });
+            waitFor(context, server, VEIL_WAIT_TICKS, "The blood veil should close the hall's way in", minecraft ->
+                    citadel.wayIn().stream().allMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
+                            .is(ShoresContent.BLOOD_VEIL)));
+
+            // It sends a current down its hall at the player standing far off: first the floor runs with surf, then the tide rushes in and draws them
+            double px = throne[0], pz = throne[2] + CURRENT_BACK;
+            server.runCommand(in + aimedPose(px, hall[1], pz, throne[0], hall[1], throne[2]));
+            waitFor(context, server, MOVE_WAIT_TICKS, "The Ferryman should send a current at the player", minecraft ->
+            {
+                var current = currents(minecraft, hall);
+                return !current.isEmpty() && current.getFirst().tickCount < FerrymanPattern.FUSE - 6;
+            });
+            server.runCommand(in + aimedPose(px, hall[1], pz, px, hall[1], pz - LANE_LOOK));
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            context.waitTicks(FerrymanPattern.FUSE / 2);
+            context.takeScreenshot("shores-ferryman-current-telegraph");
+            waitFor(context, server, FerrymanPattern.FUSE + SETTLE_TICKS, "The current's tide should rush in under the player", minecraft ->
+            {
+                var current = currents(minecraft, hall);
+                var player = player(minecraft);
+                return !current.isEmpty() && current.getFirst().drawsAt(player.getX(), player.getY(), player.getZ(), current.getFirst().tickCount);
+            });
+            double[] before = new double[1];
+            server.runOnServer(minecraft -> before[0] = player(minecraft).distanceTo(ferryman(minecraft, hall)));
+            context.waitTicks(DRAWN_TICKS);
+            context.takeScreenshot("shores-ferryman-current");
+            server.runOnServer(minecraft ->
+            {
+                double after = player(minecraft).distanceTo(ferryman(minecraft, hall));
+                expect(before[0] - after >= DRAWN_AT_LEAST, "The current should draw the player toward the Ferryman, from " + before[0] + " to " + after);
+            });
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+            waitFor(context, server, MOVE_WAIT_TICKS, "The current should drain away", minecraft -> currents(minecraft, hall).isEmpty());
+
+            // Near it, it draws its oar back and sweeps it round, throwing the player away; seen from behind the player, unseen themselves
+            server.runCommand("effect give @a minecraft:invisibility 1000 0 true");
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            double[] start = new double[3];
+            waitFor(context, server, MOVE_WAIT_TICKS, "The Ferryman should draw its oar back to sweep", minecraft ->
+            {
+                var ferryman = ferryman(minecraft, hall);
+                var player = player(minecraft);
+                if (ferryman.move() != Ferryman.SWEEP)
+                {
+                    // Keep the player just ahead of it, so its oar reaches them whatever it picks
+                    double yaw = Math.toRadians(ferryman.getYRot());
+                    double x = ferryman.getX() - Math.sin(yaw) * SWEEP_NEAR, z = ferryman.getZ() + Math.cos(yaw) * SWEEP_NEAR;
+                    if (player.distanceToSqr(x, player.getY(), z) > 1)
+                    {
+                        player.teleportTo(x, ferryman.getY() - 1, z);
+                        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, ferryman.position().add(0, 1.5, 0));
+                    }
+                    return false;
+                }
+                start[0] = player.getX();
+                start[1] = player.getZ();
+                start[2] = ferryman.moveAge();
+                return ferryman.moveAge() >= FerrymanPattern.DRAW_TICKS && ferryman.moveAge() < Pilgrim.TELEGRAPH - 2;
+            });
+            context.takeScreenshot("shores-ferryman-oar-drawn");
+            waitFor(context, server, Pilgrim.TELEGRAPH, "The Ferryman should swing its oar",
+                    minecraft -> ferryman(minecraft, hall).moveAge() >= Pilgrim.TELEGRAPH + FerrymanPattern.SWING_TICKS / 2);
+            context.takeScreenshot("shores-ferryman-oar-sweep");
+            waitFor(context, server, FerrymanPattern.sweepTicks(1), () -> "The oar should throw the player away from where they stood at " + start[0] + ", "
+                    + start[1], minecraft ->
+            {
+                var player = player(minecraft);
+                return Math.hypot(player.getX() - start[0], player.getZ() - start[1]) >= THROWN_AT_LEAST;
+            });
+
+            server.runCommand("effect clear @a minecraft:invisibility");
+
+            // With its pattern grown it sends two currents at once
+            server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + GROWN);
+            waitFor(context, server, SETTLE_TICKS * 3, "The Ferryman's runes should break", minecraft -> ferryman(minecraft, hall).broken() == GROWN);
+            server.runCommand(in + aimedPose(px, hall[1], pz, px, hall[1], pz - LANE_LOOK));
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            waitFor(context, server, MOVE_WAIT_TICKS, "The Ferryman should send two currents at once with its pattern grown", minecraft ->
+            {
+                var player = player(minecraft);
+                if (player.distanceToSqr(px, hall[1], pz) > 4)
+                    player.teleportTo(px, hall[1], pz);
+                return currents(minecraft, hall).size() >= 2;
+            });
+            // Seen from a raised slab, out of the tide, with the Taken its broken runes raised put away so they don't stand in the way
+            server.runCommand("kill @e[type=voidheart:taken,tag=" + Pilgrim.RISEN_TAG + "]");
+            server.runCommand("effect give @a minecraft:invisibility 1000 0 true");
+            var slab = citadel.slabs().get(SLAB);
+            server.runCommand(in + aimedPose((slab[0] + slab[2]) / 2.0 + 0.5, hall[1] + 1, (slab[1] + slab[3]) / 2.0 + 0.5, throne[0], hall[1],
+                    throne[2] + LANE_LOOK));
+            context.waitTicks(FerrymanPattern.FUSE + SETTLE_TICKS);
+            context.takeScreenshot("shores-ferryman-currents");
+            server.runCommand("effect clear @a minecraft:invisibility");
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+
+            // Slain, it falls: the veil lifts and its fall is kept, and reset it re-forms
+            server.runOnServer(minecraft ->
+            {
+                var ferryman = ferryman(minecraft, hall);
+                ferryman.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().playerAttack(player(minecraft)), 100000);
+                expect(ferryman.isDeadOrDying(), "A great enough blow should slay the Ferryman");
+            });
+            waitFor(context, server, FALL_WAIT_TICKS, "The slain Ferryman should be gone, its currents with it and its veil lifted", minecraft ->
+                    ferryman(minecraft, hall) == null && currents(minecraft, hall).isEmpty()
+                    && citadel.wayIn().stream().noneMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
+                            .is(ShoresContent.BLOOD_VEIL)));
+            server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Ferryman's fall should be kept"));
+            server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
+            waitFor(context, server, RAISE_WAIT_TICKS, "The Ferryman should re-form before its throne", minecraft ->
+            {
+                var ferryman = ferryman(minecraft, hall);
+                return PilgrimState.get(minecraft).stands(dominion) && ferryman != null && !ferryman.isAwake();
+            });
+            server.runCommand("gamemode spectator @a");
+            hideGui(context, false);
+        }
+    }
+
+    /** The Ferryman alive in its hall. */
+    private static @Nullable Ferryman ferryman(MinecraftServer minecraft, int[] hall)
+    {
+        var found = VoidShores.level(minecraft).getEntitiesOfClass(Ferryman.class, box(hall), Ferryman::isAlive);
+        return found.isEmpty() ? null : found.getFirst();
+    }
+
+    /** The currents running in its hall. */
+    private static List<FerrymanCurrent> currents(MinecraftServer minecraft, int[] hall)
+    {
+        return VoidShores.level(minecraft).getEntitiesOfClass(FerrymanCurrent.class, box(hall));
+    }
+
+    private static AABB box(int[] hall)
+    {
+        return new AABB(hall[0], hall[1] - 1, hall[2], hall[3] + 1, hall[4] + 1, hall[5] + 1);
+    }
+}
