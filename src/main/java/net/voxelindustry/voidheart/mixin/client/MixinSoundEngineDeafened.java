@@ -4,6 +4,7 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.sounds.SoundSource;
 import net.voxelindustry.voidheart.client.DeafHearing;
+import net.voxelindustry.voidheart.client.curse.CurseHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * A player deafened by the Crier hears no creature and the rest of the world faintly, under a ringing heard whole ({@link DeafHearing}). Sounds are
- * muffled as they start and as long ones are kept up, which is when the sound being worked out is known.
+ * muffled as they start and as long ones are kept up, which is when the sound being worked out is known. A curse may hush them the same way.
  */
 @Mixin(SoundEngine.class)
 public abstract class MixinSoundEngineDeafened
@@ -47,7 +48,7 @@ public abstract class MixinSoundEngineDeafened
     @Inject(method = "calculateVolume(FLnet/minecraft/sounds/SoundSource;)F", at = @At("RETURN"), cancellable = true)
     private void muffleWhileDeaf(float volume, SoundSource source, CallbackInfoReturnable<Float> info)
     {
-        float through = DeafHearing.volumeNow(voidheart$heard, source);
+        float through = DeafHearing.volumeNow(voidheart$heard, source) * CurseHooks.heard(voidheart$heard, source);
         if (through < 1)
             info.setReturnValue(info.getReturnValueF() * through);
     }

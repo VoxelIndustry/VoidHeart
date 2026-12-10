@@ -77,6 +77,8 @@ import net.voxelindustry.voidheart.common.content.mausoleum.FuneraryFire;
 import net.voxelindustry.voidheart.common.content.mausoleum.Mausoleums;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassages;
 import net.voxelindustry.voidheart.common.curse.Curses;
+import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
+import net.minecraft.server.level.ServerPlayer;
 import net.voxelindustry.voidheart.common.util.VoidVoice;
 import net.voxelindustry.voidheart.common.curse.VoidExposure;
 import net.voxelindustry.voidheart.common.command.VoidHeartCommands;
@@ -343,6 +345,11 @@ public class VoidHeart implements ModInitializer
         UseItemCallback.EVENT.register(DungeonTeleportLock::onUseItem);
         ServerPlayerEvents.LEAVE.register(Curses::onLeave);
         EntityTrackingEvents.START_TRACKING.register(Curses::onStartTracking);
+        EntitySleepEvents.START_SLEEPING.register((sleeper, pos) ->
+        {
+            if (sleeper instanceof ServerPlayer player)
+                Curses.onStartSleeping(player);
+        });
         ServerPlayNetworking.registerGlobalReceiver(CursePayloads.Settled.TYPE, (payload, context) -> Curses.onSettled(context.player(), payload.seed()));
         ServerPlayerEvents.LEAVE.register(VoidExposure::onLeave);
 

@@ -3,7 +3,6 @@ package net.voxelindustry.voidheart.client.curse;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -36,7 +35,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.voxelindustry.voidheart.common.curse.CursePayloads;
 import net.voxelindustry.voidheart.common.curse.PsalmSite;
 import org.jspecify.annotations.Nullable;
 
@@ -342,12 +340,6 @@ public final class PsalmCurse extends ClientCurse
     private void play(Minecraft minecraft, SoundEvent sound, float volume, float pitch, double atX, double atY, double atZ)
     {
         minecraft.getSoundManager().play(new SimpleSoundInstance(sound, SoundSource.HOSTILE, volume, pitch, random, atX, atY, atZ));
-    }
-
-    private void settle()
-    {
-        stop();
-        ClientPlayNetworking.send(new CursePayloads.Settled(seed));
     }
 
     private static float facing(double dx, double dz)

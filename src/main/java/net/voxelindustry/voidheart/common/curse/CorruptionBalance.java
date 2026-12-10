@@ -36,6 +36,9 @@ public final class CorruptionBalance
     public static final float STRIKE_CHANCE_BARELY = 0.03F;
     public static final float STRIKE_CHANCE_FULL   = 0.15F;
     public static final int   FULL_EXCESS          = 30;
+    /** Lying down is a single roll for the curse that waits for a bed, so it weighs this many ordinary rolls, up to {@link #BED_CHANCE_CAP}. */
+    public static final float BED_ROLLS      = 3;
+    public static final float BED_CHANCE_CAP = 0.45F;
     /** How far from its grade a curse can still be picked, fading out linearly. */
     public static final int   GRADE_BAND = 25;
 

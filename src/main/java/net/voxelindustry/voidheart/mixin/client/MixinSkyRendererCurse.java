@@ -7,6 +7,11 @@ import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.world.level.MoonPhase;
 import net.voxelindustry.voidheart.client.curse.CurseDirector;
+import net.voxelindustry.voidheart.client.curse.CurseHooks;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import org.joml.Vector4f;
+import org.joml.Vector4fc;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,9 +23,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SkyRenderer.class)
 public class MixinSkyRendererCurse
 {
+    private static final Vector3fc BLACK = new Vector3f();
+    private static final Vector4fc NONE  = new Vector4f();
+
     @Inject(method = "render", at = @At("HEAD"))
     private void prepareCurseSky(GpuBufferSlice skyFog, SkyRenderState state, CallbackInfo ci)
     {
+        if (CurseHooks.blackSky())
+        {
+            // The sun and moon are drawn as bright as the rain lets them
+            state.skyColor = BLACK;
+            state.sunriseAndSunsetColor = NONE;
+            state.rainBrightness = 0;
+            state.starBrightness = 0;
+            state.shouldRenderDarkDisc = false;
+        }
         CurseDirector.prepareSky(state);
     }
 
