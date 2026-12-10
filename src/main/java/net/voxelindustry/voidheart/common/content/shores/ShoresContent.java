@@ -8,6 +8,11 @@ import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.SealedApparatusBlock;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.SealedApparatusTile;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /**
  * The blocks of the Shores' coast: bone sand on the strand, the black glass the surf leaves where it licks it, the ash soil inland and the dark violet rock
@@ -40,6 +45,8 @@ public final class ShoresContent
     public static Block BLACK_BLOOD_POOL;
     public static Block BLOOD_VEIL;
     public static Block PRECENTOR_GRILLE;
+    public static Block SEALED_APPARATUS;
+    public static BlockEntityType<SealedApparatusTile> SEALED_APPARATUS_TILE;
 
     // What stands on each muster kiln's hearth, where captives are made Taken
     public static Block KILN_CRUCIBLE;
@@ -132,6 +139,18 @@ public final class ShoresContent
                         .noLootTable()
                         .isValidSpawn((state, level, pos, type) -> false)
                         .pushReaction(PushReaction.IMMOVEABLE), false);
+
+        SEALED_APPARATUS = VoidHeartBlocks.registerBlock("sealed_apparatus", SealedApparatusBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BLACK)
+                        .sound(SoundType.NETHERITE_BLOCK)
+                        .strength(-1, 3600000)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), false);
+        VoidHeartTiles.registerTile(SEALED_APPARATUS_TILE = FabricBlockEntityTypeBuilder.create(SealedApparatusTile::new, SEALED_APPARATUS).build(),
+                "sealed_apparatus");
 
         KILN_CRUCIBLE = VoidHeartBlocks.registerBlock("kiln_crucible", net.voxelindustry.voidheart.common.content.shores.army.KilnCrucibleBlock::new,
                 BlockBehaviour.Properties.of()

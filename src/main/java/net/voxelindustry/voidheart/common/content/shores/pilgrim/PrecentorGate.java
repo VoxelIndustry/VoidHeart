@@ -16,6 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -26,9 +27,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The grille across the Precentor's gatehouse. It lifts, course by course from the bottom, while anyone stands at it who may pass: someone whose covenant
- * has between them seen each of the six pilgrims fall, so a party carries a newcomer through. Once nobody who may pass is near it lets itself down again
- * from the top, stopping over anyone still under it. Whoever comes to it shut and may not pass is told so.
+ * The grilles across the Precentor's gatehouse and the sealed throne's. One lifts, course by course from the bottom, while anyone stands at it who may
+ * pass: someone whose covenant has between them seen the falls it asks for, so a party carries a newcomer through. Once nobody who may pass is near it
+ * lets itself down again from the top, stopping over anyone still under it. Whoever comes to it shut and may not pass is told so.
  */
 public final class PrecentorGate
 {
@@ -49,6 +50,39 @@ public final class PrecentorGate
 
     private static final Map<UUID, Long> TOLD = new HashMap<>();
 
+    /** A grille, and the falls a covenant must have seen between them, a bit for each pilgrim's ordinal, for it to lift. */
+    public enum Grille
+    {
+        PRECENTOR(ShoresPlan.PRECENTOR_DOMINION, SIX, "gui.voidheart.shores.grille_shut"),
+        SEALED(ShoresLanding.SEALED, 1 << ShoresPilgrim.PRECENTOR.ordinal(), "gui.voidheart.shores.sealed_grille_shut");
+
+        private final int    dominion;
+        private final int    needs;
+        private final String shut;
+
+        Grille(int dominion, int needs, String shut)
+        {
+            this.dominion = dominion;
+            this.needs = needs;
+            this.shut = shut;
+        }
+
+        public int dominion()
+        {
+            return dominion;
+        }
+
+        public boolean passes(int seen)
+        {
+            return (seen & needs) == needs;
+        }
+
+        public boolean passes(MinecraftServer server, UUID player)
+        {
+            return passes(seenBy(server, player));
+        }
+    }
+
     private PrecentorGate()
     {
     }
@@ -61,10 +95,10 @@ public final class PrecentorGate
         return mask;
     }
 
-    /** Whether the falls a covenant has seen between them, a bit for each pilgrim's ordinal, let its members through. */
+    /** Whether the falls a covenant has seen between them let its members through the Precentor's grille. */
     public static boolean passes(int seen)
     {
-        return (seen & SIX) == SIX;
+        return Grille.PRECENTOR.passes(seen);
     }
 
     /** The falls a player and the rest of their covenant have seen between them. */
@@ -77,10 +111,10 @@ public final class PrecentorGate
         return seen;
     }
 
-    /** Whether the grille lifts for a player. */
+    /** Whether the Precentor's grille lifts for a player. */
     public static boolean passes(MinecraftServer server, UUID player)
     {
-        return passes(seenBy(server, player));
+        return Grille.PRECENTOR.passes(server, player);
     }
 
     public static void reset()
@@ -96,7 +130,13 @@ public final class PrecentorGate
         var level = VoidShores.level(server);
         if (level == null)
             return;
-        var cells = ShoresPlan.of(level.getSeed()).citadel(ShoresPlan.PRECENTOR_DOMINION).grille();
+        for (var grille : Grille.values())
+            tick(server, level, grille, tick);
+    }
+
+    private static void tick(MinecraftServer server, ServerLevel level, Grille grille, int tick)
+    {
+        var cells = ShoresPlan.of(level.getSeed()).citadel(grille.dominion).grille();
         if (cells.isEmpty() || !loaded(level, cells))
             return;
 
@@ -111,10 +151,10 @@ public final class PrecentorGate
             double across = Math.hypot(player.getX() - middleX, player.getZ() - middleZ);
             if (across > NEAR)
                 continue;
-            if (passes(server, player.getUUID()))
+            if (grille.passes(server, player.getUUID()))
                 lift = true;
             else if (across <= TELL_NEAR)
-                tell(player, level.getGameTime());
+                tell(player, grille, level.getGameTime());
         }
         if (lift)
             liftCourse(level, cells);
@@ -132,13 +172,13 @@ public final class PrecentorGate
         return true;
     }
 
-    private static void tell(ServerPlayer player, long now)
+    private static void tell(ServerPlayer player, Grille grille, long now)
     {
         var last = TOLD.get(player.getUUID());
         if (last != null && now - last < TELL_EVERY && now >= last)
             return;
         TOLD.put(player.getUUID(), now);
-        player.sendOverlayMessage(Component.translatable("gui.voidheart.shores.grille_shut"));
+        player.sendOverlayMessage(Component.translatable(grille.shut));
     }
 
     /** Lifts the lowest course of the grille still down, sounding as it starts from the floor. */

@@ -29,6 +29,16 @@ class PrecentorGateTest
     }
 
     @Test
+    void theSealedGrilleLiftsOnceThePrecentorHasFallen()
+    {
+        var sealed = PrecentorGate.Grille.SEALED;
+        assertThat(sealed.passes(bit(ShoresPilgrim.PRECENTOR))).isTrue();
+        assertThat(sealed.passes(PrecentorGate.SIX)).isFalse();
+        assertThat(sealed.passes(PrecentorGate.SIX | bit(ShoresPilgrim.PRECENTOR))).isTrue();
+        assertThat(PrecentorGate.Grille.PRECENTOR.passes(bit(ShoresPilgrim.PRECENTOR))).isFalse();
+    }
+
+    @Test
     void aCovenantsFallsCountBetweenThem()
     {
         int first = bit(ShoresPilgrim.WEEPER) | bit(ShoresPilgrim.FERRYMAN) | bit(ShoresPilgrim.LAMPLIGHTER);

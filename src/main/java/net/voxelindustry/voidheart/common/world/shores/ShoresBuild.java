@@ -32,8 +32,10 @@ public enum ShoresBuild
     LAMP,
     /** One of the Tallyman's tally stones, lit, on the stand its hall raises for it. */
     TALLY,
-    /** The grille across the Precentor's gatehouse, down until someone who may pass comes to it. */
-    GRILLE;
+    /** The grille across the Precentor's gatehouse and the sealed throne's, down until someone who may pass comes to it. */
+    GRILLE,
+    /** The foot of the apparatus the sealed pilgrim hangs bound in, set on its throne's seat, which draws the rest. */
+    APPARATUS;
 
     private static final ShoresBuild[] VALUES = values();
 

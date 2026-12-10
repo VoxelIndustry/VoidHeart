@@ -92,11 +92,11 @@ class ShoresCitadelTest
     }
 
     /**
-     * Only the Precentor's gatehouse is barred by a grille, which fills its passage from wall to wall and floor to arch, so nothing slips past it, and is
-     * listed bottom course first.
+     * Only the Precentor's gatehouse and the sealed throne's are barred by a grille, which fills the passage from wall to wall and floor to arch, so nothing
+     * slips past it, and is listed bottom course first.
      */
     @Test
-    void onlyThePrecentorsGatehouseIsBarred()
+    void onlyThePrecentorsAndTheSealedGatehousesAreBarred()
     {
         for (long seed : SEEDS)
         {
@@ -105,7 +105,7 @@ class ShoresCitadelTest
             {
                 var citadel = plan.citadel(dominion);
                 var where = "seed " + seed + " dominion " + dominion;
-                if (!citadel.grand())
+                if (!citadel.grand() && !citadel.bound())
                 {
                     assertThat(citadel.grille()).as(where).isEmpty();
                     continue;
@@ -129,6 +129,31 @@ class ShoresCitadelTest
                         assertThat(build.solid()).as(where + " closed at " + x + " " + y).isTrue();
                     }
                 }
+            }
+        }
+    }
+
+    @Test
+    void theSealedPilgrimsApparatusStandsOnItsThronesSeat()
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            for (int dominion = 0; dominion < ShoresPlan.DOMINIONS; dominion++)
+            {
+                var citadel = plan.citadel(dominion);
+                var where = "seed " + seed + " dominion " + dominion;
+                assertThat(citadel.bound()).as(where).isEqualTo(dominion == ShoresLanding.SEALED);
+                if (!citadel.bound())
+                {
+                    assertThat(citadel.apparatus()).as(where).isNull();
+                    continue;
+                }
+                int[] foot = citadel.apparatus();
+                assertThat(citadel.at(foot[0], foot[1], foot[2], 0)).as(where).isEqualTo(ShoresBuild.APPARATUS);
+                assertThat(citadel.at(foot[0], foot[1] - 1, foot[2], 0)).as(where + " on the seat").isEqualTo(ShoresBuild.ASHLAR);
+                assertThat(foot[0]).as(where).isEqualTo(citadel.axis());
+                assertThat(foot[2]).as(where + " behind where a player stands before the throne").isLessThan(citadel.beforeThrone()[2]);
             }
         }
     }

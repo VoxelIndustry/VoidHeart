@@ -42,8 +42,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
 {
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil.png");
-    private static final Identifier GLOW    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil_glow.png");
+    static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil.png");
+    static final Identifier GLOW    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil_glow.png");
     private static final Identifier MASK    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil_mask.png");
     private static final Identifier VEIL    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/weeper_veil.png");
     private static final Identifier OAR     = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/ferryman_oar.png");
@@ -93,7 +93,7 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
             { 1.6F, 15.5F, strand(15.5F) }, { -1.6F, 17.8F, strand(17.8F) }, { 1.6F, 20.2F, strand(20.2F) }, { -1.6F, 22.5F, strand(22.5F) },
             { 1.6F, 24.8F, strand(24.8F) }, { -1.6F, 27, strand(27) }
     };
-    private static final float     RUNE_SIZE  = 0.42F;
+    static final float     RUNE_SIZE  = 0.42F;
     /** Half a rune's height on the figure. */
     public static final float      RUNE_HALF  = 8 * RUNE_SIZE;
     /** Which rune breaks at each break, so they don't go out down the robe in a row. */
@@ -108,8 +108,8 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     private static final float FLARE_TICKS   = 3;
     private static final float GUTTER_TICKS  = 14;
     private static final float FLICKER_RATE  = 2.3F;
-    private static final int   SOOT          = 0x0B0709;
-    private static final float SOOT_ALPHA    = 0.9F;
+    static final int   SOOT          = 0x0B0709;
+    static final float SOOT_ALPHA    = 0.9F;
 
     // The hood: dark while it sleeps, a faint glow awake and lit full while it acts, flickering
     private static final float HOOD_AWAKE        = 0.3F;

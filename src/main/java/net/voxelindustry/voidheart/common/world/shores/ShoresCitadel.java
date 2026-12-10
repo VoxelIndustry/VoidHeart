@@ -71,6 +71,8 @@ public final class ShoresCitadel implements ShoresStructure
     /** How high the dais stands over the hall's floor. */
     public static final int DAIS_RISE = 3;
     public static final int THRONE_V = 78;
+    /** Over the hall's floor, on the throne's seat. */
+    static final int        APPARATUS_H = DAIS_RISE + 3;
     /** How many blocks in from its hall's north end the throne's station stands, so a client that knows only the hall's corners finds it. */
     public static final int THRONE_IN = HALL_V1 - 2 - (THRONE_V - 3);
     static final int SPIRE_V0      = 86, SPIRE_V1 = 96, SPIRE_HALF = 6, SPIRE_TOP = 62;
@@ -111,6 +113,7 @@ public final class ShoresCitadel implements ShoresStructure
     private final int        dominion;
     private final int        axis;
     private final boolean    grand;
+    private final boolean    bound;
     /** Inland of the forecourt's south edge. */
     private final int        forecourt;
     /** The height feet stand at on the forecourt and the hall's floor. */
@@ -128,6 +131,7 @@ public final class ShoresCitadel implements ShoresStructure
         this.dominion = dominion;
         this.axis = plan.citadelX(dominion);
         this.grand = plan.pilgrim(dominion) == ShoresPilgrim.PRECENTOR;
+        this.bound = plan.pilgrim(dominion) == ShoresPilgrim.SEALED;
 
         forecourt = findForecourt();
         level = findLevel();
@@ -164,6 +168,20 @@ public final class ShoresCitadel implements ShoresStructure
     public boolean grand()
     {
         return grand;
+    }
+
+    /** Whether its throne is the sealed one, barred by a grille and its pilgrim bound in the apparatus on its seat. */
+    public boolean bound()
+    {
+        return bound;
+    }
+
+    /** Where the foot of the sealed pilgrim's apparatus stands on its throne's seat, in world coordinates x, y, z; null on any other throne. */
+    public int[] apparatus()
+    {
+        if (!bound)
+            return null;
+        return new int[] { axis, level + APPARATUS_H, -(forecourt + THRONE_V) };
     }
 
     /** The height feet stand at on the way's axis at a depth inland, from {@link #WAY_START} to the forecourt, and the forecourt's past it. */
@@ -296,12 +314,12 @@ public final class ShoresCitadel implements ShoresStructure
     }
 
     /**
-     * The blocks of the Precentor's grille, in world coordinates x, y, z, across its gatehouse's passage a block in from the arch's face, bottom course first;
-     * none for the other citadels.
+     * The blocks of the grille barring the Precentor's gatehouse or the sealed throne's, in world coordinates x, y, z, across the passage a block in from
+     * the arch's face, bottom course first; none for the other citadels.
      */
     public List<int[]> grille()
     {
-        if (!grand)
+        if (!grand && !bound)
             return List.of();
         var cells = passageAt(GRILLE_V);
         cells.sort(Comparator.comparingInt(cell -> cell[1]));
@@ -704,8 +722,8 @@ public final class ShoresCitadel implements ShoresStructure
                 if (h < GATE_SPRING + PAVED_HALF - Math.abs(u))
                 {
                     box(u, u, GATEHOUSE_V0, HALL_V0 + 1, h, h, AIR);
-                    // The Precentor's is barred by its grille, down until someone who may pass comes to it
-                    if (grand)
+                    // The Precentor's and the sealed throne's are barred by a grille, down until someone who may pass comes to it
+                    if (grand || bound)
                         set(u, GRILLE_V, h, GRILLE);
                 }
 
@@ -757,6 +775,8 @@ public final class ShoresCitadel implements ShoresStructure
         box(-1, 1, THRONE_V + 2, THRONE_V + 2, seat + 5, seat + 10, RUNE);
         box(0, 0, THRONE_V + 2, THRONE_V + 2, seat + 4, seat + 4, BLED);
         box(0, 0, THRONE_V + 2, THRONE_V + 2, seat + 3, seat + 3, BLED_END);
+        if (bound)
+            set(0, THRONE_V, APPARATUS_H, APPARATUS);
 
         // The spire behind
         int spireTop = SPIRE_TOP + 2 * lift;

@@ -72,6 +72,16 @@ final class ShoresModels
         naveLamp(generator);
         tallyStone(generator);
         coinDrift(generator);
+        sealedApparatus(generator);
+    }
+
+    /** The apparatus draws itself from its foot's block entity, so its block only needs a texture for its dust and icon. */
+    private static void sealedApparatus(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.SEALED_APPARATUS;
+        var particles = ModelTemplates.PARTICLE_ONLY.create(block, TextureMapping.particle(texture("sealed_apparatus")), generator.modelOutput);
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(particles)));
+        generator.registerSimpleItemModel(block, generator.createFlatItemModel(block.asItem(), texture("sealed_apparatus")));
     }
 
     /**

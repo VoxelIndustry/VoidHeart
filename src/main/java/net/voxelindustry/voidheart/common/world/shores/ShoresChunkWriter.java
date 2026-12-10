@@ -1,6 +1,8 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction;
@@ -135,7 +137,15 @@ final class ShoresChunkWriter
                             ShoresWreckBlocks.write(chunk, ((ShoresWrecks) structure).wreckAt(x, z), x, y, z, plan.seed());
                             continue;
                         }
-                        sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state(build, y, sealed), false);
+                        var state = state(build, y, sealed);
+                        sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state, false);
+                        if (state.getBlock() instanceof EntityBlock block)
+                        {
+                            var pos = new BlockPos(x, y, z);
+                            var entity = block.newBlockEntity(pos, state);
+                            if (entity != null)
+                                chunk.setBlockEntity(entity);
+                        }
                     }
                 }
             }
@@ -170,6 +180,7 @@ final class ShoresChunkWriter
             case LAMP -> ShoresContent.NAVE_LAMP.defaultBlockState();
             case TALLY -> ShoresContent.TALLY_STONE.defaultBlockState();
             case GRILLE -> ShoresContent.PRECENTOR_GRILLE.defaultBlockState();
+            case APPARATUS -> ShoresContent.SEALED_APPARATUS.defaultBlockState();
         };
     }
 }

@@ -119,6 +119,33 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     private static final float STRIP_FRONT_Z      = 3.15F;
     private static final float STRIP_SIDE_X       = 4.4F;
 
+    // Pulled fully apart, in model units and radians: how far each piece is drawn off the body
+    public static final float  APART_HEAD         = 7.5F;
+    private static final float APART_HEAD_TIP     = -0.3F;
+    private static final float APART_HEAD_TILT    = 0.1F;
+    public static final float  APART_CHEST        = 3.6F;
+    private static final float APART_CHEST_TIP    = -0.07F;
+    public static final float  APART_SKIRT        = 3.4F;
+    private static final float APART_SKIRT_TURN   = 0.05F;
+    public static final float  APART_HEM          = 7;
+    private static final float APART_HEM_TURN     = -0.06F;
+    private static final float APART_SHOULDER_OUT = 3;
+    private static final float APART_ARM_OUT      = 7;
+    private static final float APART_ARM_UP       = 1;
+    private static final float APART_ARM_SPLAY    = 0.9F;
+    private static final float APART_FORE_SPLAY   = 0.4F;
+    private static final float APART_JOINT        = 2.2F;
+    private static final float APART_STRIP_OUT    = 1.6F;
+    private static final float APART_STRIP_STEP   = 0.9F;
+    private static final float APART_STRIP_DROP   = 4;
+    private static final float APART_STRIP_FLARE  = 0.14F;
+    /** How much of the strips' sway stays once apart. */
+    private static final float APART_SWAY         = 0.2F;
+    private static final float DRIFT              = 0.3F;
+    private static final float DRIFT_TURN         = 0.012F;
+    private static final float DRIFT_RATE         = 0.035F;
+    private static final float DRIFT_SPREAD       = 2.1F;
+
     /**
      * x, pivot y, flare side (0 front, 1 back, 2 right, 3 left), z along the side, kind of strip
      */
@@ -145,6 +172,12 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     };
 
     private final ModelPart   clothing;
+    private final ModelPart   chest;
+    private final ModelPart   waist;
+    private final ModelPart   skirt;
+    private final ModelPart   hem;
+    private final ModelPart   shoulderLeft;
+    private final ModelPart   shoulderRight;
     private final ModelPart   head;
     private final ModelPart   hoodCore;
     private final ModelPart   hoodHalo;
@@ -175,6 +208,12 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     {
         super(root, RenderTypes::entityCutout);
         clothing = root.getChild("clothing");
+        chest = clothing.getChild("chest");
+        waist = clothing.getChild("waist");
+        skirt = clothing.getChild("skirt");
+        hem = clothing.getChild("hem");
+        shoulderLeft = clothing.getChild("shoulder_left");
+        shoulderRight = clothing.getChild("shoulder_right");
         head = root.getChild("head");
         var cowl = head.getChild("cowl");
         hoodCore = cowl.getChild("hood_core");
@@ -205,15 +244,18 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         var mesh = new MeshDefinition();
         var root = mesh.getRoot();
 
-        var clothing = root.addOrReplaceChild("clothing",
+        var clothing = root.addOrReplaceChild("clothing", CubeListBuilder.create(), PartPose.ZERO);
+        clothing.addOrReplaceChild("chest",
                 CubeListBuilder.create()
                         .texOffs(0, 0).addBox(-3.5F, 2, -2.5F, 7, 8, 5)
-                        .texOffs(28, 0).addBox(-4, 10, -2.5F, 8, 10, 5)
-                        .texOffs(60, 0).addBox(-4.5F, 20, -3, 9, 9, 6, new CubeDeformation(-0.2F, 0, -0.2F))
-                        .texOffs(0, 14).addBox(-5, 28.5F, -3, 10, 4, 6, new CubeDeformation(-0.5F, 0, 0))
                         .texOffs(42, 15).addBox(-4, 2, -3, 8, 2, 6)
                         .texOffs(92, 0).addBox(-3.5F, 0.4F, -2.5F, 7, 2, 5),
                 PartPose.ZERO);
+        clothing.addOrReplaceChild("waist", CubeListBuilder.create().texOffs(28, 0).addBox(-4, 10, -2.5F, 8, 10, 5), PartPose.ZERO);
+        clothing.addOrReplaceChild("skirt",
+                CubeListBuilder.create().texOffs(60, 0).addBox(-4.5F, 20, -3, 9, 9, 6, new CubeDeformation(-0.2F, 0, -0.2F)), PartPose.ZERO);
+        clothing.addOrReplaceChild("hem",
+                CubeListBuilder.create().texOffs(0, 14).addBox(-5, 28.5F, -3, 10, 4, 6, new CubeDeformation(-0.5F, 0, 0)), PartPose.ZERO);
         clothing.addOrReplaceChild("shoulder_right",
                 CubeListBuilder.create().texOffs(0, 24).addBox(-3, -0.5F, -3, 3, 1, 6, new CubeDeformation(0, 0.3F, 0)),
                 PartPose.offsetAndRotation(-2.4F, 1.8F, 0, 0, 0, -0.42F));
@@ -461,13 +503,22 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         if (pass != Pass.BODY)
             return;
 
+        float sway = STRIP_SWAY_ANGLE * Mth.lerp(pose.apart, 1, APART_SWAY);
         for (int i = 0; i < strips.length; i++)
         {
             float phase = pose.time * STRIP_SWAY_SPEED + pose.phase + i * STRIP_PHASE_SPREAD;
-            strips[i].xRot += Mth.sin(phase) * STRIP_SWAY_ANGLE;
-            strips[i].zRot += Mth.cos(phase * 0.8F + i) * STRIP_SWAY_ANGLE;
+            strips[i].xRot += Mth.sin(phase) * sway;
+            strips[i].zRot += Mth.cos(phase * 0.8F + i) * sway;
         }
 
+        if (pose.apart > 0)
+        {
+            poseApart(leftArm, pose);
+            poseApart(rightArm, pose);
+            rightFist.visible = false;
+            pullApart(pose);
+            return;
+        }
         poseLeft(pose);
         boolean grips = pose.leader || pose.emblem == Emblem.OAR || pose.emblem == Emblem.LANTERN || pose.emblem == Emblem.LEDGER
                         || pose.emblem == Emblem.PURSE || pose.emblem == Emblem.CENSER;
@@ -612,6 +663,102 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         arm.finger.visible = true;
     }
 
+    private void pullApart(Pose pose)
+    {
+        float apart = pose.apart;
+        chest.y -= APART_CHEST * apart;
+        chest.xRot += APART_CHEST_TIP * apart;
+        skirt.y += APART_SKIRT * apart;
+        skirt.zRot += APART_SKIRT_TURN * apart;
+        hem.y += APART_HEM * apart;
+        hem.zRot += APART_HEM_TURN * apart;
+        shoulderLeft.x += APART_SHOULDER_OUT * apart;
+        shoulderRight.x -= APART_SHOULDER_OUT * apart;
+        shoulderLeft.y -= (APART_CHEST + APART_ARM_UP) * apart;
+        shoulderRight.y -= (APART_CHEST + APART_ARM_UP) * apart;
+        head.y -= APART_HEAD * apart;
+        head.xRot += APART_HEAD_TIP * apart;
+        head.zRot += APART_HEAD_TILT * apart;
+        var pieces = new ModelPart[] { chest, waist, skirt, hem, shoulderLeft, shoulderRight, head };
+        for (int i = 0; i < pieces.length; i++)
+            drift(pieces[i], i, pose);
+
+        for (int i = 0; i < strips.length; i++)
+        {
+            var strip = strips[i];
+            float out = (APART_STRIP_OUT + i % 3 * APART_STRIP_STEP) * apart;
+            float length = Mth.length(strip.x, strip.z);
+            strip.x += strip.x / length * out;
+            strip.z += strip.z / length * out;
+            strip.y += APART_STRIP_DROP * apart;
+            if (STRIPS[i][2] < 2)
+                strip.xRot += Math.signum(strip.z) * APART_STRIP_FLARE * apart;
+            else
+                strip.zRot -= Math.signum(strip.x) * APART_STRIP_FLARE * apart;
+            drift(strip, pieces.length + i, pose);
+        }
+    }
+
+    /** An arm pulled off the shoulder and out to the side, each of its joints opened a little. */
+    private void poseApart(Arm arm, Pose pose)
+    {
+        float apart = pose.apart;
+        float side = arm.side;
+        float x = side * (SHOULDER_X + APART_ARM_OUT * apart);
+        float y = SHOULDER_Y - (APART_CHEST + APART_ARM_UP) * apart;
+        float z = 0;
+
+        upper.set(side * (REST_UPPER_X + APART_ARM_SPLAY * apart), 1, REST_UPPER_Z).normalize();
+        place(arm.upper, x, y, z, upper);
+        float reach = UPPER_LENGTH + APART_JOINT * apart;
+        x += upper.x * reach;
+        y += upper.y * reach;
+        z += upper.z * reach;
+
+        fore.set(side * (REST_FORE_X + APART_FORE_SPLAY * apart), 1, REST_FORE_Z).normalize();
+        place(arm.fore, x, y, z, fore);
+        placeDrapes(arm, x, y, z, 0, 0);
+        reach = FORE_LENGTH + APART_JOINT * apart;
+        x += fore.x * reach;
+        y += fore.y * reach;
+        z += fore.z * reach;
+
+        hand.set(0, 1, REST_HAND_Z).normalize();
+        place(arm.hand, x, y, z, hand);
+        x += hand.x * PALM_LENGTH - side * FINGER_INSET;
+        y += hand.y * PALM_LENGTH;
+        z += hand.z * PALM_LENGTH;
+
+        goal.set(0, REST_FINGER_Y, REST_FINGER_Z).normalize();
+        place(arm.finger, x, y, z, goal);
+        arm.hand.visible = true;
+        arm.finger.visible = true;
+        int piece = side > 0 ? 20 : 24;
+        drift(arm.upper, piece, pose);
+        drift(arm.fore, piece + 1, pose);
+        drift(arm.hand, piece + 2, pose);
+        drift(arm.finger, piece + 2, pose);
+    }
+
+    /** The middle of a forearm pulled fully apart, in model space; side 1 is the figure's left. */
+    public static Vector3f apartForearm(float side, Vector3f out)
+    {
+        var upper = new Vector3f(side * (REST_UPPER_X + APART_ARM_SPLAY), 1, REST_UPPER_Z).normalize().mul(UPPER_LENGTH + APART_JOINT);
+        var fore = new Vector3f(side * (REST_FORE_X + APART_FORE_SPLAY), 1, REST_FORE_Z).normalize().mul(FORE_LENGTH / 2);
+        return out.set(side * (SHOULDER_X + APART_ARM_OUT), SHOULDER_Y - APART_CHEST - APART_ARM_UP, 0).add(upper).add(fore);
+    }
+
+    /** A piece held apart drifts a hair on its own slow clock. */
+    private static void drift(ModelPart part, int piece, Pose pose)
+    {
+        float t = pose.time * DRIFT_RATE + pose.phase + piece * DRIFT_SPREAD;
+        float reach = DRIFT * pose.apart;
+        part.x += Mth.sin(t) * reach;
+        part.y += Mth.cos(t * 0.73F + piece) * reach;
+        part.z += Mth.sin(t * 0.61F + 2 * piece) * reach;
+        part.zRot += Mth.sin(t * 0.83F + piece) * DRIFT_TURN * pose.apart;
+    }
+
     /** The right arm held out, its fist lifted that far, in model units, as the leader lifts its baton to strike it down. */
     private void poseGrip(float lift)
     {
@@ -741,6 +888,8 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         /** How far the leader lifts its baton and the fist holding it, in model units, and whether it has put its baton away for something else. */
         public float batonLift;
         public boolean batonAway;
+        /** How far it is pulled apart into pieces, 0 whole to 1. */
+        public float apart;
     }
 
     public record State(Pose pose, Pass pass)

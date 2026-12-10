@@ -254,8 +254,9 @@ final class ShoresCommands
             echo.then(one);
         }
         node.then(echo);
-        node.then(literal("seen").executes(context -> sightings(context, true)));
-        node.then(literal("unseen").executes(context -> sightings(context, false)));
+        node.then(literal("seen").executes(context -> sightings(context, true, false))
+                .then(literal("precentor").executes(context -> sightings(context, true, true))));
+        node.then(literal("unseen").executes(context -> sightings(context, false, false)));
         for (var act : PilgrimAct.values())
             node.then(literal(act.name().toLowerCase(Locale.ROOT)).executes(context -> actOnPilgrim(context, act)));
         return node;
@@ -350,7 +351,7 @@ final class ShoresCommands
     }
 
     /** Marks the player as having seen the six pilgrims fall, which lifts the Precentor's grille for them, or forgets every fall and relic they saw. */
-    private static int sightings(CommandContext<CommandSourceStack> context, boolean seen) throws CommandSyntaxException
+    private static int sightings(CommandContext<CommandSourceStack> context, boolean seen, boolean precentor) throws CommandSyntaxException
     {
         var player = context.getSource().getPlayerOrException();
         var state = PilgrimState.get(context.getSource().getServer());
@@ -358,7 +359,10 @@ final class ShoresCommands
             ShoresPilgrim.SIX.forEach(kind -> state.see(player.getUUID(), kind));
         else
             state.forget(player.getUUID());
-        context.getSource().sendSuccess(() -> Component.literal(seen ? "You have seen the six fall" : "You forget every pilgrim's fall"), true);
+        if (precentor)
+            state.see(player.getUUID(), ShoresPilgrim.PRECENTOR);
+        var told = !seen ? "You forget every pilgrim's fall" : precentor ? "You have seen the six and the Precentor fall" : "You have seen the six fall";
+        context.getSource().sendSuccess(() -> Component.literal(told), true);
         return 1;
     }
 
