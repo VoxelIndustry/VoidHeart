@@ -1,10 +1,18 @@
 {
   "type": "voidheart:altar",
   "aspects": {
-    "voidheart:fiery": 3000
+    "voidheart:fiery": 4000
   },
   "inputs": {
     "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:listless_lead_ingot"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:listless_lead_ingot"
+      },
       {
         "identifier": "steamlayer:itemstack_ingredient",
         "item": "voidheart:listless_lead_ingot"
@@ -15,19 +23,23 @@
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:bone"
+        "item": "minecraft:iron_chain"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:leather"
+        "item": "voidheart:covetous_copper_ingot"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:string"
+        "item": "voidheart:seething_steel_ingot"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:gunpowder"
+        "item": "voidheart:seething_steel_ingot"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:void_pearl"
       }
     ]
   },

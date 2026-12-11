@@ -23,6 +23,7 @@
       "net.voxelindustry.voidheart.gametest.AbominationBalanceClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationBloodClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationExpeditionClientTest",
+      "net.voxelindustry.voidheart.gametest.AbominationFrameRiteClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationHideClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationClientTest",
       "net.voxelindustry.voidheart.gametest.AbominationLabourClientTest",

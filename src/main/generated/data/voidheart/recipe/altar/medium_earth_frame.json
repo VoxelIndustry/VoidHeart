@@ -1,10 +1,18 @@
 {
   "type": "voidheart:altar",
   "aspects": {
-    "voidheart:stillness": 3000
+    "voidheart:stillness": 4000
   },
   "inputs": {
     "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:kneaded_earth"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:kneaded_earth"
+      },
       {
         "identifier": "steamlayer:itemstack_ingredient",
         "item": "voidheart:kneaded_earth"
@@ -15,19 +23,23 @@
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:bone"
+        "item": "minecraft:flint"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:leather"
+        "item": "voidheart:voidstone_polished"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:mutton"
+        "item": "voidheart:arrogant_iron_ingot"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:beef"
+        "item": "voidheart:arrogant_iron_ingot"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:void_pearl"
       }
     ]
   },

@@ -985,8 +985,9 @@ public class RecipesProvider extends FabricRecipeProvider
 
         /**
          * The organ is a lectern of Covetous Copper and Arrogant Iron over a hymnal, footed in Listless Lead, its pipes Covetous Copper and its font
-         * polished voidstone round a basin of Ravenous Gold on feet of Seething Steel. A Small frame is bound from the
-         * drops of small mobs around its form's material: rotten flesh for Flesh, clay for Earth, a nugget of Listless Lead for Metal.
+         * polished voidstone round a basin of Ravenous Gold on feet of Seething Steel. Every frame is bound around its form's material at its size's
+         * grade, with more of it, bone and the sin metal of its form on the pillars: Ravenous Gold for Flesh, Arrogant Iron for Earth, Seething Steel
+         * for Metal. The void that holds it together grows with it, from an obsidian shard to a void pearl to pearls and Void-Hardened Plates.
          */
         private void abominationRecipes()
         {
@@ -1051,15 +1052,19 @@ public class RecipesProvider extends FabricRecipeProvider
             var flesh = AbominationContent.frameItem(FrameSize.SMALL, FrameForm.FLESH);
             var earth = AbominationContent.frameItem(FrameSize.SMALL, FrameForm.EARTH);
             var metal = AbominationContent.frameItem(FrameSize.SMALL, FrameForm.METAL);
+            var gluttony = VoidHeartItems.RAVENOUS_GOLD_INGOT;
+            var pride = VoidHeartItems.ARROGANT_IRON_INGOT;
+            var wrath = VoidHeartItems.SEETHING_STEEL_INGOT;
+            var pearl = VoidHeartItems.VOID_PEARL;
+            var plate = VoidHeartItems.VOID_HARDENED_PLATE;
             offerAltarRecipe("small_flesh_frame", flesh, Items.ROTTEN_FLESH,
-                    Items.RABBIT_HIDE, Items.RABBIT_HIDE, Items.FEATHER, Items.FEATHER, Items.COD);
+                    Items.ROTTEN_FLESH, Items.ROTTEN_FLESH, Items.BONE, Items.STRING, Items.LEATHER, gluttony, gluttony, VoidHeartItems.OBSIDIAN_SHARD);
             offerAltarRecipe("small_earth_frame", earth, Items.CLAY_BALL,
-                    Items.RABBIT_HIDE, Items.FEATHER, Items.ARMADILLO_SCUTE, Items.CLAY_BALL, Items.CLAY_BALL);
+                    Items.CLAY_BALL, Items.CLAY_BALL, Items.BONE, Items.FLINT, VoidHeartBlocks.VOIDSTONE_POLISHED, pride, pride, VoidHeartItems.OBSIDIAN_SHARD);
             offerAltarRecipe("small_metal_frame", metal, nugget,
-                    Items.RABBIT_FOOT, Items.FEATHER, Items.ARMADILLO_SCUTE, nugget, nugget);
+                    nugget, nugget, Items.BONE, Items.IRON_CHAIN, VoidHeartItems.COVETOUS_COPPER_INGOT, wrath, wrath, VoidHeartItems.OBSIDIAN_SHARD);
 
-            // The second and third ranks: pipes bound in more flesh, the frames' finer grades and their blocks, and the larger frames, each on the
-            // drops of medium or large mobs round its own grade of its form's material
+            // The second and third ranks: pipes bound in more flesh, the frames' finer grades and their blocks, and the larger frames
             var knitted = AbominationContent.KNITTED_FLESH;
             var kneaded = AbominationContent.KNEADED_EARTH;
             shapeless(RecipeCategory.MISC, knitted)
@@ -1092,17 +1097,17 @@ public class RecipesProvider extends FabricRecipeProvider
                     .save(output);
 
             offerAltarRecipe("medium_flesh_frame", AbominationContent.frameItem(FrameSize.MEDIUM, FrameForm.FLESH), knitted,
-                    Items.LEATHER, Items.LEATHER, Items.PORKCHOP, Items.MUTTON, Items.SPIDER_EYE);
+                    knitted, knitted, Items.BONE, Items.SPIDER_EYE, Items.LEATHER, gluttony, gluttony, pearl);
             offerAltarRecipe("medium_earth_frame", AbominationContent.frameItem(FrameSize.MEDIUM, FrameForm.EARTH), kneaded,
-                    Items.BONE, Items.BONE, Items.LEATHER, Items.MUTTON, Items.BEEF);
+                    kneaded, kneaded, Items.BONE, Items.FLINT, VoidHeartBlocks.VOIDSTONE_POLISHED, pride, pride, pearl);
             offerAltarRecipe("medium_metal_frame", AbominationContent.frameItem(FrameSize.MEDIUM, FrameForm.METAL), ingot,
-                    Items.BONE, Items.BONE, Items.LEATHER, Items.STRING, Items.GUNPOWDER);
+                    ingot, ingot, Items.BONE, Items.IRON_CHAIN, VoidHeartItems.COVETOUS_COPPER_INGOT, wrath, wrath, pearl);
             offerAltarRecipe("large_flesh_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.FLESH), AbominationContent.KNITTED_FLESH_BLOCK,
-                    Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE, Items.INK_SAC, Items.SLIME_BALL, Items.GHAST_TEAR);
+                    AbominationContent.KNITTED_FLESH_BLOCK, Items.BONE_BLOCK, gluttony, gluttony, plate, plate, pearl, pearl);
             offerAltarRecipe("large_earth_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.EARTH), AbominationContent.KNEADED_EARTH_BLOCK,
-                    Items.TURTLE_SCUTE, Items.TURTLE_SCUTE, Items.INK_SAC, Items.MAGMA_CREAM, Items.GHAST_TEAR);
+                    AbominationContent.KNEADED_EARTH_BLOCK, Items.BONE_BLOCK, pride, pride, plate, plate, pearl, pearl);
             offerAltarRecipe("large_metal_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.METAL), VoidHeartBlocks.LISTLESS_LEAD_BLOCK,
-                    Items.SHULKER_SHELL, Items.PHANTOM_MEMBRANE, Items.TURTLE_SCUTE, Items.MAGMA_CREAM, Items.GHAST_TEAR);
+                    VoidHeartBlocks.LISTLESS_LEAD_BLOCK, Items.BONE_BLOCK, wrath, wrath, plate, plate, pearl, pearl);
 
             // The bottled bloods, rendered at the athanor from what clots in the deep void's dead and in what falls at the end of its halls
             offerAthanorRecipe("quickened_blood", new ItemStack(AbominationContent.QUICKENED_BLOOD, 2), Items.GLASS_BOTTLE, 300,

@@ -49,15 +49,15 @@ final class AltarDraughts
         suffering(1_000, "ender_pearl");
 
         // A frame drinks its form's essence: flesh Suffering, earth Stillness, metal Fiery
-        suffering(1_500, "small_flesh_frame");
-        stillness(1_500, "small_earth_frame");
-        fiery(1_500, "small_metal_frame");
-        suffering(3_000, "medium_flesh_frame");
-        stillness(3_000, "medium_earth_frame");
-        fiery(3_000, "medium_metal_frame");
-        suffering(5_000, "large_flesh_frame");
-        stillness(5_000, "large_earth_frame");
-        fiery(5_000, "large_metal_frame");
+        suffering(2_000, "small_flesh_frame");
+        stillness(2_000, "small_earth_frame");
+        fiery(2_000, "small_metal_frame");
+        suffering(4_000, "medium_flesh_frame");
+        stillness(4_000, "medium_earth_frame");
+        fiery(4_000, "medium_metal_frame");
+        suffering(7_000, "large_flesh_frame");
+        stillness(7_000, "large_earth_frame");
+        fiery(7_000, "large_metal_frame");
 
         contravoid(3_000, "void_blight_crossbow", "void_blight_rapier", "void_blight_scythe", "void_blight_spear");
         contravoid(2_000, "contravoid_reactor_core", "tesseract");

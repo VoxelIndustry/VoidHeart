@@ -1,7 +1,7 @@
 {
   "type": "voidheart:altar",
   "aspects": {
-    "voidheart:fiery": 5000
+    "voidheart:fiery": 7000
   },
   "inputs": {
     "minecraft:itemstack": [
@@ -11,23 +11,35 @@
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:shulker_shell"
+        "item": "voidheart:listless_lead_block"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:phantom_membrane"
+        "item": "minecraft:bone_block"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:turtle_scute"
+        "item": "voidheart:seething_steel_ingot"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:magma_cream"
+        "item": "voidheart:seething_steel_ingot"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:ghast_tear"
+        "item": "voidheart:void_hardened_plate"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:void_hardened_plate"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:void_pearl"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:void_pearl"
       }
     ]
   },

@@ -1,7 +1,7 @@
 {
   "type": "voidheart:altar",
   "aspects": {
-    "voidheart:suffering": 5000
+    "voidheart:suffering": 7000
   },
   "inputs": {
     "minecraft:itemstack": [
@@ -11,23 +11,35 @@
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:phantom_membrane"
+        "item": "voidheart:knitted_flesh_block"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:phantom_membrane"
+        "item": "minecraft:bone_block"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:ink_sac"
+        "item": "voidheart:ravenous_gold_ingot"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:slime_ball"
+        "item": "voidheart:ravenous_gold_ingot"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:ghast_tear"
+        "item": "voidheart:void_hardened_plate"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:void_hardened_plate"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:void_pearl"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:void_pearl"
       }
     ]
   },

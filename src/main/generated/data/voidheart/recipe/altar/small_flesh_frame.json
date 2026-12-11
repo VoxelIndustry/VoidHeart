@@ -1,7 +1,7 @@
 {
   "type": "voidheart:altar",
   "aspects": {
-    "voidheart:suffering": 1500
+    "voidheart:suffering": 2000
   },
   "inputs": {
     "minecraft:itemstack": [
@@ -11,23 +11,35 @@
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:rabbit_hide"
+        "item": "minecraft:rotten_flesh"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:rabbit_hide"
+        "item": "minecraft:rotten_flesh"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:feather"
+        "item": "minecraft:bone"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:feather"
+        "item": "minecraft:string"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:cod"
+        "item": "minecraft:leather"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:ravenous_gold_ingot"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:ravenous_gold_ingot"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:obsidian_shard"
       }
     ]
   },

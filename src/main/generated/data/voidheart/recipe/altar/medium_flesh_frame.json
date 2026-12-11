@@ -1,7 +1,7 @@
 {
   "type": "voidheart:altar",
   "aspects": {
-    "voidheart:suffering": 3000
+    "voidheart:suffering": 4000
   },
   "inputs": {
     "minecraft:itemstack": [
@@ -11,23 +11,35 @@
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:leather"
+        "item": "voidheart:knitted_flesh"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:leather"
+        "item": "voidheart:knitted_flesh"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:porkchop"
-      },
-      {
-        "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:mutton"
+        "item": "minecraft:bone"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
         "item": "minecraft:spider_eye"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:leather"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:ravenous_gold_ingot"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:ravenous_gold_ingot"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:void_pearl"
       }
     ]
   },
