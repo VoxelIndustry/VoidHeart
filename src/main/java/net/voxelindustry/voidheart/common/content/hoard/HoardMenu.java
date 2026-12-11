@@ -41,13 +41,15 @@ public class HoardMenu extends AbstractContainerMenu
     private static final double REACH_SQR = 8 * 8;
 
     /**
-     * What the client is told on opening: where the hoard is seen from, and whether it is a Reckoning table that also plans works.
+     * What the client is told on opening: where the hoard is seen from, whether it is a Reckoning table that also plans works, and whether it is carried in a
+     * Hoard Bag, when the source is only where it was opened.
      */
-    public record Opening(BlockPos source, boolean works)
+    public record Opening(BlockPos source, boolean works, boolean carried)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Opening> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Opening::source,
                 ByteBufCodecs.BOOL, Opening::works,
+                ByteBufCodecs.BOOL, Opening::carried,
                 Opening::new);
     }
 
@@ -55,6 +57,7 @@ public class HoardMenu extends AbstractContainerMenu
     private final BlockPos source;
     @Getter
     private final boolean works;
+    private final boolean carried;
     /** The hoard it shows, null on the client. */
     @Nullable
     private final HoardKey key;
@@ -135,6 +138,7 @@ public class HoardMenu extends AbstractContainerMenu
         this.player = inventory.player;
         this.source = opening.source();
         this.works = opening.works();
+        this.carried = opening.carried();
         this.key = key;
         // Works are planned on a player's own hoard
         this.session = works && key != null && !key.isCovenant() && inventory.player instanceof ServerPlayer serverPlayer
@@ -172,19 +176,34 @@ public class HoardMenu extends AbstractContainerMenu
         open(player, key, source, false);
     }
 
+    /**
+     * Opens the player's own hoard from a Hoard Bag they carry.
+     *
+     * @return whether it opened
+     */
+    static boolean openCarried(ServerPlayer player)
+    {
+        return open(player, HoardKey.personal(player.getUUID()), new Opening(player.blockPosition(), false, true));
+    }
+
     private static void open(ServerPlayer player, @Nullable HoardKey key, BlockPos source, boolean works)
+    {
+        open(player, key, new Opening(source, works, false));
+    }
+
+    private static boolean open(ServerPlayer player, @Nullable HoardKey key, Opening opening)
     {
         if (key == null)
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".hoard.no_pocket"));
-            return;
+            return false;
         }
         if (HoardReach.forbidden(player.level()))
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".hoard.forbidden"));
-            return;
+            return false;
         }
-        var opening = new Opening(source, works);
+        boolean works = opening.works();
         player.openMenu(new ExtendedMenuProvider<Opening>()
         {
             @Override
@@ -205,6 +224,7 @@ public class HoardMenu extends AbstractContainerMenu
                 return new HoardMenu(containerId, inventory, opening, key);
             }
         });
+        return true;
     }
 
     private PocketHoard.@Nullable Hoard hoard()
@@ -220,7 +240,7 @@ public class HoardMenu extends AbstractContainerMenu
      */
     private boolean foldStillOpens(ServerPlayer viewer)
     {
-        if (!(viewer.level().getBlockEntity(source) instanceof FoldTile fold))
+        if (carried || !(viewer.level().getBlockEntity(source) instanceof FoldTile fold))
             return true;
         return fold.hoardKey().map(key::equals).orElse(false)
                 && (fold.getOwner() == null || Widening.reaches(viewer.level().getServer(), viewer.getUUID(), fold.getOwner(), fold.getWidenedTo()));
@@ -443,7 +463,7 @@ public class HoardMenu extends AbstractContainerMenu
     {
         var hoard = hoard();
         var carried = getCarried();
-        if (hoard == null || carried.isEmpty())
+        if (hoard == null || carried.isEmpty() || swallowsBag(carried))
             return;
 
         var variant = ItemVariant.of(carried);
@@ -461,6 +481,8 @@ public class HoardMenu extends AbstractContainerMenu
             return ItemStack.EMPTY;
 
         var stack = slot.getItem();
+        if (swallowsBag(stack))
+            return ItemStack.EMPTY;
         var variant = ItemVariant.of(stack);
         var put = (int) hoard.insert(variant, stack.getCount());
         if (put > 0)
@@ -472,10 +494,18 @@ public class HoardMenu extends AbstractContainerMenu
         return ItemStack.EMPTY;
     }
 
+    /** A hoard carried in a bag never takes the bag in, which would shut it with no Fold to reach it by. */
+    private boolean swallowsBag(ItemStack stack)
+    {
+        return this.carried && stack.getItem() instanceof HoardBagItem;
+    }
+
     @Override
     public boolean stillValid(Player player)
     {
-        if (!player.isAlive() || HoardReach.forbidden(player.level()) || player.distanceToSqr(Vec3.atCenterOf(source)) > REACH_SQR)
+        if (!player.isAlive() || HoardReach.forbidden(player.level()))
+            return false;
+        if (carried ? !HoardBagItem.carries(player) : player.distanceToSqr(Vec3.atCenterOf(source)) > REACH_SQR)
             return false;
         if (key != null && player instanceof ServerPlayer serverPlayer && !foldStillOpens(serverPlayer))
             return false;
