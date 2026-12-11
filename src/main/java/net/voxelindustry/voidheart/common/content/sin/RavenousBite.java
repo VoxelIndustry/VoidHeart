@@ -145,7 +145,8 @@ public final class RavenousBite
      */
     public static float slowedProgress(Player player, BlockGetter getter, BlockPos pos, BlockState struck, float progress)
     {
-        if (WEIGHING.get() || !(getter instanceof Level level) || !canBite(player, player.getMainHandItem(), struck))
+        // A vein is all the struck ore, which breaks no slower than itself
+        if (WEIGHING.get() || isOre(struck) || !(getter instanceof Level level) || !canBite(player, player.getMainHandItem(), struck))
             return progress;
 
         WEIGHING.set(true);

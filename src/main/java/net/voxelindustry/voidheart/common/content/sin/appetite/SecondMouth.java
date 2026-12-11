@@ -18,6 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.sin.DiggingProficiency;
 import net.voxelindustry.voidheart.common.content.sin.RavenousBite;
 
@@ -60,8 +61,9 @@ public final class SecondMouth
      * @param next  the block the mouth strikes next
      * @param at      the game tick it strikes, or struck at, while waiting
      * @param waiting whether it struck and waits for that bite to finish eating
+     * @param level   the level the hole is in
      */
-    private record Chain(BlockPos first, Direction face, BlockPos next, long at, boolean waiting)
+    private record Chain(BlockPos first, Direction face, BlockPos next, long at, boolean waiting, ServerLevel level)
     {
     }
 
@@ -122,13 +124,14 @@ public final class SecondMouth
             return;
         }
         var state = level.getBlockState(next);
-        float progress = state.isAir() ? 0 : RavenousBite.slowedProgress(player, level, next, state, state.getDestroyProgress(player, level, next));
+        // Already slowed to the bite's hardest block, by MixinBlockStateRavenousBite
+        float progress = state.isAir() ? 0 : state.getDestroyProgress(player, level, next);
         if (progress <= 0)
         {
             CHAINS.remove(id);
             return;
         }
-        CHAINS.put(id, new Chain(first, face, next, level.getGameTime() + Mth.ceil(1 / progress), false));
+        CHAINS.put(id, new Chain(first, face, next, level.getGameTime() + Mth.ceil(1 / progress), false, level));
     }
 
     private static void tick(MinecraftServer server)
@@ -162,7 +165,7 @@ public final class SecondMouth
                 continue;
             }
             // The bite this strike starts tells the chain where it goes next once it has eaten
-            entry.setValue(new Chain(chain.first(), chain.face(), chain.next(), now, true));
+            entry.setValue(new Chain(chain.first(), chain.face(), chain.next(), now, true, chain.level()));
             var level = player.level();
             level.playSound(null, chain.next(), SoundEvents.GENERIC_EAT.value(), SoundSource.PLAYERS, 0.8F, 0.6F);
             if (!player.gameMode.destroyBlock(chain.next()))
@@ -172,8 +175,13 @@ public final class SecondMouth
 
     private static boolean keepsEating(ServerPlayer player, Chain chain)
     {
+        // Still beside the hole it was eating, and allowed to break there, as a strike of their own would be
+        var level = player.level();
+        double near = AppetiteBalance.MOUTH_REACH + player.blockInteractionRange();
+        if (level != chain.level() || player.getEyePosition().distanceToSqr(Vec3.atCenterOf(chain.next())) > near * near || !level.mayInteract(player, chain.next()))
+            return false;
         var tool = player.getMainHandItem();
-        var state = player.level().getBlockState(chain.next());
+        var state = level.getBlockState(chain.next());
         var into = chain.face().getOpposite().getUnitVec3();
         return holding(player) && Appetites.has(tool, AppetiteUpgrade.SECOND_MOUTH) && player.isAlive() && RavenousBite.canBite(player, tool, state)
                && player.getLookAngle().dot(into) >= AppetiteBalance.MOUTH_LOOK;

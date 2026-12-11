@@ -145,7 +145,13 @@ public class VoidHeartDataComponents
         PROXY_ENDURANCE = register("proxy_endurance", Codec.DOUBLE);
         APPARATUS_GRID = register("apparatus_grid", ApparatusGrid.CODEC);
         SIN = register("sin", Sin.CODEC);
-        APPETITE = register("appetite", Appetite.CODEC);
+        // Rewritten on every block the tool eats, so it must not make the held tool play its swap animation
+        APPETITE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "appetite"),
+                DataComponentType.<Appetite>builder()
+                        .persistent(Appetite.CODEC)
+                        .networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(Appetite.CODEC))
+                        .ignoreSwapAnimation()
+                        .build());
         BLUEPRINT_DRAW = register("blueprint_draw", Identifier.CODEC.listOf());
         BLUEPRINT_FAVOUR = register("blueprint_favour", Identifier.CODEC);
         CRYSTAL_HABIT = register("crystal_habit", CrystalHabit.CODEC);
