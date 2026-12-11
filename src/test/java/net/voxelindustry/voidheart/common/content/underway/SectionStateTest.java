@@ -145,6 +145,19 @@ class SectionStateTest
     }
 
     @Test
+    void aWreckIsStrippedOnceAndARebuiltOneIsWholeAgain()
+    {
+        var state = new SectionState();
+        assertThat(state.strip(2)).as("a unit still standing").isFalse();
+        state.destroy(2);
+        assertThat(state.strip(2)).isTrue();
+        assertThat(state.strip(2)).as("stripped already").isFalse();
+        assertThat(state.stripped()).containsExactly(2);
+        state.restore(2);
+        assertThat(state.stripped()).as("a fitter's rebuild is a whole unit").isEmpty();
+    }
+
+    @Test
     void staleSavedStateIsMadeConsistent()
     {
         var loaded = new SectionState(false, 5000, SectionState.Wake.of(9), -4, List.of());

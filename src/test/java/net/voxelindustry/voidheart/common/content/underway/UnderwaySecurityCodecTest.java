@@ -11,7 +11,7 @@ class UnderwaySecurityCodecTest
 {
     private static final String SAVED = """
             {"sections": [
-              {"x": 3, "z": -2, "section": 1, "cell": true, "charge": 4200, "wake": 2, "alarm": 150, "destroyed": [5, 1]},
+              {"x": 3, "z": -2, "section": 1, "cell": true, "charge": 4200, "wake": 2, "alarm": 150, "destroyed": [5, 1], "stripped": [5, 7]},
               {"x": 3, "z": -2, "section": 0, "cell": false, "charge": 0, "wake": 1, "alarm": 0, "destroyed": []},
               {"x": 0, "z": 0, "section": 9, "cell": true, "charge": 10, "wake": 0, "alarm": 0, "destroyed": []}
             ]}""";
@@ -29,6 +29,9 @@ class UnderwaySecurityCodecTest
             assertThat(security.charge(living)).isEqualTo(4200);
             assertThat(security.isAlarmed(living)).as("the alarm that sounded when it was saved, which is what holds its doors").isTrue();
             assertThat(security.wrecks(living)).containsExactly(1, 5);
+            assertThat(security.isStripped(living, 5)).isTrue();
+            assertThat(security.isStripped(living, 1)).isFalse();
+            assertThat(security.isStripped(living, 7)).as("only a wreck can have been stripped").isFalse();
 
             var entry = new UnderwaySecurity.Key(3, -2, UnderwaySection.ENTRY);
             assertThat(security.hasCell(entry)).isFalse();

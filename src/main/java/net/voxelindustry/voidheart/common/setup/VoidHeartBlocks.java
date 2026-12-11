@@ -404,6 +404,8 @@ public class VoidHeartBlocks
     public static Block UNDERWAY_BALLAST;
     public static Block UNDERWAY_RUBBLE;
     public static Block UNDERWAY_DOOR;
+    public static Block UNDERWAY_LOCKER;
+    public static Block UNDERWAY_CRATE;
 
     public static Block ATELIER_ASHLAR;
     public static Block ATELIER_FLAGS;
@@ -1231,6 +1233,14 @@ public class VoidHeartBlocks
         // Armour like the shell around it: a door that could be mined out would make a lockdown mean nothing
         UNDERWAY_DOOR = registerBlock("underway_door", properties -> new UnderwayDoorBlock(BlockSetType.COPPER, properties), BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
                 .strength(-1.0F, 3600000.0F).noOcclusion().pushReaction(PushReaction.IMMOVEABLE), true);
+        // A section's locker can't be broken while sealed; once open it breaks to nothing but what it still holds
+        UNDERWAY_LOCKER = registerBlock("underway_section_locker", net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL).instrument(NoteBlockInstrument.IRON_XYLOPHONE).sound(SoundType.METAL)
+                .strength(-1.0F, 3600000.0F).noLootTable(), true);
+        // A supply crate breaks by hand to nothing but what it holds, so the Underway's stores can't be carried off as wood
+        UNDERWAY_CRATE = registerBlock("underway_supply_crate", net.voxelindustry.voidheart.common.content.underway.UnderwayCrateBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).sound(SoundType.WOOD)
+                .strength(2.0F, 3.0F).noLootTable(), true);
         for (var prop : UnderwayProp.values())
         {
             var sound = switch (prop.sound())

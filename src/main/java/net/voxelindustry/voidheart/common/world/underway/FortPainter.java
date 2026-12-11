@@ -21,6 +21,9 @@ final class FortPainter
         var frame = fort.frame();
         for (var spot : fort.props())
             canvas.setProp(frame.x(spot.along(), spot.across()), spot.y(), frame.z(spot.along(), spot.across()), spot.prop(), frame.compass(spot.faceAlong(), spot.faceAcross()));
+        for (var cache : fort.caches())
+            canvas.setCache(frame.x(cache.along(), cache.across()), cache.y(), frame.z(cache.along(), cache.across()),
+                    cache.kind() == UnderwayCache.Kind.LOCKER ? UnderwayMaterial.LOCKER : UnderwayMaterial.CRATE, frame.compass(cache.faceAlong(), cache.faceAcross()));
         if (fort.temple() != null)
             mosaic(fort.temple(), frame, canvas);
     }

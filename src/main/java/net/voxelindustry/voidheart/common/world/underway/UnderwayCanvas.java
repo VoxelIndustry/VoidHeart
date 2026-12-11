@@ -122,6 +122,18 @@ public final class UnderwayCanvas
         return mosaicTile(x, y, z) >= 0 && (props[index(x, y, z)] - 1) % 2 == 1;
     }
 
+    /** Stands a locker or a crate in the air, facing a compass direction. Anywhere else it is left out. */
+    public void setCache(int x, int y, int z, UnderwayMaterial cache, int facing)
+    {
+        if (isOutside(x, y, z))
+            return;
+        int index = index(x, y, z);
+        if (cells[index] != UnderwayMaterial.AIR.ordinal())
+            return;
+        cells[index] = (byte) cache.ordinal();
+        props[index] = (short) (1 + facing);
+    }
+
     /** @return the compass direction the prop there faces */
     public int propFacing(int x, int y, int z)
     {

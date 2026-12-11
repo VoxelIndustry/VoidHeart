@@ -39,6 +39,8 @@ public final class SectionState
     private Wake wake = Wake.NONE;
     private int alarm;
     private final Set<Integer> destroyed = new TreeSet<>();
+    // The wrecks already stripped for their rubrum, once the section was secured
+    private final Set<Integer> stripped = new TreeSet<>();
 
     public SectionState()
     {
@@ -51,12 +53,23 @@ public final class SectionState
 
     public SectionState(boolean cell, long charge, CrystalHabit cellHabit, Wake wake, int alarm, Collection<Integer> destroyed)
     {
+        this(cell, charge, cellHabit, wake, alarm, destroyed, List.of());
+    }
+
+    public SectionState(boolean cell, long charge, CrystalHabit cellHabit, Wake wake, int alarm, Collection<Integer> destroyed, Collection<Integer> stripped)
+    {
         this.cell = cell;
         this.charge = cell ? Math.max(0, charge) : 0;
         this.cellHabit = cell ? cellHabit : CrystalHabit.NONE;
         this.wake = wake;
         this.alarm = Math.max(0, alarm);
         this.destroyed.addAll(destroyed);
+        // Only a wreck can have been stripped
+        for (var unit : stripped)
+        {
+            if (this.destroyed.contains(unit))
+                this.stripped.add(unit);
+        }
     }
 
     public boolean hasCell()
@@ -163,9 +176,21 @@ public final class SectionState
         return destroyed.add(unit);
     }
 
+    public List<Integer> stripped()
+    {
+        return List.copyOf(stripped);
+    }
+
+    /** @return whether that unit is a wreck not stripped yet, which it now is */
+    public boolean strip(int unit)
+    {
+        return destroyed.contains(unit) && stripped.add(unit);
+    }
+
     /** @return whether that unit was a wreck, which a fitter just rebuilt */
     public boolean restore(int unit)
     {
+        stripped.remove(unit);
         return destroyed.remove(unit);
     }
 

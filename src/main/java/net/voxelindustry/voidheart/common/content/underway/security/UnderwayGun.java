@@ -103,7 +103,7 @@ public abstract class UnderwayGun extends MountedUnit
     /** @return whether its aiming line has stopped following its target */
     public boolean isLocked()
     {
-        return phase() == Phase.FIRING || phase() == Phase.AIMING && phaseAge >= SecurityBalance.GUN_AIM_TICKS - SecurityBalance.GUN_LOCK_TICKS;
+        return phase() == Phase.FIRING || phase() == Phase.AIMING && phaseAge >= MachineRefits.gunAim(this, SecurityBalance.GUN_AIM_TICKS, SecurityBalance.GUN_LOCK_TICKS) - SecurityBalance.GUN_LOCK_TICKS;
     }
 
     /** @return where its bullets leave from */
@@ -166,7 +166,7 @@ public abstract class UnderwayGun extends MountedUnit
                 {
                     idleTicks = 0;
                     aimAt(target);
-                    setPhase(Phase.AIMING, SecurityBalance.GUN_AIM_TICKS);
+                    setPhase(Phase.AIMING, MachineRefits.gunAim(this, SecurityBalance.GUN_AIM_TICKS, SecurityBalance.GUN_LOCK_TICKS));
                     level.playSound(null, getX(), getY(), getZ(), SoundEvents.CROSSBOW_LOADING_END.value(), getSoundSource(), 1.0F, 0.7F);
                 }
                 else if (folds() && ++idleTicks >= SecurityBalance.GUN_STAND_DOWN_TICKS)

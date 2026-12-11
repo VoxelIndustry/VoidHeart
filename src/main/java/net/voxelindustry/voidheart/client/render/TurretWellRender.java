@@ -40,6 +40,8 @@ public class TurretWellRender extends EntityRenderer<TurretWell, TurretWellRende
         public Vec3 shell = Vec3.ZERO;
         /** How far through its flight the shell is, from 0 to 1. */
         public float flown;
+        /** Whether it is refitted, and wears the band that tells it around its drum. */
+        public boolean refitted;
     }
 
     private static final RenderType COPPER_TYPE = RenderTypes.entityCutout(Identifier.fromNamespaceAndPath(MODID, "textures/block/underway/copper.png"));
@@ -58,6 +60,8 @@ public class TurretWellRender extends EntityRenderer<TurretWell, TurretWellRende
     private static final float HEAD_HALF = 2.5F * PIXEL;
     private static final float HEAD_HEIGHT = 3 * PIXEL;
     private static final float BARREL_HALF = PIXEL;
+    /** How far up its risen drum a refitted well's band runs. */
+    private static final float REFIT_BAND_AT = 0.55F;
     private static final float BARREL_LENGTH = 7 * PIXEL;
     private static final float BARREL_ELEVATION = (float) Math.toRadians(55);
     private static final float EYE_HALF = PIXEL;
@@ -102,6 +106,7 @@ public class TurretWellRender extends EntityRenderer<TurretWell, TurretWellRende
         state.flown = flying ? Mth.clamp((well.flight + partialTicks) / SecurityBalance.WELL_FLIGHT_TICKS, 0, 1) : 0;
         state.mark = flying ? well.mark().subtract(origin) : null;
         state.shell = flying ? well.shellAt(state.flown).subtract(origin) : Vec3.ZERO;
+        state.refitted = net.voxelindustry.voidheart.common.content.mob.EliteMobs.isElite(well);
     }
 
     /** Its circles show as far as it shoots. */
@@ -116,6 +121,9 @@ public class TurretWellRender extends EntityRenderer<TurretWell, TurretWellRende
     {
         if (state.out > 0)
             submitMortar(state, poseStack, collector);
+        // Only out of its well is its drum seen, and the band on it
+        if (state.refitted && state.out > 0)
+            RefitBand.submit(poseStack, collector, WELL_TOP + state.out * DRUM_RISE * REFIT_BAND_AT, DRUM_HALF, state.ageInTicks);
         if (state.mark != null)
             submitShell(state, poseStack, collector);
         super.submit(state, poseStack, collector, camera);

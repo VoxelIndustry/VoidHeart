@@ -53,6 +53,11 @@ final class FortFurnisher
             UnderwayRoomKind.DEPOT, UnderwayRoomKind.FREIGHT_HALL);
     private static final EnumSet<UnderwayRoomKind> WITH_CARTS = EnumSet.of(UnderwayRoomKind.GALLERY, UnderwayRoomKind.MAGAZINE_GALLERY, UnderwayRoomKind.FREIGHT_HALL);
     private static final UnderwayUnitKind[] NOBODY = {};
+    /** Where a section's locker stands, the first of these rooms its level has. */
+    private static final UnderwayRoomKind[] LOCKER_ROOMS = { UnderwayRoomKind.STORES, UnderwayRoomKind.ARMOURY, UnderwayRoomKind.COMMAND_POST };
+    private static final EnumSet<UnderwayRoomKind> CRATE_ROOMS = EnumSet.of(UnderwayRoomKind.STORES, UnderwayRoomKind.ARMOURY, UnderwayRoomKind.MAGAZINE);
+    /** How far along its wall from a breaker cabinet a locker may stand. */
+    private static final int CABINET_REACH = 4;
     /** How many ducts in a hundred still hold a sapper. */
     private static final int SAPPER_PERCENT = 60;
     /** How much clear track a ram cart needs on each side of where it is parked. */
@@ -70,6 +75,7 @@ final class FortFurnisher
     private final Set<Long> taken = new HashSet<>();
     private final List<UnderwayPropSpot> spots = new ArrayList<>();
     private final List<UnderwayUnit> units = new ArrayList<>();
+    private final List<UnderwayCache> caches = new ArrayList<>();
     private final List<UnderwayShaft> shafts;
     private final int skipPercent;
     private final int wornPercent;
@@ -258,32 +264,194 @@ final class FortFurnisher
         }
         for (var room : rooms)
         {
-            var posted = posted(room.kind());
-            int level = level(room.floorY());
-            boolean longAlong = room.a1() - room.a0() >= room.c1() - room.c0();
-            if (posted.length > 0)
+            post(room, posted(room.kind()));
+            if (WITH_CARTS.contains(room.kind()))
+                cart(room, level(room.floorY()));
+        }
+    }
+
+    /** Stands machines in a room, on the free floor nearest its middle. Only a guard room's stand on the emergency circuit. */
+    private void post(UnderwayRoom room, UnderwayUnitKind[] posted)
+    {
+        if (posted.length == 0)
+            return;
+        int level = level(room.floorY());
+        boolean longAlong = room.a1() - room.a0() >= room.c1() - room.c0();
+        var free = new ArrayList<int[]>();
+        for (int along = room.a0(); along <= room.a1(); along++)
+        {
+            for (int across = room.c0(); across <= room.c1(); across++)
             {
-                var free = new ArrayList<int[]>();
-                for (int along = room.a0(); along <= room.a1(); along++)
+                if (isOpen(level, along, across) && isFree(level, along, across) && !taken.contains(key(along, room.floorY() + 1, across)) && !taken.contains(key(along, room.floorY() + 2, across)))
+                    free.add(new int[] { along, across, Math.abs(along - room.centreAlong()) + Math.abs(across - room.centreAcross()) });
+            }
+        }
+        free.sort(Comparator.<int[]>comparingInt(cell -> cell[2]).thenComparingInt(cell -> cell[0]).thenComparingInt(cell -> cell[1]));
+        for (int guard = 0; guard < Math.min(posted.length, free.size()); guard++)
+        {
+            int[] cell = free.get(guard);
+            taken.add(key(cell[0], room.floorY() + 1, cell[1]));
+            taken.add(key(cell[0], room.floorY() + 2, cell[1]));
+            units.add(new UnderwayUnit(posted[guard], cell[0], room.floorY() + 1, cell[1], longAlong ? 1 : 0, longAlong ? 0 : 1, room.kind() == UnderwayRoomKind.GUARD_ROOM));
+        }
+    }
+
+    /**
+     * What an armed fort posts on top of what every fort does: fuller garrisons where machines already stand, and machines in the rooms worth
+     * guarding that stood empty. They come after every other unit, so the units of a fort as it was keep their places in the list.
+     */
+    private UnderwayUnitKind[] reinforcements(UnderwayRoomKind kind)
+    {
+        boolean second = builder.armedRoll(PERCENT) < UnderwayBalance.SECOND_REINFORCEMENT_PERCENT;
+        return switch (kind)
+        {
+            case GUARD_ROOM, BARRACKS, DEPOT -> second ? new UnderwayUnitKind[] { UnderwayUnitKind.AUTOMATON, UnderwayUnitKind.MANTLET }
+                                                       : new UnderwayUnitKind[] { UnderwayUnitKind.AUTOMATON };
+            case PLATFORM -> new UnderwayUnitKind[] { UnderwayUnitKind.AUTOMATON };
+            case MAGAZINE_GALLERY -> new UnderwayUnitKind[] { UnderwayUnitKind.AUTOMATON, UnderwayUnitKind.MANTLET };
+            case COMMAND_POST -> new UnderwayUnitKind[] { UnderwayUnitKind.AUTOMATON, UnderwayUnitKind.AUTOMATON, UnderwayUnitKind.MANTLET };
+            case ARMOURY -> new UnderwayUnitKind[] { UnderwayUnitKind.AUTOMATON, UnderwayUnitKind.AUTOMATON };
+            case SIGNAL_CABIN -> new UnderwayUnitKind[] { UnderwayUnitKind.MANTLET };
+            default -> NOBODY;
+        };
+    }
+
+    private void reinforce()
+    {
+        for (var room : rooms)
+            post(room, reinforcements(room.kind()));
+    }
+
+    /** @return what an armed fort holds worth opening: a locker for each section and supply crates, none in a fort that isn't armed */
+    List<UnderwayCache> caches()
+    {
+        return caches;
+    }
+
+    /**
+     * Stands a locker in each section, against a wall of its stores, its armoury or its command post, or failing those beside its breaker cabinet,
+     * then a supply crate in some of the rooms that hold supplies.
+     */
+    private void stock()
+    {
+        for (int level = 0; level < LEVELS; level++)
+        {
+            int floor = UnderwaySection.of(level).floorY();
+            int[] spot = null;
+            for (var kind : LOCKER_ROOMS)
+            {
+                for (var room : rooms)
                 {
-                    for (int across = room.c0(); across <= room.c1(); across++)
-                    {
-                        if (isOpen(level, along, across) && isFree(level, along, across) && !taken.contains(key(along, room.floorY() + 1, across)) && !taken.contains(key(along, room.floorY() + 2, across)))
-                            free.add(new int[] { along, across, Math.abs(along - room.centreAlong()) + Math.abs(across - room.centreAcross()) });
-                    }
-                }
-                free.sort(Comparator.<int[]>comparingInt(cell -> cell[2]).thenComparingInt(cell -> cell[0]).thenComparingInt(cell -> cell[1]));
-                for (int guard = 0; guard < Math.min(posted.length, free.size()); guard++)
-                {
-                    int[] cell = free.get(guard);
-                    taken.add(key(cell[0], room.floorY() + 1, cell[1]));
-                    taken.add(key(cell[0], room.floorY() + 2, cell[1]));
-                    units.add(new UnderwayUnit(posted[guard], cell[0], room.floorY() + 1, cell[1], longAlong ? 1 : 0, longAlong ? 0 : 1, room.kind() == UnderwayRoomKind.GUARD_ROOM));
+                    if (spot == null && room.kind() == kind && room.floorY() == floor)
+                        spot = wallSpot(room);
                 }
             }
-            if (WITH_CARTS.contains(room.kind()))
-                cart(room, level);
+            if (spot == null)
+                spot = besideCabinet(level, floor);
+            // A level crowded round its cabinet, as a post's entry is, puts it against the nearest free wall of any of its rooms
+            if (spot == null)
+                spot = nearestWall(floor);
+            if (spot != null)
+                stand(UnderwayCache.Kind.LOCKER, spot, floor);
         }
+        for (var room : rooms)
+        {
+            if (!CRATE_ROOMS.contains(room.kind()) || builder.armedRoll(PERCENT) >= UnderwayBalance.CRATE_PERCENT)
+                continue;
+            int[] spot = wallSpot(room);
+            if (spot != null)
+                stand(UnderwayCache.Kind.CRATE, spot, room.floorY());
+        }
+    }
+
+    private void stand(UnderwayCache.Kind kind, int[] spot, int floor)
+    {
+        taken.add(key(spot[0], floor + 1, spot[1]));
+        caches.add(new UnderwayCache(kind, spot[0], floor + 1, spot[1], spot[2], spot[3]));
+    }
+
+    /** @return the free floor against a wall of the room nearest its middle, as along, across and the way it faces, or null when there is none */
+    private int[] wallSpot(UnderwayRoom room)
+    {
+        if (room.kind().isCutOff())
+            return null;
+        int level = level(room.floorY());
+        int[] best = null;
+        int reach = Integer.MAX_VALUE;
+        for (int[] side : SIDES)
+        {
+            boolean runsAlong = side[0] == 0;
+            for (int run = (runsAlong ? room.a0() : room.c0()) + 1; run < (runsAlong ? room.a1() : room.c1()); run++)
+            {
+                int along = runsAlong ? run : (side[0] < 0 ? room.a0() : room.a1());
+                int across = runsAlong ? (side[1] < 0 ? room.c0() : room.c1()) : run;
+                int distance = Math.abs(along - room.centreAlong()) + Math.abs(across - room.centreAcross());
+                if (distance < reach && isStandable(level, room.floorY(), along, across, side))
+                {
+                    reach = distance;
+                    best = new int[] { along, across, -side[0], -side[1] };
+                }
+            }
+        }
+        return best;
+    }
+
+    /** @return free floor along the wall the level's breaker cabinet hangs on, as near it as can be, but never under it */
+    private int[] besideCabinet(int level, int floor)
+    {
+        for (var spot : spots)
+        {
+            if (spot.prop() != BREAKER_CABINET || spot.y() != floor + CABINET_HEIGHT)
+                continue;
+            int[] side = { -spot.faceAlong(), -spot.faceAcross() };
+            for (int step = 1; step <= CABINET_REACH; step++)
+            {
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    int along = spot.along() + (side[0] == 0 ? sign * step : 0);
+                    int across = spot.across() + (side[0] == 0 ? 0 : sign * step);
+                    if (isStandable(level, floor, along, across, side))
+                        return new int[] { along, across, spot.faceAlong(), spot.faceAcross() };
+                }
+            }
+        }
+        return null;
+    }
+
+    /** @return free floor against a wall of a room on that floor, the nearest to the level's breaker cabinet, or null when there is none */
+    private int[] nearestWall(int floor)
+    {
+        UnderwayPropSpot cabinet = null;
+        for (var spot : spots)
+        {
+            if (spot.prop() == BREAKER_CABINET && spot.y() == floor + CABINET_HEIGHT)
+                cabinet = spot;
+        }
+        int[] best = null;
+        int reach = Integer.MAX_VALUE;
+        for (var room : rooms)
+        {
+            if (room.floorY() != floor)
+                continue;
+            int[] spot = wallSpot(room);
+            if (spot == null)
+                continue;
+            int distance = cabinet == null ? 0 : Math.abs(spot[0] - cabinet.along()) + Math.abs(spot[1] - cabinet.across());
+            if (distance < reach)
+            {
+                reach = distance;
+                best = spot;
+            }
+        }
+        return best;
+    }
+
+    /** @return whether something may stand there against the wall on that side, with its front clear to be opened */
+    private boolean isStandable(int level, int floor, int along, int across, int[] side)
+    {
+        return isOpen(level, along, across) && isWall(level, along + side[0], across + side[1]) && isFree(level, along, across)
+               && isOpen(level, along - side[0], across - side[1]) && !taken.contains(key(along, floor + 1, across))
+               && !taken.contains(key(along - side[0], floor + 1, across - side[1]));
     }
 
     private void mounted(UnderwayUnitKind kind, UnderwayPropSpot spot, boolean emergency)
@@ -351,6 +519,11 @@ final class FortFurnisher
         if (builder.temple() != null)
             temple(builder.temple());
         guards();
+        if (builder.armed)
+        {
+            reinforce();
+            stock();
+        }
         return spots;
     }
 

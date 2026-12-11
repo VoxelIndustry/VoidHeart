@@ -1,0 +1,37 @@
+package net.voxelindustry.voidheart.common.world.underway;
+
+/** The numbers of what an armed fort holds, all guesses to tune in play. Its units' own numbers are in {@code SecurityBalance}. */
+public final class UnderwayBalance
+{
+    /** The share of the machines that may be refitted which are, above the Daedalus' 25% of elites. */
+    public static final double REFIT_SHARE = 0.3;
+    /** How many in a hundred of the rooms that hold supplies have a supply crate. */
+    public static final int CRATE_PERCENT = 33;
+    /** How many in a hundred of the rooms reinforced with a second machine get it. */
+    public static final int SECOND_REINFORCEMENT_PERCENT = 50;
+
+    /** The share of its aim before the lock an overdriven unit still takes. Its lock, the moment to step aside, stays whole. */
+    public static final double OVERDRIVEN_AIM = 2.0 / 3;
+    /** How much faster an overdriven ram cart runs at its fastest. */
+    public static final double OVERDRIVEN_CART_SPEED = 1.2;
+    /** How long a volatile unit's rubrum heart hisses before it bursts. */
+    public static final int VOLATILE_FUSE_TICKS = 20;
+    /** How hard it bursts, as an explosion's power: TNT's is 4. It breaks no block. */
+    public static final float VOLATILE_POWER = 2.5F;
+    /** How often a linked unit tells its section whom it sees. */
+    public static final int LINKED_EVERY = 20;
+    /** How far a linked mounted unit looks for someone to tell of. */
+    public static final double LINKED_RANGE = 24;
+    /** How long a searing unit's blows and shots set burning. */
+    public static final int SEARING_SECONDS = 4;
+    /** The rubrum shards a refitted unit leaves when it is wrecked. */
+    public static final int REFIT_SHARDS_MIN = 1;
+    public static final int REFIT_SHARDS_MAX = 2;
+    /** The rubrum shards a wrecked unit's housing gives, stripped once its section is secured. */
+    public static final int SALVAGE_SHARDS_MIN = 1;
+    public static final int SALVAGE_SHARDS_MAX = 2;
+
+    private UnderwayBalance()
+    {
+    }
+}

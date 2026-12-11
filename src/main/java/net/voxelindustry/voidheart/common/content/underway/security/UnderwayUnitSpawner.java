@@ -88,6 +88,9 @@ public final class UnderwayUnitSpawner
         }
         mob.setPersistenceRequired();
         mob.finalizeSpawn(world, world.getCurrentDifficultyAt(new BlockPos(x, unit.y(), z)), EntitySpawnReason.STRUCTURE, null);
+        // A refit is part of the unit as planned, so a fitter rebuilds it as it was
+        if (unit.refit() != null)
+            net.voxelindustry.voidheart.common.content.mob.EliteMobs.make(mob, unit.refit());
         return mob;
     }
 

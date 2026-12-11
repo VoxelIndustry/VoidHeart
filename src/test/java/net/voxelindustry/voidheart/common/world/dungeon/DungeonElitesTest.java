@@ -72,7 +72,7 @@ class DungeonElitesTest
     void largeEyeMaw_getsNoTraitThatNeedsBlows()
     {
         assertThat(DungeonElites.affixes(DungeonMob.LARGE_EYE_MAW)).noneMatch(EliteAffix::needsBlows).isNotEmpty();
-        assertThat(DungeonElites.affixes(DungeonMob.VOID_GHOUL)).containsExactly(EliteAffix.values());
+        assertThat(DungeonElites.affixes(DungeonMob.VOID_GHOUL)).containsExactlyElementsOf(EliteAffix.GIFTS);
     }
 
     @Test
@@ -83,6 +83,6 @@ class DungeonElitesTest
         for (int wave = 0; wave < 4; wave++)
             plan.reinforcements(wave).stream().map(DungeonMobTable.Placement::elite).filter(Objects::nonNull).forEach(seen::add);
         plan.mobs().stream().map(DungeonMobTable.Placement::elite).filter(Objects::nonNull).forEach(seen::add);
-        assertThat(seen).containsExactlyInAnyOrder(EliteAffix.values());
+        assertThat(seen).containsExactlyInAnyOrderElementsOf(EliteAffix.GIFTS);
     }
 }

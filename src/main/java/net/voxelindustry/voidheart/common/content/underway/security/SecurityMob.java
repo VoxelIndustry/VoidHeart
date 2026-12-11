@@ -218,6 +218,7 @@ public abstract class SecurityMob extends Monster
                 setTarget(link.spotted(level, position()));
             if (getTarget() instanceof Player && tickCount % REPORT_EVERY == 0)
                 link.raiseAlarm(level);
+            MachineRefits.watch(level, this, link);
         }
         serverTick(level);
     }
@@ -445,7 +446,7 @@ public abstract class SecurityMob extends Monster
         public void start()
         {
             getNavigation().stop();
-            aimed = 0;
+            aimed = MachineRefits.aimSkipped(SecurityMob.this, aimTicks, lockTicks);
             shotsLeft = 0;
         }
 

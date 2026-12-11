@@ -76,7 +76,7 @@ public class UnderwaySecurity extends SavedData
         }
     }
 
-    private record Entry(int x, int z, int section, boolean cell, long charge, CrystalHabit cellHabit, int wake, int alarm, List<Integer> destroyed)
+    private record Entry(int x, int z, int section, boolean cell, long charge, CrystalHabit cellHabit, int wake, int alarm, List<Integer> destroyed, List<Integer> stripped)
     {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.fieldOf("x").forGetter(Entry::x),
@@ -87,7 +87,8 @@ public class UnderwaySecurity extends SavedData
                 CrystalHabit.CODEC.optionalFieldOf("cell_habit", CrystalHabit.NONE).forGetter(Entry::cellHabit),
                 Codec.INT.fieldOf("wake").forGetter(Entry::wake),
                 Codec.INT.fieldOf("alarm").forGetter(Entry::alarm),
-                Codec.INT.listOf().fieldOf("destroyed").forGetter(Entry::destroyed)
+                Codec.INT.listOf().fieldOf("destroyed").forGetter(Entry::destroyed),
+                Codec.INT.listOf().optionalFieldOf("stripped", List.of()).forGetter(Entry::stripped)
         ).apply(instance, Entry::new));
     }
 
@@ -123,7 +124,7 @@ public class UnderwaySecurity extends SavedData
             if (entry.section() < 0 || entry.section() >= SECTIONS)
                 continue;
             sections.put(new Key(entry.x(), entry.z(), UnderwaySection.of(entry.section())),
-                    new SectionState(entry.cell(), entry.charge(), entry.cellHabit(), SectionState.Wake.of(entry.wake()), entry.alarm(), entry.destroyed()));
+                    new SectionState(entry.cell(), entry.charge(), entry.cellHabit(), SectionState.Wake.of(entry.wake()), entry.alarm(), entry.destroyed(), entry.stripped()));
         }
     }
 
@@ -133,7 +134,7 @@ public class UnderwaySecurity extends SavedData
         {
             var key = entry.getKey();
             var state = entry.getValue();
-            return new Entry(key.x(), key.z(), key.section().ordinal(), state.hasCell(), state.charge(), state.cellHabit(), state.wake().ordinal(), state.alarm(), state.destroyed());
+            return new Entry(key.x(), key.z(), key.section().ordinal(), state.hasCell(), state.charge(), state.cellHabit(), state.wake().ordinal(), state.alarm(), state.destroyed(), state.stripped());
         }).toList();
     }
 
@@ -232,6 +233,23 @@ public class UnderwaySecurity extends SavedData
     public List<Integer> wrecks(Key key)
     {
         return peek(key).destroyed();
+    }
+
+    /**
+     * Strips a wreck of the section for its rubrum, once the section is secured: before then a fitter may still need it.
+     *
+     * @return whether it was a wreck left to strip, which it no longer is
+     */
+    public boolean strip(ServerLevel level, Key key, int unit)
+    {
+        if (!isSecured(level, key) || !peek(key).destroyed().contains(unit) || peek(key).stripped().contains(unit))
+            return false;
+        return touch(key).strip(unit);
+    }
+
+    public boolean isStripped(Key key, int unit)
+    {
+        return peek(key).stripped().contains(unit);
     }
 
     /** Sets a cell in the section's cabinet, which wakes all of its security and locks it down if the cell holds any charge. */

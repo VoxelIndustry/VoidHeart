@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "voidheart:block/underway_section_locker_front",
+    "side": "voidheart:block/underway_section_locker_side",
+    "top": "voidheart:block/underway_section_locker_top"
+  }
+}

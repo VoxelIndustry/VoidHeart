@@ -3,7 +3,6 @@ package net.voxelindustry.voidheart.common.world.dungeon;
 import net.minecraft.util.RandomSource;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -32,7 +31,7 @@ public final class DungeonElites
     {
         // A large eye maw only looses its brood, so it has no blows of its own to drain or wither with
         boolean blows = mob != DungeonMob.LARGE_EYE_MAW;
-        return Arrays.stream(EliteAffix.values()).filter(affix -> blows || !affix.needsBlows()).toList();
+        return EliteAffix.GIFTS.stream().filter(affix -> blows || !affix.needsBlows()).toList();
     }
 
     /**

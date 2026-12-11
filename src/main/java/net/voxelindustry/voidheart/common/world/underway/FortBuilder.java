@@ -48,6 +48,8 @@ final class FortBuilder
     /** How many forts in a hundred hold a temple. */
     private static final int TEMPLE_PERCENT = 33;
     private static final long TEMPLE_SALT = 0x54454D504C45L;
+    private static final long ARMED_SALT = 0x41524D4544L;
+    private static final long REFIT_SALT = 0x5245464954L;
     /** Where the dais starts, a step up from the aisle, across the back of a temple. */
     static final int DAIS_FROM = 8;
     /** Patches of a temple's mosaic that fell in any fort, and how many more where the region shook. */
@@ -65,6 +67,8 @@ final class FortBuilder
     final DistrictPos pos;
     final UnderwayFrame frame;
     final UnderwayRuin ruin;
+    /** Whether it gets what armed forts do, see {@link ArmedForts}. */
+    final boolean armed;
 
     private final boolean rubble;
     private final UnderwayRoomKind[] program;
@@ -76,6 +80,8 @@ final class FortBuilder
     private final List<UnderwayUnit> units = new ArrayList<>();
     private final List<UnderwayPropSpot> fixtures = new ArrayList<>();
     private long hash;
+    /** Rolls of an armed fort's own, apart from the fort's, so the fort as it was is laid out the same. */
+    private long armedHash;
     private int nextBay;
     private int bayCount;
     private UnderwayShaft hatch;
@@ -88,6 +94,8 @@ final class FortBuilder
         this.seed = seed;
         this.pos = pos;
         hash = DaedalusHash.mix(seed, pos.x(), pos.z(), salt);
+        armed = ArmedForts.isArmed(pos);
+        armedHash = DaedalusHash.mix(seed, pos.x(), pos.z(), ARMED_SALT);
         frame = new UnderwayFrame(pos.originX(), pos.originZ(), alongX, roll(2) == 0, roll(2) == 0);
         ruin = UnderwayNetwork.ruinAt(seed, pos);
         rubble = UnderwayNetwork.regionRuin(seed, pos) == UnderwayRuin.COLLAPSED;
@@ -121,6 +129,13 @@ final class FortBuilder
         return DaedalusHash.pick(hash, count);
     }
 
+    /** @return the next of the random numbers only an armed fort draws, below {@code count} */
+    int armedRoll(int count)
+    {
+        armedHash = DaedalusHash.mix(armedHash);
+        return DaedalusHash.pick(armedHash, count);
+    }
+
     UnderwayFort build(UnderwayNode node)
     {
         var furnisher = new FortFurnisher(this, node, rooms, openings, shafts, strokes);
@@ -138,8 +153,12 @@ final class FortBuilder
             units.clear();
         else if (ruin == UnderwayRuin.FLOODED)
             units.removeIf(unit -> unit.section() == UnderwaySection.RAIL);
+        var caches = new ArrayList<>(furnisher.caches());
+        caches.removeIf(cache -> after(cache.along(), cache.y(), cache.across()) != UnderwayMaterial.AIR);
+        if (armed)
+            UnderwayRefits.assign(units, UnderwayBalance.REFIT_SHARE, new java.util.SplittableRandom(DaedalusHash.mix(seed, pos.x(), pos.z(), REFIT_SALT)));
         return new UnderwayFort(pos, node, frame, ruin, hatch.a0(), hatch.c0(), hatch.landingAlong(), hatch.landingAcross(),
-                List.copyOf(rooms), List.copyOf(openings), List.copyOf(shafts), List.copyOf(strokes), List.copyOf(props), List.copyOf(units), temple);
+                List.copyOf(rooms), List.copyOf(openings), List.copyOf(shafts), List.copyOf(strokes), List.copyOf(props), List.copyOf(units), temple, List.copyOf(caches));
     }
 
     /** @return what a block of a room's air is once every stroke is drawn */

@@ -9,6 +9,8 @@ public class SecurityMobRenderState extends LivingEntityRenderState
 {
     /** How far it has woken, from cold at 0 to under pressure at 1. */
     public float wake;
+    /** Whether it is refitted, and wears the band that tells it. */
+    public boolean refitted;
     /** Whether its section has power. */
     public boolean live;
     public float attack;

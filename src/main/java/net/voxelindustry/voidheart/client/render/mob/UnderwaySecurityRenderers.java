@@ -26,6 +26,13 @@ public final class UnderwaySecurityRenderers
 {
     /** How far a mantlet's head turns from the way its shield faces. */
     private static final float MANTLET_HEAD_TURN = 40;
+    private static final float PIXEL = 1 / 16F;
+    /** An Automaton's girds its waist, under the boiler on its back and the ends of its arms. */
+    private static final SecurityMobRender.Band AUTOMATON_BAND = SecurityMobRender.Band.round(12.5F * PIXEL, 4.8F * PIXEL);
+    /** A Mantlet's girds the middle of its body, outside the boiler on its back; its shield hides it from the front, as it hides the rest. */
+    private static final SecurityMobRender.Band MANTLET_BAND = SecurityMobRender.Band.round(15 * PIXEL, 7.2F * PIXEL);
+    /** A ram cart's runs round its body under its buffers, a box since the cart is half again as long as it is wide. */
+    private static final SecurityMobRender.Band CART_BAND = new SecurityMobRender.Band(7.5F * PIXEL, 8 * PIXEL, 11.1F * PIXEL);
 
     private UnderwaySecurityRenderers()
     {
@@ -51,7 +58,7 @@ public final class UnderwaySecurityRenderers
         {
             state.raise = Mth.lerp(partialTicks, automaton.raiseO, automaton.raise);
             state.locked = automaton.isAimLocked();
-        }));
+        }, AUTOMATON_BAND));
         EntityRenderers.register(VoidHeartEntities.MANTLET, context -> new SecurityMobRender<Mantlet, SecurityMobRenderState.Mantlet, MantletModel>(
                 context, new MantletModel(context.bakeLayer(MantletModel.LAYER)), 0.7F, "mantlet", SecurityMobRenderState.Mantlet::new, (mantlet, state, partialTicks) ->
         {
@@ -61,7 +68,7 @@ public final class UnderwaySecurityRenderers
             state.bodyRot = shield;
             state.slit = Mth.lerp(partialTicks, mantlet.slitO, mantlet.slit);
             state.locked = mantlet.isAimLocked();
-        }));
+        }, MANTLET_BAND));
         EntityRenderers.register(VoidHeartEntities.RAM_CART, context -> new SecurityMobRender<RamCart, SecurityMobRenderState.RamCart, RamCartModel>(
                 context, new RamCartModel(context.bakeLayer(RamCartModel.LAYER)), 0.8F, "ram_cart", SecurityMobRenderState.RamCart::new, (cart, state, partialTicks) ->
         {
@@ -69,7 +76,7 @@ public final class UnderwaySecurityRenderers
             state.bodyRot = cart.getYRot();
             state.roll = Mth.lerp(partialTicks, cart.rollO, cart.roll);
             state.windingUp = cart.phase() == RamCart.Phase.WIND_UP;
-        }));
+        }, CART_BAND));
         EntityRenderers.register(VoidHeartEntities.SAPPER, context -> new SecurityMobRender<Sapper, SecurityMobRenderState, SapperModel>(
                 context, new SapperModel(context.bakeLayer(SapperModel.LAYER)), 0.3F, "sapper", SecurityMobRenderState::new,
                 (sapper, state, partialTicks) -> state.swell = Mth.lerp(partialTicks, sapper.litO, sapper.lit)));

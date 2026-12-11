@@ -20,4 +20,6 @@ public class UnderwayGunRenderState extends EntityRenderState
     public boolean locked;
     public @Nullable Vec3 tracerTo;
     public float tracerFade;
+    /** Whether it is refitted, and wears the band that tells it. */
+    public boolean refitted;
 }

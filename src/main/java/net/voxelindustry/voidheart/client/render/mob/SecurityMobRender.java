@@ -9,10 +9,15 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.client.render.RefitBand;
 import net.voxelindustry.voidheart.client.render.SecurityBeams;
+import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.client.render.state.SecurityMobRenderState;
 import net.voxelindustry.voidheart.common.content.underway.SecurityBalance;
 import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
+
+import com.mojang.math.Axis;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -36,14 +41,38 @@ public class SecurityMobRender<T extends SecurityMob, S extends SecurityMobRende
     private static final float GLYPHS_AT = 0.3F;
     private static final float EYE_AT = 0.95F;
     private static final float SWELL = 0.25F;
+    /**
+     * Where a refitted machine's band girds it, in blocks: how high its middle runs over the feet, and how far the body reaches out from its middle
+     * across and along it there. Each is set below what juts out from the body, such as packs and arms, which would hide it from some sides.
+     */
+    public record Band(float height, float halfAcross, float halfAlong)
+    {
+        public static Band round(float height, float halfWidth)
+        {
+            return new Band(height, halfWidth, halfWidth);
+        }
+
+        boolean isRound()
+        {
+            return halfAcross == halfAlong;
+        }
+    }
 
     private final Identifier texture;
     private final Supplier<S> states;
     private final Extra<T, S> extra;
+    /** Null for a machine that is never refitted. */
+    private final @Nullable Band band;
 
     public SecurityMobRender(EntityRendererProvider.Context context, M model, float shadow, String name, Supplier<S> states, Extra<T, S> extra)
     {
+        this(context, model, shadow, name, states, extra, null);
+    }
+
+    public SecurityMobRender(EntityRendererProvider.Context context, M model, float shadow, String name, Supplier<S> states, Extra<T, S> extra, @Nullable Band band)
+    {
         super(context, model, shadow);
+        this.band = band;
         texture = texture(name);
         this.states = states;
         this.extra = extra;
@@ -77,6 +106,7 @@ public class SecurityMobRender<T extends SecurityMob, S extends SecurityMobRende
         state.swell = 0;
         state.tracerFade = mob.tracer > 0 ? Mth.clamp((mob.tracer - partialTicks) / SecurityMob.TRACER_TICKS, 0, 1) : 0;
         state.tracerTo = state.tracerFade > 0 ? mob.lastShot().subtract(origin) : null;
+        state.refitted = EliteMobs.isElite(mob);
         extra.extract(mob, state, partialTicks);
     }
 
@@ -115,6 +145,19 @@ public class SecurityMobRender<T extends SecurityMob, S extends SecurityMobRende
             SecurityBeams.submitAim(poseStack, collector, state.muzzle, state.aimTo, state.locked, state.ageInTicks);
         if (state.tracerTo != null)
             SecurityBeams.submitTracer(poseStack, collector, state.muzzle, state.tracerTo, state.tracerFade);
+        if (band != null && state.refitted && state.deathTime <= 0 && !state.isInvisible)
+        {
+            if (band.isRound())
+                RefitBand.submit(poseStack, collector, band.height(), band.halfAcross(), state.ageInTicks);
+            else
+            {
+                // Turned the way the body is drawn, as the model is
+                poseStack.pushPose();
+                poseStack.rotate(Axis.YP.rotationDegrees(180 - state.bodyRot));
+                RefitBand.submitBox(poseStack, collector, band.height(), band.halfAcross(), band.halfAlong(), state.ageInTicks);
+                poseStack.popPose();
+            }
+        }
     }
 
     /** A lit part of the model, shown only while its condition holds. */

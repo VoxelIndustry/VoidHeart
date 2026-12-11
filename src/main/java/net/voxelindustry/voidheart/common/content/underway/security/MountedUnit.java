@@ -78,7 +78,11 @@ public abstract class MountedUnit extends Mob
         boolean awake = link.isAwake(level);
         entityData.set(DATA_AWAKE, awake);
         if (isAlive())
+        {
             guard(level, awake);
+            if (awake)
+                MachineRefits.watchFrom(level, this, link, getEyePosition());
+        }
     }
 
     /** Does its duty for a tick, given whether its section has woken it. */

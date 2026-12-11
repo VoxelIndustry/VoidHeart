@@ -43,6 +43,17 @@ public class UnderwayPropBlock extends Block
     }
 
     @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
+            net.minecraft.world.phys.BlockHitResult hit)
+    {
+        if (!UnderwaySalvage.isHousing(prop))
+            return net.minecraft.world.InteractionResult.PASS;
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server))
+            return net.minecraft.world.InteractionResult.SUCCESS;
+        return UnderwaySalvage.strip(server, pos, player);
+    }
+
+    @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random)
     {
         TempleFlames.burn(prop, state.getValue(FACING), level, pos, random);
