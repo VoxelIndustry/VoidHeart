@@ -31,6 +31,11 @@ public final class ThurifersCenser
         boolean grounded = true;
         double  highest;
         long    rang     = Long.MIN_VALUE / 2;
+
+        Fall(double y)
+        {
+            highest = y;
+        }
     }
 
     private ThurifersCenser()
@@ -57,7 +62,7 @@ public final class ThurifersCenser
 
     private static void watch(ServerPlayer player)
     {
-        var fall = FALLS.computeIfAbsent(player.getUUID(), uuid -> new Fall());
+        var fall = FALLS.computeIfAbsent(player.getUUID(), uuid -> new Fall(player.getY()));
         boolean grounded = player.onGround();
         if (player.isSpectator() || player.getAbilities().flying || player.isPassenger() || player.onClimbable() || player.isInWater())
         {

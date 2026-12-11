@@ -255,7 +255,8 @@ public final class IncenseRender
         float thickest = 0;
         for (var hall : HALLS.values())
         {
-            if (hall.shown <= 0 || now - hall.seenAt > KEPT || eye.x < hall.x0 || eye.x >= hall.x1 + 1 || eye.z < hall.z0 || eye.z >= hall.z1 + 1)
+            if (hall.shown <= 0 || now - hall.seenAt > KEPT || eye.x < hall.x0 || eye.x >= hall.x1 + 1 || eye.y < hall.y0 || eye.z < hall.z0
+                    || eye.z >= hall.z1 + 1)
                 continue;
             double inside = ThuriferIncense.inside(eye.x, eye.z, hall.x0, hall.z0, hall.x1, hall.reach, hall.seed) + LEAD;
             double under = hall.y0 + ThuriferIncense.TOP - eye.y;

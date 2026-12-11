@@ -14,10 +14,16 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierPayloads;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
+import net.voxelindustry.voidheart.common.world.shores.ShoresCampBlocks;
 import net.voxelindustry.voidheart.common.world.shores.ShoresFolio;
+import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.jspecify.annotations.Nullable;
@@ -50,6 +56,8 @@ public final class FolioSites
         if (folio == null)
             return InteractionResult.PASS;
         boolean inChest = folio.pilgrim() != null;
+        if (inChest && !opens(reader, level, pos))
+            return InteractionResult.PASS;
         if (PilgrimState.get(reader.level().getServer()).take(reader.getUUID(), folio))
         {
             reader.getInventory().placeItemBackInInventory(FolioItem.of(folio), Prediction.SERVER_ONLY);
@@ -62,10 +70,28 @@ public final class FolioSites
         return InteractionResult.SUCCESS;
     }
 
+    /** Whether the use about to run opens the chest, as vanilla does: not past a block or cat over it, nor by a sneaking player holding something. */
+    private static boolean opens(ServerPlayer player, Level level, BlockPos pos)
+    {
+        boolean holding = !player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty();
+        return !(player.isSecondaryUseActive() && holding) && level.getBlockState(pos).getMenuProvider(level, pos) != null;
+    }
+
     private static @Nullable ShoresFolio folioAt(Level level, BlockPos pos)
     {
         if (!(level instanceof ServerLevel server) || server.dimension() != VoidShores.WORLD_KEY)
             return null;
-        return ShoresFolio.at(ShoresPlan.of(server.getSeed()), pos.getX(), pos.getY(), pos.getZ());
+        var plan = ShoresPlan.of(server.getSeed());
+        var folio = ShoresFolio.at(plan, pos.getX(), pos.getY(), pos.getZ());
+        return folio != null && level.getBlockState(pos).is(holder(plan, folio, pos)) ? folio : null;
+    }
+
+    /** The block the Shores were written with where a folio lies: a wreck's chest, a piece of a camp prop, or a dais lectern. */
+    private static Block holder(ShoresPlan plan, ShoresFolio folio, BlockPos pos)
+    {
+        if (folio.pilgrim() != null)
+            return Blocks.CHEST;
+        int camp = plan.camp(ShoresLanding.SEALED).code(pos.getX(), pos.getY(), pos.getZ());
+        return camp != 0 ? ShoresCampBlocks.state(camp).getBlock() : AtelierContent.prop(AtelierProp.CHAINED_LECTERN);
     }
 }

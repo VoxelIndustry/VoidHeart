@@ -55,6 +55,7 @@ public final class BatonHud
     /** Every carrier's beat by their entity, in this client's ticks. */
     private static final Map<Integer, BatonBeat.Keep> BEATS = new HashMap<>();
     private static @Nullable ClientLevel heardIn;
+    private static long tickedAt = Long.MIN_VALUE;
 
     private BatonHud()
     {
@@ -102,6 +103,7 @@ public final class BatonHud
         {
             BEATS.clear();
             heardIn = minecraft.level;
+            tickedAt = Long.MIN_VALUE;
         }
         if (minecraft.level == null || minecraft.player == null)
             return;
@@ -109,8 +111,11 @@ public final class BatonHud
         BEATS.values().removeIf(keep -> !keep.runs(time));
         var keep = BEATS.get(minecraft.player.getId());
         // The beat a blow fell on sounds with the blow
-        if (keep != null && time > keep.blowAt() + BatonBeat.LATE && Math.floorMod(time - keep.start(), keep.period()) == 0)
+        if (keep != null && time != tickedAt && time > keep.blowAt() + BatonBeat.LATE && Math.floorMod(time - keep.start(), keep.period()) == 0)
+        {
+            tickedAt = time;
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(VoidHeartSounds.PRECENTORS_BATON_BEAT, TICK_PITCH, TICK_VOLUME));
+        }
     }
 
     private static void extract(GuiGraphicsExtractor graphics, DeltaTracker delta)

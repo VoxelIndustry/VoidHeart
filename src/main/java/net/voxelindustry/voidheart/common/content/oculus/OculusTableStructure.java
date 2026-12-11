@@ -2,9 +2,11 @@ package net.voxelindustry.voidheart.common.content.oculus;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -111,6 +113,7 @@ public class OculusTableStructure
         boolean found = false;
         // One memory per table the block joins, even copies of one recording: the first is kept, and every other comes back out as its bundle
         var held = new ArrayList<Optional<OculusMemory>>();
+        int tideLenses = 0;
         for (var table : joinedTables(pos, isTable))
         {
             var side = getTile(level, table.iterator().next());
@@ -121,6 +124,8 @@ public class OculusTableStructure
                 view = side.getView();
                 found = true;
             }
+            else if (side.getView().windows())
+                tideLenses++;
             held.add(side.getView().memory());
         }
         var reconciled = reconcile(held);
@@ -130,6 +135,8 @@ public class OculusTableStructure
         remember(level, pos, reconciled.kept());
         for (var memory : reconciled.returned())
             net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, memory.toStack());
+        for (int lens = 0; lens < tideLenses; lens++)
+            net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, new ItemStack(VoidHeartItems.TIDE_LENS));
         updatePower(level, pos);
     }
 
