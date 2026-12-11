@@ -131,8 +131,12 @@ public class OculusTableStructure
         var reconciled = reconcile(held);
 
         var adopted = view.remembering(reconciled.kept());
-        updateView(level, pos, current -> adopted);
-        remember(level, pos, reconciled.kept());
+        for (var member : connected(pos, isTable, MEMORY_WALK))
+        {
+            var tile = getTile(level, member);
+            if (tile != null)
+                tile.setView(adopted);
+        }
         for (var memory : reconciled.returned())
             net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, memory.toStack());
         for (int lens = 0; lens < tideLenses; lens++)

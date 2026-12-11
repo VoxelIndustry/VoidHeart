@@ -41,6 +41,7 @@ public class ShoresMaterialsClientTest implements FabricClientGameTest
     private static final int FAST_RANDOM_TICKS = 4096;
     private static final int SOAK_WAIT_TICKS   = 200;
     private static final int DROP_WAIT_TICKS   = 20;
+    private static final int DROP_SEARCH       = 4;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -127,6 +128,7 @@ public class ShoresMaterialsClientTest implements FabricClientGameTest
                     return standard.blockPosition();
                 });
                 waitFor(context, server, DROP_WAIT_TICKS, "A Standard a player kills should drop pilgrim cloth", minecraft -> dropped(minecraft, fallen, VoidHeartItems.PILGRIM_CLOTH));
+                server.runOnServer(minecraft -> VoidShores.level(minecraft).getEntitiesOfClass(ItemEntity.class, new AABB(fallen).inflate(DROP_SEARCH * 2)).forEach(ItemEntity::discard));
                 var crucible = server.computeOnServer(minecraft ->
                 {
                     var shores = VoidShores.level(minecraft);
@@ -198,7 +200,7 @@ public class ShoresMaterialsClientTest implements FabricClientGameTest
     private static boolean dropped(MinecraftServer minecraft, BlockPos near, Item item)
     {
         ServerLevel shores = VoidShores.level(minecraft);
-        return !shores.getEntitiesOfClass(ItemEntity.class, new AABB(near).inflate(4), entity -> entity.getItem().is(item)).isEmpty();
+        return !shores.getEntitiesOfClass(ItemEntity.class, new AABB(near).inflate(DROP_SEARCH), entity -> entity.getItem().is(item)).isEmpty();
     }
 
     private static int count(MinecraftServer minecraft, Item item)
