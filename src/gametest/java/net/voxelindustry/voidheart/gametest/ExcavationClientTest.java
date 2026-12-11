@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
@@ -35,6 +36,7 @@ import net.voxelindustry.voidheart.common.content.sin.Sin;
 import net.voxelindustry.voidheart.common.content.sin.RavenousBite;
 import net.voxelindustry.voidheart.common.content.sin.SinBalance;
 import net.voxelindustry.voidheart.common.content.sin.appetite.AppetiteBalance;
+import net.voxelindustry.voidheart.common.content.sin.appetite.AppetitePayloads;
 import net.voxelindustry.voidheart.common.content.sin.appetite.AppetiteUpgrade;
 import net.voxelindustry.voidheart.common.content.sin.appetite.Appetites;
 import net.voxelindustry.voidheart.common.energy.gnawer.GnawerBlock;
@@ -482,11 +484,16 @@ public class ExcavationClientTest implements FabricClientGameTest
         context.waitTicks(5);
 
         // Just short of the first upgrade, then a real bite crosses it
-        appetite(server, "feed " + (AppetiteBalance.UPGRADE_HARDNESS[0] - 10));
+        appetite(server, "feed " + (AppetiteBalance.UPGRADE_HARDNESS[0] - 1));
         expect(server.computeOnServer(minecraft -> !Appetites.of(player(minecraft).getMainHandItem()).hungry()), "Expected no upgrade earned before the bite");
-        var plain = biteWall(context, server);
+        biteWall(context, server);
         var fed = server.computeOnServer(minecraft -> Appetites.of(player(minecraft).getMainHandItem()));
         expect(fed.eaten() > AppetiteBalance.UPGRADE_HARDNESS[0] && fed.earned() == 1, "Expected the bite to earn the first upgrade, got " + fed);
+        // The swing feeds once, by the deepslate that paced it, mined by a netherite pickaxe in 10 ticks and the wait of 5 against an iron one's 15 and the
+        // wait: 3 * 15 / 20, however many blocks the bite took
+        float grown = fed.eaten() - (AppetiteBalance.UPGRADE_HARDNESS[0] - 1);
+        expect(Math.abs(grown - 2.25F) < 0.01F, "Expected the bite to feed one swing paced by deepslate, 2.25, fed " + grown);
+        var plain = biteWall(context, server);
         expect(tooltip(context).contains("It hungers for more. Right-click it in your inventory."), "Expected the hungry line, got " + tooltip(context));
 
         // Lean appetite: the same bite spends a quarter less
@@ -576,6 +583,26 @@ public class ExcavationClientTest implements FabricClientGameTest
         return (AppetiteScreen) minecraft.gui.screen();
     }
 
+    /** The middle of the appetite's slot for a hotbar slot of the player's inventory, under its rings. */
+    private static int[] hotbarSlot(ClientGameTestContext context, int hotbar)
+    {
+        return context.computeOnClient(minecraft ->
+        {
+            var screen = appetiteScreen(minecraft);
+            var accessor = (ContainerScreenHoveredSlotAccessor) screen;
+            var slot = screen.getMenu().getSlot(27 + hotbar);
+            return new int[]{accessor.voidheart$leftPos() + slot.x + 8, accessor.voidheart$topPos() + slot.y + 8};
+        });
+    }
+
+    /** Opens the appetite of the tool in a slot as a right click on it would, waiting for the server to open its menu. */
+    private static void openAppetite(ClientGameTestContext context, int slot)
+    {
+        context.runOnClient(minecraft -> ClientPlayNetworking.send(new AppetitePayloads.Open(slot)));
+        waitForClient(context, 40, "Expected the appetite of slot " + slot + " to open", minecraft -> minecraft.gui.screen() instanceof AppetiteScreen screen && screen.slot() == slot);
+        context.waitTicks(2);
+    }
+
     /** Clicks the plate taking the held upgrade, as a player would. */
     private static void clickTake(ClientGameTestContext context)
     {
@@ -590,12 +617,18 @@ public class ExcavationClientTest implements FabricClientGameTest
     }
 
     /**
-     * Right-clicking a Ravenous tool in the inventory opens its appetite over it, leaving the tool in its slot. A node clicked holds its tablet, whose plate
-     * takes it: twice when it adds a price, once otherwise. Escape goes back to the inventory.
+     * Right-clicking a Ravenous tool in the inventory opens its appetite above the inventory, leaving the tool in its slot. A node clicked holds it on the
+     * tablet, whose plate takes it: twice when it adds a price, once otherwise. A right click on another Ravenous tool there turns the appetite to it, and
+     * escape closes it.
      */
     private static void appetiteScreen(ClientGameTestContext context, TestServerContext server)
     {
-        server.runOnServer(minecraft -> holdAndFeed(minecraft, gluttonous(Items.NETHERITE_PICKAXE), 20, 20));
+        server.runOnServer(minecraft ->
+        {
+            holdAndFeed(minecraft, gluttonous(Items.NETHERITE_PICKAXE), 20, 20);
+            // Another Ravenous tool to look over under it
+            player(minecraft).getInventory().setItem(1, gluttonous(Items.DIAMOND_SHOVEL));
+        });
         appetite(server, "feed " + AppetiteBalance.UPGRADE_HARDNESS[0]);
         context.waitTicks(3);
 
@@ -610,12 +643,19 @@ public class ExcavationClientTest implements FabricClientGameTest
         });
         hover(context, slot);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
-        context.waitTicks(4);
-        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof AppetiteScreen), "Expected a right click on the tool to open its appetite");
+        waitForClient(context, 40, "Expected a right click on the tool to open its appetite", minecraft -> minecraft.gui.screen() instanceof AppetiteScreen);
+        context.waitTicks(2);
         expect(context.computeOnClient(minecraft -> minecraft.player.containerMenu.getCarried().isEmpty()), "Expected the tool left in its slot, not on the cursor");
         expect(server.computeOnServer(minecraft -> RavenousBite.bites(player(minecraft).getInventory().getItem(0))), "Expected the server to leave the tool in its slot");
         hover(context, new int[]{2, 2});
         context.takeScreenshot("appetite-screen-first");
+        expect(context.computeOnClient(minecraft ->
+        {
+            var screen = appetiteScreen(minecraft);
+            var accessor = (ContainerScreenHoveredSlotAccessor) screen;
+            return accessor.voidheart$leftPos() >= 0 && accessor.voidheart$topPos() >= 0 && accessor.voidheart$leftPos() + accessor.voidheart$imageWidth() <= screen.width
+                   && accessor.voidheart$topPos() + 228 <= screen.height;
+        }), "Expected the appetite and the inventory under it to fit the window");
 
         // The first of a ring names its price on the first press and takes on the second
         click(context, nodeAt(context, AppetiteUpgrade.LEAN_APPETITE));
@@ -660,9 +700,26 @@ public class ExcavationClientTest implements FabricClientGameTest
             resize(context, width, height, scale);
         }
 
+        // The inventory under it stays in use: hovering the other tool shows it, and a right click on it turns the appetite to it
+        hover(context, hotbarSlot(context, 1));
+        context.takeScreenshot("appetite-screen-compare");
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        waitForClient(context, 40, "Expected a right click on the other tool to turn the appetite to it",
+                minecraft -> minecraft.gui.screen() instanceof AppetiteScreen screen && screen.slot() == 1);
+        context.waitTicks(2);
+        expect(context.computeOnClient(minecraft -> minecraft.player.containerMenu.getCarried().isEmpty()), "Expected the other tool left in its slot");
+        hover(context, new int[]{2, 2});
+        context.takeScreenshot("appetite-screen-turned");
+        hover(context, hotbarSlot(context, 0));
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        waitForClient(context, 40, "Expected a right click on the first tool to turn the appetite back",
+                minecraft -> minecraft.gui.screen() instanceof AppetiteScreen screen && screen.slot() == 0);
+
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(3);
-        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof InventoryScreen), "Expected escape to go back to the inventory");
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() == null), "Expected escape to close the appetite");
+        expect(server.computeOnServer(minecraft -> RavenousBite.bites(player(minecraft).getInventory().getItem(0))
+                                                   && RavenousBite.bites(player(minecraft).getInventory().getItem(1))), "Expected both tools still in their slots");
         context.setScreen(() -> null);
         appetite(server, "clear");
     }
@@ -804,8 +861,7 @@ public class ExcavationClientTest implements FabricClientGameTest
     {
         server.runOnServer(minecraft -> holdAndFeed(minecraft, gluttonous(Items.NETHERITE_PICKAXE), 20, 20));
         context.waitTicks(3);
-        context.setScreen(() -> new AppetiteScreen(Minecraft.getInstance().player.getInventory().getSelectedSlot(), null));
-        context.waitTicks(3);
+        openAppetite(context, 0);
 
         context.runOnClient(minecraft -> appetiteScreen(minecraft).pin(AppetiteUpgrade.TEMPERED));
         context.waitTicks(2);

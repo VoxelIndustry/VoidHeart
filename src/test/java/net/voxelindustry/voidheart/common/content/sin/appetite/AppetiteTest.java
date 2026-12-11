@@ -102,4 +102,16 @@ class AppetiteTest
             assertThat(afterTempered).isCloseTo(1F / (level + 2), within(1e-6F));
         }
     }
+
+    @Test
+    void fasterToolsEatTheirWayToUpgradesInAboutAsLong()
+    {
+        assertThat(AppetiteBalance.speedShare(2, 1.5F)).as("a slow tool gets no more than full").isEqualTo(1);
+        assertThat(AppetiteBalance.speedShare(AppetiteBalance.FULL_SPEED, 1.5F)).isEqualTo(1);
+        // Stone takes an iron pickaxe 8 ticks and the wait of 5, a netherite one with Efficiency V (9 + 26) 2 and the wait
+        assertThat(AppetiteBalance.speedShare(35, 1.5F)).isCloseTo(7 / 13F, within(1e-4F));
+        // Deepslate, twice as hard, leaves the wait a smaller part of the time
+        assertThat(AppetiteBalance.speedShare(35, 3)).isCloseTo(8 / 20F, within(1e-4F));
+        assertThat(AppetiteBalance.speedShare(12, 1.5F)).isLessThan(AppetiteBalance.speedShare(9, 1.5F));
+    }
 }

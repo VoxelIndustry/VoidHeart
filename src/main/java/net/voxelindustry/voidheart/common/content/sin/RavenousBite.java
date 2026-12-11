@@ -78,10 +78,17 @@ public final class RavenousBite
         {
             if (!biting && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer)
             {
-                // The struck block feeds the tool's appetite too, sneaking or not
+                var tool = player.getMainHandItem();
+                var paced = start(serverLevel, serverPlayer, pos, state);
+                // Each swing feeds the tool's appetite once, sneaking or not, by the block that paced it rather than by all the bite takes
                 if (!player.isCreative() && !player.isSpectator())
-                    Appetites.ate(serverPlayer, player.getMainHandItem(), state, state.getDestroySpeed(level, pos));
-                start(serverLevel, serverPlayer, pos, state);
+                {
+                    Appetites.mend(tool, state);
+                    if (paced != null)
+                        Appetites.ate(serverPlayer, tool, paced.state(), paced.hardness());
+                    else
+                        Appetites.ate(serverPlayer, tool, state, state.getDestroySpeed(level, pos));
+                }
             }
         });
         ServerTickEvents.END_SERVER_TICK.register(RavenousBite::tick);
@@ -95,22 +102,46 @@ public final class RavenousBite
         return stack.is(VoidHeartTags.SIN_DIGGABLE) && SinProficiencies.sinOf(stack) == Sin.GLUTTONY;
     }
 
-    private static void start(ServerLevel level, ServerPlayer player, BlockPos origin, BlockState broken)
+    /** The block that sets how long a swing takes, the hardest a square bite takes or the struck ore of a vein. */
+    private record Pace(BlockState state, float hardness)
+    {
+    }
+
+    /**
+     * Starts the bite a broken block sets off, if any.
+     *
+     * @return what paced the swing, or null when it set off no bite
+     */
+    private static @org.jspecify.annotations.Nullable Pace start(ServerLevel level, ServerPlayer player, BlockPos origin, BlockState broken)
     {
         var hit = HITS.remove(player.getUUID());
         var tool = player.getMainHandItem();
         if (!canBite(player, tool, broken))
-            return;
+            return null;
 
         var face = hit != null && hit.pos().equals(origin) ? hit.face() : faceHit(player, origin);
         var rings = plan(level, player, tool, origin, broken, face);
         if (rings.isEmpty())
-            return;
+            return null;
+        var pace = new Pace(broken, broken.getDestroySpeed(level, origin));
+        // A vein breaks no slower than its struck ore, a square as slow as its hardest block
+        if (!isOre(broken))
+        {
+            for (var ring : rings)
+                for (var pos : ring)
+                {
+                    var state = level.getBlockState(pos);
+                    float hardness = state.getDestroySpeed(level, pos);
+                    if (hardness > pace.hardness())
+                        pace = new Pace(state, hardness);
+                }
+        }
         var bite = new Bite(level, origin.immutable(), edibility(level, tool, broken), tool, rings, isOre(broken) ? null : face);
         var unfinished = BITES.put(player.getUUID(), bite);
         if (unfinished != null)
             DiggingProficiency.gain(player, unfinished.learned);
         Appetites.chew(level, player, tool);
+        return pace;
     }
 
     /**
@@ -320,7 +351,7 @@ public final class RavenousBite
                 if (++eaten % SinBalance.DIGGING_BLOCKS_PER_WEAR == 0)
                     tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
                 devoured += Appetites.spend(player, tool, hardness * SinBalance.DIGGING_EXHAUSTION_PER_HARDNESS);
-                Appetites.ate(player, tool, state, hardness);
+                Appetites.mend(tool, state);
                 learned += hardness;
                 drops = drops.minmax(new AABB(pos));
                 bitten.add(pos.immutable());

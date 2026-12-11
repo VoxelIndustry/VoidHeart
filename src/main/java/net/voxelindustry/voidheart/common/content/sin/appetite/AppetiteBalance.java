@@ -6,9 +6,31 @@ package net.voxelindustry.voidheart.common.content.sin.appetite;
 public final class AppetiteBalance
 {
     /**
-     * Hardness a tool must have eaten for each upgrade in turn, the struck blocks with the bitten ones: about 1k, 2.7k, 5.3k, 9.3k, 14.7k and 21k stone.
+     * Hardness a tool must have eaten for each upgrade in turn, a swing at a time by the block that paced it, as counted at {@link #FULL_SPEED}. Mining
+     * stone with an iron pickaxe, 13 ticks a swing, that is about 17, 43 and 87 minutes, then 2.5, 4 and 6 hours of mining, however wide the bite; other tools and
+     * blocks come to about as long.
      */
-    public static final float[] UPGRADE_HARDNESS = {1_500, 4_000, 8_000, 14_000, 22_000, 32_000};
+    public static final float[] UPGRADE_HARDNESS = {2_400, 6_000, 12_000, 21_000, 33_000, 49_500};
+    /**
+     * The mining speed up to which a block's hardness feeds the appetite in full, an iron pickaxe's. A faster tool's bites count for the share of the time
+     * they take against this speed's, so every tool comes to its upgrades after about as long spent mining, however fast it eats.
+     */
+    public static final float   FULL_SPEED       = 6;
+    /** The ticks the game waits after a block that took mining before the next starts. */
+    private static final int    DESTROY_DELAY    = 5;
+
+    /** How much of a block's hardness feeds the appetite of a tool mining it at this speed, Efficiency included. */
+    public static float speedShare(float speed, float hardness)
+    {
+        return speed <= FULL_SPEED ? 1 : swingTicks(speed, hardness) / swingTicks(FULL_SPEED, hardness);
+    }
+
+    /** How long a block of this hardness takes at this speed with the right tool, the wait before the next included; one tick when it breaks at once. */
+    static float swingTicks(float speed, float hardness)
+    {
+        float ticks = (float) Math.ceil(hardness * 30 / speed);
+        return ticks <= 1 ? 1 : ticks + DESTROY_DELAY;
+    }
     /**
      * Upgrades of a ring a tool needs before it may take one of the next.
      */

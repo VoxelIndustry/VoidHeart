@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * A right click with an empty cursor on a Ravenous tool in the player's own inventory opens its appetite instead of picking it up. On both sides, so the
- * server doesn't pick it up either, and the client opens the screen, which also works from the creative inventory.
+ * server doesn't pick it up either, and the client asks the server to open its menu, which also works from the creative inventory.
  */
 @Mixin(ItemStack.class)
 public abstract class MixinItemStackAppetiteSlot

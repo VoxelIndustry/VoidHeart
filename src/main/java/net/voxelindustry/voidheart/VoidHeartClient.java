@@ -362,7 +362,8 @@ public class VoidHeartClient implements ClientModInitializer
         ClientTickEvents.END_CLIENT_TICK.register(OilEmbers::tick);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.sin.AppetiteSparks::tick);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.sin.SecondMouthClient::tick);
-        net.voxelindustry.voidheart.common.content.sin.appetite.Appetites.openFromSlot = net.voxelindustry.voidheart.client.screen.AppetiteScreen::open;
+        net.voxelindustry.voidheart.common.content.sin.appetite.Appetites.openFromSlot = slot -> ClientPlayNetworking.send(
+                new net.voxelindustry.voidheart.common.content.sin.appetite.AppetitePayloads.Open(slot));
         LevitationClient.register();
         net.voxelindustry.voidheart.client.render.altar.AltarChoiceHint.register();
         net.voxelindustry.voidheart.client.screen.ReadKey.register();
@@ -397,6 +398,7 @@ public class VoidHeartClient implements ClientModInitializer
         EntityRendererRegistry.register(VoidArmorContent.PARKED_ARMOR, ParkedArmorRender::new);
         BlockEntityRenderers.register(VoidArmorContent.VOID_ARMOR_BASE_TILE, VoidArmorBaseRender::new);
         MenuScreens.register(VoidHeartMenus.APPARATUS, ApparatusScreen::new);
+        MenuScreens.register(VoidHeartMenus.APPETITE, net.voxelindustry.voidheart.client.screen.AppetiteScreen::new);
         MenuScreens.register(RuneContent.GRAVING_MENU, GravingScreen::new);
         MenuScreens.register(VoidArmorContent.VOID_ARMOR_MENU, VoidArmorScreen::new);
         MenuScreens.register(HoardContent.HOARD_MENU, HoardScreen::new);

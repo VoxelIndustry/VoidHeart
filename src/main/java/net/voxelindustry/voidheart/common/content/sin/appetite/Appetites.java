@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -55,7 +56,7 @@ public final class Appetites
 
     public static final ResourceKey<DamageType> DEVOURED = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "devoured"));
 
-    /** Opens the appetite screen on a slot of the player's inventory, set by the client. */
+    /** Asks the server to open the appetite of the tool in a slot of the player's inventory, set by the client. */
     public static IntConsumer openFromSlot = slot -> {};
 
     private Appetites()
@@ -86,8 +87,9 @@ public final class Appetites
     }
 
     /**
-     * A block the tool broke or bit: it grows the appetite, and gold mends a tool that learned to feed on it. A belch tells the player once it has earned
-     * an upgrade it can take.
+     * A swing of the tool: it grows the appetite by the hardness of the block that paced it, the hardest of its bite, by less the faster the tool mines
+     * that block, so upgrades come with time spent mining rather than with how much a bite takes. A belch tells the player once it has earned an upgrade
+     * it can take.
      */
     public static void ate(ServerPlayer player, ItemStack tool, BlockState state, float hardness)
     {
@@ -95,7 +97,7 @@ public final class Appetites
             return;
 
         var before = of(tool);
-        var after = before.fed(hardness);
+        var after = before.fed(hardness * AppetiteBalance.speedShare(miningSpeed(player, tool, state), hardness));
         tool.set(VoidHeartDataComponents.APPETITE, after);
         if (after.earned() > before.earned())
         {
@@ -103,13 +105,20 @@ public final class Appetites
             if (!before.upgradeable(known) && after.upgradeable(known))
                 player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 0.6F, 0.8F);
         }
-
-        if (after.has(AppetiteUpgrade.GOLD_HUNGER))
-            mend(tool, state);
     }
 
-    private static void mend(ItemStack tool, BlockState state)
+    /** How fast the tool mines the block in this wielder's hands, Efficiency included, without passing effects such as Haste. */
+    private static float miningSpeed(Player player, ItemStack tool, BlockState state)
     {
+        float speed = tool.getDestroySpeed(state);
+        return speed > 1 ? speed + (float) player.getAttributeValue(Attributes.MINING_EFFICIENCY) : speed;
+    }
+
+    /** Gold hunger: each gold ore the tool breaks or bites mends it a little. */
+    public static void mend(ItemStack tool, BlockState state)
+    {
+        if (!RavenousBite.bites(tool) || !has(tool, AppetiteUpgrade.GOLD_HUNGER))
+            return;
         var mended = state.is(Blocks.NETHER_GOLD_ORE) ? AppetiteBalance.NETHER_GOLD_MEND : state.is(ConventionalBlockTags.GOLD_ORES) ? AppetiteBalance.GOLD_MEND : 0;
         if (mended > 0 && tool.isDamaged())
             tool.setDamageValue(Math.max(0, tool.getDamageValue() - mended));

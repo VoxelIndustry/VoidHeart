@@ -1,19 +1,21 @@
 package net.voxelindustry.voidheart.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.voxelindustry.voidheart.client.ResearchUnlocks;
@@ -22,8 +24,8 @@ import net.voxelindustry.voidheart.client.scene.ResearchScenes;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
-import net.voxelindustry.voidheart.common.content.sin.RavenousBite;
 import net.voxelindustry.voidheart.common.content.sin.appetite.Appetite;
+import net.voxelindustry.voidheart.common.content.sin.appetite.AppetiteMenu;
 import net.voxelindustry.voidheart.common.content.sin.appetite.AppetitePayloads;
 import net.voxelindustry.voidheart.common.content.sin.appetite.AppetitePrice;
 import net.voxelindustry.voidheart.common.content.sin.appetite.AppetiteUpgrade;
@@ -35,38 +37,50 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * A Ravenous tool's appetite, opened over the screen its slot was right-clicked in, which stays open beneath and shows again on closing. The tool sits large
- * in the middle of three thin gold rings, ring 1 innermost, with each upgrade a round node on its ring in the research map's colours: teal can be taken,
- * lilac taken, rose lacking, and only a shadow while its research is unknown. Hovering a node shows what it does on a tablet beside it; clicking holds that
- * tablet, with a plate to take it, pressed twice when it would add a price, and for the outer upgrades one to watch their scene over the rings. Arrows walk
- * the nodes and Enter takes the one held. The prices it pays are listed under the rings, then the next, named only once an upgrade that would pay it can
- * be taken.
+ * A Ravenous tool's appetite above the player's inventory, opened by right-clicking the tool in a slot, so the other tools there can be looked over beside
+ * it; a right click on another Ravenous tool turns it to that one. The tool sits in a torn hole in the slab, in the middle of three thin gold rings, ring 1
+ * innermost, with each upgrade a round node on its ring in the research map's colours: teal can be taken, lilac taken, rose lacking, and only a shadow while
+ * its research is unknown. Hovering a node tells what it does; clicking holds it on the tablet beside the hole, with a plate to take it, pressed twice when
+ * it would add a price, and for the outer upgrades one to watch their scene over the whole screen. With nothing held, the tablet lists the prices paid, then
+ * the next, named only once an upgrade that would pay it can be taken. Arrows walk the nodes and Enter takes the one held.
+ * <p>
+ * Per frame: one blit for the baked slab, 36 slot plates, three rings of a few hundred one pixel runs, six nodes and a few lines of text. The slab is baked
+ * once per resize.
  */
-public class AppetiteScreen extends Screen
+public class AppetiteScreen extends AbstractContainerScreen<AppetiteMenu>
 {
-    private static final Identifier SLAB       = Identifier.fromNamespaceAndPath(MODID, "dynamic/appetite_slab");
-    private static final int        DEEP_COLOR = 0xFF07050B;
-    private static final int        RIM_MIN    = 20, RIM_MAX = 40;
-    private static final int        NODE       = ResearchMapView.NODE_SIZE;
-    private static final int        PAD        = 8;
-    private static final int        TOP        = 22;
-    private static final int        MAX_RADIUS = 110;
+    private static final Identifier PANEL         = Identifier.fromNamespaceAndPath(MODID, "dynamic/appetite_panel");
+    private static final int        PANEL_W       = 256;
+    private static final int        PANEL_H       = 228;
+    private static final int        PAD           = 10;
+    private static final int        TITLE_Y       = 8;
+    private static final int        WELL_X        = PAD;
+    private static final int        WELL_Y        = 20;
+    private static final int        WELL          = 116;
+    private static final int        TEAR          = 3;
+    private static final int        TABLET_X      = WELL_X + WELL + 8;
+    private static final int        TABLET_W      = PANEL_W - TABLET_X - PAD;
+    private static final int        TABLET_PAD    = 6;
+    private static final int        TOOLTIP_WIDTH = 170;
+    private static final int        DEEP_COLOR    = 0xFF07050B;
+    private static final int        SCENE_RIM     = 20;
+    private static final int        SLOT_BACK     = 0xF40B0810;
+    private static final int        CELL_LINE     = 0xFF2A2038;
+    private static final int        OUTLINE_COLOR = 0xFF040208;
+    private static final int        NODE          = ResearchMapView.NODE_SIZE;
     /** Each ring's radius, as a part of the outermost's. */
-    private static final float[]    RING_SHARE = {0.45F, 0.73F, 1};
-    private static final int        RING_OPEN  = ResearchScreen.GOLDEN_COLOR;
-    private static final int        RING_SHUT  = 0x50000000 | ResearchScreen.GOLDEN_RGB;
-    /** The tool's scale for each so many pixels of the innermost ring's radius, at least 2. */
-    private static final int        TOOL_SCALE_STEP = 22;
-    private static final int        PANEL_WIDTH = 170;
-    private static final int        PANEL_MIN_WIDTH = 120;
-    private static final int        PLATE_HEIGHT = 16;
-    private static final int        PLATE_GAP    = 3;
+    private static final float[]    RING_SHARE    = {0.55F, 0.8F, 1};
+    private static final int        RING_OPEN     = ResearchScreen.GOLDEN_COLOR;
+    private static final int        RING_SHUT     = 0x50000000 | ResearchScreen.GOLDEN_RGB;
+    private static final int        PLATE_HEIGHT  = 16;
+    private static final int        PLATE_GAP     = 3;
     private static final long       BREATH_MILLIS = 2400;
-    private static final int        SHADOW_ALPHA = 110;
+    private static final int        SHADOW_ALPHA  = 110;
 
     /** Where each upgrade sits on its ring, in degrees clockwise from the right. */
     private static final Map<AppetiteUpgrade, Float> ANGLES = new EnumMap<>(Map.of(
@@ -90,82 +104,76 @@ public class AppetiteScreen extends Screen
         SHADOW, LACKING, TAKEABLE, TAKEN
     }
 
-    private final int    slot;
-    private final @Nullable Screen parent;
-    /** Set as it closes back onto its parent, which was never told it closed and so must not be told now. */
-    private boolean      returningToParent;
-
-    private int left, right;
-    private int centerX, centerY;
-    private final int[] radii = new int[3];
-    /** Each ring's outline as rows of runs, worked out once per size: {x0, y, x1} relative to the centre. */
+    private final int[]             radii    = new int[3];
+    /** Each ring's outline as rows of runs, worked out once: {x0, y, x1} relative to the centre. */
     private final List<List<int[]>> ringRuns = new ArrayList<>();
 
-    private @Nullable AppetiteUpgrade pinned;
+    private @Nullable AppetiteUpgrade   pinned;
     /** The upgrade whose plate was pressed once and named its price, waiting for the second press. */
-    private @Nullable AppetiteUpgrade armed;
-    private ResearchButton plate;
-    private ResearchButton watch;
+    private @Nullable AppetiteUpgrade   armed;
+    private ResearchButton              plate;
+    private ResearchButton              watch;
     private @Nullable ResearchSceneView sceneView;
 
-    public AppetiteScreen(int slot, @Nullable Screen parent)
+    public AppetiteScreen(AppetiteMenu menu, Inventory inventory, Component title)
     {
-        super(Component.translatable("voidheart.appetite.title"));
-        this.slot = slot;
-        this.parent = parent;
-    }
-
-    /** Opens it over whatever screen shows, on the tool in this slot of the player's inventory. */
-    public static void open(int slot)
-    {
-        var minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.gui.screen() instanceof AppetiteScreen)
-            return;
-        minecraft.gui.setScreen(new AppetiteScreen(slot, minecraft.gui.screen()));
-    }
-
-    /** Whether this screen shows over that one, which stays open beneath it. */
-    public boolean over(@Nullable Screen screen)
-    {
-        return screen != null && screen == parent;
-    }
-
-    public int slot()
-    {
-        return slot;
-    }
-
-    ItemStack tool()
-    {
-        var player = Minecraft.getInstance().player;
-        return player == null ? ItemStack.EMPTY : player.getInventory().getItem(slot);
-    }
-
-    @Override
-    protected void init()
-    {
-        int rim = Math.clamp((int) (width * 0.045F), RIM_MIN, RIM_MAX);
-        left = rim;
-        right = width - rim;
-        ResearchVoid.bakeSlab(minecraft, SLAB, width, height, left, right, height, false, slot * 31L + 7);
-
-        int prices = PAD + 3 * (font.lineHeight + 3);
-        int room = height - TOP - prices - PAD;
-        int outer = Math.clamp(room / 2 - NODE / 2 - 2, 30, MAX_RADIUS);
-        centerX = width / 2;
-        centerY = TOP + room / 2;
-        ringRuns.clear();
+        super(menu, inventory, title, PANEL_W, PANEL_H);
+        int outer = WELL / 2 - NODE / 2 - 3;
         for (int ring = 0; ring < 3; ring++)
         {
             radii[ring] = Math.round(outer * RING_SHARE[ring]);
             ringRuns.add(circle(radii[ring]));
         }
+    }
 
-        plate = addRenderableWidget(new ResearchButton(0, 0, 80, PLATE_HEIGHT, button -> press()));
+    /** The slot of the player's inventory the tool shown lies in. */
+    public int slot()
+    {
+        return menu.toolSlot();
+    }
+
+    ItemStack tool()
+    {
+        return menu.tool();
+    }
+
+    @Override
+    protected void init()
+    {
+        super.init();
+        bakePanel();
+        plate = addRenderableWidget(new ResearchButton(0, 0, TABLET_W - TABLET_PAD * 2, PLATE_HEIGHT, button -> press()));
         plate.visible = false;
-        watch = addRenderableWidget(new ResearchButton(0, 0, 80, PLATE_HEIGHT, button -> watchPinned()));
+        watch = addRenderableWidget(new ResearchButton(0, 0, TABLET_W - TABLET_PAD * 2, PLATE_HEIGHT, button -> watchPinned()));
         watch.setMessage(Component.translatable("voidheart.appetite.watch"));
         watch.visible = false;
+    }
+
+    // The slab, baked once: voidstone with a lip around its edge, and a torn hole for the rings, lit from within like the research map
+
+    private void bakePanel()
+    {
+        var stone = ResearchVoid.readStone(minecraft);
+        var image = new NativeImage(PANEL_W, PANEL_H, false);
+        long seed = minecraft.player == null ? 0 : minecraft.player.getUUID().getLeastSignificantBits() + 7;
+        var lights = List.of(new ResearchVoid.Light(WELL_X + WELL / 2D, WELL_Y + WELL / 2D, WELL * 0.7, 0.9, ResearchVoid.LIT_RGB));
+        for (int y = 0; y < PANEL_H; y++)
+            for (int x = 0; x < PANEL_W; x++)
+            {
+                int hole = ResearchVoid.tornHoleDepth(x, y, WELL_X, WELL_Y, WELL, WELL, TEAR, seed);
+                int rim = Math.min(Math.min(x, y), Math.min(PANEL_W - 1 - x, PANEL_H - 1 - y));
+                int color;
+                if (hole >= 0)
+                    color = ResearchVoid.voidAt(x, y, hole, 0, lights, seed);
+                else if (rim == 0)
+                    color = OUTLINE_COLOR;
+                else
+                    color = ResearchVoid.stoneAt(stone, x, y, Math.min(-hole, rim), seed);
+                image.setPixel(x, y, color);
+            }
+        if (stone != null)
+            stone.close();
+        ResearchVoid.upload(minecraft, PANEL, image);
     }
 
     /**
@@ -195,14 +203,29 @@ public class AppetiteScreen extends Screen
         return runs;
     }
 
+    private int centerX()
+    {
+        return leftPos + WELL_X + WELL / 2;
+    }
+
+    private int centerY()
+    {
+        return topPos + WELL_Y + WELL / 2;
+    }
+
     public int nodeX(AppetiteUpgrade upgrade)
     {
-        return centerX + Math.round(Mth.cos(ANGLES.get(upgrade) * Mth.DEG_TO_RAD) * radii[upgrade.ring() - 1]);
+        return centerX() + Math.round(Mth.cos(ANGLES.get(upgrade) * Mth.DEG_TO_RAD) * radii[upgrade.ring() - 1]);
     }
 
     public int nodeY(AppetiteUpgrade upgrade)
     {
-        return centerY + Math.round(Mth.sin(ANGLES.get(upgrade) * Mth.DEG_TO_RAD) * radii[upgrade.ring() - 1]);
+        return centerY() + Math.round(Mth.sin(ANGLES.get(upgrade) * Mth.DEG_TO_RAD) * radii[upgrade.ring() - 1]);
+    }
+
+    private Bounds tablet()
+    {
+        return new Bounds(leftPos + TABLET_X, topPos + WELL_Y, TABLET_W, WELL);
     }
 
     static Look lookOf(Appetite appetite, AppetiteUpgrade upgrade)
@@ -243,7 +266,7 @@ public class AppetiteScreen extends Screen
         return pinned;
     }
 
-    /** Holds a node's tablet, as a click on it does, for game tests too. */
+    /** Holds a node on the tablet, as a click on it does, for game tests too. */
     public void pin(@Nullable AppetiteUpgrade upgrade)
     {
         if (upgrade != pinned)
@@ -256,7 +279,7 @@ public class AppetiteScreen extends Screen
         return armed != null;
     }
 
-    /** Presses the held tablet's plate, as a click does, for game tests too. */
+    /** Presses the held upgrade's plate, as a click does, for game tests too. */
     public void press()
     {
         if (pinned == null)
@@ -269,11 +292,11 @@ public class AppetiteScreen extends Screen
             armed = pinned;
             return;
         }
-        ClientPlayNetworking.send(new AppetitePayloads.Take(slot, pinned));
+        ClientPlayNetworking.send(new AppetitePayloads.Take(slot(), pinned));
         armed = null;
     }
 
-    /** Plays the held upgrade's scene over the rings, as its plate does, for game tests too. */
+    /** Plays the held upgrade's scene over the whole screen, as its plate does, for game tests too. */
     public void watchPinned()
     {
         if (pinned == null || lookOf(Appetites.of(tool()), pinned) == Look.SHADOW)
@@ -333,6 +356,8 @@ public class AppetiteScreen extends Screen
         sceneView.holdAt(step, offset);
     }
 
+    // Input
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
@@ -342,75 +367,122 @@ public class AppetiteScreen extends Screen
                 sceneView = null;
             return true;
         }
-        if (super.mouseClicked(event, doubleClick))
-            return true;
         var node = nodeAt(event.x(), event.y());
-        pin(node == pinned ? null : node);
-        return true;
+        if (node != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
+        {
+            pin(node == pinned ? null : node);
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event)
+    {
+        return sceneView != null || super.mouseReleased(event);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy)
+    {
+        return sceneView != null || super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY)
+    {
+        return sceneView != null || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
     public boolean keyPressed(KeyEvent event)
     {
-        if (sceneView == null)
+        if (sceneView != null)
         {
-            // Arrows walk the nodes round the rings and Enter takes the one held, beside the mouse
-            int step = switch (event.key())
-            {
-                case InputConstants.KEY_RIGHT, InputConstants.KEY_DOWN -> 1;
-                case InputConstants.KEY_LEFT, InputConstants.KEY_UP -> -1;
-                default -> 0;
-            };
-            var upgrades = AppetiteUpgrade.values();
-            if (step != 0)
-            {
-                pin(upgrades[pinned == null ? (step > 0 ? 0 : upgrades.length - 1) : Math.floorMod(pinned.ordinal() + step, upgrades.length)]);
-                return true;
-            }
-            if ((event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) && getFocused() == null && pinned != null)
-            {
-                press();
-                return true;
-            }
-            return super.keyPressed(event);
+            if (event.key() == InputConstants.KEY_ESCAPE)
+                sceneView = null;
+            else
+                sceneView.keyPressed(event.key());
+            return true;
         }
-        if (event.key() == InputConstants.KEY_ESCAPE)
-            sceneView = null;
-        else
-            sceneView.keyPressed(event.key());
-        return true;
+        // Arrows walk the nodes round the rings and Enter takes the one held, beside the mouse
+        int step = switch (event.key())
+        {
+            case InputConstants.KEY_RIGHT, InputConstants.KEY_DOWN -> 1;
+            case InputConstants.KEY_LEFT, InputConstants.KEY_UP -> -1;
+            default -> 0;
+        };
+        var upgrades = AppetiteUpgrade.values();
+        if (step != 0)
+        {
+            pin(upgrades[pinned == null ? (step > 0 ? 0 : upgrades.length - 1) : Math.floorMod(pinned.ordinal() + step, upgrades.length)]);
+            return true;
+        }
+        if ((event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) && getFocused() == null && pinned != null)
+        {
+            press();
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
-    @Override
-    public void tick()
-    {
-        if (!RavenousBite.bites(tool()))
-            onClose();
-    }
+    // Drawing
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a)
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
     {
-        graphics.fill(left, 0, right, height, DEEP_COLOR);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, SLAB, 0, 0, 0, 0, width, height, width, height);
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, PANEL, leftPos, topPos, 0, 0, PANEL_W, PANEL_H, PANEL_W, PANEL_H);
+        for (var slot : menu.slots)
+        {
+            int x = leftPos + slot.x - 1;
+            int y = topPos + slot.y - 1;
+            graphics.fill(x, y, x + 18, y + 18, SLOT_BACK);
+            graphics.outline(x, y, 18, 18, CELL_LINE);
+        }
+        ResearchScreen.tablet(graphics, tablet());
 
-        var tool = tool();
-        var appetite = Appetites.of(tool);
-        graphics.centeredText(font, tool.getHoverName(), centerX, PAD, ResearchScreen.KNOWN_COLOR);
-
+        var appetite = Appetites.of(tool());
+        int centerX = centerX(), centerY = centerY();
         for (int ring = 0; ring < 3; ring++)
         {
             int color = appetite.ringOpen(ring + 1) ? RING_OPEN : RING_SHUT;
             for (var run : ringRuns.get(ring))
                 graphics.fill(centerX + run[0], centerY + run[1], centerX + run[2], centerY + run[1] + 1, color);
         }
+    }
 
-        int scale = Math.clamp(radii[0] / TOOL_SCALE_STEP, 2, 4);
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(centerX - 8 * scale, centerY - 8 * scale);
-        graphics.pose().scale(scale);
-        graphics.item(tool, 0, 0);
-        graphics.pose().popMatrix();
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym)
+    {
+        // Cut to fit with its style kept, so a renamed or rare tool reads as it does in its tooltip
+        graphics.text(font, Language.getInstance().getVisualOrder(font.substrByWidth(title, PANEL_W - 2 * PAD)), PAD, TITLE_Y, ResearchScreen.KNOWN_COLOR,
+                false);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a)
+    {
+        if (sceneView == null)
+        {
+            super.extractRenderState(graphics, mouseX, mouseY, a);
+            return;
+        }
+        // A scene plays over the whole screen, the slots blind beneath it
+        graphics.nextStratum();
+        graphics.fill(0, 0, width, height, DEEP_COLOR);
+        sceneView.extract(graphics, mouseX, mouseY, width, height, SCENE_RIM, width - SCENE_RIM, height - PAD);
+        var hint = sceneView.tooltip(mouseX, mouseY);
+        if (hint != null)
+            graphics.setComponentTooltipForNextFrame(font, List.of(hint), mouseX, mouseY);
+    }
+
+    @Override
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    {
+        var tool = tool();
+        var appetite = Appetites.of(tool);
+        graphics.item(tool, centerX() - 8, centerY() - 8);
 
         long now = Util.getMillis();
         var hovered = nodeAt(mouseX, mouseY);
@@ -421,20 +493,16 @@ public class AppetiteScreen extends Screen
         if (hovered != null && hovered != pinned)
             ResearchMapView.brackets(graphics, nodeX(hovered), nodeY(hovered), NODE / 2 + 2, ResearchScreen.MUTED_COLOR);
 
-        prices(graphics, appetite);
-
-        var shown = hovered != null ? hovered : pinned;
         plate.visible = false;
         watch.visible = false;
-        if (sceneView != null)
-        {
-            sceneView.extract(graphics, mouseX, mouseY, width, height, left, right, height - PAD);
-            var hint = sceneView.tooltip(mouseX, mouseY);
-            if (hint != null)
-                graphics.setComponentTooltipForNextFrame(font, List.of(hint), mouseX, mouseY);
-        }
-        else if (shown != null)
-            panel(graphics, appetite, shown, shown == pinned);
+        if (pinned != null)
+            held(graphics, appetite, pinned);
+        else
+            prices(graphics, appetite);
+
+        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        if (hovered != null)
+            graphics.setTooltipForNextFrame(font, tooltip(appetite, hovered), mouseX, mouseY);
     }
 
     private void node(GuiGraphicsExtractor graphics, Appetite appetite, AppetiteUpgrade upgrade, long now)
@@ -463,35 +531,117 @@ public class AppetiteScreen extends Screen
         }
     }
 
+    /** What a hovered node tells: its name, what it does, whether it is taken or what it lacks, and the price it would add. */
+    private List<FormattedCharSequence> tooltip(Appetite appetite, AppetiteUpgrade upgrade)
+    {
+        var lines = new ArrayList<FormattedCharSequence>();
+        var look = lookOf(appetite, upgrade);
+        if (look == Look.SHADOW)
+        {
+            lines.addAll(font.split(Component.translatable("voidheart.appetite.shadow").withColor(ResearchScreen.MUTED_COLOR), TOOLTIP_WIDTH));
+            return lines;
+        }
+        lines.addAll(font.split(Component.translatable(upgrade.translationKey()).withColor(nameColor(look)), TOOLTIP_WIDTH));
+        lines.addAll(font.split(Component.translatable(upgrade.translationKey() + ".desc").withColor(ResearchScreen.MUTED_COLOR), TOOLTIP_WIDTH));
+        status(appetite, upgrade, look).ifPresent(line -> lines.addAll(font.split(line, TOOLTIP_WIDTH)));
+        if (look == Look.TAKEABLE || look == Look.LACKING)
+            appetite.priceOf(upgrade).ifPresent(price -> lines.addAll(font.split(Component.literal(ResearchScreen.WARN_MARK)
+                    .append(Component.translatable("voidheart.appetite.price.adds", priceLine(price))).withColor(ResearchScreen.LACK_COLOR), TOOLTIP_WIDTH)));
+        return lines;
+    }
+
+    private static int nameColor(Look look)
+    {
+        return switch (look)
+        {
+            case TAKEN -> ResearchScreen.KNOWN_COLOR;
+            case TAKEABLE -> ResearchScreen.FRONTIER_COLOR;
+            default -> ResearchScreen.TEXT_COLOR;
+        };
+    }
+
+    private static Optional<Component> status(Appetite appetite, AppetiteUpgrade upgrade, Look look)
+    {
+        return switch (look)
+        {
+            case TAKEN -> Optional.of(Component.translatable("voidheart.appetite.taken").withColor(ResearchScreen.KNOWN_COLOR));
+            case LACKING -> Optional.of(lack(appetite, upgrade).copy().withColor(ResearchScreen.LACK_COLOR));
+            default -> Optional.empty();
+        };
+    }
+
+    /** The held node on the tablet: its name, whether it is taken, what it lacks or the price it adds, and the plates to take it and watch it. */
+    private void held(GuiGraphicsExtractor graphics, Appetite appetite, AppetiteUpgrade upgrade)
+    {
+        var tablet = tablet();
+        int inner = tablet.width() - TABLET_PAD * 2;
+        int x = tablet.x() + TABLET_PAD;
+        int y = tablet.y() + TABLET_PAD;
+        var look = lookOf(appetite, upgrade);
+        if (look == Look.SHADOW)
+        {
+            write(graphics, Component.translatable("voidheart.appetite.shadow"), x, y, inner, ResearchScreen.MUTED_COLOR);
+            return;
+        }
+        y = write(graphics, Component.translatable(upgrade.translationKey()), x, y, inner, nameColor(look)) + 3;
+        var status = status(appetite, upgrade, look);
+        if (status.isPresent())
+            y = write(graphics, status.get(), x, y, inner, ResearchScreen.TEXT_COLOR);
+        var price = look == Look.TAKEABLE || look == Look.LACKING ? appetite.priceOf(upgrade) : Optional.<AppetitePrice> empty();
+        if (price.isPresent())
+            write(graphics, Component.literal(ResearchScreen.WARN_MARK)
+                    .append(Component.translatable("voidheart.appetite.price.adds", Component.translatable(price.get().translationKey()))), x, y, inner,
+                    ResearchScreen.LACK_COLOR);
+
+        int bottom = tablet.y() + tablet.height() - TABLET_PAD;
+        if (AppetiteScenes.sceneOf(upgrade).isPresent())
+        {
+            watch.setPosition(x, bottom - PLATE_HEIGHT);
+            watch.visible = true;
+            bottom -= PLATE_HEIGHT + PLATE_GAP;
+        }
+        if (look == Look.TAKEABLE)
+        {
+            plate.setMessage(Component.translatable(armed == upgrade ? "voidheart.appetite.pay" : "voidheart.appetite.take"));
+            plate.warning = price.isPresent() && armed == upgrade;
+            plate.setPosition(x, bottom - PLATE_HEIGHT);
+            plate.visible = true;
+        }
+    }
+
     /** The prices paid, then the next one, named only once an upgrade that would pay it can be taken. */
     private void prices(GuiGraphicsExtractor graphics, Appetite appetite)
     {
-        int y = centerY + radii[2] + NODE / 2 + PAD;
-        int wide = right - left - PAD * 4;
+        var tablet = tablet();
+        int inner = tablet.width() - TABLET_PAD * 2;
+        int x = tablet.x() + TABLET_PAD;
+        int y = tablet.y() + TABLET_PAD;
+        y = write(graphics, Component.translatable("voidheart.appetite.prices"), x, y, inner, ResearchScreen.MUTED_COLOR) + 3;
         var paid = appetite.prices();
         for (var price : paid)
-            y = centered(graphics, priceLine(price), wide, y, ResearchScreen.LACK_COLOR);
+            y = write(graphics, Component.translatable(price.translationKey()), x, y, inner, ResearchScreen.LACK_COLOR) + 1;
         var next = Arrays.stream(AppetitePrice.values()).filter(price -> !paid.contains(price)).findFirst();
         if (next.isEmpty())
             return;
+        y += 2;
         boolean near = Arrays.stream(AppetiteUpgrade.values())
                 .anyMatch(upgrade -> upgrade.ring() == next.get().ring() && appetite.canTake(upgrade, ResearchUnlocks::knows));
         if (near)
-            centered(graphics, Component.literal(ResearchScreen.WARN_MARK).append(Component.translatable("voidheart.appetite.price.next", priceLine(next.get()))),
-                    wide, y, ResearchScreen.LACK_COLOR);
+            write(graphics, Component.literal(ResearchScreen.WARN_MARK).append(Component.translatable("voidheart.appetite.price.next", priceLine(next.get()))),
+                    x, y, inner, ResearchScreen.LACK_COLOR);
         else
-            centered(graphics, Component.translatable("voidheart.appetite.price.sealed"), wide, y, ResearchScreen.MUTED_COLOR);
+            write(graphics, Component.translatable("voidheart.appetite.price.sealed"), x, y, inner, ResearchScreen.MUTED_COLOR);
     }
 
-    /** Writes a line centred, wrapped to a width, and gives where the next one starts. */
-    private int centered(GuiGraphicsExtractor graphics, Component text, int width, int y, int color)
+    /** Writes text wrapped to a width, and gives where the next line starts. */
+    private int write(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, int color)
     {
         for (var line : font.split(text, width))
         {
-            graphics.centeredText(font, line, centerX, y, color);
+            graphics.text(font, line, x, y, color, false);
             y += font.lineHeight + 1;
         }
-        return y + 2;
+        return y;
     }
 
     private static Component priceLine(AppetitePrice price)
@@ -499,112 +649,10 @@ public class AppetiteScreen extends Screen
         return Component.translatable(price.translationKey()).append(": ").append(Component.translatable(price.translationKey() + ".desc"));
     }
 
-    /** A node's tablet beside it, with the plate to take it when held. */
-    private void panel(GuiGraphicsExtractor graphics, Appetite appetite, AppetiteUpgrade upgrade, boolean held)
-    {
-        var look = lookOf(appetite, upgrade);
-        // On the side of the node away from the middle, or the side with more room, narrowed to fit before it would cover the rings
-        int nodeX = nodeX(upgrade), nodeY = nodeY(upgrade);
-        int roomRight = right - PAD - (nodeX + NODE / 2 + PAD);
-        int roomLeft = nodeX - NODE / 2 - PAD - (left + PAD);
-        boolean onRight = nodeX >= centerX ? roomRight >= PANEL_MIN_WIDTH || roomRight >= roomLeft : roomLeft < PANEL_MIN_WIDTH && roomRight > roomLeft;
-        int panelWidth = Math.clamp(onRight ? roomRight : roomLeft, PANEL_MIN_WIDTH, PANEL_WIDTH);
-        int inner = panelWidth - PAD * 2;
-        var lines = new ArrayList<FormattedCharSequence>();
-        var colors = new ArrayList<Integer>();
-        if (look == Look.SHADOW)
-        {
-            add(lines, colors, Component.translatable("voidheart.appetite.shadow"), inner, ResearchScreen.MUTED_COLOR);
-        }
-        else
-        {
-            int nameColor = switch (look)
-            {
-                case TAKEN -> ResearchScreen.KNOWN_COLOR;
-                case TAKEABLE -> ResearchScreen.FRONTIER_COLOR;
-                default -> ResearchScreen.TEXT_COLOR;
-            };
-            add(lines, colors, Component.translatable(upgrade.translationKey()), inner, nameColor);
-            add(lines, colors, Component.translatable(upgrade.translationKey() + ".desc"), inner, ResearchScreen.MUTED_COLOR);
-            switch (look)
-            {
-                case TAKEN -> add(lines, colors, Component.translatable("voidheart.appetite.taken"), inner, ResearchScreen.KNOWN_COLOR);
-                case LACKING -> add(lines, colors, lack(appetite, upgrade), inner, ResearchScreen.LACK_COLOR);
-                default ->
-                {
-                }
-            }
-            if (look == Look.TAKEABLE || look == Look.LACKING)
-                appetite.priceOf(upgrade).ifPresent(price -> add(lines, colors,
-                        Component.literal(ResearchScreen.WARN_MARK).append(Component.translatable("voidheart.appetite.price.adds", priceLine(price))), inner,
-                        ResearchScreen.LACK_COLOR));
-        }
-
-        boolean plated = held && look == Look.TAKEABLE;
-        boolean watched = held && look != Look.SHADOW && AppetiteScenes.sceneOf(upgrade).isPresent();
-        int textHeight = lines.size() * (font.lineHeight + 1) + (lines.size() > 1 ? 3 : 0);
-        int plates = (plated ? 1 : 0) + (watched ? 1 : 0);
-        int panelHeight = PAD * 2 + textHeight + plates * (PLATE_HEIGHT + PLATE_GAP) + (plates > 0 ? PAD - PLATE_GAP : 0);
-        int x = onRight ? nodeX + NODE / 2 + PAD : nodeX - NODE / 2 - PAD - panelWidth;
-        x = Math.clamp(x, left, Math.max(left, right - panelWidth));
-        int y = Math.clamp(nodeY - panelHeight / 2, PAD, Math.max(PAD, height - PAD - panelHeight));
-        ResearchScreen.tablet(graphics, new Bounds(x, y, panelWidth, panelHeight));
-
-        int lineY = y + PAD;
-        for (int i = 0; i < lines.size(); i++)
-        {
-            graphics.text(font, lines.get(i), x + PAD, lineY, colors.get(i));
-            lineY += font.lineHeight + 1 + (i == 0 ? 3 : 0);
-        }
-
-        if (plated)
-        {
-            boolean priced = appetite.priceOf(upgrade).isPresent();
-            plate.setMessage(Component.translatable(armed == upgrade ? "voidheart.appetite.pay" : "voidheart.appetite.take"));
-            plate.warning = priced && armed == upgrade;
-            plate.setWidth(inner);
-            plate.setX(x + PAD);
-            plate.setY(y + panelHeight - PAD - PLATE_HEIGHT - (watched ? PLATE_HEIGHT + PLATE_GAP : 0));
-            plate.visible = true;
-        }
-        if (watched)
-        {
-            watch.setWidth(inner);
-            watch.setX(x + PAD);
-            watch.setY(y + panelHeight - PAD - PLATE_HEIGHT);
-            watch.visible = true;
-        }
-    }
-
-    private void add(List<FormattedCharSequence> lines, List<Integer> colors, Component text, int width, int color)
-    {
-        for (var line : font.split(text, width))
-        {
-            lines.add(line);
-            colors.add(color);
-        }
-    }
-
-    @Override
-    public boolean isPauseScreen()
-    {
-        return false;
-    }
-
-    @Override
-    public void onClose()
-    {
-        returningToParent = true;
-        minecraft.gui.setScreen(parent);
-    }
-
     @Override
     public void removed()
     {
-        // Closed onto anything but the screen beneath, that screen closes too, and is told so as it would have been when this one opened
-        if (parent != null && !returningToParent)
-            parent.removed();
-        minecraft.getTextureManager().release(SLAB);
+        minecraft.getTextureManager().release(PANEL);
         super.removed();
     }
 }

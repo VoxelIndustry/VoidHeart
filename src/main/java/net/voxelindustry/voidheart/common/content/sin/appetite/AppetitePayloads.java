@@ -48,6 +48,28 @@ public final class AppetitePayloads
         }
     }
 
+    /**
+     * Asks to open the appetite of the Ravenous tool in a slot of the player's own inventory, sent from the client so it also works from the creative
+     * inventory, which never tells the server of a click.
+     */
+    public record Open(int slot) implements CustomPacketPayload
+    {
+        public static final Type<Open> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "appetite_open"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Open> STREAM_CODEC = ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf> cast().map(Open::new, Open::slot);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+
+        public static void handle(Open open, ServerPlayNetworking.Context context)
+        {
+            AppetiteMenu.open(context.player(), open.slot());
+        }
+    }
+
     private AppetitePayloads()
     {
     }
@@ -56,6 +78,8 @@ public final class AppetitePayloads
     {
         PayloadTypeRegistry.serverboundPlay().register(Take.TYPE, Take.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Take.TYPE, Take::handle);
+        PayloadTypeRegistry.serverboundPlay().register(Open.TYPE, Open.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Open.TYPE, Open::handle);
         OreScentPayload.register();
         SecondMouth.register();
     }
