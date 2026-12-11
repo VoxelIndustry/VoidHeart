@@ -21,8 +21,11 @@ import net.voxelindustry.voidheart.common.content.shores.BlackBloodPoolBlock;
 import net.voxelindustry.voidheart.common.content.shores.BledAshlarBlock;
 import net.voxelindustry.voidheart.common.content.shores.CoursedBlock;
 import net.voxelindustry.voidheart.common.content.shores.PaleNicheBlock;
+import net.voxelindustry.voidheart.common.content.shores.PaleReliefBlock;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.army.KilnCrucibleBlock;
+import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
+import net.voxelindustry.voidheart.common.world.shores.ShoresRelief;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -67,6 +70,7 @@ final class ShoresModels
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ShoresContent.CITADEL_FLAGSTONE, flagstone));
         generator.registerSimpleItemModel(ShoresContent.CITADEL_FLAGSTONE, ModelLocationUtils.getModelLocation(ShoresContent.PALE_FLAGSTONE, "_0"));
         niche(generator);
+        relief(generator);
         bloodPool(generator);
         kilnCrucible(generator);
         bloodVeil(generator);
@@ -471,6 +475,27 @@ final class ShoresModels
             variants.add(new Weighted<>(new Variant(model), weights[index]));
         }
         return new MultiVariant(WeightedList.of(variants));
+    }
+
+    /** Every tile of every frieze, plain ashlar but for the carving on its south face. Its item shows the first tile of the Weeper's. */
+    private static void relief(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.PALE_RELIEF;
+        var stone = texture("pale_ashlar_c0_0");
+        var dispatch = PropertyDispatch.initial(PaleReliefBlock.PICTURE, PaleReliefBlock.TILE);
+        for (int picture = 0; picture < ShoresRelief.PICTURES; picture++)
+        {
+            for (int tile = 0; tile < ShoresRelief.TILES; tile++)
+            {
+                var faces = new TextureMapping().put(TextureSlot.PARTICLE, stone).put(TextureSlot.NORTH, stone).put(TextureSlot.EAST, stone)
+                        .put(TextureSlot.WEST, stone).put(TextureSlot.UP, stone).put(TextureSlot.DOWN, stone)
+                        .put(TextureSlot.SOUTH, texture("relief/" + picture + "_" + tile));
+                var model = ModelTemplates.CUBE.createWithSuffix(block, "_" + picture + "_" + tile, faces, generator.modelOutput);
+                dispatch.select(picture, tile, BlockModelGenerators.plainVariant(model));
+            }
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+        generator.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_" + ShoresPilgrim.WEEPER.ordinal() * 2 + "_" + ShoresRelief.COLUMNS / 2));
     }
 
     /** Ashlar in its two courses, every other row drawn half a stone over. */

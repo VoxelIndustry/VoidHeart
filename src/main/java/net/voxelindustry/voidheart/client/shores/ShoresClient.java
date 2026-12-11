@@ -80,6 +80,7 @@ public final class ShoresClient
         ShoresMobRenderers.register();
         TallyHud.register();
         BatonHud.register();
+        ReliefReading.register();
     }
 
     public static ShoresClocks.Times times()

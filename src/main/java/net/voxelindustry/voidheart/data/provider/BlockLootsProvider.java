@@ -143,6 +143,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
                 ShoresContent.PALE_NICHE, ShoresContent.FIELD_CANVAS, ShoresContent.FIELD_CANVAS_STAIRS))
             dropSelf(block);
         add(ShoresContent.FIELD_CANVAS_SLAB, this::createSlabItemTable);
+        dropOther(ShoresContent.PALE_RELIEF, ShoresContent.PALE_ASHLAR);
         dropGeode();
         dropTheatre();
         dropFoundry();

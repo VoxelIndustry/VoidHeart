@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "voidheart:block/shores/pale_ashlar_c0_0",
+    "east": "voidheart:block/shores/pale_ashlar_c0_0",
+    "north": "voidheart:block/shores/pale_ashlar_c0_0",
+    "particle": "voidheart:block/shores/pale_ashlar_c0_0",
+    "south": "voidheart:block/shores/relief/5_3",
+    "up": "voidheart:block/shores/pale_ashlar_c0_0",
+    "west": "voidheart:block/shores/pale_ashlar_c0_0"
+  }
+}

@@ -181,7 +181,7 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         pickaxeMineable.add(ShoresContent.BLACK_GLASS.builtInRegistryHolder().key());
         for (var block : java.util.List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
                 ShoresContent.PALE_ASHLAR, ShoresContent.PALE_ASHLAR_STAIRS, ShoresContent.BLED_ASHLAR, ShoresContent.RUNE_CUT_ASHLAR, ShoresContent.PALE_FLAGSTONE,
-                ShoresContent.PALE_NICHE, ShoresContent.CITADEL_ASHLAR, ShoresContent.CITADEL_ASHLAR_STAIRS, ShoresContent.CITADEL_BLED_ASHLAR,
+                ShoresContent.PALE_NICHE, ShoresContent.PALE_RELIEF, ShoresContent.CITADEL_ASHLAR, ShoresContent.CITADEL_ASHLAR_STAIRS, ShoresContent.CITADEL_BLED_ASHLAR,
                 ShoresContent.CITADEL_RUNE_ASHLAR, ShoresContent.CITADEL_FLAGSTONE, ShoresContent.CITADEL_NICHE, ShoresContent.FIELD_CANVAS,
                 ShoresContent.FIELD_CANVAS_STAIRS, ShoresContent.FIELD_CANVAS_SLAB))
             motion.add(block.builtInRegistryHolder().key());

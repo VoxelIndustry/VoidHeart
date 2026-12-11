@@ -37,6 +37,7 @@ public enum ShoresBuild
     /** The foot of the apparatus the sealed pilgrim hangs bound in, set on its throne's seat, which draws the rest. */
     APPARATUS,
     LECTERN,
+    RELIEF,
     /** A block of the sealed dominion's camp, which the camp itself says the block of. */
     CAMP;
 

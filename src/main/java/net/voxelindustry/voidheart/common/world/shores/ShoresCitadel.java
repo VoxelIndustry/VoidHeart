@@ -123,6 +123,7 @@ public final class ShoresCitadel implements ShoresStructure
     private final int[]      floor;
     private final List<Integer> gates   = new ArrayList<>();
     private final List<Integer> stelae  = new ArrayList<>();
+    private final List<ShoresRelief> friezes = new ArrayList<>();
     private final boolean[]  steleAt;
     private final byte[]     grid;
 
@@ -138,6 +139,9 @@ public final class ShoresCitadel implements ShoresStructure
         level = findLevel();
         floor = new int[forecourt - WAY_START];
         layWay();
+        friezes.add(frieze(gates.getFirst(), false));
+        if (gates.size() > 1)
+            friezes.add(frieze(gates.getLast(), true));
         steleAt = new boolean[floor.length];
         for (int stele : stelae)
             steleAt[stele - WAY_START] = true;
@@ -207,6 +211,26 @@ public final class ShoresCitadel implements ShoresStructure
     public boolean rises(int inland)
     {
         return inland > WAY_START && inland <= forecourt && floorAt(inland) > floorAt(inland - 1);
+    }
+
+    public List<ShoresRelief> friezes()
+    {
+        return Collections.unmodifiableList(friezes);
+    }
+
+    public ShoresRelief reliefAt(int x, int y, int z)
+    {
+        for (var frieze : friezes)
+        {
+            if (frieze.tile(x, y, z) >= 0)
+                return frieze;
+        }
+        return null;
+    }
+
+    private ShoresRelief frieze(int gate, boolean fromLast)
+    {
+        return new ShoresRelief(axis - KERB - 1, floorAt(gate) + GATE_TOP - ShoresRelief.ROWS + 1, -gate, plan.pilgrim(dominion), fromLast);
     }
 
     /** The depths inland where gates stand over the way, each {@link #GATE_DEPTH} deep from there. */
@@ -536,7 +560,7 @@ public final class ShoresCitadel implements ShoresStructure
         for (int gate : gates)
         {
             if (inland >= gate && inland < gate + GATE_DEPTH)
-                return gateAt(across, inland, y, h, top, land);
+                return reliefAt(axis + u, y, -inland) != null ? RELIEF : gateAt(across, inland, y, h, top, land);
         }
         if (across <= PAVED_HALF)
             return y == top ? (rises(inland) ? STAIR : FLAGSTONE) : EMPTY;

@@ -37,6 +37,7 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import net.voxelindustry.voidheart.common.world.shores.ShoresMuster;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
+import net.voxelindustry.voidheart.common.world.shores.ShoresRelief;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWeeping;
@@ -66,6 +67,7 @@ final class ShoresCommands
     private static final float FACING_SEAWARD = 0;
     private static final float FACING_EAST   = -90;
     private static final float FACING_WEST   = 90;
+    private static final double EYE          = 1.62;
     /** How long a Weeping called by review falls. */
     private static final int   REVIEW_WEEP   = 3 * ShoresWeeping.MINUTE;
 
@@ -97,6 +99,8 @@ final class ShoresCommands
                 .then(place("throne", Place.THRONE))
                 .then(literal("camp").executes(ShoresCommands::camp))
                 .then(folio())
+                .then(relief("came", false))
+                .then(relief("brought", true))
                 .then(wreck())
                 .then(tide())
                 .then(literal("sight").executes(context -> sight(context, -1))
@@ -757,6 +761,52 @@ final class ShoresCommands
                 : FACING_INLAND;
         float pitch = place == Place.PEN ? PEN_PITCH : place == Place.HERALD ? HERALD_PITCH : 0;
         TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yaw, pitch);
+        ShoresConnections.forget(player);
+        return 1;
+    }
+
+    /** How far south of a gate's face the relief command stands the player, looking up at its frieze. */
+    private static final int RELIEF_BACK = 16;
+
+    private static LiteralArgumentBuilder<CommandSourceStack> relief(String name, boolean fromLast)
+    {
+        return literal("relief").then(literal(name).executes(context -> relief(context, fromLast, -1))
+                .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                        .executes(context -> relief(context, fromLast, IntegerArgumentType.getInteger(context, "dominion")))));
+    }
+
+    /** Stands the player on the way south of a gate, looking up at the frieze over it. */
+    private static int relief(CommandContext<CommandSourceStack> context, boolean fromLast, int asked) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        int here = player.level().dimension() == VoidShores.WORLD_KEY ? VoidShores.dominionAt(player.getBlockX()) : -1;
+        int dominion = asked >= 0 ? asked : Math.max(here, 0);
+        var plan = ShoresPlan.of(level.getSeed());
+        var frieze = plan.citadel(dominion).friezes().stream().filter(each -> each.fromLast() == fromLast).findFirst().orElse(null);
+        if (frieze == null)
+        {
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + "'s way has a single gate"));
+            return 0;
+        }
+        double atX = frieze.x() + ShoresRelief.COLUMNS / 2D;
+        double atY = frieze.y() + 1;
+        double atZ = frieze.z() + 1;
+        int x = (int) Math.floor(atX);
+        int z = frieze.z() + RELIEF_BACK;
+        int top = ShoresTerrain.writtenTop(plan, x, z);
+        double feet = (top == ShoresTerrain.NONE ? frieze.y() - ShoresRelief.ROWS : top) + 1;
+        double dx = atX - (x + 0.5);
+        double dy = atY - (feet + EYE);
+        double dz = atZ - (z + 0.5);
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        TeleportUtil.teleport(player, level, new Vec3(x + 0.5, feet, z + 0.5), yaw, pitch);
         ShoresConnections.forget(player);
         return 1;
     }

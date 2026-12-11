@@ -34,6 +34,7 @@ public final class ShoresContent
     public static Block RUNE_CUT_ASHLAR;
     public static Block PALE_FLAGSTONE;
     public static Block PALE_NICHE;
+    public static Block PALE_RELIEF;
 
     // The same stone as a citadel is built of, which nothing breaks: a throne hall is entered by its gate
     public static Block CITADEL_ASHLAR;
@@ -105,6 +106,7 @@ public final class ShoresContent
         RUNE_CUT_ASHLAR = VoidHeartBlocks.registerBlock("rune_cut_ashlar", Block::new, paleStone().lightLevel(state -> RUNE_LIGHT), true);
         PALE_FLAGSTONE = VoidHeartBlocks.registerBlock("pale_flagstone", Block::new, paleStone(), true);
         PALE_NICHE = VoidHeartBlocks.registerBlock("pale_niche", PaleNicheBlock::new, paleStone(), true);
+        PALE_RELIEF = VoidHeartBlocks.registerBlock("pale_relief", PaleReliefBlock::new, paleStone(), false);
 
         CITADEL_ASHLAR = VoidHeartBlocks.registerBlock("citadel_ashlar", CoursedBlock::new, citadelStone(), false);
         CITADEL_ASHLAR_STAIRS = VoidHeartBlocks.registerBlock("citadel_ashlar_stairs",

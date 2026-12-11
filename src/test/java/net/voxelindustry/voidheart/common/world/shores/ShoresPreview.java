@@ -255,6 +255,7 @@ class ShoresPreview
             case GRILLE -> 0x8E8A7E;
             case APPARATUS -> 0x6B5530;
             case LECTERN -> 0x5A3E2A;
+            case RELIEF -> 0xE8DFC4;
             case CAMP -> 0x8A7C64;
             case EMPTY, AIR -> VOID;
         };
