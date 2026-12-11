@@ -18,7 +18,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Ghosts of the pipes and font an organ lacks for the ranks a sneaking use asked it to show, drawn as the Shatter Forge draws its track: pale where the
+ * Ghosts of the pipes, in their case, and font an organ lacks for the ranks a sneaking use asked it to show, drawn as the Shatter Forge draws its track: pale where the
  * place is free, and where something else stands in it, a pipe of too low a grade included, that block drawn red. Each lacking rank is named over its
  * highest ghost.
  */
@@ -49,8 +49,7 @@ final class OrganPreviewRender
                     .orElse(null);
             for (var place : lacking)
             {
-                var ghost = pipe.defaultBlockState()
-                        .setValue(OrganPipeBlock.AXIS, facing.getClockWise().getAxis())
+                var ghost = OrganPipeBlock.cased(pipe.defaultBlockState(), console, facing, place)
                         .setValue(OrganPipeBlock.MOUTH, place.getY() - console.getY() == OrganLayout.mouthHeight(rank));
                 hints.add(hint(console, place, ghost, level.getBlockState(place), place.equals(named) ? pipe.getName() : null));
             }

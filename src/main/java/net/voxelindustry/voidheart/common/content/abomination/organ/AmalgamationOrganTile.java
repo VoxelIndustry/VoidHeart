@@ -296,21 +296,17 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         for (int rank = 1; rank <= OrganLayout.MAX_RANKS; rank++)
             for (var place : OrganLayout.rank(worldPosition, facing(), rank))
             {
-                int height = place.getY() - worldPosition.getY();
-                join(worldPosition, facing(), place, height == 0);
-                dress(place, OrganLayout.creep(rank, standing), height == OrganLayout.mouthHeight(rank));
+                join(place);
+                dress(place, OrganLayout.creep(rank, standing), place.getY() - worldPosition.getY() == OrganLayout.mouthHeight(rank));
             }
     }
 
-    private void join(BlockPos console, Direction facing, BlockPos place, boolean foot)
+    private void join(BlockPos place)
     {
         var state = level.getBlockState(place);
         if (!(state.getBlock() instanceof OrganPipeBlock))
             return;
-        var axis = facing.getClockWise().getAxis();
-        int along = place.get(axis) - console.get(axis);
-        var part = along < 0 ? OrganPipeBlock.CasePart.LOW : along > 0 ? OrganPipeBlock.CasePart.HIGH : OrganPipeBlock.CasePart.MIDDLE;
-        var joined = state.setValue(OrganPipeBlock.AXIS, axis).setValue(OrganPipeBlock.CASE, part).setValue(OrganPipeBlock.FOOT, foot);
+        var joined = OrganPipeBlock.cased(state, worldPosition, facing(), place);
         if (joined != state)
             level.setBlock(place, joined, Block.UPDATE_CLIENTS);
     }

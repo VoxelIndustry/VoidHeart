@@ -77,6 +77,15 @@ public class OrganPipeBlock extends Block
         return grade;
     }
 
+    /** A pipe standing in a console's rank, turned across the row and cased to it. */
+    public static BlockState cased(BlockState state, BlockPos console, Direction facing, BlockPos place)
+    {
+        var axis = facing.getClockWise().getAxis();
+        int along = place.get(axis) - console.get(axis);
+        var part = along < 0 ? CasePart.LOW : along > 0 ? CasePart.HIGH : CasePart.MIDDLE;
+        return state.setValue(AXIS, axis).setValue(CASE, part).setValue(FOOT, place.getY() == console.getY());
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {

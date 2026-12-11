@@ -123,12 +123,8 @@ public final class AbominationScenes
         for (int index = 0; index < pipes.size(); index++)
         {
             var pos = pipes.get(index);
-            scene.place(6 + index * 6, pos, AbominationContent.ORGAN_PIPE.defaultBlockState()
-                    .setValue(OrganPipeBlock.AXIS, Direction.Axis.X)
-                    .setValue(OrganPipeBlock.MOUTH, pos.getY() == OrganLayout.mouthHeight(1))
-                    .setValue(OrganPipeBlock.CASE, pos.getX() < ORIGIN.getX() ? OrganPipeBlock.CasePart.LOW
-                            : pos.getX() > ORIGIN.getX() ? OrganPipeBlock.CasePart.HIGH : OrganPipeBlock.CasePart.MIDDLE)
-                    .setValue(OrganPipeBlock.FOOT, pos.getY() == ORIGIN.getY()));
+            scene.place(6 + index * 6, pos, OrganPipeBlock.cased(AbominationContent.ORGAN_PIPE.defaultBlockState(), ORIGIN, FACING, pos)
+                    .setValue(OrganPipeBlock.MOUTH, pos.getY() == OrganLayout.mouthHeight(1)));
         }
 
         scene.step("font", 60, whole, above(font, 1));
