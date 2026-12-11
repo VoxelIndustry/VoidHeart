@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.world.underway;
 
+import org.jspecify.annotations.Nullable;
+
 /** A piece of a fort's security that still works. */
 public enum UnderwayUnitKind
 {
@@ -24,7 +26,24 @@ public enum UnderwayUnitKind
     /** A small crawler that bursts, kept folded in a duct. */
     SAPPER,
     /** A crawler that rebuilds wrecks. */
-    FITTER;
+    FITTER,
+    /** A walking boiler that burns its section's cell as it fights: a station's head unit. */
+    STOKER;
+
+    /** How many blocks clear a head unit needs over its floor, and across around where it stands. */
+    public static final int HEAD_CLEAR = 3;
+
+    /** @return the one unit a fort's kind stands above the rest, in the room it is built around, or null for a fort with none */
+    public static @Nullable UnderwayUnitKind headOf(UnderwayNode node)
+    {
+        return node == UnderwayNode.STATION ? STOKER : null;
+    }
+
+    /** @return whether it is a fort's head unit: never refitted, never rebuilt, and nothing of a wave */
+    public boolean isHead()
+    {
+        return this == STOKER;
+    }
 
     /** @return whether it stays where it was built, mounted on the fort itself */
     public boolean isMounted()
@@ -39,6 +58,6 @@ public enum UnderwayUnitKind
     /** @return whether it needs the block over its own clear as well */
     public boolean isTall()
     {
-        return this == AUTOMATON || this == MANTLET;
+        return this == AUTOMATON || this == MANTLET || isHead();
     }
 }

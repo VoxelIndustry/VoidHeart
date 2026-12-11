@@ -153,6 +153,19 @@ public final class SectionState
         return charge == 0;
     }
 
+    /**
+     * Burns more of its cell at once, as a Stoker does while it fights.
+     *
+     * @return whether the cell just ran dry
+     */
+    public boolean burn(long amount)
+    {
+        if (!isLive() || amount <= 0)
+            return false;
+        charge = Math.max(0, charge - amount);
+        return charge == 0;
+    }
+
     /** Sounds the alarm: without power it wakes the emergency circuit, and it never puts anything back to sleep. */
     public void raiseAlarm()
     {

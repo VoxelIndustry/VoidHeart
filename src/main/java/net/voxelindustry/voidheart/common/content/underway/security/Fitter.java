@@ -109,7 +109,7 @@ public class Fitter extends SecurityMob
     /** @return whether a fitter can stand that kind of unit up again */
     public static boolean canRebuild(UnderwayUnitKind kind)
     {
-        return kind != UnderwayUnitKind.FITTER && kind != UnderwayUnitKind.SAPPER && kind != UnderwayUnitKind.TRIPWIRE;
+        return kind != UnderwayUnitKind.FITTER && kind != UnderwayUnitKind.SAPPER && kind != UnderwayUnitKind.TRIPWIRE && !kind.isHead();
     }
 
     @Override

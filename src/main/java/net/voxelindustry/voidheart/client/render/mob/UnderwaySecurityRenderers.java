@@ -8,6 +8,7 @@ import net.voxelindustry.voidheart.client.model.mob.FitterModel;
 import net.voxelindustry.voidheart.client.model.mob.MantletModel;
 import net.voxelindustry.voidheart.client.model.mob.RamCartModel;
 import net.voxelindustry.voidheart.client.model.mob.SapperModel;
+import net.voxelindustry.voidheart.client.model.mob.StokerModel;
 import net.voxelindustry.voidheart.client.render.SentinelEyeRender;
 import net.voxelindustry.voidheart.client.render.TripwireRender;
 import net.voxelindustry.voidheart.client.render.TurretWellRender;
@@ -19,6 +20,7 @@ import net.voxelindustry.voidheart.common.content.underway.security.Fitter;
 import net.voxelindustry.voidheart.common.content.underway.security.Mantlet;
 import net.voxelindustry.voidheart.common.content.underway.security.RamCart;
 import net.voxelindustry.voidheart.common.content.underway.security.Sapper;
+import net.voxelindustry.voidheart.common.content.underway.security.Stoker;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
 /** The renderers of everything that guards the Underway: what is mounted on the fort, and the machines that walk, roll and crawl through it. */
@@ -45,6 +47,7 @@ public final class UnderwaySecurityRenderers
         ModelLayerRegistry.registerModelLayer(RamCartModel.LAYER, RamCartModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(SapperModel.LAYER, SapperModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(FitterModel.LAYER, FitterModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(StokerModel.LAYER, StokerModel::createBodyLayer);
 
         EntityRenderers.register(VoidHeartEntities.SENTINEL_EYE, context -> new SentinelEyeRender<>(context, false));
         EntityRenderers.register(VoidHeartEntities.SEARCHLIGHT, context -> new SentinelEyeRender<>(context, true));
@@ -83,5 +86,13 @@ public final class UnderwaySecurityRenderers
         EntityRenderers.register(VoidHeartEntities.FITTER, context -> new SecurityMobRender<Fitter, SecurityMobRenderState.Fitter, FitterModel>(
                 context, new FitterModel(context.bakeLayer(FitterModel.LAYER)), 0.45F, "fitter", SecurityMobRenderState.Fitter::new,
                 (fitter, state, partialTicks) -> state.reach = Mth.lerp(partialTicks, fitter.reachO, fitter.reach)));
+        // A head unit is never refitted, so it wears no band
+        EntityRenderers.register(VoidHeartEntities.STOKER, context -> new SecurityMobRender<Stoker, SecurityMobRenderState.Stoker, StokerModel>(
+                context, new StokerModel(context.bakeLayer(StokerModel.LAYER)), 1.0F, "stoker", SecurityMobRenderState.Stoker::new, (stoker, state, partialTicks) ->
+        {
+            state.door = Mth.lerp(partialTicks, stoker.doorO, stoker.door);
+            state.ram = Mth.lerp(partialTicks, stoker.ramO, stoker.ram);
+            state.fill = stoker.fill();
+        }));
     }
 }

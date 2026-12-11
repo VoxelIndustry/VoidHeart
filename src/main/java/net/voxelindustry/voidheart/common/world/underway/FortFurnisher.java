@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.world.underway;
 
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -8,6 +9,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.common.world.underway.UnderwayLevels.ENTRY_FLOOR;
 import static net.voxelindustry.voidheart.common.world.underway.UnderwayLevels.LIVING_FLOOR;
@@ -77,6 +79,9 @@ final class FortFurnisher
     private static final EnumSet<UnderwayProp> HUNG_HIGH = EnumSet.of(CONDUIT_RUN, FAN, KLAXON, PIPES, SENTINEL_EYE, EMERGENCY_WALL_LAMP);
 
     private final FortBuilder builder;
+    private final UnderwayNode node;
+    /** The fort's head unit, once stood, or null. */
+    private @Nullable UnderwayUnit head;
     private final List<UnderwayRoom> rooms;
     private final boolean[][] open = new boolean[LEVELS][SIZE * SIZE];
     private final boolean[][] kept = new boolean[LEVELS][SIZE * SIZE];
@@ -98,6 +103,7 @@ final class FortFurnisher
     FortFurnisher(FortBuilder builder, UnderwayNode node, List<UnderwayRoom> rooms, List<UnderwayOpening> openings, List<UnderwayShaft> shafts, List<UnderwayStroke> strokes)
     {
         this.builder = builder;
+        this.node = node;
         this.rooms = rooms;
         this.shafts = shafts;
         skipPercent = switch (builder.ruin)
@@ -436,6 +442,120 @@ final class FortFurnisher
         };
     }
 
+    /**
+     * Stands the fort's head unit in the room its kind is built around, on the clear floor nearest the room's middle with room all round it and over it: a
+     * station's Stoker in its power plant, or failing one its largest living bay. Planned after the rest of its guard, so it takes no one's place, and on the
+     * emergency circuit, so an alarm wakes it in the dark.
+     */
+    private void head()
+    {
+        head = standHead(room -> true, (along, y, across) -> true);
+        if (head != null)
+            units.add(head);
+    }
+
+    /** @return the head unit, as it was first stood, or null when the fort has none */
+    @Nullable UnderwayUnit headUnit()
+    {
+        return head;
+    }
+
+    /**
+     * Stands the head unit again, once the builder found its place held behind a surge door or drawn over: in the room it may stand in, on floor whose
+     * every block is clear. It frees its first place, which nothing else took.
+     *
+     * @return the head unit where it now stands, or null when it finds no place
+     */
+    @Nullable UnderwayUnit moveHead(Predicate<UnderwayRoom> allowed, Cell clear)
+    {
+        if (head == null)
+            return null;
+        int reach = UnderwayUnitKind.HEAD_CLEAR / 2;
+        for (int along = head.along() - reach; along <= head.along() + reach; along++)
+            for (int across = head.across() - reach; across <= head.across() + reach; across++)
+                for (int up = 0; up < UnderwayUnitKind.HEAD_CLEAR; up++)
+                    taken.remove(key(along, head.y() + up, across));
+        head = standHead(allowed, clear);
+        return head;
+    }
+
+    /** A block of the fort, told apart by whether it suits a head unit standing in it. */
+    interface Cell
+    {
+        boolean test(int along, int y, int across);
+    }
+
+    private @Nullable UnderwayUnit standHead(Predicate<UnderwayRoom> allowed, Cell clear)
+    {
+        var kind = UnderwayUnitKind.headOf(node);
+        var room = kind == null ? null : headRoom(allowed);
+        if (room == null)
+            return null;
+        int level = level(room.floorY());
+        int reach = UnderwayUnitKind.HEAD_CLEAR / 2;
+        int[] best = null;
+        for (int along = room.a0() + reach; along <= room.a1() - reach; along++)
+        {
+            for (int across = room.c0() + reach; across <= room.c1() - reach; across++)
+            {
+                if (!isClearAround(level, room.floorY(), along, across, reach, clear))
+                    continue;
+                int distance = Math.abs(along - room.centreAlong()) + Math.abs(across - room.centreAcross());
+                if (best == null || distance < best[2])
+                    best = new int[] { along, across, distance };
+            }
+        }
+        if (best == null)
+            return null;
+        for (int along = best[0] - reach; along <= best[0] + reach; along++)
+            for (int across = best[1] - reach; across <= best[1] + reach; across++)
+                for (int up = 1; up <= UnderwayUnitKind.HEAD_CLEAR; up++)
+                    taken.add(key(along, room.floorY() + up, across));
+        boolean longAlong = room.a1() - room.a0() >= room.c1() - room.c0();
+        return new UnderwayUnit(kind, best[0], room.floorY() + 1, best[1], longAlong ? 1 : 0, longAlong ? 0 : 1, true);
+    }
+
+    /** @return the room a station's Stoker stands in among those it may: its power plant, or failing one its largest living bay */
+    private @Nullable UnderwayRoom headRoom(Predicate<UnderwayRoom> allowed)
+    {
+        UnderwayRoom largest = null;
+        for (var room : rooms)
+        {
+            if (!allowed.test(room))
+                continue;
+            if (room.kind() == UnderwayRoomKind.POWER_PLANT)
+                return room;
+            boolean bay = room.kind().bayWidth() > 0 && room.kind() != UnderwayRoomKind.TEMPLE && room.floorY() == UnderwayLevels.LIVING_FLOOR;
+            if (bay && (largest == null || area(room) > area(largest)))
+                largest = room;
+        }
+        return largest;
+    }
+
+    private static int area(UnderwayRoom room)
+    {
+        return (room.a1() - room.a0() + 1) * (room.c1() - room.c0() + 1);
+    }
+
+    /** @return whether the floor round a place is open and free, and nothing stands over it as high as a head unit */
+    private boolean isClearAround(int level, int floorY, int along, int across, int reach, Cell clear)
+    {
+        for (int a = along - reach; a <= along + reach; a++)
+        {
+            for (int c = across - reach; c <= across + reach; c++)
+            {
+                if (!isOpen(level, a, c) || !isFree(level, a, c))
+                    return false;
+                for (int up = 1; up <= UnderwayUnitKind.HEAD_CLEAR; up++)
+                {
+                    if (taken.contains(key(a, floorY + up, c)) || !clear.test(a, floorY + up, c))
+                        return false;
+                }
+            }
+        }
+        return true;
+    }
+
     private void reinforce()
     {
         for (var room : rooms)
@@ -643,6 +763,7 @@ final class FortFurnisher
         {
             reinforce();
             stock();
+            head();
         }
         reserve();
         mains();

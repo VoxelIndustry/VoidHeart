@@ -145,6 +145,38 @@ public final class SecurityBalance
     /** How near a wreck a fitter must stand to work on it, level with the floor. */
     public static final double FITTER_REACH = 2.5;
 
+    /**
+     * A station's head unit, above the Daedalus's wardens and below the Kernacian Mess. While it fights it burns its section's cell this many times as
+     * fast as the section does, so a full cell lasts under two minutes.
+     */
+    public static final float STOKER_HEALTH = 320;
+    public static final float STOKER_ARMOUR = 18;
+    public static final double STOKER_SPEED = 0.24;
+    public static final double STOKER_SIGHT = 28;
+    public static final int STOKER_WAKE_TICKS = 40;
+    public static final int STOKER_BURN = 6;
+    /** Its ram, as raw damage against armour, on a half full cell: about 7 health through Protection IV netherite. */
+    public static final float STOKER_RAM_DAMAGE = 40;
+    public static final double STOKER_RAM_KNOCKBACK = 3;
+    /** How near its foe must be for it to ram, from its middle. */
+    public static final double STOKER_RAM_REACH = 3.2;
+    /** The tell: it draws back on its legs with its whistle shrieking, then lunges this many ticks. */
+    public static final int STOKER_RAM_WIND_TICKS = 14;
+    public static final int STOKER_RAM_LUNGE_TICKS = 5;
+    public static final double STOKER_RAM_LUNGE_SPEED = 0.7;
+    public static final int STOKER_RAM_COOLDOWN = 30;
+    /** How much faster it moves and harder it hits on a dry cell and on a full one, against a half full one. */
+    public static final float STOKER_STOKE_EMPTY = 0.8F;
+    public static final float STOKER_STOKE_FULL = 1.25F;
+    /** Banked in the dark: how fast it moves and how hard it hits against a half full cell, and how much more its open firebox lets a blow hurt it. */
+    public static final float STOKER_BANKED_SPEED = 0.55F;
+    public static final float STOKER_BANKED_DAMAGE = 0.5F;
+    public static final float STOKER_BANKED_HURT = 2;
+    /** How often its whistle shrills while it hunts with power. */
+    public static final int STOKER_WHISTLE_EVERY = 6 * SECOND;
+    /** The share of its health a head unit gains for each player past the first who fights it, as the Mess does. */
+    public static final double HEAD_HEALTH_PER_MATE = 0.5;
+
     private SecurityBalance()
     {
     }

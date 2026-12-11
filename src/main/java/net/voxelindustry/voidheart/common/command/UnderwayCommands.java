@@ -25,6 +25,8 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySurgeDoorBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayKeyEntity;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
+import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
+import net.voxelindustry.voidheart.common.content.underway.security.Stoker;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
@@ -88,6 +90,7 @@ final class UnderwayCommands
                         .then(literal("dark").executes(context -> section(context, "dark")))
                         .then(literal("alarm").executes(context -> section(context, "alarm")))
                         .then(literal("reset").executes(context -> section(context, "reset"))))
+                .then(literal("head").executes(UnderwayCommands::head))
                 .then(literal("party")
                         .executes(context -> party(context, false))
                         .then(literal("newcomer").executes(context -> party(context, true))))
@@ -286,6 +289,56 @@ final class UnderwayCommands
                 + (security.isAlarmed(key) ? ", alarm sounding" : "") + ", " + security.destroyedCount(key) + " of " + units + " units destroyed"
                 + (security.isSecured(level, key) ? ", secured" : "");
         context.getSource().sendSuccess(() -> Component.literal(text), false);
+        return 1;
+    }
+
+    /** Stands the player before the head unit of the fort they are in, and tells how it stands: asleep or awake, with power or banked, and its health. */
+    private static int head(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        var key = UnderwaySecurity.Key.at(player.blockPosition());
+        if (key == null)
+        {
+            context.getSource().sendFailure(Component.literal("Not inside a fort of the Underway"));
+            return 0;
+        }
+        var fort = UnderwayPlans.fort(level.getSeed(), key.district());
+        int index = -1;
+        for (int unit = 0; unit < fort.units().size(); unit++)
+        {
+            if (fort.units().get(unit).kind().isHead())
+                index = unit;
+        }
+        if (index < 0)
+        {
+            context.getSource().sendFailure(Component.literal("This " + fort.node().name().toLowerCase(Locale.ROOT) + " has no head unit"));
+            return 0;
+        }
+        var unit = fort.unit(index);
+        var post = new BlockPos(fort.frame().x(unit.along(), unit.across()), unit.y(), fort.frame().z(unit.along(), unit.across()));
+        int wanted = index;
+        var head = level.getEntitiesOfClass(SecurityMob.class, new net.minecraft.world.phys.AABB(post).inflate(64), mob -> mob.link().unit() == wanted
+                && mob.link().key() != null && mob.link().key().district().equals(key.district())).stream().findFirst().orElse(null);
+        var at = head != null ? head.blockPosition() : post;
+        if (!lookAt(player, level, at.above()))
+        {
+            context.getSource().sendFailure(Component.literal("Nowhere to stand before the head unit at " + at.toShortString()));
+            return 0;
+        }
+        var name = unit.kind().name().toLowerCase(Locale.ROOT);
+        var security = UnderwaySecurity.of(level);
+        var section = new UnderwaySecurity.Key(key.x(), key.z(), unit.section());
+        if (head == null)
+        {
+            boolean fallen = security != null && security.isDestroyed(section, index);
+            context.getSource().sendSuccess(() -> Component.literal("The " + name + " posted at " + post.toShortString() + (fallen ? " has fallen" : " is not loaded yet, run again")), false);
+            return 1;
+        }
+        var state = !head.isAwake() ? "asleep" : !head.isUnderPressure() ? "building pressure" : "awake";
+        var power = head instanceof Stoker stoker ? stoker.isBanked() ? ", banked" : head.isLive() ? ", burning its cell at " + Math.round(stoker.fill() * 100) + "%" : ", cold" : "";
+        var health = Math.round(head.getHealth()) + " of " + Math.round(head.getMaxHealth());
+        context.getSource().sendSuccess(() -> Component.literal("The " + name + " at " + at.toShortString() + ": " + state + power + ", health " + health), false);
         return 1;
     }
 

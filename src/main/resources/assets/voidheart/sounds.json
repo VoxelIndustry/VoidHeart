@@ -6438,5 +6438,133 @@
         "volume": 0.8
       }
     ]
+  },
+  "entity.stoker.whistle": {
+    "subtitle": "subtitles.voidheart.entity.stoker.whistle",
+    "sounds": [
+      {
+        "name": "minecraft:event/raid/raidhorn_01",
+        "pitch": 1.7,
+        "volume": 0.7,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:event/raid/raidhorn_02",
+        "pitch": 1.7,
+        "volume": 0.7,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:event/raid/raidhorn_03",
+        "pitch": 1.7,
+        "volume": 0.7,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:event/raid/raidhorn_04",
+        "pitch": 1.7,
+        "volume": 0.7,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.stoker.roar": {
+    "subtitle": "subtitles.voidheart.entity.stoker.roar",
+    "sounds": [
+      {
+        "name": "minecraft:block/blastfurnace/blastfurnace1",
+        "pitch": 0.55,
+        "volume": 1.0,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:block/blastfurnace/blastfurnace2",
+        "pitch": 0.55,
+        "volume": 1.0,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:block/blastfurnace/blastfurnace3",
+        "pitch": 0.55,
+        "volume": 1.0,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:block/blastfurnace/blastfurnace4",
+        "pitch": 0.55,
+        "volume": 1.0,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:block/blastfurnace/blastfurnace5",
+        "pitch": 0.55,
+        "volume": 1.0,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.stoker.embers": {
+    "subtitle": "subtitles.voidheart.entity.stoker.embers",
+    "sounds": [
+      {
+        "name": "minecraft:block/campfire/crackle1",
+        "pitch": 0.7,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block/campfire/crackle2",
+        "pitch": 0.7,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block/campfire/crackle3",
+        "pitch": 0.7,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block/campfire/crackle4",
+        "pitch": 0.7,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block/campfire/crackle5",
+        "pitch": 0.7,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block/campfire/crackle6",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.stoker_whistle.shrill": {
+    "subtitle": "subtitles.voidheart.block.stoker_whistle.shrill",
+    "sounds": [
+      {
+        "name": "minecraft:event/raid/raidhorn_01",
+        "pitch": 1.9,
+        "volume": 0.5,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:event/raid/raidhorn_02",
+        "pitch": 1.9,
+        "volume": 0.5,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:event/raid/raidhorn_03",
+        "pitch": 1.9,
+        "volume": 0.5,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:event/raid/raidhorn_04",
+        "pitch": 1.9,
+        "volume": 0.5,
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

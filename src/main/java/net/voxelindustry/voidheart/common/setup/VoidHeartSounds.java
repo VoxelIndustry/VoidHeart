@@ -366,6 +366,10 @@ public final class VoidHeartSounds
     public static final SoundEvent UNDERWAY_SURGE            = register("block.underway_surge_door.surge");
     public static final SoundEvent UNDERWAY_SURGE_CRASH      = register("block.underway_surge_door.crash");
     public static final SoundEvent UNDERWAY_SURGE_DRAIN      = register("block.underway_surge_door.drain");
+    public static final SoundEvent STOKER_WHISTLE = register("entity.stoker.whistle");
+    public static final SoundEvent STOKER_ROAR    = register("entity.stoker.roar");
+    public static final SoundEvent STOKER_EMBERS  = register("entity.stoker.embers");
+    public static final SoundEvent STOKER_TROPHY_WHISTLE = register("block.stoker_whistle.shrill");
 
     private VoidHeartSounds()
     {

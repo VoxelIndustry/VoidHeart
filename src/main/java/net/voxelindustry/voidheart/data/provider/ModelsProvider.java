@@ -151,6 +151,7 @@ public class ModelsProvider extends FabricModelProvider
         registerRepairAndDoor();
         EnergyDatagen.blockModels(generator);
         UnderwayPropModels.generate(generator);
+        UnderwayTrophyModels.generate(generator);
         AtelierModels.generate(generator);
         OverworldModels.generate(generator);
         AtelierPropModels.generate(generator);

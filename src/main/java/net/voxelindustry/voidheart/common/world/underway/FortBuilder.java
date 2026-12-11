@@ -150,6 +150,16 @@ final class FortBuilder
         // In a flooded fort the water rose into some bays, still held behind their doors; nothing guards them
         var surges = ruin == UnderwayRuin.FLOODED ? held(props) : List.<UnderwaySurge>of();
         units.removeIf(unit -> isHeld(surges, unit));
+        // A head unit whose place was held or drawn over stands elsewhere. The bays held are the same whether the fort is armed or not, so its own units keep their places
+        var head = furnisher.headUnit();
+        if (head != null && (!units.contains(head) || !isClear(head)))
+        {
+            units.remove(head);
+            var moved = furnisher.moveHead(room -> surges.stream().noneMatch(surge -> surge.bay().equals(room)),
+                    (along, y, across) -> after(along, y, across) == UnderwayMaterial.AIR);
+            if (moved != null)
+                units.add(moved);
+        }
         // The void burnt out what guarded the fort it broke into, and water shorted what stood on a drowned rail level
         if (ruin == UnderwayRuin.BREACHED)
             units.clear();
@@ -256,6 +266,18 @@ final class FortBuilder
         return false;
     }
 
+    /** @return whether nothing was drawn over the floor a head unit stands on, all round it and as high as it stands */
+    private boolean isClear(UnderwayUnit head)
+    {
+        int reach = UnderwayUnitKind.HEAD_CLEAR / 2;
+        for (int along = head.along() - reach; along <= head.along() + reach; along++)
+            for (int across = head.across() - reach; across <= head.across() + reach; across++)
+                for (int up = 0; up < UnderwayUnitKind.HEAD_CLEAR; up++)
+                    if (after(along, head.y() + up, across) != UnderwayMaterial.AIR)
+                        return false;
+        return true;
+    }
+
     /** @return whether something drawn over a unit's post afterwards, a bulkhead, a lamp or rubble, took its place */
     private boolean isCovered(UnderwayUnit unit)
     {
@@ -280,7 +302,7 @@ final class FortBuilder
             var stood = new ArrayList<>(wave.units());
             stood.removeIf(unit -> isCovered(unit) || isHeld(surges, unit));
             // A section that lost some of its guard to the water calls smaller waves, as it was planned against what stands
-            long walkers = units.stream().filter(unit -> unit.section() == wave.section() && !unit.kind().isMounted()).count();
+            long walkers = units.stream().filter(unit -> unit.section() == wave.section() && !unit.kind().isMounted() && !unit.kind().isHead()).count();
             int size = Math.max(UnderwayBalance.WAVE_MIN, (int) Math.round(walkers * UnderwayBalance.WAVE_SHARE));
             for (int machines = 0, at = 0; at < stood.size(); )
             {

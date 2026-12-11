@@ -110,7 +110,7 @@ public final class UnderwayUnitSpawner
             case TRIPWIRE -> Tripwire.LENS_HEIGHT - Tripwire.SIZE / 2;
             // A sapper hangs folded right under the grille of its duct, which reaches seven sixteenths into the block above
             case SAPPER -> 1 + 7 / 16.0 - Sapper.HEIGHT - 0.03;
-            case AUTOMATON, TURRET_WELL, SEARCHLIGHT, MANTLET, RAM_CART, FITTER -> 0;
+            case AUTOMATON, TURRET_WELL, SEARCHLIGHT, MANTLET, RAM_CART, FITTER, STOKER -> 0;
         };
     }
 
@@ -135,6 +135,7 @@ public final class UnderwayUnitSpawner
             case RAM_CART -> VoidHeartEntities.RAM_CART;
             case SAPPER -> VoidHeartEntities.SAPPER;
             case FITTER -> VoidHeartEntities.FITTER;
+            case STOKER -> VoidHeartEntities.STOKER;
         };
     }
 }

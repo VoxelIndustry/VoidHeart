@@ -42,4 +42,14 @@ public class SecurityMobRenderState extends LivingEntityRenderState
         /** How far its arm is raised to its work, from 0 to 1. */
         public float reach;
     }
+
+    public static class Stoker extends SecurityMobRenderState
+    {
+        /** How far its firebox door hangs open, from 0 to 1. */
+        public float door;
+        /** How far it has drawn back for a ram, below 0, or lunged, above 0. */
+        public float ram;
+        /** How full its section's cell is, from 0 to 1. */
+        public float fill;
+    }
 }

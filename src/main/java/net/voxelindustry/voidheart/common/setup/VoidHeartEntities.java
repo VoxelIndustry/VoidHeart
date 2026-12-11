@@ -53,6 +53,7 @@ import net.voxelindustry.voidheart.common.content.underway.security.EmbrasureGun
 import net.voxelindustry.voidheart.common.content.underway.security.Automaton;
 import net.voxelindustry.voidheart.common.content.underway.security.Fitter;
 import net.voxelindustry.voidheart.common.content.underway.security.Mantlet;
+import net.voxelindustry.voidheart.common.content.underway.security.Stoker;
 import net.voxelindustry.voidheart.common.content.underway.security.RamCart;
 import net.voxelindustry.voidheart.common.content.underway.security.Sapper;
 import net.voxelindustry.voidheart.common.content.underway.security.Searchlight;
@@ -131,6 +132,7 @@ public class VoidHeartEntities
     public static EntityType<RamCart> RAM_CART;
     public static EntityType<Sapper> SAPPER;
     public static EntityType<Fitter> FITTER;
+    public static EntityType<Stoker> STOKER;
     public static EntityType<MarionetteSoldier> MARIONETTE_SOLDIER;
     public static EntityType<MarionetteDancer> MARIONETTE_DANCER;
     public static EntityType<MarionetteJester> MARIONETTE_JESTER;
@@ -513,6 +515,14 @@ public class VoidHeartEntities
                 .fireImmune()
                 .noLootTable());
         FabricDefaultAttributeRegistry.register(FITTER, Fitter.createAttributes());
+
+        // A head unit drops its trophy, so it keeps a loot table
+        STOKER = register("stoker", EntityType.Builder.of(Stoker::new, MobCategory.MONSTER)
+                .sized(Stoker.WIDTH, Stoker.HEIGHT)
+                .eyeHeight(Stoker.EYE_HEIGHT)
+                .clientTrackingRange(10)
+                .fireImmune());
+        FabricDefaultAttributeRegistry.register(STOKER, Stoker.createAttributes());
     }
 
     private static void registerDaedalusMobs()

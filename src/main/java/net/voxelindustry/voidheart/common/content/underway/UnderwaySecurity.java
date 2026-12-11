@@ -288,6 +288,26 @@ public class UnderwaySecurity extends SavedData
         return peek(key).cellHabit();
     }
 
+    /** @return how full a section's cell is, from 0 to 1. A sealed fort's power never runs low. */
+    public float fill(ServerLevel level, Key key)
+    {
+        if (fort(level, key).ruin() == UnderwayRuin.SEALED)
+            return 1;
+        return Math.clamp(peek(key).charge() / (float) net.voxelindustry.voidheart.common.energy.storage.RubrumBalance.CELL_CAPACITY, 0, 1);
+    }
+
+    /** Burns more of a section's cell at once, as its Stoker does while it fights. A sealed fort's has none to burn. */
+    public void burn(ServerLevel level, Key key, long amount)
+    {
+        if (!peek(key).isLive())
+            return;
+        if (touch(key).burn(amount))
+        {
+            refresh(level, key, null);
+            tell(level, key, "spent", SoundEvents.BEACON_DEACTIVATE, 0.5F);
+        }
+    }
+
     /** @return the charge left in the cell taken out of the section's cabinet */
     public long removeCell(ServerLevel level, Key key)
     {
