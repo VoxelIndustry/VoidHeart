@@ -57,12 +57,7 @@ public final class VoidHeartSounds
     public static final SoundEvent SARCOPHAGUS_CRACK = register("block.sarcophagus.crack");
     public static final SoundEvent WIND_CHIME_TUBE  = register("block.wind_chime.tube");
     public static final SoundEvent WIND_CHIME_TOLL  = register("block.wind_chime.toll");
-    public static final SoundEvent ORGAN_PEDAL      = register("block.amalgamation_organ.pedal");
-    public static final SoundEvent ORGAN_PEDAL_BODY = register("block.amalgamation_organ.pedal_body");
-    public static final SoundEvent ORGAN_BASS       = register("block.amalgamation_organ.bass");
-    public static final SoundEvent ORGAN_BASS_BODY  = register("block.amalgamation_organ.bass_body");
-    public static final SoundEvent ORGAN_FLUTE      = register("block.amalgamation_organ.flute");
-    public static final SoundEvent ORGAN_FLUTE_BODY = register("block.amalgamation_organ.flute_body");
+    public static final SoundEvent ORGAN_PIPES      = register("block.amalgamation_organ.pipes");
     public static final SoundEvent ORGAN_BREATH     = register("block.amalgamation_organ.breath");
     public static final SoundEvent ORGAN_WET        = register("block.amalgamation_organ.wet");
     public static final MobSounds ABOMINATION_FLESH = mob("abomination.flesh");

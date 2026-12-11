@@ -29,6 +29,7 @@ import net.voxelindustry.voidheart.common.content.abomination.organ.Amalgamation
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganFontBlock;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganOpening;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipeBlock;
+import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipes;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
@@ -195,6 +196,7 @@ public final class AbominationContent
                 .noSummon()
                 .build(ResourceKey.create(Registries.ENTITY_TYPE, gob)));
         CreatureSenses.register();
+        OrganPipes.register();
 
         ORGAN_BREATH = particle("organ_breath");
         ORGAN_GLINT = particle("organ_glint");

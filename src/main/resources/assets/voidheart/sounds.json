@@ -6217,54 +6217,13 @@
       }
     ]
   },
-  "block.amalgamation_organ.pedal": {
+  "block.amalgamation_organ.pipes": {
     "subtitle": "subtitles.voidheart.block.amalgamation_organ.hymn",
     "sounds": [
       {
-        "name": "minecraft:note/didgeridoo"
-      }
-    ]
-  },
-  "block.amalgamation_organ.pedal_body": {
-    "sounds": [
-      {
-        "name": "minecraft:note/bass",
-        "volume": 0.7
-      }
-    ]
-  },
-  "block.amalgamation_organ.bass": {
-    "subtitle": "subtitles.voidheart.block.amalgamation_organ.hymn",
-    "sounds": [
-      {
-        "name": "minecraft:note/trumpet_oxidized",
-        "volume": 0.7
-      }
-    ]
-  },
-  "block.amalgamation_organ.bass_body": {
-    "sounds": [
-      {
-        "name": "minecraft:note/didgeridoo",
-        "volume": 0.4,
-        "pitch": 1.01
-      }
-    ]
-  },
-  "block.amalgamation_organ.flute": {
-    "subtitle": "subtitles.voidheart.block.amalgamation_organ.hymn",
-    "sounds": [
-      {
-        "name": "minecraft:note/flute"
-      }
-    ]
-  },
-  "block.amalgamation_organ.flute_body": {
-    "sounds": [
-      {
-        "name": "minecraft:note/flute",
-        "volume": 0.45,
-        "pitch": 1.012
+        "name": "fabric-sound-api-v1:empty",
+        "stream": true,
+        "attenuation_distance": 32
       }
     ]
   },

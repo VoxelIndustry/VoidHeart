@@ -116,8 +116,8 @@ class OrganHymnTest
     @Test
     void pitch_givenMiddleSemitone_thenUnchanged()
     {
-        assertThat(new OrganHymn.Note(OrganHymn.Voice.FLUTE, 12).pitch()).isEqualTo(1F);
-        assertThat(new OrganHymn.Note(OrganHymn.Voice.FLUTE, 0).pitch()).isEqualTo(0.5F);
-        assertThat(new OrganHymn.Note(OrganHymn.Voice.FLUTE, 24).pitch()).isEqualTo(2F);
+        assertThat(new OrganHymn.Note(OrganHymn.Voice.FLUTE, 12, 1).pitch()).isEqualTo(1F);
+        assertThat(new OrganHymn.Note(OrganHymn.Voice.FLUTE, 0, 1).pitch()).isEqualTo(0.5F);
+        assertThat(new OrganHymn.Note(OrganHymn.Voice.FLUTE, 24, 1).pitch()).isEqualTo(2F);
     }
 }

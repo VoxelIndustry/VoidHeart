@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.abomination.organ.OrganVoices;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
@@ -190,6 +191,7 @@ public class AbominationOrganLooksClientTest implements FabricClientGameTest
         context.takeScreenshot("organ-breath-pedal");
         afterNote(context, server, OrganHymn.Voice.FLUTE, 3);
         context.takeScreenshot("organ-breath-melody");
+        waitForClient(context, 20, "Expected this client to sound the organ's pipes", minecraft -> OrganVoices.sounding(CONSOLE));
         aimFrom(context, server, 0.5, FLAT_FEET + 0.1, 0.4, 0.5, FLAT_FEET + 0.85, FONT.getZ() + 0.5, 2);
         afterNote(context, server, OrganHymn.Voice.PEDAL, 4);
         context.takeScreenshot("organ-font-shiver");

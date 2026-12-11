@@ -125,6 +125,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     private static final double BREATH_RISE   = 0.012;
     private static final int    BREATH_PUFFS  = 2;
     private static final float  BREATH_PITCH  = 0.8F;
+    private static final int    DRONE_TICKS   = 30;
     private static final double RIPPLE_LIFT   = 0.005;
 
     /** Seeds are kept to 30 bits, so they cross to the screen in two halves of a menu's short data. */
@@ -382,7 +383,9 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 pour(level, fontCenter, blood);
             else if (draws)
                 bleed(level, player, fontCenter);
-            for (var note : notesAt(tick))
+            var notes = notesAt(tick);
+            OrganPipes.send(level, worldPosition, tick, ranks, notes);
+            for (var note : notes)
                 sound(level, note);
             holding = false;
             held = 0;
@@ -400,31 +403,19 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             sync();
         held++;
         if (held % 40 == 1)
-            level.playSound(null, worldPosition, VoidHeartSounds.ORGAN_PEDAL, SoundSource.BLOCKS, 1.4F, 0.5F);
+            OrganPipes.send(level, worldPosition, tick, ranks, List.of(new OrganHymn.Note(OrganHymn.Voice.PEDAL, 0, DRONE_TICKS)));
         if (held >= AbominationBalance.HOLD_TICKS)
             spoil(level, player);
         setChanged();
     }
 
-    /** Sounds a note through the rank that carries its voice, breathing out of the mouth of the pipe its pitch picks; a pedal note shivers the font. */
+    /**
+     * Breathes a note out of the mouth of the pipe its pitch picks, in the rank that carries its voice, while the players near hear the pipe itself
+     * from {@link OrganPipes}; a pedal note shivers the font.
+     */
     private void sound(ServerLevel level, OrganHymn.Note note)
     {
         var voice = note.voice();
-        float volume = voice == OrganHymn.Voice.FLUTE ? 1.2F : 1.6F;
-        var tone = switch (voice)
-        {
-            case PEDAL -> VoidHeartSounds.ORGAN_PEDAL;
-            case BASS -> VoidHeartSounds.ORGAN_BASS;
-            case FLUTE -> VoidHeartSounds.ORGAN_FLUTE;
-        };
-        var body = switch (voice)
-        {
-            case PEDAL -> VoidHeartSounds.ORGAN_PEDAL_BODY;
-            case BASS -> VoidHeartSounds.ORGAN_BASS_BODY;
-            case FLUTE -> VoidHeartSounds.ORGAN_FLUTE_BODY;
-        };
-        level.playSound(null, worldPosition, tone, SoundSource.BLOCKS, volume, note.pitch());
-        level.playSound(null, worldPosition, body, SoundSource.BLOCKS, volume, note.pitch());
         level.playSound(null, worldPosition, VoidHeartSounds.ORGAN_BREATH, SoundSource.BLOCKS, voice == OrganHymn.Voice.PEDAL ? 0.5F : 0.25F,
                 Math.clamp(note.pitch() * BREATH_PITCH, 0.5F, 2F));
 

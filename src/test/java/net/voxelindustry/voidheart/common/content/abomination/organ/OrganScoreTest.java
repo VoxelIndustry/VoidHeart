@@ -63,6 +63,17 @@ class OrganScoreTest
             if (!score.at(tick, 40, 1).isEmpty())
                 struck.add(tick);
         assertThat(struck).containsExactly(0, 8, 32);
-        assertThat(score.at(32, 40, 1)).containsExactly(new Note(Voice.FLUTE, 3));
+        assertThat(score.at(32, 40, 1)).as("cut at the span's end, then held through its hold").containsExactly(new Note(Voice.FLUTE, 3, 8));
+    }
+
+    @Test
+    void at_givenTiedNotes_thenTheKeyIsHeldThroughThemWithoutStrikingAgain()
+    {
+        var score = new OrganScore(0, 32, 64, 1, List.of(new Part(Voice.FLUTE, 1, 0, "fis'4 ~fis'8 ~fis'8 g'2 | r4 ~g'4 a'2")),
+                List.of(List.of(new Span(0, 64))));
+        assertThat(score.at(0, 64, 1)).containsExactly(new Note(Voice.FLUTE, 0, 16));
+        assertThat(score.at(16, 64, 1)).containsExactly(new Note(Voice.FLUTE, 1, 16));
+        assertThat(score.at(40, 64, 1)).as("a tie after a rest strikes nothing").isEmpty();
+        assertThat(score.at(48, 64, 1)).containsExactly(new Note(Voice.FLUTE, 3, 16));
     }
 }

@@ -37,7 +37,8 @@ public final class OrganScore
         }
     }
 
-    record Struck(int at, OrganHymn.Voice voice, int fromRanks, int semitone)
+    /** A note struck at {@code at} and held {@code length}, through the notes tied over to it. */
+    record Struck(int at, int length, OrganHymn.Voice voice, int fromRanks, int semitone)
     {
     }
 
@@ -62,6 +63,7 @@ public final class OrganScore
         var matcher = TOKEN.matcher(part.notes());
         int at = 0;
         int end = 0;
+        int held = -1;
         while (matcher.find())
         {
             if (!part.notes().substring(end, matcher.start()).isBlank())
@@ -76,11 +78,21 @@ public final class OrganScore
             if (matcher.group(2) == null)
             {
                 at += duration(matcher.group(7), matcher.group(8), matcher.group(9));
+                held = -1;
                 continue;
             }
+            int lasts = duration(matcher.group(4), matcher.group(5), matcher.group(6));
             if (matcher.group(1).isEmpty())
-                into.add(new Struck(at, part.voice(), part.fromRanks(), semitone(part, midi(matcher.group(2), matcher.group(3)))));
-            at += duration(matcher.group(4), matcher.group(5), matcher.group(6));
+            {
+                into.add(new Struck(at, lasts, part.voice(), part.fromRanks(), semitone(part, midi(matcher.group(2), matcher.group(3)))));
+                held = into.size() - 1;
+            }
+            else if (held >= 0)
+            {
+                var tied = into.get(held);
+                into.set(held, new Struck(tied.at(), tied.length() + lasts, tied.voice(), tied.fromRanks(), tied.semitone()));
+            }
+            at += lasts;
         }
         if (!part.notes().substring(end).isBlank() || at != length)
             throw new IllegalArgumentException(part.voice() + " line runs " + at + " of " + length);
@@ -128,7 +140,7 @@ public final class OrganScore
         return way.stream().mapToInt(Span::length).sum();
     }
 
-    /** The notes struck on this tick of a hymn lasting {@code total} ticks, the lines needing more ranks than stand left out. */
+    /** The notes struck on this tick of a hymn lasting {@code total} ticks, held no further than their span, lines needing more ranks left out. */
     public List<OrganHymn.Note> at(int tick, int total, int ranks)
     {
         if (tick < 0 || tick >= total)
@@ -142,7 +154,11 @@ public final class OrganScore
             for (var note : struck)
                 if (note.at() >= span.from() && note.at() < span.to() && ranks >= note.fromRanks()
                         && (int) ((long) (played + note.at() - span.from()) * total / length) == tick)
-                    notes.add(new OrganHymn.Note(note.voice(), note.semitone()));
+                {
+                    int end = Math.min(note.at() + note.length(), span.to());
+                    int released = played + end - span.from() + (end == span.to() ? span.hold() : 0);
+                    notes.add(new OrganHymn.Note(note.voice(), note.semitone(), Math.max(1, (int) ((long) released * total / length) - tick)));
+                }
             played += span.length();
         }
         return notes;

@@ -60,8 +60,13 @@ public final class OrganHymn
     /**
      * @param semitone a note block's pitch, from 0 to 24
      */
-    public record Note(Voice voice, int semitone)
+    public record Note(Voice voice, int semitone, int heldTicks)
     {
+        public int midi()
+        {
+            return voice.lowestMidi() + semitone;
+        }
+
         /** The pitch a sound plays at, as a note block would. */
         public float pitch()
         {
@@ -102,12 +107,12 @@ public final class OrganHymn
 
         var notes = new ArrayList<Note>();
         if (inBar == 0)
-            notes.add(new Note(Voice.PEDAL, wrap(TONIC + chord[0] - 12)));
+            notes.add(new Note(Voice.PEDAL, wrap(TONIC + chord[0] - 12), BAR * BEAT));
         if (ranks >= 2 && (inBar == 0 || inBar == 2))
-            notes.add(new Note(Voice.BASS, wrap(TONIC + chord[inBar == 0 ? 0 : 1])));
-        notes.add(new Note(Voice.FLUTE, melody(beat, chord, seed, bar == bars - 1)));
+            notes.add(new Note(Voice.BASS, wrap(TONIC + chord[inBar == 0 ? 0 : 1]), 2 * BEAT));
+        notes.add(new Note(Voice.FLUTE, melody(beat, chord, seed, bar == bars - 1), BEAT));
         if (ranks >= 3 && inBar == 0)
-            notes.add(new Note(Voice.FLUTE, wrap(TONIC + chord[2] + 12)));
+            notes.add(new Note(Voice.FLUTE, wrap(TONIC + chord[2] + 12), BAR * BEAT));
         return notes;
     }
 
