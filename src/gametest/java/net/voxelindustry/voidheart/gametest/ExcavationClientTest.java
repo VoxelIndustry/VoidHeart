@@ -7,6 +7,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.voxelindustry.voidheart.client.screen.AppetiteScreen;
+import net.voxelindustry.voidheart.mixin.client.ContainerScreenHoveredSlotAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -30,6 +32,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.sin.DiggingProficiency;
 import net.voxelindustry.voidheart.common.content.sin.Sin;
+import net.voxelindustry.voidheart.common.content.sin.RavenousBite;
 import net.voxelindustry.voidheart.common.content.sin.SinBalance;
 import net.voxelindustry.voidheart.common.content.sin.appetite.AppetiteBalance;
 import net.voxelindustry.voidheart.common.content.sin.appetite.AppetiteUpgrade;
@@ -45,10 +48,13 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_GROUND;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.clearArea;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.click;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.hover;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.clearScene;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.resize;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.spawn;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.useOn;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
@@ -123,6 +129,7 @@ public class ExcavationClientTest implements FabricClientGameTest
             hardestBlockSetsTheSwing(context, server);
             toolTooltipAndInlay(context, server);
             appetiteGrows(context, server);
+            appetiteScreen(context, server);
 
             gnawerKeeps(context, server);
             gnawerErases(context, server);
@@ -556,6 +563,91 @@ public class ExcavationClientTest implements FabricClientGameTest
             return tool.getDamageValue();
         });
         expect(worn > hits * 0.4 && worn < hits * 0.6, "Expected Tempered to let about half of " + hits + " points through, let " + worn);
+        appetite(server, "clear");
+    }
+
+    private static AppetiteScreen appetiteScreen(Minecraft minecraft)
+    {
+        return (AppetiteScreen) minecraft.gui.screen();
+    }
+
+    private static int[] nodeAt(ClientGameTestContext context, AppetiteUpgrade upgrade)
+    {
+        return context.computeOnClient(minecraft -> new int[]{appetiteScreen(minecraft).nodeX(upgrade), appetiteScreen(minecraft).nodeY(upgrade)});
+    }
+
+    /**
+     * Right-clicking a Ravenous tool in the inventory opens its appetite over it, leaving the tool in its slot. A node clicked holds its tablet, whose plate
+     * takes it: twice when it adds a price, once otherwise. Escape goes back to the inventory.
+     */
+    private static void appetiteScreen(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> holdAndFeed(minecraft, gluttonous(Items.NETHERITE_PICKAXE), 20, 20));
+        appetite(server, "feed " + AppetiteBalance.UPGRADE_HARDNESS[0]);
+        context.waitTicks(3);
+
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        context.waitTicks(3);
+        var slot = context.computeOnClient(minecraft ->
+        {
+            var screen = (InventoryScreen) minecraft.gui.screen();
+            var accessor = (ContainerScreenHoveredSlotAccessor) screen;
+            var hotbar = screen.getMenu().getSlot(36);
+            return new int[]{accessor.voidheart$leftPos() + hotbar.x + 8, accessor.voidheart$topPos() + hotbar.y + 8};
+        });
+        hover(context, slot);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(4);
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof AppetiteScreen), "Expected a right click on the tool to open its appetite");
+        expect(context.computeOnClient(minecraft -> minecraft.player.containerMenu.getCarried().isEmpty()), "Expected the tool left in its slot, not on the cursor");
+        expect(server.computeOnServer(minecraft -> RavenousBite.bites(player(minecraft).getInventory().getItem(0))), "Expected the server to leave the tool in its slot");
+        hover(context, new int[]{2, 2});
+        context.takeScreenshot("appetite-screen-first");
+
+        // The first of a ring names its price on the first press and takes on the second
+        click(context, nodeAt(context, AppetiteUpgrade.LEAN_APPETITE));
+        expect(context.computeOnClient(minecraft -> appetiteScreen(minecraft).pinned() == AppetiteUpgrade.LEAN_APPETITE), "Expected a click to hold Lean appetite's tablet");
+        hover(context, new int[]{2, 2});
+        context.takeScreenshot("appetite-screen-pinned");
+        context.runOnClient(minecraft -> appetiteScreen(minecraft).press());
+        context.waitTicks(4);
+        expect(context.computeOnClient(minecraft -> appetiteScreen(minecraft).armed()), "Expected the first press to name the price");
+        expect(server.computeOnServer(minecraft -> !held(minecraft, AppetiteUpgrade.LEAN_APPETITE)), "Expected nothing taken on the first press");
+        context.takeScreenshot("appetite-screen-price-named");
+        context.runOnClient(minecraft -> appetiteScreen(minecraft).press());
+        waitFor(context, server, 20, "Expected the second press to take Lean appetite", minecraft -> held(minecraft, AppetiteUpgrade.LEAN_APPETITE));
+        context.waitTicks(4);
+        context.takeScreenshot("appetite-screen-taken");
+
+        // Fed again, Gold hunger adds no price, so one press takes it
+        appetite(server, "feed " + (AppetiteBalance.UPGRADE_HARDNESS[1] - AppetiteBalance.UPGRADE_HARDNESS[0]));
+        context.waitTicks(4);
+        click(context, nodeAt(context, AppetiteUpgrade.GOLD_HUNGER));
+        context.runOnClient(minecraft -> appetiteScreen(minecraft).press());
+        waitFor(context, server, 20, "Expected one press to take Gold hunger", minecraft -> held(minecraft, AppetiteUpgrade.GOLD_HUNGER));
+        context.waitTicks(4);
+        hover(context, nodeAt(context, AppetiteUpgrade.TEMPERED));
+        context.takeScreenshot("appetite-screen-lacking");
+        hover(context, nodeAt(context, AppetiteUpgrade.SECOND_MOUTH));
+        context.takeScreenshot("appetite-screen-shadow");
+        try
+        {
+            resize(context, 1920, 1080, 3);
+            hover(context, nodeAt(context, AppetiteUpgrade.TEMPERED));
+            context.takeScreenshot("appetite-screen-large");
+            resize(context, 640, 360, 2);
+            hover(context, nodeAt(context, AppetiteUpgrade.TEMPERED));
+            context.takeScreenshot("appetite-screen-small");
+        }
+        finally
+        {
+            resize(context, 854, 480, 2);
+        }
+
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(3);
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof InventoryScreen), "Expected escape to go back to the inventory");
+        context.setScreen(() -> null);
         appetite(server, "clear");
     }
 

@@ -20,6 +20,7 @@ import net.voxelindustry.voidheart.common.content.sin.RavenousBite;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
+import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 
 /**
@@ -28,6 +29,9 @@ import java.util.function.Predicate;
  */
 public final class Appetites
 {
+    /** Opens the appetite screen on a slot of the player's inventory, set by the client. */
+    public static IntConsumer openFromSlot = slot -> {};
+
     private Appetites()
     {
     }

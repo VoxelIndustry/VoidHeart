@@ -34,6 +34,7 @@ public final class SinProficiencies
         GreedDebts.register();
         DiggingProficiency.register();
         RavenousBite.register();
+        net.voxelindustry.voidheart.common.content.sin.appetite.AppetitePayloads.register();
     }
 
     public static SinProficiency of(Player player)

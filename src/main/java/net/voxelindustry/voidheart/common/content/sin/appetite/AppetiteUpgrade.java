@@ -1,6 +1,9 @@
 package net.voxelindustry.voidheart.common.content.sin.appetite;
 
 import com.mojang.serialization.Codec;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 
@@ -21,6 +24,7 @@ public enum AppetiteUpgrade implements StringRepresentable
     SECOND_MOUTH(3, "loyal_tools", false);
 
     public static final Codec<AppetiteUpgrade> CODEC = StringRepresentable.fromEnum(AppetiteUpgrade::values);
+    public static final StreamCodec<ByteBuf, AppetiteUpgrade> STREAM_CODEC = ByteBufCodecs.idMapper(id -> values()[id], Enum::ordinal);
 
     private final int        ring;
     private final Identifier research;
