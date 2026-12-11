@@ -119,6 +119,7 @@ import net.voxelindustry.voidheart.client.render.KleinStarRender;
 import net.voxelindustry.voidheart.client.render.WallPassageRender;
 import net.voxelindustry.voidheart.client.model.VoidHeartModelLoadingPlugin;
 import net.voxelindustry.voidheart.client.particle.ShroudMoteParticle;
+import net.voxelindustry.voidheart.client.particle.AsphodelMoteParticle;
 import net.voxelindustry.voidheart.client.particle.ShroudSmokeParticle;
 import net.voxelindustry.voidheart.client.render.shroud.ShroudAltarRender;
 import net.voxelindustry.voidheart.client.particle.DepthsShoals;
@@ -726,6 +727,8 @@ public class VoidHeartClient implements ClientModInitializer
                 new ShroudSmokeParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(SHROUD_MOTE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new ShroudMoteParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        particles.register(ASPHODEL_MOTE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new AsphodelMoteParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(VoidHeart.FUNERARY_FLAME_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new FuneraryFlameParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
     }

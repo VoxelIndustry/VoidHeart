@@ -69,6 +69,8 @@ public final class AtelierPlan
     /** The star chart room's dais at its east end, the stair up its west edge, and the niche its scrying glass is set in. */
     static final int DAIS_X0 = 87, DAIS_Z0 = 92, DAIS_Z1 = 100, DAIS_STEPS_Z0 = 95, DAIS_STEPS_Z1 = 97, GLASS_Z0 = 95;
     private static final int[] PILASTERS_X = { 70, 76, 87 };
+    /** Kernacien's garden behind the study's west wall, its beds of asphodels quartered by paths, and the door in from the study in line with its north path. */
+    static final int GARDEN_X0 = 33, GARDEN_X1 = 43, GARDEN_Z0 = 8, GARDEN_Z1 = 18, GARDEN_HEIGHT = 6, GARDEN_DOOR_Z = GARDEN_Z0;
     private static final int VAULT_X0 = 71, VAULT_X1 = 83, VAULT_Z0 = 93, VAULT_Z1 = 100;
     private static final int[] GRINDERY_COLUMNS_X = { 14, 21, 28, 35, 42 };
     private static final int[] GRINDERY_COLUMNS_Z = { 93, 102 };
@@ -365,7 +367,7 @@ public final class AtelierPlan
 
     private AtelierRoom room(AtelierRoomKind kind, int x0, int z0, int x1, int z1, int floorY, int height)
     {
-        var floor = kind.isAstronomer() ? FLAGS : kind == AtelierRoomKind.FORECOURT ? FLAGS : PLATE;
+        var floor = kind.isAstronomer() || kind == AtelierRoomKind.FORECOURT || kind == AtelierRoomKind.GARDEN ? FLAGS : PLATE;
         fill(x0, floorY, z0, x1, floorY, z1, floor);
         fill(x0, floorY + 1, z0, x1, floorY + height, z1, AIR);
         var room = new AtelierRoom(kind, x0, z0, x1, z1, floorY, height);
@@ -390,6 +392,7 @@ public final class AtelierPlan
         grandStair();
         towers();
         vault();
+        garden();
         door();
         dress();
         starChartRoom();
@@ -694,6 +697,33 @@ public final class AtelierPlan
         fill(CENTRE_X - 1, FOUNDRY_FLOOR, 25, CENTRE_X + 1, FOUNDRY_FLOOR, gateZ, FLAGS);
         gate(false, true, CENTRE_X - 1, gateZ, Compass.SOUTH);
         spiral(62, 6, List.of(new Landing(FOUNDRY_STAND, Compass.WEST), new Landing(OBSERVATORY_STAND, Compass.SOUTH)), OBSERVATORY_STAND);
+    }
+
+    /**
+     * The garden Kernacien kept beside the study, walled in plain stone under a starred vault: four square beds of grass between flagged paths
+     * along its walls and crossing in the middle, where its basin stands. It is only reached through the study.
+     */
+    private void garden()
+    {
+        var room = room(AtelierRoomKind.GARDEN, GARDEN_X0, GARDEN_Z0, GARDEN_X1, GARDEN_Z1, OBSERVATORY_FLOOR, GARDEN_HEIGHT);
+        for (int z = room.z0() + 1; z < room.z1(); z++)
+            for (int x = room.x0() + 1; x < room.x1(); x++)
+                if (x != room.centreX() && z != room.centreZ())
+                    set(x, OBSERVATORY_FLOOR, z, SOIL);
+        fill(room.x0(), OBSERVATORY_FLOOR + GARDEN_HEIGHT + 1, room.z0(), room.x1(), OBSERVATORY_FLOOR + GARDEN_HEIGHT + 1, room.z1(), COFFER);
+        int study = room(AtelierRoomKind.STUDY).x0();
+        passage(room.x1() + 1, GARDEN_DOOR_Z, study - 1, GARDEN_DOOR_Z, OBSERVATORY_FLOOR, PASSAGE_HEIGHT);
+        fill(room.x1() + 1, OBSERVATORY_FLOOR, GARDEN_DOOR_Z, study - 1, OBSERVATORY_FLOOR, GARDEN_DOOR_Z, FLAGS);
+    }
+
+    /** @return whether an asphodel grows from the garden's soil at a column: about two in three, scattered the same in every atelier */
+    public static boolean blooms(int x, int z)
+    {
+        int hash = x * 0x2F0B3 ^ z * 0x1B873;
+        hash ^= hash >>> 13;
+        hash *= 0x5BD1E995;
+        hash ^= hash >>> 15;
+        return Math.floorMod(hash, 3) != 0;
     }
 
     /**

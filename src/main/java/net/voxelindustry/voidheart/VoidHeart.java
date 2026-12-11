@@ -171,6 +171,7 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType SECOND_HEART_MOTE_PARTICLE;
     public static SimpleParticleType SHROUD_SMOKE_PARTICLE;
     public static SimpleParticleType SHROUD_MOTE_PARTICLE;
+    public static SimpleParticleType ASPHODEL_MOTE_PARTICLE;
     public static SimpleParticleType FUNERARY_FLAME_PARTICLE;
     public static SimpleParticleType SECOND_HEART_INFALL_PARTICLE;
     public static SimpleParticleType SKIN_GLINT_PARTICLE;
@@ -476,6 +477,7 @@ public class VoidHeart implements ModInitializer
         SECOND_HEART_MOTE_PARTICLE = registerSimpleParticle("second_heart_mote", true);
         SHROUD_SMOKE_PARTICLE = registerSimpleParticle("shroud_smoke", true);
         SHROUD_MOTE_PARTICLE = registerSimpleParticle("shroud_mote", true);
+        ASPHODEL_MOTE_PARTICLE = registerSimpleParticle("asphodel_mote", false);
         FUNERARY_FLAME_PARTICLE = registerSimpleParticle("funerary_flame", true);
         SECOND_HEART_INFALL_PARTICLE = registerSimpleParticle("second_heart_infall", true);
         SKIN_GLINT_PARTICLE = registerSimpleParticle("skin_glint", false);

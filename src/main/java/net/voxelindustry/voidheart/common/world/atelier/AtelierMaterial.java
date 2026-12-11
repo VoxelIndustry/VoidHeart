@@ -26,6 +26,8 @@ public enum AtelierMaterial
     PLINTH,
     /** Hidden in the dome's crown: what the Great Orrery is drawn from. */
     ORRERY_ANCHOR,
+    /** The grass of the study's garden beds, where asphodels grow. */
+    SOIL,
     STAIRS_NORTH,
     STAIRS_EAST,
     STAIRS_SOUTH,

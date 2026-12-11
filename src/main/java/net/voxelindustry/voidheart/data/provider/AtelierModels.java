@@ -43,6 +43,7 @@ final class AtelierModels
         varied(generator, VoidHeartBlocks.ATELIER_ASHLAR, "ashlar", 8, 8, 6, 5, 4, 1);
         varied(generator, VoidHeartBlocks.ATELIER_FLAGS, "flags", 8, 8, 6, 4, 1);
         starFloor(generator);
+        asphodel(generator);
         generator.createBarsAndItem(VoidHeartBlocks.ATELIER_GRILLE);
         var cornice = VoidHeartBlocks.ATELIER_CORNICE;
         var corniceModel = ModelTemplates.CUBE_BOTTOM_TOP.create(cornice, new TextureMapping().put(TextureSlot.SIDE, texture("atelier/cornice"))
@@ -185,6 +186,15 @@ final class AtelierModels
         }, weights);
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, models));
         generator.registerSimpleItemModel(block, first[0]);
+    }
+
+    /** The garden's asphodels, a cross of one of two spikes at random, so a bed of them doesn't stand in rows; the item is the first spike, flat. */
+    private static void asphodel(BlockModelGenerators generator)
+    {
+        var block = AtelierContent.ASPHODEL;
+        var spikes = weighted(index -> ModelTemplates.CROSS.createWithSuffix(block, "_" + index, TextureMapping.cross(texture("asphodel_" + index)), generator.modelOutput), 3, 2);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, spikes));
+        generator.registerSimpleFlatItemModel(block, "_0");
     }
 
     private static MultiVariant weighted(IntFunction<Identifier> model, int... weights)

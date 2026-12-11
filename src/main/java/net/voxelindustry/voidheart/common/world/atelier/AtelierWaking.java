@@ -10,7 +10,7 @@ import static net.voxelindustry.voidheart.common.world.atelier.AtelierPlan.*;
 /**
  * How the atelier wakes once its door is open, the same in every atelier: the Core's power runs in from the door, and lamps catch in the order
  * a walker would reach them, each stuttering before it holds, a few only on a second try. The star chart glows as the wave reaches it, the
- * orrery and the flywheel start turning, and the factory's manifolds hiss. The vault and the study stay dark until the Mess falls.
+ * orrery and the flywheel start turning, and the factory's manifolds hiss. The vault, the study and its garden stay dark until the Mess falls.
  */
 public final class AtelierWaking
 {
@@ -43,7 +43,7 @@ public final class AtelierWaking
     private final List<List<Event>> byTick = new ArrayList<>();
     /** Every place the wave leaves lit or woken, to make sure of once it has passed. */
     private final List<Event> settled = new ArrayList<>();
-    /** The lamps of the vault and the study, lit only when the Mess falls. */
+    /** The lamps of the vault, the study and its garden, lit only when the Mess falls. */
     private final List<Event> afterTheFight = new ArrayList<>();
 
     private AtelierWaking(AtelierPlan plan)
@@ -53,7 +53,7 @@ public final class AtelierWaking
         for (int y = 0; y < HEIGHT; y++)
             for (int z = 0; z < LENGTH; z++)
                 for (int x = 0; x < WIDTH; x++)
-                    if (isLamp(plan, x, y, z) && !outside(z) && !afterTheFight(x, z))
+                    if (isLamp(plan, x, y, z) && !outside(z) && !afterTheFight(x, y, z))
                         farthest = Math.max(farthest, distance[index(x, y, z)]);
 
         var random = new Random(SEED);
@@ -112,11 +112,17 @@ public final class AtelierWaking
         return z > DOOR_Z;
     }
 
-    /** @return whether a place lies over the vault, so stays dark until the fight is won: the vault, its stair and the study */
-    public static boolean afterTheFight(int x, int z)
+    /**
+     * @return whether a place lies over the vault or in the garden beside the study, so stays dark until the fight is won. The garden counts
+     * only from its floor up, as the Assembly Bay lies under it.
+     */
+    public static boolean afterTheFight(int x, int y, int z)
     {
-        var vault = AtelierPlan.get().room(AtelierRoomKind.VAULT);
-        return x >= vault.x0() && x <= vault.x1() && z >= vault.z0() && z <= vault.z1();
+        var plan = AtelierPlan.get();
+        var vault = plan.room(AtelierRoomKind.VAULT);
+        var garden = plan.room(AtelierRoomKind.GARDEN);
+        return x >= vault.x0() && x <= vault.x1() && z >= vault.z0() && z <= vault.z1()
+               || y > garden.floorY() && x >= garden.x0() && x <= garden.x1() && z >= garden.z0() && z <= garden.z1();
     }
 
     private void lamp(AtelierPlan plan, int[] distance, int farthest, Random random, int x, int y, int z)
@@ -127,7 +133,7 @@ public final class AtelierWaking
         if (outside(z))
             return;
         var prop = AtelierProp.of(AtelierPlan.propOrdinal(plan.prop(x, y, z)));
-        if (afterTheFight(x, z))
+        if (afterTheFight(x, y, z))
         {
             for (int up = 0; up < prop.height(); up++)
                 afterTheFight.add(new Event(Kind.LAMP, x, y + up, z, true));
