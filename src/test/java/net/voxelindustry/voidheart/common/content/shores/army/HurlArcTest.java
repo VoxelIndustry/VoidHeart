@@ -40,6 +40,15 @@ class HurlArcTest
     }
 
     @Test
+    void aNearThrowTakesTheLeastTimeAndAFarOneCrossesTheGroundAtItsPace()
+    {
+        var from = new Vec3(0.5, 66.4, 0.5);
+        assertThat(HurlArc.ticks(from, new Vec3(7.5, 64, 0.5))).isEqualTo(12);
+        assertThat(HurlArc.ticks(from, new Vec3(0.5, 60, 24.5))).isEqualTo(30);
+        assertThat(HurlArc.ticks(from, new Vec3(12.5, 70, 16.5))).isEqualTo(25);
+    }
+
+    @Test
     void aThrowArcsOverTheGroundBetweenAndNeverRisesOutOfSight()
     {
         var from = new Vec3(0, 66, 0);

@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
@@ -47,6 +48,7 @@ public class Herald extends ArmyMob
 
     private int            dominion = -1;
     private @Nullable UUID heard;
+    private @Nullable Vec3 seenAt;
     /** Ticks left before it sounds its horn, 0 when it isn't raising it. */
     private int            winding;
     private long           lastCall = Long.MIN_VALUE / 2;
@@ -108,7 +110,11 @@ public class Herald extends ArmyMob
         {
             var player = heard == null ? null : level.getPlayerByUUID(heard);
             if (player != null)
+            {
                 getLookControl().setLookAt(player);
+                if (distanceToSqr(player) < SIGHT * SIGHT && hasLineOfSight(player))
+                    seenAt = player.position();
+            }
             if (--winding == 0)
                 sound(level, player, now);
             return;
@@ -145,6 +151,7 @@ public class Herald extends ArmyMob
     public void raise(ServerLevel level, Player player)
     {
         heard = player.getUUID();
+        seenAt = player.position();
         winding = WIND;
         entityData.set(DATA_CALLING, true);
         level.playSound(null, getX(), getEyeY(), getZ(), VoidHeartSounds.HERALD_WIND, SoundSource.HOSTILE, WIND_VOLUME, 1);
@@ -155,9 +162,10 @@ public class Herald extends ArmyMob
     {
         lastCall = now;
         level.playSound(null, getX(), getEyeY(), getZ(), VoidHeartSounds.HERALD_CALL, SoundSource.HOSTILE, CALL_VOLUME, 1);
-        if (player != null && player.isAlive() && !player.isSpectator())
-            MusterWaves.call(level, dominion(), player.position(), now);
+        if (player != null && player.isAlive() && !player.isSpectator() && seenAt != null)
+            MusterWaves.call(level, dominion(), seenAt, now);
         heard = null;
+        seenAt = null;
     }
 
     @Override

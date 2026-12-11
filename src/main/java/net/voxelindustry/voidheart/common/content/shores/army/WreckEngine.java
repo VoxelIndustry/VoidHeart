@@ -229,7 +229,7 @@ public class WreckEngine extends ArmyMob
         public boolean canUse()
         {
             var target = getTarget();
-            return target != null && target.isAlive() && act() == IDLE && !targetNearTide();
+            return target != null && target.isAlive() && act() == IDLE;
         }
 
         @Override
@@ -377,7 +377,8 @@ public class WreckEngine extends ArmyMob
         @Override
         public boolean canContinueToUse()
         {
-            return act() == WINDING || act() == HURLING && actTicks < HURL_HOLD;
+            var target = getTarget();
+            return act() == WINDING && target != null && target.isAlive() || act() == HURLING && actTicks < HURL_HOLD;
         }
 
         @Override

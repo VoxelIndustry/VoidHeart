@@ -6,6 +6,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -197,10 +198,11 @@ public abstract class ArmyMob extends VoidMonster
         return ShoresTide.line(level.getGameTime() + ShoresClocks.get(level.getServer()).tideShift());
     }
 
-    protected boolean targetNearTide()
+    /** Nobody near the tide is its to fight, whether seen there, struck from there or followed into it, so it goes back to its post or orders. */
+    @Override
+    public boolean canAttack(LivingEntity target)
     {
-        var target = getTarget();
-        return target != null && ShoresMarch.nearTide(-target.getZ(), tideLine());
+        return super.canAttack(target) && !ShoresMarch.nearTide(-target.getZ(), tideLine());
     }
 
     /** Walks toward a place, a leg at a time when it is too far to find a path to in one. */

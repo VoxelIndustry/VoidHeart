@@ -69,20 +69,7 @@ public class Taken extends ArmyMob
     {
         goalSelector.addGoal(0, new FloatGoal(this));
         addArmyGoals(1, 4);
-        goalSelector.addGoal(3, new MeleeAttackGoal(this, CHASE_SPEED, true)
-        {
-            @Override
-            public boolean canUse()
-            {
-                return super.canUse() && !targetNearTide();
-            }
-
-            @Override
-            public boolean canContinueToUse()
-            {
-                return super.canContinueToUse() && !targetNearTide();
-            }
-        });
+        goalSelector.addGoal(3, new MeleeAttackGoal(this, CHASE_SPEED, true));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8)
         {
             @Override

@@ -262,7 +262,7 @@ public abstract class VoidMonster extends Monster
         if (source.getEntity() instanceof Abomination && getType().builtInRegistryHolder().is(VoidHeartTags.SHRUGS_OFF_CREATURES))
             damage *= (float) AbominationBalance.WARDEN_TAKEN;
         boolean hurt = super.hurtServer(level, source, damage);
-        if (hurt && source.getEntity() instanceof Player player && !player.isCreative() && !player.isSpectator())
+        if (hurt && source.getEntity() instanceof Player player && !player.isCreative() && !player.isSpectator() && canAttack(player))
             setTarget(player);
         else if (hurt && source.getEntity() instanceof Abomination creature && creature.isAlive() && !isDormant())
             setTarget(creature);

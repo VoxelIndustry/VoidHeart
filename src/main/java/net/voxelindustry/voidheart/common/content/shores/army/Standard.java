@@ -88,20 +88,7 @@ public class Standard extends ArmyMob
     {
         goalSelector.addGoal(0, new FloatGoal(this));
         addArmyGoals(1, 4);
-        goalSelector.addGoal(3, new MeleeAttackGoal(this, CHASE_SPEED, true)
-        {
-            @Override
-            public boolean canUse()
-            {
-                return super.canUse() && !targetNearTide();
-            }
-
-            @Override
-            public boolean canContinueToUse()
-            {
-                return super.canContinueToUse() && !targetNearTide();
-            }
-        });
+        goalSelector.addGoal(3, new MeleeAttackGoal(this, CHASE_SPEED, true));
         goalSelector.addGoal(3, new RecoverBannerGoal());
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10));
         addPlayerTarget(true);
@@ -161,7 +148,8 @@ public class Standard extends ArmyMob
         planted.snapTo(getX(), getY(), getZ(), yBodyRot, 0);
         planted.setYBodyRot(yBodyRot);
         planted.setYHeadRot(yBodyRot);
-        level.addFreshEntity(planted);
+        if (!level.addFreshEntity(planted))
+            return;
         banner = planted.getUUID();
         bannerAt = planted.blockPosition();
         entityData.set(DATA_BANNER, PLANTED);
