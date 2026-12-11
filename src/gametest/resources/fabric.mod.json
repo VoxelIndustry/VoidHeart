@@ -257,6 +257,7 @@
       "net.voxelindustry.voidheart.gametest.ShoresCampClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresFolioClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresReliefClientTest",
+      "net.voxelindustry.voidheart.gametest.ShoresMaterialsClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresPrecentorClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresVisionClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresTideClientTest",

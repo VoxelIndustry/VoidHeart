@@ -91,6 +91,11 @@ public final class ShoresTide
         return line > 0 && y < SURFACE && y > FLOOR && inland > -SHORE_SLACK && inland < line;
     }
 
+    public static boolean coversBlockTop(double time, int y, int z)
+    {
+        return inTide(time, y + 1, z + 0.5);
+    }
+
     /** Whether the swell that heralds the tide is sounding, in the minute before it rises. */
     public static boolean swelling(long time)
     {

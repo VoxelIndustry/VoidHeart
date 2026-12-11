@@ -61,6 +61,7 @@ final class ShoresModels
     {
         varied(generator, ShoresContent.BONE_SAND, "bone_sand", 10, 10, 3, 1);
         varied(generator, ShoresContent.BLACK_GLASS, "black_glass", 6, 6, 4, 2);
+        varied(generator, ShoresContent.TIDE_GLASS, "tide_glass", 6, 6, 4, 2);
         varied(generator, ShoresContent.ASH_SOIL, "ash_soil", 10, 8, 4, 2);
         varied(generator, ShoresContent.SHORE_ROCK, "shore_rock", 8, 8, 5, 3);
         paleAshlar(generator);

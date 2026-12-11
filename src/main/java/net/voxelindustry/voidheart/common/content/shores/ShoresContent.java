@@ -25,6 +25,7 @@ public final class ShoresContent
 {
     public static Block BONE_SAND;
     public static Block BLACK_GLASS;
+    public static Block TIDE_GLASS;
     public static Block ASH_SOIL;
     public static Block SHORE_ROCK;
 
@@ -83,8 +84,14 @@ public final class ShoresContent
                 .sound(SoundType.SAND)
                 .strength(0.5F), true);
         // Glass breaks to any tool and drops by hand, as the mod's other glass does, but a pickaxe takes it fastest
-        BLACK_GLASS = VoidHeartBlocks.registerBlock("black_glass", Block::new, BlockBehaviour.Properties.of()
+        BLACK_GLASS = VoidHeartBlocks.registerBlock("black_glass", BlackGlassBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.HAT)
+                .sound(SoundType.GLASS)
+                .strength(0.9F)
+                .randomTicks(), true);
+        TIDE_GLASS = VoidHeartBlocks.registerBlock("tide_glass", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_PURPLE)
                 .instrument(NoteBlockInstrument.HAT)
                 .sound(SoundType.GLASS)
                 .strength(0.9F), true);
@@ -169,7 +176,6 @@ public final class ShoresContent
                         .strength(KILN_HARDNESS, KILN_BLAST)
                         .lightLevel(state -> net.voxelindustry.voidheart.common.content.shores.army.KilnCrucibleBlock.LIGHT)
                         .noOcclusion()
-                        .noLootTable()
                         .pushReaction(PushReaction.IMMOVEABLE), true);
         registerLamps();
         registerDrifts();

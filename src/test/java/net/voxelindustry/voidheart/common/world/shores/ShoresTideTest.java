@@ -78,4 +78,32 @@ class ShoresTideTest
             }
         }
     }
+
+    @Test
+    void theHighTideCoversTheTopOfTheStrandsBlackGlassAndTheLowTideNone()
+    {
+        long high = ShoresTide.start(ShoresTide.Phase.HIGH) + ShoresTide.HIGH / 2;
+        long low = ShoresTide.LOW / 2;
+        for (long seed : new long[] { 1, 42, 9_001 })
+        {
+            var plan = ShoresPlan.of(seed);
+            int glass = 0;
+            int covered = 0;
+            for (int x = ShoresTerrain.WEST; x < ShoresTerrain.EAST; x += 7)
+            {
+                for (int z = -1; z > -ShoresTerrain.TIDE; z--)
+                {
+                    int top = ShoresTerrain.top(plan, x, z);
+                    if (top == ShoresTerrain.NONE || ShoresTerrain.ground(seed, x, z, 0) != ShoresTerrain.Ground.BLACK_GLASS)
+                        continue;
+                    glass++;
+                    if (ShoresTide.coversBlockTop(high, top, z))
+                        covered++;
+                    assertThat(ShoresTide.coversBlockTop(low, top, z)).as("glass at %d %d %d under the low tide", x, top, z).isFalse();
+                }
+            }
+            assertThat(glass).isPositive();
+            assertThat(covered).as("strand glass the high tide covers, of %d", glass).isGreaterThan(glass * 9 / 10);
+        }
+    }
 }

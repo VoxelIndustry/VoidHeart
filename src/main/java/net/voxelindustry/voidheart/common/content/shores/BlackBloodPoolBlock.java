@@ -3,6 +3,19 @@ package net.voxelindustry.voidheart.common.content.shores;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.BlockHitResult;
+import net.voxelindustry.voidheart.common.curse.Corruption;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -28,7 +41,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * A pool of black blood the Weeping leaves on open ground. It is a film over the block under it, slowing whoever wades through, and joined to the pools
  * beside it so a blob of them reads as one puddle. It keeps checking the sky over it and dries away a while after the rain stops, unless a pilgrim's fight
- * holds it in its throne hall.
+ * holds it in its throne hall. A glass bottle takes it up as black blood, raising corruption.
  * <p>
  * Blood the Weeper's Veil spills is {@link #SPILLED}: it dries within seconds wherever it lies, withers and weakens the foes standing in it and lets
  * players through unslowed, see {@link WeepersVeil}.
@@ -50,6 +63,8 @@ public class BlackBloodPoolBlock extends Block
     public static final int   SPILL_CHECK        = 60;
     public static final int   SPILL_CHECK_SPREAD = 60;
     public static final float SPILL_DRY_CHANCE   = 0.5F;
+
+    public static final int   BOTTLING_TAINT = 3;
 
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
 
@@ -136,6 +151,23 @@ public class BlackBloodPoolBlock extends Block
             level.removeBlock(pos, false);
         else
             level.scheduleTick(pos, this, nextCheck(state, random));
+    }
+
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+                                          BlockHitResult hit)
+    {
+        if (!stack.is(Items.GLASS_BOTTLE) || state.getValue(SPILLED))
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (player instanceof ServerPlayer server)
+        {
+            player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(VoidHeartItems.BLACK_BLOOD)));
+            level.removeBlock(pos, false);
+            level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1, 0.7F);
+            level.gameEvent(null, GameEvent.FLUID_PICKUP, pos);
+            Corruption.raise(server, BOTTLING_TAINT);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     @Override

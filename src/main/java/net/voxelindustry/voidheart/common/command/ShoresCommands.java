@@ -15,7 +15,9 @@ import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
 import net.voxelindustry.voidheart.common.content.fight.FightParties;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
+import net.voxelindustry.voidheart.common.content.shores.BlackGlassBlock;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
+import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.ThroneWatch;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterMending;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterWaves;
@@ -99,6 +101,7 @@ final class ShoresCommands
                 .then(place("throne", Place.THRONE))
                 .then(literal("camp").executes(ShoresCommands::camp))
                 .then(folio())
+                .then(soak())
                 .then(relief("came", false))
                 .then(relief("brought", true))
                 .then(wreck())
@@ -809,6 +812,37 @@ final class ShoresCommands
         TeleportUtil.teleport(player, level, new Vec3(x + 0.5, feet, z + 0.5), yaw, pitch);
         ShoresConnections.forget(player);
         return 1;
+    }
+
+    private static final int SOAK_REACH = 16;
+
+    private static LiteralArgumentBuilder<CommandSourceStack> soak()
+    {
+        return literal("soak").executes(context -> soak(context, SOAK_REACH))
+                .then(argument("radius", IntegerArgumentType.integer(1, 64)).executes(context -> soak(context, IntegerArgumentType.getInteger(context, "radius"))));
+    }
+
+    /** Soaks at once the black glass round the player that the tide would soak now, skipping the random ticks it waits on. */
+    private static int soak(CommandContext<CommandSourceStack> context, int radius) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (!(player.level() instanceof ServerLevel level) || level.dimension() != VoidShores.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Only the Shores' tide soaks black glass"));
+            return 0;
+        }
+        int soaked = 0;
+        for (var pos : BlockPos.betweenClosed(player.blockPosition().offset(-radius, -radius, -radius), player.blockPosition().offset(radius, radius, radius)))
+        {
+            if (BlackGlassBlock.soaks(level, pos))
+            {
+                level.setBlockAndUpdate(pos, ShoresContent.TIDE_GLASS.defaultBlockState());
+                soaked++;
+            }
+        }
+        int total = soaked;
+        context.getSource().sendSuccess(() -> Component.literal("The tide soaked " + total + " black glass into tide glass"), false);
+        return total;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> folio()

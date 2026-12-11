@@ -25,6 +25,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Item.Properties;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.door.RiftKeyItem;
@@ -117,6 +118,8 @@ public class VoidHeartItems
     public static Item SHORES_MOSAIC_FRAGMENT;
     public static Item STUDY_LEAF;
     public static Item FOLIO;
+    public static Item BLACK_BLOOD;
+    public static Item PILGRIM_CLOTH;
     public static Item SALT;
     public static Item QUICKSILVER;
     public static Item SEARING_OIL;
@@ -217,6 +220,8 @@ public class VoidHeartItems
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.SHORES));
         STUDY_LEAF = registerItem("study_leaf", net.voxelindustry.voidheart.common.content.atelier.StudyLeafItem::new);
         FOLIO = registerItem("folio", net.voxelindustry.voidheart.common.content.shores.FolioItem::new);
+        BLACK_BLOOD = registerItem("black_blood", properties -> new Item(properties.stacksTo(16).craftRemainder(Items.GLASS_BOTTLE)));
+        PILGRIM_CLOTH = registerItem("pilgrim_cloth", Item::new);
 
         SALT = registerItem("salt", properties -> new SaltItem(properties, "voidheart.salt.lore", "voidheart.salt.use"));
         QUICKSILVER = registerItem("quicksilver", Item::new);

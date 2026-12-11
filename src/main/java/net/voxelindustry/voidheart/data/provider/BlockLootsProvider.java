@@ -138,12 +138,17 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropDepths();
         dropGlassed();
         dropSaltPits();
-        for (var block : List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
+        for (var block : List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.TIDE_GLASS, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
                 ShoresContent.PALE_ASHLAR, ShoresContent.PALE_ASHLAR_STAIRS, ShoresContent.BLED_ASHLAR, ShoresContent.RUNE_CUT_ASHLAR, ShoresContent.PALE_FLAGSTONE,
                 ShoresContent.PALE_NICHE, ShoresContent.FIELD_CANVAS, ShoresContent.FIELD_CANVAS_STAIRS))
             dropSelf(block);
         add(ShoresContent.FIELD_CANVAS_SLAB, this::createSlabItemTable);
         dropOther(ShoresContent.PALE_RELIEF, ShoresContent.PALE_ASHLAR);
+        add(ShoresContent.KILN_CRUCIBLE, block -> LootTable.lootTable()
+                .withPool(applyExplosionCondition(block, LootPool.lootPool().add(LootItem.lootTableItem(VoidHeartItems.BLACK_BLOOD))))
+                .withPool(applyExplosionCondition(block, LootPool.lootPool().add(LootItem.lootTableItem(VoidHeartItems.PILGRIM_CLOTH)
+                        .apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 2))))))
+                .withPool(applyExplosionCondition(block, LootPool.lootPool().add(LootItem.lootTableItem(ShoresContent.TIDE_GLASS)))));
         dropGeode();
         dropTheatre();
         dropFoundry();

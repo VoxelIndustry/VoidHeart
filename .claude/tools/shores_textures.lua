@@ -1,6 +1,6 @@
--- Draws the Shores' ground: bone sand on the strand, the black glass the surf leaves where it licks it, the ash-grey soil inland and the dark violet
--- rock of the cliffs, laid in level strata that run on from block to block. Each has weighted variants; the weights are the same ones ShoresModels
--- gives the blockstates, so the sample shows what the game will.
+-- Draws the Shores' ground: bone sand on the strand, the black glass the surf leaves where it licks it and the tide glass it soaks into, the
+-- ash-grey soil inland and the dark violet rock of the cliffs, laid in level strata that run on from block to block. Each has weighted variants;
+-- the weights are the same ones ShoresModels gives the blockstates, so the sample shows what the game will.
 -- Params: out=<dir> (a textures/block folder), optional sample=<png> for a randomly tiled 10x10 sample of every surface
 local out = app.params["out"]
 local samplePath = app.params["sample"]
@@ -23,6 +23,9 @@ local BONE = { hex("#9C9480"), hex("#D9D1BC"), hex("#EEE8D6") }
 -- Black glass, near black with a violet depth, and its sheen
 local GLASS = { hex("#0C0A10"), hex("#131017"), hex("#1A1620"), hex("#221D2A"), hex("#2C2535"), hex("#3A3146") }
 local SHEEN = { hex("#4E4460"), hex("#6E6386"), hex("#9C93B4") }
+-- Tide glass, the black glass the tide of nothing soaked: its starry dark, and the stars caught in it
+local TIDE = { hex("#050309"), hex("#090612"), hex("#0E091A"), hex("#140D24"), hex("#1C1330") }
+local STARS = { hex("#1F0F38"), hex("#4A3570"), hex("#8061B3"), hex("#C8B6EE") }
 -- Ash soil, grey with a cold violet cast
 local ASH = { hex("#3F3B43"), hex("#4C4850"), hex("#59555D"), hex("#66626A"), hex("#736F76"), hex("#817D84"), hex("#908C92") }
 local CHAR = hex("#2C2830")
@@ -132,6 +135,38 @@ local function blackGlass(variant)
   return img
 end
 
+local function tideGlass(variant)
+  reseed(307 + variant * 29)
+  local img = newImage()
+  local depth = periodicNoise(4, 4)
+  for y = 0, 15 do
+    for x = 0, 15 do
+      put(img, x, y, col(TIDE, 2.6 + (depth(x, y) - 0.5) * 2))
+    end
+  end
+  local stars = 3 + variant
+  for i = 1, stars do
+    local x, y = math.floor(rand() * 16), math.floor(rand() * 16)
+    local bright = i == 1 and 3 or (rand() < 0.3 and 2 or 1)
+    if variant == 3 and i == 2 then bright = 4 end
+    put(img, x, y, STARS[bright])
+    if bright >= 3 then
+      put(img, x + 1, y, STARS[1])
+      put(img, x, y + 1, STARS[1])
+    end
+  end
+  if variant >= 2 then
+    local cx, cy = math.floor(rand() * 16), math.floor(rand() * 16)
+    local radius = 2 + math.floor(rand() * 3)
+    local from = rand() * math.pi * 2
+    for step = 0, 5 do
+      local angle = from + step * 0.32
+      put(img, cx + math.floor(math.cos(angle) * radius + 0.5), cy + math.floor(math.sin(angle) * radius + 0.5), step == 2 and SHEEN[2] or SHEEN[1])
+    end
+  end
+  return img
+end
+
 -- Ash soil: grey clods, a charred crumb here, bone dust there
 local function ashSoil(variant)
   reseed(307 + variant * 29)
@@ -183,6 +218,7 @@ end
 local SURFACES = {
   { name = "bone_sand", draw = boneSand, weights = { 10, 10, 3, 1 } },
   { name = "black_glass", draw = blackGlass, weights = { 6, 6, 4, 2 } },
+  { name = "tide_glass", draw = tideGlass, weights = { 6, 6, 4, 2 } },
   { name = "ash_soil", draw = ashSoil, weights = { 10, 8, 4, 2 } },
   { name = "shore_rock", draw = shoreRock, weights = { 8, 8, 5, 3 } },
 }
