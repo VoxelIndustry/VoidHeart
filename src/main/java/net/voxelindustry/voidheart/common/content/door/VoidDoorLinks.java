@@ -76,6 +76,7 @@ public class VoidDoorLinks extends SavedData
 
         put(source, voidDoor);
         setDirty();
+        DoorGuises.changed(source.dimension());
     }
 
     public void unlinkVoidDoor(BlockPos voidDoor)
@@ -86,6 +87,7 @@ public class VoidDoorLinks extends SavedData
 
         voidDoorBySource.remove(source);
         setDirty();
+        DoorGuises.changed(source.dimension());
     }
 
     public Optional<GlobalPos> getSource(BlockPos voidDoor)
@@ -96,6 +98,14 @@ public class VoidDoorLinks extends SavedData
     public Optional<BlockPos> getVoidDoor(GlobalPos source)
     {
         return Optional.ofNullable(voidDoorBySource.get(source));
+    }
+
+    /**
+     * Every link, as each other door and the void door it leads to.
+     */
+    public Map<GlobalPos, BlockPos> bySource()
+    {
+        return java.util.Collections.unmodifiableMap(voidDoorBySource);
     }
 
     public boolean isEmpty()

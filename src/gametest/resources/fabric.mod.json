@@ -201,6 +201,8 @@
       "net.voxelindustry.voidheart.gametest.CreativeTabClientTest",
       "net.voxelindustry.voidheart.gametest.VoidDoorAndMendingAltarClientTest",
       "net.voxelindustry.voidheart.gametest.RiftKeyClientTest",
+      "net.voxelindustry.voidheart.gametest.DoorSightClientTest",
+      "net.voxelindustry.voidheart.gametest.DoorGuiseClientTest",
       "net.voxelindustry.voidheart.gametest.PortalFormationClientTest",
       "net.voxelindustry.voidheart.gametest.PortalLookClientTest",
       "net.voxelindustry.voidheart.gametest.PortalRelinkClientTest",

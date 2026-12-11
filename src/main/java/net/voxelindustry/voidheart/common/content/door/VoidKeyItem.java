@@ -101,7 +101,7 @@ public class VoidKeyItem extends Item
             if (!isBlank(stack) && world instanceof ServerLevel serverLevel)
             {
                 if (context.getPlayer() == null || !DungeonTeleportLock.refuse(context.getPlayer()))
-                    linkDoor(stack, serverLevel, pos, context.getPlayer());
+                    linkDoor(stack, serverLevel, pos, context.getPlayer(), context.getClickLocation());
                 return InteractionResult.SUCCESS;
             }
         }
@@ -123,7 +123,7 @@ public class VoidKeyItem extends Item
         stack.set(VoidHeartDataComponents.DOOR_LINK, new VoidHeartDataComponents.DoorLink(pos, door.getId()));
     }
 
-    private void linkDoor(ItemStack stack, ServerLevel world, BlockPos pos, @Nullable Player player)
+    private void linkDoor(ItemStack stack, ServerLevel world, BlockPos pos, @Nullable Player player, net.minecraft.world.phys.Vec3 touch)
     {
         ServerLevel voidWorld = world.getServer().getLevel(VoidHeart.VOID_WORLD_KEY);
         var link = stack.get(VoidHeartDataComponents.DOOR_LINK);
@@ -137,6 +137,8 @@ public class VoidKeyItem extends Item
         }
 
         VoidDoorLinks.get(world.getServer()).link(GlobalPos.of(world.dimension(), pos), link.doorPos());
+        DoorSights.scanSoon();
+        DoorGuises.linked(world, pos, touch);
 
         if (player != null)
             player.sendOverlayMessage(Component.translatable(VoidHeart.MODID + ".void_door_linked"));

@@ -1,10 +1,12 @@
 package net.voxelindustry.voidheart.common.content.portalframe;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.util.ARGB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -52,15 +54,29 @@ public final class PortalSightSampler
 
     private static Sight take(ServerLevel level, PortalFrameCoreTile far, GlobalPos key)
     {
-        long now = level.getGameTime();
         var shape = far.getPortalState();
-        int width = PortalSight.gridWidth(shape), height = PortalSight.gridHeight(shape), depth = PortalSight.DEPTH;
+        int width = PortalSight.gridWidth(shape), height = PortalSight.gridHeight(shape);
+        var cells = sample(level, PortalSight.middle(shape), shape.getFacing(), width, height);
+        var sight = new Sight(width, height, PortalSight.DEPTH, cells, level.getGameTime());
+        SIGHTS.put(key, sight);
+        return sight;
+    }
+
+    /**
+     * The grid of blocks in front of an opening, as {@link PortalSight#cell(net.minecraft.world.phys.Vec3, Direction, int, int, int, int, int)} lays
+     * it out, {@link PortalSight#DEPTH} layers deep. Blocks in chunks not loaded show as nothing.
+     *
+     * @param facing the way someone comes out of the opening
+     */
+    public static int[] sample(ServerLevel level, Vec3 middle, Direction facing, int width, int height)
+    {
+        int depth = PortalSight.DEPTH;
         var cells = new int[width * height * depth];
         for (int z = 0; z < depth; z++)
             for (int y = 0; y < height; y++)
                 for (int x = 0; x < width; x++)
                 {
-                    var pos = PortalSight.cell(shape, x, y, z);
+                    var pos = PortalSight.cell(middle, facing, width, height, x, y, z);
                     if (!level.isLoaded(pos))
                         continue;
                     var state = level.getBlockState(pos);
@@ -68,13 +84,11 @@ public final class PortalSightSampler
                     if (color == MapColor.NONE)
                         continue;
                     // Lit from the side the traveller comes from
-                    var lit = pos.relative(shape.getFacing().getOpposite());
+                    var lit = pos.relative(facing.getOpposite());
                     int light = Math.max(level.getBrightness(LightLayer.BLOCK, lit), level.getBrightness(LightLayer.SKY, lit));
                     cells[(z * height + y) * width + x] = ARGB.color(1 + light * 16, color.col);
                 }
-        var sight = new Sight(width, height, depth, cells, now);
-        SIGHTS.put(key, sight);
-        return sight;
+        return cells;
     }
 
     /**
