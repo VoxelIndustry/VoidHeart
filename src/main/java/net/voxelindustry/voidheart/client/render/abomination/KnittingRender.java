@@ -136,22 +136,39 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
                 return;
             // The tick only crosses at each beat, so the rise runs on from the last one until the next arrives
             float since = organ.isHolding() ? 0 : Math.clamp(now - organ.syncedAt(), 0, OrganHymn.BEAT);
-            float played = Math.min(organ.total(), organ.tick() + since);
-            state.design = organ.making();
-            state.rise = Math.min(1, FIRST_RISE + (1 - FIRST_RISE) * played / (organ.total() * WHOLE_AT));
-            float skin = Math.clamp((played - (organ.total() - SKIN_TICKS)) / SKIN_TICKS, 0, 1);
-            state.skin = Mth.floor(skin * SKIN_STEPS) / (float) SKIN_STEPS;
+            knit(state, organ.making(), Math.min(organ.total(), organ.tick() + since), organ.total(), now);
         }
-        else if (organ.closing() != null && now - organ.closedAt() < STREAK_TICKS)
+        else if (organ.closing() != null)
         {
-            state.design = organ.closing();
             state.blood = organ.closing().blood();
-            state.closing = Math.max(0, now - organ.closedAt());
-            state.rise = 1;
-            state.skin = 1;
+            close(state, organ.closing(), Math.max(0, now - organ.closedAt()), now);
         }
-        if (state.design != null)
-            pose(state.body, state.design, now);
+    }
+
+    /** A making played this many ticks into a hymn of total: risen out of the blood and taking its skin as the hymn leaves it. */
+    public static void knit(State state, AbominationDesign design, float played, float total, float age)
+    {
+        state.design = design;
+        state.closing = -1;
+        state.rise = Math.min(1, FIRST_RISE + (1 - FIRST_RISE) * played / (total * WHOLE_AT));
+        float skin = Math.clamp((played - (total - SKIN_TICKS)) / SKIN_TICKS, 0, 1);
+        state.skin = Mth.floor(skin * SKIN_STEPS) / (float) SKIN_STEPS;
+        pose(state.body, design, age);
+    }
+
+    /** The made body this many ticks into its close, drawn out of the font into the console; nothing once the streak is in. */
+    public static void close(State state, AbominationDesign design, float since, float age)
+    {
+        if (since >= STREAK_TICKS)
+        {
+            state.design = null;
+            return;
+        }
+        state.design = design;
+        state.closing = since;
+        state.rise = 1;
+        state.skin = 1;
+        pose(state.body, design, age);
     }
 
     private static void pose(AbominationRenderState body, AbominationDesign design, float age)

@@ -76,7 +76,7 @@ class AbominationStatsTest
     }
 
     @Test
-    void of_givenMetal_thenArmouredSlowAndNeverMends()
+    void of_givenMetal_thenArmouredSlowDeeperAndNeverMends()
     {
         var flesh = plain(FrameForm.FLESH);
         var metal = plain(FrameForm.METAL);
@@ -86,6 +86,7 @@ class AbominationStatsTest
         assertThat(metal.speed()).isLessThan(flesh.speed());
         assertThat(metal.regen()).isZero();
         assertThat(metal.regenPerSecond(FrameForm.METAL, true)).isZero();
+        assertThat(metal.health()).isGreaterThan(flesh.health());
     }
 
     @Test

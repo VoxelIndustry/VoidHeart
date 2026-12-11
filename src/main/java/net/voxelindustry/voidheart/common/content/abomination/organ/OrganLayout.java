@@ -30,7 +30,6 @@ public final class OrganLayout
     {
     }
 
-    /** How tall a rank of pipes stands, counted from 1 for the rank nearest the console. */
     public static int rankHeight(int rank)
     {
         return rank + 1;
@@ -73,6 +72,12 @@ public final class OrganLayout
         return Math.clamp(Math.round(semitone * (PIPES - 1) / 24F), 0, PIPES - 1);
     }
 
+    /** Which block of a rank's columns shows the mouth, from 0 at the foot: the top one, the only one standing clear of the rank before it. */
+    public static int mouthHeight(int rank)
+    {
+        return rankHeight(rank) - 1;
+    }
+
     public static Vec3 mouth(BlockPos console, Direction facing, int rank, int pipe)
     {
         var left = facing.getClockWise();
@@ -80,7 +85,7 @@ public final class OrganLayout
         return Vec3.atBottomCenterOf(console.relative(facing.getOpposite(), rank))
                 .add(Vec3.atLowerCornerOf(left.getUnitVec3i()).scale(across))
                 .add(Vec3.atLowerCornerOf(facing.getUnitVec3i()).scale(MOUTH_OUT))
-                .add(0, MOUTH_UP, 0);
+                .add(0, mouthHeight(rank) + MOUTH_UP, 0);
     }
 
     public static BlockPos font(BlockPos console, Direction facing)

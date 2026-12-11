@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 public class OrganPipeBlock extends Block
 {
     public static final EnumProperty<Direction.Axis> AXIS  = BlockStateProperties.HORIZONTAL_AXIS;
-    /** Whether no pipe stands under it, so it is the foot of its column and shows the mouth. */
+    /** Whether it shows the mouth: the foot of its column, or behind a console the one block of it standing clear of the rank before. */
     public static final BooleanProperty              MOUTH = BooleanProperty.create("mouth");
     /** How much flesh has spilled over it from the ranks behind, set by the console it stands behind. */
     public static final IntegerProperty              CREEP = IntegerProperty.create("creep", 0, OrganLayout.MAX_CREEP);

@@ -71,18 +71,24 @@ public class WindChimeRender implements BlockEntityRenderer<WindChimeTile, WindC
             state.lightCoords = LightCoordsUtil.getLightCoords(level, tile.getBlockPos().above());
         state.facing = tile.getBlockState().getValue(WindChimeBlock.FACING);
         float age = level == null ? 0 : level.getGameTime() + partialTicks;
+        var sinceStruck = new float[ChimeVoice.TUBES];
+        for (int tube = 0; tube < ChimeVoice.TUBES; tube++)
+            sinceStruck[tube] = tile.sinceStruck(tube, partialTicks);
+        pose(state.chime, tile.angle(partialTicks), tile.spin(), sinceStruck, age);
+    }
 
-        var chime = state.chime;
-        chime.ringYaw = tile.angle(partialTicks) * Mth.DEG_TO_RAD;
-        float spun = Math.clamp((tile.spin() - WindChimeTile.QUIET_SPIN) / (WindChimeTile.ALARM_SPIN - WindChimeTile.QUIET_SPIN), 0, 1);
+    /** The ring turned to this angle in degrees at this spin, each tube swinging from when it was last struck. */
+    public static void pose(WindChimeModel.State chime, float angle, float spin, float[] sinceStruck, float age)
+    {
+        chime.ringYaw = angle * Mth.DEG_TO_RAD;
+        float spun = Math.clamp((spin - WindChimeTile.QUIET_SPIN) / (WindChimeTile.ALARM_SPIN - WindChimeTile.QUIET_SPIN), 0, 1);
         chime.lean = spun * spun * MOST_LEAN;
         float latest = Float.MAX_VALUE;
         for (int tube = 0; tube < ChimeVoice.TUBES; tube++)
         {
-            float since = tile.sinceStruck(tube, partialTicks);
+            float since = sinceStruck[tube];
             latest = Math.min(latest, since);
             chime.swing[tube] = since < SWING_FOR ? SWING_AMP * (float) Math.exp(-since / SWING_DECAY) * Mth.sin(since * SWING_RATE) : 0;
-            // Never quite still
             chime.swing[tube] += Mth.sin(age * 0.05F + tube * 1.7F) * 0.025F;
         }
         // The clapper answers the last tube struck, a beat behind

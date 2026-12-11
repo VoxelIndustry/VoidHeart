@@ -66,6 +66,7 @@ public record AbominationStats(double health, double damage, double speed, doubl
                 physicalTaken = METAL_PHYSICAL_TAKEN;
                 speed *= METAL_SPEED;
                 armor += METAL_ARMOR;
+                health *= METAL_HEALTH;
             }
         }
 

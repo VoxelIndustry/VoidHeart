@@ -9,18 +9,19 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.client.render.state.AbominationRenderState;
 import net.voxelindustry.voidheart.client.render.state.CenturionRenderState;
 import net.voxelindustry.voidheart.client.render.state.LegionaryRenderState;
 import net.voxelindustry.voidheart.client.render.blight.FoldLook;
 import net.voxelindustry.voidheart.client.render.state.UnderwayKeyRenderState;
 import net.voxelindustry.voidheart.client.scene.Scene;
 import net.voxelindustry.voidheart.client.scene.SceneFrame;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.mob.Centurion;
 import net.voxelindustry.voidheart.common.content.underway.KeyDefence;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -42,11 +43,13 @@ final class SceneCreaturesRender
 {
     private static final int FULL_BRIGHT = 15728880;
     private static final float LEGIONARY_SWING_TICKS = 6;
+    private static final float BITE_TICKS            = 6;
     private static final int   STAND_IN_IDS = -4000;
     // The panes are made faint for the dark Daedalus, and nearly vanish over a stage lit all round, so a scene shows them stronger
     private static final float PANE_GAIN = 2.5F;
 
-    private final Map<EntityType<?>, Entity> standIns = new HashMap<>();
+    // By kind, or by design for an Abomination, which is drawn from what it was made to
+    private final Map<Object, Entity>        standIns = new HashMap<>();
     private final CameraRenderState          camera   = new CameraRenderState();
     private @Nullable ClientLevel            level;
     private ItemStack                        key      = ItemStack.EMPTY;
@@ -72,7 +75,7 @@ final class SceneCreaturesRender
         var dispatcher = minecraft.getEntityRenderDispatcher();
         for (var shown : creatures)
         {
-            var standIn = standIns.computeIfAbsent(shown.type(), this::standIn);
+            var standIn = standIns.computeIfAbsent(shown.body() != null ? shown.body() : shown.type(), key -> standIn(shown));
             if (standIn == null)
                 continue;
             if (standIn instanceof LivingEntity wearer)
@@ -85,19 +88,19 @@ final class SceneCreaturesRender
         }
     }
 
-    /**
-     * Renderers read an entity's id, which one never added to a level only has once given. These are negative so they never meet a real one.
-     */
-    private @Nullable Entity standIn(EntityType<?> type)
+    /** Renderers read an entity's id, which one never added to a level only has once given. These are negative so they never meet a real one. */
+    private @Nullable Entity standIn(SceneFrame.ShownCreature shown)
     {
         var player = Minecraft.getInstance().player;
         Entity standIn;
-        if (type == EntityTypes.PLAYER)
+        if (shown.type() == EntityTypes.PLAYER)
             standIn = player == null ? null : new RemotePlayer(level, player.getGameProfile());
         else
-            standIn = type.create(level, EntitySpawnReason.LOAD);
+            standIn = shown.type().create(level, EntitySpawnReason.LOAD);
         if (standIn != null)
             standIn.setId(STAND_IN_IDS - standIns.size());
+        if (standIn instanceof Abomination body && shown.body() != null)
+            body.form(shown.body(), null);
         return standIn;
     }
 
@@ -190,6 +193,11 @@ final class SceneCreaturesRender
                 float sweep = ticks + Centurion.SWEEP_WINDUP_TICKS;
                 centurion.sweep = striking && sweep > 0 ? sweep : 0;
                 centurion.bash = 0;
+            }
+            case AbominationRenderState abomination ->
+            {
+                float bite = (ticks + BITE_TICKS / 2) / BITE_TICKS;
+                abomination.attackTime = striking && bite >= 0 && bite < 1 ? bite : 0;
             }
             case LegionaryRenderState legionary ->
             {

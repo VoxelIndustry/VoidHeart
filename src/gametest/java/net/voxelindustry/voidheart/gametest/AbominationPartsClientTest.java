@@ -245,6 +245,8 @@ public class AbominationPartsClientTest implements FabricClientGameTest
         });
         waitForClient(context, 40, "Expected eyes to see the invisible husk in plain view", minecraft -> SensedFoes.senses(unseen));
         context.waitTicks(10);
+        aimFrom(context, server, SENSE_X - 2.5, FLAT_FEET, SCENE_Z, SENSE_X + 0.5, FLAT_FEET + 1, SCENE_Z + 6, 3);
+        context.takeScreenshot("abomination-parts-seen-invisible");
         expectClient(context, "Expected eyes not to see the husk behind the wall, sprinting or not", minecraft -> !SensedFoes.senses(behind));
         server.runOnServer(minecraft ->
         {

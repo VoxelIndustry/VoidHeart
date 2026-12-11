@@ -8,12 +8,17 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.abomination.KnittingRender;
+import net.voxelindustry.voidheart.client.render.abomination.WindChimeRender;
 import net.voxelindustry.voidheart.client.render.energy.engine.RavenousEngineRender;
 import net.voxelindustry.voidheart.client.render.energy.fissure.VoidFissureRender;
 import net.voxelindustry.voidheart.client.render.energy.reactor.ContravoidReactorRender;
 import net.voxelindustry.voidheart.client.render.energy.spike.AzuriumSpikeRender;
 import net.voxelindustry.voidheart.client.render.state.PermeableBarrierRenderState;
+import net.voxelindustry.voidheart.client.scene.AbominationScenes;
 import net.voxelindustry.voidheart.client.scene.SceneFrame;
+import net.voxelindustry.voidheart.common.content.abomination.chime.ChimeVoice;
+import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.energy.engine.EngineFuel;
 import net.voxelindustry.voidheart.common.energy.reactor.ReactorCycle;
 import org.joml.Quaternionf;
@@ -56,6 +61,10 @@ final class SceneActorsRender
     private static final float CRACK_HALF        = 0.05F;
     private static final float CRACK_HALF_GROWTH = 0.11F;
 
+    private static final float CHIME_CLUSTER_TICKS      = 70;
+    private static final float[] CHIME_CLUSTER          = { 0, 5, 9 };
+    private static final float CHIME_ALARM_STRIKE_TICKS = 5;
+
     private static final StaticGeoGhostRender COLLECTOR = new StaticGeoGhostRender(
             Identifier.fromNamespaceAndPath(MODID, "ravenous_collector"),
             Identifier.fromNamespaceAndPath(MODID, "textures/block/ravenous_collector.png"));
@@ -65,6 +74,8 @@ final class SceneActorsRender
     private final ContravoidReactorRender reactor = new ContravoidReactorRender(null);
     private final VoidFissureRender       fissure = new VoidFissureRender(null);
     private final PermeableBarrierRender  barrier = new PermeableBarrierRender(null);
+    private final KnittingRender          knitting = new KnittingRender(null);
+    private final WindChimeRender         chime    = new WindChimeRender(null);
 
     /**
      * @param toViewer the way to the stage's camera, in scene blocks
@@ -98,6 +109,12 @@ final class SceneActorsRender
                     if (actor.working() >= 0)
                         reactor.submit(reactor(actor, target, toViewer, worldTime), poseStack, collector, null);
                 }
+                case KNITTING ->
+                {
+                    if (actor.working() >= 0)
+                        knitting.submit(knitting(actor, worldTime), poseStack, collector, null);
+                }
+                case CHIME -> chime.submit(chime(actor, worldTime), poseStack, collector, null);
             }
             poseStack.popPose();
         }
@@ -219,6 +236,68 @@ final class SceneActorsRender
 
         if (target != null)
             state.arcs.add(new ContravoidReactorRender.ArcDraw(target, state.seed, List.of(leap(actor.working())), burning < 0));
+        return state;
+    }
+
+    private static KnittingRender.State knitting(SceneFrame.ShownActor actor, float worldTime)
+    {
+        var state = lit(new KnittingRender.State(), actor);
+        var made = AbominationScenes.MADE;
+        state.facing = Direction.SOUTH;
+        state.blood = made.blood();
+        float hymn = actor.amount();
+        if (actor.working() < hymn)
+        {
+            state.surface = true;
+            KnittingRender.knit(state, made, actor.working(), hymn, worldTime);
+        }
+        else
+            KnittingRender.close(state, made, actor.working() - hymn, worldTime);
+        return state;
+    }
+
+    /**
+     * Turned by the tile's own easing between its quiet and alarmed paces, tick by tick from when it was alarmed. Quiet, it lets a cluster of three
+     * tubes go every {@link #CHIME_CLUSTER_TICKS}; alarmed, a tube every {@link #CHIME_ALARM_STRIKE_TICKS}.
+     */
+    private static WindChimeRender.State chime(SceneFrame.ShownActor actor, float worldTime)
+    {
+        var state = lit(new WindChimeRender.State(), actor);
+        state.facing = Direction.SOUTH;
+        float alarmedAt = actor.working() < 0 ? Float.MAX_VALUE : worldTime - actor.working();
+        float calmsAt = actor.amount() > 0 ? alarmedAt + actor.amount() : Float.MAX_VALUE;
+        float angle = WindChimeTile.QUIET_SPIN * Math.min(worldTime, alarmedAt);
+        float spin = WindChimeTile.QUIET_SPIN;
+        for (float tick = alarmedAt; tick < worldTime; tick++)
+        {
+            spin += ((tick < calmsAt ? WindChimeTile.ALARM_SPIN : WindChimeTile.QUIET_SPIN) - spin) * WindChimeTile.SPIN_EASE;
+            angle += spin * Math.min(1, worldTime - tick);
+        }
+
+        var since = new float[ChimeVoice.TUBES];
+        for (int tube = 0; tube < ChimeVoice.TUBES; tube++)
+            since[tube] = Float.MAX_VALUE;
+        if (worldTime >= alarmedAt && worldTime < calmsAt)
+        {
+            float into = worldTime - alarmedAt;
+            for (int back = 0; back < ChimeVoice.TUBES; back++)
+            {
+                int strike = (int) (into / CHIME_ALARM_STRIKE_TICKS) - back;
+                if (strike >= 0)
+                    since[strike % ChimeVoice.TUBES] = Math.min(since[strike % ChimeVoice.TUBES], into - strike * CHIME_ALARM_STRIKE_TICKS);
+            }
+        }
+        else
+        {
+            int cluster = (int) (worldTime / CHIME_CLUSTER_TICKS);
+            float into = worldTime - cluster * CHIME_CLUSTER_TICKS;
+            for (int note = 0; note < CHIME_CLUSTER.length; note++)
+            {
+                if (into >= CHIME_CLUSTER[note])
+                    since[(cluster * 2 + note * 2) % ChimeVoice.TUBES] = into - CHIME_CLUSTER[note];
+            }
+        }
+        WindChimeRender.pose(state.chime, angle % 360, spin, since, worldTime);
         return state;
     }
 }

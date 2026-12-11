@@ -161,7 +161,17 @@ class OrganLayoutTest
     }
 
     @Test
-    void mouth_givenEachPipe_thenOnItsTubeAtTheFootFacingTheConsole_lowestOnThePlayersLeft()
+    void mouthHeight_givenEachRank_thenOnTheOneBlockStandingClearOfTheRankBefore()
+    {
+        for (int rank = 1; rank <= OrganLayout.MAX_RANKS; rank++)
+        {
+            int before = rank == 1 ? 1 : OrganLayout.rankHeight(rank - 1);
+            assertThat(OrganLayout.mouthHeight(rank)).isEqualTo(before).isLessThan(OrganLayout.rankHeight(rank));
+        }
+    }
+
+    @Test
+    void mouth_givenEachPipe_thenOnItsTubeClearOfTheConsoleFacingIt_lowestOnThePlayersLeft()
     {
         // Facing north, the player stands north looking south, so their left is east; the first rank stands a block south
         double previousX = Double.MAX_VALUE;
@@ -172,7 +182,8 @@ class OrganLayoutTest
 
             assertThat(mouth.x).isCloseTo(tubeX, org.assertj.core.data.Offset.offset(1e-6));
             assertThat(mouth.x).isLessThan(previousX);
-            assertThat(mouth.y).isCloseTo(64 + 5 / 16D, org.assertj.core.data.Offset.offset(1e-6));
+            // On the rank's top block, the one standing over the console
+            assertThat(mouth.y).isCloseTo(65 + 5 / 16D, org.assertj.core.data.Offset.offset(1e-6));
             // Out of the tube's face toward the console, which spans 6 to 10 pixels across its block
             assertThat(mouth.z).isLessThan(-20 + 1 + 6 / 16D).isGreaterThan(-20 + 1 + 5 / 16D);
             previousX = mouth.x;

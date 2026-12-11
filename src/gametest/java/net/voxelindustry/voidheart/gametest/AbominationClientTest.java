@@ -102,10 +102,10 @@ public class AbominationClientTest implements FabricClientGameTest
             expect(organ.ranks() == 1, "Expected the command's organ to count one rank of pipes, got " + organ.ranks());
             expect(organ.hasFont(), "Expected the command's organ to find its font");
             expect(organ.fontPos().equals(FONT), "Expected the font at " + FONT + ", the organ looks at " + organ.fontPos());
-            // Only the lowest pipe of each column has its mouth
+            // Each column shows its mouth on the block standing clear of the console, where the breath leaves it
             var column = OrganLayout.rank(CONSOLE, Direction.SOUTH, 1).stream().filter(pos -> pos.getX() == 0).sorted((a, b) -> a.getY() - b.getY()).toList();
-            expect(level.getBlockState(column.get(0)).getValue(OrganPipeBlock.MOUTH), "Expected the lowest pipe to show its mouth");
-            expect(!level.getBlockState(column.get(1)).getValue(OrganPipeBlock.MOUTH), "Expected a pipe over another to hide its mouth");
+            expect(!level.getBlockState(column.get(0)).getValue(OrganPipeBlock.MOUTH), "Expected the pipe hidden behind the console to hide its mouth");
+            expect(level.getBlockState(column.get(1)).getValue(OrganPipeBlock.MOUTH), "Expected the pipe over the console to show its mouth");
         });
 
         aimFrom(context, server, 3.2, FLAT_FEET + 1.2, 1.8, 0.5, FLAT_FEET + 1, CONSOLE.getZ() - 0.2, 5);

@@ -260,27 +260,32 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             return;
         ranks = OrganLayout.ranks(worldPosition, facing(), place -> level.getBlockState(place).getBlock() instanceof OrganPipeBlock pipe ? pipe.grade() : 0);
         if (!level.isClientSide())
-            spreadCreep(ranks);
+            dressRanks(ranks);
         var fontState = level.getBlockState(fontPos());
         font = fontState.getBlock() instanceof OrganFontBlock;
         fontBlood = font ? OrganFontBlock.blood(fontState) : FontBlood.EMPTY;
         fontDraughts = font ? OrganFontBlock.draughts(fontState) : 0;
     }
 
-    /** Lays the flesh the standing ranks spill over the blocks in front of them, the console's own included. */
-    private void spreadCreep(int standing)
+    /** Lays the flesh the standing ranks spill over the blocks in front of them, the console's own included, and sets each column's mouth. */
+    private void dressRanks(int standing)
     {
-        setCreep(worldPosition, OrganLayout.creep(0, standing));
+        dress(worldPosition, OrganLayout.creep(0, standing), false);
         for (int rank = 1; rank <= OrganLayout.MAX_RANKS; rank++)
             for (var place : OrganLayout.rank(worldPosition, facing(), rank))
-                setCreep(place, OrganLayout.creep(rank, standing));
+                dress(place, OrganLayout.creep(rank, standing), place.getY() - worldPosition.getY() == OrganLayout.mouthHeight(rank));
     }
 
-    private void setCreep(BlockPos place, int creep)
+    private void dress(BlockPos place, int creep, boolean mouth)
     {
         var state = level.getBlockState(place);
-        if (state.hasProperty(OrganPipeBlock.CREEP) && state.getValue(OrganPipeBlock.CREEP) != creep)
-            level.setBlock(place, state.setValue(OrganPipeBlock.CREEP, creep), Block.UPDATE_CLIENTS);
+        if (!state.hasProperty(OrganPipeBlock.CREEP))
+            return;
+        var dressed = state.setValue(OrganPipeBlock.CREEP, creep);
+        if (dressed.hasProperty(OrganPipeBlock.MOUTH))
+            dressed = dressed.setValue(OrganPipeBlock.MOUTH, mouth);
+        if (dressed != state)
+            level.setBlock(place, dressed, Block.UPDATE_CLIENTS);
     }
 
     /** The font's blood and draughts as one menu value. */
@@ -847,10 +852,10 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         if (level != null && !level.isClientSide())
         {
             Containers.dropContents(level, pos, items);
-            // The flesh it spread dies back off the pipes left standing
+            // The flesh it spread dies back off the pipes left standing, and their mouths go back to their feet
             for (int rank = 1; rank <= OrganLayout.MAX_RANKS; rank++)
                 for (var place : OrganLayout.rank(pos, state.getValue(AmalgamationOrganBlock.FACING), rank))
-                    setCreep(place, 0);
+                    dress(place, 0, !(level.getBlockState(place.below()).getBlock() instanceof OrganPipeBlock));
         }
         super.preRemoveSideEffects(pos, state);
     }

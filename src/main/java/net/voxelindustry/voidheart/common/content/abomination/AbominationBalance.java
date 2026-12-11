@@ -180,6 +180,7 @@ public final class AbominationBalance
     public static final double METAL_PHYSICAL_TAKEN = 0.6;
     public static final double METAL_SPEED          = 0.8;
     public static final double METAL_ARMOR          = 4;
+    public static final double METAL_HEALTH         = 1.2;
 
     // Parts -----------------------------------------------------------------------------------------------------------
 

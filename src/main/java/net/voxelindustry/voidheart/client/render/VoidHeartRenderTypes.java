@@ -49,6 +49,7 @@ public class VoidHeartRenderTypes
     private static final OitPipelineSet OIT_SHIELD_RUNES    = eyesOit("shield_runes", true, true).build();
     private static final OitPipelineSet OIT_SILHOUETTE      = withDepth(eyesOit("silhouette", true, true),
             new DepthStencilState(CompareOp.LESS_THAN, false, 3.0F, 30.0F)).build();
+    private static final OitPipelineSet OIT_SILHOUETTE_SEEN = eyesOit("silhouette_seen", false, true).withoutDepthTest().build();
 
     public static OitPipelineSet lightningOit(String name, boolean additive, boolean throughTerrain)
     {
@@ -122,9 +123,7 @@ public class VoidHeartRenderTypes
     public static final net.minecraft.client.particle.SingleQuadParticle.Layer GLOW_PARTICLES = new net.minecraft.client.particle.SingleQuadParticle.Layer(true,
             net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_PARTICLES, GLOW_PARTICLE_PIPELINE, OIT_GLOW_PARTICLE);
 
-    /**
-     * Same glow, seen through terrain: for what is hidden by definition, such as a relay link a wall blocks.
-     */
+    /** Same glow, seen through terrain: for what is hidden by definition, such as a relay link a wall blocks. */
     private static final RenderPipeline GLOW_THROUGH_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/glow_through"))
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
@@ -284,6 +283,16 @@ public class VoidHeartRenderTypes
 
     public static final RenderType SILHOUETTE = RenderType.create(MODID + "_silhouette",
             RenderSetup.builder(SILHOUETTE_PIPELINE).setOitPipelines(OIT_SILHOUETTE).withTexture("Sampler0", SILHOUETTE_TEXTURE).createRenderSetup());
+
+    private static final RenderPipeline SILHOUETTE_SEEN_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/silhouette_seen"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+            .build();
+
+    /** {@link #SILHOUETTE} wherever the mob stands, walls or not, for one the game draws nothing of, as an invisible one: blended, so the sky can't wash it white. */
+    public static final RenderType SILHOUETTE_SEEN = RenderType.create(MODID + "_silhouette_seen",
+            RenderSetup.builder(SILHOUETTE_SEEN_PIPELINE).setOitPipelines(OIT_SILHOUETTE_SEEN).withTexture("Sampler0", SILHOUETTE_TEXTURE).createRenderSetup());
 
     /**
      * Vanilla eyes added rather than blended: vanilla's translucent eyes darken what is behind a tile's faint ground, where runes should only ever brighten.

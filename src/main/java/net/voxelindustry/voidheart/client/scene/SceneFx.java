@@ -100,8 +100,46 @@ public final class SceneFx
     private static final float THOUGHT_LIFE = 34;
     private static final float THOUGHT_BOW  = 0.22F;
 
+    // As OrganBreathParticle: pale, thrown out of a pipe's mouth and lifting as it slows, with OrganGlintParticle's dim red glint at the mouth
+    private static final List<Identifier> BREATH = IntStream.range(0, 4).mapToObj(index -> Identifier.fromNamespaceAndPath(MODID, "organ_breath_" + index)).toList();
+    private static final List<Identifier> GLINT  = List.of(Identifier.fromNamespaceAndPath(MODID, "organ_glint"));
+    private static final int    BREATH_COUNT = 2;
+    private static final float  BREATH_SIZE  = 0.25F;
+    private static final float  BREATH_LIFE  = 14;
+    private static final double BREATH_OUT   = 0.034;
+    private static final double BREATH_LIFT  = 0.003;
+    private static final float  GLINT_SIZE   = 2 / 16F;
+    private static final float  GLINT_LIFE   = 7;
+
+    // The dark red dust an organ bleeds its maker by
+    private static final int   DRAUGHT_RGB  = 0x6E0B12;
+    private static final float DRAUGHT_SIZE = 0.1F;
+    private static final float DRAUGHT_RATE = 3;
+    private static final float DRAUGHT_LIFE = 12;
+
     private SceneFx()
     {
+    }
+
+    /** A note's breath out of an organ pipe's mouth, thrown out the way the pipe faces. */
+    public static SceneEmitter breath(Vec3 mouth, Vec3 out)
+    {
+        return new SceneEmitter(new Look(new Frames(BREATH, true), WHITE, BREATH_SIZE, 1, 0.9F, 0, 0.3F),
+                new Drift(mouth, new Vec3(0.02, 0.02, 0.02), out.scale(BREATH_OUT), new Vec3(0.01, 0.005, 0.01), new Vec3(0, BREATH_LIFT, 0)),
+                0, BREATH_COUNT, BREATH_LIFE, 0.2F);
+    }
+
+    public static SceneEmitter glint(Vec3 mouth)
+    {
+        return new SceneEmitter(new Look(new Frames(GLINT, false), WHITE, GLINT_SIZE, 1, 1, 0, 0.4F),
+                new Drift(mouth, Vec3.ZERO, Vec3.ZERO, Vec3.ZERO, Vec3.ZERO), 0, 1, GLINT_LIFE, 0);
+    }
+
+    /** A draught of a maker's blood drawn down into the font. */
+    public static SceneEmitter draught(Vec3 from, Vec3 to)
+    {
+        return new SceneEmitter(new Look(new Frames(SPECKS, false), DRAUGHT_RGB, DRAUGHT_SIZE, 0.6F, 1, 0.1F, 0.2F),
+                new Stream(from, new Vec3(0.08, 0.08, 0.08), to, 0.15F), DRAUGHT_RATE, 0, DRAUGHT_LIFE, 0.3F);
     }
 
     /**
@@ -145,9 +183,7 @@ public final class SceneFx
                 FLAME_RATE, 0, FLAME_LIFE, 0.4F);
     }
 
-    /**
-     * Smoke leaving a chimney, thinning as it climbs.
-     */
+    /** Smoke leaving a chimney, thinning as it climbs. */
     public static SceneEmitter smoke(Vec3 at)
     {
         return new SceneEmitter(new Look(new Frames(PUFF, true), SMOKE_RGB, SMOKE_SIZE, 1, 0.9F, 0, 0.25F),
@@ -155,9 +191,7 @@ public final class SceneFx
                 SMOKE_RATE, 0, SMOKE_LIFE, 0.4F);
     }
 
-    /**
-     * One thick breath of smoke, as a brew lets out when it is done.
-     */
+    /** One thick breath of smoke, as a brew lets out when it is done. */
     public static SceneEmitter puff(Vec3 at)
     {
         return new SceneEmitter(new Look(new Frames(PUFF, true), SMOKE_RGB, PUFF_SIZE, 1, 0.9F, 0, 0.25F),

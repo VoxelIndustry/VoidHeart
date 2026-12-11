@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryMotion;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
@@ -194,7 +195,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
      * @param dying  ticks since it fell, negative while it stands
      */
     public record ShownCreature(EntityType<?> type, Vec3 pos, float yaw, float walked, float walkSpeed, float strike, float dying, float age,
-                                Map<EquipmentSlot, ItemStack> gear, List<ShownLook> looks)
+                                Map<EquipmentSlot, ItemStack> gear, List<ShownLook> looks, @Nullable AbominationDesign body)
     {
         public boolean wears(Scene.Look look)
         {
@@ -653,7 +654,7 @@ public record SceneFrame(List<ShownBlock> blocks, List<ShownBlock> ghosts, List<
         // Held where it stands: nothing stilled, pinned or folded walks on
         if (looks.stream().anyMatch(look -> look.look() == Scene.Look.PINNED || look.look() == Scene.Look.FOLDED))
             walkSpeed = 0;
-        return new ShownCreature(script.type(), pos, yaw, walked, walkSpeed, strike, dying, since, script.gear(), looks);
+        return new ShownCreature(script.type(), pos, yaw, walked, walkSpeed, strike, dying, since, script.gear(), looks, script.body());
     }
 
     /**

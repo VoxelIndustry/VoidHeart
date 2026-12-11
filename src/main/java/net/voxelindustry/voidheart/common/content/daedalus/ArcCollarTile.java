@@ -34,6 +34,8 @@ import net.voxelindustry.voidheart.common.world.daedalus.DaedalusArcs;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 
 import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * Keeps a pair of collars' clock from the leading collar. The server shows its phase on all eight collars, which the client reads, and while it arcs strikes
@@ -179,11 +181,17 @@ public class ArcCollarTile extends BlockEntity
         return false;
     }
 
+    /** The Metal creature the arc goes to ground through: of those it reaches, the nearest to the aisle's middle. */
+    public Optional<LivingEntity> rod(List<LivingEntity> reached, boolean alongX)
+    {
+        var middle = middle(alongX);
+        return reached.stream().filter(Abomination::isLightningRod).min(Comparator.comparingDouble(entity -> entity.position().distanceToSqr(middle)));
+    }
+
     private void strike(ServerLevel level, boolean alongX)
     {
         var reached = level.getEntitiesOfClass(LivingEntity.class, reach(alongX), entity -> strikes(entity, alongX));
-        var middle = middle(alongX);
-        var rod = reached.stream().filter(Abomination::isLightningRod).min(Comparator.comparingDouble(entity -> entity.position().distanceToSqr(middle)));
+        var rod = rod(reached, alongX);
         if (rod.isPresent())
         {
             // The arc goes to ground through it, and no one else is touched while it stands in reach
