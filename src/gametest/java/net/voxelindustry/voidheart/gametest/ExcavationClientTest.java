@@ -133,6 +133,7 @@ public class ExcavationClientTest implements FabricClientGameTest
             appetiteScreen(context, server);
             appetiteOuterRing(context, server);
             appetiteLastRing(context, server);
+            appetiteScenes(context, server);
 
             gnawerKeeps(context, server);
             gnawerErases(context, server);
@@ -781,6 +782,65 @@ public class ExcavationClientTest implements FabricClientGameTest
     {
         server.runCommand("fill " + TX + " " + FLAT_FEET + " " + WALL_Z + " " + (TX + 6) + " " + (FLAT_FEET + 5) + " " + (WALL_Z + AppetiteBalance.MOUTH_REACH + 6)
                 + " stone");
+    }
+
+    /**
+     * The outer upgrades' tablets hold a plate that plays their scene over the rings, on its own tab of Loyal Tools' scenes; escape closes the scene
+     * before the screen.
+     */
+    private static void appetiteScenes(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> holdAndFeed(minecraft, gluttonous(Items.NETHERITE_PICKAXE), 20, 20));
+        context.waitTicks(3);
+        context.setScreen(() -> new AppetiteScreen(Minecraft.getInstance().player.getInventory().getSelectedSlot(), null));
+        context.waitTicks(3);
+
+        context.runOnClient(minecraft -> appetiteScreen(minecraft).pin(AppetiteUpgrade.TEMPERED));
+        context.waitTicks(2);
+        expect(context.computeOnClient(minecraft -> appetiteScreen(minecraft).watchPlate() == null), "Expected no scene plate for an inner upgrade");
+
+        String[] names = {"sealing", "scent", "mouth"};
+        AppetiteUpgrade[] upgrades = {AppetiteUpgrade.SEALING_MAW, AppetiteUpgrade.ORE_SCENT, AppetiteUpgrade.SECOND_MOUTH};
+        int[][] moments = {{1, 24}, {1, 50}, {1, 40}};
+        for (int index = 0; index < upgrades.length; index++)
+        {
+            var upgrade = upgrades[index];
+            context.runOnClient(minecraft -> appetiteScreen(minecraft).pin(upgrade));
+            context.waitTicks(2);
+            var plate = context.computeOnClient(minecraft -> appetiteScreen(minecraft).watchPlate());
+            expect(plate != null, "Expected a scene plate on " + upgrade + "'s tablet");
+            if (index == 0)
+            {
+                hover(context, plate);
+                context.takeScreenshot("appetite-scene-plate");
+            }
+            click(context, plate);
+            context.waitTicks(3);
+            int shown = index;
+            expect(context.computeOnClient(minecraft -> appetiteScreen(minecraft).watchedScene() == shown), "Expected " + upgrade + "'s plate to open its own scene");
+            hover(context, new int[]{2, 2});
+            int steps = context.computeOnClient(minecraft -> appetiteScreen(minecraft).sceneSteps());
+            for (int step = 0; step < steps; step++)
+            {
+                int held = step;
+                context.runOnClient(minecraft -> appetiteScreen(minecraft).holdScene(held));
+                context.waitTicks(2);
+                context.takeScreenshot("appetite-scene-" + names[index] + "-step" + step);
+            }
+            int[] moment = moments[index];
+            context.runOnClient(minecraft -> appetiteScreen(minecraft).holdScene(moment[0], moment[1]));
+            context.waitTicks(2);
+            context.takeScreenshot("appetite-scene-" + names[index] + "-moment");
+
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitTicks(3);
+            expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof AppetiteScreen screen && !screen.watching()),
+                    "Expected escape to close the scene and leave the appetite open");
+        }
+
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(3);
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() == null), "Expected a second escape to close the appetite");
     }
 
     /**

@@ -4,7 +4,9 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -15,7 +17,11 @@ import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.voxelindustry.voidheart.client.ResearchUnlocks;
+import net.voxelindustry.voidheart.client.scene.AppetiteScenes;
+import net.voxelindustry.voidheart.client.scene.ResearchScenes;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
+import net.voxelindustry.voidheart.common.content.research.Constellation;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.sin.RavenousBite;
 import net.voxelindustry.voidheart.common.content.sin.appetite.Appetite;
 import net.voxelindustry.voidheart.common.content.sin.appetite.AppetitePayloads;
@@ -36,8 +42,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * A Ravenous tool's appetite, opened over the screen its slot was right-clicked in, which stays open beneath and shows again on closing. The tool sits large
  * in the middle of three thin gold rings, ring 1 innermost, with each upgrade a round node on its ring in the research map's colours: teal can be taken,
  * lilac taken, rose lacking, and only a shadow while its research is unknown. Hovering a node shows what it does on a tablet beside it; clicking holds that
- * tablet, with a plate to take it, pressed twice when it would add a price. The prices it pays are listed under the rings, then the next, named only once
- * an upgrade that would pay it can be taken.
+ * tablet, with a plate to take it, pressed twice when it would add a price, and for the outer upgrades one to watch their scene over the rings. The prices
+ * it pays are listed under the rings, then the next, named only once an upgrade that would pay it can be taken.
  */
 public class AppetiteScreen extends Screen
 {
@@ -57,6 +63,7 @@ public class AppetiteScreen extends Screen
     private static final int        PANEL_WIDTH = 170;
     private static final int        PANEL_MIN_WIDTH = 120;
     private static final int        PLATE_HEIGHT = 16;
+    private static final int        PLATE_GAP    = 3;
     private static final long       BREATH_MILLIS = 2400;
     private static final int        SHADOW_ALPHA = 110;
 
@@ -97,6 +104,8 @@ public class AppetiteScreen extends Screen
     /** The upgrade whose plate was pressed once and named its price, waiting for the second press. */
     private @Nullable AppetiteUpgrade armed;
     private ResearchButton plate;
+    private ResearchButton watch;
+    private @Nullable ResearchSceneView sceneView;
 
     public AppetiteScreen(int slot, @Nullable Screen parent)
     {
@@ -153,6 +162,9 @@ public class AppetiteScreen extends Screen
 
         plate = addRenderableWidget(new ResearchButton(0, 0, 80, PLATE_HEIGHT, button -> press()));
         plate.visible = false;
+        watch = addRenderableWidget(new ResearchButton(0, 0, 80, PLATE_HEIGHT, button -> watchPinned()));
+        watch.setMessage(Component.translatable("voidheart.appetite.watch"));
+        watch.visible = false;
     }
 
     /**
@@ -260,13 +272,85 @@ public class AppetiteScreen extends Screen
         armed = null;
     }
 
+    /** Plays the held upgrade's scene over the rings, as its plate does, for game tests too. */
+    public void watchPinned()
+    {
+        if (pinned == null || lookOf(Appetites.of(tool()), pinned) == Look.SHADOW)
+            return;
+        var index = AppetiteScenes.sceneOf(pinned);
+        var scenes = ResearchScenes.all(AppetiteScenes.RESEARCH);
+        if (index.isEmpty() || index.get() >= scenes.size())
+            return;
+        var research = Knowledge.tree(minecraft.level.registryAccess()).get(AppetiteScenes.RESEARCH);
+        sceneView = new ResearchSceneView(font, scenes, ConstellationLook.of(research == null ? Constellation.RITES : research.constellation()));
+        sceneView.showScene(index.get());
+    }
+
+    public boolean watching()
+    {
+        return sceneView != null;
+    }
+
+    /** The scene shown, as its tab's index, or -1 with none. */
+    public int watchedScene()
+    {
+        return sceneView == null ? -1 : sceneView.shownScene();
+    }
+
+    /** The middle of the plate to watch the held upgrade's scene as last drawn, or null when it isn't shown. */
+    public int @Nullable [] watchPlate()
+    {
+        return watch.visible ? new int[]{watch.getX() + watch.getWidth() / 2, watch.getY() + watch.getHeight() / 2} : null;
+    }
+
+    /** Opens another tab of the scenes, for game tests. */
+    public void showScene(int index)
+    {
+        sceneView.showScene(index);
+    }
+
+    public int sceneSteps()
+    {
+        return sceneView.steps();
+    }
+
+    /** Holds the scene still at the end of a step, for game tests. */
+    public void holdScene(int step)
+    {
+        sceneView.holdAtEndOf(step);
+    }
+
+    /** Holds the scene still a number of ticks into a step, for game tests. */
+    public void holdScene(int step, int offset)
+    {
+        sceneView.holdAt(step, offset);
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
+        if (sceneView != null)
+        {
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && sceneView.mouseClicked(event.x(), event.y()))
+                sceneView = null;
+            return true;
+        }
         if (super.mouseClicked(event, doubleClick))
             return true;
         var node = nodeAt(event.x(), event.y());
         pin(node == pinned ? null : node);
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event)
+    {
+        if (sceneView == null)
+            return super.keyPressed(event);
+        if (event.key() == InputConstants.KEY_ESCAPE)
+            sceneView = null;
+        else
+            sceneView.keyPressed(event.key());
         return true;
     }
 
@@ -314,7 +398,15 @@ public class AppetiteScreen extends Screen
 
         var shown = hovered != null ? hovered : pinned;
         plate.visible = false;
-        if (shown != null)
+        watch.visible = false;
+        if (sceneView != null)
+        {
+            sceneView.extract(graphics, mouseX, mouseY, width, height, left, right, height - PAD);
+            var hint = sceneView.tooltip(mouseX, mouseY);
+            if (hint != null)
+                graphics.setComponentTooltipForNextFrame(font, List.of(hint), mouseX, mouseY);
+        }
+        else if (shown != null)
             panel(graphics, appetite, shown, shown == pinned);
     }
 
@@ -422,8 +514,10 @@ public class AppetiteScreen extends Screen
         }
 
         boolean plated = held && look == Look.TAKEABLE;
+        boolean watched = held && look != Look.SHADOW && AppetiteScenes.sceneOf(upgrade).isPresent();
         int textHeight = lines.size() * (font.lineHeight + 1) + (lines.size() > 1 ? 3 : 0);
-        int panelHeight = PAD * 2 + textHeight + (plated ? PLATE_HEIGHT + PAD : 0);
+        int plates = (plated ? 1 : 0) + (watched ? 1 : 0);
+        int panelHeight = PAD * 2 + textHeight + plates * (PLATE_HEIGHT + PLATE_GAP) + (plates > 0 ? PAD - PLATE_GAP : 0);
         int x = onRight ? nodeX + NODE / 2 + PAD : nodeX - NODE / 2 - PAD - panelWidth;
         x = Math.clamp(x, left, Math.max(left, right - panelWidth));
         int y = Math.clamp(nodeY - panelHeight / 2, PAD, Math.max(PAD, height - PAD - panelHeight));
@@ -443,8 +537,15 @@ public class AppetiteScreen extends Screen
             plate.warning = priced && armed == upgrade;
             plate.setWidth(inner);
             plate.setX(x + PAD);
-            plate.setY(y + panelHeight - PAD - PLATE_HEIGHT);
+            plate.setY(y + panelHeight - PAD - PLATE_HEIGHT - (watched ? PLATE_HEIGHT + PLATE_GAP : 0));
             plate.visible = true;
+        }
+        if (watched)
+        {
+            watch.setWidth(inner);
+            watch.setX(x + PAD);
+            watch.setY(y + panelHeight - PAD - PLATE_HEIGHT);
+            watch.visible = true;
         }
     }
 
