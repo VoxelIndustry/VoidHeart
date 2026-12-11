@@ -24,6 +24,7 @@ final class UnderwayTrophyModels
     {
         stokerWhistle(generator);
         marshalLamp(generator);
+        gunlayerRangefinder(generator);
     }
 
     /**
@@ -108,6 +109,64 @@ final class UnderwayTrophyModels
         model.add("textures", textures);
         model.add("elements", elements);
         return model;
+    }
+
+    /**
+     * The Gunlayer's rangefinder, drawn by {@code .claude/tools/gunlayer_textures.lua}: a voidstone foot, an iron post and a brass swivel. Its collar and
+     * lenses turn toward the nearest player, so the block's own model leaves them out and {@code GunlayerRangefinderRender} draws them; the item's model
+     * has them, facing north, from the same patches.
+     */
+    private static void gunlayerRangefinder(BlockModelGenerators generator)
+    {
+        var block = VoidHeartBlocks.GUNLAYER_RANGEFINDER;
+        var id = ModelLocationUtils.getModelLocation(block);
+        var item = ModelLocationUtils.getModelLocation(block, "_item");
+        generator.modelOutput.accept(id, () -> gunlayerRangefinderModel(false));
+        generator.modelOutput.accept(item, () -> gunlayerRangefinderModel(true));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(id)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(block, item);
+    }
+
+    private static JsonObject gunlayerRangefinderModel(boolean withHead)
+    {
+        var textures = new JsonObject();
+        textures.addProperty("particle", BLOCKS + "gunlayer_rangefinder");
+        textures.addProperty("rangefinder", BLOCKS + "gunlayer_rangefinder");
+        textures.addProperty("foot", BLOCKS + "voidstone_polished");
+        var elements = new JsonArray();
+        elements.add(element(4, 0, 4, 12, 2, 12, allFaces("#foot")));
+        elements.add(element(7, 2, 7, 9, 9, 9, boxFaces("#rangefinder", new int[] { 8, 7, 10, 14 }, new int[] { 10, 7, 12, 9 })));
+        // The swivel stops a hair short of the collar the renderer turns over it
+        elements.add(element(5.5, 9, 5.5, 10.5, 9.9, 10.5, boxFaces("#rangefinder", new int[] { 0, 11, 5, 12 }, new int[] { 11, 11, 16, 16 })));
+        if (withHead)
+        {
+            // As GunlayerRangefinderRender has them, facing north: the collar round the turning point, the lenses before it
+            elements.add(element(6, 10, 6.5, 10, 14, 9.5, sides("#rangefinder", new int[] { 3, 3, 7, 7 }, new int[] { 10, 3, 14, 7 }, new int[] { 0, 3, 3, 7 }, new int[] { 3, 0, 7, 3 })));
+            for (int i = 0; i < 3; i++)
+            {
+                double middle = 8 - 2.1 - i * 1.2;
+                elements.add(element(6.5, 10.5, middle - 0.5, 9.5, 13.5, middle + 0.5,
+                        sides("#rangefinder", new int[] { 1, 8, 4, 11 }, new int[] { 5, 8, 8, 11 }, new int[] { 0, 8, 1, 11 }, new int[] { 1, 7, 4, 8 })));
+            }
+        }
+        var model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
+    }
+
+    /** Every face of a box: its north and south each from their own patch, its east and west from one, its top and bottom from another. */
+    private static JsonObject sides(String texture, int[] north, int[] south, int[] eastWest, int[] upDown)
+    {
+        var faces = new JsonObject();
+        faces.add("north", uv(texture, north));
+        faces.add("south", uv(texture, south));
+        faces.add("east", uv(texture, eastWest));
+        faces.add("west", uv(texture, eastWest));
+        faces.add("up", uv(texture, upDown));
+        faces.add("down", uv(texture, upDown));
+        return faces;
     }
 
     /** Every face of a box, its north and south from one patch, its top and bottom from another and its east and west from a third. */

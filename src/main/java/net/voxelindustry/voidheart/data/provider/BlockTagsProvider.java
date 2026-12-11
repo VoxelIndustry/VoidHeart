@@ -151,6 +151,11 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         for (var block : java.util.List.of(VoidHeartBlocks.LEY_SEARED_SOIL, VoidHeartBlocks.LEY_SEARED_STONE, VoidHeartBlocks.LEY_SEARED_SAND,
                 VoidHeartBlocks.LEY_VEINED_STONE))
             motion.add(block.builtInRegistryHolder().key());
+        // The Underway's ribs, plate, pillars, gates, shutters, hatches and armoured doors, off which a Gunlayer banks its rounds
+        var ricochets = builder(VoidHeartTags.RICOCHETS);
+        for (var block : java.util.List.of(VoidHeartBlocks.UNDERWAY_ARMOUR, VoidHeartBlocks.UNDERWAY_HAZARD_ARMOUR, VoidHeartBlocks.UNDERWAY_BLAST_GATE,
+                VoidHeartBlocks.UNDERWAY_SHUTTER, VoidHeartBlocks.UNDERWAY_HATCH, VoidHeartBlocks.UNDERWAY_DOOR, VoidHeartBlocks.UNDERWAY_SURGE_DOOR))
+            ricochets.add(block.builtInRegistryHolder().key());
         // The Writhing's living stone; the dead eldritch stone in its walls holds nothing
         var engulfing = builder(VoidHeartTags.ENGULFING);
         for (var block : java.util.List.of(VoidHeartBlocks.VOIDSTONE_WRITHING, VoidHeartBlocks.VOIDSTONE_WRITHING_BLOSSOM, VoidHeartBlocks.VOIDSTONE_WRITHING_MAW,

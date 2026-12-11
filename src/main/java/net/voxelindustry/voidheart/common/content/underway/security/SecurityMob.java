@@ -326,6 +326,13 @@ public abstract class SecurityMob extends Monster
         level.playSound(null, muzzle.x, muzzle.y, muzzle.z, SoundEvents.FIREWORK_ROCKET_BLAST, getSoundSource(), 1.2F, 0.8F);
     }
 
+    /** Shows the streak of a bolt fired another way than along its aiming line, which stopped at a point. */
+    protected void showShot(Vec3 end)
+    {
+        entityData.set(DATA_SHOT, new Vector3f((float) end.x, (float) end.y, (float) end.z));
+        entityData.set(DATA_SHOTS, entityData.get(DATA_SHOTS) + 1);
+    }
+
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor)
     {

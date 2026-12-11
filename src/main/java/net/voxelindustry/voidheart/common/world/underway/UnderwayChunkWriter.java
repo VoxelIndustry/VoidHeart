@@ -230,7 +230,7 @@ public final class UnderwayChunkWriter
     }
 
     /** @return whether an iron rib crosses the stone here: one stands in the middle of every lattice cell, up the walls and across the ceilings */
-    private static boolean rib(UnderwayCanvas canvas, int x, int y, int z)
+    static boolean rib(UnderwayCanvas canvas, int x, int y, int z)
     {
         boolean acrossX = (x & RIB_MASK) == RIB_AT;
         boolean acrossZ = (z & RIB_MASK) == RIB_AT;

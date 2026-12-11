@@ -26,6 +26,7 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwaySurgeDoorBloc
 import net.voxelindustry.voidheart.common.content.underway.UnderwayKeyEntity;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
 import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
+import net.voxelindustry.voidheart.common.content.underway.security.Gunlayer;
 import net.voxelindustry.voidheart.common.content.underway.security.Marshal;
 import net.voxelindustry.voidheart.common.content.underway.security.Stoker;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
@@ -343,6 +344,8 @@ final class UnderwayCommands
             var marked = security != null ? security.marked(level, section) : null;
             power = (marked != null ? ", marking " + marked.getName().getString() : ", marking no one") + (marshal.hasCalledReserve() ? ", its reserve called" : "");
         }
+        if (head instanceof Gunlayer gunlayer)
+            power = (gunlayer.isLaying() ? ", laying a shot" : ", its rifle grounded") + ", knowing of " + gunlayer.knownCount() + (gunlayer.knownCount() == 1 ? " player" : " players");
         var told = power;
         var health = Math.round(head.getHealth()) + " of " + Math.round(head.getMaxHealth());
         context.getSource().sendSuccess(() -> Component.literal("The " + name + " at " + at.toShortString() + ": " + state + told + ", health " + health), false);

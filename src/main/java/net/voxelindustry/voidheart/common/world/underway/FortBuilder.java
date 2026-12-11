@@ -271,7 +271,7 @@ final class FortBuilder
     /** @return whether nothing was drawn over the floor a head unit stands on, all round it and as high as it stands */
     private boolean isClear(UnderwayUnit head)
     {
-        int reach = UnderwayUnitKind.HEAD_CLEAR / 2;
+        int reach = head.kind().headReach();
         for (int along = head.along() - reach; along <= head.along() + reach; along++)
             for (int across = head.across() - reach; across <= head.across() + reach; across++)
                 for (int up = 0; up < UnderwayUnitKind.HEAD_CLEAR; up++)

@@ -7,10 +7,10 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Each armed station has one head unit, its Stoker, standing in its power plant or failing one a living bay, and each armed hub its Marshal, standing in
- * its control room, or in a living bay where the water drowned the rail level. Each stands on open floor with room all round it and over it, is never
- * refitted, never in a bay held behind a surge door, and on the emergency circuit. Posts have none yet, nor has a breached fort, and a fort a world kept
- * from before armed forts has none.
+ * Each armed station has one head unit, its Stoker, standing in its power plant or failing one a living bay, each armed hub its Marshal, standing in its
+ * control room, or in a living bay where the water drowned the rail level, and each armed post its Gunlayer, standing in its vestibule. Each stands on open
+ * floor with room round it and over it, is never refitted, never in a bay held behind a surge door, and on the emergency circuit. A breached fort has
+ * none, nor has a fort a world kept from before armed forts.
  */
 class UnderwayHeadsTest
 {
@@ -22,6 +22,7 @@ class UnderwayHeadsTest
     {
         int stations = 0;
         int hubs = 0;
+        int posts = 0;
         for (long seed : SEEDS)
         {
             for (int dz = -RANGE; dz <= RANGE; dz++)
@@ -43,10 +44,12 @@ class UnderwayHeadsTest
                         assertThat(heads).as("head units of the %s", where).isEmpty();
                         continue;
                     }
-                    if (kind == UnderwayUnitKind.STOKER)
-                        stations++;
-                    else
-                        hubs++;
+                    switch (kind)
+                    {
+                        case STOKER -> stations++;
+                        case MARSHAL -> hubs++;
+                        default -> posts++;
+                    }
                     assertThat(heads).as("head units of the %s", where).hasSize(1);
                     var head = heads.getFirst();
                     String what = "the " + kind + " of the " + where;
@@ -62,12 +65,18 @@ class UnderwayHeadsTest
         }
         assertThat(stations).as("stations among the forts tried").isGreaterThan(5);
         assertThat(hubs).as("hubs among the forts tried").isGreaterThan(2);
+        assertThat(posts).as("posts among the forts tried").isGreaterThan(5);
     }
 
     /** It stands in its room when the fort has it and it is not drowned, else in a living bay. */
     private static void checkRoom(UnderwayFort fort, UnderwayUnit head, String what)
     {
-        var homeKind = head.kind() == UnderwayUnitKind.MARSHAL ? UnderwayRoomKind.CONTROL_ROOM : UnderwayRoomKind.POWER_PLANT;
+        var homeKind = switch (head.kind())
+        {
+            case MARSHAL -> UnderwayRoomKind.CONTROL_ROOM;
+            case GUNLAYER -> UnderwayRoomKind.VESTIBULE;
+            default -> UnderwayRoomKind.POWER_PLANT;
+        };
         var home = fort.rooms().stream().filter(room -> room.kind() == homeKind).findFirst().orElse(null);
         boolean drowned = home != null && fort.ruin() == UnderwayRuin.FLOODED && UnderwaySection.at(home.floorY() + 1) == UnderwaySection.RAIL;
         var room = fort.rooms().stream().filter(candidate -> inside(candidate, head)).findFirst().orElse(null);
@@ -82,14 +91,14 @@ class UnderwayHeadsTest
         assertThat(head.section()).as("the section of %s", what).isEqualTo(UnderwaySection.LIVING);
     }
 
-    /** Its footprint, 3 by 3 and 3 high, is open air over a floor, with nothing of the fort's in it. */
+    /** Its footprint, 3 by 3 or for the Gunlayer 1 by 1, and 3 high, is open air over a floor, with nothing of the fort's in it. */
     private static void checkClear(long seed, UnderwayFort fort, UnderwayUnit head, String where)
     {
         var canvas = new UnderwayCanvas(DistrictPos.PITCH, DistrictPos.PITCH);
         canvas.reset(fort.pos().originX(), fort.pos().originZ());
         UnderwayPlans.paint(seed, canvas);
         var frame = fort.frame();
-        int reach = UnderwayUnitKind.HEAD_CLEAR / 2;
+        int reach = head.kind().headReach();
         for (int along = head.along() - reach; along <= head.along() + reach; along++)
         {
             for (int across = head.across() - reach; across <= head.across() + reach; across++)

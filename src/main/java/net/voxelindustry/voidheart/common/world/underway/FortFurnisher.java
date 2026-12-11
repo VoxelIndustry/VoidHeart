@@ -444,7 +444,8 @@ final class FortFurnisher
 
     /**
      * Stands the fort's head unit in the room its kind is built around, on the clear floor nearest the room's middle with room all round it and over it: a
-     * station's Stoker in its power plant and a hub's Marshal in its control room, or where that room has no such floor the largest living bay that has.
+     * station's Stoker in its power plant, a hub's Marshal in its control room and a post's Gunlayer in its vestibule, or where that room has no such floor
+     * the largest living bay that has.
      * Planned after the rest of its guard, so it takes no one's place, and on the emergency circuit, so an alarm wakes it in the dark.
      */
     private void head()
@@ -470,7 +471,7 @@ final class FortFurnisher
     {
         if (head == null)
             return null;
-        int reach = UnderwayUnitKind.HEAD_CLEAR / 2;
+        int reach = head.kind().headReach();
         for (int along = head.along() - reach; along <= head.along() + reach; along++)
             for (int across = head.across() - reach; across <= head.across() + reach; across++)
                 for (int up = 0; up < UnderwayUnitKind.HEAD_CLEAR; up++)
@@ -502,7 +503,7 @@ final class FortFurnisher
     private @Nullable UnderwayUnit standHead(UnderwayUnitKind kind, UnderwayRoom room, Cell clear)
     {
         int level = level(room.floorY());
-        int reach = UnderwayUnitKind.HEAD_CLEAR / 2;
+        int reach = kind.headReach();
         int[] best = null;
         for (int along = room.a0() + reach; along <= room.a1() - reach; along++)
         {
@@ -526,12 +527,17 @@ final class FortFurnisher
     }
 
     /**
-     * @return the rooms a head unit may stand in, in the order it tries them: a station's Stoker its power plant, a hub's Marshal its control room, then
-     * either the fort's living bays from the largest down
+     * @return the rooms a head unit may stand in, in the order it tries them: a station's Stoker its power plant, a hub's Marshal its control room and a
+     * post's Gunlayer its vestibule, then any of the fort's living bays from the largest down
      */
     private List<UnderwayRoom> headRooms(UnderwayUnitKind kind, Predicate<UnderwayRoom> allowed)
     {
-        var home = kind == UnderwayUnitKind.MARSHAL ? UnderwayRoomKind.CONTROL_ROOM : UnderwayRoomKind.POWER_PLANT;
+        var home = switch (kind)
+        {
+            case MARSHAL -> UnderwayRoomKind.CONTROL_ROOM;
+            case GUNLAYER -> UnderwayRoomKind.VESTIBULE;
+            default -> UnderwayRoomKind.POWER_PLANT;
+        };
         var homes = new ArrayList<UnderwayRoom>();
         var bays = new ArrayList<UnderwayRoom>();
         for (var room : rooms)

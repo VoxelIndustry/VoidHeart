@@ -20,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -29,9 +30,11 @@ import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.Discovery;
 import net.voxelindustry.voidheart.common.content.underway.SecurityBalance;
+import net.voxelindustry.voidheart.common.content.underway.GunlayerRangefinderTile;
 import net.voxelindustry.voidheart.common.content.underway.MarshalLampBlock;
 import net.voxelindustry.voidheart.common.content.underway.StokerWhistleBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
+import net.voxelindustry.voidheart.common.content.underway.security.Gunlayer;
 import net.voxelindustry.voidheart.common.content.underway.security.Marshal;
 import net.voxelindustry.voidheart.common.content.underway.security.MountedUnit;
 import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
@@ -64,6 +67,11 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * A hub's head unit, the Marshal, posted asleep in its control room. Woken, it signals a player it sees and marks them, ringed in amber on every client,
  * and its section's units turn on them; the mark fades once it has lost sight of them, and a blow on it marks whoever struck. At half health it calls its
  * section's reserve once, its lamp sweeping the ceiling. Slain by a player it drops its lamp and an Epiphany; the lamp, set down and powered, flashes.
+ * <p>
+ * A post's head unit, the Gunlayer, posted asleep in its vestibule. Walled in with a player behind a stone pillar, it lays a round off an iron wall round
+ * the pillar, showing the whole line and a ring on the iron first, and the round strikes for less by its glance. It clubs a player who comes within reach.
+ * With the iron turned to stone it finds no way and never lays. Slain by a player it drops its rangefinder and an Epiphany; the rangefinder, set down,
+ * turns to the nearest player.
  */
 public class UnderwayHeadsClientTest implements FabricClientGameTest
 {
@@ -73,6 +81,17 @@ public class UnderwayHeadsClientTest implements FabricClientGameTest
     /** Long enough to tell its burn from the section's own drain, which is a sixth of it. */
     private static final int BURN_TICKS = 100;
     private static final float TEST_BLOW = 10;
+    /** The Gunlayer's room: so far behind it, ahead of it, to its near side, to its iron side and over its floor, inside. */
+    private static final int ROOM_BACK = 7;
+    private static final int ROOM_AHEAD = 10;
+    private static final int ROOM_NEAR = 2;
+    private static final int ROOM_IRON = 4;
+    private static final int ROOM_HIGH = 4;
+    /** The stone pillar between it and the player, floor to ceiling, so far ahead of it and reaching so far toward the iron. */
+    private static final int PILLAR_AHEAD = 4;
+    private static final int PILLAR_REACH = 1;
+    /** Where the player stands, so far ahead of it, behind the pillar. */
+    private static final double HIDDEN_AHEAD = 8;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -113,6 +132,7 @@ public class UnderwayHeadsClientTest implements FabricClientGameTest
             server.runCommand("execute in voidheart:daedalus run forceload remove all");
 
             marshal(context, world, server);
+            gunlayer(context, world, server);
 
             server.runCommand("tick unfreeze");
             server.runCommand("kill @e[tag=" + TAG + "]");
@@ -582,6 +602,275 @@ public class UnderwayHeadsClientTest implements FabricClientGameTest
             level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
             level.setBlockAndUpdate(at.below(), Blocks.AIR.defaultBlockState());
         });
+    }
+
+    /**
+     * The post's Gunlayer, from asleep to slain, then its rangefinder. Its guard is taken away and it is held where it stands, walled into a room of stone
+     * whose far side is iron, with the player in survival behind a stone pillar: it hears them, and its only way to them is off the iron.
+     */
+    private static void gunlayer(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        var fort = server.computeOnServer(minecraft -> findFort(VoidDaedalus.level(minecraft).getSeed(), UnderwayNode.POST));
+        int index = headIndex(fort);
+        var unit = fort.units().get(index);
+        var post = new BlockPos(fort.frame().x(unit.along(), unit.across()), unit.y(), fort.frame().z(unit.along(), unit.across()));
+        var key = new UnderwaySecurity.Key(fort.pos().x(), fort.pos().z(), unit.section());
+        System.out.println("[UnderwayHeads] " + fort.node() + " " + fort.ruin() + " under " + fort.pos() + ": its Gunlayer, unit " + index + ", posted at " + post.toShortString()
+                + " in its " + unit.section() + " section");
+        Function<MinecraftServer, Gunlayer> gunlayer = minecraft -> gunlayer(minecraft, fort, index);
+
+        server.runCommand("gamemode creative @a");
+        server.runCommand("effect give @a minecraft:night_vision infinite 0 true");
+        var near = front(fort, unit, post, 3);
+        aim(context, server, near.x, near.y, near.z, post.getX() + 0.5, post.getY() + 1.8, post.getZ() + 0.5);
+        int x0 = fort.pos().originX();
+        int z0 = fort.pos().originZ();
+        server.runCommand("execute in voidheart:daedalus run forceload add " + (x0 - 16) + " " + (z0 - 16) + " " + (x0 + DistrictPos.SIZE + 15) + " " + (z0 + DistrictPos.SIZE + 15));
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The Gunlayer was never posted", minecraft -> gunlayer.apply(minecraft) != null);
+
+        // Asleep in its vestibule, unrefitted, at its full health and armour, its rifle grounded
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var head = gunlayer.apply(minecraft);
+            expect(!head.isAwake(), "The Gunlayer was awake in a dark section");
+            expect(!EliteMobs.isElite(head), "The Gunlayer was refitted");
+            expect(head.getMaxHealth() == SecurityBalance.GUNLAYER_HEALTH, "The Gunlayer has " + head.getMaxHealth() + " health, not " + SecurityBalance.GUNLAYER_HEALTH);
+            expect(head.getAttributeValue(Attributes.ARMOR) == SecurityBalance.GUNLAYER_ARMOUR, "The Gunlayer has " + head.getAttributeValue(Attributes.ARMOR) + " armour");
+            level.getEntitiesOfClass(Mob.class, district(fort), mob -> (mob instanceof SecurityMob || mob instanceof MountedUnit) && mob != head).forEach(Entity::discard);
+            head.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        });
+        context.waitTicks(10);
+        watch(context, server, gunlayer, 1.5, 3.5, 2.0);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-gunlayer-asleep").withSize(1280, 720));
+
+        // Walled in, facing along the room, the player behind the pillar, hungry enough not to heal
+        var hidden = new Vec3(post.getX() + 0.5 + HIDDEN_AHEAD, post.getY(), post.getZ() + 0.5);
+        var bank = new Vec3(post.getX() + 0.5 + PILLAR_AHEAD, post.getY() + 1.5, post.getZ() + ROOM_IRON);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            room(level, post);
+            // What the vestibule's props held spills as they go
+            level.getEntities(EntityTypes.ITEM, new AABB(post).inflate(ROOM_AHEAD + 2), item -> true).forEach(Entity::discard);
+            var head = gunlayer.apply(minecraft);
+            head.teleportTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5);
+            head.setYRot(-90);
+            head.setYBodyRot(-90);
+            head.setYHeadRot(-90);
+        });
+        server.runCommand("gamemode survival @a");
+        aim(context, server, hidden.x, hidden.y, hidden.z, bank.x, bank.y, bank.z);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setHealth(player.getMaxHealth());
+            player.getFoodData().setFoodLevel(10);
+            expect(!gunlayer.apply(minecraft).hasLineOfSight(player), "The Gunlayer saw the player through the pillar");
+            var level = VoidDaedalus.level(minecraft);
+            UnderwaySecurity.of(level).insertCell(level, key, RubrumBalance.CELL_CAPACITY);
+        });
+        waitFor(context, server, SecurityBalance.GUNLAYER_WAKE_TICKS + 40, "A cell did not wake the Gunlayer", minecraft -> gunlayer.apply(minecraft).isUnderPressure());
+
+        // It hears the player and lays on them off the iron, the one way round the pillar
+        waitFor(context, server, SecurityBalance.GUNLAYER_LAY_EVERY + 40, "The Gunlayer never laid on the player behind the pillar", minecraft -> gunlayer.apply(minecraft).isLaying());
+        server.runOnServer(minecraft ->
+        {
+            var head = gunlayer.apply(minecraft);
+            expect(head.knownCount() == 1, "The laying Gunlayer knows of " + head.knownCount() + " players");
+            expect(head.bends() == 1, "The Gunlayer laid a way with " + head.bends() + " glances, not one off the iron");
+            var glance = head.bend(0);
+            System.out.println("[UnderwayHeads] it lays off the iron at " + glance + ", across axis " + head.bendAxis(0) + (head.bendFacesPositive(0) ? ", facing up it" : ", facing down it"));
+            expect(head.bendAxis(0) == 2 && !head.bendFacesPositive(0), "The glance is not on the iron wall's face");
+            expect(Math.abs(glance.z - bank.z) < 0.01 && Math.abs(glance.x - bank.x) < 1, "The glance at " + glance + " is not where the round banks round the pillar, about " + bank);
+        });
+        waitFor(context, server, SecurityBalance.GUNLAYER_LAY_TICKS, "The Gunlayer's lay never grew", minecraft -> gunlayer.apply(minecraft).aimTicks() >= 12);
+        server.runCommand("tick freeze");
+        waitForClient(context, 20, "The client never drew the Gunlayer's bent line",
+                minecraft -> minecraft.level.getEntitiesOfClass(Gunlayer.class, new AABB(post).inflate(4)).stream().anyMatch(head -> head.bends() == 1 && head.aimTicks() > 0));
+        context.waitTicks(3);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-gunlayer-tell").withSize(1280, 720));
+        var behind = new Vec3(post.getX() + 0.5 - 4, post.getY() + 1, post.getZ() + 0.5 - 1.5);
+        server.runCommand("gamemode spectator @a");
+        aim(context, server, behind.x, behind.y, behind.z, bank.x, bank.y - 0.5, bank.z);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-gunlayer-tell-behind").withSize(1280, 720));
+        server.runCommand("gamemode survival @a");
+        aim(context, server, hidden.x, hidden.y, hidden.z, bank.x, bank.y, bank.z);
+        server.runCommand("tick unfreeze");
+
+        // The last of the lay, its line held still
+        waitFor(context, server, SecurityBalance.GUNLAYER_LAY_TICKS, "The Gunlayer's lay never locked",
+                minecraft -> gunlayer.apply(minecraft).aimTicks() > SecurityBalance.GUNLAYER_LAY_TICKS - SecurityBalance.GUNLAYER_LOCK_TICKS + 1);
+        server.runCommand("tick freeze");
+        server.runCommand("gamemode spectator @a");
+        aim(context, server, behind.x, behind.y, behind.z, bank.x, bank.y - 0.5, bank.z);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-gunlayer-lock").withSize(1280, 720));
+        server.runCommand("gamemode survival @a");
+        aim(context, server, hidden.x, hidden.y, hidden.z, bank.x, bank.y, bank.z);
+
+        // The round glances once and strikes for 3 less than its full bite, through the player's armour
+        int fired = server.computeOnServer(minecraft -> gunlayer.apply(minecraft).shotsFired());
+        float[] health = { server.computeOnServer(minecraft -> player(minecraft).getHealth()) };
+        server.runCommand("tick unfreeze");
+        boolean shot = false;
+        for (int tick = 0; tick < SecurityBalance.GUNLAYER_LOCK_TICKS + 10 && !shot; tick++)
+        {
+            context.waitTicks(1);
+            var now = server.computeOnServer(minecraft -> new float[] { gunlayer.apply(minecraft).shotsFired(), player(minecraft).getHealth() });
+            if (now[0] != fired)
+            {
+                shot = true;
+                server.runCommand("tick freeze");
+                float lost = health[0] - now[1];
+                float bite = SecurityBalance.GUNLAYER_ROUND - SecurityBalance.GUNLAYER_GLANCE_LOSS;
+                System.out.println("[UnderwayHeads] the banked round took " + lost + " from the player");
+                expect(Math.abs(lost - bite) < 0.01, "The round banked once took " + lost + " from the player, not " + bite);
+            }
+            else
+                health[0] = now[1];
+        }
+        expect(shot, "The Gunlayer never fired its lay");
+        server.runCommand("gamemode spectator @a");
+        aim(context, server, behind.x, behind.y, behind.z, bank.x, bank.y - 0.5, bank.z);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-gunlayer-shot").withSize(1280, 720));
+        server.runCommand("gamemode survival @a");
+
+        // Stone where the iron was, before it lays again, and the player steps within reach: it clubs them with its rifle's butt and shoves them off
+        var reach = new Vec3(post.getX() + 0.5 - 2.1, post.getY(), post.getZ() + 0.5);
+        aim(context, server, reach.x, reach.y, reach.z, post.getX() + 0.5, post.getY() + 1.8, post.getZ() + 0.5);
+        server.runOnServer(minecraft ->
+        {
+            ironWall(VoidDaedalus.level(minecraft), post, Blocks.STONE.defaultBlockState());
+            var player = player(minecraft);
+            player.setHealth(player.getMaxHealth());
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, 400, 1, false, false));
+        });
+        server.runCommand("tick unfreeze");
+        waitFor(context, server, 20, "The Gunlayer did not club the player in reach", minecraft -> gunlayer.apply(minecraft).clubTicks() > 0);
+        waitFor(context, server, 4, "The Gunlayer's club never came round", minecraft -> gunlayer.apply(minecraft).clubTicks() <= SecurityBalance.GUNLAYER_CLUB_TICKS / 2);
+        server.runCommand("tick freeze");
+        context.takeScreenshot(TestScreenshotOptions.of("underway-gunlayer-club").withSize(1280, 720));
+        server.runCommand("tick unfreeze");
+        waitFor(context, server, SecurityBalance.GUNLAYER_CLUB_TICKS, "The Gunlayer's club never struck", minecraft -> player(minecraft).getHealth() < player(minecraft).getMaxHealth());
+        context.waitTicks(8);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var head = gunlayer.apply(minecraft);
+            float lost = player.getMaxHealth() - player.getHealth();
+            double away = player.position().horizontal().distanceTo(head.position().horizontal());
+            System.out.println("[UnderwayHeads] the club took " + lost + " and shoved the player to " + away + " from it");
+            // A blow of 24 under resistance II
+            expect(lost > 12 && lost < 17, "The Gunlayer's club took " + lost + " from the player");
+            expect(away > 3.5, "The Gunlayer's club left the player " + away + " from it");
+            player.setHealth(player.getMaxHealth());
+            player.removeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE);
+        });
+
+        // Back behind the pillar with no iron to bank off, it knows of the player and finds no way to them
+        aim(context, server, hidden.x, hidden.y, hidden.z, bank.x, bank.y, bank.z);
+        for (int tick = 0; tick < SecurityBalance.GUNLAYER_LAY_EVERY; tick++)
+        {
+            context.waitTicks(1);
+            server.runOnServer(minecraft ->
+            {
+                var head = gunlayer.apply(minecraft);
+                expect(!head.isLaying(), "The Gunlayer laid a way to the player with no iron to bank off");
+            });
+        }
+        expect(server.computeOnServer(minecraft -> gunlayer.apply(minecraft).knownCount()) == 1, "The Gunlayer forgot the player it hears");
+
+        // Slain by a player, it drops its rangefinder and an Epiphany, counts as a wreck and is remembered
+        var discovery = server.computeOnServer(minecraft -> Discoveries.all(minecraft.registryAccess()).get(id("gunlayer")));
+        expect(discovery != null && discovery.kind() == Discovery.Kind.SLAY, "Slaying the Gunlayer should be a discovery, got " + discovery);
+        var at = server.computeOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var player = player(minecraft);
+            var head = gunlayer.apply(minecraft);
+            var where = head.position();
+            head.setInvulnerableTime(0);
+            head.hurtServer(level, player.damageSources().playerAttack(player), 100000);
+            expect(!head.isAlive(), "The Gunlayer did not fall");
+            return where;
+        });
+        var box = new AABB(at, at).inflate(4);
+        waitFor(context, server, 40, "The Gunlayer dropped nothing", minecraft -> !items(VoidDaedalus.level(minecraft), box).isEmpty());
+        context.waitTicks(10);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var dropped = items(level, box);
+            System.out.println("[UnderwayHeads] the Gunlayer dropped " + dropped);
+            expect(dropped.getOrDefault("voidheart:gunlayer_rangefinder", 0) == 1, "The Gunlayer should drop its rangefinder, dropped " + dropped);
+            expect(dropped.getOrDefault("voidheart:epiphany", 0) == 1, "The Gunlayer should drop an Epiphany, dropped " + dropped);
+            expect(!dropped.containsKey("voidheart:fractal_rubrum_seed"), "The Gunlayer burns no rubrum and should drop no seed: " + dropped);
+            expect(UnderwaySecurity.of(level).isDestroyed(key, index), "The fallen Gunlayer was not counted a wreck of its section");
+            expect(knowledge(minecraft).getDiscovered().contains(id("gunlayer")), "Slaying the Gunlayer was not remembered");
+        });
+        server.runCommand("gamemode spectator @a");
+        aim(context, server, at.x + 2, at.y + 0.5, at.z - 1.5, at.x, at.y + 0.2, at.z);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-gunlayer-drops").withSize(1280, 720));
+        server.runCommand("kill @e[type=minecraft:item]");
+
+        rangefinder(context, server, post);
+        server.runCommand("gamemode creative @a");
+        server.runCommand("effect clear @a");
+        server.runCommand("execute in voidheart:daedalus run forceload remove all");
+    }
+
+    /** Its rangefinder, set down, turns its lenses to the nearest player, and round again as they move. */
+    private static void rangefinder(ClientGameTestContext context, TestServerContext server, BlockPos post)
+    {
+        var at = post.offset(6, 0, 2);
+        server.runOnServer(minecraft -> VoidDaedalus.level(minecraft).setBlockAndUpdate(at, VoidHeartBlocks.GUNLAYER_RANGEFINDER.defaultBlockState()));
+        server.runCommand("gamemode survival @a");
+        double[][] stands = { { 8.5, 0.5 }, { 9.5, 3.5 } };
+        for (int n = 0; n < stands.length; n++)
+        {
+            double x = post.getX() + stands[n][0];
+            double z = post.getZ() + stands[n][1];
+            aim(context, server, x, post.getY(), z, at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5);
+            float want = (float) Math.toDegrees(Math.atan2(x - (at.getX() + 0.5), -(z - (at.getZ() + 0.5))));
+            waitForClient(context, 40, "The rangefinder did not turn to the player at " + x + " " + z, minecraft ->
+                    minecraft.level.getBlockEntity(at) instanceof GunlayerRangefinderTile tile && Math.abs(net.minecraft.util.Mth.wrapDegrees(tile.yaw - want)) < 2);
+            context.waitTicks(3);
+            context.takeScreenshot(TestScreenshotOptions.of("underway-gunlayer-rangefinder-" + n).withSize(1280, 720));
+        }
+        server.runOnServer(minecraft -> VoidDaedalus.level(minecraft).setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()));
+    }
+
+    /** Walls a room of stone round where the Gunlayer stands, its far side iron, with a stone pillar from floor to ceiling between it and the player's place. */
+    private static void room(ServerLevel level, BlockPos post)
+    {
+        var stone = Blocks.STONE.defaultBlockState();
+        var air = Blocks.AIR.defaultBlockState();
+        for (int dy = -1; dy <= ROOM_HIGH + 1; dy++)
+        {
+            for (int dz = -ROOM_NEAR - 1; dz <= ROOM_IRON; dz++)
+            {
+                for (int dx = -ROOM_BACK - 1; dx <= ROOM_AHEAD + 1; dx++)
+                {
+                    boolean inside = dy >= 0 && dy <= ROOM_HIGH && dz >= -ROOM_NEAR && dz < ROOM_IRON && dx >= -ROOM_BACK && dx <= ROOM_AHEAD;
+                    boolean pillar = dx == PILLAR_AHEAD && dz <= PILLAR_REACH;
+                    level.setBlock(post.offset(dx, dy, dz), inside && !pillar ? air : stone, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        ironWall(level, post, VoidHeartBlocks.UNDERWAY_ARMOUR.defaultBlockState());
+    }
+
+    private static void ironWall(ServerLevel level, BlockPos post, BlockState state)
+    {
+        for (int dy = 0; dy <= ROOM_HIGH; dy++)
+            for (int dx = -ROOM_BACK; dx <= ROOM_AHEAD; dx++)
+                level.setBlock(post.offset(dx, dy, ROOM_IRON), state, Block.UPDATE_CLIENTS);
+    }
+
+    private static Gunlayer gunlayer(MinecraftServer minecraft, UnderwayFort fort, int index)
+    {
+        return VoidDaedalus.level(minecraft).getEntitiesOfClass(Gunlayer.class, district(fort), gunlayer -> gunlayer.link().unit() == index).stream().findFirst().orElse(null);
     }
 
     /** Walls a player in, out of every unit's sight, and returns what the wall took the place of. */

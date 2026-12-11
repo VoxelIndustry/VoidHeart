@@ -43,6 +43,8 @@ public class VoidHeartTags
      * Metal armor a gallery's arc jumps to from beyond its aisle.
      */
     public static final TagKey<Item> CONDUCTS_ARCS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "conducts_arcs"));
+    /** The Underway's iron, which throws a Gunlayer's round on where stone would swallow it. */
+    public static final TagKey<Block> RICOCHETS = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "ricochets"));
     /** The Writhing's living stone, which swallows whatever stays against it in the Daedalus. */
     public static final TagKey<Block> ENGULFING = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "engulfing"));
 

@@ -196,6 +196,34 @@ public final class SecurityBalance
     public static final float MARSHAL_RESERVE_AT = 0.5F;
     public static final int MARSHAL_CALL_TICKS = 2 * SECOND;
 
+    // The Gunlayer, a post's head unit, standing in its vestibule
+    public static final float GUNLAYER_HEALTH = 280;
+    public static final float GUNLAYER_ARMOUR = 20;
+    /** Its rifle's butt, raw, and how hard it shoves. */
+    public static final float GUNLAYER_CLUB_DAMAGE = 24;
+    public static final float GUNLAYER_CLUB_KNOCKBACK = 2.5F;
+    public static final double GUNLAYER_SPEED = 0.24;
+    public static final double GUNLAYER_SIGHT = 32;
+    public static final int GUNLAYER_WAKE_TICKS = 40;
+    /** A round, as the fort's guns' passing armour, less at each glance off iron, which it may make twice at most; and how long its whole way may be. */
+    public static final float GUNLAYER_ROUND = 14;
+    public static final float GUNLAYER_GLANCE_LOSS = 3;
+    public static final int GUNLAYER_GLANCES = 2;
+    public static final double GUNLAYER_RANGE = 32;
+    /** How often it lays a shot at a player it knows of, how long its line shows first, and for how much of the end it no longer follows them. */
+    public static final int GUNLAYER_LAY_EVERY = 6 * SECOND;
+    public static final int GUNLAYER_LAY_TICKS = 30;
+    public static final int GUNLAYER_LOCK_TICKS = 8;
+    /** How long it knows of a player it saw or heard, and how near a player who isn't sneaking it hears. */
+    public static final int GUNLAYER_KNOWS_FOR = 4 * SECOND;
+    public static final double GUNLAYER_HEARING = 10;
+    /** How often its spotting round rings down the gallery while it hunts. */
+    public static final int GUNLAYER_SPOT_EVERY = 4 * SECOND;
+    /** How near it clubs, how long the swing takes, and how long it backs off after. */
+    public static final double GUNLAYER_CLUB_REACH = 2.6;
+    public static final int GUNLAYER_CLUB_TICKS = 8;
+    public static final int GUNLAYER_BACK_OFF_TICKS = 30;
+
     private SecurityBalance()
     {
     }

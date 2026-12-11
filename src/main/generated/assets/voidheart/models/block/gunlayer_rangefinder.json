@@ -1,0 +1,179 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#foot"
+        },
+        "east": {
+          "texture": "#foot"
+        },
+        "north": {
+          "texture": "#foot"
+        },
+        "south": {
+          "texture": "#foot"
+        },
+        "up": {
+          "texture": "#foot"
+        },
+        "west": {
+          "texture": "#foot"
+        }
+      },
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        2,
+        12
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#rangefinder",
+          "uv": [
+            10,
+            7,
+            12,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#rangefinder",
+          "uv": [
+            8,
+            7,
+            10,
+            14
+          ]
+        },
+        "north": {
+          "texture": "#rangefinder",
+          "uv": [
+            8,
+            7,
+            10,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#rangefinder",
+          "uv": [
+            8,
+            7,
+            10,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#rangefinder",
+          "uv": [
+            10,
+            7,
+            12,
+            9
+          ]
+        },
+        "west": {
+          "texture": "#rangefinder",
+          "uv": [
+            8,
+            7,
+            10,
+            14
+          ]
+        }
+      },
+      "from": [
+        7,
+        2,
+        7
+      ],
+      "to": [
+        9,
+        9,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#rangefinder",
+          "uv": [
+            11,
+            11,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rangefinder",
+          "uv": [
+            0,
+            11,
+            5,
+            12
+          ]
+        },
+        "north": {
+          "texture": "#rangefinder",
+          "uv": [
+            0,
+            11,
+            5,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#rangefinder",
+          "uv": [
+            0,
+            11,
+            5,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#rangefinder",
+          "uv": [
+            11,
+            11,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#rangefinder",
+          "uv": [
+            0,
+            11,
+            5,
+            12
+          ]
+        }
+      },
+      "from": [
+        5.5,
+        9,
+        5.5
+      ],
+      "to": [
+        10.5,
+        9.9,
+        10.5
+      ]
+    }
+  ],
+  "textures": {
+    "foot": "voidheart:block/voidstone_polished",
+    "particle": "voidheart:block/gunlayer_rangefinder",
+    "rangefinder": "voidheart:block/gunlayer_rangefinder"
+  }
+}

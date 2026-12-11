@@ -53,6 +53,7 @@ import net.voxelindustry.voidheart.common.content.underway.security.EmbrasureGun
 import net.voxelindustry.voidheart.common.content.underway.security.Automaton;
 import net.voxelindustry.voidheart.common.content.underway.security.Fitter;
 import net.voxelindustry.voidheart.common.content.underway.security.Mantlet;
+import net.voxelindustry.voidheart.common.content.underway.security.Gunlayer;
 import net.voxelindustry.voidheart.common.content.underway.security.Marshal;
 import net.voxelindustry.voidheart.common.content.underway.security.Stoker;
 import net.voxelindustry.voidheart.common.content.underway.security.RamCart;
@@ -135,6 +136,7 @@ public class VoidHeartEntities
     public static EntityType<Fitter> FITTER;
     public static EntityType<Stoker> STOKER;
     public static EntityType<Marshal> MARSHAL;
+    public static EntityType<Gunlayer> GUNLAYER;
     public static EntityType<MarionetteSoldier> MARIONETTE_SOLDIER;
     public static EntityType<MarionetteDancer> MARIONETTE_DANCER;
     public static EntityType<MarionetteJester> MARIONETTE_JESTER;
@@ -531,6 +533,12 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .fireImmune());
         FabricDefaultAttributeRegistry.register(MARSHAL, Marshal.createAttributes());
+        GUNLAYER = register("gunlayer", EntityType.Builder.of(Gunlayer::new, MobCategory.MONSTER)
+                .sized(Gunlayer.WIDTH, Gunlayer.HEIGHT)
+                .eyeHeight(Gunlayer.EYE_HEIGHT)
+                .clientTrackingRange(10)
+                .fireImmune());
+        FabricDefaultAttributeRegistry.register(GUNLAYER, Gunlayer.createAttributes());
     }
 
     private static void registerDaedalusMobs()

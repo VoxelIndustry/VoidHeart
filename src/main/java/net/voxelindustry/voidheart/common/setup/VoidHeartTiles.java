@@ -71,6 +71,7 @@ public class VoidHeartTiles
     public static BlockEntityType<DaedalusStrongboxTile> DAEDALUS_STRONGBOX;
     public static BlockEntityType<net.voxelindustry.voidheart.common.content.underway.UnderwayCacheTile> UNDERWAY_CACHE;
     public static BlockEntityType<BulkheadLintelTile> BULKHEAD_LINTEL;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.underway.GunlayerRangefinderTile> GUNLAYER_RANGEFINDER;
     public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.CisternIntakeTile> CISTERN_INTAKE;
     public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.SpeakingHornTile> SPEAKING_HORN;
     public static BlockEntityType<net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerTile> CATALOGUE_DRAWER;
@@ -235,6 +236,8 @@ public class VoidHeartTiles
                 "daedalus_strongbox");
         registerTile(UNDERWAY_CACHE = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.underway.UnderwayCacheTile::new,
                 VoidHeartBlocks.UNDERWAY_LOCKER, VoidHeartBlocks.UNDERWAY_CRATE).build(), "underway_cache");
+        registerTile(GUNLAYER_RANGEFINDER = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.underway.GunlayerRangefinderTile::new,
+                VoidHeartBlocks.GUNLAYER_RANGEFINDER).build(), "gunlayer_rangefinder");
         registerTile(BULKHEAD_LINTEL = FabricBlockEntityTypeBuilder.create(BulkheadLintelTile::new, VoidHeartBlocks.BULKHEAD_LINTEL).build(),
                 "bulkhead_lintel");
         registerTile(CISTERN_INTAKE = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.daedalus.CisternIntakeTile::new, VoidHeartBlocks.CISTERN_INTAKE).build(),

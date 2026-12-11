@@ -6675,5 +6675,196 @@
         "attenuation_distance": 12
       }
     ]
+  },
+  "entity.gunlayer.ping": {
+    "subtitle": "subtitles.voidheart.entity.gunlayer.ping",
+    "sounds": [
+      {
+        "name": "minecraft:note/iron_xylophone",
+        "pitch": 1.9,
+        "volume": 0.8,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:note/iron_xylophone",
+        "pitch": 2.0,
+        "volume": 0.8,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:random/anvil_land",
+        "pitch": 2.0,
+        "volume": 0.18,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.gunlayer.echo": {
+    "subtitle": "subtitles.voidheart.entity.gunlayer.echo",
+    "sounds": [
+      {
+        "name": "minecraft:note/iron_xylophone",
+        "pitch": 1.8,
+        "volume": 0.3,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "minecraft:note/iron_xylophone",
+        "pitch": 1.85,
+        "volume": 0.3,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "entity.gunlayer.lay": {
+    "subtitle": "subtitles.voidheart.entity.gunlayer.lay",
+    "sounds": [
+      {
+        "name": "minecraft:item/crossbow/loading_middle1",
+        "pitch": 0.6,
+        "volume": 0.7,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:item/crossbow/loading_middle2",
+        "pitch": 0.6,
+        "volume": 0.7,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:item/crossbow/loading_middle3",
+        "pitch": 0.6,
+        "volume": 0.7,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:item/crossbow/loading_middle4",
+        "pitch": 0.6,
+        "volume": 0.7,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:item/spyglass/use",
+        "pitch": 0.7,
+        "volume": 0.9,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.gunlayer.shot": {
+    "subtitle": "subtitles.voidheart.entity.gunlayer.shot",
+    "sounds": [
+      {
+        "name": "minecraft:item/crossbow/shoot1",
+        "pitch": 0.5,
+        "volume": 1.0,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:item/crossbow/shoot2",
+        "pitch": 0.5,
+        "volume": 1.0,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:item/crossbow/shoot3",
+        "pitch": 0.5,
+        "volume": 1.0,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.gunlayer.glance": {
+    "subtitle": "subtitles.voidheart.entity.gunlayer.glance",
+    "sounds": [
+      {
+        "name": "minecraft:item/trident/ground_impact1",
+        "pitch": 1.5,
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item/trident/ground_impact2",
+        "pitch": 1.5,
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item/trident/ground_impact3",
+        "pitch": 1.5,
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item/trident/ground_impact4",
+        "pitch": 1.5,
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item/spear/hit1",
+        "pitch": 1.6,
+        "volume": 0.8,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item/spear/hit2",
+        "pitch": 1.6,
+        "volume": 0.8,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item/spear/hit3",
+        "pitch": 1.6,
+        "volume": 0.8,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.gunlayer.club": {
+    "subtitle": "subtitles.voidheart.entity.gunlayer.club",
+    "sounds": [
+      {
+        "name": "minecraft:item/mace/smash_ground1",
+        "pitch": 1.2,
+        "volume": 0.8,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:item/mace/smash_ground2",
+        "pitch": 1.2,
+        "volume": 0.8,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:item/mace/smash_ground3",
+        "pitch": 1.2,
+        "volume": 0.8,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:item/mace/smash_ground4",
+        "pitch": 1.2,
+        "volume": 0.8,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "block.gunlayer_rangefinder.turn": {
+    "subtitle": "subtitles.voidheart.block.gunlayer_rangefinder.turn",
+    "sounds": [
+      {
+        "name": "minecraft:item/spyglass/use",
+        "pitch": 1.6,
+        "volume": 0.2,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "minecraft:item/spyglass/stop",
+        "pitch": 1.6,
+        "volume": 0.2,
+        "attenuation_distance": 8
+      }
+    ]
   }
 }

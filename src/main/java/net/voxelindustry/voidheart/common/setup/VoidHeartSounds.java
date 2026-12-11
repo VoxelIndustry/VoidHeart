@@ -375,6 +375,13 @@ public final class VoidHeartSounds
     public static final SoundEvent MARSHAL_MARK    = register("entity.marshal.mark");
     public static final SoundEvent MARSHAL_CALL    = register("entity.marshal.call");
     public static final SoundEvent MARSHAL_TROPHY_FLASH = register("block.marshal_lamp.flash");
+    public static final SoundEvent GUNLAYER_PING   = register("entity.gunlayer.ping");
+    public static final SoundEvent GUNLAYER_ECHO   = register("entity.gunlayer.echo");
+    public static final SoundEvent GUNLAYER_LAY    = register("entity.gunlayer.lay");
+    public static final SoundEvent GUNLAYER_SHOT   = register("entity.gunlayer.shot");
+    public static final SoundEvent GUNLAYER_GLANCE = register("entity.gunlayer.glance");
+    public static final SoundEvent GUNLAYER_CLUB   = register("entity.gunlayer.club");
+    public static final SoundEvent GUNLAYER_TROPHY_TURN = register("block.gunlayer_rangefinder.turn");
 
     private VoidHeartSounds()
     {

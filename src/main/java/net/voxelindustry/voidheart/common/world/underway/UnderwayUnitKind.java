@@ -30,10 +30,21 @@ public enum UnderwayUnitKind
     /** A walking boiler that burns its section's cell as it fights: a station's head unit. */
     STOKER,
     /** A command automaton with a signal lamp for a head, which marks a player for its whole section: a hub's head unit. */
-    MARSHAL;
+    MARSHAL,
+    /** A tall gunner whose rifle banks its rounds off the fort's iron: a post's head unit. */
+    GUNLAYER;
 
-    /** How many blocks clear a head unit needs over its floor, and across around where it stands. */
+    /** How many blocks clear a head unit needs over its floor. */
     public static final int HEAD_CLEAR = 3;
+
+    /**
+     * @return how many blocks of floor a head unit keeps clear to each side of where it stands: one for the broad Stoker and Marshal, none for the narrow
+     * Gunlayer, which stands in a post's vestibule between the lanes kept to its doors
+     */
+    public int headReach()
+    {
+        return this == GUNLAYER ? 0 : 1;
+    }
 
     /** @return the one unit a fort's kind stands above the rest, in the room it is built around, or null for a fort with none */
     public static @Nullable UnderwayUnitKind headOf(UnderwayNode node)
@@ -42,14 +53,14 @@ public enum UnderwayUnitKind
         {
             case STATION -> STOKER;
             case HUB -> MARSHAL;
-            default -> null;
+            case POST -> GUNLAYER;
         };
     }
 
     /** @return whether it is a fort's head unit: never refitted, never rebuilt, and nothing of a wave */
     public boolean isHead()
     {
-        return this == STOKER || this == MARSHAL;
+        return this == STOKER || this == MARSHAL || this == GUNLAYER;
     }
 
     /** @return whether it stays where it was built, mounted on the fort itself */

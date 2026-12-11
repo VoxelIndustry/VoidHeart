@@ -66,4 +66,21 @@ public class SecurityMobRenderState extends LivingEntityRenderState
         public float markedWidth;
         public float markedHeight;
     }
+
+    public static class Gunlayer extends SecurityMobRenderState
+    {
+        /** How far its rifle is shouldered along its aim, from 0 to 1, and how far its rangefinder's lenses have turned, in radians. */
+        public float shoulder;
+        public float lenses;
+        /** How far through a swing of its rifle's butt it is, from 0 to 1, or 0 when it does not club. */
+        public float club;
+        /** Where the way it shows glances, from its own feet: its aiming line while it lays, its round's streak just after. */
+        public final java.util.List<Vec3> bends = new java.util.ArrayList<>();
+        /** For each glance of its aiming line, the axis its face lies across and whether it looks the positive way. */
+        public final int[] bendAxes = new int[2];
+        public final boolean[] bendsPositive = new boolean[2];
+        /** Where its aiming line ends, at whom it lays, and where its round stopped, or null. */
+        public @Nullable Vec3 aimEnd;
+        public @Nullable Vec3 tracerEnd;
+    }
 }
