@@ -4,6 +4,8 @@ package net.voxelindustry.voidheart.common.energy.reactor;
  * What a Contravoid reactor is doing, and every way it moves on. Pure, and unit tested on each transition.
  * <ul>
  *     <li>A cold reactor lights only on request, with its containment whole, no redstone holding it down, and both inputs fuelled.</li>
+ *     <li>A fusion with allicium lights only with {@link ReactorBalance#FUSION_KINDLING} Contravoid held, which the reactor burns as it lights; lit,
+ *     Contravoid running dry is no mistake for it.</li>
  *     <li>Lighting gathers {@link ReactorBalance#IGNITION} void energy first. Losing the containment or a redstone signal stops it, and the energy
  *     gathered is kept for the next try.</li>
  *     <li>Lit, two mistakes start the warning: an input running dry, or a breach in the containment. Fixing every mistake ends it, and a redstone
@@ -66,7 +68,8 @@ public final class ReactorCycle
         RUNNING,
         INCOMPLETE,
         POWERED,
-        NO_FUEL
+        NO_FUEL,
+        NO_KINDLING
     }
 
     /**
@@ -77,9 +80,21 @@ public final class ReactorCycle
      * @param contravoid Contravoid held for burning
      * @param essence    essence held for burning
      * @param credit     part of a pair already taken from the intakes and not yet burned
+     * @param fusion     whether the essence intake holds allicium, which lights only with {@link ReactorBalance#FUSION_KINDLING} Contravoid and then
+     *                   burns without it
      */
-    public record Situation(boolean complete, boolean powered, int contravoid, int essence, double credit)
+    public record Situation(boolean complete, boolean powered, int contravoid, int essence, double credit, boolean fusion)
     {
+        public Situation(boolean complete, boolean powered, int contravoid, int essence, double credit)
+        {
+            this(complete, powered, contravoid, essence, credit, false);
+        }
+
+        /** Whether the Contravoid held is enough to light: any for an essence, the kindling for a fusion. */
+        boolean kindled()
+        {
+            return fusion ? contravoid >= ReactorBalance.FUSION_KINDLING : !isDry(contravoid, credit, false);
+        }
     }
 
     private Phase phase = Phase.COLD;
@@ -99,8 +114,10 @@ public final class ReactorCycle
             return Refusal.INCOMPLETE;
         if (situation.powered())
             return Refusal.POWERED;
-        if (isDry(situation.contravoid(), situation.credit(), false) || isDry(situation.essence(), situation.credit(), false))
+        if (isDry(situation.essence(), situation.credit(), false) || !situation.fusion() && isDry(situation.contravoid(), situation.credit(), false))
             return Refusal.NO_FUEL;
+        if (!situation.kindled())
+            return Refusal.NO_KINDLING;
         phase = Phase.IGNITING;
         return Refusal.NONE;
     }
@@ -150,8 +167,7 @@ public final class ReactorCycle
 
         charge = Math.min(ReactorBalance.IGNITION, charge + Math.max(0, drawn));
         // Fully charged, it waits for both inputs rather than lighting into a warning
-        if (charge < ReactorBalance.IGNITION || isDry(situation.contravoid(), situation.credit(), false)
-                || isDry(situation.essence(), situation.credit(), false))
+        if (charge < ReactorBalance.IGNITION || !situation.kindled() || isDry(situation.essence(), situation.credit(), false))
             return Event.NONE;
 
         phase = Phase.LIT;
@@ -202,7 +218,8 @@ public final class ReactorCycle
         var now = 0;
         if (!situation.complete())
             now |= Cause.BREACH.bit();
-        if (isDry(situation.contravoid(), situation.credit(), Cause.CONTRAVOID_DRY.in(causes)))
+        // A lit fusion takes no Contravoid, so none running dry is no mistake
+        if (!situation.fusion() && isDry(situation.contravoid(), situation.credit(), Cause.CONTRAVOID_DRY.in(causes)))
             now |= Cause.CONTRAVOID_DRY.bit();
         if (isDry(situation.essence(), situation.credit(), Cause.ESSENCE_DRY.in(causes)))
             now |= Cause.ESSENCE_DRY.bit();
