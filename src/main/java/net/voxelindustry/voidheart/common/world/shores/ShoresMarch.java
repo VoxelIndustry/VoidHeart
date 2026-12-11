@@ -64,9 +64,9 @@ public final class ShoresMarch
     /** A member's place in the column with the head at a depth, in world coordinates: x, feet y and z, on the road's floor. */
     public static double[] place(ShoresMuster muster, int member, double head)
     {
-        double inland = placeInland(member, head);
-        int floor = muster.floorAt((int) Math.round(inland));
-        return new double[] { muster.axis() + side(member) * FILE_U + 0.5, floor, -inland };
+        double z = -placeInland(member, head);
+        int floor = muster.floorAt(-(int) Math.floor(z));
+        return new double[] { muster.axis() + side(member) * FILE_U + 0.5, floor, z };
     }
 
     /** A depth inland moved out of the tide: as it is if the tide is out, otherwise at least {@link #KEEP_CLEAR} inland of the tide's line. */

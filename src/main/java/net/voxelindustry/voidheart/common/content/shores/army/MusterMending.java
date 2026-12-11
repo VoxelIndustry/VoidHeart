@@ -2,7 +2,9 @@ package net.voxelindustry.voidheart.common.content.shores.army;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
@@ -51,10 +53,11 @@ public final class MusterMending
         {
             int[] middle = pits.get(pit);
             var pen = new BlockPos(middle[0], middle[1], middle[2]);
-            if (!level.isLoaded(pen))
+            var search = new AABB(pen).inflate(PEN_SEARCH);
+            if (!level.isLoaded(pen) || !entitiesLoaded(level, search))
                 continue;
             var present = new HashSet<Integer>();
-            for (var captive : level.getEntitiesOfClass(Captive.class, new AABB(pen).inflate(PEN_SEARCH)))
+            for (var captive : level.getEntitiesOfClass(Captive.class, search))
                 present.add(captive.captive());
             for (int number = 0; number < captives.size(); number++)
             {
@@ -73,5 +76,19 @@ public final class MusterMending
             }
         }
         return placed;
+    }
+
+    /** Whether every chunk a box touches has its entities loaded, so none of the captives in it is missed. */
+    private static boolean entitiesLoaded(ServerLevel level, AABB box)
+    {
+        for (int x = Mth.floor(box.minX) >> 4; x <= Mth.floor(box.maxX) >> 4; x++)
+        {
+            for (int z = Mth.floor(box.minZ) >> 4; z <= Mth.floor(box.maxZ) >> 4; z++)
+            {
+                if (!level.areEntitiesLoaded(ChunkPos.pack(x, z)))
+                    return false;
+            }
+        }
+        return true;
     }
 }

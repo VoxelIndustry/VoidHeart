@@ -140,8 +140,10 @@ public class Captive extends PathfinderMob
 
     private void lost(ServerLevel level)
     {
-        if (captive >= 0)
-            MusterState.get(level.getServer()).lose(dominion, captive);
+        if (captive < 0)
+            return;
+        MusterState.get(level.getServer()).lose(dominion, captive);
+        MusterWaves.unreserve(dominion, captive);
     }
 
     @Override
@@ -152,7 +154,7 @@ public class Captive extends PathfinderMob
             setHomeTo(pen, PEN_REACH);
         // Taken to a kiln for a wave: it goes once nobody is near enough to see its pen empty
         if (captive >= 0 && tickCount % CHECK_TICKS == 0 && MusterState.get(level.getServer()).gone(dominion, captive)
-                && level.getNearestPlayer(this, SEEN_WITHIN) == null)
+                && !MusterWaves.reserves(dominion, captive) && level.getNearestPlayer(this, SEEN_WITHIN) == null)
             discard();
     }
 

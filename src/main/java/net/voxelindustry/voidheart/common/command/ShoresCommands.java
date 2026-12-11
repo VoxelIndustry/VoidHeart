@@ -114,6 +114,11 @@ final class ShoresCommands
             return 0;
         }
         int dominion = asked >= 0 ? asked : VoidShores.dominionAt(player.getBlockX());
+        if (dominion < 0)
+        {
+            context.getSource().sendFailure(Component.literal("Past the ends of the coast"));
+            return 0;
+        }
         int size = MusterWaves.send(level, dominion, player.position(), level.getGameTime());
         if (size < 0)
         {
@@ -136,6 +141,11 @@ final class ShoresCommands
             return 0;
         }
         int dominion = asked >= 0 ? asked : player.level() == level ? VoidShores.dominionAt(player.getBlockX()) : 0;
+        if (dominion < 0)
+        {
+            context.getSource().sendFailure(Component.literal("Past the ends of the coast"));
+            return 0;
+        }
         int placed = MusterMending.mend(level, dominion);
         if (placed < 0)
         {
@@ -275,7 +285,7 @@ final class ShoresCommands
         if (percent >= 0)
         {
             clocks.setSight(server, dominion, ThroneSight.startingAt(now, percent / 100.0));
-            ThroneWatch.reset();
+            ThroneWatch.reset(dominion);
         }
         var times = clocks.times(server);
         double at = times.sight(dominion, now);

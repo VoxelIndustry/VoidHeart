@@ -44,6 +44,7 @@ public final class MusterWaves
     public static final int CALLED_REST  = 60 * 20;
     /** How long a wave waits for the drill yard's chunks to load before it is given up. */
     static final int        FORM_WAIT    = 30 * 20;
+    static final int        MARCH_WAIT   = 30 * 20;
     /** The longest a wave takes to spread round a sighting before it hunts wherever it stands. */
     static final int        SPREAD_TIME  = 40 * 20;
     /** How long a wave hunts after it last had anyone to fight. */
@@ -78,22 +79,25 @@ public final class MusterWaves
         final int          size;
         final UUID[]       members;
         final long         sent;
+        final List<Integer> reserved;
         double             head;
         double             stop;
         Phase              phase = Phase.FORMING;
         long               since;
+        long               closedUp;
         long               lastFight;
         @Nullable Vec3     huntAt;
         /** Whether it was called to someone inside its own camp, so it spreads over the camp's floor rather than the land's. */
         boolean            inCamp;
 
-        Wave(int dominion, Vec3 sighting, int size, long sent)
+        Wave(int dominion, Vec3 sighting, int size, long sent, List<Integer> reserved)
         {
             this.dominion = dominion;
             this.sighting = sighting;
             this.size = size;
             this.members = new UUID[size];
             this.sent = sent;
+            this.reserved = new ArrayList<>(reserved);
             this.since = sent;
         }
 
@@ -154,6 +158,19 @@ public final class MusterWaves
         return WAVES[dominion];
     }
 
+    public static boolean reserves(int dominion, int captive)
+    {
+        var wave = WAVES[dominion];
+        return wave != null && wave.phase == Phase.FORMING && wave.reserved.contains(captive);
+    }
+
+    public static void unreserve(int dominion, int captive)
+    {
+        var wave = WAVES[dominion];
+        if (wave != null && wave.phase == Phase.FORMING)
+            wave.reserved.remove(Integer.valueOf(captive));
+    }
+
     private static void tick(MinecraftServer server)
     {
         var level = VoidShores.level(server);
@@ -210,10 +227,10 @@ public final class MusterWaves
         int size = ShoresArmy.waveSize(state.kilnsStanding(dominion), state.captivesLeft(dominion, captives));
         if (size <= 0)
             return 0;
-        state.take(dominion, size, captives);
+        var reserved = state.take(dominion, size, captives);
         state.waveSent(dominion, now);
 
-        var wave = new Wave(dominion, toward, size, now);
+        var wave = new Wave(dominion, toward, size, now, reserved);
         wave.head = ShoresMarch.formingHead(muster);
         wave.stop = ShoresMarch.headStop(muster, toward.x, -toward.z, tideLine(level, now));
         wave.inCamp = ShoresMarch.inCamp(muster, toward.x, -toward.z);
@@ -300,11 +317,14 @@ public final class MusterWaves
         return true;
     }
 
-    /** Stands the wave up in the drill yard once its chunks are loaded, or gives it up if they never are. */
+    /** Stands the wave up in the drill yard once its chunks are loaded, or gives it up and its captives back to the pens if they never are. */
     private static boolean form(ServerLevel level, ShoresMuster muster, Wave wave, long now)
     {
         if (now - wave.sent > FORM_WAIT)
+        {
+            MusterState.get(level.getServer()).giveBack(wave.dominion, wave.reserved);
             return false;
+        }
         for (int member = 0; member < wave.size; member++)
         {
             var place = ShoresMarch.place(muster, member, wave.head);
@@ -334,10 +354,11 @@ public final class MusterWaves
         }
         wave.phase = Phase.MARCHING;
         wave.since = now;
+        wave.closedUp = now;
         return true;
     }
 
-    /** Steps the column's head on while its ranks keep up, and breaks it up once it has come as near the sighting as the road goes. */
+    /** Steps the column's head on while its ranks keep up, and breaks it up once it is as near the sighting as the road goes or a straggler stalls it. */
     private static void march(ShoresMuster muster, Wave wave, List<ArmyMob> members, double line, long now)
     {
         wave.stop = Math.max(wave.stop, ShoresMarch.clearOfTide(wave.stop, line));
@@ -356,7 +377,9 @@ public final class MusterWaves
             var place = ShoresMarch.place(muster, indexOf(wave, taken), wave.head);
             taken.order(new Vec3(place[0], place[1], place[2]), MARCH_SPEED);
         }
-        if (Math.abs(wave.head - wave.stop) < 1e-6 && lag <= ShoresMarch.STRAGGLE)
+        if (lag <= ShoresMarch.STRAGGLE)
+            wave.closedUp = now;
+        if ((Math.abs(wave.head - wave.stop) < 1e-6 && lag <= ShoresMarch.STRAGGLE) || now - wave.closedUp > MARCH_WAIT)
         {
             wave.phase = Phase.SPREADING;
             wave.since = now;

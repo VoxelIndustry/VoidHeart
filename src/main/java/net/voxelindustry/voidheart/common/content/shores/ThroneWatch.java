@@ -25,8 +25,10 @@ import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -53,9 +55,9 @@ public final class ThroneWatch
     private static final Sighting[]        SIGHTINGS  = new Sighting[VoidShores.DOMINIONS];
     private static final long[]            LAST_ALARM = new long[VoidShores.DOMINIONS];
     private static final long[]            HALT_PASS  = new long[VoidShores.DOMINIONS];
-    // The pass each player was last caught in, and when someone in the air was last seen
-    private static final Map<UUID, Long>   CAUGHT_IN  = new HashMap<>();
-    private static final Map<UUID, Long>   AIR_SEEN   = new HashMap<>();
+    // Per dominion, the pass each player was last caught in, and when someone in the air was last seen
+    private static final List<Map<UUID, Long>> CAUGHT_IN = perDominion();
+    private static final List<Map<UUID, Long>> AIR_SEEN  = perDominion();
 
     static
     {
@@ -78,13 +80,24 @@ public final class ThroneWatch
         });
     }
 
-    /** Forgets who was caught in which pass, for review after a sight is moved. */
+    private static List<Map<UUID, Long>> perDominion()
+    {
+        return IntStream.range(0, VoidShores.DOMINIONS).<Map<UUID, Long>>mapToObj(dominion -> new HashMap<>()).toList();
+    }
+
     public static void reset()
     {
-        CAUGHT_IN.clear();
-        AIR_SEEN.clear();
-        java.util.Arrays.fill(LAST_ALARM, Long.MIN_VALUE / 2);
-        java.util.Arrays.fill(HALT_PASS, Long.MIN_VALUE);
+        for (int dominion = 0; dominion < VoidShores.DOMINIONS; dominion++)
+            reset(dominion);
+    }
+
+    /** Forgets who a dominion's throne caught in which pass, for review after its sight is moved. */
+    public static void reset(int dominion)
+    {
+        CAUGHT_IN.get(dominion).clear();
+        AIR_SEEN.get(dominion).clear();
+        LAST_ALARM[dominion] = Long.MIN_VALUE / 2;
+        HALT_PASS[dominion] = Long.MIN_VALUE;
     }
 
     /** Whether a dominion's pilgrim stands, so its throne keeps watch. Every pilgrim stands until they can be fought. */
@@ -121,10 +134,10 @@ public final class ThroneWatch
             boolean flying = player.getAbilities().flying || player.isFallFlying();
             if (ThroneSight.inTheAir(player.getY() - ground, flying))
             {
-                long last = AIR_SEEN.getOrDefault(player.getUUID(), Long.MIN_VALUE / 2);
+                long last = AIR_SEEN.get(dominion).getOrDefault(player.getUUID(), Long.MIN_VALUE / 2);
                 if (now - last >= AIR_EVERY)
                 {
-                    AIR_SEEN.put(player.getUUID(), now);
+                    AIR_SEEN.get(dominion).put(player.getUUID(), now);
                     seen(level, dominion, player, eyeAt, now, false);
                 }
                 continue;
@@ -132,12 +145,12 @@ public final class ThroneWatch
 
             double at = times.sight(dominion, now);
             long pass = ThroneSight.pass(at);
-            if (CAUGHT_IN.getOrDefault(player.getUUID(), Long.MIN_VALUE) == pass)
+            if (CAUGHT_IN.get(dominion).getOrDefault(player.getUUID(), Long.MIN_VALUE) == pass)
                 continue;
             boolean openSky = VoidShores.outdoors(level, player.getX(), player.getEyeY(), player.getZ());
             if (!ThroneSight.catches(at, eyeAt.x, eyeAt.z, player.getX(), player.getZ(), openSky, player.isShiftKeyDown()) || covered(level, eyeAt, player))
                 continue;
-            CAUGHT_IN.put(player.getUUID(), pass);
+            CAUGHT_IN.get(dominion).put(player.getUUID(), pass);
             boolean halt = HALT_PASS[dominion] != pass;
             if (halt)
             {

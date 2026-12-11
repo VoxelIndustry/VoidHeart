@@ -40,7 +40,7 @@ class ShoresMarchTest
                     var place = ShoresMarch.place(muster, member, head);
                     int x = (int) Math.floor(place[0]);
                     int y = (int) place[1];
-                    int inland = (int) Math.round(-place[2]);
+                    int inland = -(int) Math.floor(place[2]);
                     assertThat(Math.abs(x - muster.axis())).isLessThanOrEqualTo(ShoresMuster.ROAD_HALF);
                     assertThat(world.solid(x, y - 1, inland)).as("floor under member %d at %d, %d, %d, seed %d", member, x, y, inland, seed).isTrue();
                     for (int up = 0; up < HEADROOM; up++)
@@ -49,6 +49,35 @@ class ShoresMarchTest
                 }
             }
         });
+    }
+
+    /** Between two depths where the road climbs, a place stands on the step of the block that holds it, not on the one beside it. */
+    @Test
+    void aPlaceBetweenDepthsStandsOnTheBlockHoldingIt()
+    {
+        int[] rises = { 0 };
+        forEachMuster((seed, plan, muster) ->
+        {
+            var world = new ShoresArmyTest.World(plan, muster.dominion());
+            for (int depth = ShoresMuster.ROAD_START + 1; depth <= ShoresMarch.formingHead(muster); depth++)
+            {
+                if (!muster.rises(depth))
+                    continue;
+                rises[0]++;
+                for (double past : new double[] { 0.25, 0.5, 0.75 })
+                {
+                    var place = ShoresMarch.place(muster, 0, depth - 1 + past);
+                    int x = (int) Math.floor(place[0]);
+                    int y = (int) place[1];
+                    int inland = -(int) Math.floor(place[2]);
+                    assertThat(inland).isEqualTo(depth);
+                    assertThat(world.solid(x, y - 1, inland)).as("step under %.2f past depth %d, seed %d", past, depth - 1, seed).isTrue();
+                    for (int up = 0; up < HEADROOM; up++)
+                        assertThat(world.solid(x, y + up, inland)).as("room %d over %.2f past depth %d, seed %d", up, past, depth - 1, seed).isFalse();
+                }
+            }
+        });
+        assertThat(rises[0]).as("steps on the roads").isPositive();
     }
 
     @Test
