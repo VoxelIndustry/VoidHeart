@@ -102,6 +102,7 @@
       "net.voxelindustry.voidheart.gametest.GlyphToastClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchToastClientTest",
       "net.voxelindustry.voidheart.gametest.ShatterForgeClientTest",
+      "net.voxelindustry.voidheart.gametest.ForgeRelaySupplyClientTest",
       "net.voxelindustry.voidheart.gametest.StationFoundationsClientTest",
       "net.voxelindustry.voidheart.gametest.AltarEssenceClientTest",
       "net.voxelindustry.voidheart.gametest.DirectFeedClientTest",

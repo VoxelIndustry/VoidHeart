@@ -53,6 +53,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -500,9 +502,18 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     }
 
     /**
-     * Share of a collector drain taken from a storage behind it, through the relays.
+     * Essence of one aspect a craft may draw on: a store, or a collector, the forge's own or one its relays reach.
+     *
+     * @param source the {@link IEssenceReceiver} or {@link RavenousCollectorTile} it is taken from
      */
-    private record SupplyDraw(IEssenceReceiver storage, EssenceType type, int amount)
+    private record Supply(Object source, EssenceType type, int available)
+    {
+    }
+
+    /**
+     * What the craft takes from one supply as its item shatters.
+     */
+    private record SupplyDraw(Object source, EssenceType type, int amount)
     {
     }
 
@@ -583,38 +594,83 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     }
 
     /**
-     * What each collector lacks is taken from the storages reachable through its relays, nearest first.
+     * Each collector pays its own drain from what it holds, and asks its own relays for what it lacks: the stores and other collectors they reach
+     * with its aspect, nearest first, then what the forge's other collectors of that aspect hold past their own drain. Tracks fed by different
+     * networks are each paid by theirs, and a supply several tracks reach is split so that every one is paid whenever any split pays them.
      *
-     * @return null when the storages cannot cover every collector
+     * @return everything the craft takes, or null when its collectors and what they reach cannot cover it
      */
     @Nullable
     private List<SupplyDraw> planSupply(List<CollectorDrain> drains)
     {
         var draws = new ArrayList<SupplyDraw>();
-        var reserved = new HashMap<Reservation, Integer>();
+        var own = new HashSet<BlockPos>();
+        var paid = new HashMap<BlockPos, Integer>();
         for (var drain : drains)
         {
-            var missing = drain.amount() - drain.collector().storage().amount();
+            var collector = drain.collector();
+            own.add(collector.getBlockPos());
+            var held = Math.min(collector.storage().amount(), drain.amount());
+            paid.put(collector.getBlockPos(), held);
+            if (held > 0)
+                draws.add(new SupplyDraw(collector, drain.type(), held));
+        }
+
+        var supplies = new ArrayList<Supply>();
+        var indices = new HashMap<Reservation, Integer>();
+        var needs = new ArrayList<ForgeSupply.Need>();
+        for (var drain : drains)
+        {
+            var origin = drain.collector().getBlockPos();
+            var missing = drain.amount() - paid.get(origin);
             if (missing <= 0)
                 continue;
 
-            for (var storage : RelayNetwork.suppliers(level, drain.collector().getBlockPos(), drain.type()).values())
+            var type = drain.type();
+            var reach = new LinkedHashSet<Integer>();
+            for (var store : RelayNetwork.suppliers(level, origin, type).values())
+                reach.add(supplyIndex(supplies, indices, new Supply(store, type, store.amountOf(type)), store.essencePool()));
+            for (var collector : RelayNetwork.collectorSuppliers(level, origin, type).values())
             {
-                var reservation = new Reservation(storage.essencePool(), drain.type());
-                var taken = Math.min(missing, storage.amountOf(drain.type()) - reserved.getOrDefault(reservation, 0));
-                if (taken <= 0)
-                    continue;
-
-                reserved.merge(reservation, taken, Integer::sum);
-                draws.add(new SupplyDraw(storage, drain.type(), taken));
-                missing -= taken;
-                if (missing == 0)
-                    break;
+                if (!own.contains(collector.getBlockPos()))
+                    reach.add(supplyIndex(supplies, indices, new Supply(collector, type, collector.storage().amount()), collector));
             }
-            if (missing > 0)
-                return null;
+            for (var other : drains)
+            {
+                var spare = other.collector().storage().amount() - paid.get(other.collector().getBlockPos());
+                if (other != drain && other.type() == type && spare > 0)
+                    reach.add(supplyIndex(supplies, indices, new Supply(other.collector(), type, spare), other.collector()));
+            }
+            needs.add(new ForgeSupply.Need(missing, List.copyOf(reach)));
+        }
+        if (needs.isEmpty())
+            return draws;
+
+        var taken = ForgeSupply.plan(needs, supplies.stream().mapToInt(Supply::available).toArray());
+        if (taken == null)
+            return null;
+        for (var s = 0; s < supplies.size(); s++)
+        {
+            var amount = 0;
+            for (var need : taken)
+                amount += need[s];
+            if (amount > 0)
+                draws.add(new SupplyDraw(supplies.get(s).source(), supplies.get(s).type(), amount));
         }
         return draws;
+    }
+
+    /**
+     * @param pool what the supply holds its essence in, so stores opening onto one pool are one supply
+     * @return the index of the supply, listed once per pool and aspect
+     */
+    private static int supplyIndex(List<Supply> supplies, Map<Reservation, Integer> indices, Supply supply, Object pool)
+    {
+        return indices.computeIfAbsent(new Reservation(pool, supply.type()), reservation ->
+        {
+            supplies.add(supply);
+            return supplies.size() - 1;
+        });
     }
 
     private boolean hasEnoughEssence(ShatterForgeRecipe recipe, Map<BlockPos, Integer> contributions)
@@ -624,18 +680,22 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
     private void drainEssence(ShatterForgeRecipe recipe, Map<BlockPos, Integer> contributions)
     {
-        var drains = computeDrains(recipe, contributions);
-        var supply = planSupply(drains);
+        var supply = planSupply(computeDrains(recipe, contributions));
         if (supply == null)
             return;
 
         for (var draw : supply)
-            draw.storage().extract(draw.type(), draw.amount());
-        for (var drain : drains)
         {
-            drain.collector().storage().drain(drain.type(), drain.amount());
-            drain.collector().setChanged();
-            drain.collector().sync();
+            if (draw.source() instanceof IEssenceReceiver store)
+                store.extract(draw.type(), draw.amount());
+            else if (draw.source() instanceof RavenousCollectorTile collector)
+            {
+                collector.storage().drain(draw.type(), draw.amount());
+                collector.setChanged();
+                collector.sync();
+            }
+            else
+                throw new IllegalStateException("A Shatter Forge supply is neither a store nor a collector: " + draw.source());
         }
     }
 
