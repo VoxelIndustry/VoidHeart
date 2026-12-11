@@ -1477,9 +1477,9 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                 chip = placement.glyph();
         }
         if (chip != null)
-            graphics.setComponentTooltipForNextFrame(font, RuneText.glyphTooltip(chip), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, RuneText.glyphTooltip(chip), mouseX, mouseY);
         else if ((showsForesight() || compactForesight() && showsTable()) && foresight.overIcon(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.foresight.expand")), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, List.of(Component.translatable(MODID + ".graving_screen.foresight.expand")), mouseX, mouseY);
         else if (showsForesight() && foresight.overStage(mouseX, mouseY) && !shownForetelling.isEmpty())
         {
             var card = new ArrayList<>(shownForetelling);
@@ -1492,23 +1492,23 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             graphics.setTooltipForNextFrame(font, lines, mouseX, mouseY);
         }
         else if (showsForesight() && foresight.overRehearse(mouseX, mouseY) || overGraphRehearse(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.foresight.rehearse.hint")), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, List.of(Component.translatable(MODID + ".graving_screen.foresight.rehearse.hint")), mouseX, mouseY);
         else if (showsForesight() && foresight.toggleUnder(mouseX, mouseY) != null)
-            graphics.setComponentTooltipForNextFrame(font, List.of(foresight.toggleUnder(mouseX, mouseY)), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, List.of(foresight.toggleUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (vialUnder(mouseX, mouseY) != null)
         {
             var vial = vialUnder(mouseX, mouseY);
-            graphics.setComponentTooltipForNextFrame(font, List.of(withIcon(vial,
+            ResearchScreen.wrappedTooltip(graphics, font, List.of(withIcon(vial,
                     Component.translatable(MODID + ".graving_screen.vial", RuneText.name(vial), menu.tank(vial), RuneBalance.TABLE_TANK))), mouseX, mouseY);
         }
         else if (stockUnder(mouseX, mouseY) != null)
-            graphics.setComponentTooltipForNextFrame(font, List.of(stockUnder(mouseX, mouseY)), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, List.of(stockUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (overHoard(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.hoard.hint")), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, List.of(Component.translatable(MODID + ".graving_screen.hoard.hint")), mouseX, mouseY);
         else if (menu.onTablet() && nodeUnder(mouseX, mouseY) >= 0)
-            graphics.setComponentTooltipForNextFrame(font, nodeTooltip(nodeUnder(mouseX, mouseY)), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, nodeTooltip(nodeUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (staffHoldsSlate() && overLift(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable(MODID + ".graving_screen.lift.hint")), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, List.of(Component.translatable(MODID + ".graving_screen.lift.hint")), mouseX, mouseY);
     }
 
     /**

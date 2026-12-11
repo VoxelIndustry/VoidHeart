@@ -1174,7 +1174,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
                 var header = ResearchScreen.warned(Component.translatable(MODID + ".works.whisper.lacking"));
                 net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner above = (screenWidth, screenHeight, x, y, tooltipWidth, tooltipHeight) ->
                         new org.joml.Vector2i(Math.clamp(x - tooltipWidth / 2, 4, Math.max(4, screenWidth - tooltipWidth - 4)), Math.max(4, lineY - tooltipHeight - 8));
-                graphics.setTooltipForNextFrame(font, List.of(header.getVisualOrderText()), java.util.Optional.of(new ItemRowsTooltip(lacking)), above, mouseX, mouseY,
+                graphics.setTooltipForNextFrame(font, ResearchScreen.wrapped(font, List.of(header)), java.util.Optional.of(new ItemRowsTooltip(lacking)), above, mouseX, mouseY,
                         false, null);
             }
             return;
@@ -1257,7 +1257,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         if (hovered != null && menu.getCarried().isEmpty())
         {
             if (hovered.entry().variant().isBlank())
-                graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".hoard.veiled"), mouseX, mouseY);
+                ResearchScreen.wrappedTooltip(graphics, font, Component.translatable(MODID + ".hoard.veiled"), mouseX, mouseY);
             else
                 graphics.setTooltipForNextFrame(font, hovered.entry().variant().toStack(), mouseX, mouseY);
         }

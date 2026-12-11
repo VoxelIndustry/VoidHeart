@@ -103,7 +103,7 @@ The repository is public. Commit messages, PR titles and descriptions, branch na
 
 ## Look
 
-- New screens start from `ResearchScreen` and reuse `client/screen/`: `ResearchVoid` for the slab, `ResearchButton` plates and the tablet beside the selection. Use its state colours: teal can act, gold is running, lilac is done, rose is lacking. Never build a vanilla grey panel. Flesh, teeth and eyes drawn on screen use `MawFlesh`'s two-unit pixel blocks, palette, Bayer dither and dark outlines, never smooth shapes.
+- New screens start from `ResearchScreen` and reuse `client/screen/`: `ResearchVoid` for the slab, `ResearchButton` plates and the tablet beside the selection. Use its state colours: teal can act, gold is running, lilac is done, rose is lacking. Never build a vanilla grey panel. Draw text tooltips through `ResearchScreen.wrappedTooltip` (or `wrapped` for a custom positioner), which breaks lines past 200 px, never `setComponentTooltipForNextFrame`. Flesh, teeth and eyes drawn on screen use `MawFlesh`'s two-unit pixel blocks, palette, Bayer dither and dark outlines, never smooth shapes.
 - Machines and logistics blocks sit quietly: start from `voidstone_polished.png` or `bronze_inlaid_voidstone.png`, keep metal to thin muted inlays, and keep colour to a small glint.
 - Textures tile without repeating. Give each place's stone one module, such as 16x8 running-bond courses, and never put bricks of different sizes side by side. Let features span blocks, break up repeats with weighted random blockstate variants and keep rare features rare. Judge a texture on a randomly tiled 10x10 sample.
 

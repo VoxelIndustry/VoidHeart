@@ -604,7 +604,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             return;
         var lines = tooltip(mouseX, mouseY);
         if (!lines.isEmpty())
-            graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, lines, mouseX, mouseY);
     }
 
     // Tooltips: the first line says what it is, gray lines after it how it works

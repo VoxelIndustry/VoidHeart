@@ -170,6 +170,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final int GROOVE        = 5;
     private static final int TOOLTIP_GAP   = 7;
     private static final int TOOLTIP_EDGE  = 4;
+    static final int         TOOLTIP_WRAP  = 200;
     private static final int UNLOCK_ROW    = 17;
     private static final int UNLOCK_PITCH  = 18;
     private static final int UNLOCK_HEAD   = 13;
@@ -1549,6 +1550,30 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return color == LACK_COLOR ? warned(text) : text;
     }
 
+    static List<FormattedCharSequence> wrapped(Font font, List<? extends Component> lines)
+    {
+        var wrapped = new ArrayList<FormattedCharSequence>();
+        for (var line : lines)
+        {
+            var pieces = font.split(line, TOOLTIP_WRAP);
+            if (pieces.isEmpty())
+                wrapped.add(FormattedCharSequence.EMPTY);
+            else
+                wrapped.addAll(pieces);
+        }
+        return wrapped;
+    }
+
+    static void wrappedTooltip(GuiGraphicsExtractor graphics, Font font, List<? extends Component> lines, int mouseX, int mouseY)
+    {
+        graphics.setTooltipForNextFrame(font, wrapped(font, lines), mouseX, mouseY);
+    }
+
+    static void wrappedTooltip(GuiGraphicsExtractor graphics, Font font, Component line, int mouseX, int mouseY)
+    {
+        wrappedTooltip(graphics, font, List.of(line), mouseX, mouseY);
+    }
+
     /** A warning line: the mark, then the text, all in LACK_COLOR. */
     static MutableComponent warned(Component text)
     {
@@ -2239,7 +2264,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             var hint = sceneView.tooltip(mouseX, mouseY);
             if (hint != null)
-                graphics.setComponentTooltipForNextFrame(font, List.of(hint), mouseX, mouseY);
+                wrappedTooltip(graphics, font, List.of(hint), mouseX, mouseY);
             return;
         }
 
@@ -2247,7 +2272,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             var lines = pages.peek().tooltip(mouseX, mouseY);
             if (!lines.isEmpty())
-                graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+                wrappedTooltip(graphics, font, lines, mouseX, mouseY);
             return;
         }
 
@@ -2258,7 +2283,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         var mention = ResearchText.linkAt(font, detailLines, mouseX, mouseY);
         if (mention.isPresent())
         {
-            graphics.setComponentTooltipForNextFrame(font, List.of(mention.get().tooltip().copy().withColor(MUTED_COLOR)), mouseX, mouseY);
+            wrappedTooltip(graphics, font, List.of(mention.get().tooltip().copy().withColor(MUTED_COLOR)), mouseX, mouseY);
             return;
         }
 
@@ -2273,20 +2298,20 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                     if (slot.unfound())
                         lines.add(Component.translatable("voidheart.research.not_found").withColor(MUTED_COLOR));
                     lines.add(Component.translatable("voidheart.page.read").withColor(MUTED_COLOR));
-                    graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+                    wrappedTooltip(graphics, font, lines, mouseX, mouseY);
                 });
 
         var fed = fedOpen ? fedAt(mouseX, mouseY) : null;
         if (fed != null)
-            graphics.setComponentTooltipForNextFrame(font, fedTooltip(fed.getKey()), mouseX, mouseY);
+            wrappedTooltip(graphics, font, fedTooltip(fed.getKey()), mouseX, mouseY);
         else if (overTablet(mouseX, mouseY))
             return;
         else if (!snapshot.fed().isEmpty() && fedGlyph().contains(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.extracted")), mouseX, mouseY);
+            wrappedTooltip(graphics, font, List.of(Component.translatable("voidheart.research.extracted")), mouseX, mouseY);
         else if (!visiting() && !discoveriesOpen && discoveryGlyph().contains(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
+            wrappedTooltip(graphics, font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
         else if (pinnedShown() && pinnedGlyph().contains(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(new ItemStack(BuiltInRegistries.ITEM.getValue(PinnedPage.pinned())).getHoverName(),
+            wrappedTooltip(graphics, font, List.of(new ItemStack(BuiltInRegistries.ITEM.getValue(PinnedPage.pinned())).getHoverName(),
                     Component.translatable("voidheart.page.unpin").withColor(MUTED_COLOR)), mouseX, mouseY);
         else if (!reading && !covenantOpen && covenantGlyph().contains(mouseX, mouseY))
         {
@@ -2295,7 +2320,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             int waiting = covenant.received().size();
             if (waiting > 0)
                 lines.add(Component.translatable(waiting == 1 ? "voidheart.covenant.waiting_one" : "voidheart.covenant.waiting", waiting).withColor(FRONTIER_COLOR));
-            graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+            wrappedTooltip(graphics, font, lines, mouseX, mouseY);
         }
         else if (insightButton.visible && mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth() && mouseY >= insightButton.getY()
                  && mouseY < insightButton.getY() + insightButton.getHeight())
@@ -2309,7 +2334,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         int center = insightButton.getX() + insightButton.getWidth() / 2;
         int top = insightButton.getY();
-        graphics.setTooltipForNextFrame(font, insightTooltip().stream().map(Component::getVisualOrderText).toList(), Optional.empty(),
+        graphics.setTooltipForNextFrame(font, wrapped(font, insightTooltip()), Optional.empty(),
                 (screenWidth, screenHeight, x, y, tooltipWidth, tooltipHeight) -> new Vector2i(Math.clamp(center - tooltipWidth / 2, TOOLTIP_EDGE, Math.max(TOOLTIP_EDGE, screenWidth - tooltipWidth - TOOLTIP_EDGE)), top - tooltipHeight - TOOLTIP_GAP),
                 mouseX, mouseY, false, null);
     }
