@@ -1,0 +1,5 @@
+{
+  "icon": "voidheart:container/slots/hoard_bag",
+  "order": -255,
+  "validator_predicates": ["trinkets:default"]
+}

@@ -30,7 +30,9 @@ public final class Blueprints
     public static final Identifier UNDERWAY_KEY = Identifier.fromNamespaceAndPath(MODID, "underway_key");
     /** Found in the Underway, never from a contraption. */
     public static final Identifier LOYAL_TOOLS = Identifier.fromNamespaceAndPath(MODID, "loyal_tools");
-    public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, LOYAL_TOOLS);
+    /** Learned on first standing in the Underway, never from a contraption. */
+    public static final Identifier HOARD_BAG    = Identifier.fromNamespaceAndPath(MODID, "hoard_bag");
+    public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS);
 
     /** The litany a mausoleum's sarcophagus favours. */
     public static final Identifier FUNERARY_FLAME = Identifier.fromNamespaceAndPath(MODID, "funerary_flame");

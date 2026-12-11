@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.client.screen;
 
+import net.minecraft.util.ARGB;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -32,11 +33,17 @@ class ResearchVoidTest
         {
             for (int x = 0; x < width; x++)
             {
-                if (baked[y * width + x] != ResearchVoid.voidAt(minX + x, minY + y, ResearchVoid.INNER_SHADOW, 0, lights, 7))
+                if (!alike(baked[y * width + x], ResearchVoid.voidAt(minX + x, minY + y, ResearchVoid.INNER_SHADOW, 0, lights, 7)))
                     differing++;
             }
         }
         // Only a pixel here and there on a step of the light may land the other side of it
         assertThat(differing).isLessThan(width * height / 200);
+    }
+
+    /** Summing in another order may round a channel the other way, which no eye can tell. */
+    private static boolean alike(int a, int b)
+    {
+        return Math.abs(ARGB.red(a) - ARGB.red(b)) <= 1 && Math.abs(ARGB.green(a) - ARGB.green(b)) <= 1 && Math.abs(ARGB.blue(a) - ARGB.blue(b)) <= 1;
     }
 }

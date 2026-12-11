@@ -17,6 +17,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
 import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
@@ -39,38 +40,31 @@ import static net.voxelindustry.voidheart.client.screen.ResearchScreen.LACK_COLO
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.MUTED_COLOR;
 
 /**
- * The hoard over the player's inventory, cut in a slab of the knowledge repository's voidstone: each kind it holds as a plate in a torn hole, sorted by
- * count, name or mod with the plate beside the search, searched by name, with how full it is under them and one whisper saying what a click does. A
- * plate clicked gives a stack onto the cursor, or into the inventory with shift held; whatever the cursor carries goes into the hoard when clicked over
- * the hole. After each take or put the plates hold still for {@link HoardOrder#HOLD_TICKS}, so they don't slide out from under the cursor between
- * clicks; once the hold runs out they are sorted again, wherever the cursor rests.
+ * The hoards over the player's inventory, cut in a slab of the knowledge repository's voidstone as large as the screen allows ({@link HoardFrame}): the
+ * viewer's own hoard and their covenant's, each a band of plates in one torn hole under an eyebrow naming it with how full it is ({@link HoardShelf}),
+ * sorted by count, name or mod with the plate beside the search, searched by name, and one whisper saying what a click does. A plate clicked gives a
+ * stack onto the cursor, or into the inventory with shift held; whatever the cursor carries goes into the band it is clicked over, and a stack
+ * shift-clicked from the inventory into the hoard the block opens onto. After each take or put the plates hold still for {@link HoardOrder#HOLD_TICKS},
+ * so they don't slide out from under the cursor between clicks; once the hold runs out they are sorted again, wherever the cursor rests. The tab last
+ * shown on a Fold and on a Reckoning is shown again on the next one opened.
  * <p>
- * Per frame: one blit for the baked slab, 36 slot plates, up to 45 item plates with their counts, a gauge and a few lines of text. The slab is baked
- * once per resize, and the listing is sorted and filtered only when it, the search or the sort changes, or a hold runs out.
+ * Per frame: one blit for the baked slab, 36 slot plates, up to 130 item plates with their counts, two eyebrows and a few lines of text. The slab is
+ * baked once per resize, and the listing is sorted and filtered only when it, the search or the sort changes, or a hold runs out.
  */
 public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements HoveredItem
 {
-    static final int PAD     = 8;
-    static final int COLUMNS = 9;
-    static final int ROWS    = 4;
-    static final int CELL    = 18;
+    static final int PAD     = HoardFrame.PAD;
+    static final int CELL    = HoardFrame.CELL;
 
-    private static final int PANEL_W   = COLUMNS * CELL + 2 * PAD + 6;
     private static final int TITLE_Y   = 8;
     private static final int SEARCH_Y  = 19;
     private static final int SEARCH_H  = 12;
     private static final int WELL_X    = PAD;
-    private static final int WELL_Y    = 35;
-    private static final int WELL_W    = COLUMNS * CELL;
-    private static final int WELL_H    = ROWS * CELL;
+    private static final int WELL_Y    = HoardFrame.WELL_Y;
     private static final int TEAR      = 3;
-    private static final int GAUGE_Y   = WELL_Y + WELL_H + 5;
-    private static final int GAUGE_H   = 3;
-    private static final int COUNT_Y   = GAUGE_Y + 5;
-    private static final int WHISPER_Y = COUNT_Y + 11;
+    private static final int GAUGE_H   = 2;
     private static final float COUNT_SCALE = 0.5F;
     static final int   COUNT_COLOR = 0xFFEDE6FF;
-    private static final int PANEL_H   = HoardMenu.INVENTORY_Y + 4 * CELL + HoardMenu.HOTBAR_GAP + PAD;
 
     private static final int CELL_BACK     = 0xB00B0810;
     private static final int CELL_LINE     = 0xFF2A2038;
@@ -80,6 +74,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     private static final int GAUGE_BACK    = 0xFF08050C;
     private static final int SCROLL_COLOR  = 0xFF4A3860;
     private static final int EMPTIED_VEIL  = 0xC00B0810;
+    private static final int PINNED_BACK   = 0xE8070509;
 
     private static final Identifier PANEL       = Identifier.fromNamespaceAndPath(MODID, "dynamic/hoard_panel");
     private static final Identifier WORKS_PANEL = Identifier.fromNamespaceAndPath(MODID, "dynamic/works_panel");
@@ -87,6 +82,23 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     /** The works slab with its hole left clear, laid over the graph so what is panned past the torn edge goes under the stone. */
     private static final Identifier WORKS_RIM   = Identifier.fromNamespaceAndPath(MODID, "dynamic/works_rim");
     private static final int        TAB_Y       = 5;
+
+    /** What a hoard screen shows, remembered per kind of screen for the next one opened. */
+    private enum Tab
+    {
+        HOARD, WORKS, LOG
+    }
+
+    private static Tab lastFoldTab      = Tab.HOARD;
+    private static Tab lastReckoningTab = Tab.WORKS;
+
+    /** The slab's size, fitted to the screen on each resize, shared with the works and the log. */
+    private final HoardFrame frame = new HoardFrame();
+    /** Where the slab stands; leftPos and topPos instead place the menu's slots, which sit at fixed places, under its plates. */
+    private int panelLeft;
+    private int panelTop;
+    /** Whether the log was the tab last shown, so it is shown once the server says there is one. */
+    private boolean awaitingLog;
     private static final int        TAB_H       = 11;
     private static final int        BUTTON_H    = 12;
 
@@ -124,7 +136,8 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     private EditBox search;
     private ResearchButton sortButton;
     private HoardOrder.Sort sort = lastSort;
-    private List<HoardPayloads.Entry> shown = List.of();
+    /** Each section's plates as shown, by section. */
+    private final List<List<HoardPayloads.Entry>> shown = new ArrayList<>(java.util.Collections.nCopies(HoardPayloads.SECTIONS, List.of()));
     private int shownListing = -1;
     private String shownSearch = "";
     private HoardOrder.Sort shownSort = sort;
@@ -132,44 +145,57 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     private int holdTicks;
     /** Whether a listing arrived while the plates were held, so they are out of order. */
     private boolean heldStale;
+    /** How far down the shelf of bands the hole is scrolled, in pixels. */
     private int scroll;
     // The hoard's plate under the cursor in the last frame drawn, which is what the read key reads
     private ItemStack drawnHover = ItemStack.EMPTY;
 
     public HoardScreen(HoardMenu menu, Inventory inventory, Component title)
     {
-        super(menu, inventory, title, PANEL_W, PANEL_H);
-        works = menu.isWorks() ? new WorksView(menu) : null;
-        worksTab = works != null;
-        log = new HoardLogView(menu);
+        super(menu, inventory, title, HoardFrame.MIN_COLUMNS * HoardFrame.CELL + 2 * HoardFrame.PAD + HoardFrame.TRACK, HoardFrame.LEAST_H);
+        works = menu.isWorks() ? new WorksView(menu, frame) : null;
+        var remembered = menu.isWorks() ? lastReckoningTab : lastFoldTab;
+        worksTab = works != null && remembered == Tab.WORKS;
+        awaitingLog = remembered == Tab.LOG;
+        log = new HoardLogView(menu, frame);
+    }
+
+    private int panelW()
+    {
+        return frame.panelWidth();
+    }
+
+    private int panelH()
+    {
+        return frame.panelHeight();
     }
 
     @Override
     protected void init()
     {
         super.init();
-        // On a narrow screen the Reckoning moves right, so the slab of orders left of it stays on screen
-        if (menu.isWorks())
-        {
-            int room = WorksView.SIDE_SLAB_W + WorksView.SIDE_GAP + 2;
-            if (leftPos < room)
-                leftPos = Math.max(0, Math.min(room, width - PANEL_W - 2));
-        }
-        bakePanel(PANEL, WELL_X, WELL_Y, WELL_W, WELL_H);
+        // A Reckoning keeps room on its left for the slab of orders, and the two are centred together
+        int besides = menu.isWorks() ? WorksView.SIDE_SLAB_W + WorksView.SIDE_GAP + 2 : 0;
+        frame.fit(width, height, besides);
+        panelLeft = Math.max(0, Math.min(width - panelW(), (width - besides - panelW()) / 2 + besides));
+        panelTop = Math.max(0, (height - panelH()) / 2);
+        leftPos = panelLeft + frame.inventoryX() - HoardMenu.INVENTORY_X;
+        topPos = panelTop + frame.inventoryY() - HoardMenu.INVENTORY_Y;
+        bakePanel(PANEL, WELL_X, WELL_Y, frame.wellWidth(), frame.wellHeight());
         // The works and the covenant's log share one hole
-        bakePanel(WORKS_PANEL, WorksView.REGION_X, WorksView.REGION_Y, WorksView.REGION_W, WorksView.REGION_H);
-        bakeRim(WORKS_RIM, WorksView.REGION_X, WorksView.REGION_Y, WorksView.REGION_W, WorksView.REGION_H);
+        bakePanel(WORKS_PANEL, WorksView.REGION_X, WorksView.REGION_Y, frame.regionWidth(), frame.regionHeight());
+        bakeRim(WORKS_RIM, WorksView.REGION_X, WorksView.REGION_Y, frame.regionWidth(), frame.regionHeight());
         addTabButtons();
         if (works != null)
         {
             works.rimOverlay = this::extractRim;
             // The slab of orders, its hole level with the works hole
-            bakePanel(SIDE_PANEL, WorksView.SIDE_SLAB_W, PANEL_H, WorksView.SIDE_PAD, WorksView.REGION_Y, WorksView.SIDE_W + 4, WorksView.REGION_H);
+            bakePanel(SIDE_PANEL, WorksView.SIDE_SLAB_W, panelH(), WorksView.SIDE_PAD, WorksView.REGION_Y, WorksView.SIDE_W + 4, frame.regionHeight());
             addWorksButtons();
         }
         // Returning from a page read over it, the screen is laid out again and keeps what was typed; opened anew, it takes up the last search
         var typed = search != null ? search.getValue() : menu.isWorks() ? lastWorksSearch : lastHoardSearch;
-        search = new EditBox(font, leftPos + WELL_X + 2, topPos + SEARCH_Y + 2, searchWidth() - 4, SEARCH_H - 2, Component.translatable(MODID + ".hoard.search"));
+        search = new EditBox(font, panelLeft + WELL_X + 2, panelTop + SEARCH_Y + 2, searchWidth() - 4, SEARCH_H - 2, Component.translatable(MODID + ".hoard.search"));
         search.setValue(typed);
         search.setResponder(text ->
         {
@@ -183,14 +209,14 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         search.setHint(Component.translatable(MODID + ".hoard.search").withColor(MUTED_COLOR));
         addRenderableWidget(search);
 
-        sortButton = new ResearchButton(leftPos + WELL_X + WELL_W - SORT_W, topPos + SEARCH_Y, SORT_W, SEARCH_H, true, button -> cycleSort());
+        sortButton = new ResearchButton(panelLeft + WELL_X + frame.wellWidth() - SORT_W, panelTop + SEARCH_Y, SORT_W, SEARCH_H, true, button -> cycleSort());
         addRenderableWidget(sortButton);
         updateSortButton();
     }
 
-    private static int searchWidth()
+    private int searchWidth()
     {
-        return WELL_W - SORT_W - 2;
+        return frame.wellWidth() - SORT_W - 2;
     }
 
     private void cycleSort()
@@ -253,13 +279,15 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     private void bakeRim(Identifier target, int wellX, int wellY, int wellW, int wellH)
     {
         var stone = ResearchVoid.readStone(minecraft);
-        var image = new NativeImage(PANEL_W, PANEL_H, false);
+        int panelW = panelW();
+        int panelH = panelH();
+        var image = new NativeImage(panelW, panelH, false);
         long seed = minecraft.player == null ? 0 : minecraft.player.getUUID().getMostSignificantBits();
-        for (int y = 0; y < PANEL_H; y++)
-            for (int x = 0; x < PANEL_W; x++)
+        for (int y = 0; y < panelH; y++)
+            for (int x = 0; x < panelW; x++)
             {
                 int hole = ResearchVoid.tornHoleDepth(x, y, wellX, wellY, wellW, wellH, TEAR, seed);
-                int rim = Math.min(Math.min(x, y), Math.min(PANEL_W - 1 - x, PANEL_H - 1 - y));
+                int rim = Math.min(Math.min(x, y), Math.min(panelW - 1 - x, panelH - 1 - y));
                 int color;
                 if (hole >= 0)
                 {
@@ -279,7 +307,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
 
     private void bakePanel(Identifier target, int wellX, int wellY, int wellW, int wellH)
     {
-        bakePanel(target, PANEL_W, PANEL_H, wellX, wellY, wellW, wellH);
+        bakePanel(target, panelW(), panelH(), wellX, wellY, wellW, wellH);
     }
 
     private void bakePanel(Identifier target, int panelW, int panelH, int wellX, int wellY, int wellW, int wellH)
@@ -311,7 +339,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
 
     private ResearchButton worksButton(int x, int y, int width, int height, boolean quiet, String key, Button.OnPress onPress)
     {
-        var button = new ResearchButton(leftPos + x, topPos + y, width, height, quiet, onPress);
+        var button = new ResearchButton(panelLeft + x, panelTop + y, width, height, quiet, onPress);
         button.setMessage(Component.translatable(MODID + ".works.button." + key));
         addRenderableWidget(button);
         return button;
@@ -319,8 +347,8 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
 
     private void extractRim(GuiGraphicsExtractor graphics)
     {
-        graphics.blit(RenderPipelines.GUI_TEXTURED, WORKS_RIM, leftPos + WorksView.REGION_X, topPos + WorksView.REGION_Y,
-                WorksView.REGION_X, WorksView.REGION_Y, WorksView.REGION_W, WorksView.REGION_H, PANEL_W, PANEL_H);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, WORKS_RIM, panelLeft + WorksView.REGION_X, panelTop + WorksView.REGION_Y,
+                WorksView.REGION_X, WorksView.REGION_Y, frame.regionWidth(), frame.regionHeight(), panelW(), panelH());
     }
 
     private static final int HOARD_TAB_W = 36;
@@ -336,7 +364,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     {
         hoardTabButton = worksButton(0, TAB_Y, HOARD_TAB_W, TAB_H, true, "hoard", button -> showTab(false, false));
         worksTabButton = worksButton(0, TAB_Y, WORKS_TAB_W, TAB_H, true, "works", button -> showTab(true, false));
-        logTabButton = new ResearchButton(leftPos, topPos + TAB_Y, LOG_TAB_W, TAB_H, true, button -> showTab(false, true));
+        logTabButton = new ResearchButton(panelLeft, panelTop + TAB_Y, LOG_TAB_W, TAB_H, true, button -> showTab(false, true));
         logTabButton.setMessage(Component.translatable(MODID + ".hoard.log.tab"));
         addRenderableWidget(logTabButton);
         updateTabButtons();
@@ -345,9 +373,22 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     private void updateTabButtons()
     {
         boolean logShown = menu.isLogAvailable();
+        // A log gone, as the viewer left their covenant, falls back to the hoard without forgetting that the log was the tab chosen
         if (!logShown && logTab)
-            showTab(false, false);
-        int x = leftPos + PANEL_W - PAD;
+            showTab(false, false, false);
+        if (logShown && awaitingLog)
+        {
+            awaitingLog = false;
+            showTab(false, true, false);
+        }
+        // The server said there is no log here, so the screen opens as it would have: a Reckoning on its works
+        else if (awaitingLog && menu.getLogListing() > 0)
+        {
+            awaitingLog = false;
+            if (works != null)
+                showTab(true, false, false);
+        }
+        int x = panelLeft + panelW() - PAD;
         logTabButton.visible = logShown;
         if (logShown)
         {
@@ -371,7 +412,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
 
     private void addWorksButtons()
     {
-        int y = WorksView.CONTROLS_Y;
+        int y = frame.controlsY();
         int x = WorksView.REGION_X;
         backButton = worksButton(x, y, 11, BUTTON_H, true, "back", button -> works.back());
         lessButton = worksButton(x + 13, y, 11, BUTTON_H, true, "less", button -> works.changeAmount(-1));
@@ -385,7 +426,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         scopeTooltip = "";
 
         // The amount, typed or stepped, between its steps
-        amountBox = new EditBox(font, leftPos + x + 28, topPos + y + 2, 20, BUTTON_H - 2, Component.translatable(MODID + ".works.amount"));
+        amountBox = new EditBox(font, panelLeft + x + 28, panelTop + y + 2, 20, BUTTON_H - 2, Component.translatable(MODID + ".works.amount"));
         amountBox.setBordered(false);
         amountBox.setMaxLength(4);
         amountBox.setTextColor(KNOWN_COLOR);
@@ -510,8 +551,25 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
 
     private void showTab(boolean worksShown, boolean logShown)
     {
+        showTab(worksShown, logShown, true);
+    }
+
+    /**
+     * @param chosen whether the player chose it, so the next screen of its kind opens on it
+     */
+    private void showTab(boolean worksShown, boolean logShown, boolean chosen)
+    {
         worksTab = worksShown && works != null;
         logTab = logShown && !worksTab && menu.isLogAvailable();
+        if (chosen)
+        {
+            awaitingLog = false;
+            var tab = worksTab ? Tab.WORKS : logTab ? Tab.LOG : Tab.HOARD;
+            if (menu.isWorks())
+                lastReckoningTab = tab;
+            else
+                lastFoldTab = tab;
+        }
         drawnHover = ItemStack.EMPTY;
         if (works != null)
             works.hovered = null;
@@ -567,7 +625,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
      */
     public int worksSideLeft()
     {
-        return WorksView.sideSlab(leftPos);
+        return WorksView.sideSlab(panelLeft);
     }
 
     public boolean worksGraphShown()
@@ -577,12 +635,12 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
 
     public int[] whisperCenter()
     {
-        return new int[] { leftPos + PANEL_W / 2, topPos + WorksView.WHISPER_Y + font.lineHeight / 2 };
+        return new int[] { panelLeft + panelW() / 2, panelTop + frame.worksWhisperY() + font.lineHeight / 2 };
     }
 
     public int[] worksRegionCenter()
     {
-        return new int[] { leftPos + WorksView.REGION_X + WorksView.REGION_W / 2, topPos + WorksView.REGION_Y + WorksView.REGION_H / 2 };
+        return new int[] { panelLeft + WorksView.REGION_X + frame.regionWidth() / 2, panelTop + WorksView.REGION_Y + frame.regionHeight() / 2 };
     }
 
     public float worksZoom()
@@ -597,17 +655,17 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
 
     public int[] jobCenter(int index)
     {
-        return works == null ? new int[2] : works.jobCenter(index, leftPos, topPos);
+        return works == null ? new int[2] : works.jobCenter(index, panelLeft, panelTop);
     }
 
     public @Nullable int[] makeableCenter(net.fabricmc.fabric.api.transfer.v1.item.ItemVariant item)
     {
-        return works == null ? null : works.listedCenter(item, query(), leftPos, topPos);
+        return works == null ? null : works.listedCenter(item, query(), panelLeft, panelTop);
     }
 
     public @Nullable int[] nodeCenter(int node)
     {
-        return works == null ? null : works.nodeCenter(node, leftPos, topPos);
+        return works == null ? null : works.nodeCenter(node, panelLeft, panelTop);
     }
 
     public boolean worksShown()
@@ -617,14 +675,14 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
 
     // The listing
 
-    /**
-     * The plates in order. A new search or sort orders them at once, but a listing that arrives while they are held after a take or put keeps every plate
-     * in its place, a kind all taken as an empty plate, until the hold runs out.
-     */
     /** Each kind's tooltip as the search last read it, so a listing arriving after every take or put does not read them all again. */
     private final Map<ItemVariant, String> tooltips = new HashMap<>();
 
-    private List<HoardPayloads.Entry> shown()
+    /**
+     * Each section's plates in order. A new search or sort orders them at once, but a listing that arrives while they are held after a take or put keeps
+     * every plate in its place, a kind all taken as an empty plate, until the hold runs out.
+     */
+    private List<List<HoardPayloads.Entry>> shown()
     {
         var query = query();
         boolean asked = !query.equals(shownSearch) || sort != shownSort;
@@ -633,12 +691,27 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         if (!asked && !arrived && !released)
             return shown;
 
+        boolean holding = !asked && holdTicks > 0;
+        for (int section = 0; section < HoardPayloads.SECTIONS; section++)
+            shown.set(section, listed(menu.section(section), shown.get(section), query, holding));
+        heldStale = holding;
+        shownListing = menu.getListing();
+        shownSearch = query;
+        shownSort = sort;
+        scroll = Math.clamp(scroll, 0, maxScroll());
+        return shown;
+    }
+
+    private List<HoardPayloads.Entry> listed(HoardMenu.Section section, List<HoardPayloads.Entry> before, String query, boolean holding)
+    {
+        if (!section.isShown())
+            return List.of();
         // Each name is read once here, rather than on every comparison of the sort
         var names = new HashMap<ItemVariant, String>();
         var entries = new ArrayList<HoardPayloads.Entry>();
         // Kinds the search finds only in their tooltip go after those it finds by name
         var byTooltip = new HashSet<ItemVariant>();
-        for (var entry : menu.getEntries())
+        for (var entry : section.getEntries())
         {
             var stack = entry.variant().toStack();
             var name = nameOf(entry.variant());
@@ -652,22 +725,10 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         }
         var order = Comparator.<HoardPayloads.Entry, Boolean>comparing(entry -> byTooltip.contains(entry.variant()))
                 .thenComparing(comparator(sort, entry -> names.computeIfAbsent(entry.variant(), HoardScreen::nameOf)));
-        if (!asked && holdTicks > 0)
-        {
-            shown = HoardOrder.held(shown, entries, HoardPayloads.Entry::variant, entry -> new HoardPayloads.Entry(entry.variant(), 0), order);
-            heldStale = true;
-        }
-        else
-        {
-            entries.sort(order);
-            shown = entries;
-            heldStale = false;
-        }
-        shownListing = menu.getListing();
-        shownSearch = query;
-        shownSort = sort;
-        scroll = Math.clamp(scroll, 0, maxScroll());
-        return shown;
+        if (holding)
+            return HoardOrder.held(before, entries, HoardPayloads.Entry::variant, entry -> new HoardPayloads.Entry(entry.variant(), 0), order);
+        entries.sort(order);
+        return entries;
     }
 
     /**
@@ -680,7 +741,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
 
     private Bounds searchBounds()
     {
-        return new Bounds(leftPos + WELL_X, topPos + SEARCH_Y, worksTab ? WELL_W : searchWidth(), SEARCH_H);
+        return new Bounds(panelLeft + WELL_X, panelTop + SEARCH_Y, worksTab ? frame.wellWidth() : searchWidth(), SEARCH_H);
     }
 
     private String hintFor = "";
@@ -688,7 +749,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     private String hint = "";
 
     /**
-     * The rest of a name the search could be typing: among what the hoard holds, the most held first, or among what the works can make. Worked out
+     * The rest of a name the search could be typing: among what the hoards hold, the most held first, or among what the works can make. Worked out
      * again only when the search or the list changes.
      */
     private String searchHint()
@@ -703,7 +764,9 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         if (worksTab)
             menu.getMakeable().forEach(item -> names.add(item.toStack().getHoverName().getString()));
         else
-            menu.getEntries().stream().filter(entry -> !entry.variant().isBlank()).sorted(Comparator.comparingLong(HoardPayloads.Entry::count).reversed())
+            java.util.stream.IntStream.range(0, HoardPayloads.SECTIONS).mapToObj(menu::section).filter(HoardMenu.Section::isShown)
+                    .flatMap(section -> section.getEntries().stream()).filter(entry -> !entry.variant().isBlank())
+                    .sorted(Comparator.comparingLong(HoardPayloads.Entry::count).reversed())
                     .forEach(entry -> names.add(entry.variant().toStack().getHoverName().getString()));
         hint = SearchHint.complete(typed, names);
         return hint;
@@ -746,11 +809,19 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     }
 
     /**
-     * @return the kinds shown on the plates, in order, for tests
+     * @return the kinds shown on the plates of the hoard the block opens onto, in order, for tests
      */
     public List<HoardPayloads.Entry> shownPlates()
     {
-        return List.copyOf(shown());
+        return shownPlates(menu.openedSection());
+    }
+
+    /**
+     * @return the kinds shown on a section's plates, in order, for tests
+     */
+    public List<HoardPayloads.Entry> shownPlates(int section)
+    {
+        return List.copyOf(shown().get(section));
     }
 
     public int[] searchCenter()
@@ -795,14 +866,32 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         holdTicks = 0;
     }
 
+    // The shelf of bands, one for each hoard the viewer has
+
+    private List<HoardShelf.Band> bands()
+    {
+        var entries = shown();
+        var counts = new int[HoardPayloads.SECTIONS];
+        for (int section = 0; section < HoardPayloads.SECTIONS; section++)
+            counts[section] = menu.section(section).isShown() ? entries.get(section).size() : -1;
+        return HoardShelf.bands(counts, frame.columns());
+    }
+
     private int maxScroll()
     {
-        return Math.max(0, (shown.size() + COLUMNS - 1) / COLUMNS - ROWS);
+        return HoardShelf.maxScroll(bands(), frame.wellHeight());
     }
 
     private boolean overWell(double mouseX, double mouseY)
     {
-        return mouseX >= leftPos + WELL_X && mouseX < leftPos + WELL_X + WELL_W && mouseY >= topPos + WELL_Y && mouseY < topPos + WELL_Y + WELL_H;
+        return mouseX >= panelLeft + WELL_X && mouseX < panelLeft + WELL_X + frame.wellWidth() && mouseY >= panelTop + WELL_Y
+                && mouseY < panelTop + WELL_Y + frame.wellHeight();
+    }
+
+    /** A point of the hole, down the shelf. */
+    private int shelfY(double mouseY)
+    {
+        return (int) Math.floor(mouseY) - panelTop - WELL_Y + scroll;
     }
 
     @Override
@@ -815,15 +904,32 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         return drawnHover;
     }
 
-    private @Nullable HoardPayloads.Entry entryAt(double mouseX, double mouseY)
+    /** A plate under the pointer and the section it belongs to. */
+    private record Hit(int section, HoardPayloads.Entry entry)
+    {
+    }
+
+    private @Nullable Hit entryAt(double mouseX, double mouseY)
     {
         if (!overWell(mouseX, mouseY))
             return null;
-        int column = (int) (mouseX - leftPos - WELL_X) / CELL;
-        int row = (int) (mouseY - topPos - WELL_Y) / CELL;
-        int index = (scroll + row) * COLUMNS + column;
-        var entries = shown();
-        return index < entries.size() ? entries.get(index) : null;
+        var bands = bands();
+        int x = (int) Math.floor(mouseX) - panelLeft - WELL_X;
+        int y = shelfY(mouseY);
+        int index = HoardShelf.plateAt(bands, x, y, scroll);
+        var band = HoardShelf.bandAt(bands, y);
+        if (index < 0 || band == null)
+            return null;
+        return new Hit(band.section(), shown().get(band.section()).get(index));
+    }
+
+    /**
+     * @return the section whose band lies under the pointer, which takes what the cursor carries; the one the block opens onto when there is none
+     */
+    private int sectionAt(double mouseY)
+    {
+        var band = HoardShelf.bandAt(bands(), shelfY(mouseY));
+        return band == null ? menu.openedSection() : band.section();
     }
 
     /**
@@ -859,9 +965,9 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         // The container screen takes every click, so the works view's plates go first: they lie clear of every button
         if (worksTab)
         {
-            panning = event.button() == InputConstants.MOUSE_BUTTON_LEFT && works.graphAt(leftPos, topPos, event.x(), event.y());
-            return event.button() == InputConstants.MOUSE_BUTTON_LEFT && works.clicked(query(), leftPos, topPos, event.x(), event.y())
-                    || event.button() == InputConstants.MOUSE_BUTTON_RIGHT && works.rightClicked(leftPos, topPos, event.x(), event.y())
+            panning = event.button() == InputConstants.MOUSE_BUTTON_LEFT && works.graphAt(panelLeft, panelTop, event.x(), event.y());
+            return event.button() == InputConstants.MOUSE_BUTTON_LEFT && works.clicked(query(), panelLeft, panelTop, event.x(), event.y())
+                    || event.button() == InputConstants.MOUSE_BUTTON_RIGHT && works.rightClicked(panelLeft, panelTop, event.x(), event.y())
                     || super.mouseClicked(event, doubleClick);
         }
         if (logTab)
@@ -872,25 +978,62 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
             return true;
 
         // Plates hold still while the player works the hoard, so the next click lands on the same kind
+        var hit = entryAt(event.x(), event.y());
         if (!menu.getCarried().isEmpty())
         {
-            var entry = entryAt(event.x(), event.y());
-            if (entry != null && entry.count() > 0 && entry.variant().matches(menu.getCarried()) && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
-                ClientPlayNetworking.send(new HoardPayloads.Take(menu.containerId, entry.variant(), false));
+            // Before any hoard's listing arrived no band says which hoard takes it, so nothing is put
+            if (hit == null && bands().isEmpty())
+                return true;
+            if (hit != null && hit.entry().count() > 0 && hit.entry().variant().matches(menu.getCarried()) && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
+                ClientPlayNetworking.send(new HoardPayloads.Take(menu.containerId, hit.section(), hit.entry().variant(),
+                        controlHeld(event) ? HoardPayloads.Grab.ONE : HoardPayloads.Grab.STACK));
             else
-                ClientPlayNetworking.send(new HoardPayloads.Put(menu.containerId));
+                ClientPlayNetworking.send(new HoardPayloads.Put(menu.containerId, hit != null ? hit.section() : sectionAt(event.y())));
             hold();
             return true;
         }
 
-        var entry = entryAt(event.x(), event.y());
         // What the viewer has yet to learn is shown but never handed over, as taking it would name it
-        if (entry != null && entry.count() > 0 && !entry.variant().isBlank())
+        if (hit != null && hit.entry().count() > 0 && !hit.entry().variant().isBlank())
         {
-            ClientPlayNetworking.send(new HoardPayloads.Take(menu.containerId, entry.variant(), event.hasShiftDown()));
+            ClientPlayNetworking.send(new HoardPayloads.Take(menu.containerId, hit.section(), hit.entry().variant(), grab(event)));
             hold();
         }
         return true;
+    }
+
+    /**
+     * @return how much a click on a plate takes: space fills the inventory, shift a stack into it, control one onto the cursor, a right click half a
+     * stack, and a plain click a stack
+     */
+    private static HoardPayloads.Grab grab(MouseButtonEvent event)
+    {
+        if (InputConstants.isKeyDown(InputConstants.KEY_SPACE))
+            return HoardPayloads.Grab.FILL;
+        if (event.hasShiftDown() || Minecraft.getInstance().hasShiftDown())
+            return HoardPayloads.Grab.BAG;
+        if (controlHeld(event))
+            return HoardPayloads.Grab.ONE;
+        return event.button() == InputConstants.MOUSE_BUTTON_RIGHT ? HoardPayloads.Grab.HALF : HoardPayloads.Grab.STACK;
+    }
+
+    /** Control, or Command on macOS, read from the event and from the keyboard both, since a click may come without its modifiers. */
+    private static boolean controlHeld(MouseButtonEvent event)
+    {
+        return event.hasControlDownWithQuirk() || Minecraft.getInstance().hasControlDown();
+    }
+
+    /**
+     * The slab grows past the menu's own bounds with the screen, and the slab of orders hangs beside it, so a click on either must not count as outside
+     * and throw what the cursor carries.
+     */
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top)
+    {
+        if (mouseX >= panelLeft && mouseX < panelLeft + panelW() && mouseY >= panelTop && mouseY < panelTop + panelH())
+            return false;
+        int side = WorksView.sideSlab(panelLeft);
+        return !(worksTab && mouseX >= side && mouseX < side + WorksView.SIDE_SLAB_W && mouseY >= panelTop && mouseY < panelTop + panelH());
     }
 
     @Override
@@ -914,14 +1057,13 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY)
     {
-        if (worksTab && scrollY != 0 && works.scrolled(leftPos, topPos, mouseX, mouseY, scrollY))
+        if (worksTab && scrollY != 0 && works.scrolled(panelLeft, panelTop, mouseX, mouseY, scrollY))
             return true;
-        if (logTab && scrollY != 0 && log.scrolled(leftPos, topPos, mouseX, mouseY, scrollY))
+        if (logTab && scrollY != 0 && log.scrolled(panelLeft, panelTop, mouseX, mouseY, scrollY))
             return true;
-        if (overWell(mouseX, mouseY) && scrollY != 0)
+        if (!worksTab && !logTab && overWell(mouseX, mouseY) && scrollY != 0)
         {
-            shown();
-            scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, maxScroll());
+            scroll = Math.clamp(scroll - (int) Math.signum(scrollY) * CELL, 0, maxScroll());
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -973,10 +1115,10 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
     {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, worksTab || logTab ? WORKS_PANEL : PANEL, leftPos, topPos, 0, 0, PANEL_W, PANEL_H, PANEL_W, PANEL_H);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, worksTab || logTab ? WORKS_PANEL : PANEL, panelLeft, panelTop, 0, 0, panelW(), panelH(), panelW(), panelH());
         if (worksTab)
-            graphics.blit(RenderPipelines.GUI_TEXTURED, SIDE_PANEL, WorksView.sideSlab(leftPos), topPos, 0, 0, WorksView.SIDE_SLAB_W, PANEL_H,
-                    WorksView.SIDE_SLAB_W, PANEL_H);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SIDE_PANEL, WorksView.sideSlab(panelLeft), panelTop, 0, 0, WorksView.SIDE_SLAB_W, panelH(),
+                    WorksView.SIDE_SLAB_W, panelH());
         for (var slot : worksTab || logTab ? List.<Slot>of() : menu.slots)
         {
             int x = leftPos + slot.x - 1;
@@ -993,9 +1135,9 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym)
     {
-        // Kept clear of the tabs
-        int room = (hoardTabButton.visible ? hoardTabButton.getX() - leftPos : PANEL_W - PAD) - PAD - 4;
-        graphics.text(font, font.plainSubstrByWidth(title.getString(), room), PAD, TITLE_Y, KNOWN_COLOR, false);
+        // Drawn from where the menu's slots are placed, so placed back over the slab, and kept clear of the tabs
+        int room = (hoardTabButton.visible ? hoardTabButton.getX() - panelLeft : panelW() - PAD) - PAD - 4;
+        graphics.text(font, font.plainSubstrByWidth(title.getString(), room), panelLeft - leftPos + PAD, panelTop - topPos + TITLE_Y, KNOWN_COLOR, false);
     }
 
     @Override
@@ -1008,7 +1150,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         search.visible = !logTab;
         if (logTab && search.isFocused())
             search.setFocused(false);
-        search.setWidth((worksTab ? WELL_W : searchWidth()) - 4);
+        search.setWidth((worksTab ? frame.wellWidth() : searchWidth()) - 4);
         super.extractContents(graphics, mouseX, mouseY, partialTick);
         if (logTab)
         {
@@ -1018,12 +1160,12 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         SearchHint.extract(graphics, font, search, searchHint());
         if (worksTab)
         {
-            works.extract(graphics, font, leftPos, topPos, query(), mouseX, mouseY);
+            works.extract(graphics, font, panelLeft, panelTop, query(), mouseX, mouseY);
             var whisper = works.whisper(query());
-            var line = font.plainSubstrByWidth(whisper.getString(), PANEL_W - 2 * PAD);
+            var line = font.plainSubstrByWidth(whisper.getString(), panelW() - 2 * PAD);
             var color = whisper.getStyle().getColor() == null ? MUTED_COLOR : whisper.getStyle().getColor().getValue() | 0xFF000000;
-            int lineX = leftPos + (PANEL_W - font.width(line)) / 2;
-            int lineY = topPos + WorksView.WHISPER_Y;
+            int lineX = panelLeft + (panelW() - font.width(line)) / 2;
+            int lineY = panelTop + frame.worksWhisperY();
             graphics.text(font, line, lineX, lineY, color, false);
             // Everything a plan lacks shows above its whisper, each with its icon, so the line stays readable
             var lacking = works.lackingRows();
@@ -1037,8 +1179,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
             }
             return;
         }
-        extractPlates(graphics, mouseX, mouseY);
-        extractGauge(graphics);
+        extractShelf(graphics, mouseX, mouseY);
         extractWhisper(graphics, mouseX, mouseY);
     }
 
@@ -1047,64 +1188,153 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
      */
     private void extractLog(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
-        var heading = font.plainSubstrByWidth(Component.translatable(MODID + ".hoard.log.heading").getString(), WELL_W);
-        graphics.text(font, heading, leftPos + WELL_X, topPos + SEARCH_Y + 2, MUTED_COLOR, false);
+        var heading = font.plainSubstrByWidth(Component.translatable(MODID + ".hoard.log.heading").getString(), frame.wellWidth());
+        graphics.text(font, heading, panelLeft + WELL_X, panelTop + SEARCH_Y + 2, MUTED_COLOR, false);
         var gameTime = minecraft.level == null ? 0 : minecraft.level.getGameTime();
-        log.extract(graphics, font, leftPos, topPos, mouseX, mouseY, gameTime, () -> extractRim(graphics));
+        log.extract(graphics, font, panelLeft, panelTop, mouseX, mouseY, gameTime, () -> extractRim(graphics));
         var ask = log.wanted();
         if (ask != null)
             ClientPlayNetworking.send(ask);
         var whisper = Component.translatable(MODID + (menu.isLogMore() ? ".hoard.log.whisper.more" : ".hoard.log.whisper"));
-        var line = font.plainSubstrByWidth(whisper.getString(), PANEL_W - 2 * PAD);
-        graphics.text(font, line, leftPos + (PANEL_W - font.width(line)) / 2, topPos + WorksView.WHISPER_Y, MUTED_COLOR, false);
+        var line = font.plainSubstrByWidth(whisper.getString(), panelW() - 2 * PAD);
+        graphics.text(font, line, panelLeft + (panelW() - font.width(line)) / 2, panelTop + frame.worksWhisperY(), MUTED_COLOR, false);
     }
 
-    private void extractPlates(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    /**
+     * Every band of the shelf scrolled into the hole: its eyebrow, then its plates or why it has none. The eyebrow of a band scrolled past its top stays
+     * pinned over its plates.
+     */
+    private void extractShelf(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
         var entries = shown();
+        var bands = bands();
+        scroll = Math.clamp(scroll, 0, HoardShelf.maxScroll(bands, frame.wellHeight()));
         var hovered = entryAt(mouseX, mouseY);
-        drawnHover = hovered == null || hovered.variant().isBlank() ? ItemStack.EMPTY : hovered.variant().toStack();
-        for (int row = 0; row < ROWS; row++)
-            for (int column = 0; column < COLUMNS; column++)
-            {
-                int index = (scroll + row) * COLUMNS + column;
-                int x = leftPos + WELL_X + column * CELL;
-                int y = topPos + WELL_Y + row * CELL;
-                if (index >= entries.size())
-                    continue;
-                var entry = entries.get(index);
-                if (entry.variant().isBlank())
-                {
-                    HoardLogView.extractVeiled(graphics, x, y, entry == hovered, minecraft.level == null ? 0 : minecraft.level.getGameTime());
-                    extractCount(graphics, font, countText(entry.count()), x + CELL - 1, y + CELL - 1);
-                    continue;
-                }
-                graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, CELL_BACK);
-                graphics.outline(x + 1, y + 1, CELL - 2, CELL - 2, entry == hovered ? CELL_HOVER : CELL_LINE);
-                var stack = entry.variant().toStack();
-                graphics.item(stack, x + 1, y + 1);
-                // A kind all taken while the plates are held keeps its place as a dim plate until they are sorted again
-                if (entry.count() > 0)
-                    extractCount(graphics, font, countText(entry.count()), x + CELL - 1, y + CELL - 1);
-                else
-                    graphics.fill(x + 2, y + 2, x + CELL - 2, y + CELL - 2, EMPTIED_VEIL);
-            }
+        drawnHover = hovered == null || hovered.entry().variant().isBlank() ? ItemStack.EMPTY : hovered.entry().variant().toStack();
+        int wellLeft = panelLeft + WELL_X;
+        int wellTop = panelTop + WELL_Y;
+        int wellBottom = wellTop + frame.wellHeight();
+        long gameTime = minecraft.level == null ? 0 : minecraft.level.getGameTime();
 
-        if (maxScroll() > 0)
+        graphics.enableScissor(wellLeft, wellTop, wellLeft + frame.wellWidth(), wellBottom);
+        for (var band : bands)
         {
-            int trackX = leftPos + WELL_X + WELL_W + 2;
-            int barH = Math.max(6, WELL_H * ROWS / (ROWS + maxScroll()));
-            int barY = topPos + WELL_Y + (WELL_H - barH) * scroll / maxScroll();
+            int bandTop = wellTop + band.top() - scroll;
+            if (bandTop + band.bottom() - band.top() <= wellTop || bandTop >= wellBottom)
+                continue;
+            extractEyebrow(graphics, menu.section(band.section()), band.section(), wellLeft, bandTop, false);
+            var plates = entries.get(band.section());
+            if (plates.isEmpty())
+            {
+                extractEmptyBand(graphics, menu.section(band.section()), band.section(), wellLeft, wellTop + band.platesTop() - scroll);
+                continue;
+            }
+            for (int index = 0; index < plates.size(); index++)
+            {
+                int x = wellLeft + index % frame.columns() * CELL;
+                int y = wellTop + band.platesTop() - scroll + index / frame.columns() * CELL;
+                if (y + CELL <= wellTop || y >= wellBottom)
+                    continue;
+                var entry = plates.get(index);
+                extractPlate(graphics, entry, x, y, hovered != null && hovered.entry() == entry, gameTime);
+            }
+        }
+        var pinned = HoardShelf.pinned(bands, scroll);
+        if (pinned != null)
+            extractEyebrow(graphics, menu.section(pinned.section()), pinned.section(), wellLeft, wellTop + HoardShelf.pinnedTop(pinned, scroll) - scroll, true);
+        graphics.disableScissor();
+
+        int maxScroll = HoardShelf.maxScroll(bands, frame.wellHeight());
+        if (maxScroll > 0)
+        {
+            int trackX = wellLeft + frame.wellWidth() + 2;
+            int wellH = frame.wellHeight();
+            int barH = Math.max(6, wellH * wellH / HoardShelf.height(bands));
+            int barY = wellTop + (wellH - barH) * scroll / maxScroll;
             graphics.fill(trackX, barY, trackX + 2, barY + barH, SCROLL_COLOR);
         }
 
         if (hovered != null && menu.getCarried().isEmpty())
         {
-            if (hovered.variant().isBlank())
+            if (hovered.entry().variant().isBlank())
                 graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".hoard.veiled"), mouseX, mouseY);
             else
-                graphics.setTooltipForNextFrame(font, hovered.variant().toStack(), mouseX, mouseY);
+                graphics.setTooltipForNextFrame(font, hovered.entry().variant().toStack(), mouseX, mouseY);
         }
+    }
+
+    private void extractPlate(GuiGraphicsExtractor graphics, HoardPayloads.Entry entry, int x, int y, boolean hovered, long gameTime)
+    {
+        if (entry.variant().isBlank())
+        {
+            HoardLogView.extractVeiled(graphics, x, y, hovered, gameTime);
+            extractCount(graphics, font, countText(entry.count()), x + CELL - 1, y + CELL - 1);
+            return;
+        }
+        graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, CELL_BACK);
+        graphics.outline(x + 1, y + 1, CELL - 2, CELL - 2, hovered ? CELL_HOVER : CELL_LINE);
+        graphics.item(entry.variant().toStack(), x + 1, y + 1);
+        // A kind all taken while the plates are held keeps its place as a dim plate until they are sorted again
+        if (entry.count() > 0)
+            extractCount(graphics, font, countText(entry.count()), x + CELL - 1, y + CELL - 1);
+        else
+            graphics.fill(x + 2, y + 2, x + CELL - 2, y + CELL - 2, EMPTIED_VEIL);
+    }
+
+    /**
+     * A band's eyebrow: whose hoard it is on the left, how much it holds of its room on the right, and between them a thin gauge of the same, rose with a
+     * mark once it holds more than its room.
+     */
+    private void extractEyebrow(GuiGraphicsExtractor graphics, HoardMenu.Section section, int index, int x, int y, boolean pinned)
+    {
+        int width = frame.wellWidth();
+        if (pinned)
+        {
+            graphics.fill(x, y, x + width, y + HoardShelf.EYEBROW_H, PINNED_BACK);
+            graphics.fill(x, y + HoardShelf.EYEBROW_H - 1, x + width, y + HoardShelf.EYEBROW_H, CELL_LINE);
+        }
+        long total = section.getTotal();
+        long capacity = section.getCapacity();
+        boolean over = total > capacity;
+        var count = (over ? ResearchScreen.WARN_MARK : "") + Component.translatable(MODID + ".hoard.held", countText(total), countText(capacity)).getString();
+        int countWidth = font.width(count);
+        var label = font.plainSubstrByWidth(sectionName(section, index).getString(), Math.max(0, width - countWidth - 24));
+        int textY = y + 2;
+        graphics.text(font, label, x + 1, textY, KNOWN_COLOR, false);
+        graphics.text(font, count, x + width - countWidth - 1, textY, over ? LACK_COLOR : MUTED_COLOR, false);
+
+        int gaugeLeft = x + 1 + font.width(label) + 5;
+        int gaugeRight = x + width - countWidth - 6;
+        if (gaugeRight - gaugeLeft < 6)
+            return;
+        int gaugeY = textY + 3;
+        graphics.fill(gaugeLeft, gaugeY, gaugeRight, gaugeY + GAUGE_H, GAUGE_BACK);
+        int span = gaugeRight - gaugeLeft;
+        int filled = capacity <= 0 ? (total > 0 ? span : 0) : (int) Math.min(span, span * total / capacity);
+        ResearchScreen.warnedFill(graphics, gaugeLeft, gaugeY, gaugeLeft + filled, gaugeY + GAUGE_H, over ? LACK_COLOR : FRONTIER_COLOR);
+    }
+
+    /** Whose hoard a section is: the viewer's own, or their covenant's, by its name when it has one. */
+    private static Component sectionName(HoardMenu.Section section, int index)
+    {
+        if (index == HoardPayloads.PERSONAL)
+            return Component.translatable(MODID + ".hoard.section.personal");
+        return section.getName().isEmpty() ? Component.translatable(MODID + ".hoard.section.covenant")
+                : Component.translatable(MODID + ".hoard.section.covenant.named", section.getName());
+    }
+
+    /** The single row of a band with no plates: no room for anything, nothing kept yet, or nothing the search finds. */
+    private void extractEmptyBand(GuiGraphicsExtractor graphics, HoardMenu.Section section, int index, int x, int y)
+    {
+        String key;
+        if (!section.getEntries().isEmpty())
+            key = ".hoard.section.unmatched";
+        else if (section.getCapacity() <= 0)
+            key = index == HoardPayloads.PERSONAL ? ".hoard.whisper.no_room" : ".hoard.section.no_room.covenant";
+        else
+            key = ".hoard.section.empty";
+        var line = font.plainSubstrByWidth(Component.translatable(MODID + key).getString(), frame.wellWidth() - 4);
+        graphics.text(font, line, x + (frame.wellWidth() - font.width(line)) / 2, y + (CELL - font.lineHeight) / 2 + 1, MUTED_COLOR, false);
     }
 
     /**
@@ -1125,49 +1355,94 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         pose.popMatrix();
     }
 
-    private void extractGauge(GuiGraphicsExtractor graphics)
+    /**
+     * @return the whisper over a plate: what the key held makes a click take, or with none held the clicks and then the keys in turn
+     */
+    private static String takeWhisper()
     {
-        int x = leftPos + WELL_X;
-        int y = topPos + GAUGE_Y;
-        long total = menu.getTotal();
-        long capacity = menu.getCapacity();
-        boolean over = total > capacity;
-        graphics.fill(x, y, x + WELL_W, y + GAUGE_H, GAUGE_BACK);
-        int filled = capacity <= 0 ? (total > 0 ? WELL_W : 0) : (int) Math.min(WELL_W, WELL_W * total / capacity);
-        ResearchScreen.warnedFill(graphics, x, y, x + filled, y + GAUGE_H, over ? LACK_COLOR : FRONTIER_COLOR);
-
-        var count = (over ? ResearchScreen.WARN_MARK : "") + Component.translatable(MODID + ".hoard.held", countText(total), countText(capacity)).getString();
-        graphics.text(font, count, x + (WELL_W - font.width(count)) / 2, topPos + COUNT_Y, over ? LACK_COLOR : MUTED_COLOR, false);
+        if (InputConstants.isKeyDown(InputConstants.KEY_SPACE))
+            return "take.fill";
+        if (Minecraft.getInstance().hasShiftDown())
+            return "take.bag";
+        if (Minecraft.getInstance().hasControlDown())
+            return "take.one";
+        return Util.getMillis() / 3000 % 2 == 0 ? "take" : "take.keys";
     }
 
     private void extractWhisper(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
         Component text;
         int color = MUTED_COLOR;
-        if (menu.getTotal() > menu.getCapacity())
+        var opened = menu.section(menu.openedSection());
+        boolean both = menu.section(HoardPayloads.PERSONAL).isShown() && menu.section(HoardPayloads.COVENANT).isShown();
+        var hit = entryAt(mouseX, mouseY);
+        if (!menu.getCarried().isEmpty() && overWell(mouseX, mouseY))
+        {
+            int into = hit != null ? hit.section() : sectionAt(mouseY);
+            boolean full = menu.section(into).getTotal() > menu.section(into).getCapacity();
+            text = Component.translatable(MODID + (full ? ".hoard.whisper.over" : !both ? ".hoard.whisper.put"
+                    : into == HoardPayloads.PERSONAL ? ".hoard.whisper.put.personal" : ".hoard.whisper.put.covenant"));
+            color = full ? LACK_COLOR : MUTED_COLOR;
+        }
+        else if (hit != null && hit.entry().count() > 0 && !hit.entry().variant().isBlank())
+            text = Component.translatable(MODID + ".hoard.whisper." + takeWhisper());
+        else if (opened.getTotal() > opened.getCapacity())
         {
             text = Component.translatable(MODID + ".hoard.whisper.over");
             color = LACK_COLOR;
         }
-        else if (!menu.getCarried().isEmpty() && overWell(mouseX, mouseY))
-            text = Component.translatable(MODID + ".hoard.whisper.put");
-        else if (entryAt(mouseX, mouseY) instanceof HoardPayloads.Entry entry && entry.count() > 0 && !entry.variant().isBlank())
-            text = Component.translatable(MODID + ".hoard.whisper.take");
-        else if (menu.getEntries().isEmpty() && menu.getCapacity() == 0)
+        else if (opened.getEntries().isEmpty() && opened.getCapacity() == 0 && !both)
             text = Component.translatable(MODID + ".hoard.whisper.no_room");
+        else if (both)
+            text = Component.translatable(MODID + (menu.openedSection() == HoardPayloads.PERSONAL ? ".hoard.whisper.shift.personal" : ".hoard.whisper.shift.covenant"));
         else
             text = Component.translatable(MODID + ".hoard.whisper.shift");
 
-        var line = font.plainSubstrByWidth(ResearchScreen.marked(text, color).getString(), PANEL_W - 2 * PAD);
-        graphics.text(font, line, leftPos + (PANEL_W - font.width(line)) / 2, topPos + WHISPER_Y, color, false);
+        var line = font.plainSubstrByWidth(ResearchScreen.marked(text, color).getString(), panelW() - 2 * PAD);
+        graphics.text(font, line, panelLeft + (panelW() - font.width(line)) / 2, panelTop + frame.whisperY(), color, false);
     }
 
     /**
-     * The middle of the plate in a column and row of the hole, for tests to aim at.
+     * The middle of the plate in a column and row of the hoard the block opens onto, for tests to aim at, as the shelf stands unscrolled.
      */
     public int[] plateCenter(int column, int row)
     {
-        return new int[] { leftPos + WELL_X + column * CELL + CELL / 2, topPos + WELL_Y + row * CELL + CELL / 2 };
+        return plateCenter(menu.openedSection(), column, row);
+    }
+
+    /**
+     * The middle of the plate in a column and row of a section's band, for tests to aim at, as the shelf stands unscrolled.
+     */
+    public int[] plateCenter(int section, int column, int row)
+    {
+        var band = bands().stream().filter(found -> found.section() == section).findFirst().orElse(null);
+        int top = band == null ? 0 : band.platesTop();
+        return new int[] { panelLeft + WELL_X + column * CELL + CELL / 2, panelTop + WELL_Y + top + row * CELL + CELL / 2 };
+    }
+
+    /**
+     * The middle of a section's eyebrow, for tests to aim at, as the shelf stands unscrolled.
+     */
+    public int[] eyebrowCenter(int section)
+    {
+        var band = bands().stream().filter(found -> found.section() == section).findFirst().orElseThrow();
+        return new int[] { panelLeft + WELL_X + frame.wellWidth() / 2, panelTop + WELL_Y + band.top() + HoardShelf.EYEBROW_H / 2 };
+    }
+
+    /** The columns and rows of plates the slab was cut for, for tests. */
+    public int[] plateGrid()
+    {
+        return new int[] { frame.columns(), frame.rows() };
+    }
+
+    /** The slab on screen as x, y, width and height, with the slab of orders beside a Reckoning's works, so a recipe viewer's overlay keeps off them. */
+    public List<int[]> slabs()
+    {
+        var slabs = new ArrayList<int[]>();
+        slabs.add(new int[] { panelLeft, panelTop, panelW(), panelH() });
+        if (worksTab)
+            slabs.add(new int[] { WorksView.sideSlab(panelLeft), panelTop, WorksView.SIDE_SLAB_W, panelH() });
+        return slabs;
     }
 
     /**

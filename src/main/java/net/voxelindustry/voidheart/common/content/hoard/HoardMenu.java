@@ -9,6 +9,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.works.ItemKnowing;
 import net.voxelindustry.voidheart.common.content.works.WorksPayloads;
 import net.voxelindustry.voidheart.common.content.works.WorksSession;
+import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -28,8 +30,9 @@ import java.util.UUID;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The hoard seen from a block that reaches it: its kinds and counts sent in pages whenever it changes, and the player's inventory below. Taking and
- * putting by hand costs nothing, since the player stands there.
+ * The hoards seen from a block that reaches one: the viewer's own and their covenant's, each a section whose kinds and counts are sent in pages whenever
+ * it changes, and the player's inventory below. The block opens onto one of them, which takes what is shift-clicked in. Taking and putting by hand draws
+ * the same toll per item from the field around the block as a hopper's moves through a Fold.
  */
 public class HoardMenu extends AbstractContainerMenu
 {
@@ -41,13 +44,15 @@ public class HoardMenu extends AbstractContainerMenu
     private static final double REACH_SQR = 8 * 8;
 
     /**
-     * What the client is told on opening: where the hoard is seen from, and whether it is a Reckoning table that also plans works.
+     * What the client is told on opening: where the hoard is seen from, whether it is a Reckoning table that also plans works, and whether it is carried in a
+     * Hoard Bag, when the source is only where it was opened.
      */
-    public record Opening(BlockPos source, boolean works)
+    public record Opening(BlockPos source, boolean works, boolean carried)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Opening> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Opening::source,
                 ByteBufCodecs.BOOL, Opening::works,
+                ByteBufCodecs.BOOL, Opening::carried,
                 Opening::new);
     }
 
@@ -55,12 +60,13 @@ public class HoardMenu extends AbstractContainerMenu
     private final BlockPos source;
     @Getter
     private final boolean works;
-    /** The hoard it shows, null on the client. */
+    /** Whether it is carried in a Hoard Bag, which opens the player's own hoard alone and pays no toll. */
+    private final boolean carried;
+    /** The hoard the block opens onto, or the bag's own, null on the client. */
     @Nullable
     private final HoardKey key;
-    private long sentVersion = -1;
-    /** What the viewer knew when the listing was last sent, for a covenant's hoard veils what they have yet to learn. */
-    private int sentKnowing;
+    /** Per section, what was last sent of it: whether it showed, which hoard, its version and what the viewer knew, as a covenant's veils the rest. */
+    private final Sent[] sent = { new Sent(), new Sent() };
     @Nullable
     private final WorksSession session;
     private boolean sessionStarted;
@@ -69,14 +75,8 @@ public class HoardMenu extends AbstractContainerMenu
     private final HoardLogSession log;
 
     // Client only
-    private final List<HoardPayloads.Entry> pending = new ArrayList<>();
-    @Getter
-    private List<HoardPayloads.Entry> entries = List.of();
-    @Getter
-    private long total;
-    @Getter
-    private long capacity;
-    /** Counts up each time a full listing arrives, so the screen knows to sort and filter again. */
+    private final Section[] sections = { new Section(), new Section() };
+    /** Counts up each time a full listing of any section arrives, so the screen knows to sort and filter again. */
     @Getter
     private int listing;
 
@@ -135,11 +135,12 @@ public class HoardMenu extends AbstractContainerMenu
         this.player = inventory.player;
         this.source = opening.source();
         this.works = opening.works();
+        this.carried = opening.carried();
         this.key = key;
         // Works are planned on a player's own hoard
         this.session = works && key != null && !key.isCovenant() && inventory.player instanceof ServerPlayer serverPlayer
                 ? new WorksSession(serverPlayer, key.id(), containerId) : null;
-        this.log = key != null && inventory.player instanceof ServerPlayer serverPlayer ? new HoardLogSession(serverPlayer, containerId, key, works) : null;
+        this.log = key != null && !carried && inventory.player instanceof ServerPlayer serverPlayer ? new HoardLogSession(serverPlayer, containerId, key) : null;
 
         for (int row = 0; row < 3; row++)
             for (int column = 0; column < 9; column++)
@@ -172,19 +173,34 @@ public class HoardMenu extends AbstractContainerMenu
         open(player, key, source, false);
     }
 
+    /**
+     * Opens the player's own hoard from a Hoard Bag they carry.
+     *
+     * @return whether it opened
+     */
+    static boolean openCarried(ServerPlayer player)
+    {
+        return open(player, HoardKey.personal(player.getUUID()), new Opening(player.blockPosition(), false, true));
+    }
+
     private static void open(ServerPlayer player, @Nullable HoardKey key, BlockPos source, boolean works)
+    {
+        open(player, key, new Opening(source, works, false));
+    }
+
+    private static boolean open(ServerPlayer player, @Nullable HoardKey key, Opening opening)
     {
         if (key == null)
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".hoard.no_pocket"));
-            return;
+            return false;
         }
         if (HoardReach.forbidden(player.level()))
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".hoard.forbidden"));
-            return;
+            return false;
         }
-        var opening = new Opening(source, works);
+        boolean works = opening.works();
         player.openMenu(new ExtendedMenuProvider<Opening>()
         {
             @Override
@@ -205,13 +221,46 @@ public class HoardMenu extends AbstractContainerMenu
                 return new HoardMenu(containerId, inventory, opening, key);
             }
         });
+        return true;
     }
 
     private PocketHoard.@Nullable Hoard hoard()
     {
+        return key == null ? null : hoard(key);
+    }
+
+    /**
+     * @return the hoard of a section, while the block still reaches the hoards: null when the viewer has no such hoard
+     */
+    private PocketHoard.@Nullable Hoard hoard(int section)
+    {
+        var sectionKey = sectionKey(section);
+        return sectionKey == null ? null : hoard(sectionKey);
+    }
+
+    private PocketHoard.@Nullable Hoard hoard(HoardKey of)
+    {
         if (key == null || !(player instanceof ServerPlayer serverPlayer) || HoardReach.forbidden(serverPlayer.level()) || !foldStillOpens(serverPlayer))
             return null;
-        return PocketHoard.get(serverPlayer.level().getServer()).of(key);
+        return PocketHoard.get(serverPlayer.level().getServer()).of(of);
+    }
+
+    /**
+     * @return which hoard a section is for this viewer: their own, or their covenant's while they belong to one. The hoard the block opens onto is always
+     * one of them, as a covenant's hoard closes on a viewer who leaves it. A Hoard Bag never opens a covenant's hoard.
+     */
+    private @Nullable HoardKey sectionKey(int section)
+    {
+        if (key == null || !(player instanceof ServerPlayer serverPlayer))
+            return null;
+        if (carried && section != HoardPayloads.PERSONAL)
+            return null;
+        if (section == HoardPayloads.PERSONAL)
+            return HoardKey.personal(player.getUUID());
+        if (section != HoardPayloads.COVENANT)
+            return null;
+        return net.voxelindustry.voidheart.common.content.covenant.Covenants.of(serverPlayer.level().getServer(), player.getUUID())
+                .map(covenant -> HoardKey.covenant(covenant.id())).orElse(null);
     }
 
     /**
@@ -220,7 +269,7 @@ public class HoardMenu extends AbstractContainerMenu
      */
     private boolean foldStillOpens(ServerPlayer viewer)
     {
-        if (!(viewer.level().getBlockEntity(source) instanceof FoldTile fold))
+        if (carried || !(viewer.level().getBlockEntity(source) instanceof FoldTile fold))
             return true;
         return fold.hoardKey().map(key::equals).orElse(false)
                 && (fold.getOwner() == null || Widening.reaches(viewer.level().getServer(), viewer.getUUID(), fold.getOwner(), fold.getWidenedTo()));
@@ -336,23 +385,78 @@ public class HoardMenu extends AbstractContainerMenu
         }
         if (log != null)
             log.broadcast();
-        var hoard = hoard();
-        if (hoard == null || !(player instanceof ServerPlayer serverPlayer))
+        if (!(player instanceof ServerPlayer serverPlayer) || hoard() == null)
             return;
-        var knowing = hoard.key().isCovenant() ? ItemKnowing.revision(serverPlayer.level().getServer(), serverPlayer.getUUID()) : 0;
-        if (hoard.version() == sentVersion && knowing == sentKnowing)
+        for (int section = 0; section < HoardPayloads.SECTIONS; section++)
+            broadcast(serverPlayer, section);
+    }
+
+    private void broadcast(ServerPlayer viewer, int section)
+    {
+        var sectionKey = sectionKey(section);
+        var hoard = sectionKey == null ? null : hoard(sectionKey);
+        var last = sent[section];
+        if (hoard == null)
+        {
+            // A section the viewer no longer has, as they left their covenant, is cleared once
+            if (last.key != null)
+            {
+                last.key = null;
+                ServerPlayNetworking.send(viewer, new HoardPayloads.Page(containerId, section, new HoardPayloads.Heading(false, false, ""), 0, 1, 0, 0, List.of()));
+            }
+            return;
+        }
+        var server = viewer.level().getServer();
+        var knowing = hoard.key().isCovenant() ? ItemKnowing.revision(server, viewer.getUUID()) : 0;
+        var name = hoard.key().isCovenant()
+                ? net.voxelindustry.voidheart.common.content.covenant.Covenants.of(server, viewer.getUUID()).flatMap(covenant -> covenant.name()).orElse("")
+                : "";
+        if (hoard.key().equals(last.key) && hoard.version() == last.version && knowing == last.knowing && name.equals(last.name))
             return;
 
-        sentVersion = hoard.version();
-        sentKnowing = knowing;
-        var all = listing(serverPlayer, hoard);
+        last.key = hoard.key();
+        last.version = hoard.version();
+        last.knowing = knowing;
+        last.name = name;
+        var heading = new HoardPayloads.Heading(true, hoard.key().equals(key), name);
+        var all = listing(viewer, hoard);
         var pages = Math.max(1, (all.size() + HoardPayloads.PAGE_SIZE - 1) / HoardPayloads.PAGE_SIZE);
         for (int page = 0; page < pages; page++)
         {
             var from = page * HoardPayloads.PAGE_SIZE;
             var entries = all.subList(from, Math.min(all.size(), from + HoardPayloads.PAGE_SIZE));
-            ServerPlayNetworking.send(serverPlayer, new HoardPayloads.Page(containerId, page, pages, hoard.total(), hoard.capacity(), List.copyOf(entries)));
+            ServerPlayNetworking.send(viewer, new HoardPayloads.Page(containerId, section, heading, page, pages, hoard.total(), hoard.capacity(), List.copyOf(entries)));
         }
+    }
+
+    /** What was last sent of one section, server side. */
+    private static final class Sent
+    {
+        @Nullable
+        private HoardKey key;
+        private long version = -1;
+        private int knowing;
+        private String name = "";
+    }
+
+    /**
+     * What the client holds of one section: whether the viewer has it, whether the block opens onto it, the covenant's name, and its kinds and counts.
+     */
+    public static final class Section
+    {
+        private final List<HoardPayloads.Entry> pending = new ArrayList<>();
+        @Getter
+        private boolean shown;
+        @Getter
+        private boolean opened;
+        @Getter
+        private String name = "";
+        @Getter
+        private List<HoardPayloads.Entry> entries = List.of();
+        @Getter
+        private long total;
+        @Getter
+        private long capacity;
     }
 
     /**
@@ -377,35 +481,88 @@ public class HoardMenu extends AbstractContainerMenu
     }
 
     /**
-     * Client side: gathers the pages of a listing, and shows it once the last one is in.
+     * Client side: gathers the pages of a section's listing, and shows it once the last one is in.
      */
     public void receive(HoardPayloads.Page page)
     {
+        if (page.section() < 0 || page.section() >= HoardPayloads.SECTIONS)
+            return;
+        var section = sections[page.section()];
         if (page.page() == 0)
-            pending.clear();
-        pending.addAll(page.entries());
+            section.pending.clear();
+        section.pending.addAll(page.entries());
         if (page.page() == page.pages() - 1)
         {
-            entries = List.copyOf(pending);
-            total = page.total();
-            capacity = page.capacity();
+            section.entries = List.copyOf(section.pending);
+            section.total = page.total();
+            section.capacity = page.capacity();
+            section.shown = page.heading().shown();
+            section.opened = page.heading().opened();
+            section.name = page.heading().name();
             listing++;
-            pending.clear();
+            section.pending.clear();
         }
     }
 
-    void take(ItemVariant variant, boolean toInventory)
+    /**
+     * @return what the client holds of a section, {@link HoardPayloads#PERSONAL} or {@link HoardPayloads#COVENANT}
+     */
+    public Section section(int section)
     {
-        var hoard = hoard();
+        return sections[section];
+    }
+
+    /**
+     * @return the section the block opens onto, which takes what is shift-clicked in: the first shown until the server says
+     */
+    public int openedSection()
+    {
+        for (int section = 0; section < HoardPayloads.SECTIONS; section++)
+            if (sections[section].shown && sections[section].opened)
+                return section;
+        return HoardPayloads.PERSONAL;
+    }
+
+    /**
+     * @return the kinds of the hoard the block opens onto, client side
+     */
+    public List<HoardPayloads.Entry> getEntries()
+    {
+        return sections[openedSection()].entries;
+    }
+
+    public long getTotal()
+    {
+        return sections[openedSection()].total;
+    }
+
+    public long getCapacity()
+    {
+        return sections[openedSection()].capacity;
+    }
+
+    void take(int section, ItemVariant variant, HoardPayloads.Grab grab)
+    {
+        var hoard = hoard(section);
         if (hoard == null || variant.isBlank() || !knows(hoard, variant))
             return;
 
         var carried = getCarried();
+        boolean toInventory = grab.toInventory();
         if (!toInventory && !carried.isEmpty() && !variant.matches(carried))
             return;
 
-        var room = toInventory ? variant.getItem().getDefaultMaxStackSize() : variant.toStack().getMaxStackSize() - carried.getCount();
-        var taken = (int) hoard.extract(variant, Math.max(0, room));
+        int stackSize = variant.toStack().getMaxStackSize();
+        int wanted = switch (grab)
+        {
+            case STACK -> stackSize - carried.getCount();
+            // Half of the stack the plate holds, rounded up as a slot halves
+            case HALF -> Math.min(stackSize - carried.getCount(), (int) ((Math.min(hoard.count(variant), stackSize) + 1) / 2));
+            case ONE -> Math.min(1, stackSize - carried.getCount());
+            case BAG -> variant.getItem().getDefaultMaxStackSize();
+            case FILL -> roomInInventory(variant, stackSize);
+        };
+        var taken = (int) hoard.extract(variant, affordable(Math.max(0, wanted)));
         if (taken <= 0)
             return;
 
@@ -421,7 +578,56 @@ public class HoardMenu extends AbstractContainerMenu
             setCarried(variant.toStack(taken));
         else
             carried.grow(taken);
-        log(HoardLedger.Kind.TOOK, variant, taken);
+        pay(taken);
+        log(hoard.key(), HoardLedger.Kind.TOOK, variant, taken);
+    }
+
+    /**
+     * Draws the toll of opening onto the hoard from a Fold or a Reckoning, if the field around it can pay all of it this tick. Neither is a free door
+     * onto the hoard. Worn frames walking as pylons pay only for their wearer's covenant.
+     *
+     * @return whether it was paid
+     */
+    public static boolean payOpening(ServerLevel level, BlockPos at, Player opener)
+    {
+        if (VoidEnergy.available(level, at, opener) < HoardBalance.OPEN_COST)
+            return false;
+        VoidEnergy.draw(level, at, HoardBalance.OPEN_COST, opener);
+        return true;
+    }
+
+    /**
+     * @return how many of wanted items the field around the block it was opened from pays the way for this tick; a bag's moves are free
+     */
+    private int affordable(int wanted)
+    {
+        if (carried || !(player.level() instanceof ServerLevel level))
+            return wanted;
+        long energy = VoidEnergy.available(level, source, player);
+        return energy >= wanted * HoardBalance.FOLD_COST_PER_ITEM ? wanted : (int) (energy / HoardBalance.FOLD_COST_PER_ITEM);
+    }
+
+    /** Draws the toll of what moved by hand, as a hopper's moves through a Fold pay it. */
+    private void pay(int moved)
+    {
+        if (moved > 0 && !carried && player.level() instanceof ServerLevel level)
+            VoidEnergy.draw(level, source, moved * HoardBalance.FOLD_COST_PER_ITEM, player);
+    }
+
+    /**
+     * @return how many of a kind the player's inventory and hotbar still have room for
+     */
+    private int roomInInventory(ItemVariant variant, int stackSize)
+    {
+        int room = 0;
+        for (var stack : player.getInventory().getNonEquipmentItems())
+        {
+            if (stack.isEmpty())
+                room += stackSize;
+            else if (variant.matches(stack))
+                room += Math.max(0, Math.min(stackSize, stack.getMaxStackSize()) - stack.getCount());
+        }
+        return room;
     }
 
     /**
@@ -433,23 +639,24 @@ public class HoardMenu extends AbstractContainerMenu
     }
 
     /** Counts what the player moved in the ledger, when the hoard is a covenant's. */
-    private void log(HoardLedger.Kind kind, ItemVariant variant, long count)
+    private void log(HoardKey of, HoardLedger.Kind kind, ItemVariant variant, long count)
     {
         if (player instanceof ServerPlayer serverPlayer)
-            HoardLogs.item(serverPlayer.level().getServer(), key, player.getUUID(), kind, variant, count);
+            HoardLogs.item(serverPlayer.level().getServer(), of, player.getUUID(), kind, variant, count);
     }
 
-    void putCarried()
+    void putCarried(int section)
     {
-        var hoard = hoard();
+        var hoard = hoard(section);
         var carried = getCarried();
-        if (hoard == null || carried.isEmpty())
+        if (hoard == null || carried.isEmpty() || swallowsBag(carried))
             return;
 
         var variant = ItemVariant.of(carried);
-        var put = (int) hoard.insert(variant, carried.getCount());
+        var put = (int) hoard.insert(variant, affordable(carried.getCount()));
         carried.shrink(put);
-        log(HoardLedger.Kind.PUT, variant, put);
+        pay(put);
+        log(hoard.key(), HoardLedger.Kind.PUT, variant, put);
     }
 
     @Override
@@ -461,21 +668,32 @@ public class HoardMenu extends AbstractContainerMenu
             return ItemStack.EMPTY;
 
         var stack = slot.getItem();
+        if (swallowsBag(stack))
+            return ItemStack.EMPTY;
         var variant = ItemVariant.of(stack);
-        var put = (int) hoard.insert(variant, stack.getCount());
+        var put = (int) hoard.insert(variant, affordable(stack.getCount()));
         if (put > 0)
         {
-            log(HoardLedger.Kind.PUT, variant, put);
+            pay(put);
+            log(hoard.key(), HoardLedger.Kind.PUT, variant, put);
             stack.shrink(put);
             slot.setChanged();
         }
         return ItemStack.EMPTY;
     }
 
+    /** A hoard carried in a bag never takes the bag in, which would shut it with no Fold to reach it by. */
+    private boolean swallowsBag(ItemStack stack)
+    {
+        return this.carried && stack.getItem() instanceof HoardBagItem;
+    }
+
     @Override
     public boolean stillValid(Player player)
     {
-        if (!player.isAlive() || HoardReach.forbidden(player.level()) || player.distanceToSqr(Vec3.atCenterOf(source)) > REACH_SQR)
+        if (!player.isAlive() || HoardReach.forbidden(player.level()))
+            return false;
+        if (carried ? !HoardBagItem.carries(player) : player.distanceToSqr(Vec3.atCenterOf(source)) > REACH_SQR)
             return false;
         if (key != null && player instanceof ServerPlayer serverPlayer && !foldStillOpens(serverPlayer))
             return false;

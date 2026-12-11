@@ -1264,7 +1264,15 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private Identifier hoveredNode(int mouseX, int mouseY)
     {
-        return overTablet(mouseX, mouseY) || underCard(mouseX, mouseY) ? null : map.nodeAt(mouseX, mouseY).orElse(null);
+        return overTablet(mouseX, mouseY) || underCard(mouseX, mouseY) || overInsightButton(mouseX, mouseY) ? null : map.nodeAt(mouseX, mouseY).orElse(null);
+    }
+
+    /** The insight button lies over the map, so a research panned under it never takes its clicks or its hover. */
+    private boolean overInsightButton(double mouseX, double mouseY)
+    {
+        // Greyed out, it still covers what lies under it and shows why it can't be pressed
+        return insightButton.visible && mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth()
+               && mouseY >= insightButton.getY() && mouseY < insightButton.getY() + insightButton.getHeight();
     }
 
     /** Whether the card is over this point, so that nothing beneath it answers the cursor. */
@@ -2537,6 +2545,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             return true;
         }
 
+        if (overInsightButton(event.x(), event.y()))
+        {
+            lastClicked = null;
+            return super.mouseClicked(event, doubleClick) || true;
+        }
+
         var node = map.nodeAt(event.x(), event.y());
         if (node.isPresent())
         {
@@ -2553,9 +2567,6 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
 
         lastClicked = null;
-        if (insightButton.isMouseOver(event.x(), event.y()))
-            return super.mouseClicked(event, doubleClick);
-
         if (event.x() >= left && event.x() < right)
         {
             pressX = event.x();
@@ -2807,6 +2818,21 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public int[] nodePosition(Identifier id)
     {
         return new int[] { map.nodeX(id), map.nodeY(id) };
+    }
+
+    /**
+     * Pans the map until a research lies at a point of the screen, as near as the map lets it, for tests.
+     *
+     * @return how far from the point it ended up, in GUI pixels along each axis, at most
+     */
+    public int panNodeTo(Identifier id, int x, int y)
+    {
+        int dx = x - map.nodeX(id);
+        int dy = y - map.nodeY(id);
+        map.panBy(dx, dy);
+        if (Math.abs(x - map.nodeX(id)) + Math.abs(y - map.nodeY(id)) > Math.abs(dx) + Math.abs(dy))
+            map.panBy(-2D * dx, -2D * dy);
+        return Math.max(Math.abs(x - map.nodeX(id)), Math.abs(y - map.nodeY(id)));
     }
 
     public int[] insightPosition()
