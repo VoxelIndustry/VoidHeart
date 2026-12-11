@@ -1,12 +1,14 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
+    "G": "voidheart:ravenous_gold_ingot",
+    "S": "voidheart:seething_steel_ingot",
     "V": "voidheart:voidstone_polished"
   },
   "pattern": [
     "V V",
-    "VVV",
-    " V "
+    "VGV",
+    "SVS"
   ],
   "result": {
     "id": "voidheart:organ_font"

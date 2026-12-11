@@ -1,13 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
-    "G": "minecraft:gold_ingot",
+    "G": "voidheart:ravenous_gold_ingot",
     "K": "voidheart:knitted_flesh",
     "P": "voidheart:organ_pipe"
   },
   "pattern": [
     "PKP",
-    "KGK",
+    "GKG",
     "PKP"
   ],
   "result": {

@@ -984,28 +984,32 @@ public class RecipesProvider extends FabricRecipeProvider
         }
 
         /**
-         * The organ is a lectern of dark wood and bronze over a hymnal, its pipes copper and its font polished voidstone. A Small frame is bound from the
+         * The organ is a lectern of Covetous Copper and Arrogant Iron over a hymnal, footed in Listless Lead, its pipes Covetous Copper and its font
+         * polished voidstone round a basin of Ravenous Gold on feet of Seething Steel. A Small frame is bound from the
          * drops of small mobs around its form's material: rotten flesh for Flesh, clay for Earth, a nugget of Listless Lead for Metal.
          */
         private void abominationRecipes()
         {
             shaped(RecipeCategory.MISC, AbominationContent.AMALGAMATION_ORGAN)
-                    .pattern("CBC").pattern("PNP").pattern("PVP")
-                    .define('C', Items.COPPER_INGOT)
+                    .pattern("CBC").pattern("ANA").pattern("LVL")
+                    .define('C', VoidHeartItems.COVETOUS_COPPER_INGOT)
                     .define('B', Items.BOOK)
                     .define('N', Items.NOTE_BLOCK)
-                    .define('P', Items.DARK_OAK_PLANKS)
+                    .define('A', VoidHeartItems.ARROGANT_IRON_INGOT)
+                    .define('L', VoidHeartItems.LISTLESS_LEAD_INGOT)
                     .define('V', VoidHeartItems.VOID_PEARL)
                     .unlockedBy(getHasName(Items.NOTE_BLOCK), has(Items.NOTE_BLOCK))
                     .save(output);
-            shaped(RecipeCategory.MISC, AbominationContent.ORGAN_PIPE, 4)
+            shaped(RecipeCategory.MISC, AbominationContent.ORGAN_PIPE, 2)
                     .pattern("C C").pattern("C C").pattern("C C")
-                    .define('C', Items.COPPER_INGOT)
-                    .unlockedBy(getHasName(Items.COPPER_INGOT), has(Items.COPPER_INGOT))
+                    .define('C', VoidHeartItems.COVETOUS_COPPER_INGOT)
+                    .unlockedBy(getHasName(VoidHeartItems.COVETOUS_COPPER_INGOT), has(VoidHeartItems.COVETOUS_COPPER_INGOT))
                     .save(output);
             shaped(RecipeCategory.MISC, AbominationContent.ORGAN_FONT)
-                    .pattern("V V").pattern("VVV").pattern(" V ")
+                    .pattern("V V").pattern("VGV").pattern("SVS")
                     .define('V', VoidHeartBlocks.VOIDSTONE_POLISHED)
+                    .define('G', VoidHeartItems.RAVENOUS_GOLD_INGOT)
+                    .define('S', VoidHeartItems.SEETHING_STEEL_INGOT)
                     .unlockedBy(getHasName(VoidHeartBlocks.VOIDSTONE_POLISHED), has(VoidHeartBlocks.VOIDSTONE_POLISHED))
                     .save(output);
 
@@ -1063,17 +1067,18 @@ public class RecipesProvider extends FabricRecipeProvider
             nineBlockStorageRecipes(RecipeCategory.MISC, knitted, RecipeCategory.BUILDING_BLOCKS, AbominationContent.KNITTED_FLESH_BLOCK);
             nineBlockStorageRecipes(RecipeCategory.MISC, kneaded, RecipeCategory.BUILDING_BLOCKS, AbominationContent.KNEADED_EARTH_BLOCK);
             shaped(RecipeCategory.MISC, AbominationContent.SINEWED_ORGAN_PIPE, 4)
-                    .pattern("PKP").pattern("KGK").pattern("PKP")
+                    .pattern("PKP").pattern("GKG").pattern("PKP")
                     .define('P', AbominationContent.ORGAN_PIPE)
                     .define('K', knitted)
-                    .define('G', Items.GOLD_INGOT)
+                    .define('G', VoidHeartItems.RAVENOUS_GOLD_INGOT)
                     .unlockedBy(getHasName(knitted), has(knitted))
                     .save(output);
             shaped(RecipeCategory.MISC, AbominationContent.MARROWED_ORGAN_PIPE, 4)
-                    .pattern("PBP").pattern("BLB").pattern("PBP")
+                    .pattern("PBP").pattern("LHL").pattern("PBP")
                     .define('P', AbominationContent.SINEWED_ORGAN_PIPE)
                     .define('B', Items.BONE_BLOCK)
                     .define('L', ingot)
+                    .define('H', VoidHeartItems.VOID_HARDENED_PLATE)
                     .unlockedBy(getHasName(AbominationContent.SINEWED_ORGAN_PIPE), has(AbominationContent.SINEWED_ORGAN_PIPE))
                     .save(output);
 
