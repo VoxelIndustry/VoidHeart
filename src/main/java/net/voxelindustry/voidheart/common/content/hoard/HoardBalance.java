@@ -7,8 +7,11 @@ import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
  */
 public final class HoardBalance
 {
-    /** Void energy a Fold draws for each item moved through it. */
+    /** Void energy a Fold or a Reckoning draws for each item moved through it, by hopper or by hand. */
     public static final long FOLD_COST_PER_ITEM = 2;
+
+    /** Void energy a Fold or a Reckoning draws to open onto the hoard, half of what the smallest pylon gives in a tick. */
+    public static final long OPEN_COST = 40;
 
     /** Essence an Aspect Fold lets into the reserve for each unit of void energy. */
     public static final long ESSENCE_PER_ENERGY = 5;

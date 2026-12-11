@@ -49,9 +49,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public class GravingMenu extends AbstractContainerMenu
 {
-    public static final int WORK_X      = 133;
+    public static final int WORK_X      = 129;
     public static final int WORK_Y      = 27;
-    public static final int INVENTORY_X = 69;
+    public static final int INVENTORY_X = 49;
     public static final int INVENTORY_Y = 158;
     private static final int HOTBAR_GAP = 4;
 
