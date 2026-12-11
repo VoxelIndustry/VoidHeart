@@ -61,7 +61,7 @@ public final class AbominationTravel
 
     private static boolean carriedWith(Abomination body, ServerPlayer player)
     {
-        return body.isAlive() && body.followed() == player && !body.keepsHome() && !body.isStaying() && !body.isPassenger() && !body.isVehicle();
+        return body.isAlive() && body.followed() == player && body.followsMaker() && !body.isPassenger() && !body.isVehicle();
     }
 
     /** Takes it to this player's side, in whatever level they stand. */

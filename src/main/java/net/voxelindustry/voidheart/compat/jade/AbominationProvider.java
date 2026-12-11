@@ -11,6 +11,7 @@ import net.minecraft.server.players.NameAndId;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
+import net.voxelindustry.voidheart.common.content.abomination.CombatStance;
 import org.jspecify.annotations.Nullable;
 import snownee.jade.api.EntityAccessor;
 import snownee.jade.api.IEntityComponentProvider;
@@ -22,7 +23,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * Shows a creature's form and calling, its blood, who has it on loan, and where it keeps. Jade's own owner line names its maker.
+ * Shows a creature's form and calling, its blood, who has it on loan, where it keeps and how it fights. Jade's own owner line names its maker.
  */
 public class AbominationProvider implements StreamServerDataProvider<EntityAccessor, AbominationProvider.Data>
 {
@@ -32,6 +33,7 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
     {
         FOLLOWS,
         STAYS,
+        WANDERS,
         CHIME,
         SPOT
     }
@@ -52,8 +54,13 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
         if (body.keepsHome())
             keeping = body.chime() != null ? Keeping.CHIME : Keeping.SPOT;
         else
-            keeping = body.isStaying() ? Keeping.STAYS : Keeping.FOLLOWS;
-        return new Data(nameOf(server, body.borrowerId()), keeping);
+            keeping = switch (body.movement())
+            {
+                case FOLLOW -> Keeping.FOLLOWS;
+                case STAY -> Keeping.STAYS;
+                case WANDER -> Keeping.WANDERS;
+            };
+        return new Data(nameOf(server, body.borrowerId()), keeping, body.combat());
     }
 
     private static String nameOf(@Nullable MinecraftServer server, @Nullable UUID id)
@@ -72,11 +79,12 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
         return Data.STREAM_CODEC;
     }
 
-    public record Data(String borrower, Keeping keeping)
+    public record Data(String borrower, Keeping keeping, CombatStance combat)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Data::borrower,
                 ByteBufCodecs.idMapper(index -> Keeping.values()[index], Keeping::ordinal), Data::keeping,
+                ByteBufCodecs.idMapper(index -> CombatStance.values()[index], CombatStance::ordinal), Data::combat,
                 Data::new);
     }
 
@@ -106,6 +114,7 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
                     tooltip.add(Component.translatable("voidheart.jade.abomination.borrower", data.borrower()).withStyle(ChatFormatting.GRAY));
                 tooltip.add(Component.translatable("voidheart.jade.abomination." + data.keeping().name().toLowerCase(Locale.ROOT))
                         .withStyle(ChatFormatting.DARK_AQUA));
+                tooltip.add(Component.translatable("voidheart.abomination.combat." + data.combat().getSerializedName()).withStyle(ChatFormatting.DARK_AQUA));
             });
         }
 

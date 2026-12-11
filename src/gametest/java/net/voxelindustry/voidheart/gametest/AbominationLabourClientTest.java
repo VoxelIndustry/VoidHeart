@@ -136,7 +136,7 @@ public class AbominationLabourClientTest implements FabricClientGameTest
         context.takeScreenshot("abomination-labour-ring");
     }
 
-    /** Made into a jar by command and let out by the chime, the labourer keeps to it. */
+    /** Made into a jar by command and let out by the chime, the labourer waits unbound until the Tending Bell binds it to the chime. */
     private static java.util.UUID letOut(ClientGameTestContext context, TestServerContext server)
     {
         server.runCommand("execute as @a at @a run voidheart abomination spawn small flesh arms+pouch labourer+jar");
@@ -160,6 +160,15 @@ public class AbominationLabourClientTest implements FabricClientGameTest
             expect(bodies.size() == 1, "Expected the jar to let the labourer out, found " + bodies.size());
             var labourer = bodies.getFirst();
             expect(labourer.isLabourer(), "Expected a labourer");
+            expect(labourer.chime() == null, "Expected a labourer let out by a chime to wait unbound, keeps to " + labourer.chime());
+            var player = player(minecraft);
+            player.getInventory().add(player.getMainHandItem().copyAndClear());
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbominationContent.TENDING_BELL));
+            player.setShiftKeyDown(true);
+            player.interactOn(labourer, InteractionHand.MAIN_HAND, labourer.position());
+            player.setShiftKeyDown(false);
+            useOn(player, CHIME);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             expect(CHIME.equals(labourer.chime()), "Expected the labourer to keep to the chime, keeps to " + labourer.chime());
             expect(labourer.labour().load().getContainerSize() == AbominationBalance.pouchSlots(FrameSize.SMALL),
                     "Expected a pouch's worth of room, has " + labourer.labour().load().getContainerSize());

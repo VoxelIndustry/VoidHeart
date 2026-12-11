@@ -197,11 +197,13 @@ public class AbominationMountClientTest implements FabricClientGameTest
             var player = player(minecraft);
             var body = body(minecraft, FrameSize.MEDIUM);
             player.stopRiding();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbominationContent.TENDING_BELL));
             player.setShiftKeyDown(true);
             player.interactOn(body, InteractionHand.MAIN_HAND, body.position());
             player.setShiftKeyDown(false);
-            expect(body.isStaying(), "Expected a sneaking click to tell the mount to stay");
-            expect(!player.isPassenger(), "Expected a sneaking click not to mount it");
+            expect(body.isStaying(), "Expected the Tending Bell rung sneaking to tell the mount to stay");
+            expect(!player.isPassenger(), "Expected a sneaking ring not to mount it");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             player.interactOn(body, InteractionHand.MAIN_HAND, body.position());
             expect(player.getVehicle() == body, "Expected a click to mount it again");
             expect(!body.isStaying(), "Expected mounting to let it go");

@@ -1028,6 +1028,15 @@ public class RecipesProvider extends FabricRecipeProvider
                     .unlockedBy(getHasName(AbominationContent.LISTLESS_LEAD_NUGGET), has(AbominationContent.LISTLESS_LEAD_NUGGET))
                     .save(output);
 
+            // A hand bell of the organ's metal on a wooden handle, its clapper a nugget
+            shaped(RecipeCategory.TOOLS, AbominationContent.TENDING_BELL)
+                    .pattern(" S ").pattern("LLL").pattern(" N ")
+                    .define('S', Items.STICK)
+                    .define('L', VoidHeartItems.LISTLESS_LEAD_INGOT)
+                    .define('N', AbominationContent.LISTLESS_LEAD_NUGGET)
+                    .unlockedBy(getHasName(AbominationContent.LISTLESS_LEAD_NUGGET), has(AbominationContent.LISTLESS_LEAD_NUGGET))
+                    .save(output);
+
             var nugget = AbominationContent.LISTLESS_LEAD_NUGGET;
             var ingot = VoidHeartItems.LISTLESS_LEAD_INGOT;
             shapeless(RecipeCategory.MISC, ingot)

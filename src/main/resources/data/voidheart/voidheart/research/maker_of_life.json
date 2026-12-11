@@ -20,7 +20,8 @@
     "voidheart:small_earth_frame",
     "voidheart:small_metal_frame",
     "voidheart:glass_jar",
-    "voidheart:wind_chime"
+    "voidheart:wind_chime",
+    "voidheart:tending_bell"
   ],
   "recipes": [
     "voidheart:amalgamation_organ",
@@ -30,7 +31,8 @@
     "voidheart:altar/small_earth_frame",
     "voidheart:altar/small_metal_frame",
     "voidheart:glass_jar",
-    "voidheart:wind_chime"
+    "voidheart:wind_chime",
+    "voidheart:tending_bell"
   ],
   "pages": [
     "voidheart:listless_lead_nugget"

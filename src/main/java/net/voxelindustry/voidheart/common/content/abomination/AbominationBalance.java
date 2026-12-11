@@ -298,8 +298,10 @@ public final class AbominationBalance
 
     // Guardians -------------------------------------------------------------------------------------------------------
 
-    /** How far from where it is let out a guardian finds its chime. */
+    /** How far from where it is let out a guardian or labourer keeps to the chime it was bound to; farther, it holds its ground there instead. */
     public static final double CHIME_REACH          = 16;
+    /** How far from a chime's ring a creature may stand to be bound to it by a Tending Bell. */
+    public static final double BELL_REACH           = 48;
     /** How far around its chime a guardian fights or a labourer works, and how far a Vigilant one does. */
     public static final double RING                 = 10;
     public static final double VIGIL_RING           = 14;

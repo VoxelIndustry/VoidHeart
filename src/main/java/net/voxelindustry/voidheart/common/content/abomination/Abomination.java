@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.abomination;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -82,7 +83,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 {
     private static final EntityDataAccessor<Integer> DATA_DESIGN  = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long>    DATA_SEED    = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
-    private static final EntityDataAccessor<Boolean> DATA_STAYING = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
+    /** Its chime, synced so the link can be drawn to whoever looks at it or the chime. */
+    private static final EntityDataAccessor<Optional<BlockPos>> DATA_CHIME = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Boolean> DATA_STUNNED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_RAMMING = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_PATCHED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.INT);
@@ -110,6 +112,11 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     private @Nullable BlockPos                    chime;
     /** Where a guardian with no chime holds its ground. */
     private @Nullable BlockPos                    post;
+    /** How a companion or mount keeps: by its maker, still, or roaming about {@link #wanderCenter}. */
+    private MovementStance                        movement = MovementStance.FOLLOW;
+    private @Nullable BlockPos                    wanderCenter;
+    /** How readily it fights, or its calling's own way while no bell has rung it. */
+    private @Nullable CombatStance                combat;
     private final LabourBrain                     labour;
     /** Whether hooked legs held a wall on its last move, so it climbs as a spider does. Each side works it out from its own moves. */
     private boolean                               climbing;
@@ -239,7 +246,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         super.defineSynchedData(builder);
         builder.define(DATA_DESIGN, 0);
         builder.define(DATA_SEED, 0L);
-        builder.define(DATA_STAYING, false);
+        builder.define(DATA_CHIME, Optional.empty());
         builder.define(DATA_STUNNED, false);
         builder.define(DATA_RAMMING, false);
         builder.define(DATA_PATCHED, 0);
@@ -302,17 +309,46 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     public boolean isStaying()
     {
-        return entityData.get(DATA_STAYING);
+        return movement == MovementStance.STAY;
     }
 
     public void setStaying(boolean staying)
     {
-        entityData.set(DATA_STAYING, staying);
-        if (staying)
-        {
+        setMovement(staying ? MovementStance.STAY : MovementStance.FOLLOW);
+    }
+
+    public MovementStance movement()
+    {
+        return movement;
+    }
+
+    /** Whether it keeps by its maker's side: a follower told neither to stay nor to wander. */
+    public boolean followsMaker()
+    {
+        return !keepsHome() && movement == MovementStance.FOLLOW;
+    }
+
+    /** Tells it how to keep; told to wander, it roams about where it stands now. */
+    public void setMovement(MovementStance movement)
+    {
+        this.movement = movement;
+        wanderCenter = movement == MovementStance.WANDER ? blockPosition() : null;
+        if (movement != MovementStance.FOLLOW)
             navigation.stop();
+        if (movement == MovementStance.STAY)
             setTarget(null);
-        }
+    }
+
+    public CombatStance combat()
+    {
+        return combat != null ? combat : CombatStance.of(design.calling());
+    }
+
+    public void setCombat(CombatStance combat)
+    {
+        this.combat = combat;
+        if (combat == CombatStance.PASSIVE)
+            setTarget(null);
     }
 
     /** Whether it would turn on this creature: never its maker, a mate, or a creature of either. */
@@ -335,7 +371,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     boolean shouldFollowMaker()
     {
         var owner = followed();
-        return owner != null && !keepsHome() && !isStaying() && !isPassenger() && !isVehicle() && !owner.isSpectator() && owner.level() == level();
+        return owner != null && followsMaker() && !isPassenger() && !isVehicle() && !owner.isSpectator() && owner.level() == level();
     }
 
     /** Draws it to its maker's side when it has fallen too far behind, as a tamed animal is. */
@@ -392,12 +428,43 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     public @Nullable BlockPos chime()
     {
-        return chime;
+        return level().isClientSide() ? entityData.get(DATA_CHIME).orElse(null) : chime;
+    }
+
+    private void setChime(@Nullable BlockPos chime)
+    {
+        this.chime = chime;
+        entityData.set(DATA_CHIME, Optional.ofNullable(chime));
+    }
+
+    /** Binds it to this chime, rung there on a Tending Bell: it keeps to its ring from now on. */
+    public void bindChime(WindChimeTile tile)
+    {
+        setChime(tile.getBlockPos());
+        post = null;
+        labour.forget();
+        tile.linked();
+    }
+
+    /** Frees it from its chime: it holds its ground where it stands. */
+    public void unbindChime()
+    {
+        setChime(null);
+        post = blockPosition();
+        labour.forget();
     }
 
     public LabourBrain labour()
     {
         return labour;
+    }
+
+    /** Where it roams while nothing calls it away: a guardian or labourer's home, or where a wanderer was told to wander. */
+    public @Nullable Vec3 roamCenter()
+    {
+        if (keepsHome())
+            return home();
+        return movement == MovementStance.WANDER && wanderCenter != null ? Vec3.atBottomCenterOf(wanderCenter) : null;
     }
 
     /** Where a guardian or labourer keeps: under its chime's ring, or at its post. */
@@ -425,29 +492,27 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         return Math.max(stats.chaseRange(), ring() + AbominationBalance.GUARD_LEASH_MARGIN);
     }
 
-    /** Takes the chime nearest it as its own, or holds its ground where it stands when none is in reach. */
+    /**
+     * Let out here, keeps to the chime it was bound to while that still stands within reach, or else holds its ground where it stands. Only a Tending Bell
+     * binds it to a chime.
+     */
     public void settle(ServerLevel level)
     {
         if (!keepsHome())
             return;
-        var found = WindChimes.nearest(level, position(), AbominationBalance.CHIME_REACH);
-        if (found != null)
-        {
-            chime = found.getBlockPos();
+        var tile = chime == null ? null : WindChimes.at(level, chime);
+        if (tile != null && tile.ringCenter().distanceTo(position()) <= AbominationBalance.CHIME_REACH)
             post = null;
-            found.linked();
-        }
         else
         {
-            chime = null;
+            setChime(null);
             post = blockPosition();
         }
     }
 
-    /** Forgets its chime, post and work, before it is let out somewhere else. */
+    /** Forgets its post and work before it is let out somewhere else, keeping its chime for {@link #settle} to weigh. */
     public void unsettle()
     {
-        chime = null;
         post = null;
         labour.forget();
     }
@@ -498,7 +563,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     public void setTarget(@Nullable LivingEntity target)
     {
-        if (target != null && (!wantsToAttack(target) || isStaying()))
+        if (target != null && (!wantsToAttack(target) || isStaying() || combat() == CombatStance.PASSIVE))
             return;
         super.setTarget(target);
     }
@@ -533,7 +598,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (borrower == null || makerId == null || Covenants.allied(level.getServer(), makerId, borrower))
             return;
         borrower = null;
-        if (getOwner() instanceof ServerPlayer owner && !keepsHome() && !isStaying())
+        if (getOwner() instanceof ServerPlayer owner && followsMaker())
             AbominationTravel.bring(this, owner);
     }
 
@@ -724,19 +789,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (tickCount % CHIME_CHECK_INTERVAL == 0)
         {
             if (chime != null && WindChimes.gone(level, chime))
-                chime = null;
-            if (chime == null)
-            {
-                var found = WindChimes.nearest(level, position(), AbominationBalance.CHIME_REACH);
-                if (found != null)
-                {
-                    chime = found.getBlockPos();
-                    post = null;
-                    found.linked();
-                }
-                else if (post == null)
-                    post = blockPosition();
-            }
+                setChime(null);
+            if (chime == null && post == null)
+                post = blockPosition();
         }
         var home = home();
         if (target != null && home != null && target.position().distanceTo(home) > guardLeash())
@@ -1088,7 +1143,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         {
             if (!level().isClientSide() && mayRide(player))
             {
-                setStaying(false);
+                setMovement(MovementStance.FOLLOW);
                 player.startRiding(this);
             }
             return InteractionResult.SUCCESS;
@@ -1107,28 +1162,31 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             }
             return InteractionResult.SUCCESS;
         }
-        if (stack.isEmpty() && player.isSecondaryUseActive() && keepsHome())
-        {
-            if (!level().isClientSide())
-            {
-                var role = isGuardian() ? "guards" : "labours";
-                player.sendOverlayMessage(chime != null
-                        ? net.minecraft.network.chat.Component.translatable("voidheart.abomination." + role + "_chime", chime.getX(), chime.getY(), chime.getZ())
-                        : net.minecraft.network.chat.Component.translatable("voidheart.abomination." + role + "_post"));
-            }
-            return InteractionResult.SUCCESS;
-        }
+        // A sneaking touch tells where it keeps and how it fights; a Tending Bell changes either
         if (stack.isEmpty() && player.isSecondaryUseActive())
         {
             if (!level().isClientSide())
-            {
-                setStaying(!isStaying());
-                player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(isStaying() ? "voidheart.abomination.stay"
-                        : "voidheart.abomination.follow"));
-            }
+                player.sendOverlayMessage(standing());
             return InteractionResult.SUCCESS;
         }
         return super.mobInteract(player, hand);
+    }
+
+    /** Where it keeps and how it fights, in a line for its maker. */
+    public Component standing()
+    {
+        Component keeping;
+        if (keepsHome())
+        {
+            var role = isGuardian() ? "guards" : "labours";
+            keeping = chime != null
+                    ? Component.translatable("voidheart.abomination." + role + "_chime", chime.getX(), chime.getY(), chime.getZ())
+                    : Component.translatable("voidheart.abomination." + role + "_post");
+        }
+        else
+            keeping = Component.translatable("voidheart.abomination.movement." + movement.getSerializedName());
+        return Component.translatable("voidheart.abomination.standing", keeping,
+                Component.translatable("voidheart.abomination.combat." + combat().getSerializedName()));
     }
 
     // Death -----------------------------------------------------------------------------------------------------------
@@ -1158,7 +1216,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             return;
         AbominationRoster.get(level.getServer()).sight(maker.getUUID(), design.size(), getUUID(), new AbominationRoster.Sighting(design, intoJar,
                 level.dimension(), blockPosition(), Wounds.stage(getHealth(), getMaxHealth()), Optional.ofNullable(borrower),
-                Optional.ofNullable(getCustomName()).map(net.minecraft.network.chat.Component::getString)));
+                Optional.ofNullable(getCustomName()).map(Component::getString)));
     }
 
     @Override
@@ -1241,7 +1299,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         super.addAdditionalSaveData(output);
         output.store("Design", AbominationDesign.CODEC, design);
         EntityReference.store(maker, output, "Maker");
-        output.putBoolean("Staying", isStaying());
+        output.store("Movement", MovementStance.CODEC, movement);
+        output.storeNullable("WanderCenter", BlockPos.CODEC, wanderCenter);
+        output.storeNullable("Combat", CombatStance.CODEC, combat);
         output.putInt("Patched", patched());
         output.storeNullable("Chime", BlockPos.CODEC, chime);
         output.storeNullable("Post", BlockPos.CODEC, post);
@@ -1255,9 +1315,14 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         super.readAdditionalSaveData(input);
         input.read("Design", AbominationDesign.CODEC).ifPresent(this::setDesign);
         maker = EntityReference.read(input, "Maker");
-        entityData.set(DATA_STAYING, input.getBooleanOr("Staying", false));
+        // Bodies saved before the bell kept only whether they stayed
+        movement = input.read("Movement", MovementStance.CODEC).orElse(input.getBooleanOr("Staying", false) ? MovementStance.STAY : MovementStance.FOLLOW);
+        wanderCenter = input.read("WanderCenter", BlockPos.CODEC).orElse(null);
+        if (movement == MovementStance.WANDER && wanderCenter == null)
+            movement = MovementStance.FOLLOW;
+        combat = input.read("Combat", CombatStance.CODEC).orElse(null);
         entityData.set(DATA_PATCHED, Math.clamp(input.getIntOr("Patched", 0), 0, Wounds.DEEPEST));
-        chime = input.read("Chime", BlockPos.CODEC).orElse(null);
+        setChime(input.read("Chime", BlockPos.CODEC).orElse(null));
         post = input.read("Post", BlockPos.CODEC).orElse(null);
         borrower = input.read("Borrower", UUIDUtil.CODEC).orElse(null);
         labour.read(input);

@@ -18,15 +18,20 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.voxelindustry.voidheart.client.screen.AmalgamationOrganScreen;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
+import net.voxelindustry.voidheart.common.content.abomination.CombatStance;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
+import net.voxelindustry.voidheart.common.content.abomination.MovementStance;
+import net.voxelindustry.voidheart.common.content.abomination.bell.TendingBellItem;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
@@ -34,6 +39,7 @@ import net.voxelindustry.voidheart.common.content.abomination.organ.Amalgamation
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganLayout;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipeBlock;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
 import java.util.List;
@@ -42,9 +48,9 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * An Amalgamation Organ stood by command counts its rank and font; its screen opens to a real click and plays a Small making into the glass jar laid in
- * it, bleeding its maker, and a click on the floor lets the creature out of its jar; then the Shoulder Eye's lesson. The creature stays and follows at a
- * sneaking touch, and the three forms are seen side by side. A wind chime set down by a click takes a guardian let out near it, which keeps under its
- * ring, leaves a monster outside the ring alone and kills one inside it while the chime rings out; jarred again and its jar broken, it dies and frees its
+ * it, bleeding its maker, and a click on the floor lets the creature out of its jar; then the Shoulder Eye's lesson. The Tending Bell makes the creature
+ * stay, wander and follow and turns its combat stance, and the three forms are seen side by side. A guardian let out near a wind chime set down by a
+ * click waits unbound until the bell binds it there; looking at either shows the thread between them, and it keeps under the chime's ring, leaves a monster outside the ring alone and kills one inside it while the chime rings out; jarred again and its jar broken, it dies and frees its
  * maker's place. The organ's blocks drop themselves and what it held when broken, and the chime drops itself once.
  */
 public class AbominationClientTest implements FabricClientGameTest
@@ -136,7 +142,7 @@ public class AbominationClientTest implements FabricClientGameTest
         smallMaking(context, server);
         roster(context, server);
         lesson(context, server);
-        stayAndFollow(context, server);
+        stances(context, server);
         forms(context, server);
         guarding(context, server);
         lostJar(context, server);
@@ -407,22 +413,49 @@ public class AbominationClientTest implements FabricClientGameTest
         });
     }
 
-    /** A sneaking touch with an empty hand makes the creature stay; another makes it follow its maker again. */
-    private static void stayAndFollow(ClientGameTestContext context, TestServerContext server)
+    /**
+     * A sneaking touch with an empty hand only tells where the creature keeps. The Tending Bell, rung sneaking at it, makes it stay, then wander about
+     * where it stands, then follow its maker again; rung plainly, it turns its combat stance round its three rings.
+     */
+    private static void stances(ClientGameTestContext context, TestServerContext server)
     {
         server.runCommand("kill @e[type=item]");
         server.runOnServer(minecraft -> touch(minecraft));
-        expect(server.computeOnServer(minecraft -> bodies(minecraft, FrameSize.SMALL).getFirst().isStaying()), "Expected a sneaking touch to make it stay");
-        var before = server.computeOnServer(minecraft -> bodies(minecraft, FrameSize.SMALL).getFirst().position());
+        expect(server.computeOnServer(minecraft -> small(minecraft).movement() == MovementStance.FOLLOW),
+                "Expected a sneaking touch with an empty hand only to tell where it keeps");
+
+        server.runOnServer(minecraft -> bell(minecraft, small(minecraft), true));
+        expect(server.computeOnServer(minecraft -> small(minecraft).isStaying()), "Expected the bell rung sneaking to make it stay");
+        hideGui(context, false);
+        context.waitTicks(5);
+        context.takeScreenshot("abomination-bell-in-hand");
+        hideGui(context, true);
+        var before = server.computeOnServer(minecraft -> small(minecraft).position());
         server.runOnServer(minecraft -> player(minecraft).teleportTo(10.5, FLAT_FEET, 6.5));
         context.waitTicks(80);
-        var after = server.computeOnServer(minecraft -> bodies(minecraft, FrameSize.SMALL).getFirst().position());
+        var after = server.computeOnServer(minecraft -> small(minecraft).position());
         expect(after.distanceTo(before) < 1, "Expected a staying creature to keep its place, moved from " + before + " to " + after);
 
-        server.runOnServer(minecraft -> touch(minecraft));
-        expect(server.computeOnServer(minecraft -> !bodies(minecraft, FrameSize.SMALL).getFirst().isStaying()), "Expected another touch to make it follow");
-        waitFor(context, server, 300, "Expected the creature to follow its maker", minecraft ->
-                bodies(minecraft, FrameSize.SMALL).getFirst().distanceTo(player(minecraft)) < 4);
+        server.runOnServer(minecraft -> bell(minecraft, small(minecraft), true));
+        expect(server.computeOnServer(minecraft -> small(minecraft).movement() == MovementStance.WANDER), "Expected the bell rung again to make it wander");
+        context.waitTicks(200);
+        var wandered = server.computeOnServer(minecraft -> small(minecraft).position());
+        expect(Math.hypot(wandered.x - before.x, wandered.z - before.z) <= AbominationBalance.GUARD_HOME + 1.5,
+                "Expected a wandering creature to keep about where it was told, strayed to " + wandered + " from " + before);
+
+        var stance = server.computeOnServer(minecraft -> small(minecraft).combat());
+        for (int ring = 1; ring <= CombatStance.values().length; ring++)
+        {
+            server.runOnServer(minecraft -> bell(minecraft, small(minecraft), false));
+            var expected = CombatStance.values()[(stance.ordinal() + ring) % CombatStance.values().length];
+            var now = server.computeOnServer(minecraft -> small(minecraft).combat());
+            expect(now == expected, "Expected the bell rung plainly to turn its combat stance to " + expected + ", is " + now);
+        }
+
+        server.runOnServer(minecraft -> bell(minecraft, small(minecraft), true));
+        expect(server.computeOnServer(minecraft -> small(minecraft).movement() == MovementStance.FOLLOW), "Expected a third sneaking ring to make it follow");
+        waitFor(context, server, 300, "Expected the creature to follow its maker", minecraft -> small(minecraft).distanceTo(player(minecraft)) < 4);
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
     }
 
     /** One body of each size and form stands in a row, still, for the eye. */
@@ -507,8 +540,25 @@ public class AbominationClientTest implements FabricClientGameTest
             expect(guardians.size() == 1, "Expected the jar to let the guardian out, found " + guardians.size());
             var guardian = guardians.getFirst();
             expect(guardian.isGuardian(), "Expected a guardian");
-            expect(CHIME.equals(guardian.chime()), "Expected the guardian let out near the chime to keep to it, keeps to " + guardian.chime());
+            expect(guardian.chime() == null, "Expected a guardian let out near a chime to wait unbound, keeps to " + guardian.chime());
+
+            // The bell takes its note, and rung at the chime binds it there; rung there again with its note, unbinds it
+            var player = player(minecraft);
+            player.getInventory().add(player.getMainHandItem().copyAndClear());
+            bell(minecraft, guardian, true);
+            expect(player.getMainHandItem().has(VoidHeartDataComponents.BELL_NOTE), "Expected the bell rung sneaking at a guardian to take its note");
+            useOn(player, CHIME.above());
+            expect(CHIME.equals(guardian.chime()), "Expected the bell rung at the chime to bind the guardian to it, keeps to " + guardian.chime());
+            expect(!player.getMainHandItem().has(VoidHeartDataComponents.BELL_NOTE), "Expected binding to spend the note");
+            bell(minecraft, guardian, true);
+            useOn(player, CHIME);
+            expect(guardian.chime() == null, "Expected the bell rung at its own chime to unbind the guardian, keeps to " + guardian.chime());
+            bell(minecraft, guardian, true);
+            useOn(player, CHIME);
+            expect(CHIME.equals(guardian.chime()), "Expected the guardian bound again, keeps to " + guardian.chime());
         });
+        waitForClient(context, 20, "Expected the client to see the guardian's chime", minecraft ->
+                minecraft.level.getEntitiesOfClass(Abomination.class, new AABB(CHIME).inflate(32)).stream().anyMatch(body -> CHIME.equals(body.chime())));
         waitFor(context, server, 300, "Expected the guardian to walk under the chime's ring", minecraft ->
         {
             var guardian = bodies(minecraft, FrameSize.MEDIUM).getFirst();
@@ -520,6 +570,25 @@ public class AbominationClientTest implements FabricClientGameTest
         context.takeScreenshot("abomination-chime-rest");
         aimFrom(context, server, -7.5, FLAT_FEET, 8.4, -7.5, FLAT_FEET + 1.6, 6.8, 10);
         context.takeScreenshot("abomination-chime-below");
+
+        // Looking at the chime or its guardian shows the thread between them and the ring
+        server.runCommand("tick freeze");
+        // From behind the post, which stands opposite its crook, so the guardian under the ring can't come between
+        var back = server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(CHIME).getValue(WindChimeBlock.FACING).getOpposite());
+        double postX = CHIME.getX() + 0.5 + back.getStepX() * 0.3, postZ = CHIME.getZ() + 0.5 + back.getStepZ() * 0.3;
+        aimFrom(context, server, postX + back.getStepX() * 2.5 + back.getClockWise().getStepX() * 1.5, FLAT_FEET,
+                postZ + back.getStepZ() * 2.5 + back.getClockWise().getStepZ() * 1.5, postX, FLAT_FEET + 1.2, postZ, 10);
+        waitForClient(context, 20, "Expected the crosshair on the chime", minecraft ->
+                minecraft.hitResult instanceof BlockHitResult hit && minecraft.level.getBlockState(hit.getBlockPos()).is(AbominationContent.WIND_CHIME));
+        context.takeScreenshot("abomination-chime-link-chime");
+        var guardianAt = server.computeOnServer(minecraft -> bodies(minecraft, FrameSize.MEDIUM).getFirst().position());
+        aimFrom(context, server, guardianAt.x + 2, FLAT_FEET, guardianAt.z + 2, guardianAt.x, FLAT_FEET + 0.8, guardianAt.z, 10);
+        waitForClient(context, 20, "Expected the crosshair on the guardian", minecraft ->
+                minecraft.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Abomination);
+        context.takeScreenshot("abomination-chime-link-creature");
+        aimFrom(context, server, guardianAt.x + 2, FLAT_FEET, guardianAt.z + 2, guardianAt.x + 2, FLAT_FEET + 1.6, guardianAt.z + 10, 10);
+        context.takeScreenshot("abomination-chime-link-away");
+        server.runCommand("tick unfreeze");
 
         // A monster standing outside the ring is left alone
         server.runOnServer(minecraft -> calm(spawn(minecraft, EntityTypes.HUSK, -7.5 + AbominationBalance.RING + 6, FLAT_FEET, 6.5)));
@@ -735,6 +804,22 @@ public class AbominationClientTest implements FabricClientGameTest
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.setShiftKeyDown(true);
         player.interactOn(bodies(minecraft, FrameSize.SMALL).getFirst(), InteractionHand.MAIN_HAND, player.position());
+        player.setShiftKeyDown(false);
+    }
+
+    private static Abomination small(MinecraftServer minecraft)
+    {
+        return bodies(minecraft, FrameSize.SMALL).getFirst();
+    }
+
+    /** Rings the Tending Bell in the main hand at a creature, putting one there first if the hand holds none. */
+    private static void bell(MinecraftServer minecraft, Abomination body, boolean sneaking)
+    {
+        var player = player(minecraft);
+        if (!TendingBellItem.isBell(player.getMainHandItem()))
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbominationContent.TENDING_BELL));
+        player.setShiftKeyDown(sneaking);
+        player.interactOn(body, InteractionHand.MAIN_HAND, body.position());
         player.setShiftKeyDown(false);
     }
 

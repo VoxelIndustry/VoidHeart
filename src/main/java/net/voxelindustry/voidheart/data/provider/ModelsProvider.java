@@ -673,6 +673,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(AbominationContent.HOLLOW_FEMUR, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.SEVERED_CHELA, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.GHOUL_JAW, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.TENDING_BELL, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.ALMS_SAC, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.CLUTCHING_HAND, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.HOOKED_DACTYL, ModelTemplates.FLAT_ITEM);

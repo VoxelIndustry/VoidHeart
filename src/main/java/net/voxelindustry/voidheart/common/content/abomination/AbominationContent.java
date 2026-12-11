@@ -79,6 +79,7 @@ public final class AbominationContent
     public static Item QUICKENED_BLOOD;
     public static Item ICHOR;
     public static GlassJarItem GLASS_JAR;
+    public static net.voxelindustry.voidheart.common.content.abomination.bell.TendingBellItem TENDING_BELL;
 
     /** Every frame, by size then form. */
     public static final Map<FrameSize, Map<FrameForm, FrameItem>> FRAMES = new EnumMap<>(FrameSize.class);
@@ -177,6 +178,7 @@ public final class AbominationContent
         QUICKENED_BLOOD = VoidHeartItems.registerItem("quickened_blood", properties -> new BloodBottleItem(properties.stacksTo(16), BloodTier.QUICKENED));
         ICHOR = VoidHeartItems.registerItem("ichor", properties -> new BloodBottleItem(properties.stacksTo(16), BloodTier.ICHOR));
         GLASS_JAR = VoidHeartItems.registerItem("glass_jar", GlassJarItem::new);
+        TENDING_BELL = VoidHeartItems.registerItem("tending_bell", net.voxelindustry.voidheart.common.content.abomination.bell.TendingBellItem::new);
         for (var size : FrameSize.values())
             for (var form : FrameForm.values())
                 frame(size, form);

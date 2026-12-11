@@ -17,6 +17,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
+import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
 
@@ -116,7 +117,7 @@ final class AbominationGoals
         {
             // A mount defends whoever rides it rather than its maker
             var owner = body.isMount() ? body.getControllingPassenger() : body.followed();
-            if (owner == null || body.isStaying() || body.keepsHome())
+            if (owner == null || !body.followsMaker())
                 return false;
             var source = owner.getLastDamageSource(100);
             if (source == null || source.is(DamageTypeTags.NO_WOLF_RETALIATION))
@@ -156,7 +157,7 @@ final class AbominationGoals
         {
             var owner = body.followed();
             // A mount fights only what strikes it or its rider
-            if (owner == null || body.isStaying() || body.keepsHome() || body.isMount())
+            if (owner == null || !body.followsMaker() || body.isMount())
                 return false;
             struck = owner.getLastHurtMob();
             return struck != null && owner.getLastHurtMobTimestamp() != timestamp && canAttack(struck, TargetingConditions.DEFAULT)
@@ -219,7 +220,7 @@ final class AbominationGoals
         }
     }
 
-    /** Walks back under its chime when it has strayed, and strolls about it now and then while nothing comes. */
+    /** Walks back under its chime, or to where it was told to wander, when it has strayed, and strolls about there now and then while nothing comes. */
     static final class KeepToChime extends Goal
     {
         private static final int STROLL_CHANCE = 160;
@@ -235,9 +236,9 @@ final class AbominationGoals
         @Override
         public boolean canUse()
         {
-            if (!body.keepsHome() || body.getTarget() != null || body.isPassenger())
+            if (body.getTarget() != null || body.isPassenger())
                 return false;
-            var home = body.home();
+            var home = body.roamCenter();
             if (home == null)
                 return false;
             if (body.position().distanceToSqr(home) > sq(AbominationBalance.GUARD_HOME))
@@ -266,7 +267,10 @@ final class AbominationGoals
         }
     }
 
-    /** Turns on the nearest monster in its ring that it can see, or anyone there who struck its maker, a mate or one of their creatures. */
+    /**
+     * A guardian's, or an Aggressive labourer's: turns on the nearest monster in its ring that it can see while Aggressive, or anyone there who struck its
+     * maker, a mate or one of their creatures.
+     */
     static final class GuardRing extends TargetGoal
     {
         private final Abomination  body;
@@ -282,7 +286,9 @@ final class AbominationGoals
         @Override
         public boolean canUse()
         {
-            if (!body.isGuardian() || body.getTarget() != null || body.getRandom().nextInt(reducedTickDelay(body.searchInterval())) != 0)
+            boolean aggressive = body.combat() == CombatStance.AGGRESSIVE;
+            if (!(body.isGuardian() || body.isLabourer() && aggressive) || body.getTarget() != null
+                || body.getRandom().nextInt(reducedTickDelay(body.searchInterval())) != 0)
                 return false;
             if (!(body.level() instanceof ServerLevel level))
                 return false;
@@ -297,7 +303,7 @@ final class AbominationGoals
             {
                 if (!candidate.isAlive() || candidate.position().distanceToSqr(home) > ring * ring || !body.wantsToAttack(candidate))
                     continue;
-                boolean monster = candidate instanceof Enemy && (body.sees(candidate) || body.hears(candidate));
+                boolean monster = aggressive && candidate instanceof Enemy && (body.sees(candidate) || body.hears(candidate));
                 boolean struckAlly = makerId != null && struckAlly(level, candidate, makerId);
                 if (!monster && !struckAlly || !canAttack(candidate, TargetingConditions.DEFAULT))
                     continue;
@@ -352,7 +358,7 @@ final class AbominationGoals
         }
     }
 
-    /** A companion's watch for the nearest foe in reach that it would turn on unbidden. */
+    /** A follower's or wanderer's watch for the nearest foe in reach that it would turn on unbidden. An unridden mount keeps one only while Aggressive. */
     private abstract static class Lookout extends TargetGoal
     {
         final   Abomination  body;
@@ -367,23 +373,26 @@ final class AbominationGoals
 
         abstract boolean keepsWatch();
 
-        abstract boolean threat(LivingEntity owner, LivingEntity candidate);
+        /** Whether this foe is one to turn on, its maker standing by when it follows them, or none while it wanders. */
+        abstract boolean threat(@Nullable LivingEntity owner, Vec3 anchor, LivingEntity candidate);
 
         @Override
         public boolean canUse()
         {
-            if (!keepsWatch() || body.keepsHome() || body.isMount() || body.isStaying() || body.getTarget() != null
+            boolean mountKeepsWatch = !body.isMount() || body.combat() == CombatStance.AGGRESSIVE && !body.isVehicle();
+            if (!keepsWatch() || body.keepsHome() || !mountKeepsWatch || body.isStaying() || body.getTarget() != null
                 || body.getRandom().nextInt(reducedTickDelay(body.searchInterval())) != 0)
                 return false;
-            var owner = body.followed();
-            if (owner == null)
+            var owner = body.followsMaker() ? body.followed() : null;
+            var anchor = owner != null ? owner.position() : body.roamCenter();
+            if (anchor == null)
                 return false;
             double range = body.getAttributeValue(Attributes.FOLLOW_RANGE);
             found = null;
             double best = Double.MAX_VALUE;
             for (var candidate : body.level().getEntitiesOfClass(LivingEntity.class, body.getBoundingBox().inflate(range, range / 2, range)))
             {
-                if (!candidate.isAlive() || !threat(owner, candidate) || !body.wantsToAttack(candidate) || !canAttack(candidate, TargetingConditions.DEFAULT))
+                if (!candidate.isAlive() || !threat(owner, anchor, candidate) || !body.wantsToAttack(candidate) || !canAttack(candidate, TargetingConditions.DEFAULT))
                     continue;
                 double distance = body.distanceToSqr(candidate);
                 if (distance < best)
@@ -418,13 +427,14 @@ final class AbominationGoals
         }
 
         @Override
-        boolean threat(LivingEntity owner, LivingEntity candidate)
+        boolean threat(@Nullable LivingEntity owner, Vec3 anchor, LivingEntity candidate)
         {
-            return candidate instanceof Mob mob && (mob.getTarget() == owner || mob.getTarget() == body) && (body.sees(candidate) || body.hears(candidate));
+            return candidate instanceof Mob mob && (owner != null && mob.getTarget() == owner || mob.getTarget() == body)
+                   && (body.sees(candidate) || body.hears(candidate));
         }
     }
 
-    /** With Ferocity, strays from its maker's side after any monster it sees, as far as its chase allows. */
+    /** With Ferocity or while Aggressive, strays from its maker's side, or where it wanders, after any monster it sees, as far as its chase allows. */
     static final class Hunt extends Lookout
     {
         Hunt(Abomination body)
@@ -435,13 +445,13 @@ final class AbominationGoals
         @Override
         boolean keepsWatch()
         {
-            return body.design().has(OrganStop.FEROCITY);
+            return body.design().has(OrganStop.FEROCITY) || body.combat() == CombatStance.AGGRESSIVE;
         }
 
         @Override
-        boolean threat(LivingEntity owner, LivingEntity candidate)
+        boolean threat(@Nullable LivingEntity owner, Vec3 anchor, LivingEntity candidate)
         {
-            return candidate instanceof Enemy && body.sees(candidate) && candidate.distanceTo(owner) <= body.stats().chaseRange();
+            return candidate instanceof Enemy && body.sees(candidate) && candidate.position().distanceTo(anchor) <= body.stats().chaseRange();
         }
     }
 
