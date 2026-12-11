@@ -105,6 +105,8 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
                 VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE, VoidHeartBlocks.MEDIUM_MEMORIAM_BUNDLE, VoidHeartBlocks.LARGE_MEMORIAM_BUNDLE,
                 net.voxelindustry.voidheart.common.content.rime.RimeContent.VOID_ICE))
             pickaxeMineable.add(block.builtInRegistryHolder().key());
+        for (var block : net.voxelindustry.voidheart.common.content.allicium.AlliciumContent.bundles())
+            pickaxeMineable.add(block.builtInRegistryHolder().key());
         // Props that drop in the hand still come away fastest to the tool their material suits
         var props = new java.util.ArrayList<net.minecraft.world.level.block.Block>();
         for (var prop : net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp.values())

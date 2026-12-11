@@ -136,6 +136,8 @@ public final class AtelierWriter
                     return state.setValue(AtelierPropBlock.LIT, false);
                 return state;
             }
+            if (plan.material(x, y - 1, z) == SOIL && AtelierPlan.blooms(x, z))
+                return AtelierContent.ASPHODEL.defaultBlockState();
         }
         if (material.isStairs())
             return states[STAIRS_NORTH.ordinal()].setValue(StairBlock.FACING, FACING[site.toWorld(material.climbDirection())]);
@@ -208,6 +210,7 @@ public final class AtelierWriter
         built[CORNICE.ordinal()] = VoidHeartBlocks.ATELIER_CORNICE.defaultBlockState();
         built[RAILING.ordinal()] = VoidHeartBlocks.ATELIER_RAILING.defaultBlockState();
         built[PLINTH.ordinal()] = VoidHeartBlocks.ATELIER_PLINTH.defaultBlockState();
+        built[SOIL.ordinal()] = Blocks.GRASS_BLOCK.defaultBlockState();
         var stairs = VoidHeartBlocks.ATELIER_STAIRS.defaultBlockState();
         for (int direction = 0; direction < Compass.COUNT; direction++)
             built[AtelierMaterial.stairs(direction).ordinal()] = stairs.setValue(StairBlock.FACING, FACING[direction]);

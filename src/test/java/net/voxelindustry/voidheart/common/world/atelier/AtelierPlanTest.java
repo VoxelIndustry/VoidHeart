@@ -179,6 +179,35 @@ class AtelierPlanTest
         assertThat(walker.reaches(room.centreX(), room.floorY() + 1, room.centreZ())).isTrue();
     }
 
+    /** The garden is only reached through the study, so it waits with the diary; its four beds are soil, and about two in three places on them bloom. */
+    @Test
+    void theGardenIsReachedThroughTheStudyAndItsBedsBloom()
+    {
+        var garden = plan.room(AtelierRoomKind.GARDEN);
+        var beforeTheFall = new AtelierWalker(plan, ENTRY_X, ENTRY_Y, ENTRY_Z, true, false);
+        assertThat(beforeTheFall.reachesAny(garden::contains)).isFalse();
+        var study = plan.room(AtelierRoomKind.STUDY);
+        var fromTheStudy = new AtelierWalker(plan, DIARY_X, DIARY_Y, DIARY_Z, true, false);
+        assertThat(fromTheStudy.reaches(garden.centreX() - 1, garden.floorY() + 1, garden.z0())).isTrue();
+        assertThat(study.floorY()).isEqualTo(garden.floorY());
+
+        int soil = 0, blooming = 0;
+        for (int z = garden.z0(); z <= garden.z1(); z++)
+        {
+            for (int x = garden.x0(); x <= garden.x1(); x++)
+            {
+                if (plan.material(x, garden.floorY(), z) != AtelierMaterial.SOIL)
+                    continue;
+                soil++;
+                assertThat(plan.isFree(x, garden.floorY() + 1, z)).as("bed at %d %d is clear", x, z).isTrue();
+                if (blooms(x, z))
+                    blooming++;
+            }
+        }
+        assertThat(soil).isEqualTo(64);
+        assertThat(blooming).isBetween(soil / 2, soil * 5 / 6);
+    }
+
     @Test
     void theGrandStairLeadsFromTheBalconyToTheFloor()
     {

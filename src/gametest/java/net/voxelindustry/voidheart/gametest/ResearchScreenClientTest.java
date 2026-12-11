@@ -16,6 +16,8 @@ import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.PlayerKnowledge;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
+import java.util.List;
+
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -361,6 +363,52 @@ public class ResearchScreenClientTest implements FabricClientGameTest
                     if (context.computeOnClient(client -> screen(client).detailScroll())[0] <= 0)
                         throw new AssertionError("The wheel did not scroll the tall tablet at " + label);
                     context.takeScreenshot("research-ui-long-detail-scrolled-" + label);
+                }
+            }
+
+            // A rite that changes the tool laid on the altar makes no item of its own, so its research opens a page of its rites
+            for (int[] size : new int[][] { { 854, 480, 2 }, { 1920, 1080, 4 }, { 1920, 1080, 3 } })
+            {
+                resize(context, size[0], size[1], size[2]);
+                String label = size[0] / size[2] + "x" + size[1] / size[2];
+                for (var research : List.of(id("ravenous_digging"), id("sin_infusion")))
+                {
+                    context.runOnClient(client -> screen(client).show(research));
+                    context.waitFor(client -> screen(client).detailShown());
+                    context.waitTicks(2);
+                    context.takeScreenshot("research-ui-rites-tablet-" + research.getPath() + "-" + label);
+                    click(context, context.computeOnClient(client -> screen(client).unlockPosition(0)));
+                    hover(context, new int[] { 2, 2 });
+                    if (!research.equals(context.computeOnClient(client -> screen(client).pageItem())))
+                        throw new AssertionError("The first unlock of " + research + " should open its rites");
+                    int icons = context.computeOnClient(client -> screen(client).pageRiteIconPositions()).size();
+                    int rites = research.getPath().equals("sin_infusion") ? 5 : 1;
+                    // The smallest window may cut a page of several rites short, but never the first
+                    if (icons < 2 || size[2] == 3 && icons != rites * 2)
+                        throw new AssertionError("The rites of " + research + " at " + label + " should show the altar and pillars of " + rites + ", got " + icons + " icons");
+                    context.takeScreenshot("research-ui-rites-page-" + research.getPath() + "-" + label);
+                    // Cut short, the wheel over the rites scrolls them on to the last
+                    if (context.computeOnClient(client -> screen(client).pageSideCut()))
+                    {
+                        hover(context, context.computeOnClient(client -> screen(client).pageRiteIconPositions()).get(0));
+                        for (int turn = 0; turn < rites && context.computeOnClient(client -> screen(client).pageSideCut()); turn++)
+                        {
+                            context.getInput().scroll(-1);
+                            context.waitTicks(3);
+                        }
+                        if (context.computeOnClient(client -> screen(client).pageSideCut()))
+                            throw new AssertionError("The wheel did not scroll the rites of " + research + " at " + label + " to the last");
+                        hover(context, new int[] { 2, 2 });
+                        context.takeScreenshot("research-ui-rites-page-scrolled-" + research.getPath() + "-" + label);
+                    }
+                    hover(context, context.computeOnClient(client -> screen(client).pageRiteIconPositions()).get(0));
+                    context.waitTicks(2);
+                    context.takeScreenshot("research-ui-rites-page-altar-" + research.getPath() + "-" + label);
+                    hover(context, new int[] { 2, 2 });
+                    context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+                    context.waitTicks(3);
+                    context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+                    context.waitTicks(3);
                 }
             }
             resize(context, 854, 480, 2);

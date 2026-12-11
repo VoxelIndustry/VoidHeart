@@ -171,6 +171,7 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType SECOND_HEART_MOTE_PARTICLE;
     public static SimpleParticleType SHROUD_SMOKE_PARTICLE;
     public static SimpleParticleType SHROUD_MOTE_PARTICLE;
+    public static SimpleParticleType ASPHODEL_MOTE_PARTICLE;
     public static SimpleParticleType FUNERARY_FLAME_PARTICLE;
     public static SimpleParticleType SECOND_HEART_INFALL_PARTICLE;
     public static SimpleParticleType SKIN_GLINT_PARTICLE;
@@ -223,6 +224,7 @@ public class VoidHeart implements ModInitializer
         EnergySetup.register();
         TwinVentricleContent.register();
         CrystalContent.register();
+        net.voxelindustry.voidheart.common.content.allicium.AlliciumContent.register();
         net.voxelindustry.voidheart.common.content.rime.RimeContent.register();
         net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.register();
         net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent.register();
@@ -277,6 +279,8 @@ public class VoidHeart implements ModInitializer
         VoidHeartTicker.register();
         ServerTickEvents.END_SERVER_TICK.register(VoidDoorTeleporter::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(RiftKeys::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.door.DoorSights::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.door.DoorGuises::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ShoulderEyes::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ShieldingApparatus::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(LevitationBelts::tickServer);
@@ -441,6 +445,8 @@ public class VoidHeart implements ModInitializer
 
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "dungeon_size"),
                 net.voxelindustry.voidheart.common.world.dungeon.DungeonSizeCondition.MAP_CODEC);
+        Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "dungeon_depth"),
+                net.voxelindustry.voidheart.common.world.dungeon.DungeonDepthCondition.MAP_CODEC);
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MODID, "carving_fragments"),
                 net.voxelindustry.voidheart.common.content.carving.CarvingFragmentsFunction.MAP_CODEC);
 
@@ -480,6 +486,7 @@ public class VoidHeart implements ModInitializer
         SECOND_HEART_MOTE_PARTICLE = registerSimpleParticle("second_heart_mote", true);
         SHROUD_SMOKE_PARTICLE = registerSimpleParticle("shroud_smoke", true);
         SHROUD_MOTE_PARTICLE = registerSimpleParticle("shroud_mote", true);
+        ASPHODEL_MOTE_PARTICLE = registerSimpleParticle("asphodel_mote", false);
         FUNERARY_FLAME_PARTICLE = registerSimpleParticle("funerary_flame", true);
         SECOND_HEART_INFALL_PARTICLE = registerSimpleParticle("second_heart_infall", true);
         SKIN_GLINT_PARTICLE = registerSimpleParticle("skin_glint", false);

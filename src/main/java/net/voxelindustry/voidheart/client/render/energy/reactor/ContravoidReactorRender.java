@@ -58,6 +58,7 @@ public class ContravoidReactorRender implements BlockEntityRenderer<ContravoidRe
     private static final int STILLNESS      = 0x7FB8FF;
     private static final int FIERY          = 0xFF8A3D;
     private static final int SUFFERING      = 0xC0182F;
+    private static final int ALLICIUM       = 0xB07ACC;
     private static final int POINT_CORE     = 0xF6F0FF;
     private static final int POINT_HALO     = 0xB49AFF;
     private static final int FISSURE_VIOLET = 0x7A3FD0;
@@ -253,6 +254,7 @@ public class ContravoidReactorRender implements BlockEntityRenderer<ContravoidRe
             case STILLNESS -> STILLNESS;
             case FIERY -> FIERY;
             case SUFFERING -> SUFFERING;
+            case ALLICIUM -> ALLICIUM;
         };
     }
 

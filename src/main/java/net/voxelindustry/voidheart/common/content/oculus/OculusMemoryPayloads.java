@@ -54,8 +54,10 @@ public final class OculusMemoryPayloads
 
     /**
      * Where a recording is and what lived there. Sent first, with no land: {@link Land} follows.
+     *
+     * @param enclosed whether the place was recorded inside a pocket, which only shows from within
      */
-    public record Header(UUID recording, boolean found, BlockPos center, int minSection, int sectionCount, int surface,
+    public record Header(UUID recording, boolean found, BlockPos center, int minSection, int sectionCount, int surface, boolean enclosed,
                          List<CrystalRecordings.Creature> creatures) implements CustomPacketPayload
     {
         public static final Type<Header> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "oculus_memory_header"));
@@ -67,6 +69,7 @@ public final class OculusMemoryPayloads
                 ByteBufCodecs.VAR_INT, Header::minSection,
                 ByteBufCodecs.VAR_INT, Header::sectionCount,
                 ByteBufCodecs.VAR_INT, Header::surface,
+                ByteBufCodecs.BOOL, Header::enclosed,
                 CrystalRecordings.Creature.STREAM_CODEC.apply(ByteBufCodecs.list(CrystalRecordings.MAX_CREATURES)), Header::creatures,
                 Header::new);
 
@@ -129,11 +132,11 @@ public final class OculusMemoryPayloads
         var recording = CrystalRecordings.find(player.level().getServer(), request.recording());
         if (recording == null)
         {
-            ServerPlayNetworking.send(player, new Header(request.recording(), false, BlockPos.ZERO, 0, 0, 0, List.of()));
+            ServerPlayNetworking.send(player, new Header(request.recording(), false, BlockPos.ZERO, 0, 0, 0, false, List.of()));
             return;
         }
         ServerPlayNetworking.send(player, new Header(request.recording(), true, recording.center(), recording.minSection(), recording.sectionCount(),
-                recording.surface(), recording.creatures()));
+                recording.surface(), recording.dimension().equals(net.voxelindustry.voidheart.VoidHeart.VOID_WORLD_KEY), recording.creatures()));
         var queue = QUEUES.computeIfAbsent(player.getUUID(), id -> new ArrayDeque<>());
         // Asked again, it starts over rather than sending the same land twice
         queue.removeIf(pending -> pending.recording().equals(request.recording()));

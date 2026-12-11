@@ -1,0 +1,6 @@
+{
+  "parent": "voidheart:block/allicium_cross",
+  "textures": {
+    "cross": "voidheart:block/medium_allicium_bundle"
+  }
+}

@@ -179,6 +179,10 @@ public final class SinBalance
      */
     public static final float DIGGING_EXHAUSTION_PER_HARDNESS = 0.3F;
     /**
+     * Bitten blocks for each point of the tool's durability they wear: half as much as the struck block, rounded down over the bite.
+     */
+    public static final int   DIGGING_BLOCKS_PER_WEAR         = 2;
+    /**
      * Proficiency points of full digging devotion. Each bitten block gives its hardness, so about 20 000 bitten stone.
      */
     public static final float DIGGING_DEVOTED_POINTS          = 30_000;

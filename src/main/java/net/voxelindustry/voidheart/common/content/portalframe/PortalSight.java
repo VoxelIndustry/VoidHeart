@@ -97,10 +97,21 @@ public final class PortalSight
      */
     public static BlockPos cell(PortalFormerState far, int across, int up, int depth)
     {
-        var facing = far.getFacing();
-        var middle = middle(far);
-        double fromMiddleAcross = across + 0.5 - gridWidth(far) / 2D;
-        double fromMiddleUp = up + 0.5 - gridHeight(far) / 2D;
+        return cell(middle(far), far.getFacing(), gridWidth(far), gridHeight(far), across, up, depth);
+    }
+
+    /**
+     * The block a cell of the grid stands for, in front of any far opening: a portal's, or a door's.
+     *
+     * @param middle     the middle of the far opening, halfway through its thickness
+     * @param facing     the way someone comes out of it
+     * @param gridWidth  the opening's width plus both margins
+     * @param gridHeight the opening's height plus both margins
+     */
+    public static BlockPos cell(Vec3 middle, Direction facing, int gridWidth, int gridHeight, int across, int up, int depth)
+    {
+        double fromMiddleAcross = across + 0.5 - gridWidth / 2D;
+        double fromMiddleUp = up + 0.5 - gridHeight / 2D;
         var right = rightComingOut(facing);
         var upward = up(facing);
         return BlockPos.containing(

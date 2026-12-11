@@ -123,6 +123,7 @@ public class ModelsProvider extends FabricModelProvider
         registerMausoleum();
 
         CrystalDatagen.bundleModels(generator);
+        net.voxelindustry.voidheart.common.content.allicium.AlliciumDatagen.blockModels(generator);
 
         registerArmillaryCore();
         generator.createTrivialCube(VoidHeartBlocks.VOIDSTONE_CHISELED);
@@ -414,6 +415,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.RAVENOUS_GOLD_NUGGET, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.ARROGANT_IRON_INGOT, ModelTemplates.FLAT_ITEM);
         CrystalDatagen.shardModels(generator);
+        net.voxelindustry.voidheart.common.content.allicium.AlliciumDatagen.itemModels(generator);
         generator.generateFlatItem(VoidHeartItems.KERNACIAN_CORE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.PORTOLAN, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.STUDY_LEAF, ModelTemplates.FLAT_ITEM);

@@ -30,8 +30,10 @@ final class OculusMemories
     /**
      * @param sections per recorded chunk, its sections from {@link #minSection} up, missing when empty
      * @param covers   per recorded chunk, each column's cover height
+     * @param enclosed whether it was recorded inside a pocket, a room walled off from the void around it
      */
-    record Memory(UUID id, boolean found, BlockPos center, int minSection, int sectionCount, int surface, List<CrystalRecordings.Creature> creatures,
+    record Memory(UUID id, boolean found, BlockPos center, int minSection, int sectionCount, int surface, boolean enclosed,
+                  List<CrystalRecordings.Creature> creatures,
                   Long2ObjectOpenHashMap<@Nullable LevelChunkSection[]> sections, Long2ObjectOpenHashMap<int[]> covers)
     {
         /**
@@ -99,7 +101,7 @@ final class OculusMemories
             return;
         REQUESTED_AT.remove(payload.recording());
         MEMORIES.put(payload.recording(), new Memory(payload.recording(), payload.found(), payload.center(), payload.minSection(), payload.sectionCount(),
-                payload.surface(), payload.creatures(), new Long2ObjectOpenHashMap<>(), new Long2ObjectOpenHashMap<>()));
+                payload.surface(), payload.enclosed(), payload.creatures(), new Long2ObjectOpenHashMap<>(), new Long2ObjectOpenHashMap<>()));
         OculusRenderer.onMemory(payload.recording());
     }
 
@@ -131,9 +133,41 @@ final class OculusMemories
         }
         long chunk = ChunkPos.pack(payload.chunkX(), payload.chunkZ());
         memory.sections().put(chunk, sections);
-        if (payload.cover().size() == OculusChunkPayloads.COLUMNS)
+        if (memory.enclosed())
+            memory.covers().put(chunk, roofs(sections, memory.bottom()));
+        else if (payload.cover().size() == OculusChunkPayloads.COLUMNS)
             memory.covers().put(chunk, payload.cover().stream().mapToInt(Integer::intValue).toArray());
         OculusRenderer.onRemoteChunk(payload.chunkX(), payload.chunkZ());
+    }
+
+    /**
+     * Per column, the first air above its highest block: a pocket's whole inside lies under its roof, while the void around it covers nothing. The
+     * recorded cover can't tell, as its heightmap passes through the pocket's own blocks.
+     */
+    private static int[] roofs(@Nullable LevelChunkSection[] sections, int bottom)
+    {
+        var roofs = new int[OculusChunkPayloads.COLUMNS];
+        java.util.Arrays.fill(roofs, Integer.MIN_VALUE);
+        for (int index = sections.length - 1; index >= 0; index--)
+        {
+            var section = sections[index];
+            if (section == null || section.hasOnlyAir())
+                continue;
+            for (int column = 0; column < OculusChunkPayloads.COLUMNS; column++)
+            {
+                if (roofs[column] != Integer.MIN_VALUE)
+                    continue;
+                for (int y = 15; y >= 0; y--)
+                {
+                    if (!section.getBlockState(column & 15, y, column >> 4).isAir())
+                    {
+                        roofs[column] = bottom + index * 16 + y + 1;
+                        break;
+                    }
+                }
+            }
+        }
+        return roofs;
     }
 
     /**
