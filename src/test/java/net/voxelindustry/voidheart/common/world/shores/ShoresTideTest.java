@@ -48,6 +48,8 @@ class ShoresTideTest
         // A wreck's sunk floor still fills
         assertThat(ShoresTide.inTide(high, ShoresTerrain.STRAND_TOP - 3, -20)).isTrue();
         assertThat(ShoresTide.inTide(0, sand, -20)).isFalse();
+        assertThat(ShoresTide.inTide(high, sand, ShoresTide.SHORE_SLACK / 2)).isTrue();
+        assertThat(ShoresTide.inTide(0, sand, ShoresTide.SHORE_SLACK / 2)).isFalse();
         // Standing on the sand, a player's eyes stay over the surface
         assertThat(sand + 1.62).isGreaterThan(ShoresTide.SURFACE);
     }

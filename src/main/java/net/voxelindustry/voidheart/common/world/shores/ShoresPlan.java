@@ -40,6 +40,8 @@ public final class ShoresPlan
     private final ShoresArmy[] armies = new ShoresArmy[DOMINIONS];
     private final ShoresNatives[] natives = new ShoresNatives[DOMINIONS];
     @SuppressWarnings("unchecked")
+    private final List<ShoresStructure>[] levelling = new List[DOMINIONS];
+    @SuppressWarnings("unchecked")
     private final List<ShoresStructure>[] structures = new List[DOMINIONS];
 
     private ShoresPlan(long seed)
@@ -84,6 +86,12 @@ public final class ShoresPlan
         if (CACHE.size() >= CACHE_LIMIT)
             CACHE.clear();
         return CACHE.computeIfAbsent(seed, ShoresPlan::new);
+    }
+
+    /** Forgets every plan, for when what the wrecks are drafted from changes, such as which ateliers the Daedalus has. */
+    public static void clear()
+    {
+        CACHE.clear();
     }
 
     public long seed()
@@ -224,6 +232,19 @@ public final class ShoresPlan
         return laid;
     }
 
+    /** What levels a dominion's land, in order: its muster, then its way and citadel. */
+    public List<ShoresStructure> levelling(int dominion)
+    {
+        var levels = levelling[dominion];
+        if (levels == null)
+        {
+            var muster = muster(dominion);
+            levels = muster == null ? List.of(citadel(dominion)) : List.of(muster, citadel(dominion));
+            levelling[dominion] = levels;
+        }
+        return levels;
+    }
+
     /**
      * What stands on a dominion, in the order it levels the land: its muster, then its way and citadel, then the wrecks on its strand, which level
      * nothing.
@@ -233,8 +254,9 @@ public final class ShoresPlan
         var built = structures[dominion];
         if (built == null)
         {
-            var muster = muster(dominion);
-            built = muster == null ? List.of(citadel(dominion), wrecks(dominion)) : List.of(muster, citadel(dominion), wrecks(dominion));
+            var all = new ArrayList<>(levelling(dominion));
+            all.add(wrecks(dominion));
+            built = List.copyOf(all);
             structures[dominion] = built;
         }
         return built;

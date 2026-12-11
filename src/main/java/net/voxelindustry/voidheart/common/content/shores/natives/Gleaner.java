@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.common.content.shores.natives;
 
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -11,7 +10,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -95,15 +93,11 @@ public class Gleaner extends VoidMonster
             gleaner.turnOn(looter);
     }
 
-    /** Opening anything that holds things in the Shores wakes the Gleaners near it. */
-    public static void register()
+    /** Opening anything that holds things in the Shores wakes the Gleaners near it, once its menu is open. */
+    public static void opened(ServerLevel level, Player player, BlockPos pos)
     {
-        UseBlockCallback.EVENT.register((player, level, hand, hit) ->
-        {
-            if (level instanceof ServerLevel server && server.dimension() == VoidShores.WORLD_KEY && server.getBlockEntity(hit.getBlockPos()) instanceof Container)
-                alarm(server, player, Vec3.atCenterOf(hit.getBlockPos()));
-            return InteractionResult.PASS;
-        });
+        if (level.dimension() == VoidShores.WORLD_KEY && level.getBlockEntity(pos) instanceof Container)
+            alarm(level, player, Vec3.atCenterOf(pos));
     }
 
     public void setHome(BlockPos home)
@@ -204,13 +198,14 @@ public class Gleaner extends VoidMonster
         fleeUntil = level.getGameTime() + FLEE_TICKS;
     }
 
+    /** What it snatched falls where it dies whether or not mobs drop loot, as a fox's held item does. */
     @Override
-    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer)
+    protected void dropAllDeathLoot(ServerLevel level, DamageSource source)
     {
-        super.dropCustomDeathLoot(level, source, killedByPlayer);
         for (var stack : held)
             spawnAtLocation(level, stack);
         held.clear();
+        super.dropAllDeathLoot(level, source);
     }
 
     @Override

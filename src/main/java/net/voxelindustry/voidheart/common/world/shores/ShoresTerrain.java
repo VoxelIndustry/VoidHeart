@@ -141,7 +141,7 @@ public final class ShoresTerrain
     public static int graded(ShoresPlan plan, int x, int z, int land)
     {
         int top = land;
-        for (var structure : plan.structures(dominionNear(x)))
+        for (var structure : plan.levelling(dominionNear(x)))
             top = structure.groundTop(x, z, top);
         return top;
     }

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -78,11 +79,12 @@ public final class TideRender
             .withTexture("Sampler1", AbstractEndPortalRenderer.END_PORTAL_LOCATION)
             .createRenderSetup());
 
-    /** The block z of each column's seaward-most land on the strand's top, found once its chunk is loaded. */
+    /** The block z of each column's seaward-most land on the strand's top, or {@link #NO_LAND}, found once its chunk is loaded. */
     private static final Int2IntOpenHashMap  SHORES   = new Int2IntOpenHashMap();
-    /** When each column found no land, which is looked for again a while later, since its blocks may only just be coming in. */
-    private static final Int2LongOpenHashMap NO_SHORE = new Int2LongOpenHashMap();
+    /** When each column was looked at, looked at again a while later, since its blocks may only just be coming in, or be mined or placed. */
+    private static final Int2LongOpenHashMap LOOKED   = new Int2LongOpenHashMap();
     private static final int                 NO_SHORE_RETRY = 40;
+    private static final int                 SHORE_REFRESH  = 20;
     private static ClientLevel               shoresOf;
 
     private TideRender()
@@ -92,6 +94,14 @@ public final class TideRender
     public static void register()
     {
         LevelRenderEvents.COLLECT_SUBMITS.register(TideRender::collectSubmits);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(TideRender::forget));
+    }
+
+    private static void forget()
+    {
+        SHORES.clear();
+        LOOKED.clear();
+        shoresOf = null;
     }
 
     /** How far inland the tide's front stands over a column, its line wandering by noise. */
@@ -107,11 +117,14 @@ public final class TideRender
         var minecraft = Minecraft.getInstance();
         var level = minecraft.level;
         if (level == null || level.dimension() != VoidShores.WORLD_KEY)
+        {
+            if (shoresOf != null)
+                forget();
             return;
+        }
         if (level != shoresOf)
         {
-            SHORES.clear();
-            NO_SHORE.clear();
+            forget();
             shoresOf = level;
         }
         var levelState = context.levelState();
@@ -178,9 +191,9 @@ public final class TideRender
             if (shore == NO_LAND)
                 continue;
             double zSea = shore + 1;
-            double front0 = fronts[x - from];
-            double front1 = fronts[x - from + 1];
-            if (front0 >= zSea || front1 >= zSea)
+            double front0 = Math.min(fronts[x - from], zSea);
+            double front1 = Math.min(fronts[x - from + 1], zSea);
+            if (front0 >= zSea && front1 >= zSea)
                 continue;
             double back0 = Math.min(front0 + depth, zSea);
             double back1 = Math.min(front1 + depth, zSea);
@@ -224,12 +237,13 @@ public final class TideRender
      */
     private static int shoreZ(ClientLevel level, int x)
     {
-        int known = SHORES.getOrDefault(x, Integer.MAX_VALUE);
-        if (known != Integer.MAX_VALUE)
-            return known;
         long now = level.getGameTime();
-        if (NO_SHORE.containsKey(x) && now - NO_SHORE.get(x) < NO_SHORE_RETRY)
-            return NO_LAND;
+        if (LOOKED.containsKey(x))
+        {
+            int known = SHORES.get(x);
+            if (now - LOOKED.get(x) < (known == NO_LAND ? NO_SHORE_RETRY : SHORE_REFRESH))
+                return known;
+        }
         int seaward = ShoresTide.SHORE_SLACK;
         int inland = -SHORE_SEARCH;
         if (!level.hasChunk(x >> 4, seaward >> 4) || !level.hasChunk(x >> 4, inland >> 4))
@@ -244,13 +258,8 @@ public final class TideRender
                 break;
             }
         }
-        if (found == NO_LAND)
-            NO_SHORE.put(x, now);
-        else
-        {
-            SHORES.put(x, found);
-            NO_SHORE.remove(x);
-        }
+        SHORES.put(x, found);
+        LOOKED.put(x, now);
         return found;
     }
 }

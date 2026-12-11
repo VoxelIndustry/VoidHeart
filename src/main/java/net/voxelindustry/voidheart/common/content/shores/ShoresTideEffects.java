@@ -36,7 +36,7 @@ public final class ShoresTideEffects
     public static void tickServer(MinecraftServer server)
     {
         var level = VoidShores.level(server);
-        if (level == null)
+        if (level == null || !level.tickRateManager().runsNormally())
             return;
         double time = level.getGameTime() + ShoresClocks.get(server).tideShift();
         if (ShoresTide.line(time) <= 0)

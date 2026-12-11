@@ -17,19 +17,40 @@ class ShoresWrecksTest
     /** Clear blocks over a tread, as the stair rules ask of all but a flight's top one. */
     private static final int    HEADROOM = 2;
     private static final int[][] SIDES   = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
+    /** How many more seeds the counts alone are checked over, since a wreck short of its chests is rare. */
+    private static final int    WIDE_SEEDS = 12;
 
     @Test
     void everyDominionHasSixToTenWrecksOfEveryKind()
     {
-        forEachDominion((seed, plan, dominion, wrecks) ->
+        forEachDominion(ShoresWrecksTest::assertWrecksOfEveryKind);
+    }
+
+    @Test
+    void everyWreckHoldsItsChestsOverManySeeds()
+    {
+        for (int index = 0; index < WIDE_SEEDS; index++)
         {
-            var list = wrecks.wrecks();
-            assertThat(list.size()).as("seed %d dominion %d", seed, dominion).isBetween(ShoresWrecks.LEAST, ShoresWrecks.MOST);
-            var kinds = EnumSet.noneOf(ShoresWreck.Kind.class);
-            list.forEach(wreck -> kinds.add(wreck.kind()));
-            assertThat(kinds).as("seed %d dominion %d", seed, dominion).containsExactlyInAnyOrder(ShoresWreck.Kind.values());
-            assertThat(list.stream().filter(ShoresWreck::tide).count()).as("seed %d dominion %d", seed, dominion).isGreaterThanOrEqualTo(ShoresWrecks.TIDE_LEAST);
-        });
+            long seed = index * 0x9E37_79B9_7F4A_7C15L + 7;
+            var plan = ShoresPlan.of(seed);
+            for (int dominion = 0; dominion < ShoresPlan.DOMINIONS; dominion++)
+            {
+                var wrecks = plan.wrecks(dominion);
+                assertWrecksOfEveryKind(seed, plan, dominion, wrecks);
+                for (var wreck : wrecks.wrecks())
+                    assertThat(wreck.chests()).as("seed %d dominion %d %s", seed, dominion, wreck.kind()).hasSize(wreck.tide() ? 2 : 1);
+            }
+        }
+    }
+
+    private static void assertWrecksOfEveryKind(long seed, ShoresPlan plan, int dominion, ShoresWrecks wrecks)
+    {
+        var list = wrecks.wrecks();
+        assertThat(list.size()).as("seed %d dominion %d", seed, dominion).isBetween(ShoresWrecks.LEAST, ShoresWrecks.MOST);
+        var kinds = EnumSet.noneOf(ShoresWreck.Kind.class);
+        list.forEach(wreck -> kinds.add(wreck.kind()));
+        assertThat(kinds).as("seed %d dominion %d", seed, dominion).containsExactlyInAnyOrder(ShoresWreck.Kind.values());
+        assertThat(list.stream().filter(ShoresWreck::tide).count()).as("seed %d dominion %d", seed, dominion).isGreaterThanOrEqualTo(ShoresWrecks.TIDE_LEAST);
     }
 
     @Test

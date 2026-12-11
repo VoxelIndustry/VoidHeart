@@ -170,7 +170,9 @@ public final class ShoresWrecks implements ShoresStructure
                 var lands = lands(minX, minZ, boxWidth, boxDepth);
                 if (lands == null)
                     continue;
-                return lay(draft, tide, minX, minZ, boxWidth, boxDepth, lands, random);
+                var wreck = lay(draft, tide, minX, minZ, boxWidth, boxDepth, lands, random);
+                if (wreck != null)
+                    return wreck;
             }
             return null;
         }
@@ -251,7 +253,10 @@ public final class ShoresWrecks implements ShoresStructure
             wreck.settle();
             wreck.drift(seed);
             wreck.scatter(random, random.nextInt(LOOSE_LEAST, LOOSE_MOST + 1));
-            wreck.placeChests(random, tide ? TIDE_CHESTS : CHESTS, tide);
+            int chests = tide ? TIDE_CHESTS : CHESTS;
+            wreck.placeChests(random, chests, tide);
+            if (wreck.chests().size() < chests)
+                return null;
             wreck.seal();
             return wreck;
         }

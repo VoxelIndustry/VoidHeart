@@ -83,11 +83,12 @@ public final class ShoresTide
         return inland < line(time);
     }
 
-    /** Whether a place lies in the tide's water, under its surface and between the strand's edge and its line. */
+    /** Whether a place lies in the tide's water, under its surface and between the strand's edge and its line, never while the tide is out. */
     public static boolean inTide(double time, double y, double z)
     {
         double inland = -z;
-        return y < SURFACE && y > FLOOR && inland > -SHORE_SLACK && inland < line(time);
+        double line = line(time);
+        return line > 0 && y < SURFACE && y > FLOOR && inland > -SHORE_SLACK && inland < line;
     }
 
     /** Whether the swell that heralds the tide is sounding, in the minute before it rises. */
