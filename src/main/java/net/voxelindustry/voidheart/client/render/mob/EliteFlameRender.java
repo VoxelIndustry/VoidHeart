@@ -66,7 +66,9 @@ public final class EliteFlameRender<S extends LivingEntityRenderState, M extends
      */
     public static @Nullable Identifier extract(LivingEntity entity)
     {
-        return EliteMobs.isElite(entity) ? SPRITES.get(family(entity.getType())) : null;
+        // A refitted machine wears its band instead
+        var affix = EliteMobs.affix(entity);
+        return affix != null && !affix.isRefit() ? SPRITES.get(family(entity.getType())) : null;
     }
 
     @Override

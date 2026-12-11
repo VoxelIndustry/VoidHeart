@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.Monster;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.underway.SecurityBalance;
+import net.voxelindustry.voidheart.common.content.underway.SteamClouds;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
@@ -211,19 +213,33 @@ public abstract class SecurityMob extends Monster
             reload--;
         if (isUnderPressure())
         {
+            // Its section's Marshal marked someone: it turns on them and knows where they are, unless they stand past its leash
+            var marked = hunts() ? link.marked(level) : null;
+            if (marked != null && getTarget() != marked && (post == null || marked.blockPosition().closerThan(post, SecurityBalance.AUTOMATON_LEASH)))
+                setTarget(marked);
             // It does not follow further than its leash: whoever outruns it is left alone
             if (post != null && getTarget() != null && !getTarget().blockPosition().closerThan(post, SecurityBalance.AUTOMATON_LEASH))
                 setTarget(null);
-            if (hunts() && getTarget() == null && tickCount % SPOTTED_EVERY == 0)
+            if (hunts() && getTarget() == null && tickCount % SPOTTED_EVERY == 0 && !SteamClouds.isBlind(this))
                 setTarget(link.spotted(level, position()));
             if (getTarget() instanceof Player && tickCount % REPORT_EVERY == 0)
                 link.raiseAlarm(level);
+            MachineRefits.watch(level, this, link);
         }
         serverTick(level);
     }
 
     protected void serverTick(ServerLevel level)
     {
+    }
+
+    @Override
+    public boolean hasLineOfSight(Entity target)
+    {
+        // Steam blinds its lens, and hides whoever stands in it or behind it
+        if (level() instanceof ServerLevel level && (SteamClouds.isBlind(this) || SteamClouds.hides(level, getEyePosition(), target.getEyePosition())))
+            return false;
+        return super.hasLineOfSight(target);
     }
 
     protected void clientTick()
@@ -286,6 +302,13 @@ public abstract class SecurityMob extends Monster
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRE_EXTINGUISH, getSoundSource(), 1.0F, 0.5F);
     }
 
+    /** Shows its aiming line to a point, for so many ticks as it has aimed, or none at 0. */
+    protected void showAim(Vec3 point, int ticks)
+    {
+        aimAt(point);
+        entityData.set(DATA_AIM_TICKS, ticks);
+    }
+
     protected void aimAt(Vec3 point)
     {
         entityData.set(DATA_AIM, new Vector3f((float) point.x, (float) point.y, (float) point.z));
@@ -301,6 +324,13 @@ public abstract class SecurityMob extends Monster
         UnderwayShots.puff(level, muzzle);
         level.playSound(null, muzzle.x, muzzle.y, muzzle.z, SoundEvents.PISTON_EXTEND, getSoundSource(), 1.5F, 1.6F);
         level.playSound(null, muzzle.x, muzzle.y, muzzle.z, SoundEvents.FIREWORK_ROCKET_BLAST, getSoundSource(), 1.2F, 0.8F);
+    }
+
+    /** Shows the streak of a bolt fired another way than along its aiming line, which stopped at a point. */
+    protected void showShot(Vec3 end)
+    {
+        entityData.set(DATA_SHOT, new Vector3f((float) end.x, (float) end.y, (float) end.z));
+        entityData.set(DATA_SHOTS, entityData.get(DATA_SHOTS) + 1);
     }
 
     @Override
@@ -445,7 +475,7 @@ public abstract class SecurityMob extends Monster
         public void start()
         {
             getNavigation().stop();
-            aimed = 0;
+            aimed = MachineRefits.aimSkipped(SecurityMob.this, aimTicks, lockTicks);
             shotsLeft = 0;
         }
 

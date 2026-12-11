@@ -331,6 +331,10 @@ public class VoidHeart implements ModInitializer
         WallPassages.register();
         Sanctums.register();
         Ateliers.register();
+        net.voxelindustry.voidheart.common.world.underway.ArmedForts.register();
+        net.voxelindustry.voidheart.common.content.underway.security.MachineRefits.register();
+        net.voxelindustry.voidheart.common.content.underway.SteamClouds.register();
+        net.voxelindustry.voidheart.common.content.underway.SurgeWaves.register();
         Mausoleums.register();
         net.voxelindustry.voidheart.common.content.fight.FightParties.register();
         ServerTickEvents.END_SERVER_TICK.register(Curses::tickServer);
@@ -339,6 +343,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.mob.EliteMobs.register();
         ServerTickEvents.END_SERVER_TICK.register(VoidDaedalus::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.underway.UnderwayReinforcements::tickServer);
         ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements::onDeath);
         ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusGarrisonState::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(ArmillaryConnections::tickServer);
@@ -432,6 +437,7 @@ public class VoidHeart implements ModInitializer
             net.voxelindustry.voidheart.common.content.carving.CarvingReading.clear();
             VoidDaedalus.clear();
             net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements.clear();
+            net.voxelindustry.voidheart.common.content.underway.UnderwayReinforcements.clear();
         });
 
         VOID_WORLD_KEY = ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath(MODID, "void"));

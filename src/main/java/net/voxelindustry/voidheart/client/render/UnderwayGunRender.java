@@ -41,6 +41,8 @@ public class UnderwayGunRender<T extends UnderwayGun> extends EntityRenderer<T, 
     private static final float HEAD_HALF_HEIGHT = 2.5F * PIXEL;
     private static final float HEAD_FOLDED = HOUSING_FOOT - HEAD_HALF_HEIGHT - GAP;
     private static final float HEAD_DOWN = (float) TurretCupola.HANG - 0.3F;
+    /** From a square head's middle to its corners, so a ring round it clears them. */
+    private static final float CORNER = 1.42F;
     private static final float NECK_HALF = PIXEL;
     private static final float CUPOLA_BARREL = 6 * PIXEL;
     // Twin barrels a pixel thick, a half pixel apart, and the eye three pixels square
@@ -102,6 +104,7 @@ public class UnderwayGunRender<T extends UnderwayGun> extends EntityRenderer<T, 
         }
         state.tracerFade = gun.tracer > 0 ? Mth.clamp((gun.tracer - partialTicks) / UnderwayGun.TRACER_TICKS, 0, 1) : 0;
         state.tracerTo = state.tracerFade > 0 ? gun.lastShot().subtract(origin) : null;
+        state.refitted = net.voxelindustry.voidheart.common.content.mob.EliteMobs.isElite(gun);
     }
 
     /** Its lines reach as far as it shoots. */
@@ -123,6 +126,11 @@ public class UnderwayGunRender<T extends UnderwayGun> extends EntityRenderer<T, 
             SecurityBeams.submitAim(poseStack, collector, state.muzzle, state.aimTo, state.locked, state.ageInTicks);
         if (state.tracerTo != null)
             SecurityBeams.submitTracer(poseStack, collector, state.muzzle, state.tracerTo, state.tracerFade);
+        // A cupola's band girds its head, so only once it is down out of its housing; an embrasure gun's its middle
+        if (state.refitted && cupola && state.out > 0)
+            RefitBand.submit(poseStack, collector, Mth.lerp(state.out, HEAD_FOLDED, HEAD_DOWN), HEAD_HALF * CORNER, state.ageInTicks);
+        else if (state.refitted && !cupola)
+            RefitBand.submit(poseStack, collector, state.boundingBoxHeight / 2, state.boundingBoxWidth / 2, state.ageInTicks);
         super.submit(state, poseStack, collector, camera);
     }
 

@@ -14,6 +14,8 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.underway.SteamClouds;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayBlasts;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
@@ -46,6 +48,9 @@ public final class UnderwayShots
     public static boolean isClear(ServerLevel level, LivingEntity watcher, Vec3 from, LivingEntity body)
     {
         var to = body.getBoundingBox().getCenter();
+        // Steam blinds a lens in it, and hides whoever stands in it or behind it
+        if (SteamClouds.isBlind(watcher) || SteamClouds.hides(level, from, to))
+            return false;
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, watcher)).getType() == HitResult.Type.MISS;
     }
 
@@ -85,7 +90,8 @@ public final class UnderwayShots
         if (way.lengthSqr() < 1.0E-6)
             return from;
         var reach = from.add(way.normalize().scale(range));
-        var end = level.clip(new ClipContext(from, reach, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter)).getLocation();
+        var wall = level.clip(new ClipContext(from, reach, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
+        var end = wall.getLocation();
 
         Player struck = null;
         double nearest = Double.MAX_VALUE;
@@ -102,7 +108,12 @@ public final class UnderwayShots
         level.sendParticles(ParticleTypes.CRIT, end.x, end.y, end.z, 4, 0.05, 0.05, 0.05, 0.2);
         level.sendParticles(ParticleTypes.SMOKE, end.x, end.y, end.z, 2, 0.05, 0.05, 0.05, 0.01);
         if (struck == null)
+        {
+            // A bolt that misses still strikes what it stops against, and a cell case cooks
+            if (wall.getType() == HitResult.Type.BLOCK)
+                UnderwayBlasts.shot(level, wall.getBlockPos());
             return end;
+        }
 
         // The armour piercing type also passes shields, so a shield gets its say with an ordinary hit first
         if (struck.applyItemBlocking(level, shooter.damageSources().mobAttack(shooter), damage) <= 0)

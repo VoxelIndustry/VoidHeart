@@ -24,6 +24,7 @@ import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.renderer.item.properties.select.ComponentContents;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalDatagen;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock;
 import net.voxelindustry.voidheart.common.content.rime.FrozenEffigyBlock;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeIcicleBlock;
@@ -151,6 +152,7 @@ public class ModelsProvider extends FabricModelProvider
         registerRepairAndDoor();
         EnergyDatagen.blockModels(generator);
         UnderwayPropModels.generate(generator);
+        UnderwayTrophyModels.generate(generator);
         AtelierModels.generate(generator);
         OverworldModels.generate(generator);
         AtelierPropModels.generate(generator);
@@ -496,6 +498,7 @@ public class ModelsProvider extends FabricModelProvider
             generator.generateFlatItem(arm, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.IDEA_ABOUT_THE_VOID, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SPARK_OF_UNDERSTANDING, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.EPIPHANY, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.TAINTED_BREAKTHROUGH, ModelTemplates.FLAT_ITEM);
         VoidHeartItems.SPAWN_EGGS.forEach(egg -> generator.generateFlatItem(egg, ModelTemplates.FLAT_ITEM));
         EnergyDatagen.itemModels(generator);
@@ -548,6 +551,7 @@ public class ModelsProvider extends FabricModelProvider
                         plainVariant(ModelLocationUtils.getModelLocation(VoidHeartBlocks.SHROUD_ALTAR)))
                 .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
         registerStrongbox();
+        registerUnderwayCaches();
     }
 
     /**
@@ -567,6 +571,36 @@ public class ModelsProvider extends FabricModelProvider
                 .with(BlockModelGenerators.createBooleanModelDispatch(DaedalusStrongboxBlock.SEALED, plainVariant(sealedModel), plainVariant(openModel)))
                 .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
         generator.registerSimpleItemModel(box, sealedModel);
+    }
+
+    /**
+     * A section's locker shows its lamp lit and its hasp across while sealed, and both down once open. A supply crate's lid lies on top, its
+     * stencilled sides all round.
+     */
+    private void registerUnderwayCaches()
+    {
+        var locker = VoidHeartBlocks.UNDERWAY_LOCKER;
+        var sealed = new TextureMapping()
+                .put(TextureSlot.FRONT, TextureMapping.getBlockTexture(locker, "_front_sealed"))
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(locker, "_side"))
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(locker, "_top"));
+        var open = sealed.copyAndUpdate(TextureSlot.FRONT, TextureMapping.getBlockTexture(locker, "_front"));
+        var sealedModel = ModelTemplates.CUBE_ORIENTABLE.createWithSuffix(locker, "_sealed", sealed, generator.modelOutput);
+        var openModel = ModelTemplates.CUBE_ORIENTABLE.create(locker, open, generator.modelOutput);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(locker)
+                .with(BlockModelGenerators.createBooleanModelDispatch(UnderwayLockerBlock.SEALED, plainVariant(sealedModel), plainVariant(openModel)))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(locker, sealedModel);
+
+        var crate = VoidHeartBlocks.UNDERWAY_CRATE;
+        var side = TextureMapping.getBlockTexture(crate, "_side");
+        var crateTextures = new TextureMapping()
+                .put(TextureSlot.FRONT, side)
+                .put(TextureSlot.SIDE, side)
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(crate, "_top"));
+        var crateModel = ModelTemplates.CUBE_ORIENTABLE.create(crate, crateTextures, generator.modelOutput);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(crate, plainVariant(crateModel)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(crate, crateModel);
     }
 
     private void registerMausoleum()
