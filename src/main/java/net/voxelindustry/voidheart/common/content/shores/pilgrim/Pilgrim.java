@@ -118,6 +118,8 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     /** The next course of the veil to fall, or -1 once it has. */
     private int  veilCourse = -1;
     private final Deque<BlockPos> pools = new ArrayDeque<>();
+    /** Whom a move started by a review command acts on until it is done, rather than whom it would pick. */
+    private @Nullable LivingEntity forcedOn;
 
     /** On the client, how long it has been at its move, counted from when it saw it start. */
     private int moveAge;
@@ -162,8 +164,19 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     public void startMove(byte move, LivingEntity target)
     {
         moveTicks = 0;
-        entityData.set(DATA_MOVE, move);
+        forcedOn = target;
+        entityData.set(DATA_MOVE, move, true);
         entityData.set(DATA_AIM, target.getId());
+    }
+
+    private @Nullable LivingEntity actsOn(@Nullable LivingEntity target)
+    {
+        return forcedOn != null && forcedOn.isAlive() && forcedOn.level() == level() ? forcedOn : target;
+    }
+
+    /** On each side, a move started or ended, or the same move started again. */
+    protected void moveSeen(byte move)
+    {
     }
 
     /** Puts away whatever its moves left in its hall, as the fight lays itself out again or it falls. */
@@ -285,7 +298,10 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     {
         super.onSyncedDataUpdated(accessor);
         if (DATA_MOVE.equals(accessor))
+        {
             moveAge = 0;
+            moveSeen(move());
+        }
         if (DATA_BROKEN.equals(accessor))
         {
             int broken = broken();
@@ -401,8 +417,9 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
         if (move != RESTING)
         {
             moveTicks++;
-            if (tickMove(level, move, moveTicks, target))
+            if (tickMove(level, move, moveTicks, actsOn(target)))
             {
+                forcedOn = null;
                 entityData.set(DATA_MOVE, RESTING);
                 entityData.set(DATA_AIM, -1);
                 restUntil = now + PilgrimRunes.rest(broken());
@@ -671,6 +688,7 @@ public abstract class Pilgrim extends VoidMonster implements PartyBoss
     {
         var citadel = citadel();
         entityData.set(DATA_AWAKE, false);
+        forcedOn = null;
         entityData.set(DATA_MOVE, RESTING);
         entityData.set(DATA_AIM, -1);
         entityData.set(DATA_BROKEN, 0);

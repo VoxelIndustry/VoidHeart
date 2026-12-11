@@ -1,7 +1,6 @@
 package net.voxelindustry.voidheart.common.content.shores.pilgrim;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -236,19 +235,15 @@ public class Precentor extends Pilgrim
     }
 
     @Override
-    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor)
+    protected void moveSeen(byte move)
     {
-        super.onSyncedDataUpdated(accessor);
-        byte move = move();
-        if (move == seenMove)
-            return;
         if (move != RESTING)
         {
             shownMove = move;
             shownAt = tickCount;
             endedAt = Integer.MAX_VALUE;
         }
-        else
+        else if (seenMove != RESTING)
             endedAt = tickCount;
         seenMove = move;
     }

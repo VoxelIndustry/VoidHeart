@@ -3,9 +3,13 @@ package net.voxelindustry.voidheart.common.content.shores.pilgrim;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -100,11 +104,21 @@ public class HymnRing extends Entity
         var cursor = BlockPos.containing(x, y - 1.0E-3, z).mutable();
         for (int down = 0; down <= FLOOR_DEPTH; down++, cursor.move(Direction.DOWN))
         {
-            var shape = level.getBlockState(cursor).getCollisionShape(level, cursor);
-            if (!shape.isEmpty())
-                return cursor.getY() + shape.max(Direction.Axis.Y);
+            double top = topAt(level, cursor, x, z);
+            if (!Double.isNaN(top))
+                return top;
         }
         return Double.NaN;
+    }
+
+    /** The top of what stands in a block right under a place in it, so a stair's lower tread counts as low as it is, or NaN if nothing stands there. */
+    public static double topAt(BlockGetter level, BlockPos pos, double x, double z)
+    {
+        var shape = level.getBlockState(pos).getCollisionShape(level, pos);
+        if (shape.isEmpty())
+            return Double.NaN;
+        double top = shape.max(Direction.Axis.Y, z - pos.getZ(), x - pos.getX());
+        return top == Double.NEGATIVE_INFINITY ? Double.NaN : pos.getY() + top;
     }
 
     @Override
@@ -168,6 +182,20 @@ public class HymnRing extends Entity
         player.hurtServer(level, source, ThuriferPattern.DAMAGE);
         level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.3, player.getZ(), SPARKS, 0.25, 0.15, 0.25, 0.04);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), VoidHeartSounds.HYMN_RING_BURN, SoundSource.HOSTILE, 1, 0.9F + random.nextFloat() * 0.2F);
+    }
+
+    /** A client that starts seeing it late starts at its age, so its front stands where it burns. */
+    @Override
+    public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity)
+    {
+        return new ClientboundAddEntityPacket(this, serverEntity, tickCount);
+    }
+
+    @Override
+    public void recreateFromPacket(ClientboundAddEntityPacket packet)
+    {
+        super.recreateFromPacket(packet);
+        tickCount = packet.getData();
     }
 
     @Override

@@ -45,6 +45,8 @@ public final class PrecentorGate
     /** How near the grille someone who may not pass is told so, and how often. */
     private static final double TELL_NEAR  = 4;
     private static final int    TELL_EVERY = 10 * 20;
+    /** How many courses up from the passage's floor stand in a player's way. */
+    private static final int    PASSAGE_COURSES = 2;
     /** Stone ground off the bars of a course as it lifts or comes down. */
     private static final int    GRIT       = 2;
 
@@ -153,7 +155,7 @@ public final class PrecentorGate
                 continue;
             if (grille.passes(server, player.getUUID()))
                 lift = true;
-            else if (across <= TELL_NEAR)
+            else if (across <= TELL_NEAR && barred(level, cells))
                 tell(player, grille, level.getGameTime());
         }
         if (lift)
@@ -170,6 +172,18 @@ public final class PrecentorGate
                 return false;
         }
         return true;
+    }
+
+    /** Whether bars still stand low enough in the passage to keep someone out. */
+    private static boolean barred(ServerLevel level, List<int[]> cells)
+    {
+        int floor = cells.getFirst()[1];
+        for (int[] cell : cells)
+        {
+            if (cell[1] < floor + PASSAGE_COURSES && level.getBlockState(pos(cell)).is(ShoresContent.PRECENTOR_GRILLE))
+                return true;
+        }
+        return false;
     }
 
     private static void tell(ServerPlayer player, Grille grille, long now)

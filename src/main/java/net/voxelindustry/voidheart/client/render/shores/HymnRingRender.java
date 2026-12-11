@@ -10,7 +10,6 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
@@ -131,9 +130,9 @@ public class HymnRingRender extends EntityRenderer<HymnRing, HymnRingRender.Stat
         for (int y = floor + ShoresCitadel.DAIS_RISE - 1; y >= floor - 1; y--)
         {
             cursor.setY(y);
-            var shape = level.getBlockState(cursor).getCollisionShape(level, cursor);
-            if (!shape.isEmpty())
-                return y + shape.max(Direction.Axis.Y);
+            double top = HymnRing.topAt(level, cursor, x, z);
+            if (!Double.isNaN(top))
+                return top;
         }
         return Double.NaN;
     }
