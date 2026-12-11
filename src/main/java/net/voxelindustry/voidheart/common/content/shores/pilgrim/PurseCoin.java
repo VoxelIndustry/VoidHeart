@@ -25,6 +25,7 @@ import java.util.UUID;
 public class PurseCoin extends BitingCoin
 {
     private @Nullable UUID carrier;
+    private boolean        springsOnLanding;
 
     public PurseCoin(EntityType<? extends PurseCoin> type, Level level)
     {
@@ -69,11 +70,11 @@ public class PurseCoin extends BitingCoin
         return tickCount < snaps() - opens();
     }
 
-    /** It springs now, on whatever stands on it, or goes if it hasn't landed yet. */
+    /** It springs now, on whatever stands on it, or as it lands if it hasn't yet. */
     public void springNow()
     {
         if (tickCount < flight())
-            discard();
+            springsOnLanding = true;
         else
             spring(PurseCoins.SPRING);
     }
@@ -88,7 +89,7 @@ public class PurseCoin extends BitingCoin
     @Override
     protected void serverTick(ServerLevel level)
     {
-        if (tickCount >= flight() && waiting() && foeOn(level))
+        if (tickCount >= flight() && waiting() && (springsOnLanding || foeOn(level)))
             spring(PurseCoins.SPRING);
         super.serverTick(level);
     }

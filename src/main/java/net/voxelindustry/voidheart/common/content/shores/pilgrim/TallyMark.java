@@ -114,7 +114,7 @@ public class TallyMark extends Entity
         return isLedger() && !isRemoved() && this.carrier == carrier && entityData.get(DATA_TARGET) == foe.getId();
     }
 
-    /** A ledger's count: when its last blow landed, and whether it closed on its fifth. */
+    /** A ledger's count: when its last blow landed, whether it closed on its fifth, and whether that fifth is yet to strike again. */
     public long lastBlow()
     {
         return lastBlow;
@@ -123,6 +123,11 @@ public class TallyMark extends Entity
     public boolean closed()
     {
         return closedAt != 0;
+    }
+
+    public boolean owesAgain()
+    {
+        return againAt != 0;
     }
 
     /** A ledger's count: another blow lands, to this count. */
@@ -150,7 +155,7 @@ public class TallyMark extends Entity
 
     public boolean marks(Player player)
     {
-        return !falling() && entityData.get(DATA_TARGET) == player.getId();
+        return !falling() && !isLedger() && entityData.get(DATA_TARGET) == player.getId();
     }
 
     /** How many strokes its count has left. */

@@ -160,7 +160,7 @@ public class WeeperSweep extends Entity
                 continue;
             if (player.getZ() < fromZ - HALF_BODY || player.getZ() > toZ + HALF_BODY || player.getY() < getY() - 1 || player.getY() > getY() + height())
                 continue;
-            if (Math.abs(player.getX() - getX()) > width() / 2.0 + 1 || openAt(player.getX()))
+            if (Math.abs(player.getX() - getX()) > width() / 2.0 + HALF_BODY || openAt(player.getX()))
                 continue;
             struck.add(player.getUUID());
             player.hurtServer(level, source, DAMAGE);

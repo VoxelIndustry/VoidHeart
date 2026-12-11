@@ -44,6 +44,7 @@ public class BitingCoin extends Entity
     /** The tick it snaps shut on, and how many ticks before that it starts to open. */
     private static final EntityDataAccessor<Integer>   DATA_SNAPS  = SynchedEntityData.defineId(BitingCoin.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer>   DATA_OPENS  = SynchedEntityData.defineId(BitingCoin.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long>      DATA_FLUNG  = SynchedEntityData.defineId(BitingCoin.class, EntityDataSerializers.LONG);
 
     /** Gold dust as it lands and goes. */
     public static final int  GOLD      = 0xE8B84A;
@@ -82,6 +83,7 @@ public class BitingCoin extends Entity
         entityData.set(DATA_FLIGHT, flight);
         entityData.set(DATA_SNAPS, snaps);
         entityData.set(DATA_OPENS, opens);
+        entityData.set(DATA_FLUNG, level.getGameTime());
         level.addFreshEntity(this);
     }
 
@@ -152,7 +154,7 @@ public class BitingCoin extends Entity
     /** Ticks since it was flung, with the part of the next one passed, for drawing it. */
     public float age(float partialTicks)
     {
-        return tickCount + partialTicks;
+        return level().getGameTime() - entityData.get(DATA_FLUNG) + partialTicks;
     }
 
     /** Whether it has landed and lies on the floor, open or shut, with its jaw yet to snap. */
@@ -170,6 +172,7 @@ public class BitingCoin extends Entity
         builder.define(DATA_HIDDEN, false);
         builder.define(DATA_SNAPS, AlmonerPattern.snapsAt(AlmonerPattern.FLIGHT));
         builder.define(DATA_OPENS, AlmonerPattern.OPENS);
+        builder.define(DATA_FLUNG, 0L);
     }
 
     @Override

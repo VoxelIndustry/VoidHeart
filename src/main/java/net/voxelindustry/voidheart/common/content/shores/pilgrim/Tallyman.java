@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.shores.pilgrim;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
@@ -9,6 +10,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
@@ -17,7 +20,9 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.LongStream;
 
 /**
  * The Tallyman, who kept the count. It marks a fighter with a count of five strokes over their head, which runs down a stroke at a time and, run out,
@@ -77,7 +82,8 @@ public class Tallyman extends Pilgrim
             stands = new double[stones.size()][];
             for (int i = 0; i < stones.size(); i++)
                 stands[i] = new double[] { stones.get(i)[0] + 0.5, stones.get(i)[2] + 0.5 };
-            darkUntil = new long[stones.size()];
+            if (darkUntil.length != stones.size())
+                darkUntil = new long[stones.size()];
         }
         return stones;
     }
@@ -260,5 +266,20 @@ public class Tallyman extends Pilgrim
         relightAll(level);
         marking = null;
         lastMark = 0;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output)
+    {
+        super.addAdditionalSaveData(output);
+        output.store("dark_until", Codec.LONG_STREAM, Arrays.stream(darkUntil));
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input)
+    {
+        super.readAdditionalSaveData(input);
+        darkUntil = input.read("dark_until", Codec.LONG_STREAM).map(LongStream::toArray).orElse(new long[0]);
+        stones = null;
     }
 }

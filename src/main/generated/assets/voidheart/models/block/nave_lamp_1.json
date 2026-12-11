@@ -361,7 +361,7 @@
       ],
       "light_emission": 15,
       "rotation": {
-        "angle": -45,
+        "angle": 45,
         "axis": "y",
         "origin": [
           8,

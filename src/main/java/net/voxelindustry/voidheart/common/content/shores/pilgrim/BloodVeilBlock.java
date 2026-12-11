@@ -64,7 +64,7 @@ public class BloodVeilBlock extends Block
                 continue;
             var pos = new BlockPos(cell[0], cell[1], cell[2]);
             var there = level.getBlockState(pos);
-            if (there.isAir() || there.is(ShoresContent.BLACK_BLOOD_POOL))
+            if (there.canBeReplaced())
                 level.setBlock(pos, ShoresContent.BLOOD_VEIL.defaultBlockState(), Block.UPDATE_ALL);
         }
         if (course == 0)

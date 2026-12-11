@@ -55,12 +55,13 @@ public final class AlmonersPurse
         if (!(source.getEntity() instanceof ServerPlayer carrier) || !(slain.level() instanceof ServerLevel level) || carrier.level() != level || !foe(slain)
             || !carries(carrier))
             return;
+        var coin = PurseCoin.drop(level, carrier, slain);
+        if (coin == null)
+            return;
         var waiting = WAITING.computeIfAbsent(carrier.getUUID(), uuid -> new ArrayDeque<>());
-        waiting.removeIf(coin -> coin.isRemoved() || !coin.waiting());
+        waiting.removeIf(other -> other.isRemoved() || !other.waiting());
         while (waiting.size() >= PurseCoins.MOST)
             waiting.poll().springNow();
-        var coin = PurseCoin.drop(level, carrier, slain);
-        if (coin != null)
-            waiting.add(coin);
+        waiting.add(coin);
     }
 }

@@ -193,7 +193,7 @@ final class ShoresModels
         var rotation = new JsonObject();
         rotation.add("origin", vector(8, 8, 8));
         rotation.addProperty("axis", "y");
-        rotation.addProperty("angle", alongZ ? 45 : -45);
+        rotation.addProperty("angle", 45);
         element.add("rotation", rotation);
         var faces = new JsonObject();
         for (var face : alongZ ? new Direction[] { Direction.EAST, Direction.WEST } : new Direction[] { Direction.NORTH, Direction.SOUTH })

@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -55,7 +56,7 @@ public final class TallymansLedger
     private static void onHurt(LivingEntity foe, DamageSource source, float baseDamage, float damageTaken, boolean blocked)
     {
         if (striking || blocked || damageTaken <= 0 || !(source.getEntity() instanceof ServerPlayer carrier) || source.getDirectEntity() != carrier
-            || foe == carrier || !carries(carrier))
+            || source.is(DamageTypes.THORNS) || foe == carrier || !carries(carrier))
             return;
         var level = (ServerLevel) carrier.level();
         long now = level.getGameTime();
@@ -67,7 +68,7 @@ public final class TallymansLedger
         int count = LedgerCount.next(sameFoe && !mark.closed() ? mark.strokes() : 0, sameFoe, sameFoe ? now - mark.lastBlow() : 0);
         if (count == 1)
         {
-            if (mark != null)
+            if (mark != null && !mark.owesAgain())
                 mark.discard();
             mark = TallyMark.ledger(level, carrier, foe);
             COUNTS.put(carrier.getUUID(), mark);

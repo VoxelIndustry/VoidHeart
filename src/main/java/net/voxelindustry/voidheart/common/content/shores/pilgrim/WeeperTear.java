@@ -85,6 +85,11 @@ public class WeeperTear extends Entity
     public void tick()
     {
         super.tick();
+        if (weeper != null && weeper.isRemoved())
+        {
+            discard();
+            return;
+        }
         if (!(level() instanceof ServerLevel level) || tickCount < FUSE)
             return;
         strike(level);

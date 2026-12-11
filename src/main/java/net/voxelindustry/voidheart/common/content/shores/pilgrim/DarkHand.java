@@ -71,6 +71,11 @@ public class DarkHand extends Entity
         super.tick();
         if (!(level() instanceof ServerLevel level))
             return;
+        if (keeper != null && (!keeper.isAlive() || !keeper.isAwake()))
+        {
+            discard();
+            return;
+        }
         if (tickCount <= LamplighterHands.STIR + 2 && tickCount % STIR_EVERY == 0)
             level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 0.1, getZ(), STIR_INK, 0.25, 0.05, 0.25, 0.01);
         if (tickCount == LamplighterHands.STIR)

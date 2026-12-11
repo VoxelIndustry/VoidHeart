@@ -4,11 +4,13 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -78,11 +80,15 @@ public final class WeepersVeil
     /** A foe standing in spilled blood is withered and weakened for a while, renewed while it stays. */
     public static void sicken(LivingEntity foe)
     {
-        var withered = foe.getEffect(MobEffects.WITHER);
-        if (withered != null && withered.getDuration() > FOE_RENEW)
-            return;
-        foe.addEffect(new MobEffectInstance(MobEffects.WITHER, FOE_TICKS));
-        foe.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, FOE_TICKS));
+        renew(foe, MobEffects.WITHER);
+        renew(foe, MobEffects.WEAKNESS);
+    }
+
+    private static void renew(LivingEntity foe, Holder<MobEffect> effect)
+    {
+        var had = foe.getEffect(effect);
+        if (had == null || had.getDuration() <= FOE_RENEW)
+            foe.addEffect(new MobEffectInstance(effect, FOE_TICKS));
     }
 
     private static void onHurt(LivingEntity entity, DamageSource source, float baseDamage, float damageTaken, boolean blocked)
@@ -96,8 +102,8 @@ public final class WeepersVeil
         Long last = player.getAttached(SPILLED_AT);
         if (last != null && now - last >= 0 && now - last < REST)
             return;
-        player.setAttached(SPILLED_AT, now);
-        spill(player.level(), player, source.getDirectEntity() instanceof LivingEntity near ? near : null, damageTaken);
+        if (spill(player.level(), player, source.getDirectEntity() instanceof LivingEntity near ? near : null, damageTaken) > 0)
+            player.setAttached(SPILLED_AT, now);
     }
 
     /** Spills blood round a wearer for a blow doing so much harm, under the foe that struck if it stands near. Returns how many pools it laid. */

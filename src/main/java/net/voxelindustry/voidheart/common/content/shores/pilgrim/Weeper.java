@@ -125,6 +125,8 @@ public class Weeper extends Pilgrim
     @Override
     protected void tickFight(ServerLevel level, ShoresCitadel citadel)
     {
+        if (floodTarget == 0 && broken() > 0)
+            floodTarget = WeeperPattern.flooded(floodOrder(level, citadel).size(), broken());
         if (floodLaid >= floodTarget)
             return;
         var order = floodOrder(level, citadel);
@@ -135,7 +137,8 @@ public class Weeper extends Pilgrim
         {
             int[] cell = order.get(floodLaid++);
             cursor.set(cell[0], floor, cell[1]);
-            if (!level.getBlockState(cursor).canBeReplaced() || level.getBlockState(cursor).is(ShoresContent.BLACK_BLOOD_POOL))
+            var existing = level.getBlockState(cursor);
+            if (existing.is(ShoresContent.BLACK_BLOOD_POOL) ? !existing.getValue(BlackBloodPoolBlock.SPILLED) : !existing.canBeReplaced())
                 continue;
             var state = pool.placed(level, cursor);
             if (state != null)
