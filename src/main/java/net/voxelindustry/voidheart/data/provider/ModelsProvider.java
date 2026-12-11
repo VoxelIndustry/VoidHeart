@@ -296,6 +296,7 @@ public class ModelsProvider extends FabricModelProvider
                                 new MultiVariant(WeightedList.of(strands)).with(turn));
                     }
                 }
+            registerOrganCase(state);
             generator.blockStateOutput.accept(state);
         }
         generator.createTrivialCube(AbominationContent.KNITTED_FLESH_BLOCK);
@@ -500,6 +501,35 @@ public class ModelsProvider extends FabricModelProvider
             case WEST -> BlockModelGenerators.Y_ROT_270;
             default -> BlockModelGenerators.NOP;
         };
+    }
+
+    /** The hand-written windchest, rails and cheeks that join a pipe to its console. */
+    private void registerOrganCase(MultiPartGenerator state)
+    {
+        for (var axis : new net.minecraft.core.Direction.Axis[] { net.minecraft.core.Direction.Axis.X, net.minecraft.core.Direction.Axis.Z })
+        {
+            var turn = axis == net.minecraft.core.Direction.Axis.Z ? BlockModelGenerators.Y_ROT_90 : BlockModelGenerators.NOP;
+            for (var part : OrganPipeBlock.CasePart.values())
+            {
+                if (part == OrganPipeBlock.CasePart.NONE)
+                    continue;
+                var joined = BlockModelGenerators.condition().term(OrganPipeBlock.AXIS, axis).term(OrganPipeBlock.CASE, part);
+                var name = part.getSerializedName();
+                state.with(joined.term(OrganPipeBlock.FOOT, true), organCase("chest").with(turn));
+                state.with(BlockModelGenerators.condition().term(OrganPipeBlock.AXIS, axis).term(OrganPipeBlock.CASE, part).term(OrganPipeBlock.MOUTH, true),
+                        organCase("rail_" + name).with(turn));
+                if (part == OrganPipeBlock.CasePart.MIDDLE)
+                    continue;
+                for (var foot : new boolean[] { false, true })
+                    state.with(BlockModelGenerators.condition().term(OrganPipeBlock.AXIS, axis).term(OrganPipeBlock.CASE, part).term(OrganPipeBlock.FOOT, foot),
+                            organCase("cheek_" + name + (foot ? "_foot" : "")).with(turn));
+            }
+        }
+    }
+
+    private static MultiVariant organCase(String name)
+    {
+        return plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/organ_case_" + name));
     }
 
     private void registerOrganFont()

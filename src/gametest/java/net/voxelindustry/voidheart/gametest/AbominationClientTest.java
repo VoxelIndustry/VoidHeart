@@ -106,6 +106,8 @@ public class AbominationClientTest implements FabricClientGameTest
             var column = OrganLayout.rank(CONSOLE, Direction.SOUTH, 1).stream().filter(pos -> pos.getX() == 0).sorted((a, b) -> a.getY() - b.getY()).toList();
             expect(!level.getBlockState(column.get(0)).getValue(OrganPipeBlock.MOUTH), "Expected the pipe hidden behind the console to hide its mouth");
             expect(level.getBlockState(column.get(1)).getValue(OrganPipeBlock.MOUTH), "Expected the pipe over the console to show its mouth");
+            expect(level.getBlockState(column.get(0)).getValue(OrganPipeBlock.FOOT), "Expected the column's lowest pipe on the windchest");
+            expect(level.getBlockState(column.get(0)).getValue(OrganPipeBlock.CASE) == OrganPipeBlock.CasePart.MIDDLE, "Expected the middle column cased to the console");
         });
 
         aimFrom(context, server, 3.2, FLAT_FEET + 1.2, 1.8, 0.5, FLAT_FEET + 1, CONSOLE.getZ() - 0.2, 5);

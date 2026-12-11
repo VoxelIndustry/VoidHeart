@@ -217,6 +217,216 @@
         "creep": "2",
         "mouth": "true"
       }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_chest"
+      },
+      "when": {
+        "axis": "x",
+        "case": "low",
+        "foot": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_rail_low"
+      },
+      "when": {
+        "axis": "x",
+        "case": "low",
+        "mouth": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_cheek_low"
+      },
+      "when": {
+        "axis": "x",
+        "case": "low",
+        "foot": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_cheek_low_foot"
+      },
+      "when": {
+        "axis": "x",
+        "case": "low",
+        "foot": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_chest"
+      },
+      "when": {
+        "axis": "x",
+        "case": "middle",
+        "foot": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_rail_middle"
+      },
+      "when": {
+        "axis": "x",
+        "case": "middle",
+        "mouth": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_chest"
+      },
+      "when": {
+        "axis": "x",
+        "case": "high",
+        "foot": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_rail_high"
+      },
+      "when": {
+        "axis": "x",
+        "case": "high",
+        "mouth": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_cheek_high"
+      },
+      "when": {
+        "axis": "x",
+        "case": "high",
+        "foot": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_cheek_high_foot"
+      },
+      "when": {
+        "axis": "x",
+        "case": "high",
+        "foot": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_chest",
+        "y": 90
+      },
+      "when": {
+        "axis": "z",
+        "case": "low",
+        "foot": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_rail_low",
+        "y": 90
+      },
+      "when": {
+        "axis": "z",
+        "case": "low",
+        "mouth": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_cheek_low",
+        "y": 90
+      },
+      "when": {
+        "axis": "z",
+        "case": "low",
+        "foot": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_cheek_low_foot",
+        "y": 90
+      },
+      "when": {
+        "axis": "z",
+        "case": "low",
+        "foot": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_chest",
+        "y": 90
+      },
+      "when": {
+        "axis": "z",
+        "case": "middle",
+        "foot": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_rail_middle",
+        "y": 90
+      },
+      "when": {
+        "axis": "z",
+        "case": "middle",
+        "mouth": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_chest",
+        "y": 90
+      },
+      "when": {
+        "axis": "z",
+        "case": "high",
+        "foot": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_rail_high",
+        "y": 90
+      },
+      "when": {
+        "axis": "z",
+        "case": "high",
+        "mouth": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_cheek_high",
+        "y": 90
+      },
+      "when": {
+        "axis": "z",
+        "case": "high",
+        "foot": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_case_cheek_high_foot",
+        "y": 90
+      },
+      "when": {
+        "axis": "z",
+        "case": "high",
+        "foot": "true"
+      }
     }
   ]
 }

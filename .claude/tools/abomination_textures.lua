@@ -9,6 +9,7 @@
 --       (a sinew, a pebble, a plate's edge) rather than per face. TOOTH and CLAW are painted face by face from their 1x2x1 and 1x1x3 unwraps.
 --   block/amalgamation_organ_front.png, _side.png, _top.png   the defiled organ's console: dark wood, muted bronze, a little creeping flesh
 --   block/organ_pipe.png, organ_pipe_mouth.png, organ_pipe_end.png   one 4px pipe per 4 columns (u = 0, 4, 8, 12), tiling top to bottom
+--   block/organ_case.png, organ_case_cheek.png   the wooden windchest, rails and side panels joining the pipes to the console
 --   block/organ_font.png, organ_font_inner.png   the font's carved voidstone basin with its bronze rim, and its stained bowl
 --   block/sinewed_organ_pipe*.png, marrowed_organ_pipe*.png   the later ranks' pipes, bound in sinew and swallowed by flesh
 --   block/organ_pipe_creep_*.png, amalgamation_organ_creep_*.png   the flesh the fleshier ranks spill over those before them and the console
@@ -1503,6 +1504,25 @@ do
     px(img, x, 15, BRONZE, k < 0.15 and 8 or (k > 0.8 and 5 or 6))
   end
   save(img, "block/amalgamation_organ_top.png")
+end
+
+-- The case joining the pipes to the console: rails in rows 0-1 and the windchest's sides in rows 11-15 under a thin bronze line, cheeks upright grain
+do
+  local rail = block()
+  local cheek = block()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local w = 6 + grain(y, x, 421)
+      if y == 1 or y == 2 or y == 12 then w = w - 1 elseif y == 15 then w = w - 3 end
+      px(rail, x, y, WOOD, w)
+      px(cheek, x, y, WOOD, 5 + grain(x, y, 422))
+    end
+  end
+  for x = 0, 15 do
+    for _, y in ipairs({ 0, 11 }) do px(rail, x, y, BRONZE, hash(x, y, 423) < 0.2 and 6 or 4) end
+  end
+  save(rail, "block/organ_case.png")
+  save(cheek, "block/organ_case_cheek.png")
 end
 
 -- Pipes: every 4 columns one smooth metal pipe, turned by its shading alone: the left edge in half light, a sharp specular line just in from
