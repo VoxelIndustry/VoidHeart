@@ -8,6 +8,7 @@
     "MixinAbstractContainerMenuVoidArmor",
     "MixinBlockStateRuneSignal",
     "MixinBlockStateRavenousBite",
+    "MixinItemStackTempered",
     "MixinBlockBehaviourPathfinding",
     "MixinServerExplosionFiredamp",
     "MixinPlayerRuneFall",
@@ -60,6 +61,7 @@
   ],
   "client": [
     "client.MixinAtmosphericFogClarity",
+    "client.MixinGuiGraphicsAppetiteSparks",
     "client.MixinGuiReadingParent",
     "client.MixinHumanoidCarried",
     "client.MixinClientPacketListenerCarried",

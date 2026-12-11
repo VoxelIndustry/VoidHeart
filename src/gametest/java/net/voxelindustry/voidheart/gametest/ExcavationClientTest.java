@@ -9,6 +9,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -24,6 +31,9 @@ import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.sin.DiggingProficiency;
 import net.voxelindustry.voidheart.common.content.sin.Sin;
 import net.voxelindustry.voidheart.common.content.sin.SinBalance;
+import net.voxelindustry.voidheart.common.content.sin.appetite.AppetiteBalance;
+import net.voxelindustry.voidheart.common.content.sin.appetite.AppetiteUpgrade;
+import net.voxelindustry.voidheart.common.content.sin.appetite.Appetites;
 import net.voxelindustry.voidheart.common.energy.gnawer.GnawerBlock;
 import net.voxelindustry.voidheart.common.energy.gnawer.GnawerContent;
 import net.voxelindustry.voidheart.common.energy.gnawer.GnawerTile;
@@ -39,11 +49,12 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.clearScene;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.spawn;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.useOn;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
- * A Ravenous pickaxe bites into a mixed stone wall for hunger and no durability, gathers the drops, and leaves dirt, sneaking and starving alone. A Gnawer
+ * A Ravenous pickaxe bites into a mixed stone wall for hunger and half the durability, gathers the drops, and leaves dirt, sneaking and starving alone. A Gnawer
  * placed by hand is given a box with two stakes, eats it into a chest with a lent silk touch pickaxe while skipping a block entity and bedrock, then erases
  * a second box, and drops its pickaxe when broken.
  */
@@ -111,6 +122,7 @@ public class ExcavationClientTest implements FabricClientGameTest
             biteSparesWhatItShould(context, server);
             hardestBlockSetsTheSwing(context, server);
             toolTooltipAndInlay(context, server);
+            appetiteGrows(context, server);
 
             gnawerKeeps(context, server);
             gnawerErases(context, server);
@@ -223,8 +235,10 @@ public class ExcavationClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(BITTEN.below()).isAir()), "Expected the tuff under the broken stone bitten");
         expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(BITTEN.east()).isAir()), "Expected the deepslate beside the broken stone bitten");
 
+        // The struck block wears it fully, the bitten ones half as much, rounded down
         var damage = server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().getDamageValue());
-        expect(damage == 1, "Expected only the broken block to wear the pickaxe, got damage " + damage);
+        var wear = 1 + (expected - 1) / SinBalance.DIGGING_BLOCKS_PER_WEAR;
+        expect(damage == wear, "Expected the bite to wear the pickaxe by " + wear + ", got damage " + damage);
 
         var saturation = server.computeOnServer(minecraft -> player(minecraft).getFoodData().getSaturationLevel());
         expect(saturation < 5, "Expected the bite to eat into saturation, still at " + saturation);
@@ -381,6 +395,168 @@ public class ExcavationClientTest implements FabricClientGameTest
         context.waitTicks(10);
         expect(server.computeOnServer(minecraft -> isAir(minecraft, obsidian)), "Expected the bite to eat the obsidian it waited on");
         clearScene(server);
+    }
+
+    // The appetite
+
+    /** Full food and saturation and no exhaustion, so what a bite spends can be read back whole. */
+    private static void resetFood(MinecraftServer minecraft)
+    {
+        var food = new CompoundTag();
+        food.putInt("foodLevel", 20);
+        food.putFloat("foodSaturationLevel", 20);
+        food.putFloat("foodExhaustionLevel", 0);
+        player(minecraft).getFoodData().readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, minecraft.registryAccess(), food));
+    }
+
+    /** The exhaustion spent since {@link #resetFood}, saturation included. */
+    private static float spent(MinecraftServer minecraft)
+    {
+        var output = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        var food = player(minecraft).getFoodData();
+        food.addAdditionalSaveData(output);
+        return (20 - food.getSaturationLevel()) * 4 + output.buildResult().getFloatOr("foodExhaustionLevel", 0);
+    }
+
+    /** Bites the wall, rebuilt, from where the first scene stood, and gives what it spent. */
+    private static float biteWall(ClientGameTestContext context, TestServerContext server)
+    {
+        buildWall(server);
+        aimFrom(context, server, TX + 3.5, FLAT_FEET, 0.5, BITTEN.getX() + 0.5, BITTEN.getY() + 0.5, BITTEN.getZ());
+        server.runOnServer(minecraft ->
+        {
+            resetFood(minecraft);
+            player(minecraft).gameMode.destroyBlock(BITTEN);
+        });
+        waitFor(context, server, 100, "The bite never finished", minecraft -> isAir(minecraft, BITTEN.south(DiggingProficiency.squareDepth(3) - 1)));
+        context.waitTicks(4);
+        return server.computeOnServer(ExcavationClientTest::spent);
+    }
+
+    private static void appetite(TestServerContext server, String command)
+    {
+        server.runCommand("execute as @a run voidheart sin appetite " + command);
+    }
+
+    private static boolean held(MinecraftServer minecraft, AppetiteUpgrade upgrade)
+    {
+        return Appetites.has(player(minecraft).getMainHandItem(), upgrade);
+    }
+
+    private static List<String> tooltip(ClientGameTestContext context)
+    {
+        return context.computeOnClient(minecraft -> minecraft.player.getMainHandItem()
+                .getTooltipLines(Item.TooltipContext.of(minecraft.level), minecraft.player, TooltipFlag.NORMAL).stream().map(Component::getString).toList());
+    }
+
+    private static Mob boxedZombie(TestServerContext server, int x, int z)
+    {
+        server.runCommand("fill " + (x - 1) + " " + FLAT_FEET + " " + (z - 1) + " " + (x + 1) + " " + (FLAT_FEET + 3) + " " + (z + 1) + " stone hollow");
+        return server.computeOnServer(minecraft ->
+        {
+            var zombie = spawn(minecraft, EntityTypes.ZOMBIE, x + 0.5, FLAT_FEET + 1, z + 0.5);
+            zombie.setPersistenceRequired();
+            return zombie;
+        });
+    }
+
+    /**
+     * Blocks eaten feed the tool until it can take an upgrade, which then changes the bite: Lean appetite spends less hunger, Gold hunger mends on gold
+     * ore, Tempered spares durability like a level of Unbreaking, and Chewing carries, paid with the first, calls hostile mobs within reach.
+     */
+    private static void appetiteGrows(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("tp @a " + (TX + 3.5) + " " + FLAT_FEET + " 0.5 0 20");
+        server.runOnServer(minecraft -> holdAndFeed(minecraft, gluttonous(Items.NETHERITE_PICKAXE), 20, 20));
+        context.waitTicks(5);
+
+        // Just short of the first upgrade, then a real bite crosses it
+        appetite(server, "feed " + (AppetiteBalance.UPGRADE_HARDNESS[0] - 10));
+        expect(server.computeOnServer(minecraft -> !Appetites.of(player(minecraft).getMainHandItem()).hungry()), "Expected no upgrade earned before the bite");
+        var plain = biteWall(context, server);
+        var fed = server.computeOnServer(minecraft -> Appetites.of(player(minecraft).getMainHandItem()));
+        expect(fed.eaten() > AppetiteBalance.UPGRADE_HARDNESS[0] && fed.earned() == 1, "Expected the bite to earn the first upgrade, got " + fed);
+        expect(tooltip(context).contains("It hungers for more. Right-click it in your inventory."), "Expected the hungry line, got " + tooltip(context));
+
+        // Lean appetite: the same bite spends a quarter less
+        appetite(server, "take lean_appetite");
+        expect(server.computeOnServer(minecraft -> held(minecraft, AppetiteUpgrade.LEAN_APPETITE)), "Expected Lean appetite taken");
+        var lean = biteWall(context, server);
+        var ratio = lean / plain;
+        expect(Math.abs(ratio - AppetiteBalance.LEAN_EXHAUSTION) < 0.03, "Expected the lean bite to spend " + AppetiteBalance.LEAN_EXHAUSTION + " of the plain one, spent " + lean + " against " + plain);
+
+        // Nothing more to take until it eats more
+        appetite(server, "take gold_hunger");
+        expect(server.computeOnServer(minecraft -> !held(minecraft, AppetiteUpgrade.GOLD_HUNGER)), "Expected Gold hunger refused before it is earned");
+        var lines = tooltip(context);
+        expect(lines.contains("It eats on less of your hunger."), "Expected Lean appetite's lore, got " + lines);
+        expect(lines.contains("Its chewing carries, and what hears it comes."), "Expected the first price's lore, got " + lines);
+        expect(!lines.contains("It hungers for more. Right-click it in your inventory."), "Expected no hungry line with nothing to take, got " + lines);
+
+        // Hungry again: sparks in the slots and from the hand
+        appetite(server, "feed " + (AppetiteBalance.UPGRADE_HARDNESS[1] - AppetiteBalance.UPGRADE_HARDNESS[0]));
+        context.waitTicks(2);
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        // A burst every 1.5 s, so shots a fifth of a second apart cover one whole
+        for (int shot = 0; shot < 8; shot++)
+        {
+            context.waitTicks(4);
+            context.takeScreenshot("ravenous-appetite-sparks-inventory-" + shot);
+        }
+        context.setScreen(() -> null);
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        aimFrom(context, server, TX + 3.5, FLAT_FEET, 0.5, TX + 3.5, FLAT_FEET + 1, -6);
+        for (int shot = 0; shot < 4; shot++)
+        {
+            context.waitTicks(8);
+            context.takeScreenshot("ravenous-appetite-sparks-hand-" + shot);
+        }
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+
+        // Ring 2 is not open, nor built
+        appetite(server, "take sealing_maw");
+        expect(server.computeOnServer(minecraft -> !held(minecraft, AppetiteUpgrade.SEALING_MAW)), "Expected a ring 2 upgrade refused");
+
+        // Gold hunger mends on gold ore, more than the break wears
+        appetite(server, "take gold_hunger");
+        expect(server.computeOnServer(minecraft -> held(minecraft, AppetiteUpgrade.GOLD_HUNGER)), "Expected Gold hunger taken");
+        var gold = new BlockPos(TX - 4, FLAT_FEET, 6);
+        server.runCommand("setblock " + gold.getX() + " " + gold.getY() + " " + gold.getZ() + " gold_ore");
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).getMainHandItem().setDamageValue(100);
+            player(minecraft).gameMode.destroyBlock(gold);
+        });
+        context.waitTicks(4);
+        var mended = server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().getDamageValue());
+        expect(mended == 100 + 1 - AppetiteBalance.GOLD_MEND, "Expected gold ore to mend the pickaxe to " + (100 + 1 - AppetiteBalance.GOLD_MEND) + ", got " + mended);
+
+        // Chewing carries: a zombie boxed in within reach comes for the wielder, one past it doesn't
+        var near = boxedZombie(server, TX + 3, -10);
+        var far = boxedZombie(server, TX + 3, -18);
+        context.waitTicks(20);
+        expect(server.computeOnServer(minecraft -> near.getTarget() == null && far.getTarget() == null), "Expected the boxed zombies blind to the player before the bite");
+        biteWall(context, server);
+        expect(server.computeOnServer(minecraft -> near.getTarget() == player(minecraft)), "Expected the bite to call the zombie within reach");
+        expect(server.computeOnServer(minecraft -> far.getTarget() == null), "Expected the zombie out of reach left alone");
+        clearScene(server);
+
+        // Tempered spares as one level of Unbreaking: half the points with none
+        appetite(server, "feed " + AppetiteBalance.UPGRADE_HARDNESS[2]);
+        appetite(server, "take tempered");
+        expect(server.computeOnServer(minecraft -> held(minecraft, AppetiteUpgrade.TEMPERED)), "Expected Tempered taken");
+        var hits = 400;
+        var worn = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var tool = player.getMainHandItem();
+            tool.setDamageValue(0);
+            for (int hit = 0; hit < hits; hit++)
+                tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+            return tool.getDamageValue();
+        });
+        expect(worn > hits * 0.4 && worn < hits * 0.6, "Expected Tempered to let about half of " + hits + " points through, let " + worn);
+        appetite(server, "clear");
     }
 
     private static float[] progress(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level, BlockPos obsidian)

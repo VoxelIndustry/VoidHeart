@@ -40,6 +40,12 @@ public final class ResearchUnlocks
         locks = Map.of();
     }
 
+    /** Whether the player has finished a research, always true while research gating is off. */
+    public static boolean knows(Identifier research)
+    {
+        return !gating || completed.contains(research);
+    }
+
     /**
      * Whether a recipe waits on a research the player hasn't finished. Recipes no research names are never locked.
      */

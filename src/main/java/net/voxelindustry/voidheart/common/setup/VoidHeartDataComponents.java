@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.world.entity.EntityType;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.content.sin.appetite.Appetite;
 import net.voxelindustry.voidheart.common.content.crystal.ScouredSoak;
 import net.minecraft.core.BlockPos;
 import net.voxelindustry.voidheart.common.content.apparatus.GrudgeWard;
@@ -100,6 +101,8 @@ public class VoidHeartDataComponents
     public static DataComponentType<ApparatusGrid>   APPARATUS_GRID;
     /** The sin fused into a weapon. It holds no level: the wielder's proficiency decides. */
     public static DataComponentType<Sin>             SIN;
+    /** What a Ravenous tool has eaten and the upgrades it took. Kept through salt, dormant without the sin. */
+    public static DataComponentType<Appetite>        APPETITE;
     /** The designs a blessed contraption drew, kept so that opening it again rerolls nothing. */
     public static DataComponentType<List<Identifier>> BLUEPRINT_DRAW;
     /** The design a boss's contraption always shows until it is learned: that boss's own litany. */
@@ -142,6 +145,7 @@ public class VoidHeartDataComponents
         PROXY_ENDURANCE = register("proxy_endurance", Codec.DOUBLE);
         APPARATUS_GRID = register("apparatus_grid", ApparatusGrid.CODEC);
         SIN = register("sin", Sin.CODEC);
+        APPETITE = register("appetite", Appetite.CODEC);
         BLUEPRINT_DRAW = register("blueprint_draw", Identifier.CODEC.listOf());
         BLUEPRINT_FAVOUR = register("blueprint_favour", Identifier.CODEC);
         CRYSTAL_HABIT = register("crystal_habit", CrystalHabit.CODEC);

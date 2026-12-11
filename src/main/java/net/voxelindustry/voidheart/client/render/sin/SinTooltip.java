@@ -6,7 +6,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.client.ResearchUnlocks;
 import net.voxelindustry.voidheart.common.content.sin.DiggingProficiency;
+import net.voxelindustry.voidheart.common.content.sin.Sin;
+import net.voxelindustry.voidheart.common.content.sin.appetite.Appetites;
 import net.voxelindustry.voidheart.common.content.sin.SinBalance;
 import net.voxelindustry.voidheart.common.content.sin.SinProficiencies;
 import net.voxelindustry.voidheart.common.content.sin.SinProficiency;
@@ -20,6 +23,9 @@ import java.util.List;
  */
 public final class SinTooltip
 {
+    // The research screen's rose, for what a tool asks in return
+    private static final int PRICE_COLOR = 0xEF8A98;
+
     private SinTooltip()
     {
     }
@@ -27,6 +33,20 @@ public final class SinTooltip
     public static void register()
     {
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> append(stack, lines));
+    }
+
+    /**
+     * A line for each upgrade the tool took and, in rose, for each price it pays, then the hint while it has an upgrade to take.
+     */
+    private static void appetite(ItemStack stack, Sin sin, List<Component> lines)
+    {
+        var appetite = Appetites.of(stack);
+        for (var upgrade : appetite.taken())
+            lines.add(Component.translatable(upgrade.translationKey() + ".lore").withStyle(Style.EMPTY.withColor(sin.color()).withItalic(true)));
+        for (var price : appetite.prices())
+            lines.add(Component.translatable(price.translationKey() + ".lore").withStyle(Style.EMPTY.withColor(PRICE_COLOR).withItalic(true)));
+        if (appetite.upgradeable(ResearchUnlocks::knows))
+            lines.add(Component.translatable("voidheart.appetite.hungry").withStyle(ChatFormatting.GRAY));
     }
 
     private static void append(ItemStack stack, List<Component> lines)
@@ -43,6 +63,7 @@ public final class SinTooltip
         {
             var stage = player == null ? 1 : DiggingProficiency.stage(player);
             lines.add(Component.translatable(sin.diggingLoreKey(stage)).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            appetite(stack, sin, lines);
             return;
         }
 

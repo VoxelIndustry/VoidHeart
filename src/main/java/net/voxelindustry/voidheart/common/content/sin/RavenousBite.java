@@ -17,12 +17,14 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.sin.appetite.Appetites;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
 import java.util.HashMap;
@@ -33,7 +35,8 @@ import java.util.UUID;
 /**
  * A pickaxe or shovel infused with Ravenous Gold keeps eating, one ring per tick, nearest first. Breaking an ore takes the vein of the same ore around it.
  * Breaking anything else takes a square on the face hit, going straight in, and never lower than the wielder's feet or the broken block, so walls and
- * floors come out flat. The bitten blocks cost the wielder's hunger and none of the tool's durability, and their drops gather where the first block broke.
+ * floors come out flat. The bitten blocks cost the wielder's hunger, and the tool wears for every second one, Unbreaking and all. Their drops gather where
+ * the first block broke.
  * Sneaking breaks a single block. A starved wielder's tool stops biting until they eat. The swing is as slow as the slowest block the bite would take, so
  * striking cobblestone beside obsidian takes as long as striking the obsidian.
  * <p>
@@ -73,7 +76,12 @@ public final class RavenousBite
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) ->
         {
             if (!biting && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer)
+            {
+                // The struck block feeds the tool's appetite too, sneaking or not
+                if (!player.isCreative() && !player.isSpectator())
+                    Appetites.ate(serverPlayer, player.getMainHandItem(), state, state.getDestroySpeed(level, pos));
                 start(serverLevel, serverPlayer, pos, state);
+            }
         });
         ServerTickEvents.END_SERVER_TICK.register(RavenousBite::tick);
     }
@@ -100,6 +108,7 @@ public final class RavenousBite
         var unfinished = BITES.put(player.getUUID(), new Bite(level, origin.immutable(), edibility(level, tool, broken), tool, rings));
         if (unfinished != null)
             DiggingProficiency.gain(player, unfinished.learned);
+        Appetites.chew(level, player, tool);
     }
 
     /**
@@ -237,6 +246,7 @@ public final class RavenousBite
         private final List<List<BlockPos>>  rings;
         private int                         ring;
         private float                       learned;
+        private int                         eaten;
 
         private Bite(ServerLevel level, BlockPos origin, Predicate<BlockPos> edible, ItemStack tool, List<List<BlockPos>> rings)
         {
@@ -272,7 +282,11 @@ public final class RavenousBite
                     continue;
 
                 crumble(pos, state);
-                player.causeFoodExhaustion(hardness * SinBalance.DIGGING_EXHAUSTION_PER_HARDNESS);
+                // Each bitten block wears the tool half as much as the struck one, rounded down over the whole bite
+                if (++eaten % SinBalance.DIGGING_BLOCKS_PER_WEAR == 0)
+                    tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+                player.causeFoodExhaustion(Appetites.exhaustion(tool, hardness * SinBalance.DIGGING_EXHAUSTION_PER_HARDNESS));
+                Appetites.ate(player, tool, state, hardness);
                 learned += hardness;
                 drops = drops.minmax(new AABB(pos));
             }
@@ -282,7 +296,7 @@ public final class RavenousBite
         }
 
         /**
-         * Breaks the block as the player would, protection and all, then gives back the durability the break cost.
+         * Breaks the block as the player would, protection and all, then gives back the durability the break cost, which the bite charges its own way.
          */
         private boolean eat(ServerPlayer player, BlockPos pos)
         {
