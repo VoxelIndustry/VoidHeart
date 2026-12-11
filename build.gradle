@@ -134,27 +134,6 @@ dependencies {
 
 test {
     useJUnitPlatform()
-
-    // -PtestShard=1/2 runs every other test class by name, so CI can spread them over two jobs
-    def shardClasses = { String path -> true }
-    def testShard = project.findProperty("testShard")
-    inputs.property("testShard", testShard ?: "")
-    if (testShard) {
-        def (shard, count) = testShard.split("/")*.toInteger()
-        if (shard < 1 || shard > count)
-            throw new GradleException("-PtestShard=${testShard} is not a shard of ${count}")
-
-        def sources = []
-        fileTree("src/test/java") { include "**/*Test.java", "**/*Preview.java" }
-                .visit { if (!it.directory) sources << it.relativePath.pathString - ".java" }
-        sources.sort()
-        // Dealt in turns by name. Nested classes follow their outer class, and a class in an oddly named file goes to the first shard
-        shardClasses = { String path ->
-            def index = sources.indexOf(path.replaceFirst(/(\$.*)?\.class$/, ""))
-            Math.max(index, 0) % count == shard - 1
-        }
-        exclude { !it.directory && !shardClasses(it.relativePath.pathString) }
-    }
     // Test classes share no state, so they run spread over one JVM per core; those that bootstrap Minecraft do it in each JVM they land in
     maxParallelForks = Runtime.runtime.availableProcessors()
     // Dungeon plan tests keep the plans they share in memory while their class runs
@@ -168,7 +147,7 @@ test {
         total = 0
         // With --tests only some classes run, and how many isn't known up front
         if (!filter.includePatterns && !filter.commandLineIncludePatterns)
-            classFiles.visit { if (!it.directory && shardClasses(it.relativePath.pathString)) total++ }
+            total = classFiles.files.size()
         done = 0
     }
     def log = logger
