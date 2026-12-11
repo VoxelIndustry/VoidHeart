@@ -3,7 +3,10 @@ package net.voxelindustry.voidheart.common.content.abomination;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
@@ -266,8 +269,6 @@ final class AbominationGoals
     /** Turns on the nearest monster in its ring that it can see, or anyone there who struck its maker, a mate or one of their creatures. */
     static final class GuardRing extends TargetGoal
     {
-        private static final int SEARCH_INTERVAL = 10;
-
         private final Abomination  body;
         private       LivingEntity found;
 
@@ -281,7 +282,7 @@ final class AbominationGoals
         @Override
         public boolean canUse()
         {
-            if (!body.isGuardian() || body.getTarget() != null || body.getRandom().nextInt(reducedTickDelay(SEARCH_INTERVAL)) != 0)
+            if (!body.isGuardian() || body.getTarget() != null || body.getRandom().nextInt(reducedTickDelay(body.searchInterval())) != 0)
                 return false;
             if (!(body.level() instanceof ServerLevel level))
                 return false;
@@ -296,7 +297,7 @@ final class AbominationGoals
             {
                 if (!candidate.isAlive() || candidate.position().distanceToSqr(home) > ring * ring || !body.wantsToAttack(candidate))
                     continue;
-                boolean monster = candidate instanceof Enemy && (body.getSensing().hasLineOfSight(candidate) || body.hears(candidate));
+                boolean monster = candidate instanceof Enemy && (body.sees(candidate) || body.hears(candidate));
                 boolean struckAlly = makerId != null && struckAlly(level, candidate, makerId);
                 if (!monster && !struckAlly || !canAttack(candidate, TargetingConditions.DEFAULT))
                     continue;
@@ -328,6 +329,119 @@ final class AbominationGoals
         protected double getFollowDistance()
         {
             return body.guardLeash();
+        }
+    }
+
+    /** Turns on whoever struck it, and calls into the fight only the fellow creatures that answer it. */
+    static final class Alarm extends HurtByTargetGoal
+    {
+        private final Abomination body;
+
+        Alarm(Abomination body)
+        {
+            super(body);
+            this.body = body;
+            setAlertOthers();
+        }
+
+        @Override
+        protected void alertOther(Mob other, LivingEntity hurtBy)
+        {
+            if (other instanceof Abomination fellow && fellow.answersAlarmOf(body))
+                super.alertOther(other, hurtBy);
+        }
+    }
+
+    /** A companion's watch for the nearest foe in reach that it would turn on unbidden. */
+    private abstract static class Lookout extends TargetGoal
+    {
+        final   Abomination  body;
+        private LivingEntity found;
+
+        Lookout(Abomination body)
+        {
+            super(body, false);
+            this.body = body;
+            setFlags(EnumSet.of(Flag.TARGET));
+        }
+
+        abstract boolean keepsWatch();
+
+        abstract boolean threat(LivingEntity owner, LivingEntity candidate);
+
+        @Override
+        public boolean canUse()
+        {
+            if (!keepsWatch() || body.keepsHome() || body.isMount() || body.isStaying() || body.getTarget() != null
+                || body.getRandom().nextInt(reducedTickDelay(body.searchInterval())) != 0)
+                return false;
+            var owner = body.followed();
+            if (owner == null)
+                return false;
+            double range = body.getAttributeValue(Attributes.FOLLOW_RANGE);
+            found = null;
+            double best = Double.MAX_VALUE;
+            for (var candidate : body.level().getEntitiesOfClass(LivingEntity.class, body.getBoundingBox().inflate(range, range / 2, range)))
+            {
+                if (!candidate.isAlive() || !threat(owner, candidate) || !body.wantsToAttack(candidate) || !canAttack(candidate, TargetingConditions.DEFAULT))
+                    continue;
+                double distance = body.distanceToSqr(candidate);
+                if (distance < best)
+                {
+                    best = distance;
+                    found = candidate;
+                }
+            }
+            return found != null;
+        }
+
+        @Override
+        public void start()
+        {
+            mob.setTarget(found);
+            super.start();
+        }
+    }
+
+    /** With Vigil, turns on a monster set on its maker or on it before the first blow lands. */
+    static final class Watch extends Lookout
+    {
+        Watch(Abomination body)
+        {
+            super(body);
+        }
+
+        @Override
+        boolean keepsWatch()
+        {
+            return body.design().has(OrganStop.VIGIL);
+        }
+
+        @Override
+        boolean threat(LivingEntity owner, LivingEntity candidate)
+        {
+            return candidate instanceof Mob mob && (mob.getTarget() == owner || mob.getTarget() == body) && (body.sees(candidate) || body.hears(candidate));
+        }
+    }
+
+    /** With Ferocity, strays from its maker's side after any monster it sees, as far as its chase allows. */
+    static final class Hunt extends Lookout
+    {
+        Hunt(Abomination body)
+        {
+            super(body);
+        }
+
+        @Override
+        boolean keepsWatch()
+        {
+            return body.design().has(OrganStop.FEROCITY);
+        }
+
+        @Override
+        boolean threat(LivingEntity owner, LivingEntity candidate)
+        {
+            return candidate instanceof Enemy && body.sees(candidate) && candidate.distanceTo(owner) <= body.stats().chaseRange();
         }
     }
 

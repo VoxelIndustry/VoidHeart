@@ -98,8 +98,8 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
             tooltip.add(Component.translatable("voidheart.jade.abomination.kind",
                     Component.translatable("voidheart.abomination.form." + design.form().name().toLowerCase(Locale.ROOT)),
                     Component.translatable("voidheart.abomination.calling." + design.calling().name().toLowerCase(Locale.ROOT))).withStyle(ChatFormatting.GRAY));
-            if (design.blood() != BloodTier.MAKER)
-                tooltip.add(Component.translatable("voidheart.blood." + design.blood().name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.translatable(design.blood() == BloodTier.MAKER ? "voidheart.jade.abomination.maker_blood" : "voidheart.blood." + design.blood().name().toLowerCase(Locale.ROOT))
+                    .withStyle(design.blood() == BloodTier.MAKER ? ChatFormatting.RED : ChatFormatting.GOLD));
             provider.decodeFromData(accessor).ifPresent(data ->
             {
                 if (!data.borrower().isEmpty())

@@ -131,10 +131,12 @@ public class AbominationClientTest implements FabricClientGameTest
     /** The Kept plate lays the roster over the organ's slots, showing the Small creature let out loose by the font. */
     private static void roster(ClientGameTestContext context, TestServerContext server)
     {
-        waitFor(context, server, 120, "Expected the roster to see the let out creature loose", minecraft ->
+        server.runOnServer(minecraft -> bodies(minecraft, FrameSize.SMALL).getFirst().setCustomName(net.minecraft.network.chat.Component.literal("Grist")));
+        waitFor(context, server, 120, "Expected the roster to see the let out creature loose, under its name", minecraft ->
         {
             var roster = AbominationRoster.get(minecraft);
-            return roster.keptBy(player(minecraft).getUUID(), FrameSize.SMALL).flatMap(roster::lastSeen).filter(seen -> !seen.jarred()).isPresent();
+            return roster.keptBy(player(minecraft).getUUID(), FrameSize.SMALL).flatMap(roster::lastSeen)
+                    .filter(seen -> !seen.jarred() && seen.name().filter("Grist"::equals).isPresent()).isPresent();
         });
         // Kept to one side, so the click on the console doesn't land on it
         server.runOnServer(minecraft -> bodies(minecraft, FrameSize.SMALL).getFirst().snapTo(2.5, FLAT_FEET, 0.5, 0, 0));

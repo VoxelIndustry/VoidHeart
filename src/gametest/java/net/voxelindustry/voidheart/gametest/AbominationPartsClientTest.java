@@ -43,7 +43,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * Tooth and Talon's weapons and Watchful Flesh's senses. Horns lower the head, run at a foe in range and throw it; ridden, a sprint into a mob rams it.
  * Spit is a gob that hurts and corrodes armour, and a ridden spitter spits at what its rider strikes. Spines prick a monster that strikes the body but
  * never its maker. Ears hear a sprinting monster through a wall and show it to the maker as a silhouette; eyes see an invisible one in plain view. A
- * carapace adds armour and holds against knockback. Every new part is drawn on each form, and their reagents drop for killers who know their research.
+ * carapace adds armour and holds against knockback. Ferocity and Vigil turn on a monster unbidden, and a struck companion's cry brings its fellow
+ * companions but not a labourer. Every new part is drawn on each form, and their reagents drop for killers who know their research.
  */
 public class AbominationPartsClientTest implements FabricClientGameTest
 {
@@ -53,6 +54,7 @@ public class AbominationPartsClientTest implements FabricClientGameTest
     private static final int    SENSE_X  = 290;
     private static final double RIDE_X   = 320.5;
     private static final double LOOKS_X  = 360.5;
+    private static final double STOPS_X  = 400.5;
     private static final double SCENE_Z  = 0.5;
 
     @Override
@@ -97,6 +99,7 @@ public class AbominationPartsClientTest implements FabricClientGameTest
         spines(context, server);
         senses(context, server);
         carapace(context, server);
+        stops(context, server);
         ridden(context, server);
         looks(context, server);
         reagents(context, server);
@@ -255,6 +258,80 @@ public class AbominationPartsClientTest implements FabricClientGameTest
         });
         discardBodies(server);
         waitForClient(context, 40, "Expected the sensed foes cleared once the body is gone", minecraft -> !SensedFoes.senses(unseen));
+    }
+
+    /**
+     * Ferocity goes after a monster it sees and Vigil after one set on it, where a plain companion waits to be struck. A struck companion's cry brings its
+     * fellow companion but not the labourer beside them, and only a guardian with eyes makes out an invisible monster in its ring.
+     */
+    private static void stops(ClientGameTestContext context, TestServerContext server)
+    {
+        aimFrom(context, server, STOPS_X - 3, FLAT_FEET, SCENE_Z, STOPS_X + 6, FLAT_FEET + 1, SCENE_Z, 3);
+        unbidden(context, server, "small flesh none", false, false, "Expected a plain companion to leave an idle husk be");
+        unbidden(context, server, "small flesh none ferocity", false, true, "Expected a Ferocious companion to go after a husk it sees");
+        unbidden(context, server, "small flesh none", true, false, "Expected a plain companion to wait for a husk set on it to strike");
+        unbidden(context, server, "small flesh none vigil", true, true, "Expected a Vigilant companion to turn on a husk set on it");
+
+        place(context, server, "small flesh", FrameSize.SMALL, STOPS_X, SCENE_Z - 2);
+        place(context, server, "medium flesh", FrameSize.MEDIUM, STOPS_X, SCENE_Z + 2);
+        place(context, server, "large flesh none labourer", FrameSize.LARGE, STOPS_X - 2, SCENE_Z + 5);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var foe = foe(minecraft, STOPS_X + 6, SCENE_Z);
+            body(minecraft, FrameSize.SMALL).hurtServer(level, level.damageSources().mobAttack(foe), 1);
+        });
+        waitFor(context, server, 40, "Expected the struck companion to turn on the husk", minecraft -> body(minecraft, FrameSize.SMALL).getTarget() instanceof Husk);
+        waitFor(context, server, 40, "Expected its cry to bring its fellow companion", minecraft -> body(minecraft, FrameSize.MEDIUM).getTarget() instanceof Husk);
+        server.runOnServer(minecraft -> expect(body(minecraft, FrameSize.LARGE).getTarget() == null, "Expected the labourer to keep to its work through the cry"));
+        clearHusks(server);
+        discardBodies(server);
+
+        for (var eyes : List.of(false, true))
+        {
+            place(context, server, eyes ? "large flesh eyes guardian" : "large flesh none guardian", FrameSize.LARGE, STOPS_X, SCENE_Z);
+            server.runOnServer(minecraft -> foe(minecraft, STOPS_X + 4, SCENE_Z + 1).addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 2000, 0, false, false)));
+            if (eyes)
+                waitFor(context, server, 60, "Expected a guardian with eyes to make out the invisible husk in its ring",
+                        minecraft -> body(minecraft, FrameSize.LARGE).getTarget() instanceof Husk);
+            else
+            {
+                context.waitTicks(60);
+                server.runOnServer(minecraft -> expect(body(minecraft, FrameSize.LARGE).getTarget() == null, "Expected a guardian without eyes to miss the invisible husk"));
+            }
+            clearHusks(server);
+            discardBodies(server);
+        }
+    }
+
+    /** Sets a husk six blocks before a Small body, set on it or idle, and checks whether the body turns on it before it strikes. */
+    private static void unbidden(ClientGameTestContext context, TestServerContext server, String design, boolean setOnIt, boolean turns, String message)
+    {
+        place(context, server, design, FrameSize.SMALL, STOPS_X, SCENE_Z);
+        server.runOnServer(minecraft ->
+        {
+            var foe = foe(minecraft, STOPS_X + 6, SCENE_Z);
+            if (setOnIt)
+                foe.setTarget(body(minecraft, FrameSize.SMALL));
+        });
+        if (turns)
+            waitFor(context, server, 60, message, minecraft -> body(minecraft, FrameSize.SMALL).getTarget() instanceof Husk);
+        else
+        {
+            context.waitTicks(60);
+            server.runOnServer(minecraft -> expect(body(minecraft, FrameSize.SMALL).getTarget() == null, message));
+        }
+        clearHusks(server);
+        discardBodies(server);
+    }
+
+    private static void clearHusks(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            for (var husk : minecraft.overworld().getEntities(EntityTypes.HUSK, LivingEntity::isAlive))
+                husk.discard();
+        });
     }
 
     /** A carapace adds its armour and holds the body half against knockback. */

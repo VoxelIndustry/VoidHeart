@@ -312,8 +312,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         // Bottled blood stands in the font, so its maker may go about their business; their own is only bled standing by it
         var blood = playingBlood();
         boolean bottled = blood != BloodTier.MAKER;
-        boolean online = player != null && player.level() == level && player.isAlive();
-        boolean present = online && (bottled || player.position().distanceTo(fontCenter.subtract(0, 0.8, 0)) <= AbominationBalance.FONT_REACH);
+        boolean online = player != null && player.isAlive();
+        boolean present = online && (bottled || player.level() == level && player.position().distanceTo(fontCenter.subtract(0, 0.8, 0)) <= AbominationBalance.FONT_REACH);
         boolean standing = font && ranks >= (making == null ? 1 : making.size().ranks());
         boolean fed = essence >= (long) essenceNeeded * (tick + 1) / total;
 

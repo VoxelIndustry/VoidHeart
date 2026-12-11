@@ -158,6 +158,6 @@ class AbominationRosterTest
     {
         var design = new AbominationDesign(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(AbominationPart.CLAWS), Set.of(), Calling.COMPANION, 7L);
         var overworld = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("overworld"));
-        return new AbominationRoster.Sighting(design, false, overworld, new BlockPos(4, 64, -9), wound, Optional.of(OTHER));
+        return new AbominationRoster.Sighting(design, false, overworld, new BlockPos(4, 64, -9), wound, Optional.of(OTHER), Optional.of("Grist"));
     }
 }

@@ -444,7 +444,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             var line = keptLine(size);
             var seen = line.flatMap(AbominationRoster.Kept::seen);
             int textX = left + PIP_W + 4;
-            graphics.text(font, Component.translatable(Abomination.typeOf(size).getDescriptionId()), textX, top + NAME_DY,
+            var name = seen.flatMap(AbominationRoster.Sighting::name).<Component>map(Component::literal)
+                    .orElseGet(() -> Component.translatable(Abomination.typeOf(size).getDescriptionId()));
+            graphics.text(font, name, textX, top + NAME_DY,
                     line.isPresent() ? TEXT_COLOR : MUTED_COLOR, false);
             int statusRight = right;
             if (seen.isPresent())

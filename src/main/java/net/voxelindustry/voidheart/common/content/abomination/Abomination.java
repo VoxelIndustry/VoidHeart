@@ -34,7 +34,6 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
 import net.minecraft.world.entity.player.Player;
@@ -481,7 +480,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         targetSelector.addGoal(1, new AbominationGoals.GuardRing(this));
         targetSelector.addGoal(1, new AbominationGoals.DefendMaker(this));
         targetSelector.addGoal(2, new AbominationGoals.AssistMaker(this));
-        targetSelector.addGoal(3, new HurtByTargetGoal(this).setAlertOthers());
+        targetSelector.addGoal(2, new AbominationGoals.Watch(this));
+        targetSelector.addGoal(3, new AbominationGoals.Alarm(this));
+        targetSelector.addGoal(4, new AbominationGoals.Hunt(this));
     }
 
     @Override
@@ -615,6 +616,24 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public boolean hears(LivingEntity candidate)
     {
         return stats.hearRange() > 0 && distanceTo(candidate) <= stats.hearRange() && CreatureSenses.heard(candidate);
+    }
+
+    /** Whether it makes this creature out by eye: in its line of sight, and only with eyes when it is invisible. */
+    public boolean sees(LivingEntity candidate)
+    {
+        return getSensing().hasLineOfSight(candidate) && (!candidate.isInvisible() || design.has(AbominationPart.EYES));
+    }
+
+    int searchInterval()
+    {
+        return design.has(OrganStop.VIGIL) ? AbominationBalance.VIGIL_SEARCH_INTERVAL : AbominationBalance.SEARCH_INTERVAL;
+    }
+
+    /** Whether a fellow creature's cry draws it into the fight: a companion's or a guardian's, for a creature of its maker or a mate. */
+    boolean answersAlarmOf(Abomination struck)
+    {
+        var makerId = makerId();
+        return !isLabourer() && !isMount() && makerId != null && level() instanceof ServerLevel level && RuneAllies.allied(level, makerId, struck);
     }
 
     private void weaponsTick(ServerLevel level)
@@ -1116,7 +1135,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (!(level() instanceof ServerLevel level) || maker == null)
             return;
         AbominationRoster.get(level.getServer()).sight(maker.getUUID(), design.size(), getUUID(), new AbominationRoster.Sighting(design, intoJar,
-                level.dimension(), blockPosition(), Wounds.stage(getHealth(), getMaxHealth()), Optional.ofNullable(borrower)));
+                level.dimension(), blockPosition(), Wounds.stage(getHealth(), getMaxHealth()), Optional.ofNullable(borrower),
+                Optional.ofNullable(getCustomName()).map(net.minecraft.network.chat.Component::getString)));
     }
 
     @Override

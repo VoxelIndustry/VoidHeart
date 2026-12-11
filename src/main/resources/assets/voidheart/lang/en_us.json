@@ -4723,6 +4723,7 @@
   "config.jade.plugin_voidheart.abomination": "Abomination",
   "voidheart.jade.abomination.kind": "%s, %s",
   "voidheart.jade.abomination.borrower": "On loan to %s",
+  "voidheart.jade.abomination.maker_blood": "Of its maker's blood",
   "voidheart.jade.abomination.follows": "Follows",
   "voidheart.jade.abomination.stays": "Stays where it stands",
   "voidheart.jade.abomination.chime": "Keeps to its chime",

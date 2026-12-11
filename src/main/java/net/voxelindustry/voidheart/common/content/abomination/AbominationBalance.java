@@ -309,6 +309,8 @@ public final class AbominationBalance
     public static final double GUARD_STROLL         = 3;
     /** How recently someone must have struck a guardian's ally for it to answer them, in ticks. */
     public static final int    GUARD_MEMORY         = 100;
+    public static final int    SEARCH_INTERVAL       = 10;
+    public static final int    VIGIL_SEARCH_INTERVAL = 3;
 
     // Labourers -------------------------------------------------------------------------------------------------------
 

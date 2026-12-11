@@ -152,8 +152,9 @@ public final class AbominationRoster extends SavedData
         return true;
     }
 
-    /** Where and how a kept body was last seen: in a jar, or loose at a place, with its hide's {@link Wounds} stage and whoever has it on loan. */
-    public record Sighting(AbominationDesign design, boolean jarred, ResourceKey<Level> dimension, BlockPos pos, int wound, Optional<UUID> borrower)
+    /** Where and how a kept body was last seen: in a jar, or loose at a place, with its hide's {@link Wounds} stage, whoever has it on loan and any name it was given. */
+    public record Sighting(AbominationDesign design, boolean jarred, ResourceKey<Level> dimension, BlockPos pos, int wound, Optional<UUID> borrower,
+                           Optional<String> name)
     {
         public static final Codec<Sighting> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 AbominationDesign.CODEC.fieldOf("design").forGetter(Sighting::design),
@@ -161,7 +162,8 @@ public final class AbominationRoster extends SavedData
                 ResourceKey.codec(Registries.DIMENSION).fieldOf("dimension").forGetter(Sighting::dimension),
                 BlockPos.CODEC.fieldOf("pos").forGetter(Sighting::pos),
                 Codec.INT.fieldOf("wound").forGetter(Sighting::wound),
-                UUIDUtil.CODEC.optionalFieldOf("borrower").forGetter(Sighting::borrower)
+                UUIDUtil.CODEC.optionalFieldOf("borrower").forGetter(Sighting::borrower),
+                Codec.STRING.optionalFieldOf("name").forGetter(Sighting::name)
         ).apply(instance, Sighting::new));
     }
 
