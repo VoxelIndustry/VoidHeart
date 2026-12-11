@@ -163,6 +163,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Herald> HERALD;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Standard> STANDARD;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.RuneBanner> RUNE_BANNER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner> COVENANT_BANNER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Novice> NOVICE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.NoviceRune> NOVICE_RUNE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckEngine> WRECK_ENGINE;
@@ -306,6 +307,12 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .noLootTable());
         FabricDefaultAttributeRegistry.register(RUNE_BANNER, net.voxelindustry.voidheart.common.content.shores.army.RuneBanner.createAttributes());
+        COVENANT_BANNER = register("covenant_banner", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner::new, MobCategory.MISC)
+                .sized(0.5F, 2.6F)
+                .eyeHeight(2.2F)
+                .clientTrackingRange(10)
+                .noLootTable());
+        FabricDefaultAttributeRegistry.register(COVENANT_BANNER, net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner.createAttributes());
         NOVICE = register("novice", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.Novice::new, MobCategory.MONSTER)
                 .sized(0.5F, 1.6F)
                 .eyeHeight(1.3F)

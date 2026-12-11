@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "voidheart:pilgrim_cloth",
+    "I": "voidheart:graving_ink",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "CCC",
+    "CIC",
+    " S "
+  ],
+  "result": {
+    "id": "voidheart:covenant_banner"
+  }
+}

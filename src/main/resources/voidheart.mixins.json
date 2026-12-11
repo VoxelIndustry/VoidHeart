@@ -38,6 +38,7 @@
     "MixinInventoryVoidArmor",
     "MixinLivingEntityBarrierDisguise",
     "MixinLivingEntitySecondHeart",
+    "MixinLivingEntityCovenantWard",
     "MixinLivingEntityElites",
     "LivingEntityLastHurtAccessor",
     "MixinLivingEntitySins",

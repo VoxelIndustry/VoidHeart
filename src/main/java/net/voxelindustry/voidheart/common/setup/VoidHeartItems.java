@@ -120,6 +120,7 @@ public class VoidHeartItems
     public static Item FOLIO;
     public static Item BLACK_BLOOD;
     public static Item PILGRIM_CLOTH;
+    public static Item COVENANT_BANNER;
     public static Item SALT;
     public static Item QUICKSILVER;
     public static Item SEARING_OIL;
@@ -222,6 +223,8 @@ public class VoidHeartItems
         FOLIO = registerItem("folio", net.voxelindustry.voidheart.common.content.shores.FolioItem::new);
         BLACK_BLOOD = registerItem("black_blood", properties -> new Item(properties.stacksTo(16).craftRemainder(Items.GLASS_BOTTLE)));
         PILGRIM_CLOTH = registerItem("pilgrim_cloth", Item::new);
+        COVENANT_BANNER = registerItem("covenant_banner", properties -> new net.voxelindustry.voidheart.common.content.shores.banner.CovenantBannerItem(properties.stacksTo(1)
+                .rarity(net.minecraft.world.item.Rarity.RARE)));
 
         SALT = registerItem("salt", properties -> new SaltItem(properties, "voidheart.salt.lore", "voidheart.salt.use"));
         QUICKSILVER = registerItem("quicksilver", Item::new);

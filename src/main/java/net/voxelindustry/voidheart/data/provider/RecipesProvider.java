@@ -223,6 +223,13 @@ public class RecipesProvider extends FabricRecipeProvider
             for (var block : List.of(TheatreContent.PLASTER_PANEL, TheatreContent.GILT_CORNICE, TheatreContent.PLASTER_PILASTER, TheatreContent.PAINTED_CEILING))
                 offerReversibleStoneCuttingRecipe(block, TheatreContent.THEATRE_PLASTER);
             offerRavenousGoldNuggets();
+            shaped(RecipeCategory.COMBAT, VoidHeartItems.COVENANT_BANNER)
+                    .pattern("CCC").pattern("CIC").pattern(" S ")
+                    .define('C', VoidHeartItems.PILGRIM_CLOTH)
+                    .define('I', RuneContent.GRAVING_INK)
+                    .define('S', Items.STICK)
+                    .unlockedBy(getHasName(VoidHeartItems.PILGRIM_CLOTH), has(VoidHeartItems.PILGRIM_CLOTH))
+                    .save(output);
             // One way only: a slab is half a pillar, cutting it back would double it
             stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.VOIDSTONE_PILLAR_SLAB, VoidHeartBlocks.VOIDSTONE_PILLAR, 2);
             offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_PILLAR, VoidHeartBlocks.VOIDSTONE_PILLAR_STAIRS);

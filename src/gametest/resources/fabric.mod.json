@@ -259,6 +259,7 @@
       "net.voxelindustry.voidheart.gametest.ShoresReliefClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresMaterialsClientTest",
       "net.voxelindustry.voidheart.gametest.BloodInkClientTest",
+      "net.voxelindustry.voidheart.gametest.CovenantBannerClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresPrecentorClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresVisionClientTest",
       "net.voxelindustry.voidheart.gametest.ShoresTideClientTest",

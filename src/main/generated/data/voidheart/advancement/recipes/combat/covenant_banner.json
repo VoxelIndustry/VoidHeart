@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_pilgrim_cloth": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:pilgrim_cloth"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:covenant_banner"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_pilgrim_cloth"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:covenant_banner"
+    ]
+  }
+}
