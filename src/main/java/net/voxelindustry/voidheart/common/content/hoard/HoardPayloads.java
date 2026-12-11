@@ -155,6 +155,29 @@ public final class HoardPayloads
     {
     }
 
+    /**
+     * The bag key: opens the hoard of a player wearing a Hoard Bag in its slot.
+     */
+    public record OpenBag() implements CustomPacketPayload
+    {
+        public static final Type<OpenBag> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "hoard_bag_open"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, OpenBag> STREAM_CODEC = StreamCodec.unit(new OpenBag());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+
+        static void handle(OpenBag open, ServerPlayNetworking.Context context)
+        {
+            var player = context.player();
+            if (HoardBagItem.wearing(player) && !(player.containerMenu instanceof HoardMenu))
+                HoardBagItem.open(player);
+        }
+    }
+
     static void register()
     {
         PayloadTypeRegistry.clientboundPlay().register(Page.TYPE, Page.STREAM_CODEC);
@@ -162,5 +185,7 @@ public final class HoardPayloads
         PayloadTypeRegistry.serverboundPlay().register(Put.TYPE, Put.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Take.TYPE, Take::handle);
         ServerPlayNetworking.registerGlobalReceiver(Put.TYPE, Put::handle);
+        PayloadTypeRegistry.serverboundPlay().register(OpenBag.TYPE, OpenBag.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(OpenBag.TYPE, OpenBag::handle);
     }
 }
