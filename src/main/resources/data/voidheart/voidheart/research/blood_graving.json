@@ -7,8 +7,7 @@
   "knowledge_per_second": 5,
   "strain": 96,
   "requires": [
-    "voidheart:knotted_runes",
-    "voidheart:the_shores"
+    "voidheart:knotted_runes"
   ],
   "hidden_until": [
     "voidheart:the_shores"
