@@ -97,6 +97,16 @@ public class GravingHoardClientTest implements FabricClientGameTest
                     minecraft -> ((GravingScreen) minecraft.gui.screen()).getMenu().rune().placements().size() == 3);
             context.takeScreenshot("graving-hoard");
 
+            // Without room for the hoard's slab, its label lists what the hoard holds
+            expect(context.computeOnClient(minecraft -> !((GravingScreen) minecraft.gui.screen()).hoardShown()), "This window should leave no room for the hoard's slab");
+            double guiScale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
+            int[] label = context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).hoardLabelCenter());
+            context.getInput().setCursorPos(label[0] * guiScale, label[1] * guiScale);
+            context.waitTicks(2);
+            context.takeScreenshot("graving-hoard-card");
+            context.getInput().setCursorPos(0, 0);
+            context.waitTicks(2);
+
             // Under the hoard the Foresight has less room, and a bare Lesser slate that an armor piece or the body may take shows as either
             expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foreseen() != null), "The rune should be foreseen under the hoard");
             server.runOnServer(minecraft ->

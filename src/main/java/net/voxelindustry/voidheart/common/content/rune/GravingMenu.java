@@ -49,6 +49,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public class GravingMenu extends AbstractContainerMenu
 {
+    private static final Identifier WORK_ICON = Identifier.fromNamespaceAndPath(MODID, "container/slots/rune_slate");
     public static final int WORK_X      = 129;
     public static final int WORK_Y      = 27;
     public static final int INVENTORY_X = 49;
@@ -124,6 +125,13 @@ public class GravingMenu extends AbstractContainerMenu
             public int getMaxStackSize()
             {
                 return 1;
+            }
+
+            /** A slate's outline while the slot is empty, so a first look finds where the work goes. */
+            @Override
+            public Identifier getNoItemIcon()
+            {
+                return WORK_ICON;
             }
         });
         for (int row = 0; row < 3; row++)
