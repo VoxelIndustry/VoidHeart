@@ -800,7 +800,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             return ItemStack.EMPTY;
         var taken = ContainerHelper.removeItem(items, slot, amount);
         if (!taken.isEmpty())
-            setChanged();
+            changed(slot);
         return taken;
     }
 
@@ -809,7 +809,10 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     {
         if (isPlaying())
             return ItemStack.EMPTY;
-        return ContainerHelper.takeItem(items, slot);
+        var taken = ContainerHelper.takeItem(items, slot);
+        if (slot == JAR && !taken.isEmpty())
+            sync();
+        return taken;
     }
 
     @Override
@@ -817,7 +820,15 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     {
         items.set(slot, stack);
         stack.limitSize(getMaxStackSize(stack));
+        changed(slot);
+    }
+
+    /** The jar stands on the console for all to see, so a change to it is sent to the clients. */
+    private void changed(int slot)
+    {
         setChanged();
+        if (slot == JAR && level != null && !level.isClientSide())
+            sync();
     }
 
     @Override

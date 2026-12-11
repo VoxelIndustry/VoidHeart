@@ -3,6 +3,15 @@ package net.voxelindustry.voidheart.client.render.abomination;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -38,10 +47,12 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * The body an organ knits, rising out of its font as the hymn plays: its own seeded body, raw muscle until the last bars hand it to its skin in patches,
- * and at the close drawn into the console's jar as a streak of blood.
+ * and at the close drawn as a streak of blood into the jar laid in the organ, which stands on the console's top. The jar's cork lifts over the hymn's
+ * last beats, the body grows back to its size inside as the streak pours in, and the cork drops back on; a filled jar shows its creature stirring.
  * <p>
  * Raw and skin are two dissolve passes over complementary masks, so no texel is drawn twice. The basin's walls hide what is sunk, and a blood surface
- * drawn over the font's own covers it from above. One body and a few dozen drops of streak per organ playing.
+ * drawn over the font's own covers it from above. The jar is the glass jar's item model cut in two, its glass and its cork, so the cork can move;
+ * the body inside is drawn before the glass, as in the jar item. One knitted body, one jarred body and a few dozen drops of streak per organ.
  */
 public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile, KnittingRender.State>
 {
@@ -83,10 +94,26 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
     private static final int   HEAD_TICKS   = 10;
     private static final int   TAIL_LAG     = 5;
     private static final int   STREAK_TICKS = HEAD_TICKS + TAIL_LAG;
-    private static final float ARC_HEIGHT   = 0.45F;
+    private static final float ARC_HEIGHT   = 0.6F;
     private static final float DROP_STEP    = 1 / 16F;
     private static final float DROP_SIZE    = 2.2F / 16;
     private static final float TAIL_SIZE    = 0.8F / 16;
+
+    // The jar on the console's top, in blocks above it and in ticks
+    private static final Identifier JAR_GLASS        = Identifier.fromNamespaceAndPath(MODID, "glass_jar_open");
+    private static final Identifier JAR_CORK         = Identifier.fromNamespaceAndPath(MODID, "glass_jar_cork");
+    private static final float      JAR_MOUTH        = 13 / 16F;
+    private static final float      CORK_MIDDLE      = 14.25F / 16;
+    private static final float      CORK_RISE        = 5 / 16F;
+    private static final float      CORK_ASIDE       = 3 / 16F;
+    private static final float      CORK_TILT        = 35;
+    /** Over the hymn's last beat the cork lifts off. */
+    private static final int        CORK_OPEN_TICKS  = OrganHymn.BEAT;
+    private static final int        CORK_DROP_TICKS  = 4;
+    private static final int        CORK_HOP_TICKS   = 4;
+    private static final float      CORK_HOP         = 1 / 16F;
+    /** Ticks into the close by which the cork has settled and the jar shows its creature as any filled jar does. */
+    public static final  int        JAR_SETTLED      = STREAK_TICKS + CORK_DROP_TICKS + CORK_HOP_TICKS;
 
     public static class State extends BlockEntityRenderState
     {
@@ -101,10 +128,46 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
         public       boolean                surface;
         public       BloodTier              blood    = BloodTier.MAKER;
         public final List<HintDraw>         hints    = new ArrayList<>();
+
+        /** Whether a jar stands on the console, and the creature in it with how much of its size it has. */
+        public       boolean                jar;
+        public final ItemStackRenderState   jarGlass = new ItemStackRenderState();
+        public final ItemStackRenderState   jarCork  = new ItemStackRenderState();
+        public       int                    jarLight = LightCoordsUtil.FULL_BRIGHT;
+        public @Nullable AbominationDesign  jarred;
+        public final AbominationRenderState jarredBody = new AbominationRenderState();
+        public       float                  jarredGrown;
+        /** How far the cork is off, from 0 seated to 1 lifted aside, and how high it hops as it lands, in blocks. */
+        public       float                  corkLift;
+        public       float                  corkHop;
     }
 
-    public KnittingRender(BlockEntityRendererProvider.Context context)
+    private final @Nullable ItemModelResolver contextModels;
+    // Made on first use: a research scene's renderer is made before items have their components
+    private @Nullable       ItemStack         jarGlass;
+    private @Nullable       ItemStack         jarCork;
+
+    /** With no context, as a research scene makes it, it takes the game's own item models. */
+    public KnittingRender(BlockEntityRendererProvider.@Nullable Context context)
     {
+        contextModels = context != null ? context.itemModelResolver() : null;
+    }
+
+    /** Readies the jar's two parts to be drawn on the console, lit as the block over it is. */
+    public void showJar(State state, @Nullable Level level, int light)
+    {
+        if (jarGlass == null || jarCork == null)
+        {
+            jarGlass = new ItemStack(AbominationContent.GLASS_JAR);
+            jarGlass.set(DataComponents.ITEM_MODEL, JAR_GLASS);
+            jarCork = new ItemStack(AbominationContent.GLASS_JAR);
+            jarCork.set(DataComponents.ITEM_MODEL, JAR_CORK);
+        }
+        var itemModels = contextModels != null ? contextModels : Minecraft.getInstance().getItemModelResolver();
+        state.jar = true;
+        state.jarLight = light;
+        itemModels.updateForTopItem(state.jarGlass, jarGlass, ItemDisplayContext.FIXED, level, null, 0);
+        itemModels.updateForTopItem(state.jarCork, jarCork, ItemDisplayContext.FIXED, level, null, 0);
     }
 
     @Override
@@ -130,8 +193,22 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
         state.closing = -1;
         state.surface = false;
         state.hints.clear();
+        state.jar = false;
+        state.jarred = null;
+        state.corkLift = 0;
+        state.corkHop = 0;
         if (level == null)
             return;
+        var jarStack = organ.getItem(AmalgamationOrganTile.JAR);
+        var top = organ.getBlockPos().above();
+        if (!jarStack.isEmpty() && !level.getBlockState(top).isSolidRender())
+        {
+            showJar(state, level, LightCoordsUtil.getLightCoords(level, top));
+            var held = GlassJarItem.jarred(jarStack);
+            if (held != null)
+                state.jarred = held.design();
+            state.jarredGrown = 1;
+        }
         OrganPreviewRender.collectHints(organ, state.facing, state.hints);
         state.lightCoords = LightCoordsUtil.getLightCoords(level, OrganLayout.font(organ.getBlockPos(), state.facing).above());
         float now = level.getGameTime() + partialTicks;
@@ -146,8 +223,9 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
             float since = organ.isHolding() ? 0 : Math.clamp(now - organ.syncedAt(), 0, OrganHymn.BEAT);
             knit(state, organ.making(), Math.min(organ.total(), organ.tick() + since), organ.total(), now);
         }
-        else if (organ.closing() != null)
+        else if (organ.closing() != null && state.jar)
         {
+            // Without a jar the body rises out of the font itself, and nothing is drawn in
             state.blood = organ.closing().blood();
             close(state, organ.closing(), Math.max(0, now - organ.closedAt()), now);
         }
@@ -162,11 +240,24 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
         float skin = Math.clamp((played - (total - SKIN_TICKS)) / SKIN_TICKS, 0, 1);
         state.skin = Mth.floor(skin * SKIN_STEPS) / (float) SKIN_STEPS;
         pose(state.body, design, age);
+        state.corkLift = ease(Math.clamp((played - (total - CORK_OPEN_TICKS)) / CORK_OPEN_TICKS, 0, 1));
     }
 
-    /** The made body this many ticks into its close, drawn out of the font into the console; nothing once the streak is in. */
+    /**
+     * The made body this many ticks into its close, drawn out of the font into the jar, growing back inside it as the streak pours in until the cork
+     * drops back on.
+     */
     public static void close(State state, AbominationDesign design, float since, float age)
     {
+        if (since < JAR_SETTLED)
+        {
+            state.jarred = design;
+            state.jarredGrown = Math.clamp((since - HEAD_TICKS) / TAIL_LAG, 0, 1);
+            float dropping = (since - STREAK_TICKS) / CORK_DROP_TICKS;
+            state.corkLift = dropping <= 0 ? 1 : 1 - Math.min(1, dropping * dropping);
+            float hopping = (since - STREAK_TICKS - CORK_DROP_TICKS) / CORK_HOP_TICKS;
+            state.corkHop = hopping > 0 && hopping < 1 ? Mth.sin(hopping * Mth.PI) * CORK_HOP : 0;
+        }
         if (since >= STREAK_TICKS)
         {
             state.design = null;
@@ -177,6 +268,11 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
         state.rise = 1;
         state.skin = 1;
         pose(state.body, design, age);
+    }
+
+    private static float ease(float t)
+    {
+        return t * t * (3 - 2 * t);
     }
 
     private static void pose(AbominationRenderState body, AbominationDesign design, float age)
@@ -196,6 +292,8 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
     {
         ForgePreviewRender.submitHints(state.hints, poseStack, collector, camera);
+        if (state.jar)
+            submitJar(state, poseStack, collector);
         if (state.design == null && !state.surface)
             return;
         var font = Vec3.atLowerCornerOf(state.facing.getUnitVec3i()).scale(OrganLayout.FONT_OUT);
@@ -221,6 +319,30 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
                 submitBody(state, poseStack, collector, scale * shrink, SURFACE_Y + height * (1 - shrink) * 0.5F);
             submitStreak(state, poseStack, collector, height);
         }
+        poseStack.popPose();
+    }
+
+    /**
+     * The jar standing on the console's top: the creature first, then its glass and cork, so the glass is laid over the body. The item models are
+     * centred on the pose, so they are stood half a block up.
+     */
+    private static void submitJar(State state, PoseStack poseStack, SubmitNodeCollector collector)
+    {
+        poseStack.pushPose();
+        poseStack.translate(0, 1, 0);
+        if (state.jarred != null && state.jarredGrown > 0)
+            JarredAbominationItemRender.submitInJar(state.jarred, poseStack, collector, state.jarLight, OverlayTexture.NO_OVERLAY, 0,
+                    180 - state.facing.toYRot(), state.jarredGrown);
+
+        poseStack.translate(0.5F, 0.5F, 0.5F);
+        // Turned with the console, so the cork lifts off toward one side of its face
+        poseStack.rotate(Axis.YP.rotationDegrees(-state.facing.toYRot()));
+        state.jarGlass.submit(poseStack, collector, state.jarLight, OverlayTexture.NO_OVERLAY, 0);
+        float middle = CORK_MIDDLE - 0.5F;
+        poseStack.translate(state.corkLift * CORK_ASIDE, middle + state.corkLift * CORK_RISE + state.corkHop, 0);
+        poseStack.rotate(Axis.ZP.rotationDegrees(-state.corkLift * CORK_TILT));
+        poseStack.translate(0, -middle, 0);
+        state.jarCork.submit(poseStack, collector, state.jarLight, OverlayTexture.NO_OVERLAY, 0);
         poseStack.popPose();
     }
 
@@ -277,7 +399,7 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
     }
 
     /**
-     * Drops of blood strung along an arc from the font to the console's face, the head running ahead and the tail following it in, smaller toward
+     * Drops of blood strung along an arc from the font into the mouth of the jar on the console, the head running ahead and the tail following it in, smaller toward
      * the tail.
      */
     private static void submitStreak(State state, PoseStack poseStack, SubmitNodeCollector collector, float height)
@@ -288,7 +410,7 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
             return;
         var from = new Vec3(0.5, SURFACE_Y + height * 0.5, 0.5);
         var back = Vec3.atLowerCornerOf(state.facing.getOpposite().getUnitVec3i());
-        var to = new Vec3(0.5, 0.5, 0.5).add(back.scale(OrganLayout.FONT_OUT - 0.5));
+        var to = new Vec3(0.5, 1 + JAR_MOUTH, 0.5).add(back.scale(OrganLayout.FONT_OUT));
         double length = from.distanceTo(to) + ARC_HEIGHT;
         int drops = Math.max(1, (int) ((head - tail) * length / DROP_STEP));
         int tint = state.blood == BloodTier.MAKER ? MAKER_TINT : 0xFFFFFFFF;

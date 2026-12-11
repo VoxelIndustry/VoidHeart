@@ -135,11 +135,14 @@ public final class AbominationScenes
         var laid = List.of(new ItemStack(AbominationContent.FRAMES.get(FrameSize.SMALL).get(FrameForm.FLESH)), new ItemStack(AbominationContent.HOLLOW_FEMUR),
                 new ItemStack(AbominationContent.SEVERED_CHELA), new ItemStack(AbominationContent.GLASS_JAR));
         for (int index = 0; index < laid.size(); index++)
-            scene.flight(8 + index * 14, 12, scene.at(20 + index * 14), laid.get(index), maker.add(HAND), consoleFace);
+            scene.flight(8 + index * 14, 12, scene.at(20 + index * 14), laid.get(index), maker.add(HAND),
+                    index == laid.size() - 1 ? above(ORIGIN, 1.3F) : consoleFace);
         scene.click(84, consoleFace);
+        // The jar stands on the console from when it lands until it is carried off; the hymn works from the next step
+        scene.actor(8 + (laid.size() - 1) * 14 + 12, new Moment(ORGAN_LAYING + 2, 4), ORIGIN, Role.KNITTING, new Moment(ORGAN_LAYING + 1, 0), null,
+                Scene.THEME, HYMN_TICKS);
 
         scene.step("hymn", HYMN_TICKS + 40, hymn, above(font, 1));
-        scene.actor(0, Moment.NEVER, ORIGIN, Role.KNITTING, scene.at(0), null, Scene.THEME, HYMN_TICKS);
         var out = Vec3.atLowerCornerOf(FACING.getUnitVec3i());
         int draughts = MakingRules.blood(MADE);
         var bled = new ArrayList<Bout>();
@@ -160,7 +163,7 @@ public final class AbominationScenes
 
         scene.use("release", 110, freed, maker);
         var spot = ground(1.2, 4.4);
-        scene.flight(4, 12, scene.at(16), GlassJarItem.picturing(MADE), consoleFace, maker.add(HAND));
+        scene.flight(4, 12, scene.at(16), GlassJarItem.picturing(MADE), above(ORIGIN, 1.3F), maker.add(HAND));
         letOut(scene, 30, MADE, maker, spot);
         scene.abomination(scene.at(42), MADE, spot, List.of(new Leg(scene.at(58), ground(2.5, 3.7), 22)), maker, List.of(), List.of());
 

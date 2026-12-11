@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -109,11 +110,7 @@ final class SceneActorsRender
                     if (actor.working() >= 0)
                         reactor.submit(reactor(actor, target, toViewer, worldTime), poseStack, collector, null);
                 }
-                case KNITTING ->
-                {
-                    if (actor.working() >= 0)
-                        knitting.submit(knitting(actor, worldTime), poseStack, collector, null);
-                }
+                case KNITTING -> knitting.submit(knitting(knitting, actor, worldTime), poseStack, collector, null);
                 case CHIME -> chime.submit(chime(actor, worldTime), poseStack, collector, null);
             }
             poseStack.popPose();
@@ -239,12 +236,16 @@ final class SceneActorsRender
         return state;
     }
 
-    private static KnittingRender.State knitting(SceneFrame.ShownActor actor, float worldTime)
+    /** The jar laid on the console from when it lands, then the hymn from when it works, knitting into that jar. */
+    private static KnittingRender.State knitting(KnittingRender renderer, SceneFrame.ShownActor actor, float worldTime)
     {
         var state = lit(new KnittingRender.State(), actor);
         var made = AbominationScenes.MADE;
         state.facing = Direction.SOUTH;
         state.blood = made.blood();
+        renderer.showJar(state, Minecraft.getInstance().level, state.lightCoords);
+        if (actor.working() < 0)
+            return state;
         float hymn = actor.amount();
         if (actor.working() < hymn)
         {
@@ -252,7 +253,15 @@ final class SceneActorsRender
             KnittingRender.knit(state, made, actor.working(), hymn, worldTime);
         }
         else
+        {
             KnittingRender.close(state, made, actor.working() - hymn, worldTime);
+            // Past its close the jar holds what was made, as the organ's filled jar would show it
+            if (state.jarred == null)
+            {
+                state.jarred = made;
+                state.jarredGrown = 1;
+            }
+        }
         return state;
     }
 

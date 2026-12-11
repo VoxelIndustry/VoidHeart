@@ -93,7 +93,11 @@ public class AbominationScenesClientTest implements FabricClientGameTest
             captureMoment(context, "organ-hymn-rising", 4, 70);
             captureMoment(context, "organ-hymn-half", 4, 120);
             captureMoment(context, "organ-hymn-skin", 4, 175);
+            captureMoment(context, "organ-jar-laid", 3, 100);
+            captureMoment(context, "organ-hymn-cork", 4, 198);
             captureMoment(context, "organ-hymn-streak", 4, 206);
+            captureMoment(context, "organ-hymn-jar-filling", 4, 212);
+            captureMoment(context, "organ-hymn-jar-filled", 4, 230);
             captureMoment(context, "organ-release-jar", 5, 34);
             captureMoment(context, "organ-release-out", 5, 90);
 

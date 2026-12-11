@@ -46,11 +46,20 @@ public class JarredAbominationItemRender implements SpecialModelRenderer<Abomina
     public void submit(@Nullable AbominationDesign design, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, int overlayCoords,
                        boolean hasFoil, int outlineColor)
     {
-        if (design == null)
-            return;
+        if (design != null)
+            submitInJar(design, poseStack, collector, lightCoords, overlayCoords, outlineColor, FACING, 1);
+    }
+
+    /**
+     * A body standing on the floor of a jar whose model spans the block from the pose's origin, stirring, turned this many degrees and grown to this
+     * share of its full size about its feet.
+     */
+    public static void submitInJar(AbominationDesign design, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, int overlayCoords,
+                                   int outlineColor, float turn, float grown)
+    {
         var type = Abomination.typeOf(design.size());
         var dimensions = type.getDimensions();
-        float scale = Math.min(ROOM_WIDTH / dimensions.width(), ROOM_HEIGHT / dimensions.height());
+        float scale = Math.min(ROOM_WIDTH / dimensions.width(), ROOM_HEIGHT / dimensions.height()) * grown;
 
         // Geometry is built later in the frame, so each jar poses a state of its own
         var state = new AbominationRenderState();
@@ -67,7 +76,7 @@ public class JarredAbominationItemRender implements SpecialModelRenderer<Abomina
         poseStack.pushPose();
         poseStack.translate(0.5F, FLOOR, 0.5F);
         poseStack.scale(scale, scale, scale);
-        poseStack.rotate(Axis.YP.rotationDegrees(FACING + Mth.sin(age * SWAY_RATE) * SWAY));
+        poseStack.rotate(Axis.YP.rotationDegrees(turn + Mth.sin(age * SWAY_RATE) * SWAY));
         // As a living thing's renderer stands its model, feet on the floor
         poseStack.scale(-1, -1, 1);
         poseStack.translate(0, -1.501F, 0);

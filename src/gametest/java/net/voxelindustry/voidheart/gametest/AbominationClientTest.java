@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.voxelindustry.voidheart.client.render.abomination.KnittingRender;
 import net.voxelindustry.voidheart.client.screen.AmalgamationOrganScreen;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
@@ -36,6 +37,7 @@ import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlo
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
+import net.voxelindustry.voidheart.common.content.abomination.organ.OrganHymn;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganLayout;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipeBlock;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
@@ -319,6 +321,21 @@ public class AbominationClientTest implements FabricClientGameTest
         context.takeScreenshot("abomination-making-bleeds");
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
+        // The jar laid in the organ stands on the console: its cork lifts over the hymn's last beat, the body is drawn into it and grows inside,
+        // and the cork drops back on
+        aimFrom(context, server, 0.5, FLAT_FEET, STAND_Z, 0.5, FLAT_FEET + 1.4, CONSOLE.getZ() + 0.5, 5);
+        context.takeScreenshot("abomination-jar-on-console");
+        waitFor(context, server, 600, "Expected the hymn to reach its last beats", minecraft ->
+                organ(minecraft).tick() >= organ(minecraft).total() - OrganHymn.BEAT / 3);
+        context.takeScreenshot("abomination-jar-cork-lifting");
+        waitForClient(context, 60, "Expected the client to see the making drawn into the jar", minecraft ->
+                minecraft.level.getBlockEntity(CONSOLE) instanceof AmalgamationOrganTile organ && organ.closing() != null
+                        && minecraft.level.getGameTime() - organ.closedAt() >= 12);
+        context.takeScreenshot("abomination-jar-filling");
+        waitForClient(context, 60, "Expected the jar's cork to settle", minecraft ->
+                minecraft.level.getBlockEntity(CONSOLE) instanceof AmalgamationOrganTile organ
+                        && minecraft.level.getGameTime() - organ.closedAt() >= KnittingRender.JAR_SETTLED + 10);
+        context.takeScreenshot("abomination-jar-filled-on-console");
         waitFor(context, server, 600, "Expected the Small making to fill the jar laid in the organ",
                 minecraft -> GlassJarItem.jarred(organ(minecraft).getItem(AmalgamationOrganTile.JAR)) != null);
         server.runOnServer(minecraft ->
