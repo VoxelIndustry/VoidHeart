@@ -147,11 +147,11 @@ final class FortBuilder
         units.addAll(furnisher.units());
         // A bulkhead, a lamp or rubble drawn over a room afterwards takes the place of what the furnisher put there
         units.removeIf(this::isCovered);
-        // In a flooded fort the water rose into some bays, still held behind their doors; nothing guards them
-        var surges = ruin == UnderwayRuin.FLOODED ? held(props) : List.<UnderwaySurge>of();
+        // In an armed flooded fort the water rose into some bays, still held behind their doors; nothing guards them. A fort a world made before
+        // armed forts keeps holds none, so the units its written chunks posted keep their places in the list
+        var surges = armed && ruin == UnderwayRuin.FLOODED ? held(props) : List.<UnderwaySurge>of();
         units.removeIf(unit -> isHeld(surges, unit));
-        // A head unit whose place was held or drawn over stands elsewhere, and one on a drowned rail level on the living level. The bays held are the same whether
-        // the fort is armed or not, so its own units keep their places
+        // A head unit whose place was held or drawn over stands elsewhere, and one on a drowned rail level on the living level
         var head = furnisher.headUnit();
         boolean drowned = ruin == UnderwayRuin.FLOODED;
         if (head != null && (!units.contains(head) || !isClear(head) || drowned && head.section() == UnderwaySection.RAIL))

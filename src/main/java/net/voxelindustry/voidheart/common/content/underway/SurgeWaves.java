@@ -527,7 +527,6 @@ public final class SurgeWaves
         return new Vec3(x / places.size(), surge.origin.getY(), z / places.size());
     }
 
-    /** @return the slice of the surge a point lies in, or -1 */
     /** @return how far along its gallery from the door's first leaf a slice lies: the door for those crossing the gallery */
     private static double alongOfSlice(Surge surge, int slice)
     {
@@ -540,6 +539,7 @@ public final class SurgeWaves
         return (point.x - (surge.origin.getX() + 0.5)) * surge.along.getStepX() + (point.z - (surge.origin.getZ() + 0.5)) * surge.along.getStepZ();
     }
 
+    /** @return the slice of the surge a point lies in, or -1 */
     private static int sliceOf(Surge surge, Vec3 point)
     {
         double dx = point.x - (surge.origin.getX() + 0.5);

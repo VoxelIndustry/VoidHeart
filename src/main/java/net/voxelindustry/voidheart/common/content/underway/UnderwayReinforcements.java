@@ -43,12 +43,16 @@ public final class UnderwayReinforcements
         if (security == null)
             return;
 
+        var here = new java.util.HashSet<UUID>();
         for (var player : level.players())
         {
+            here.add(player.getUUID());
             var key = sectionOf(level, player);
             if (key != null && !key.equals(lastSection.put(player.getUUID(), key)))
                 security.arrive(level, key, player.getUUID());
         }
+        // Whoever left the Daedalus is forgotten, so the map doesn't grow with every player who ever came; the party itself remembers them
+        lastSection.keySet().retainAll(here);
         for (var entry : security.owed().entrySet())
             standUp(level, security, entry.getKey(), entry.getValue());
     }

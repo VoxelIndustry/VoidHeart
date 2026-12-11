@@ -48,9 +48,11 @@ class ArmedFortsTest
                 assertThat(armed.rooms()).as("rooms under %s", pos).isEqualTo(old.rooms());
                 assertThat(armed.strokes()).as("strokes under %s", pos).isEqualTo(old.strokes());
                 assertThat(armed.props()).as("props under %s", pos).isEqualTo(old.props());
-                assertThat(armed.units().size()).as("units under %s", pos).isGreaterThanOrEqualTo(old.units().size());
-                for (int index = 0; index < old.units().size(); index++)
-                    assertThat(armed.units().get(index).refitted(null)).as("unit %d under %s, seed %d", index, pos, seed).isEqualTo(old.units().get(index));
+                // The bays an armed flooded fort holds behind surge doors take their units with them
+                var kept = old.units().stream().filter(unit -> armed.surges().stream().noneMatch(surge -> surge.holds(unit.along(), unit.y(), unit.across()))).toList();
+                assertThat(armed.units().size()).as("units under %s", pos).isGreaterThanOrEqualTo(kept.size());
+                for (int index = 0; index < kept.size(); index++)
+                    assertThat(armed.units().get(index).refitted(null)).as("unit %d under %s, seed %d", index, pos, seed).isEqualTo(kept.get(index));
             }
         }
     }
@@ -64,6 +66,7 @@ class ArmedFortsTest
             {
                 var old = ArmedForts.unarmed(() -> UnderwayPlans.plan(seed, pos));
                 assertThat(old.caches()).as("caches under %s", pos).isEmpty();
+                assertThat(old.surges()).as("held bays under %s", pos).isEmpty();
                 assertThat(old.units()).as("refits under %s", pos).allMatch(unit -> unit.refit() == null);
             }
         }
