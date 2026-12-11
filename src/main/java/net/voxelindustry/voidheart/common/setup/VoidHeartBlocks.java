@@ -407,6 +407,7 @@ public class VoidHeartBlocks
     public static Block UNDERWAY_RUBBLE;
     public static Block UNDERWAY_DOOR;
     public static Block UNDERWAY_LOCKER;
+    public static Block UNDERWAY_SURGE_DOOR;
     public static Block UNDERWAY_CRATE;
 
     public static Block ATELIER_ASHLAR;
@@ -1243,6 +1244,9 @@ public class VoidHeartBlocks
         UNDERWAY_CRATE = registerBlock("underway_supply_crate", net.voxelindustry.voidheart.common.content.underway.UnderwayCrateBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).sound(SoundType.WOOD)
                 .strength(2.0F, 3.0F).noLootTable(), true);
+        // Unbreakable, but a blast reaches it to burst it, so it isn't as blast proof as the shell round it
+        UNDERWAY_SURGE_DOOR = registerBlock("underway_surge_door", net.voxelindustry.voidheart.common.content.underway.UnderwaySurgeDoorBlock::new,
+                underwayShell(MapColor.METAL, SoundType.NETHERITE_BLOCK).strength(-1.0F, 6.0F).pushReaction(PushReaction.IMMOVEABLE), true);
         for (var prop : UnderwayProp.values())
         {
             var sound = switch (prop.sound())

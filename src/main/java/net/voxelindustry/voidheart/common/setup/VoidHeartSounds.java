@@ -360,6 +360,12 @@ public final class VoidHeartSounds
     public static final SoundEvent UNDERWAY_MAIN_BURST   = register("block.underway_main.burst");
     public static final SoundEvent UNDERWAY_MAIN_VALVE   = register("block.underway_main.valve");
     public static final SoundEvent UNDERWAY_STEAM        = register("block.underway_main.steam");
+    public static final SoundEvent UNDERWAY_SURGE_DOOR_WEEP  = register("block.underway_surge_door.weep");
+    public static final SoundEvent UNDERWAY_SURGE_DOOR_GROAN = register("block.underway_surge_door.groan");
+    public static final SoundEvent UNDERWAY_SURGE_DOOR_ROAR  = register("block.underway_surge_door.roar");
+    public static final SoundEvent UNDERWAY_SURGE            = register("block.underway_surge_door.surge");
+    public static final SoundEvent UNDERWAY_SURGE_CRASH      = register("block.underway_surge_door.crash");
+    public static final SoundEvent UNDERWAY_SURGE_DRAIN      = register("block.underway_surge_door.drain");
 
     private VoidHeartSounds()
     {

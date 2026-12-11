@@ -45,7 +45,9 @@ public enum UnderwayMaterial
     /** A section's locker against a wall, which way it faces kept beside it as a prop's is. */
     LOCKER,
     /** A supply crate against a wall, facing as a locker does. */
-    CRATE;
+    CRATE,
+    /** A door holding back a flooded bay, which way it faces and which way its surge turns kept beside it as a prop's facing is. See {@link UnderwaySurge}. */
+    SURGE_DOOR;
 
     private static final UnderwayMaterial[] VALUES = values();
 
@@ -67,7 +69,7 @@ public enum UnderwayMaterial
     /** @return whether a player walks through it */
     public boolean isOpen()
     {
-        return this == AIR || this == DOOR || this == SHUTTER || this == WATER || isRail();
+        return this == AIR || this == DOOR || this == SHUTTER || this == SURGE_DOOR || this == WATER || isRail();
     }
 
     /** @return whether it is something of an armed fort worth opening, which a block entity holds */

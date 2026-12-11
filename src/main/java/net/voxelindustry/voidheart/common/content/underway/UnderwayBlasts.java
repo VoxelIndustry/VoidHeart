@@ -29,7 +29,7 @@ public final class UnderwayBlasts
     {
     }
 
-    /** A blast: every armed case in its reach with nothing solid between starts its whole tell, and every main under pressure ruptures. */
+    /** A blast: every armed case in its reach with nothing solid between starts its whole tell, every main under pressure ruptures, and every held surge door bursts. */
     public static void blast(ServerLevel level, Vec3 at, double radius)
     {
         reach(level, at, radius, false);
@@ -71,9 +71,11 @@ public final class UnderwayBlasts
                     if (distance > radius || !level.isLoaded(pos))
                         continue;
                     var block = level.getBlockState(pos).getBlock();
-                    if (!(block instanceof UnderwayCellBlock) && !(block instanceof UnderwayMainBlock) || !isReached(level, at, pos))
+                    if (!(block instanceof UnderwayCellBlock) && !(block instanceof UnderwayMainBlock) && !(block instanceof UnderwaySurgeDoorBlock) || !isReached(level, at, pos))
                         continue;
-                    if (block instanceof UnderwayMainBlock)
+                    if (block instanceof UnderwaySurgeDoorBlock)
+                        UnderwaySurgeDoorBlock.burst(level, pos.immutable());
+                    else if (block instanceof UnderwayMainBlock)
                         UnderwayMainBlock.rupture(level, pos.immutable());
                     else
                         UnderwayCellBlock.cook(level, pos.immutable(), chain ? CookOff.chainStage(distance) : 1);
@@ -82,11 +84,11 @@ public final class UnderwayBlasts
         }
     }
 
-    /** @return whether nothing but the target itself, a case or a main stands between a blast and it */
+    /** @return whether nothing but the target itself, a case, a main or a surge door stands between a blast and it */
     private static boolean isReached(ServerLevel level, Vec3 at, BlockPos target)
     {
         var hit = level.clip(new ClipContext(at, Vec3.atCenterOf(target), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
         return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(target) || level.getBlockState(hit.getBlockPos()).getBlock() instanceof UnderwayCellBlock
-                || level.getBlockState(hit.getBlockPos()).getBlock() instanceof UnderwayMainBlock;
+                || level.getBlockState(hit.getBlockPos()).getBlock() instanceof UnderwayMainBlock || level.getBlockState(hit.getBlockPos()).getBlock() instanceof UnderwaySurgeDoorBlock;
     }
 }

@@ -67,6 +67,20 @@ public final class UnderwayBalance
     /** How long a lens in the steam, or looking through it, sees nothing. */
     public static final int STEAM_BLIND_TICKS = 80;
 
+    /** The share of a flooded fort's bays that the water still holds behind their doors, at least one. */
+    public static final float SURGE_SHARE = 0.25F;
+    /** How long a held door shudders and roars before it bursts. */
+    public static final int SURGE_TELL_TICKS = 20;
+    /** How far along its gallery a surge runs, and how fast: blocks a tick. */
+    public static final int SURGE_REACH = 24;
+    public static final double SURGE_SPEED = 0.6;
+    /** How tall the wall of water stands at the surge's front. */
+    public static final int SURGE_HEIGHT = 3;
+    /** What the surge throws a body against what stops it for, before armour. */
+    public static final float SURGE_DAMAGE = 10;
+    /** How long the gallery holds shallow water after the surge, draining away. */
+    public static final int SURGE_AFTER_TICKS = 400;
+
     private UnderwayBalance()
     {
     }

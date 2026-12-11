@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.underway.HatchBalance;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwaySurgeDoorBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayKeyEntity;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
@@ -96,7 +97,10 @@ final class UnderwayCommands
                                 .then(literal("burst").executes(context -> steam(context, true))))
                         .then(literal("cook")
                                 .executes(context -> cook(context, false))
-                                .then(literal("light").executes(context -> cook(context, true)))))
+                                .then(literal("light").executes(context -> cook(context, true))))
+                        .then(literal("surge")
+                                .executes(context -> surge(context, false))
+                                .then(literal("burst").executes(context -> surge(context, true)))))
                 .then(literal("temple")
                         .executes(context -> temple(context, null))
                         .then(argument("ruin", StringArgumentType.word())
@@ -373,6 +377,47 @@ final class UnderwayCommands
             return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal("Before the steam main at " + at + ", " + pressure), false);
+        return 1;
+    }
+
+    /** Stands the player in the gallery before the nearest held surge door, or with burst, bursts it as a blast would. */
+    private static int surge(CommandContext<CommandSourceStack> context, boolean burst) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        var found = nearest(level, player.blockPosition(), state -> state.getBlock() instanceof UnderwaySurgeDoorBlock && !state.getValue(UnderwaySurgeDoorBlock.BURSTING)
+                && state.getValue(UnderwaySurgeDoorBlock.ROW) == 0);
+        if (found == null)
+        {
+            context.getSource().sendFailure(Component.literal("No held surge door within " + CASE_SEARCH_CHUNKS * 16 + " blocks"));
+            return 0;
+        }
+        var at = found.toShortString();
+        var state = level.getBlockState(found);
+        if (burst)
+        {
+            UnderwaySurgeDoorBlock.burst(level, found);
+            context.getSource().sendSuccess(() -> Component.literal("Surge door at " + at + " bursting"), false);
+            return 1;
+        }
+        var facing = state.getValue(UnderwaySurgeDoorBlock.FACING);
+        var feet = found.relative(facing, 3);
+        if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty())
+        {
+            var look = Vec3.atCenterOf(found.above()).subtract(Vec3.atBottomCenterOf(feet).add(0, player.getEyeHeight(), 0));
+            TeleportUtil.teleport(player, level, Vec3.atBottomCenterOf(feet), (float) Math.toDegrees(Math.atan2(-look.x, look.z)),
+                    (float) Math.toDegrees(-Math.atan2(look.y, Math.hypot(look.x, look.z))));
+        }
+        else if (!lookAt(player, level, found))
+        {
+            context.getSource().sendFailure(Component.literal("Nowhere to stand before the surge door at " + at));
+            return 0;
+        }
+        var security = UnderwaySecurity.of(level);
+        var key = UnderwaySecurity.Key.at(found);
+        boolean live = security != null && key != null && security.isLive(level, key);
+        var sweep = UnderwaySurgeDoorBlock.sweep(state).getSerializedName();
+        context.getSource().sendSuccess(() -> Component.literal("Before the surge door at " + at + ", sweeping " + sweep + ", its section " + (live ? "live" : "dark")), false);
         return 1;
     }
 

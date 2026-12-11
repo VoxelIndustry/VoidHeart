@@ -282,6 +282,7 @@ class UnderwayPreview
             case MOSAIC_BED -> 0x7A6A5A;
             case LOCKER -> 0x40E0D0;
             case CRATE -> 0xA07840;
+            case SURGE_DOOR -> 0x20E0FF;
         };
     }
 

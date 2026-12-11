@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwayEmbrasureBloc
 import net.voxelindustry.voidheart.common.content.underway.UnderwayHatchBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwaySurgeDoorBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayTrackBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayBalance;
@@ -62,6 +63,7 @@ final class UnderwayPropModels
         banded(generator, VoidHeartBlocks.UNDERWAY_HAZARD_ARMOUR, "armour_hazard_upright", "steel_plate");
         cube(generator, VoidHeartBlocks.UNDERWAY_BLAST_GATE, "blast_gate");
         cube(generator, VoidHeartBlocks.UNDERWAY_SHUTTER, "shutter");
+        surgeDoor(generator);
         cube(generator, VoidHeartBlocks.UNDERWAY_GRATING, "grating");
         cube(generator, VoidHeartBlocks.UNDERWAY_BALLAST, "ballast");
         cube(generator, VoidHeartBlocks.UNDERWAY_RUBBLE, "rubble");
@@ -200,6 +202,38 @@ final class UnderwayPropModels
         var model = ModelTemplates.CUBE_ALL.create(block, TextureMapping.cube(new Material(Identifier.parse(TEXTURES + texture))), generator.modelOutput);
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, plainVariant(model)));
         generator.registerSimpleItemModel(block, model);
+    }
+
+    /** A surge door: each block shows its own piece of the door's face toward the gallery, dark steel elsewhere, and its gauge spins while it bursts. */
+    private static void surgeDoor(BlockModelGenerators generator)
+    {
+        var block = VoidHeartBlocks.UNDERWAY_SURGE_DOOR;
+        var dispatch = PropertyDispatch.initial(UnderwaySurgeDoorBlock.LEAF, UnderwaySurgeDoorBlock.ROW, UnderwaySurgeDoorBlock.BURSTING);
+        Identifier item = null;
+        for (int leaf = 0; leaf <= 1; leaf++)
+        {
+            for (int row = 0; row <= 2; row++)
+            {
+                String suffix = "_leaf" + leaf + "_row" + row;
+                var still = doorFace(generator, block, suffix, "surge_door" + suffix);
+                boolean gauge = leaf == 0 && row == UnderwaySurgeDoorBlock.GAUGE_ROW;
+                var bursting = gauge ? doorFace(generator, block, "_gauge_spin", "surge_door_gauge_spin") : still;
+                dispatch.select(leaf, row, false, plainVariant(still)).select(leaf, row, true, plainVariant(bursting));
+                if (gauge)
+                    item = still;
+            }
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(block, item);
+    }
+
+    private static Identifier doorFace(BlockModelGenerators generator, Block block, String suffix, String texture)
+    {
+        var front = new Material(Identifier.parse(TEXTURES + texture));
+        var side = new Material(Identifier.parse(TEXTURES + "steel_dark"));
+        var textures = new TextureMapping().put(TextureSlot.PARTICLE, front).put(TextureSlot.NORTH, front).put(TextureSlot.SOUTH, side).put(TextureSlot.EAST, side)
+                .put(TextureSlot.WEST, side).put(TextureSlot.UP, side).put(TextureSlot.DOWN, side);
+        return ModelTemplates.CUBE.createWithSuffix(block, suffix, textures, generator.modelOutput);
     }
 
     /** A block whose band runs along its axis on the four faces around it, with plain ends. */

@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwayEmbrasureBloc
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwaySurgeDoorBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayPropBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayTrackBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -62,6 +63,7 @@ public final class UnderwayChunkWriter
     /** A sealed locker and a crate, each facing every compass direction. */
     private static BlockState[] lockers;
     private static BlockState[] crates;
+    private static BlockState[] surgeDoors;
     /** What a locker holds by the level it stands on, the deeper the richer. */
     private static final ResourceKey<LootTable>[] LOCKER_LOOT = lockerLoot();
     /** What a locker holds in a fort that was never breached, whatever its level. */
@@ -187,6 +189,15 @@ public final class UnderwayChunkWriter
             }
             case LOCKER -> lockers[canvas.propFacing(x, y, z)];
             case CRATE -> crates[canvas.propFacing(x, y, z)];
+            case SURGE_DOOR ->
+            {
+                int facing = canvas.propFacing(x, y, z);
+                // Seen from the gallery, the left leaf is the one clockwise of the way the door faces
+                var left = FACING[(facing + 1) % FACING.length];
+                boolean right = canvas.get(x + left.getStepX(), y, z + left.getStepZ()) == UnderwayMaterial.SURGE_DOOR;
+                int row = canvas.get(x, y - 1, z) != UnderwayMaterial.SURGE_DOOR ? 0 : canvas.get(x, y - 2, z) != UnderwayMaterial.SURGE_DOOR ? 1 : 2;
+                yield surgeDoors[facing * 2 + (canvas.surgeSweepsClockwise(x, y, z) ? 1 : 0)].setValue(UnderwaySurgeDoorBlock.LEAF, right ? 1 : 0).setValue(UnderwaySurgeDoorBlock.ROW, row);
+            }
             case MOSAIC -> mosaic[canvas.mosaicTile(x, y, z) * 2 + (canvas.isMosaicChipped(x, y, z) ? 1 : 0)];
             case EMBRASURE ->
             {
@@ -262,6 +273,14 @@ public final class UnderwayChunkWriter
         }
         lockers = lockerStates;
         crates = crateStates;
+        var surgeDoorStates = new BlockState[FACING.length * 2];
+        for (int facing = 0; facing < FACING.length; facing++)
+        {
+            for (int sweep = 0; sweep < 2; sweep++)
+                surgeDoorStates[facing * 2 + sweep] = VoidHeartBlocks.UNDERWAY_SURGE_DOOR.defaultBlockState().setValue(UnderwaySurgeDoorBlock.FACING, FACING[facing])
+                        .setValue(UnderwaySurgeDoorBlock.SWEEPS_CLOCKWISE, sweep == 1);
+        }
+        surgeDoors = surgeDoorStates;
         var tiles = new BlockState[UnderwayMosaicBlock.TILES * 2];
         for (int tile = 0; tile < UnderwayMosaicBlock.TILES; tile++)
         {

@@ -215,6 +215,7 @@
       "net.voxelindustry.voidheart.gametest.UnderwayLootClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayPartyClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayHazardsClientTest",
+      "net.voxelindustry.voidheart.gametest.UnderwaySurgeClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayMachinesClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayDetailsClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayTempleClientTest",

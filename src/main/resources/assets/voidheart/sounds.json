@@ -6310,5 +6310,133 @@
         "volume": 0.8
       }
     ]
+  },
+  "block.underway_surge_door.weep": {
+    "subtitle": "subtitles.voidheart.block.underway_surge_door.weep",
+    "sounds": [
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water1",
+        "pitch": 0.85,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water4",
+        "pitch": 0.85,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water7",
+        "pitch": 0.85,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water10",
+        "pitch": 0.85,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water13",
+        "pitch": 0.85,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.underway_surge_door.groan": {
+    "subtitle": "subtitles.voidheart.block.underway_surge_door.groan",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak1",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak2",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak3",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak4",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak5",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "block.underway_surge_door.roar": {
+    "subtitle": "subtitles.voidheart.block.underway_surge_door.roar",
+    "sounds": [
+      {
+        "name": "minecraft:item/trident/riptide1",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:item/trident/riptide2",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:item/trident/riptide3",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.underway_surge_door.surge": {
+    "subtitle": "subtitles.voidheart.block.underway_surge_door.surge",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/underwater/enter1",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:ambient/underwater/enter2",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:ambient/underwater/enter3",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "block.underway_surge_door.crash": {
+    "subtitle": "subtitles.voidheart.block.underway_surge_door.crash",
+    "sounds": [
+      {
+        "name": "minecraft:liquid/heavy_splash",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "block.underway_surge_door.drain": {
+    "subtitle": "subtitles.voidheart.block.underway_surge_door.drain",
+    "sounds": [
+      {
+        "name": "minecraft:block/bubble_column/whirlpool_ambient1",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block/bubble_column/whirlpool_ambient2",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block/bubble_column/whirlpool_ambient3",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block/bubble_column/whirlpool_ambient4",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block/bubble_column/whirlpool_ambient5",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
   }
 }

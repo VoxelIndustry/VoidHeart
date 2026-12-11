@@ -15,10 +15,12 @@ import java.util.List;
  * @param temple      the bay its cult took, or null when it has none
  * @param caches      its lockers and supply crates, none in a fort that isn't armed
  * @param waves       what each section holds in reserve against a party, its units named after the fort's own in this order
+ * @param surges      the bays of a flooded fort that the water rose into and their doors still hold
  */
 public record UnderwayFort(DistrictPos pos, UnderwayNode node, UnderwayFrame frame, UnderwayRuin ruin, int hatchAlong, int hatchAcross, int footAlong, int footAcross,
                            List<UnderwayRoom> rooms, List<UnderwayOpening> openings, List<UnderwayShaft> shafts, List<UnderwayStroke> strokes, List<UnderwayPropSpot> props,
-                           List<UnderwayUnit> units, UnderwayTemple temple, List<UnderwayCache> caches, List<UnderwayWave> waves)
+                           List<UnderwayUnit> units, UnderwayTemple temple, List<UnderwayCache> caches, List<UnderwayWave> waves,
+                           List<UnderwaySurge> surges)
 {
     /** @return where the breaker cabinet of a section hangs, or null when it has none */
     public UnderwayPropSpot cabinet(UnderwaySection section)
