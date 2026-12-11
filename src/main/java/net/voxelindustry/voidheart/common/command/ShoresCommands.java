@@ -6,6 +6,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ShoresConnections;
 import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
@@ -130,17 +132,21 @@ final class ShoresCommands
         return size;
     }
 
+    private static int dominionOf(ServerPlayer player, ServerLevel level)
+    {
+        return player.level() == level ? VoidShores.dominionAt(player.getBlockX()) : 0;
+    }
+
     /** Mends a dominion's muster for review: its kilns stand again, its pens fill and its wave is called back in. */
     private static int mend(CommandContext<CommandSourceStack> context, int asked) throws CommandSyntaxException
     {
-        var player = context.getSource().getPlayerOrException();
         var level = VoidShores.level(context.getSource().getServer());
         if (level == null)
         {
             context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
             return 0;
         }
-        int dominion = asked >= 0 ? asked : player.level() == level ? VoidShores.dominionAt(player.getBlockX()) : 0;
+        int dominion = asked >= 0 ? asked : dominionOf(context.getSource().getPlayerOrException(), level);
         if (dominion < 0)
         {
             context.getSource().sendFailure(Component.literal("Past the ends of the coast"));
