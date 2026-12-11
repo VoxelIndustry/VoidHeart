@@ -15,10 +15,14 @@ permissions:
   packages: read
 
 jobs:
-  build:
+  test:
     # The playtest PR comes from master, whose push already runs this build. A fork's master is not ours, so it still builds
     if: ${{ !(github.event_name == 'pull_request' && github.head_ref == 'master' && github.base_ref == 'playtest' && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [ 1, 2 ]
     env:
       # steamlayer is pulled from the private Gitea maven
       ORG_GRADLE_PROJECT_gitea_token: ${{ secrets.GITEA_TOKEN }}
@@ -38,17 +42,40 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       - name: Build and test
-        run: ./gradlew build --stacktrace
+        run: ./gradlew build -PtestShard=${{ matrix.shard }}/${{ strategy.job-total }} --stacktrace
 
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports
+          name: test-reports-${{ matrix.shard }}
           path: build/reports/tests/
+
+      # The build job publishes it once every shard passed. Kept as long as a run can be re-run
+      - name: Hold the mod jar
+        if: matrix.shard == 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: unverified-jar
+          path: build/libs/*.jar
+          retention-days: 30
+
+  # The branch rules require a check named build. A skipped one counts as passing, so it runs even when a shard fails
+  build:
+    needs: test
+    if: ${{ always() && !(github.event_name == 'pull_request' && github.head_ref == 'master' && github.base_ref == 'playtest' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check every test shard passed
+        run: test "${{ needs.test.result }}" = success
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: unverified-jar
+          path: libs
 
       - name: Upload mod jar
         uses: actions/upload-artifact@v4
         with:
           name: voidheart-${{ github.sha }}
-          path: build/libs/*.jar
+          path: libs/*.jar

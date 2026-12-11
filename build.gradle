@@ -134,10 +134,67 @@ dependencies {
 
 test {
     useJUnitPlatform()
+
+    // -PtestShard=1/2 runs every other test class by name, so CI can spread them over two jobs
+    def shardClasses = { String path -> true }
+    def testShard = project.findProperty("testShard")
+    inputs.property("testShard", testShard ?: "")
+    if (testShard) {
+        def (shard, count) = testShard.split("/")*.toInteger()
+        if (shard < 1 || shard > count)
+            throw new GradleException("-PtestShard=${testShard} is not a shard of ${count}")
+
+        def sources = []
+        fileTree("src/test/java") { include "**/*Test.java", "**/*Preview.java" }
+                .visit { if (!it.directory) sources << it.relativePath.pathString - ".java" }
+        sources.sort()
+        // Dealt in turns by name. Nested classes follow their outer class, and a class in an oddly named file goes to the first shard
+        shardClasses = { String path ->
+            def index = sources.indexOf(path.replaceFirst(/(\$.*)?\.class$/, ""))
+            Math.max(index, 0) % count == shard - 1
+        }
+        exclude { !it.directory && !shardClasses(it.relativePath.pathString) }
+    }
     // Test classes share no state, so they run spread over one JVM per core; those that bootstrap Minecraft do it in each JVM they land in
     maxParallelForks = Runtime.runtime.availableProcessors()
     // Dungeon plan tests keep the plans they share in memory while their class runs
     maxHeapSize = "2g"
+
+    // Gradle prints nothing while tests pass, so report each class as it finishes
+    def classFiles = testClassesDirs.asFileTree.matching { include "**/*Test.class", "**/*Preview.class" }
+    def total = 0
+    def done = 0
+    doFirst {
+        total = 0
+        // With --tests only some classes run, and how many isn't known up front
+        if (!filter.includePatterns && !filter.commandLineIncludePatterns)
+            classFiles.visit { if (!it.directory && shardClasses(it.relativePath.pathString)) total++ }
+        done = 0
+    }
+    def log = logger
+    addTestListener(new TestListener() {
+        void afterSuite(TestDescriptor suite, TestResult result) {
+            // A top level class sits under its worker's suite, which has no class name
+            if (suite.className == null || suite.parent?.className != null)
+                return
+
+            def seconds = (result.endTime - result.startTime) / 1000
+            def failed = result.failedTestCount ? ", ${result.failedTestCount} FAILED" : ""
+            def progress = total ? "${++done}/${total}" : "${++done}"
+            log.lifecycle(String.format("[%s] %s: %d tests%s, %.1fs",
+                    progress, suite.className.tokenize('.').last(), result.testCount, failed, seconds as double))
+        }
+
+        void beforeSuite(TestDescriptor suite) {}
+
+        void beforeTest(TestDescriptor test) {}
+
+        void afterTest(TestDescriptor test, TestResult result) {}
+    })
+    testLogging {
+        events "failed"
+        exceptionFormat = "full"
+    }
 }
 
 loom {
