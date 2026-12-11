@@ -9,7 +9,7 @@
   "requires": [
     "voidheart:tooth_and_talon"
   ],
-  "pages": [
+  "grants": [
     "voidheart:unlidded_eye",
     "voidheart:whorled_cochlea",
     "voidheart:tarnished_scute"

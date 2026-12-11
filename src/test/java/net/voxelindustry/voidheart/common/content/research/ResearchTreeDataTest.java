@@ -158,6 +158,27 @@ class ResearchTreeDataTest
     }
 
     /**
+     * Each reagent an organ takes is granted by the research that teaches its part, read from where the reagent is registered.
+     */
+    @Test
+    void tree_grantsEachReagentWithItsPart() throws IOException
+    {
+        var content = Files.readString(Path.of("src/main/java/net/voxelindustry/voidheart/common/content/abomination/AbominationContent.java"));
+        var reagent = java.util.regex.Pattern.compile("registerItem\\(\"([a-z_]+)\", properties -> new ReagentItem\\(properties, AbominationPart\\.([A-Z_]+)\\)").matcher(content);
+        var granted = new HashMap<Identifier, Identifier>();
+        TREE.forEach((id, research) -> research.grants().forEach(item -> granted.put(item, id)));
+        int reagents = 0;
+        while (reagent.find())
+        {
+            var item = Identifier.fromNamespaceAndPath("voidheart", reagent.group(1));
+            var part = net.voxelindustry.voidheart.common.content.abomination.AbominationPart.valueOf(reagent.group(2));
+            assertThat(granted.get(item)).as("research granting %s", item).isEqualTo(Identifier.fromNamespaceAndPath("voidheart", part.research()));
+            reagents++;
+        }
+        assertThat(reagents).isEqualTo(net.voxelindustry.voidheart.common.content.abomination.AbominationPart.values().length);
+    }
+
+    /**
      * Whatever a research unlocks or describes can be clicked on, so it needs something to say.
      */
     @Test

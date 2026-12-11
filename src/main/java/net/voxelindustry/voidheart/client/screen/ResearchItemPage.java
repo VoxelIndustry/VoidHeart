@@ -56,7 +56,7 @@ final class ResearchItemPage
     private static final int GRID        = 3;
     private static final int LITANY_SIDE = 112;
     private static final int BARE_CELL   = 0xFF241E2C;
-    private static final int NOT_FOUND_SHADE = 0xC8050308;
+    static final int NOT_FOUND_SHADE = 0xC8050308;
 
     // The card a pinned page leaves on the screen: wide enough for an altar rite with four pillars a row
     static final int         CARD_WIDTH       = 134;

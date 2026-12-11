@@ -9,7 +9,7 @@
   "requires": [
     "voidheart:maker_of_life"
   ],
-  "pages": [
+  "grants": [
     "voidheart:severed_chela",
     "voidheart:ghoul_jaw",
     "voidheart:knurled_horn",

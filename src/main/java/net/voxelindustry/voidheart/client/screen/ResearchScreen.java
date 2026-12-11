@@ -223,12 +223,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
     }
 
-    private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, boolean litany, boolean taken)
+    private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, boolean litany, boolean taken, boolean unfound)
     {
     }
 
     /** What a research gives that has a page: an item, or a litany it teaches. */
-    private record Given(Identifier id, ItemStack stack, Component name, boolean litany)
+    private record Given(Identifier id, ItemStack stack, Component name, boolean litany, boolean unfound)
     {
     }
 
@@ -1999,13 +1999,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static List<Given> unlocksOf(Research research)
     {
         var given = new ArrayList<Given>();
-        research.unlocks().stream().filter(BuiltInRegistries.ITEM::containsKey).forEach(item ->
+        Stream.concat(research.unlocks().stream(), research.grants().stream()).filter(BuiltInRegistries.ITEM::containsKey).forEach(item ->
         {
             var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(item));
-            given.add(new Given(item, stack, stack.getHoverName(), false));
+            given.add(new Given(item, stack, stack.getHoverName(), false, notYetFound(item)));
         });
         research.litanies().forEach(litany -> given.add(new Given(litany, new ItemStack(RuneContent.RUNE_STAFF),
-                Component.translatable("voidheart.rune.litany", Litanies.name(litany)), true)));
+                Component.translatable("voidheart.rune.litany", Litanies.name(litany)), true, false)));
         return given;
     }
 
@@ -2042,9 +2042,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             var name = taken ? given.name().copy().withStyle(style -> style.withStrikethrough(true)) : given.name();
             if (taken)
                 graphics.fill(itemX, itemY, itemX + GLYPH_SIZE, itemY + GLYPH_SIZE, SPENT_SHADE);
+            else if (given.unfound())
+                graphics.fill(itemX, itemY, itemX + GLYPH_SIZE, itemY + GLYPH_SIZE, ResearchItemPage.NOT_FOUND_SHADE);
             if (named)
-                graphics.text(font, name, itemX + GLYPH_SIZE + 4, itemY + 4, taken ? MUTED_COLOR : hovered ? TEXT_COLOR : FRONTIER_COLOR);
-            unlockSlots.add(new Unlock(given.id(), stack, name, bounds, named, given.litany(), taken));
+                graphics.text(font, name, itemX + GLYPH_SIZE + 4, itemY + 4, taken || given.unfound() ? MUTED_COLOR : hovered ? TEXT_COLOR : FRONTIER_COLOR);
+            unlockSlots.add(new Unlock(given.id(), stack, name, bounds, named, given.litany(), taken, given.unfound()));
         }
         return y + (named ? unlocks.size() * UNLOCK_ROW : (unlocks.size() + columns - 1) / columns * UNLOCK_PITCH);
     }
@@ -2268,6 +2270,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                         lines.add(slot.name());
                     if (slot.taken())
                         lines.add(AvengingReachTooltip.taken());
+                    if (slot.unfound())
+                        lines.add(Component.translatable("voidheart.research.not_found").withColor(MUTED_COLOR));
                     lines.add(Component.translatable("voidheart.page.read").withColor(MUTED_COLOR));
                     graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
                 });

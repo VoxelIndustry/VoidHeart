@@ -9,7 +9,7 @@
   "requires": [
     "voidheart:maker_of_life"
   ],
-  "pages": [
+  "grants": [
     "voidheart:hollow_femur",
     "voidheart:hooked_dactyl",
     "voidheart:fanned_cirrus",

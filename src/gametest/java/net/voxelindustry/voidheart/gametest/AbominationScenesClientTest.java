@@ -77,6 +77,8 @@ public class AbominationScenesClientTest implements FabricClientGameTest
                 useOn(player, REPOSITORY);
                 var data = knowledge(minecraft);
                 ResearchScenes.researches().forEach(data::grant);
+                data.grant(id("tooth_and_talon"));
+                data.notice(id("ghoul_jaw"));
             });
             context.waitFor(client -> client.gui.screen() instanceof ResearchScreen);
             context.waitTicks(30);
@@ -114,6 +116,15 @@ public class AbominationScenesClientTest implements FabricClientGameTest
             captureMoment(context, "labourer-reaped", 3, 120);
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(3);
+
+            // A part's research lists the reagents it grants among its unlocks, those never held darkened
+            context.runOnClient(client -> screen(client).show(id("tooth_and_talon")));
+            context.waitTicks(5);
+            hover(context, context.computeOnClient(client -> screen(client).unlockPosition(0)));
+            context.waitTicks(2);
+            context.takeScreenshot("abomination-research-grants");
+            context.runOnClient(client -> screen(client).deselect());
+            context.waitTicks(2);
 
             context.runOnClient(client -> client.player.closeContainer());
             context.waitFor(client -> client.gui.screen() == null);
