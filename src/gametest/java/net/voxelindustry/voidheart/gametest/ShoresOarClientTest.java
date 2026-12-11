@@ -75,154 +75,160 @@ public class ShoresOarClientTest implements FabricClientGameTest
             server.runCommand("gamemode survival @a");
             server.runCommand("effect give @a minecraft:resistance 1000 4 true");
             server.runCommand("effect give @a minecraft:saturation 1000 0 true");
-            hideGui(context, true);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                hideGui(context, true);
 
-            // Carried, it is slung across the back
-            server.runCommand("tp @a 0.5 " + FLAT_FEET + " 0.5 0 0");
-            carry(server, true);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-oar-carried");
+                // Carried, it is slung across the back
+                server.runCommand("tp @a 0.5 " + FLAT_FEET + " 0.5 0 0");
+                carry(server, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-oar-carried");
 
-            // Sprinting, its carrier runs out over still water, and slowing sinks into it
-            server.runCommand("fill -2 " + (FLAT_GROUND - 1) + " " + POOL_FROM + " 2 " + FLAT_GROUND + " " + POOL_TO + " minecraft:water");
-            context.waitTicks(SETTLE_TICKS);
-            double water = FLAT_GROUND + FerrymansOar.WATER_FLOOR.max(Direction.Axis.Y);
-            sprint(context, true);
-            context.waitTicks(SPRINT_TICKS);
-            expectClient(context, "The carrier should stride over the water, not swim in it", minecraft ->
-                    minecraft.player.getZ() > POOL_FROM + 1 && minecraft.player.getY() >= water - 0.05 && !minecraft.player.isInWater());
-            context.takeScreenshot("shores-oar-water");
-            server.runOnServer(minecraft ->
-            {
-                var player = player(minecraft);
-                expect(player.getZ() > POOL_FROM + 1 && player.getY() >= water - 0.05,
-                        "The server should have the carrier over the water too, at " + player.position());
-            });
-            sprint(context, false);
-            waitForClient(context, SINK_TICKS, "Slowing, the carrier should sink into the water", minecraft -> minecraft.player.isInWater());
+                // Sprinting, its carrier runs out over still water, and slowing sinks into it
+                server.runCommand("fill -2 " + (FLAT_GROUND - 1) + " " + POOL_FROM + " 2 " + FLAT_GROUND + " " + POOL_TO + " minecraft:water");
+                context.waitTicks(SETTLE_TICKS);
+                double water = FLAT_GROUND + FerrymansOar.WATER_FLOOR.max(Direction.Axis.Y);
+                sprint(context, true);
+                context.waitTicks(SPRINT_TICKS);
+                expectClient(context, "The carrier should stride over the water, not swim in it", minecraft ->
+                        minecraft.player.getZ() > POOL_FROM + 1 && minecraft.player.getY() >= water - 0.05 && !minecraft.player.isInWater());
+                context.takeScreenshot("shores-oar-water");
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    expect(player.getZ() > POOL_FROM + 1 && player.getY() >= water - 0.05,
+                            "The server should have the carrier over the water too, at " + player.position());
+                });
+                sprint(context, false);
+                waitForClient(context, SINK_TICKS, "Slowing, the carrier should sink into the water", minecraft -> minecraft.player.isInWater());
 
-            // On the Shores, sprinting from the strand, it strides up onto the high tide and over it
-            server.runCommand("voidheart shores weep calm 600");
-            server.runCommand("gamemode spectator @a");
-            server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            server.runCommand("voidheart shores tide high");
-            var landing = VoidShores.landing(DOMINION);
-            double x = landing.getX() + 0.5, z = -(ShoresTerrain.TIDE + ASHORE);
-            String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
-            server.runCommand(in + aimedPose(x, landing.getY() + 4, z, x, landing.getY(), z + 6));
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            int ground = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getHeight(Heightmap.Types.WORLD_SURFACE, (int) Math.floor(x),
-                    (int) Math.floor(z)));
-            server.runCommand(in + aimedPose(x, ground, z, x, ground, z + 6));
-            server.runCommand("gamemode survival @a");
-            context.waitTicks(SETTLE_TICKS);
-            sprint(context, true);
-            context.waitTicks(SPRINT_TICKS);
-            context.takeScreenshot("shores-oar-tide");
-            String seen = context.computeOnClient(minecraft -> "at " + minecraft.player.position() + ", the surface at " + ShoresTide.SURFACE + ", the tide's line at "
-                    + ShoresTide.line(ShoresClocks.tideTime(minecraft.level)) + ", sprinting " + minecraft.player.isSprinting() + ", from the ground at " + ground);
-            expectClient(context, "The carrier should stride up onto the tide and over it, " + seen, minecraft ->
-                    minecraft.player.getY() >= ShoresTide.SURFACE - 0.05 && ShoresTide.inTide(ShoresClocks.tideTime(minecraft.level), ShoresTide.SURFACE - 0.01,
-                            minecraft.player.getZ()));
-            server.runOnServer(minecraft ->
-            {
-                var player = player(minecraft);
-                double time = ShoresClocks.tideTime(VoidShores.level(minecraft));
-                expect(player.getY() >= ShoresTide.SURFACE - 0.05 && !ShoresTide.inTide(time, player.getY(), player.getZ()),
-                        "The server should have the carrier over the tide, not in it, at " + player.position());
-            });
-            sprint(context, false);
-            waitFor(context, server, SINK_TICKS, "Slowing, the carrier should sink into the tide", minecraft ->
-            {
-                var player = player(minecraft);
-                return ShoresTide.inTide(ShoresClocks.tideTime(VoidShores.level(minecraft)), player.getY(), player.getZ());
-            });
+                // On the Shores, sprinting from the strand, it strides up onto the high tide and over it
+                server.runCommand("voidheart shores weep calm 600");
+                server.runCommand("gamemode spectator @a");
+                server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                server.runCommand("voidheart shores tide high");
+                var landing = VoidShores.landing(DOMINION);
+                double x = landing.getX() + 0.5, z = -(ShoresTerrain.TIDE + ASHORE);
+                String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
+                server.runCommand(in + aimedPose(x, landing.getY() + 4, z, x, landing.getY(), z + 6));
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                int ground = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getHeight(Heightmap.Types.WORLD_SURFACE, (int) Math.floor(x),
+                        (int) Math.floor(z)));
+                server.runCommand(in + aimedPose(x, ground, z, x, ground, z + 6));
+                server.runCommand("gamemode survival @a");
+                context.waitTicks(SETTLE_TICKS);
+                sprint(context, true);
+                context.waitTicks(SPRINT_TICKS);
+                context.takeScreenshot("shores-oar-tide");
+                String seen = context.computeOnClient(minecraft -> "at " + minecraft.player.position() + ", the surface at " + ShoresTide.SURFACE + ", the tide's line at "
+                        + ShoresTide.line(ShoresClocks.tideTime(minecraft.level)) + ", sprinting " + minecraft.player.isSprinting() + ", from the ground at " + ground);
+                expectClient(context, "The carrier should stride up onto the tide and over it, " + seen, minecraft ->
+                        minecraft.player.getY() >= ShoresTide.SURFACE - 0.05 && ShoresTide.inTide(ShoresClocks.tideTime(minecraft.level), ShoresTide.SURFACE - 0.01,
+                                minecraft.player.getZ()));
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    double time = ShoresClocks.tideTime(VoidShores.level(minecraft));
+                    expect(player.getY() >= ShoresTide.SURFACE - 0.05 && !ShoresTide.inTide(time, player.getY(), player.getZ()),
+                            "The server should have the carrier over the tide, not in it, at " + player.position());
+                });
+                sprint(context, false);
+                waitFor(context, server, SINK_TICKS, "Slowing, the carrier should sink into the tide", minecraft ->
+                {
+                    var player = player(minecraft);
+                    return ShoresTide.inTide(ShoresClocks.tideTime(VoidShores.level(minecraft)), player.getY(), player.getZ());
+                });
 
-            // Standing in it, no tide draws them, and a Backwash that strikes them can't hold them; without the oar the tide draws them seaward. The
-            // high tide raises Backwashes of its own near them, whose blows knock them about, so those are put away while they are watched
-            waitFor(context, server, SETTLE_TICKS * 2, "The carrier should come to rest in the tide", minecraft ->
-            {
-                var player = player(minecraft);
-                strays(minecraft, -1);
-                return player.onGround() && player.getDeltaMovement().horizontalDistanceSqr() < 1.0E-6;
-            });
-            double[] at = new double[1];
-            server.runOnServer(minecraft -> at[0] = player(minecraft).getZ());
-            stand(context, server, DRAW_TICKS);
-            server.runOnServer(minecraft -> expect(Math.abs(player(minecraft).getZ() - at[0]) < UNDRAWN_MOST,
-                    "The tide should not draw the oar's carrier, who moved from " + at[0] + " to " + player(minecraft).getZ()));
-            int arm = server.computeOnServer(minecraft ->
-            {
-                var player = player(minecraft);
-                return BackwashSurf.raise(VoidShores.level(minecraft), BlockPos.containing(player.getX(), player.getY(), player.getZ() + 2)).getId();
-            });
-            boolean[] reared = new boolean[1], held = new boolean[1];
-            waitFor(context, server, BACKWASH_WAIT_TICKS, "The Backwash should rear at the carrier, strike and sink without holding them", minecraft ->
-            {
-                heal(minecraft);
-                strays(minecraft, arm);
-                var backwash = (Backwash) VoidShores.level(minecraft).getEntity(arm);
-                if (backwash == null)
-                    return false;
-                reared[0] |= backwash.state() == Backwash.REARING;
-                held[0] |= backwash.state() == Backwash.HOLDING;
-                return reared[0] && backwash.state() == Backwash.SINKING;
-            });
-            server.runOnServer(minecraft -> expect(!held[0], "A Backwash should never hold the oar's carrier"));
-            carry(server, false);
-            server.runOnServer(minecraft -> at[0] = player(minecraft).getZ());
-            stand(context, server, DRAW_TICKS);
-            server.runOnServer(minecraft -> expect(player(minecraft).getZ() - at[0] >= DRAWN_AT_LEAST,
-                    "Without the oar the tide should draw the player seaward, but they moved from " + at[0] + " to " + player(minecraft).getZ()));
+                // Standing in it, no tide draws them, and a Backwash that strikes them can't hold them; without the oar the tide draws them seaward. The
+                // high tide raises Backwashes of its own near them, whose blows knock them about, so those are put away while they are watched
+                waitFor(context, server, SETTLE_TICKS * 2, "The carrier should come to rest in the tide", minecraft ->
+                {
+                    var player = player(minecraft);
+                    strays(minecraft, -1);
+                    return player.onGround() && player.getDeltaMovement().horizontalDistanceSqr() < 1.0E-6;
+                });
+                double[] at = new double[1];
+                server.runOnServer(minecraft -> at[0] = player(minecraft).getZ());
+                stand(context, server, DRAW_TICKS);
+                server.runOnServer(minecraft -> expect(Math.abs(player(minecraft).getZ() - at[0]) < UNDRAWN_MOST,
+                        "The tide should not draw the oar's carrier, who moved from " + at[0] + " to " + player(minecraft).getZ()));
+                int arm = server.computeOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    return BackwashSurf.raise(VoidShores.level(minecraft), BlockPos.containing(player.getX(), player.getY(), player.getZ() + 2)).getId();
+                });
+                boolean[] reared = new boolean[1], held = new boolean[1];
+                waitFor(context, server, BACKWASH_WAIT_TICKS, "The Backwash should rear at the carrier, strike and sink without holding them", minecraft ->
+                {
+                    heal(minecraft);
+                    strays(minecraft, arm);
+                    var backwash = (Backwash) VoidShores.level(minecraft).getEntity(arm);
+                    if (backwash == null)
+                        return false;
+                    reared[0] |= backwash.state() == Backwash.REARING;
+                    held[0] |= backwash.state() == Backwash.HOLDING;
+                    return reared[0] && backwash.state() == Backwash.SINKING;
+                });
+                server.runOnServer(minecraft -> expect(!held[0], "A Backwash should never hold the oar's carrier"));
+                carry(server, false);
+                server.runOnServer(minecraft -> at[0] = player(minecraft).getZ());
+                stand(context, server, DRAW_TICKS);
+                server.runOnServer(minecraft -> expect(player(minecraft).getZ() - at[0] >= DRAWN_AT_LEAST,
+                        "Without the oar the tide should draw the player seaward, but they moved from " + at[0] + " to " + player(minecraft).getZ()));
 
-            // In the Ferryman's flooded hall it strides over that tide too
-            server.runCommand("voidheart shores tide low");
-            server.runCommand("gamemode spectator @a");
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-            int dominion = IntStream.range(0, VoidShores.DOMINIONS).filter(each -> plan.pilgrim(each) == ShoresPilgrim.FERRYMAN).findFirst().orElseThrow();
-            var citadel = plan.citadel(dominion);
-            var throne = citadel.stations().getFirst();
-            int[] hall = citadel.hall();
-            server.runCommand("execute as @a run voidheart shores pilgrim " + dominion);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            waitFor(context, server, RAISE_WAIT_TICKS, "The Ferryman should stand in its hall", minecraft -> ferryman(minecraft, hall) != null);
-            server.runCommand("gamemode survival @a");
-            server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + GROWN);
-            waitFor(context, server, SETTLE_TICKS * 3, "The Ferryman's runes should break", minecraft -> ferryman(minecraft, hall).broken() == GROWN);
-            server.runCommand("kill @e[type=voidheart:taken,tag=" + Pilgrim.RISEN_TAG + "]");
-            server.runCommand("execute as @a at @a run voidheart shores pilgrim flood high");
-            double hx = throne[0] - HALL_ASIDE, hz = throne[2] + HALL_BACK;
-            server.runCommand(in + aimedPose(hx, hall[1], hz, hx, hall[1], hz + 6));
-            carry(server, true);
-            waitFor(context, server, SETTLE_TICKS * 3, "The hall's tide should stand at high water under the player", minecraft ->
-                    ferryman(minecraft, hall).tideLevel() >= 1 && ferryman(minecraft, hall).inTide(hx, hall[1], hz));
-            sprint(context, true);
-            context.waitTicks(SPRINT_TICKS / 2);
-            server.runOnServer(minecraft ->
-            {
-                var player = player(minecraft);
-                var ferryman = ferryman(minecraft, hall);
-                expect(player.getY() >= hall[1] + FerrymanTide.DEPTH - 0.05 && ferryman.inTide(player.getX(), hall[1], player.getZ()),
-                        "The carrier should stride over the hall's tide, at " + player.position());
-            });
-            context.takeScreenshot("shores-oar-hall");
-            sprint(context, false);
-            waitFor(context, server, SINK_TICKS, "Slowing, the carrier should sink into the hall's tide", minecraft ->
-            {
-                var player = player(minecraft);
-                return ferryman(minecraft, hall).inTide(player.getX(), player.getY(), player.getZ());
-            });
+                // In the Ferryman's flooded hall it strides over that tide too
+                server.runCommand("voidheart shores tide low");
+                server.runCommand("gamemode spectator @a");
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+                int dominion = IntStream.range(0, VoidShores.DOMINIONS).filter(each -> plan.pilgrim(each) == ShoresPilgrim.FERRYMAN).findFirst().orElseThrow();
+                var citadel = plan.citadel(dominion);
+                var throne = citadel.stations().getFirst();
+                int[] hall = citadel.hall();
+                server.runCommand("execute as @a run voidheart shores pilgrim " + dominion);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                waitFor(context, server, RAISE_WAIT_TICKS, "The Ferryman should stand in its hall", minecraft -> ferryman(minecraft, hall) != null);
+                server.runCommand("gamemode survival @a");
+                server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + GROWN);
+                waitFor(context, server, SETTLE_TICKS * 3, "The Ferryman's runes should break", minecraft -> ferryman(minecraft, hall).broken() == GROWN);
+                server.runCommand("kill @e[type=voidheart:taken,tag=" + Pilgrim.RISEN_TAG + "]");
+                server.runCommand("execute as @a at @a run voidheart shores pilgrim flood high");
+                double hx = throne[0] - HALL_ASIDE, hz = throne[2] + HALL_BACK;
+                server.runCommand(in + aimedPose(hx, hall[1], hz, hx, hall[1], hz + 6));
+                carry(server, true);
+                waitFor(context, server, SETTLE_TICKS * 3, "The hall's tide should stand at high water under the player", minecraft ->
+                        ferryman(minecraft, hall).tideLevel() >= 1 && ferryman(minecraft, hall).inTide(hx, hall[1], hz));
+                sprint(context, true);
+                context.waitTicks(SPRINT_TICKS / 2);
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    var ferryman = ferryman(minecraft, hall);
+                    expect(player.getY() >= hall[1] + FerrymanTide.DEPTH - 0.05 && ferryman.inTide(player.getX(), hall[1], player.getZ()),
+                            "The carrier should stride over the hall's tide, at " + player.position());
+                });
+                context.takeScreenshot("shores-oar-hall");
+                sprint(context, false);
+                waitFor(context, server, SINK_TICKS, "Slowing, the carrier should sink into the hall's tide", minecraft ->
+                {
+                    var player = player(minecraft);
+                    return ferryman(minecraft, hall).inTide(player.getX(), player.getY(), player.getZ());
+                });
 
-            server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
-            server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, false);
+                server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
+                server.runCommand("gamemode spectator @a");
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

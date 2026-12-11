@@ -68,180 +68,186 @@ public class ShoresTallymanClientTest implements FabricClientGameTest
             server.runCommand("voidheart shores tide low");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-            int dominion = IntStream.range(0, VoidShores.DOMINIONS).filter(at -> plan.pilgrim(at) == ShoresPilgrim.TALLYMAN).findFirst().orElseThrow();
-            var citadel = plan.citadel(dominion);
-            var throne = citadel.stations().getFirst();
-            int[] hall = citadel.hall();
-            var stones = citadel.tallies();
-            int[] stone = stones.get(STONE);
-            String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
-            // Beside the stone's stand on its slab, east of it toward the aisle
-            double byX = stone[0] + 0.5 + BESIDE, byY = stone[1] - ShoresCitadel.TALLY_STAND, byZ = stone[2] + 0.5;
-            double naveX = throne[0] + 0.5, naveZ = throne[2] + NAVE_DOWN + 0.5;
-            var atThrone = new Vec3(throne[0], throne[1] + 2.5, throne[2]);
-            var atStone = new Vec3(stone[0] + 0.5, stone[1] + 0.5, stone[2] + 0.5);
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+                int dominion = IntStream.range(0, VoidShores.DOMINIONS).filter(at -> plan.pilgrim(at) == ShoresPilgrim.TALLYMAN).findFirst().orElseThrow();
+                var citadel = plan.citadel(dominion);
+                var throne = citadel.stations().getFirst();
+                int[] hall = citadel.hall();
+                var stones = citadel.tallies();
+                int[] stone = stones.get(STONE);
+                String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
+                // Beside the stone's stand on its slab, east of it toward the aisle
+                double byX = stone[0] + 0.5 + BESIDE, byY = stone[1] - ShoresCitadel.TALLY_STAND, byZ = stone[2] + 0.5;
+                double naveX = throne[0] + 0.5, naveZ = throne[2] + NAVE_DOWN + 0.5;
+                var atThrone = new Vec3(throne[0], throne[1] + 2.5, throne[2]);
+                var atStone = new Vec3(stone[0] + 0.5, stone[1] + 0.5, stone[2] + 0.5);
 
-            // Dormant before its throne, its ledger in hand and every stone lit
-            server.runCommand("execute as @a run voidheart shores pilgrim " + dominion);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            waitFor(context, server, RAISE_WAIT_TICKS, "The Tallyman should stand in its hall", minecraft -> tallyman(minecraft, hall) != null);
-            server.runCommand(in + aimedPose(throne[0], hall[1], throne[2] + NAVE_BACK, throne[0], throne[1] + 2.5, throne[2]));
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            context.takeScreenshot("shores-tallyman-dormant");
-            server.runOnServer(minecraft ->
-            {
-                expect(!tallyman(minecraft, hall).isAwake(), "The Tallyman should sleep until struck");
-                expect(stones.size() == ShoresCitadel.TALLIES.length, "The Tallyman's hall should have its stones");
-                for (int[] each : stones)
-                    expect(lit(minecraft, each), "Every tally stone should be lit while it sleeps");
-            });
+                // Dormant before its throne, its ledger in hand and every stone lit
+                server.runCommand("execute as @a run voidheart shores pilgrim " + dominion);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                waitFor(context, server, RAISE_WAIT_TICKS, "The Tallyman should stand in its hall", minecraft -> tallyman(minecraft, hall) != null);
+                server.runCommand(in + aimedPose(throne[0], hall[1], throne[2] + NAVE_BACK, throne[0], throne[1] + 2.5, throne[2]));
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                context.takeScreenshot("shores-tallyman-dormant");
+                server.runOnServer(minecraft ->
+                {
+                    expect(!tallyman(minecraft, hall).isAwake(), "The Tallyman should sleep until struck");
+                    expect(stones.size() == ShoresCitadel.TALLIES.length, "The Tallyman's hall should have its stones");
+                    for (int[] each : stones)
+                        expect(lit(minecraft, each), "Every tally stone should be lit while it sleeps");
+                });
 
-            // Struck, it wakes and the veil falls over the way in; the player's resistance lets a blow's harm through, a little
-            server.runCommand("effect give @a minecraft:resistance 1000 1 true");
-            server.runCommand("effect give @a minecraft:saturation 1000 0 true");
-            server.runCommand("gamemode survival @a");
-            server.runOnServer(minecraft ->
-            {
-                var tallyman = tallyman(minecraft, hall);
-                tallyman.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().playerAttack(player(minecraft)), 4);
-                expect(tallyman.isAwake(), "A player's blow should wake the Tallyman");
-            });
-            waitFor(context, server, VEIL_WAIT_TICKS, "The blood veil should close the hall's way in", minecraft ->
-                    citadel.wayIn().stream().allMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
-                            .is(ShoresContent.BLOOD_VEIL)));
+                // Struck, it wakes and the veil falls over the way in; the player's resistance lets a blow's harm through, a little
+                server.runCommand("effect give @a minecraft:resistance 1000 1 true");
+                server.runCommand("effect give @a minecraft:saturation 1000 0 true");
+                server.runCommand("gamemode survival @a");
+                server.runOnServer(minecraft ->
+                {
+                    var tallyman = tallyman(minecraft, hall);
+                    tallyman.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().playerAttack(player(minecraft)), 4);
+                    expect(tallyman.isAwake(), "A player's blow should wake the Tallyman");
+                });
+                waitFor(context, server, VEIL_WAIT_TICKS, "The blood veil should close the hall's way in", minecraft ->
+                        citadel.wayIn().stream().allMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
+                                .is(ShoresContent.BLOOD_VEIL)));
 
-            // Down the nave, it raises its hand and marks the player with a whole count, seen from behind the player, unseen themselves
-            server.runCommand("effect give @a minecraft:invisibility 1000 0 true");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            waitFor(context, server, MOVE_WAIT_TICKS, "The Tallyman should mark the player", minecraft ->
-            {
-                holdAt(minecraft, naveX, hall[1], naveZ, atThrone);
-                return tallyman(minecraft, hall).markOn(player(minecraft)) != null;
-            });
-            server.runOnServer(minecraft -> expect(tallyman(minecraft, hall).markOn(player(minecraft)).strokes() == TallymanPattern.STROKES,
-                    "A fresh mark should hold a whole count"));
-            waitForClient(context, SETTLE_TICKS, "The client should see the mark over the player", minecraft -> clientMark(minecraft).isPresent());
-            context.waitTicks(4);
-            context.takeScreenshot("shores-tallyman-marked");
-            waitFor(context, server, TallymanPattern.strokeTicks(0) * 2 + SETTLE_TICKS, "The count should run down", minecraft ->
-            {
-                holdAt(minecraft, naveX, hall[1], naveZ, atThrone);
-                var mark = tallyman(minecraft, hall).markOn(player(minecraft));
-                return mark != null && mark.strokes() <= TallymanPattern.STROKES - 2;
-            });
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, false);
-            context.waitTicks(2);
-            context.takeScreenshot("shores-tallyman-count-hud");
-            hideGui(context, true);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+                // Down the nave, it raises its hand and marks the player with a whole count, seen from behind the player, unseen themselves
+                server.runCommand("effect give @a minecraft:invisibility 1000 0 true");
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+                waitFor(context, server, MOVE_WAIT_TICKS, "The Tallyman should mark the player", minecraft ->
+                {
+                    holdAt(minecraft, naveX, hall[1], naveZ, atThrone);
+                    return tallyman(minecraft, hall).markOn(player(minecraft)) != null;
+                });
+                server.runOnServer(minecraft -> expect(tallyman(minecraft, hall).markOn(player(minecraft)).strokes() == TallymanPattern.STROKES,
+                        "A fresh mark should hold a whole count"));
+                waitForClient(context, SETTLE_TICKS, "The client should see the mark over the player", minecraft -> clientMark(minecraft).isPresent());
+                context.waitTicks(4);
+                context.takeScreenshot("shores-tallyman-marked");
+                waitFor(context, server, TallymanPattern.strokeTicks(0) * 2 + SETTLE_TICKS, "The count should run down", minecraft ->
+                {
+                    holdAt(minecraft, naveX, hall[1], naveZ, atThrone);
+                    var mark = tallyman(minecraft, hall).markOn(player(minecraft));
+                    return mark != null && mark.strokes() <= TallymanPattern.STROKES - 2;
+                });
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, false);
+                context.waitTicks(2);
+                context.takeScreenshot("shores-tallyman-count-hud");
+                hideGui(context, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 
-            // Stood at a lit stone a moment, the player strikes the count off and the stone goes dark
-            waitFor(context, server, TallymanPattern.STRIKE_TICKS, "Standing at a lit stone should start striking the count off", minecraft ->
-            {
-                holdAt(minecraft, byX, byY, byZ, atStone);
-                var mark = tallyman(minecraft, hall).markOn(player(minecraft));
-                return mark != null && mark.striking() >= TallymanPattern.STRIKE_TICKS / 2;
-            });
-            context.takeScreenshot("shores-tallyman-striking");
-            waitFor(context, server, TallymanPattern.STRIKE_TICKS * 2, "Striking long enough at a lit stone should strike the count off", minecraft ->
-            {
-                holdAt(minecraft, byX, byY, byZ, atStone);
-                return tallyman(minecraft, hall).markOn(player(minecraft)) == null;
-            });
-            context.waitTicks(4);
-            context.takeScreenshot("shores-tallyman-struck");
-            server.runOnServer(minecraft ->
-            {
-                expect(!lit(minecraft, stone), "A stone a count was struck off at should go dark");
-                expect(VoidShores.level(minecraft).getBlockState(new BlockPos(stone[0], stone[1], stone[2])).is(ShoresContent.TALLY_STONE),
-                        "A dark stone should stay in place");
-            });
+                // Stood at a lit stone a moment, the player strikes the count off and the stone goes dark
+                waitFor(context, server, TallymanPattern.STRIKE_TICKS, "Standing at a lit stone should start striking the count off", minecraft ->
+                {
+                    holdAt(minecraft, byX, byY, byZ, atStone);
+                    var mark = tallyman(minecraft, hall).markOn(player(minecraft));
+                    return mark != null && mark.striking() >= TallymanPattern.STRIKE_TICKS / 2;
+                });
+                context.takeScreenshot("shores-tallyman-striking");
+                waitFor(context, server, TallymanPattern.STRIKE_TICKS * 2, "Striking long enough at a lit stone should strike the count off", minecraft ->
+                {
+                    holdAt(minecraft, byX, byY, byZ, atStone);
+                    return tallyman(minecraft, hall).markOn(player(minecraft)) == null;
+                });
+                context.waitTicks(4);
+                context.takeScreenshot("shores-tallyman-struck");
+                server.runOnServer(minecraft ->
+                {
+                    expect(!lit(minecraft, stone), "A stone a count was struck off at should go dark");
+                    expect(VoidShores.level(minecraft).getBlockState(new BlockPos(stone[0], stone[1], stone[2])).is(ShoresContent.TALLY_STONE),
+                            "A dark stone should stay in place");
+                });
 
-            // Marked and standing still, the count runs out and its stroke comes down on them
-            float[] health = new float[1];
-            server.runCommand(in + aimedPose(naveX, hall[1], naveZ, naveX, hall[1] + 1.5, naveZ - 6));
-            server.runCommand("execute as @a at @a run voidheart shores pilgrim mark");
-            waitFor(context, server, BLOW_WAIT, "The player's count should run out into the blow", minecraft ->
-            {
-                holdAt(minecraft, naveX, hall[1], naveZ, null);
-                health[0] = player(minecraft).getHealth();
-                return marks(minecraft, hall).stream().anyMatch(mark -> mark.falling() && mark.blowAge(0) >= TallymanPattern.BLOW_BEAT / 2F);
-            });
-            context.takeScreenshot("shores-tallyman-blow-raised");
-            waitFor(context, server, TallymanPattern.BLOW_BEAT + TallymanPattern.BLOW_FALL, "The stroke should come down", minecraft ->
-                    marks(minecraft, hall).stream().anyMatch(mark -> mark.falling() && mark.blowAge(0) > TallymanPattern.BLOW_BEAT + TallymanPattern.BLOW_FALL));
-            context.waitTicks(2);
-            context.takeScreenshot("shores-tallyman-blow-down");
-            server.runOnServer(minecraft -> expect(player(minecraft).getHealth() <= health[0] - HURT,
-                    "The stroke should land on a player who stood still, from " + health[0] + " to " + player(minecraft).getHealth()));
-            waitFor(context, server, TallymanPattern.BLOW_LIES + SETTLE_TICKS, "The fallen stroke should fade", minecraft -> marks(minecraft, hall).stream()
-                    .noneMatch(TallyMark::falling));
+                // Marked and standing still, the count runs out and its stroke comes down on them
+                float[] health = new float[1];
+                server.runCommand(in + aimedPose(naveX, hall[1], naveZ, naveX, hall[1] + 1.5, naveZ - 6));
+                server.runCommand("execute as @a at @a run voidheart shores pilgrim mark");
+                waitFor(context, server, BLOW_WAIT, "The player's count should run out into the blow", minecraft ->
+                {
+                    holdAt(minecraft, naveX, hall[1], naveZ, null);
+                    health[0] = player(minecraft).getHealth();
+                    return marks(minecraft, hall).stream().anyMatch(mark -> mark.falling() && mark.blowAge(0) >= TallymanPattern.BLOW_BEAT / 2F);
+                });
+                context.takeScreenshot("shores-tallyman-blow-raised");
+                waitFor(context, server, TallymanPattern.BLOW_BEAT + TallymanPattern.BLOW_FALL, "The stroke should come down", minecraft ->
+                        marks(minecraft, hall).stream().anyMatch(mark -> mark.falling() && mark.blowAge(0) > TallymanPattern.BLOW_BEAT + TallymanPattern.BLOW_FALL));
+                context.waitTicks(2);
+                context.takeScreenshot("shores-tallyman-blow-down");
+                server.runOnServer(minecraft -> expect(player(minecraft).getHealth() <= health[0] - HURT,
+                        "The stroke should land on a player who stood still, from " + health[0] + " to " + player(minecraft).getHealth()));
+                waitFor(context, server, TallymanPattern.BLOW_LIES + SETTLE_TICKS, "The fallen stroke should fade", minecraft -> marks(minecraft, hall).stream()
+                        .noneMatch(TallyMark::falling));
 
-            // Marked again, the player steps out from under the stroke in its beat and it misses
-            server.runCommand("effect give @a minecraft:instant_health 1 4 true");
-            server.runCommand(in + aimedPose(naveX, hall[1], naveZ, naveX, hall[1], naveZ - 3));
-            server.runCommand("execute as @a at @a run voidheart shores pilgrim mark");
-            waitFor(context, server, BLOW_WAIT, "The player's count should run out again", minecraft ->
-            {
-                holdAt(minecraft, naveX, hall[1], naveZ, null);
-                return marks(minecraft, hall).stream().anyMatch(TallyMark::falling);
-            });
-            server.runCommand(in + aimedPose(naveX + DODGE, hall[1], naveZ, naveX, hall[1], naveZ));
-            server.runOnServer(minecraft -> health[0] = player(minecraft).getHealth());
-            waitFor(context, server, TallymanPattern.BLOW_BEAT + TallymanPattern.BLOW_FALL + SETTLE_TICKS, "The stroke should come down beside the player",
-                    minecraft -> marks(minecraft, hall).stream().noneMatch(mark -> mark.falling() && mark.blowAge(0) <= TallymanPattern.BLOW_BEAT
-                                                                                                        + TallymanPattern.BLOW_FALL));
-            server.runOnServer(minecraft -> expect(player(minecraft).getHealth() >= health[0],
-                    "The stroke should miss a player who stepped away, from " + health[0] + " to " + player(minecraft).getHealth()));
+                // Marked again, the player steps out from under the stroke in its beat and it misses
+                server.runCommand("effect give @a minecraft:instant_health 1 4 true");
+                server.runCommand(in + aimedPose(naveX, hall[1], naveZ, naveX, hall[1], naveZ - 3));
+                server.runCommand("execute as @a at @a run voidheart shores pilgrim mark");
+                waitFor(context, server, BLOW_WAIT, "The player's count should run out again", minecraft ->
+                {
+                    holdAt(minecraft, naveX, hall[1], naveZ, null);
+                    return marks(minecraft, hall).stream().anyMatch(TallyMark::falling);
+                });
+                server.runCommand(in + aimedPose(naveX + DODGE, hall[1], naveZ, naveX, hall[1], naveZ));
+                server.runOnServer(minecraft -> health[0] = player(minecraft).getHealth());
+                waitFor(context, server, TallymanPattern.BLOW_BEAT + TallymanPattern.BLOW_FALL + SETTLE_TICKS, "The stroke should come down beside the player",
+                        minecraft -> marks(minecraft, hall).stream().noneMatch(mark -> mark.falling() && mark.blowAge(0) <= TallymanPattern.BLOW_BEAT
+                                                                                                            + TallymanPattern.BLOW_FALL));
+                server.runOnServer(minecraft -> expect(player(minecraft).getHealth() >= health[0],
+                        "The stroke should miss a player who stepped away, from " + health[0] + " to " + player(minecraft).getHealth()));
 
-            // A rune breaking marks every fighter not marked
-            waitFor(context, server, BLOW_WAIT, "The player should be unmarked before the rune", minecraft ->
-            {
-                var tallyman = tallyman(minecraft, hall);
-                var mark = tallyman.markOn(player(minecraft));
-                if (mark != null)
-                    mark.discard();
-                return tallyman.move() == Pilgrim.RESTING && marks(minecraft, hall).isEmpty();
-            });
-            server.runCommand("execute as @a at @a run voidheart shores pilgrim rune 1");
-            waitFor(context, server, SETTLE_TICKS, "A broken rune should mark the player", minecraft ->
-                    tallyman(minecraft, hall).broken() >= 1 && tallyman(minecraft, hall).markOn(player(minecraft)) != null);
+                // A rune breaking marks every fighter not marked
+                waitFor(context, server, BLOW_WAIT, "The player should be unmarked before the rune", minecraft ->
+                {
+                    var tallyman = tallyman(minecraft, hall);
+                    var mark = tallyman.markOn(player(minecraft));
+                    if (mark != null)
+                        mark.discard();
+                    return tallyman.move() == Pilgrim.RESTING && marks(minecraft, hall).isEmpty();
+                });
+                server.runCommand("execute as @a at @a run voidheart shores pilgrim rune 1");
+                waitFor(context, server, SETTLE_TICKS, "A broken rune should mark the player", minecraft ->
+                        tallyman(minecraft, hall).broken() >= 1 && tallyman(minecraft, hall).markOn(player(minecraft)) != null);
 
-            // Slain, it falls: the veil lifts, its marks are gone, every stone is lit again and its fall is kept, and reset it re-forms
-            server.runCommand("effect clear @a minecraft:invisibility");
-            server.runOnServer(minecraft ->
+                // Slain, it falls: the veil lifts, its marks are gone, every stone is lit again and its fall is kept, and reset it re-forms
+                server.runCommand("effect clear @a minecraft:invisibility");
+                server.runOnServer(minecraft ->
+                {
+                    var tallyman = tallyman(minecraft, hall);
+                    tallyman.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().playerAttack(player(minecraft)), 100000);
+                    expect(tallyman.isDeadOrDying(), "A great enough blow should slay the Tallyman");
+                });
+                waitFor(context, server, FALL_WAIT_TICKS, "The slain Tallyman should be gone, its veil lifted, its marks gone and its stones lit", minecraft ->
+                        tallyman(minecraft, hall) == null
+                        && citadel.wayIn().stream().noneMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
+                                .is(ShoresContent.BLOOD_VEIL))
+                        && marks(minecraft, hall).isEmpty()
+                        && stones.stream().allMatch(each -> lit(minecraft, each)));
+                server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Tallyman's fall should be kept"));
+                waitFor(context, server, SETTLE_TICKS * 3, "The player who fought the Tallyman should be given its ledger once", minecraft ->
+                        player(minecraft).getInventory().contains(stack -> stack.is(VoidHeartItems.TALLYMANS_LEDGER))
+                        && PilgrimState.get(minecraft).owed(player(minecraft).getUUID()) == 0);
+                server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
+                waitFor(context, server, RAISE_WAIT_TICKS, "The Tallyman should re-form before its throne", minecraft ->
+                {
+                    var tallyman = tallyman(minecraft, hall);
+                    return PilgrimState.get(minecraft).stands(dominion) && tallyman != null && !tallyman.isAwake();
+                });
+                server.runCommand("gamemode spectator @a");
+            }
+            finally
             {
-                var tallyman = tallyman(minecraft, hall);
-                tallyman.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().playerAttack(player(minecraft)), 100000);
-                expect(tallyman.isDeadOrDying(), "A great enough blow should slay the Tallyman");
-            });
-            waitFor(context, server, FALL_WAIT_TICKS, "The slain Tallyman should be gone, its veil lifted, its marks gone and its stones lit", minecraft ->
-                    tallyman(minecraft, hall) == null
-                    && citadel.wayIn().stream().noneMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
-                            .is(ShoresContent.BLOOD_VEIL))
-                    && marks(minecraft, hall).isEmpty()
-                    && stones.stream().allMatch(each -> lit(minecraft, each)));
-            server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Tallyman's fall should be kept"));
-            waitFor(context, server, SETTLE_TICKS * 3, "The player who fought the Tallyman should be given its ledger once", minecraft ->
-                    player(minecraft).getInventory().contains(stack -> stack.is(VoidHeartItems.TALLYMANS_LEDGER))
-                    && PilgrimState.get(minecraft).owed(player(minecraft).getUUID()) == 0);
-            server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
-            waitFor(context, server, RAISE_WAIT_TICKS, "The Tallyman should re-form before its throne", minecraft ->
-            {
-                var tallyman = tallyman(minecraft, hall);
-                return PilgrimState.get(minecraft).stands(dominion) && tallyman != null && !tallyman.isAwake();
-            });
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            server.runCommand("gamemode spectator @a");
-            hideGui(context, false);
+                restoreClient(context, server, saved);
+            }
         }
     }
 

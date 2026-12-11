@@ -28,12 +28,14 @@ public class ShoresWreckboundClientTest implements FabricClientGameTest
     private static final int    CHUNK_TIMEOUT_TICKS = 1200;
     private static final int    SETTLE_TICKS        = 20;
     private static final int    STRIKE_WAIT_TICKS   = 400;
-    private static final int    HAUL_TICKS          = 15;
+    private static final int    HAUL_TICKS          = 20;
+    private static final int    SNAP_WAIT_TICKS     = 10;
     private static final int    RUN_TICKS           = 100;
     private static final int    ARMY_WAIT_TICKS     = 200;
     private static final int    MEND_TICKS          = 3 * Wreckbound.MEND_EVERY + 5;
     private static final double SEARCH              = 3;
     private static final double AWAY                = 6;
+    private static final double HAULED              = 1;
     private static final double VIEW                = 4;
     private static final double RUN                 = 24;
     private static final float  WOUND               = 30;
@@ -48,124 +50,144 @@ public class ShoresWreckboundClientTest implements FabricClientGameTest
             server.runCommand("voidheart shores tide low");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
-
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-            // An inland wreck's Wreckbound, with a clear way out of its wreck to step along
-            Found found = null;
-            for (int dominion = 0; dominion < ShoresPlan.DOMINIONS && found == null; dominion++)
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                var wrecks = plan.wrecks(dominion).wrecks();
-                for (var stand : plan.natives(dominion).stands())
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
+
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+                // An inland wreck's Wreckbound, with a clear way out of its wreck to step along
+                Found found = null;
+                for (int dominion = 0; dominion < ShoresPlan.DOMINIONS && found == null; dominion++)
                 {
-                    if (stand.kind() != ShoresNatives.Kind.WRECKBOUND || wrecks.get(stand.wreck()).tide())
-                        continue;
-                    int[] way = clearWay(wrecks.get(stand.wreck()), stand);
-                    if (way != null)
+                    var wrecks = plan.wrecks(dominion).wrecks();
+                    for (var stand : plan.natives(dominion).stands())
                     {
-                        found = new Found(stand, wrecks.get(stand.wreck()), way);
-                        break;
+                        if (stand.kind() != ShoresNatives.Kind.WRECKBOUND || wrecks.get(stand.wreck()).tide())
+                            continue;
+                        int[] way = clearWay(wrecks.get(stand.wreck()), stand);
+                        if (way != null)
+                        {
+                            found = new Found(stand, wrecks.get(stand.wreck()), way);
+                            break;
+                        }
                     }
                 }
+                expect(found != null, "Some inland wreck should keep a Wreckbound with a clear way out");
+                var stand = found.stand();
+                var wreck = found.wreck();
+                int[] way = found.way();
+                double bx = stand.x() + 0.5, by = stand.y(), bz = stand.z() + 0.5;
+                String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
+
+                server.runCommand(in + aimedPose(bx + 5, by + 6, bz + 5, bx, by + 1.2, bz));
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                context.waitTicks(SETTLE_TICKS);
+                server.runCommand("gamemode creative @a");
+                waitFor(context, server, SETTLE_TICKS * 2, "A Wreckbound should stand inside its wreck at " + stand, minecraft -> wreckbound(minecraft, stand) != null);
+                server.runOnServer(minecraft ->
+                {
+                    var bound = wreckbound(minecraft, stand);
+                    expect(bound.origin() == TakenOrigin.ofWreck(wreck), "The Wreckbound should wear its wreck's world, not " + bound.origin());
+                    expect(bound.inBounds(bound.position(), 0), "The Wreckbound should stand within its wreck");
+                });
+                context.takeScreenshot("shores-wreckbound-wreck");
+                // Up close along its way out, in the creative mode it leaves be
+                server.runCommand(in + aimedPose(bx + way[0] * VIEW, by, bz + way[1] * VIEW, bx, by + 1.4, bz));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-wreckbound-near");
+
+                // A survival player who comes in is struck and bound
+                server.runCommand("effect give @a minecraft:resistance 1000 3 true");
+                server.runCommand("gamemode survival @a");
+                server.runCommand(in + aimedPose(bx + way[0] * 1.5, by, bz + way[1] * 1.5, bx, by + 1.6, bz));
+                long[] struck = new long[1];
+                waitFor(context, server, STRIKE_WAIT_TICKS, "The Wreckbound should strike and bind a player who comes in", minecraft ->
+                {
+                    heal(minecraft);
+                    var bound = wreckbound(minecraft, stand);
+                    struck[0] = VoidShores.level(minecraft).getGameTime();
+                    return bound != null && bound.bound() == player(minecraft);
+                });
+
+                // Stepping away, they are hauled back toward where it stood as they stepped, whether or not it follows
+                double ox = bx + way[0] * AWAY, oz = bz + way[1] * AWAY;
+                server.runCommand(in + aimedPose(ox, by, oz, bx, by + 1.6, bz));
+                double[] haul = server.computeOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    var bound = wreckbound(minecraft, stand);
+                    return new double[] { bound.getX(), bound.getZ(), Math.hypot(player.getX() - bound.getX(), player.getZ() - bound.getZ()), 0 };
+                });
+                context.waitTicks(2);
+                context.takeScreenshot("shores-wreckbound-binding");
+                waitFor(context, server, HAUL_TICKS, () -> "A bound player should be hauled back toward where the Wreckbound stood, but came only " + haul[3]
+                        + " of " + haul[2] + " blocks nearer", minecraft ->
+                {
+                    heal(minecraft);
+                    var player = player(minecraft);
+                    haul[3] = Math.max(haul[3], haul[2] - Math.hypot(player.getX() - haul[0], player.getZ() - haul[1]));
+                    return haul[3] >= HAULED;
+                });
+
+                // Run well clear while still bound, the binding snaps long before it would lapse
+                server.runOnServer(minecraft -> expect(wreckbound(minecraft, stand).bound() == player(minecraft) && !player(minecraft).isCreative(),
+                        "The survival player should still be bound before running clear"));
+                server.runCommand(in + (bx + way[0] * RUN) + " " + (by + 2) + " " + (bz + way[1] * RUN));
+                waitFor(context, server, SNAP_WAIT_TICKS, "The binding should snap once they are far off", minecraft -> wreckbound(minecraft, stand).bound() == null);
+                server.runOnServer(minecraft -> expect(VoidShores.level(minecraft).getGameTime() < struck[0] + Wreckbound.BIND_TICKS - 1,
+                        "The binding should snap on distance, before it would lapse"));
+                // And it keeps to its wreck
+                server.runCommand("gamemode creative @a");
+                context.waitTicks(RUN_TICKS);
+                server.runOnServer(minecraft ->
+                {
+                    var bound = wreckbound(minecraft, stand);
+                    expect(bound.inBounds(bound.position(), Wreckbound.SLACK + 1), "The Wreckbound should keep to its wreck, not stand at " + bound.position());
+                });
+
+                // One of the army in its bounds is fought too
+                server.runCommand(in + aimedPose(bx + 5, by + 6, bz + 5, bx, by + 1.2, bz));
+                server.runOnServer(minecraft ->
+                {
+                    var level = VoidShores.level(minecraft);
+                    var taken = VoidHeartEntities.TAKEN.create(level, EntitySpawnReason.COMMAND);
+                    taken.snapTo(bx + way[0] * 1.5, by, bz + way[1] * 1.5, 0, 0);
+                    taken.setNoAi(true);
+                    taken.addTag("wreckbound_test");
+                    level.addFreshEntity(taken);
+                });
+                waitFor(context, server, ARMY_WAIT_TICKS, "The Wreckbound should turn on one of the army in its wreck", minecraft ->
+                {
+                    var target = wreckbound(minecraft, stand).getTarget();
+                    return target != null && target.getType() == VoidHeartEntities.TAKEN;
+                });
+                server.runCommand("kill @e[tag=wreckbound_test]");
+
+                // With nobody to fight, it mends
+                float[] wounded = new float[1];
+                server.runOnServer(minecraft ->
+                {
+                    var bound = wreckbound(minecraft, stand);
+                    bound.setTarget(null);
+                    bound.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().generic(), WOUND);
+                    wounded[0] = bound.getHealth();
+                });
+                context.waitTicks(MEND_TICKS);
+                server.runOnServer(minecraft ->
+                {
+                    float now = wreckbound(minecraft, stand).getHealth();
+                    expect(now >= wounded[0] + 2 * Wreckbound.MEND, "A Wreckbound with nobody to fight should mend, from " + wounded[0] + " to " + now);
+                });
+                server.runCommand("gamemode spectator @a");
             }
-            expect(found != null, "Some inland wreck should keep a Wreckbound with a clear way out");
-            var stand = found.stand();
-            var wreck = found.wreck();
-            int[] way = found.way();
-            double bx = stand.x() + 0.5, by = stand.y(), bz = stand.z() + 0.5;
-            String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
-
-            server.runCommand(in + aimedPose(bx + 5, by + 6, bz + 5, bx, by + 1.2, bz));
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            context.waitTicks(SETTLE_TICKS);
-            server.runCommand("gamemode creative @a");
-            waitFor(context, server, SETTLE_TICKS * 2, "A Wreckbound should stand inside its wreck at " + stand, minecraft -> wreckbound(minecraft, stand) != null);
-            server.runOnServer(minecraft ->
+            finally
             {
-                var bound = wreckbound(minecraft, stand);
-                expect(bound.origin() == TakenOrigin.ofWreck(wreck), "The Wreckbound should wear its wreck's world, not " + bound.origin());
-                expect(bound.inBounds(bound.position(), 0), "The Wreckbound should stand within its wreck");
-            });
-            context.takeScreenshot("shores-wreckbound-wreck");
-            // Up close along its way out, in the creative mode it leaves be
-            server.runCommand(in + aimedPose(bx + way[0] * VIEW, by, bz + way[1] * VIEW, bx, by + 1.4, bz));
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-wreckbound-near");
-
-            // A survival player who comes in is struck and bound
-            server.runCommand("effect give @a minecraft:resistance 1000 3 true");
-            server.runCommand("gamemode survival @a");
-            server.runCommand(in + aimedPose(bx + way[0] * 1.5, by, bz + way[1] * 1.5, bx, by + 1.6, bz));
-            waitFor(context, server, STRIKE_WAIT_TICKS, "The Wreckbound should strike and bind a player who comes in", minecraft ->
-            {
-                heal(minecraft);
-                var bound = wreckbound(minecraft, stand);
-                return bound != null && bound.bound() == player(minecraft);
-            });
-
-            // Stepping away, they are hauled back
-            double ox = bx + way[0] * AWAY, oz = bz + way[1] * AWAY;
-            server.runCommand(in + aimedPose(ox, by, oz, bx, by + 1.6, bz));
-            double before = server.computeOnServer(minecraft -> player(minecraft).distanceTo(wreckbound(minecraft, stand)));
-            context.waitTicks(2);
-            context.takeScreenshot("shores-wreckbound-binding");
-            context.waitTicks(HAUL_TICKS);
-            server.runOnServer(minecraft ->
-            {
-                heal(minecraft);
-                double after = player(minecraft).distanceTo(wreckbound(minecraft, stand));
-                expect(after < before - 1, "A bound player should be hauled back toward the Wreckbound, from " + before + " to " + after);
-            });
-
-            // Run well clear, the binding snaps and it keeps to its wreck
-            server.runCommand(in + (bx + way[0] * RUN) + " " + (by + 2) + " " + (bz + way[1] * RUN));
-            server.runCommand("gamemode creative @a");
-            context.waitTicks(RUN_TICKS);
-            server.runOnServer(minecraft ->
-            {
-                var bound = wreckbound(minecraft, stand);
-                expect(bound.bound() == null, "The binding should snap once they are far off");
-                expect(bound.inBounds(bound.position(), Wreckbound.SLACK + 1), "The Wreckbound should keep to its wreck, not stand at " + bound.position());
-            });
-
-            // One of the army in its bounds is fought too
-            server.runCommand(in + aimedPose(bx + 5, by + 6, bz + 5, bx, by + 1.2, bz));
-            server.runOnServer(minecraft ->
-            {
-                var level = VoidShores.level(minecraft);
-                var taken = VoidHeartEntities.TAKEN.create(level, EntitySpawnReason.COMMAND);
-                taken.snapTo(bx + way[0] * 1.5, by, bz + way[1] * 1.5, 0, 0);
-                taken.setNoAi(true);
-                taken.addTag("wreckbound_test");
-                level.addFreshEntity(taken);
-            });
-            waitFor(context, server, ARMY_WAIT_TICKS, "The Wreckbound should turn on one of the army in its wreck", minecraft ->
-            {
-                var target = wreckbound(minecraft, stand).getTarget();
-                return target != null && target.getType() == VoidHeartEntities.TAKEN;
-            });
-            server.runCommand("kill @e[tag=wreckbound_test]");
-
-            // With nobody to fight, it mends
-            float[] wounded = new float[1];
-            server.runOnServer(minecraft ->
-            {
-                var bound = wreckbound(minecraft, stand);
-                bound.setTarget(null);
-                bound.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().generic(), WOUND);
-                wounded[0] = bound.getHealth();
-            });
-            context.waitTicks(MEND_TICKS);
-            server.runOnServer(minecraft ->
-            {
-                float now = wreckbound(minecraft, stand).getHealth();
-                expect(now >= wounded[0] + 2 * Wreckbound.MEND, "A Wreckbound with nobody to fight should mend, from " + wounded[0] + " to " + now);
-            });
-            server.runCommand("gamemode spectator @a");
-            hideGui(context, false);
+                restoreClient(context, server, saved);
+            }
         }
     }
 

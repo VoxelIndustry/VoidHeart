@@ -59,99 +59,106 @@ public class ShoresPurseClientTest implements FabricClientGameTest
             server.runCommand("gamemode survival @a");
             server.runCommand("effect give @a minecraft:resistance 1000 4 true");
             server.runCommand("effect give @a minecraft:saturation 1000 0 true");
-            hideGui(context, true);
-
-            // Carried, it hangs at the front of the hip
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 0");
-            carry(server, true);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-purse-carried");
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " -60 0");
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-purse-side");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 40");
-
-            // A husk it slays drops a coin that hops to the floor where it fell and lies waiting
-            double fellX = X, fellZ = Z + AHEAD;
-            slay(server, EntityTypes.HUSK, fellX, fellZ);
-            context.waitTicks(LANDS);
-            PurseCoin coin = server.computeOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                var coins = coins(minecraft, fellX, fellZ, NEAR);
-                expect(coins.size() == 1, "A slain husk should drop one coin where it fell, not " + coins.size());
-                var dropped = coins.getFirst();
-                expect(dropped.lying() && dropped.waiting(), "Its coin should lie waiting on the floor");
-                expect(Math.abs(dropped.getY() - FLAT_FEET) < 0.01, "Its coin should lie on the floor's top, not at " + dropped.getY());
-                return dropped;
-            });
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-purse-coin");
+                hideGui(context, true);
 
-            // The next husk to stand on it springs it: it opens quickly and bites, hurting and holding it
-            int husk = server.computeOnServer(minecraft -> hardy(minecraft, EntityTypes.HUSK, coin.getX(), coin.getZ()).getId());
-            context.waitTicks(2);
-            context.takeScreenshot("shores-purse-opening");
-            waitFor(context, server, PurseCoins.SPRING + SETTLE_TICKS, "The coin should snap shut on the husk standing on it", minecraft -> coin.bit());
-            server.runOnServer(minecraft ->
-            {
-                var living = (LivingEntity) minecraft.overworld().getEntity(husk);
-                expect(living.getHealth() < living.getMaxHealth(), "The coin's bite should hurt the husk");
-                expect(living.hasEffect(MobEffects.SLOWNESS), "The coin's bite should hold the husk");
-                expect(living.getLastHurtByMob() == player(minecraft), "The coin's bite should be its carrier's");
-                living.discard();
-            });
-            waitFor(context, server, AlmonerPattern.CHEWS + SETTLE_TICKS, "The bitten coin should go", minecraft -> coin.isRemoved());
+                // Carried, it hangs at the front of the hip
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 0");
+                carry(server, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-purse-carried");
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " -60 0");
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-purse-side");
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 40");
 
-            // Its carrier standing on a coin is never bitten
-            slay(server, EntityTypes.HUSK, fellX, fellZ);
-            context.waitTicks(LANDS);
-            PurseCoin under = server.computeOnServer(minecraft -> coins(minecraft, fellX, fellZ, NEAR).getFirst());
-            float[] health = new float[1];
-            server.runOnServer(minecraft ->
-            {
-                player(minecraft).teleportTo(under.getX(), FLAT_FEET, under.getZ());
-                health[0] = player(minecraft).getHealth();
-            });
-            context.waitTicks(SETTLE_TICKS);
-            server.runOnServer(minecraft ->
-            {
-                expect(under.waiting(), "A coin should not spring under its carrier");
-                expect(player(minecraft).getHealth() >= health[0], "A coin should never bite its carrier");
-                player(minecraft).teleportTo(X, FLAT_FEET, Z);
-                under.discard();
-            });
-
-            // A slain cow drops none, and nor does a husk slain without the purse
-            slay(server, EntityTypes.COW, fellX, fellZ);
-            context.waitTicks(LANDS);
-            server.runOnServer(minecraft -> expect(coins(minecraft, fellX, fellZ, NEAR).isEmpty(), "A slain cow should drop no coin"));
-            carry(server, false);
-            slay(server, EntityTypes.HUSK, fellX, fellZ);
-            context.waitTicks(LANDS);
-            server.runOnServer(minecraft -> expect(coins(minecraft, fellX, fellZ, NEAR).isEmpty(), "A husk slain without the purse should drop no coin"));
-            carry(server, true);
-
-            // One coin more than may wait springs the oldest
-            for (int fallen = 0; fallen <= PurseCoins.MOST; fallen++)
-            {
-                slay(server, EntityTypes.HUSK, X + (fallen - PurseCoins.MOST / 2.0) * APART, Z + AHEAD + APART);
+                // A husk it slays drops a coin that hops to the floor where it fell and lies waiting
+                double fellX = X, fellZ = Z + AHEAD;
+                slay(server, EntityTypes.HUSK, fellX, fellZ);
                 context.waitTicks(LANDS);
-            }
-            server.runOnServer(minecraft ->
-            {
-                var row = coins(minecraft, X, Z + AHEAD + APART, PurseCoins.MOST * APART);
-                long waiting = row.stream().filter(PurseCoin::waiting).count();
-                expect(waiting == PurseCoins.MOST, "A carrier should have at most " + PurseCoins.MOST + " coins waiting, not " + waiting);
-                expect(coins(minecraft, X - PurseCoins.MOST / 2.0 * APART, Z + AHEAD + APART, NEAR).stream().noneMatch(PurseCoin::waiting),
-                        "The oldest coin should spring");
-            });
+                PurseCoin coin = server.computeOnServer(minecraft ->
+                {
+                    var coins = coins(minecraft, fellX, fellZ, NEAR);
+                    expect(coins.size() == 1, "A slain husk should drop one coin where it fell, not " + coins.size());
+                    var dropped = coins.getFirst();
+                    expect(dropped.lying() && dropped.waiting(), "Its coin should lie waiting on the floor");
+                    expect(Math.abs(dropped.getY() - FLAT_FEET) < 0.01, "Its coin should lie on the floor's top, not at " + dropped.getY());
+                    return dropped;
+                });
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-purse-coin");
 
-            // Left lying, they spring on their own in time
-            waitFor(context, server, PurseCoins.LASTS + AlmonerPattern.SHUT + SETTLE_TICKS * 2, "Coins left lying should spring on their own and go",
-                    minecraft -> coins(minecraft, X, Z + AHEAD + APART, PurseCoins.MOST * APART).isEmpty());
-            hideGui(context, false);
+                // The next husk to stand on it springs it: it opens quickly and bites, hurting and holding it
+                int husk = server.computeOnServer(minecraft -> hardy(minecraft, EntityTypes.HUSK, coin.getX(), coin.getZ()).getId());
+                context.waitTicks(2);
+                context.takeScreenshot("shores-purse-opening");
+                waitFor(context, server, PurseCoins.SPRING + SETTLE_TICKS, "The coin should snap shut on the husk standing on it", minecraft -> coin.bit());
+                server.runOnServer(minecraft ->
+                {
+                    var living = (LivingEntity) minecraft.overworld().getEntity(husk);
+                    expect(living.getHealth() < living.getMaxHealth(), "The coin's bite should hurt the husk");
+                    expect(living.hasEffect(MobEffects.SLOWNESS), "The coin's bite should hold the husk");
+                    expect(living.getLastHurtByMob() == player(minecraft), "The coin's bite should be its carrier's");
+                    living.discard();
+                });
+                waitFor(context, server, AlmonerPattern.CHEWS + SETTLE_TICKS, "The bitten coin should go", minecraft -> coin.isRemoved());
+
+                // Its carrier standing on a coin is never bitten
+                slay(server, EntityTypes.HUSK, fellX, fellZ);
+                context.waitTicks(LANDS);
+                PurseCoin under = server.computeOnServer(minecraft -> coins(minecraft, fellX, fellZ, NEAR).getFirst());
+                float[] health = new float[1];
+                server.runOnServer(minecraft ->
+                {
+                    player(minecraft).teleportTo(under.getX(), FLAT_FEET, under.getZ());
+                    health[0] = player(minecraft).getHealth();
+                });
+                context.waitTicks(SETTLE_TICKS);
+                server.runOnServer(minecraft ->
+                {
+                    expect(under.waiting(), "A coin should not spring under its carrier");
+                    expect(player(minecraft).getHealth() >= health[0], "A coin should never bite its carrier");
+                    player(minecraft).teleportTo(X, FLAT_FEET, Z);
+                    under.discard();
+                });
+
+                // A slain cow drops none, and nor does a husk slain without the purse
+                slay(server, EntityTypes.COW, fellX, fellZ);
+                context.waitTicks(LANDS);
+                server.runOnServer(minecraft -> expect(coins(minecraft, fellX, fellZ, NEAR).isEmpty(), "A slain cow should drop no coin"));
+                carry(server, false);
+                slay(server, EntityTypes.HUSK, fellX, fellZ);
+                context.waitTicks(LANDS);
+                server.runOnServer(minecraft -> expect(coins(minecraft, fellX, fellZ, NEAR).isEmpty(), "A husk slain without the purse should drop no coin"));
+                carry(server, true);
+
+                // One coin more than may wait springs the oldest
+                for (int fallen = 0; fallen <= PurseCoins.MOST; fallen++)
+                {
+                    slay(server, EntityTypes.HUSK, X + (fallen - PurseCoins.MOST / 2.0) * APART, Z + AHEAD + APART);
+                    context.waitTicks(LANDS);
+                }
+                server.runOnServer(minecraft ->
+                {
+                    var row = coins(minecraft, X, Z + AHEAD + APART, PurseCoins.MOST * APART);
+                    long waiting = row.stream().filter(PurseCoin::waiting).count();
+                    expect(waiting == PurseCoins.MOST, "A carrier should have at most " + PurseCoins.MOST + " coins waiting, not " + waiting);
+                    expect(coins(minecraft, X - PurseCoins.MOST / 2.0 * APART, Z + AHEAD + APART, NEAR).stream().noneMatch(PurseCoin::waiting),
+                            "The oldest coin should spring");
+                });
+
+                // Left lying, they spring on their own in time
+                waitFor(context, server, PurseCoins.LASTS + AlmonerPattern.SHUT + SETTLE_TICKS * 2, "Coins left lying should spring on their own and go",
+                        minecraft -> coins(minecraft, X, Z + AHEAD + APART, PurseCoins.MOST * APART).isEmpty());
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

@@ -71,153 +71,160 @@ public class ShoresWeeperClientTest implements FabricClientGameTest
             server.runCommand("voidheart shores tide low");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
-
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-            int dominion = IntStream.range(0, VoidShores.DOMINIONS).filter(at -> plan.pilgrim(at) == ShoresPilgrim.WEEPER).findFirst().orElseThrow();
-            var citadel = plan.citadel(dominion);
-            var throne = citadel.stations().getFirst();
-            int[] hall = citadel.hall();
-            String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
-
-            // Dormant before its throne, seen from down the nave
-            server.runCommand("execute as @a run voidheart shores pilgrim " + dominion);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            waitFor(context, server, RAISE_WAIT_TICKS, "The Weeper should stand in its hall", minecraft -> weeper(minecraft, hall) != null);
-            server.runCommand(in + aimedPose(throne[0], hall[1], throne[2] + NAVE_BACK, throne[0], throne[1] + 2, throne[2]));
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            context.takeScreenshot("shores-weeper-dormant");
-            server.runOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                var weeper = weeper(minecraft, hall);
-                expect(!weeper.isAwake(), "The Weeper should sleep until struck");
-                expect(weeper.distanceToSqr(throne[0], throne[1], throne[2]) < 4, "The Weeper should hang at its throne station, not at " + weeper.position());
-                expect(PilgrimState.get(minecraft).stands(dominion), "The Weeper's dominion should have its pilgrim standing");
-            });
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            // Struck, it wakes and the veil falls over the way in
-            server.runCommand("effect give @a minecraft:resistance 1000 4 true");
-            server.runCommand("gamemode survival @a");
-            server.runOnServer(minecraft ->
-            {
-                var player = player(minecraft);
-                var weeper = weeper(minecraft, hall);
-                weeper.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().playerAttack(player), 4);
-                expect(weeper.isAwake(), "A player's blow should wake the Weeper");
-            });
-            waitFor(context, server, VEIL_WAIT_TICKS, "The blood veil should close the hall's way in", minecraft ->
-                    citadel.wayIn().stream().allMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
-                            .is(ShoresContent.BLOOD_VEIL)));
-            int[] gate = citadel.wayIn().getFirst();
-            server.runCommand(in + aimedPose(citadel.axis() + 0.5, hall[1], hall[5] - 6 + 0.5, citadel.axis() + 0.5, hall[1] + 4, gate[2] + 0.5));
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-weeper-veil");
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+                int dominion = IntStream.range(0, VoidShores.DOMINIONS).filter(at -> plan.pilgrim(at) == ShoresPilgrim.WEEPER).findFirst().orElseThrow();
+                var citadel = plan.citadel(dominion);
+                var throne = citadel.stations().getFirst();
+                int[] hall = citadel.hall();
+                String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
 
-            // It weeps onto the floor round the player, and the tear slows them
-            double px = citadel.axis() + 0.5, pz = throne[2] + NAVE_BACK;
-            server.runCommand(in + aimedPose(px, hall[1], pz, px, hall[1], pz - 4));
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            waitFor(context, server, TEAR_WAIT_TICKS, "The Weeper should weep onto the floor round the player", minecraft ->
-                    !VoidShores.level(minecraft).getEntitiesOfClass(WeeperTear.class, player(minecraft).getBoundingBox().inflate(Weeper.SPREAD + 2)).isEmpty());
-            context.waitTicks(WeeperTear.FUSE - WeeperTear.FALL / 2 - 4);
-            context.takeScreenshot("shores-weeper-tear");
-            waitFor(context, server, WeeperTear.FUSE + SETTLE_TICKS, "A tear falling on the player should slow them",
-                    minecraft -> player(minecraft).hasEffect(MobEffects.SLOWNESS));
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                // Dormant before its throne, seen from down the nave
+                server.runCommand("execute as @a run voidheart shores pilgrim " + dominion);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                waitFor(context, server, RAISE_WAIT_TICKS, "The Weeper should stand in its hall", minecraft -> weeper(minecraft, hall) != null);
+                server.runCommand(in + aimedPose(throne[0], hall[1], throne[2] + NAVE_BACK, throne[0], throne[1] + 2, throne[2]));
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                context.takeScreenshot("shores-weeper-dormant");
+                server.runOnServer(minecraft ->
+                {
+                    var weeper = weeper(minecraft, hall);
+                    expect(!weeper.isAwake(), "The Weeper should sleep until struck");
+                    expect(weeper.distanceToSqr(throne[0], throne[1], throne[2]) < 4, "The Weeper should hang at its throne station, not at " + weeper.position());
+                    expect(PilgrimState.get(minecraft).stands(dominion), "The Weeper's dominion should have its pilgrim standing");
+                });
 
-            // It sweeps a veil of blood down its hall toward the player, who is struck outside its gaps
-            server.runCommand(in + aimedPose(px, hall[1], pz, px, hall[1] + 3, throne[2]));
-            server.runCommand("effect clear @a minecraft:slowness");
-            waitFor(context, server, SWEEP_WAIT_TICKS, "The Weeper should sweep a veil of blood down its hall", minecraft -> sweep(minecraft, hall) != null);
-            server.runOnServer(minecraft ->
-            {
-                // Out of its gaps, so it strikes
-                var sweep = sweep(minecraft, hall);
-                var player = player(minecraft);
-                for (int aside : new int[] { 4, -4, 5, -5, 6, -6 })
-                    if (sweep.openAt(player.getX()) && !sweep.openAt(player.getX() + aside))
-                        player.teleportTo(player.getX() + aside, player.getY(), player.getZ());
-                expect(!sweep.openAt(player.getX()), "The player should stand outside the veil's gaps");
-                expect(sweep.direction() > 0, "The veil should come down the hall toward the player");
-            });
-            waitFor(context, server, SWEEP_WAIT_TICKS, "The veil should come within sight of the player", minecraft ->
-            {
-                var sweep = sweep(minecraft, hall);
-                return sweep == null || player(minecraft).getZ() - sweep.getZ() < SWEEP_SEEN;
-            });
-            context.takeScreenshot("shores-weeper-sweep");
-            waitFor(context, server, SWEEP_WAIT_TICKS, "The veil passing over the player should slow them",
-                    minecraft -> player(minecraft).hasEffect(MobEffects.SLOWNESS));
+                // Struck, it wakes and the veil falls over the way in
+                server.runCommand("effect give @a minecraft:resistance 1000 4 true");
+                server.runCommand("gamemode survival @a");
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    var weeper = weeper(minecraft, hall);
+                    weeper.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().playerAttack(player), 4);
+                    expect(weeper.isAwake(), "A player's blow should wake the Weeper");
+                });
+                waitFor(context, server, VEIL_WAIT_TICKS, "The blood veil should close the hall's way in", minecraft ->
+                        citadel.wayIn().stream().allMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
+                                .is(ShoresContent.BLOOD_VEIL)));
+                int[] gate = citadel.wayIn().getFirst();
+                server.runCommand(in + aimedPose(citadel.axis() + 0.5, hall[1], hall[5] - 6 + 0.5, citadel.axis() + 0.5, hall[1] + 4, gate[2] + 0.5));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-weeper-veil");
 
-            // Its runes break dark, and at the third its muster rises out of the blood
-            server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + BROKEN);
-            waitFor(context, server, RISE_WAIT_TICKS, "The Weeper's runes should break", minecraft -> weeper(minecraft, hall).broken() == BROKEN);
-            waitFor(context, server, RISE_WAIT_TICKS, "Taken should rise in the Weeper's hall at its third rune", minecraft -> risen(minecraft, hall) > 0);
-            // Seen from before it once it has drifted down to a station in the nave and turned to the player
-            waitFor(context, server, DRIFT_WAIT_TICKS, "The Weeper should drift to a station in the nave after its runes break", minecraft ->
-            {
-                var weeper = weeper(minecraft, hall);
-                return weeper.getY() < hall[1] + 1.5 && weeper.getDeltaMovement().horizontalDistance() < 0.02;
-            });
-            double[] at = new double[3];
-            server.runOnServer(minecraft ->
-            {
-                var weeper = weeper(minecraft, hall);
-                at[0] = weeper.getX();
-                at[1] = weeper.getY();
-                at[2] = weeper.getZ();
-            });
-            server.runCommand(in + aimedPose(at[0], hall[1], at[2] + RUNES_BACK, at[0], at[1] + 2.2, at[2]));
-            context.waitTicks(TURN_TICKS);
-            context.takeScreenshot("shores-weeper-runes");
-            server.runOnServer(minecraft -> expect(pooled(minecraft, citadel) >= citadel.hallFloor().size() * WeeperPattern.floodShare(BROKEN) * 0.9,
-                    "A third of the hall's floor should be flooded at its third rune, not " + pooled(minecraft, citadel)));
+                // It weeps onto the floor round the player, and the tear slows them
+                double px = citadel.axis() + 0.5, pz = throne[2] + NAVE_BACK;
+                server.runCommand(in + aimedPose(px, hall[1], pz, px, hall[1], pz - 4));
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+                waitFor(context, server, TEAR_WAIT_TICKS, "The Weeper should weep onto the floor round the player", minecraft ->
+                        !VoidShores.level(minecraft).getEntitiesOfClass(WeeperTear.class, player(minecraft).getBoundingBox().inflate(Weeper.SPREAD + 2)).isEmpty());
+                context.waitTicks(WeeperTear.FUSE - WeeperTear.FALL / 2 - 4);
+                context.takeScreenshot("shores-weeper-tear");
+                waitFor(context, server, WeeperTear.FUSE + SETTLE_TICKS, "A tear falling on the player should slow them",
+                        minecraft -> player(minecraft).hasEffect(MobEffects.SLOWNESS));
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
-            // At its ninth the whole open floor is blood, the slabs and dais dry
-            server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + WeeperPattern.FULL_AT);
-            waitFor(context, server, FLOOD_WAIT_TICKS, () -> "The Weeper's hall should flood whole at its ninth rune", minecraft ->
-                    pooled(minecraft, citadel) == citadel.hallFloor().size());
-            // Framed between sweeps, so no veil hangs between the camera and the floor
-            waitFor(context, server, SWEEP_WAIT_TICKS, () -> "The Weeper's sweep should pass before the flooded hall is framed", minecraft ->
-                    sweep(minecraft, hall) == null);
-            var slab = citadel.slabs().getFirst();
-            server.runCommand(in + aimedPose(slab[0] + 1.5, hall[1] + FLOOD_EYE, slab[1] + 1.5, citadel.axis() + 0.5, hall[1], slab[1] - 12));
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-weeper-flood");
+                // It sweeps a veil of blood down its hall toward the player, who is struck outside its gaps
+                server.runCommand(in + aimedPose(px, hall[1], pz, px, hall[1] + 3, throne[2]));
+                server.runCommand("effect clear @a minecraft:slowness");
+                waitFor(context, server, SWEEP_WAIT_TICKS, "The Weeper should sweep a veil of blood down its hall", minecraft -> sweep(minecraft, hall) != null);
+                server.runOnServer(minecraft ->
+                {
+                    // Out of its gaps, so it strikes
+                    var sweep = sweep(minecraft, hall);
+                    var player = player(minecraft);
+                    for (int aside : new int[] { 4, -4, 5, -5, 6, -6 })
+                        if (sweep.openAt(player.getX()) && !sweep.openAt(player.getX() + aside))
+                            player.teleportTo(player.getX() + aside, player.getY(), player.getZ());
+                    expect(!sweep.openAt(player.getX()), "The player should stand outside the veil's gaps");
+                    expect(sweep.direction() > 0, "The veil should come down the hall toward the player");
+                });
+                waitFor(context, server, SWEEP_WAIT_TICKS, "The veil should come within sight of the player", minecraft ->
+                {
+                    var sweep = sweep(minecraft, hall);
+                    return sweep == null || player(minecraft).getZ() - sweep.getZ() < SWEEP_SEEN;
+                });
+                context.takeScreenshot("shores-weeper-sweep");
+                waitFor(context, server, SWEEP_WAIT_TICKS, "The veil passing over the player should slow them",
+                        minecraft -> player(minecraft).hasEffect(MobEffects.SLOWNESS));
 
-            // Slain, it comes apart: the veil lifts, the risen sink and its throne's sight goes out
-            server.runOnServer(minecraft ->
-            {
-                var weeper = weeper(minecraft, hall);
-                weeper.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().playerAttack(player(minecraft)), 100000);
-                expect(weeper.isDeadOrDying(), "A great enough blow should slay the Weeper");
-            });
-            context.waitTicks(Pilgrim.DEATH_TICKS / 3);
-            context.takeScreenshot("shores-weeper-fall");
-            waitFor(context, server, FALL_WAIT_TICKS, "The slain Weeper should be gone, its veil lifted and its risen sunk", minecraft ->
-                    weeper(minecraft, hall) == null && risen(minecraft, hall) == 0
-                    && citadel.wayIn().stream().noneMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
-                            .is(ShoresContent.BLOOD_VEIL)));
-            server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Weeper's fall should be kept"));
-            waitFor(context, server, SETTLE_TICKS * 3, "The player who fought the Weeper should be given its veil once", minecraft ->
-                    player(minecraft).getInventory().contains(stack -> stack.is(VoidHeartItems.WEEPERS_VEIL))
-                    && PilgrimState.get(minecraft).owed(player(minecraft).getUUID()) == 0);
-            waitForClient(context, SETTLE_TICKS * 5, "The client should learn the Weeper's throne no longer watches",
-                    minecraft -> !ShoresClient.times().stands(dominion));
+                // Its runes break dark, and at the third its muster rises out of the blood
+                server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + BROKEN);
+                waitFor(context, server, RISE_WAIT_TICKS, "The Weeper's runes should break", minecraft -> weeper(minecraft, hall).broken() == BROKEN);
+                waitFor(context, server, RISE_WAIT_TICKS, "Taken should rise in the Weeper's hall at its third rune", minecraft -> risen(minecraft, hall) > 0);
+                // Seen from before it once it has drifted down to a station in the nave and turned to the player
+                waitFor(context, server, DRIFT_WAIT_TICKS, "The Weeper should drift to a station in the nave after its runes break", minecraft ->
+                {
+                    var weeper = weeper(minecraft, hall);
+                    return weeper.getY() < hall[1] + 1.5 && weeper.getDeltaMovement().horizontalDistance() < 0.02;
+                });
+                double[] at = new double[3];
+                server.runOnServer(minecraft ->
+                {
+                    var weeper = weeper(minecraft, hall);
+                    at[0] = weeper.getX();
+                    at[1] = weeper.getY();
+                    at[2] = weeper.getZ();
+                });
+                server.runCommand(in + aimedPose(at[0], hall[1], at[2] + RUNES_BACK, at[0], at[1] + 2.2, at[2]));
+                context.waitTicks(TURN_TICKS);
+                context.takeScreenshot("shores-weeper-runes");
+                server.runOnServer(minecraft -> expect(pooled(minecraft, citadel) >= citadel.hallFloor().size() * WeeperPattern.floodShare(BROKEN) * 0.9,
+                        "A third of the hall's floor should be flooded at its third rune, not " + pooled(minecraft, citadel)));
 
-            // Reset, it re-forms before its throne, asleep
-            server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
-            waitFor(context, server, RAISE_WAIT_TICKS, "The Weeper should re-form before its throne", minecraft ->
+                // At its ninth the whole open floor is blood, the slabs and dais dry
+                server.runCommand("execute as @a at @a run voidheart shores pilgrim rune " + WeeperPattern.FULL_AT);
+                waitFor(context, server, FLOOD_WAIT_TICKS, () -> "The Weeper's hall should flood whole at its ninth rune", minecraft ->
+                        pooled(minecraft, citadel) == citadel.hallFloor().size());
+                // Framed between sweeps, so no veil hangs between the camera and the floor
+                waitFor(context, server, SWEEP_WAIT_TICKS, () -> "The Weeper's sweep should pass before the flooded hall is framed", minecraft ->
+                        sweep(minecraft, hall) == null);
+                var slab = citadel.slabs().getFirst();
+                server.runCommand(in + aimedPose(slab[0] + 1.5, hall[1] + FLOOD_EYE, slab[1] + 1.5, citadel.axis() + 0.5, hall[1], slab[1] - 12));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-weeper-flood");
+
+                // Slain, it comes apart: the veil lifts, the risen sink and its throne's sight goes out
+                server.runOnServer(minecraft ->
+                {
+                    var weeper = weeper(minecraft, hall);
+                    weeper.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().playerAttack(player(minecraft)), 100000);
+                    expect(weeper.isDeadOrDying(), "A great enough blow should slay the Weeper");
+                });
+                context.waitTicks(Pilgrim.DEATH_TICKS / 3);
+                context.takeScreenshot("shores-weeper-fall");
+                waitFor(context, server, FALL_WAIT_TICKS, "The slain Weeper should be gone, its veil lifted and its risen sunk", minecraft ->
+                        weeper(minecraft, hall) == null && risen(minecraft, hall) == 0
+                        && citadel.wayIn().stream().noneMatch(cell -> VoidShores.level(minecraft).getBlockState(new BlockPos(cell[0], cell[1], cell[2]))
+                                .is(ShoresContent.BLOOD_VEIL)));
+                server.runOnServer(minecraft -> expect(!PilgrimState.get(minecraft).stands(dominion), "The Weeper's fall should be kept"));
+                waitFor(context, server, SETTLE_TICKS * 3, "The player who fought the Weeper should be given its veil once", minecraft ->
+                        player(minecraft).getInventory().contains(stack -> stack.is(VoidHeartItems.WEEPERS_VEIL))
+                        && PilgrimState.get(minecraft).owed(player(minecraft).getUUID()) == 0);
+                waitForClient(context, SETTLE_TICKS * 5, "The client should learn the Weeper's throne no longer watches",
+                        minecraft -> !ShoresClient.times().stands(dominion));
+
+                // Reset, it re-forms before its throne, asleep
+                server.runCommand("execute as @a at @a run voidheart shores pilgrim reset");
+                waitFor(context, server, RAISE_WAIT_TICKS, "The Weeper should re-form before its throne", minecraft ->
+                {
+                    var weeper = weeper(minecraft, hall);
+                    return PilgrimState.get(minecraft).stands(dominion) && weeper != null && !weeper.isAwake();
+                });
+                server.runCommand("gamemode spectator @a");
+            }
+            finally
             {
-                var weeper = weeper(minecraft, hall);
-                return PilgrimState.get(minecraft).stands(dominion) && weeper != null && !weeper.isAwake();
-            });
-            server.runCommand("gamemode spectator @a");
-            hideGui(context, false);
+                restoreClient(context, server, saved);
+            }
         }
     }
 

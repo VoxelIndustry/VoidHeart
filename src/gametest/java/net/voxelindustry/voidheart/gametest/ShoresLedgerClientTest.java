@@ -55,93 +55,100 @@ public class ShoresLedgerClientTest implements FabricClientGameTest
             server.runCommand("gamemode survival @a");
             server.runCommand("effect give @a minecraft:resistance 1000 4 true");
             server.runCommand("effect give @a minecraft:saturation 1000 0 true");
-            hideGui(context, true);
-
-            // Carried, it hangs at the small of the back
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 0");
-            carry(server, true);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-ledger-carried");
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 60 0");
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-ledger-side");
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 10");
-
-            // Four blows on a husk lay four strokes over its head
-            int first = server.computeOnServer(minecraft -> husk(minecraft, -INSIDE).getId());
-            int second = server.computeOnServer(minecraft -> husk(minecraft, ASIDE).getId());
-            for (int blow = 1; blow <= 4; blow++)
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                strike(context, server, first);
-                int expected = blow;
-                server.runOnServer(minecraft -> expect(strokesOn(minecraft, first) == expected,
-                        "Blow " + expected + " should lay a stroke over the husk, not " + strokesOn(minecraft, first)));
+                hideGui(context, true);
+
+                // Carried, it hangs at the small of the back
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 0");
+                carry(server, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-ledger-carried");
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 60 0");
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-ledger-side");
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 10");
+
+                // Four blows on a husk lay four strokes over its head
+                int first = server.computeOnServer(minecraft -> husk(minecraft, -INSIDE).getId());
+                int second = server.computeOnServer(minecraft -> husk(minecraft, ASIDE).getId());
+                for (int blow = 1; blow <= 4; blow++)
+                {
+                    strike(context, server, first);
+                    int expected = blow;
+                    server.runOnServer(minecraft -> expect(strokesOn(minecraft, first) == expected,
+                            "Blow " + expected + " should lay a stroke over the husk, not " + strokesOn(minecraft, first)));
+                }
+                context.takeScreenshot("shores-ledger-count");
+
+                // The fifth closes the count and strikes again as hard a moment later
+                float[] health = new float[3];
+                server.runOnServer(minecraft -> health[0] = living(minecraft, first).getHealth());
+                strike(context, server, first, 0);
+                server.runOnServer(minecraft -> health[1] = living(minecraft, first).getHealth());
+                context.waitTicks(2);
+                context.takeScreenshot("shores-ledger-closed");
+                waitFor(context, server, LedgerCount.AGAIN_AFTER + SETTLE_TICKS, "The fifth blow should strike again", minecraft ->
+                        living(minecraft, first).getHealth() < health[1]);
+                context.takeScreenshot("shores-ledger-again");
+                server.runOnServer(minecraft ->
+                {
+                    health[2] = living(minecraft, first).getHealth();
+                    float firstHarm = health[0] - health[1], againHarm = health[1] - health[2];
+                    expect(firstHarm > 0 && Math.abs(againHarm - firstHarm) < 0.01F,
+                            "The second blow should strike as hard as the fifth, " + againHarm + " after " + firstHarm);
+                });
+                waitFor(context, server, LedgerCount.AGAIN_AFTER + LedgerCount.CLOSES + SETTLE_TICKS, "The closed count should fade from the husk",
+                        minecraft -> mark(minecraft, first) == null);
+                context.waitTicks(BETWEEN);
+
+                // A blow on another husk starts the count over there
+                for (int blow = 1; blow <= 3; blow++)
+                    strike(context, server, first);
+                strike(context, server, second);
+                server.runOnServer(minecraft ->
+                {
+                    expect(mark(minecraft, first) == null, "Striking another husk should end the first's count");
+                    expect(strokesOn(minecraft, second) == 1, "Striking another husk should start the count over at one there");
+                });
+
+                // A pause past its lapse starts it over too
+                strike(context, server, second);
+                waitFor(context, server, LedgerCount.LAPSE + SETTLE_TICKS, "The count should lapse with no blow", minecraft -> mark(minecraft, second) == null);
+                strike(context, server, second);
+                server.runOnServer(minecraft -> expect(strokesOn(minecraft, second) == 1, "A blow after the lapse should start the count over"));
+
+                // A blow on another husk in the same tick, as a sweep's, doesn't take the count
+                context.waitTicks(BETWEEN);
+                server.runOnServer(minecraft ->
+                {
+                    hit(minecraft, second);
+                    hit(minecraft, first);
+                    expect(strokesOn(minecraft, second) == 2, "The struck husk should keep the count, not " + strokesOn(minecraft, second));
+                    expect(mark(minecraft, first) == null, "A husk struck in the same tick should not take the count");
+                });
+                waitFor(context, server, LedgerCount.LAPSE + SETTLE_TICKS, "The count should lapse", minecraft -> mark(minecraft, second) == null);
+
+                // Without the ledger, the fifth blow is only one
+                carry(server, false);
+                for (int blow = 1; blow <= 4; blow++)
+                    strike(context, server, first);
+                server.runOnServer(minecraft -> health[0] = living(minecraft, first).getHealth());
+                strike(context, server, first, 0);
+                server.runOnServer(minecraft -> health[1] = living(minecraft, first).getHealth());
+                context.waitTicks(LedgerCount.AGAIN_AFTER + SETTLE_TICKS);
+                server.runOnServer(minecraft ->
+                {
+                    expect(living(minecraft, first).getHealth() == health[1], "Without the ledger, the fifth blow should not strike again");
+                    expect(mark(minecraft, first) == null, "Without the ledger, no count should be kept");
+                });
             }
-            context.takeScreenshot("shores-ledger-count");
-
-            // The fifth closes the count and strikes again as hard a moment later
-            float[] health = new float[3];
-            server.runOnServer(minecraft -> health[0] = living(minecraft, first).getHealth());
-            strike(context, server, first, 0);
-            server.runOnServer(minecraft -> health[1] = living(minecraft, first).getHealth());
-            context.waitTicks(2);
-            context.takeScreenshot("shores-ledger-closed");
-            waitFor(context, server, LedgerCount.AGAIN_AFTER + SETTLE_TICKS, "The fifth blow should strike again", minecraft ->
-                    living(minecraft, first).getHealth() < health[1]);
-            context.takeScreenshot("shores-ledger-again");
-            server.runOnServer(minecraft ->
+            finally
             {
-                health[2] = living(minecraft, first).getHealth();
-                float firstHarm = health[0] - health[1], againHarm = health[1] - health[2];
-                expect(firstHarm > 0 && Math.abs(againHarm - firstHarm) < 0.01F,
-                        "The second blow should strike as hard as the fifth, " + againHarm + " after " + firstHarm);
-            });
-            waitFor(context, server, LedgerCount.AGAIN_AFTER + LedgerCount.CLOSES + SETTLE_TICKS, "The closed count should fade from the husk",
-                    minecraft -> mark(minecraft, first) == null);
-            context.waitTicks(BETWEEN);
-
-            // A blow on another husk starts the count over there
-            for (int blow = 1; blow <= 3; blow++)
-                strike(context, server, first);
-            strike(context, server, second);
-            server.runOnServer(minecraft ->
-            {
-                expect(mark(minecraft, first) == null, "Striking another husk should end the first's count");
-                expect(strokesOn(minecraft, second) == 1, "Striking another husk should start the count over at one there");
-            });
-
-            // A pause past its lapse starts it over too
-            strike(context, server, second);
-            waitFor(context, server, LedgerCount.LAPSE + SETTLE_TICKS, "The count should lapse with no blow", minecraft -> mark(minecraft, second) == null);
-            strike(context, server, second);
-            server.runOnServer(minecraft -> expect(strokesOn(minecraft, second) == 1, "A blow after the lapse should start the count over"));
-
-            // A blow on another husk in the same tick, as a sweep's, doesn't take the count
-            context.waitTicks(BETWEEN);
-            server.runOnServer(minecraft ->
-            {
-                hit(minecraft, second);
-                hit(minecraft, first);
-                expect(strokesOn(minecraft, second) == 2, "The struck husk should keep the count, not " + strokesOn(minecraft, second));
-                expect(mark(minecraft, first) == null, "A husk struck in the same tick should not take the count");
-            });
-            waitFor(context, server, LedgerCount.LAPSE + SETTLE_TICKS, "The count should lapse", minecraft -> mark(minecraft, second) == null);
-
-            // Without the ledger, the fifth blow is only one
-            carry(server, false);
-            for (int blow = 1; blow <= 4; blow++)
-                strike(context, server, first);
-            server.runOnServer(minecraft -> health[0] = living(minecraft, first).getHealth());
-            strike(context, server, first, 0);
-            server.runOnServer(minecraft -> health[1] = living(minecraft, first).getHealth());
-            context.waitTicks(LedgerCount.AGAIN_AFTER + SETTLE_TICKS);
-            server.runOnServer(minecraft ->
-            {
-                expect(living(minecraft, first).getHealth() == health[1], "Without the ledger, the fifth blow should not strike again");
-                expect(mark(minecraft, first) == null, "Without the ledger, no count should be kept");
-            });
-            hideGui(context, false);
+                restoreClient(context, server, saved);
+            }
         }
     }
 

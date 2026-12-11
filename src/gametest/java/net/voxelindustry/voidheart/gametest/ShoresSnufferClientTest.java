@@ -51,58 +51,65 @@ public class ShoresSnufferClientTest implements FabricClientGameTest
             server.runCommand("gamemode survival @a");
             server.runCommand("effect give @a minecraft:resistance 1000 4 true");
             server.runCommand("effect give @a minecraft:saturation 1000 0 true");
-            hideGui(context, true);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                hideGui(context, true);
 
-            // Carried, it is tucked through the belt at the back
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 0");
-            carry(server, true);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-snuffer-carried");
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 60 0");
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-snuffer-side");
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 180 0");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                // Carried, it is tucked through the belt at the back
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 0");
+                carry(server, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-snuffer-carried");
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 60 0");
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-snuffer-side");
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 180 0");
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
-            // In light, the carrier isn't shaded
-            server.runOnServer(minecraft -> expect(!LamplightersSnuffer.shaded(player(minecraft)), "The carrier should not be shaded at noon, in light "
-                    + light(minecraft)));
+                // In light, the carrier isn't shaded
+                server.runOnServer(minecraft -> expect(!LamplightersSnuffer.shaded(player(minecraft)), "The carrier should not be shaded at noon, in light "
+                        + light(minecraft)));
 
-            // At midnight, out on the open ground, they are
-            freezeTime(server, "midnight");
-            waitFor(context, server, SETTLE_TICKS * 2, () -> "The carrier should be shaded at midnight", minecraft ->
-                    LamplightersSnuffer.shaded(player(minecraft)));
+                // At midnight, out on the open ground, they are
+                freezeTime(server, "midnight");
+                waitFor(context, server, SETTLE_TICKS * 2, () -> "The carrier should be shaded at midnight", minecraft ->
+                        LamplightersSnuffer.shaded(player(minecraft)));
 
-            // A husk ten blocks off never takes the shaded carrier for its target
-            int husk = server.computeOnServer(minecraft -> husk(minecraft, FAR).getId());
-            unseen(context, server, husk, "A husk " + FAR + " blocks off should not see the shaded carrier");
+                // A husk ten blocks off never takes the shaded carrier for its target
+                int husk = server.computeOnServer(minecraft -> husk(minecraft, FAR).getId());
+                unseen(context, server, husk, "A husk " + FAR + " blocks off should not see the shaded carrier");
 
-            // Brought a couple of blocks off, it sees them
-            server.runOnServer(minecraft -> place(minecraft, husk, NEAR));
-            waitFor(context, server, SEEN_WAIT_TICKS, "A husk " + NEAR + " blocks off should see the shaded carrier", minecraft -> hunts(minecraft, husk));
+                // Brought a couple of blocks off, it sees them
+                server.runOnServer(minecraft -> place(minecraft, husk, NEAR));
+                waitFor(context, server, SEEN_WAIT_TICKS, "A husk " + NEAR + " blocks off should see the shaded carrier", minecraft -> hunts(minecraft, husk));
 
-            // Drawn back out of the shade's reach, it loses them, and doesn't find them again
-            server.runOnServer(minecraft -> place(minecraft, husk, FAR));
-            waitFor(context, server, LOSE_WAIT_TICKS, "A husk hunting the shaded carrier from " + FAR + " blocks off should lose them",
-                    minecraft -> !hunts(minecraft, husk));
-            unseen(context, server, husk, "A husk that lost the shaded carrier should not find them again from " + FAR + " blocks off");
+                // Drawn back out of the shade's reach, it loses them, and doesn't find them again
+                server.runOnServer(minecraft -> place(minecraft, husk, FAR));
+                waitFor(context, server, LOSE_WAIT_TICKS, "A husk hunting the shaded carrier from " + FAR + " blocks off should lose them",
+                        minecraft -> !hunts(minecraft, husk));
+                unseen(context, server, husk, "A husk that lost the shaded carrier should not find them again from " + FAR + " blocks off");
 
-            // Without the snuffer, the husk ten blocks off sees them at once
-            carry(server, false);
-            waitFor(context, server, SEEN_WAIT_TICKS, "Without the snuffer, a husk " + FAR + " blocks off should see the player at midnight",
-                    minecraft -> hunts(minecraft, husk));
+                // Without the snuffer, the husk ten blocks off sees them at once
+                carry(server, false);
+                waitFor(context, server, SEEN_WAIT_TICKS, "Without the snuffer, a husk " + FAR + " blocks off should see the player at midnight",
+                        minecraft -> hunts(minecraft, husk));
 
-            // At noon, the snuffer carried, a fresh husk ten blocks off sees them as usual
-            server.runOnServer(minecraft -> minecraft.overworld().getEntity(husk).discard());
-            carry(server, true);
-            freezeTime(server, "noon");
-            waitFor(context, server, SETTLE_TICKS * 2, () -> "The carrier should not be shaded at noon", minecraft ->
-                    !LamplightersSnuffer.shaded(player(minecraft)));
-            int lit = server.computeOnServer(minecraft -> husk(minecraft, FAR).getId());
-            waitFor(context, server, SEEN_WAIT_TICKS, "In light, a husk " + FAR + " blocks off should see the snuffer's carrier as usual",
-                    minecraft -> hunts(minecraft, lit));
-            hideGui(context, false);
+                // At noon, the snuffer carried, a fresh husk ten blocks off sees them as usual
+                server.runOnServer(minecraft -> minecraft.overworld().getEntity(husk).discard());
+                carry(server, true);
+                freezeTime(server, "noon");
+                waitFor(context, server, SETTLE_TICKS * 2, () -> "The carrier should not be shaded at noon", minecraft ->
+                        !LamplightersSnuffer.shaded(player(minecraft)));
+                int lit = server.computeOnServer(minecraft -> husk(minecraft, FAR).getId());
+                waitFor(context, server, SEEN_WAIT_TICKS, "In light, a husk " + FAR + " blocks off should see the snuffer's carrier as usual",
+                        minecraft -> hunts(minecraft, lit));
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

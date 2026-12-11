@@ -41,7 +41,6 @@ public class ShoresVeilClientTest implements FabricClientGameTest
     private static final double X = 0.5, Z = 0.5;
     /** Narrowed for the pictures of the veil worn, so the face fills more of them. */
     private static final int    CLOSE_FOV = 30;
-    private static final int    DEFAULT_FOV = 70;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -58,81 +57,89 @@ public class ShoresVeilClientTest implements FabricClientGameTest
             server.runCommand("gamemode survival @a");
             server.runCommand("effect give @a minecraft:regeneration 1000 4 true");
             server.runCommand("effect give @a minecraft:resistance 1000 1 true");
-            hideGui(context, true);
-
-            // Worn, it hangs over the face, before a helmet too
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 0");
-            server.runOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            int fov = context.computeOnClient(minecraft -> minecraft.options.fov().get());
+            try
             {
-                var player = player(minecraft);
-                expect(TrinketsApi.getAttachment(player).getInventory(PilgrimRelics.SLOT).getOrCreateSlotAccess(0).set(new ItemStack(VoidHeartItems.WEEPERS_VEIL)),
-                        "The veil should go in the relic slot");
-                expect(WeepersVeil.wearing(player), "The veil should be worn once in the relic slot");
-            });
-            context.runOnClient(minecraft ->
+                hideGui(context, true);
+
+                // Worn, it hangs over the face, before a helmet too
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 0");
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    expect(TrinketsApi.getAttachment(player).getInventory(PilgrimRelics.SLOT).getOrCreateSlotAccess(0).set(new ItemStack(VoidHeartItems.WEEPERS_VEIL)),
+                            "The veil should go in the relic slot");
+                    expect(WeepersVeil.wearing(player), "The veil should be worn once in the relic slot");
+                });
+                context.runOnClient(minecraft ->
+                {
+                    minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                    minecraft.options.fov().set(CLOSE_FOV);
+                });
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-veil-worn");
+                server.runOnServer(minecraft -> player(minecraft).setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET)));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-veil-helmed");
+                server.runOnServer(minecraft -> player(minecraft).setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY));
+                context.runOnClient(minecraft -> minecraft.options.fov().set(fov));
+
+                // The wearer wades through the Weeping's blood unslowed, on the server and on their own client
+                var feet = new BlockPos((int) Math.floor(X), FLAT_FEET, (int) Math.floor(Z));
+                server.runOnServer(minecraft -> lay(minecraft, feet, false));
+                context.waitTicks(SETTLE_TICKS);
+                server.runOnServer(minecraft -> expect(speedFactor(player(minecraft)) == 1, "The veil's wearer should wade through a Weeping pool unslowed, not at "
+                        + speedFactor(player(minecraft))));
+                expectClient(context, "The wearer's own client should not slow them in a Weeping pool either",
+                        minecraft -> speedFactor(minecraft.player) == 1);
+
+                // Without it, the Weeping's pool slows them, but blood the veil spilled doesn't
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    TrinketsApi.getAttachment(player).getInventory(PilgrimRelics.SLOT).getOrCreateSlotAccess(0).set(ItemStack.EMPTY);
+                    expect(speedFactor(player) == ShoresContent.BLACK_BLOOD_SLOWING, "A Weeping pool should slow a player without the veil, not "
+                            + speedFactor(player));
+                    lay(minecraft, feet, true);
+                    expect(speedFactor(player) == 1, "Spilled blood should let any player through unslowed, not " + speedFactor(player));
+                    minecraft.overworld().removeBlock(feet, false);
+                    expect(TrinketsApi.getAttachment(player).getInventory(PilgrimRelics.SLOT).getOrCreateSlotAccess(0).set(new ItemStack(VoidHeartItems.WEEPERS_VEIL)),
+                            "The veil should go back on");
+                });
+
+                // Struck by a husk, the wearer spills blood round them and under it, which withers, weakens and slows it
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+                server.runCommand("tp @a " + aimedPose(X, FLAT_FEET, Z, X + 2, FLAT_FEET + 1, Z + 2));
+                int husk = server.computeOnServer(minecraft -> spawn(minecraft, EntityTypes.HUSK, X + 2, FLAT_FEET, Z + 2).getId());
+                waitFor(context, server, SPILL_WAIT_TICKS, "A husk's blow should spill the wearer's blood round them", minecraft -> spilled(minecraft) > 0);
+                waitFor(context, server, SICKEN_WAIT_TICKS, "The husk standing in spilled blood should be withered and weakened", minecraft ->
+                {
+                    var mob = (Husk) minecraft.overworld().getEntity(husk);
+                    return mob != null && mob.hasEffect(MobEffects.WITHER) && mob.hasEffect(MobEffects.WEAKNESS);
+                });
+                server.runOnServer(minecraft ->
+                {
+                    var mob = minecraft.overworld().getEntity(husk);
+                    if (minecraft.overworld().getBlockState(mob.blockPosition()).is(ShoresContent.BLACK_BLOOD_POOL))
+                        expect(speedFactor(mob) < 1, "Spilled blood should slow the husk standing in it, not " + speedFactor(mob));
+                });
+                // Seen from over the wearer's shoulder, looking down on the blood round them and the husk
+                server.runCommand("tp @a " + aimedPose(X, FLAT_FEET, Z, X + 1.5, FLAT_FEET - 1.5, Z + 1.5));
+                context.waitTicks(4);
+                context.takeScreenshot("shores-veil-spill");
+
+                // The spill dries within seconds once nobody strikes the wearer
+                server.runOnServer(minecraft -> minecraft.overworld().getEntity(husk).discard());
+                waitFor(context, server, DRY_WAIT_TICKS, "Spilled blood should dry within seconds", minecraft -> spilled(minecraft) == 0);
+
+                server.runCommand("gamemode creative @a");
+            }
+            finally
             {
-                minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-                minecraft.options.fov().set(CLOSE_FOV);
-            });
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-veil-worn");
-            server.runOnServer(minecraft -> player(minecraft).setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET)));
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-veil-helmed");
-            server.runOnServer(minecraft -> player(minecraft).setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY));
-            context.runOnClient(minecraft -> minecraft.options.fov().set(DEFAULT_FOV));
-
-            // The wearer wades through the Weeping's blood unslowed, on the server and on their own client
-            var feet = new BlockPos((int) Math.floor(X), FLAT_FEET, (int) Math.floor(Z));
-            server.runOnServer(minecraft -> lay(minecraft, feet, false));
-            context.waitTicks(SETTLE_TICKS);
-            server.runOnServer(minecraft -> expect(speedFactor(player(minecraft)) == 1, "The veil's wearer should wade through a Weeping pool unslowed, not at "
-                    + speedFactor(player(minecraft))));
-            expectClient(context, "The wearer's own client should not slow them in a Weeping pool either",
-                    minecraft -> speedFactor(minecraft.player) == 1);
-
-            // Without it, the Weeping's pool slows them, but blood the veil spilled doesn't
-            server.runOnServer(minecraft ->
-            {
-                var player = player(minecraft);
-                TrinketsApi.getAttachment(player).getInventory(PilgrimRelics.SLOT).getOrCreateSlotAccess(0).set(ItemStack.EMPTY);
-                expect(speedFactor(player) == ShoresContent.BLACK_BLOOD_SLOWING, "A Weeping pool should slow a player without the veil, not "
-                        + speedFactor(player));
-                lay(minecraft, feet, true);
-                expect(speedFactor(player) == 1, "Spilled blood should let any player through unslowed, not " + speedFactor(player));
-                minecraft.overworld().removeBlock(feet, false);
-                expect(TrinketsApi.getAttachment(player).getInventory(PilgrimRelics.SLOT).getOrCreateSlotAccess(0).set(new ItemStack(VoidHeartItems.WEEPERS_VEIL)),
-                        "The veil should go back on");
-            });
-
-            // Struck by a husk, the wearer spills blood round them and under it, which withers, weakens and slows it
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            server.runCommand("tp @a " + aimedPose(X, FLAT_FEET, Z, X + 2, FLAT_FEET + 1, Z + 2));
-            int husk = server.computeOnServer(minecraft -> spawn(minecraft, EntityTypes.HUSK, X + 2, FLAT_FEET, Z + 2).getId());
-            waitFor(context, server, SPILL_WAIT_TICKS, "A husk's blow should spill the wearer's blood round them", minecraft -> spilled(minecraft) > 0);
-            waitFor(context, server, SICKEN_WAIT_TICKS, "The husk standing in spilled blood should be withered and weakened", minecraft ->
-            {
-                var mob = (Husk) minecraft.overworld().getEntity(husk);
-                return mob != null && mob.hasEffect(MobEffects.WITHER) && mob.hasEffect(MobEffects.WEAKNESS);
-            });
-            server.runOnServer(minecraft ->
-            {
-                var mob = minecraft.overworld().getEntity(husk);
-                if (minecraft.overworld().getBlockState(mob.blockPosition()).is(ShoresContent.BLACK_BLOOD_POOL))
-                    expect(speedFactor(mob) < 1, "Spilled blood should slow the husk standing in it, not " + speedFactor(mob));
-            });
-            // Seen from over the wearer's shoulder, looking down on the blood round them and the husk
-            server.runCommand("tp @a " + aimedPose(X, FLAT_FEET, Z, X + 1.5, FLAT_FEET - 1.5, Z + 1.5));
-            context.waitTicks(4);
-            context.takeScreenshot("shores-veil-spill");
-
-            // The spill dries within seconds once nobody strikes the wearer
-            server.runOnServer(minecraft -> minecraft.overworld().getEntity(husk).discard());
-            waitFor(context, server, DRY_WAIT_TICKS, "Spilled blood should dry within seconds", minecraft -> spilled(minecraft) == 0);
-
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, false);
-            server.runCommand("gamemode creative @a");
+                context.runOnClient(minecraft -> minecraft.options.fov().set(fov));
+                restoreClient(context, server, saved);
+            }
         }
     }
 
