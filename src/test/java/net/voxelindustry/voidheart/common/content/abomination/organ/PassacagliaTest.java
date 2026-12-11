@@ -38,15 +38,15 @@ class PassacagliaTest
     }
 
     @Test
-    void wayFor_givenEachFrameSize_thenTheFirstVariationOrTheThemeAndTwoOrThree()
+    void wayFor_givenEachFrameSize_thenTheLastTwoOrFourVariationsOrTheThemeAndAllFive()
     {
-        assertThat(Passacaglia.SCORE.wayFor(SMALL)).containsExactly(new Span(192, 384));
-        assertThat(Passacaglia.SCORE.wayFor(MEDIUM)).containsExactly(new Span(0, 561, 15));
-        assertThat(Passacaglia.SCORE.wayFor(LARGE)).containsExactly(new Span(0, 768));
+        assertThat(Passacaglia.SCORE.wayFor(SMALL)).containsExactly(new Span(753, 1137, 23));
+        assertThat(Passacaglia.SCORE.wayFor(MEDIUM)).containsExactly(new Span(384, 1137, 23));
+        assertThat(Passacaglia.SCORE.wayFor(LARGE)).containsExactly(new Span(0, 1137, 23));
         for (int total : new int[] { SMALL, MEDIUM, LARGE })
         {
             double quarter = (double) total / OrganScore.length(Passacaglia.SCORE.wayFor(total)) * 8 / 20;
-            assertThat(quarter).as("seconds a quarter note lasts over %d ticks", total).isBetween(0.8, 1.3);
+            assertThat(quarter).as("seconds a quarter note lasts over %d ticks", total).isBetween(0.55, 0.7);
         }
     }
 
@@ -66,26 +66,27 @@ class PassacagliaTest
         int all = of(whole(MEDIUM, 3), Voice.BASS).size();
         assertThat(lower).isGreaterThan(2);
         assertThat(all).isGreaterThan(lower);
+        assertThat(of(whole(MEDIUM, 3), Voice.FLUTE).size()).as("the alto's highest notes").isGreaterThan(of(whole(MEDIUM, 2), Voice.FLUTE).size());
     }
 
     @Test
-    void at_givenEachSize_thenThePedalStatesTheThemeOncePerVariation()
+    void at_givenEachSize_thenThePedalStatesTheThemeOncePerVariationAndBreaksItUpInTheFifth()
     {
-        assertThat(of(whole(SMALL, 1), Voice.PEDAL)).hasSize(15);
-        assertThat(of(whole(MEDIUM, 1), Voice.PEDAL)).hasSize(45);
-        assertThat(of(whole(LARGE, 1), Voice.PEDAL)).hasSize(60);
+        assertThat(of(whole(SMALL, 1), Voice.PEDAL)).hasSize(15 + 22);
+        assertThat(of(whole(MEDIUM, 1), Voice.PEDAL)).hasSize(3 * 15 + 22);
+        assertThat(of(whole(LARGE, 1), Voice.PEDAL)).hasSize(5 * 15 + 22);
     }
 
     @Test
-    void at_givenTheMediumHymn_thenThePedalOpensAloneFromCToG()
+    void at_givenTheLargeHymn_thenThePedalOpensAloneFromCToG()
     {
-        var notes = whole(MEDIUM, 3);
+        var notes = whole(LARGE, 3);
         var pedal = of(notes, Voice.PEDAL);
         assertThat(pedal.get(0).tick()).isZero();
         assertThat(pedal.get(0).note().semitone()).isEqualTo(TONIC + 12);
         assertThat(pedal.get(1).note().semitone() - pedal.get(0).note().semitone()).as("C rising to G").isEqualTo(7);
         assertThat(notes.stream().filter(timed -> timed.note().voice() != Voice.PEDAL).findFirst().orElseThrow().tick())
-                .as("the hands entering in the first variation").isEqualTo(196 * MEDIUM / 576);
+                .as("the hands entering in the first variation").isEqualTo(196 * LARGE / 1160);
     }
 
     @Test

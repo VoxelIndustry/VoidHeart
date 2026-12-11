@@ -37,15 +37,15 @@ class AdamsFallTest
     }
 
     @Test
-    void wayFor_givenEachFrameSize_thenTheReturnOrTheWholeOrItRepeated()
+    void wayFor_givenEachFrameSize_thenTheAbgesangOrTheWholeOrTheWholeAndTheAbgesang()
     {
-        assertThat(AdamsFall.SCORE.wayFor(SMALL)).containsExactly(new Span(232, 424));
-        assertThat(AdamsFall.SCORE.wayFor(MEDIUM)).containsExactly(new Span(0, 112), new Span(144, 424));
-        assertThat(AdamsFall.SCORE.wayFor(LARGE)).containsExactly(new Span(0, 144), new Span(16, 112), new Span(144, 424));
+        assertThat(AdamsFall.SCORE.wayFor(SMALL)).containsExactly(new Span(160, 424));
+        assertThat(AdamsFall.SCORE.wayFor(MEDIUM)).containsExactly(new Span(0, 144), new Span(16, 112), new Span(144, 424));
+        assertThat(AdamsFall.SCORE.wayFor(LARGE)).containsExactly(new Span(0, 144), new Span(16, 112), new Span(144, 424, 8), new Span(160, 424));
         for (int total : new int[] { SMALL, MEDIUM, LARGE })
         {
             double quarter = (double) total / OrganScore.length(AdamsFall.SCORE.wayFor(total)) * 8 / 20;
-            assertThat(quarter).as("seconds a quarter note lasts over %d ticks", total).isBetween(1.2, 1.4);
+            assertThat(quarter).as("seconds a quarter note lasts over %d ticks", total).isBetween(0.85, 1.0);
         }
     }
 
@@ -73,7 +73,7 @@ class AdamsFallTest
         var notes = whole(MEDIUM, 3);
         var chorale = of(notes, Voice.FLUTE).getFirst();
         assertThat(chorale.note().semitone()).as("A, raised a tritone into the flute").isEqualTo(69 + 6 - Voice.FLUTE.lowestMidi());
-        assertThat(chorale.tick()).isEqualTo(8 * MEDIUM / 392);
+        assertThat(chorale.tick()).isEqualTo(8 * MEDIUM / 520);
 
         var pedal = of(notes, Voice.PEDAL);
         assertThat(pedal.get(0).note().semitone()).isEqualTo(60 - 6 - Voice.PEDAL.lowestMidi());
@@ -97,8 +97,15 @@ class AdamsFallTest
     }
 
     @Test
-    void at_givenALargeHymn_thenItsFirstPartPlaysTwice()
+    void at_givenAMediumHymn_thenItsFirstPartPlaysTwice()
     {
-        assertThat(of(whole(LARGE, 1), Voice.FLUTE)).hasSize(of(whole(MEDIUM, 1), Voice.FLUTE).size() + 15);
+        var chorale = of(whole(MEDIUM, 1), Voice.FLUTE).stream().map(timed -> timed.note().semitone()).toList();
+        assertThat(chorale.subList(16, 28)).as("the three bars after the upbeat, again after the first ending").isEqualTo(chorale.subList(1, 13));
+    }
+
+    @Test
+    void at_givenALargeHymn_thenTheAbgesangPlaysAgainAfterTheWhole()
+    {
+        assertThat(of(whole(LARGE, 1), Voice.FLUTE)).hasSize(of(whole(MEDIUM, 1), Voice.FLUTE).size() + of(whole(SMALL, 1), Voice.FLUTE).size());
     }
 }
