@@ -12,6 +12,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -68,6 +69,24 @@ public class InsightLootClientTest implements FabricClientGameTest
                 checkShare(table, dungeons, inside(DungeonSize.SMALL), VoidHeartItems.SPARK_OF_UNDERSTANDING, 0, 0, "small sparks");
                 checkShare(table, minecraft.overworld(), inside(DungeonSize.SMALL), VoidHeartItems.IDEA_ABOUT_THE_VOID, 0, 0, "outside the dungeons");
 
+                // Every theme's chests hold riches, more of them the deeper the dungeon
+                for (var theme : DungeonTheme.values())
+                {
+                    var chests = table(minecraft, "chests/dungeon_" + theme.getSerializedName());
+                    int shallow = riches(chests, dungeons, atDepth(DungeonAddress.MIN_DIFFICULTY));
+                    int deep = riches(chests, dungeons, atDepth(DungeonAddress.MAX_DIFFICULTY));
+                    System.out.println("[Riches] " + theme + ": " + shallow + " shallow, " + deep + " deep in " + ROLLS + " chests");
+                    expect(shallow > 0 && deep > shallow * 4, theme + " chests should hold more riches deeper, got " + shallow + " and " + deep);
+                    expect(riches(chests, minecraft.overworld(), atDepth(DungeonAddress.MAX_DIFFICULTY)) == 0, "No riches outside the dungeons");
+                }
+
+                // Netherite scrap is rare in every Daedalus chest, and rarer in a cache than in a strongbox
+                for (var theme : new String[]{"archive", "cistern", "gallery", "stairwell", "warren", "writhing"})
+                {
+                    checkShare(table(minecraft, "chests/daedalus_cache/" + theme), VoidDaedalus.level(minecraft), Vec3.ZERO, Items.NETHERITE_SCRAP, 0.01, 0.08, theme + " cache");
+                    checkShare(table(minecraft, "chests/daedalus_strongbox/" + theme), VoidDaedalus.level(minecraft), Vec3.ZERO, Items.NETHERITE_SCRAP, 0.05, 0.16, theme + " strongbox");
+                }
+
                 checkShare(minecraft.reloadableRegistries().getLootTable(CACHE), VoidDaedalus.level(minecraft), Vec3.ZERO, VoidHeartItems.SPARK_OF_UNDERSTANDING, 0.4, 0.6, "Daedalus cache");
                 var strongbox = minecraft.reloadableRegistries().getLootTable(STRONGBOX);
                 checkShare(strongbox, VoidDaedalus.level(minecraft), Vec3.ZERO, VoidHeartItems.SPARK_OF_UNDERSTANDING, 0.15, 0.35, "Daedalus strongbox");
@@ -123,6 +142,25 @@ public class InsightLootClientTest implements FabricClientGameTest
         var found = DungeonAddress.at(origin.getX() + 8, origin.getZ() + 8);
         expect(found != null && found.size() == size, "The test spot should be inside a " + size + " dungeon, found " + found);
         return at;
+    }
+
+    private static Vec3 atDepth(int depth)
+    {
+        var origin = new DungeonAddress(DungeonSize.LARGE, DungeonTheme.CATHEDRAL, depth, 0).origin();
+        return new Vec3(origin.getX() + 8.5, origin.getY(), origin.getZ() + 8.5);
+    }
+
+    private static int riches(LootTable table, ServerLevel level, Vec3 origin)
+    {
+        int found = 0;
+        for (int roll = 0; roll < ROLLS; roll++)
+        {
+            var params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, origin).create(LootContextParamSets.CHEST);
+            for (var stack : table.getRandomItems(params))
+                if (stack.is(Items.DIAMOND) || stack.is(Items.GOLD_INGOT) || stack.is(Items.EMERALD) || stack.is(Items.AMETHYST_SHARD))
+                    found += stack.getCount();
+        }
+        return found;
     }
 
     private static void checkShare(LootTable table, ServerLevel level, Vec3 origin, Item item, double least, double most, String what)

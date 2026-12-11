@@ -2,7 +2,8 @@
   "type": "voidheart:shatter_forge",
   "aspects": {
     "voidheart:fiery": 3,
-    "voidheart:stillness": 3
+    "voidheart:stillness": 3,
+    "voidheart:void": 3
   },
   "draw": 3000,
   "inputs": {
