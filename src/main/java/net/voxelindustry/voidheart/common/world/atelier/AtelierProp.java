@@ -222,6 +222,15 @@ public enum AtelierProp
             + "|24 4 1 30 7 2 walnut|24 8 1 30 11 2 walnut|4 5 0 6 6 1 brass|4 9 0 6 10 1 brass|26 5 0 28 6 1 brass|26 9 0 28 10 1 brass"
             + "|2 15 3 7 16 13 vellum|7 15 3 8 16 13 leather|8 15 3 13 16 13 vellum|7 15 13 8 16 15 velvet|13 15 9 15 16 12 glass_dark"),
 
+    /** A stone basin on a stem where the garden's paths cross, still holding water. */
+    GARDEN_BASIN(FLOOR, STONE, "4 0 4 12 2 12 ashlar_0|6 2 6 10 8 10 ashlar_1|2 8 2 14 9 14 ashlar_0|2 9 2 14 11 14 water_dark|1 9 1 15 12 2 ashlar_0"
+            + "|1 9 14 15 12 15 ashlar_0|1 9 2 2 12 14 ashlar_0|14 9 2 15 12 14 ashlar_0"),
+    /** A walnut bench for two against the garden's wall, looking onto the beds. */
+    GARDEN_BENCH(FLOOR, WOOD, "2x1x1", 0, "2 0 4 4 7 6 walnut_dark|28 0 4 30 7 6 walnut_dark|2 0 10 4 7 12 walnut_dark|28 0 10 30 7 12 walnut_dark"
+            + "|1 7 3 31 9 13 walnut|2 9 12 4 15 14 walnut_dark|28 9 12 30 15 14 walnut_dark|4 11 12 28 14 14 walnut|1 15 12 5 16 14 brass|27 15 12 31 16 14 brass"),
+    WATERING_CAN(FLOOR, METAL, "4 0 5 11 6 11 copper|5 6 6 10 7 10 verdigris|7 7 6 8 9 7 brass_dark|7 7 9 8 9 10 brass_dark|7 9 6 8 10 10 brass_dark"
+            + "|11 3 7 13 5 9 copper|13 5 7 15 7 9 copper|14 7 6 16 8 10 brass"),
+
     /** The gantry the Mess stands dormant in at the middle of the star chart: two posts and a beam, its clamps drawn hung from the beam. */
     MESS_GANTRY(FLOOR, METAL, "5x6x1", 0, Drawn.GANTRY, "2 0 2 14 3 14 iron|66 0 2 78 3 14 iron|5 3 4 11 90 12 brass_dark|69 3 4 75 90 12 brass_dark"
             + "|0 90 3 80 96 13 iron|11 84 5 15 90 11 brass|65 84 5 69 90 11 brass|36 86 5 44 90 11 brass"),
