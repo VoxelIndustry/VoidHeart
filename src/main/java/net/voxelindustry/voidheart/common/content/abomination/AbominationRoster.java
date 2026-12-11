@@ -19,9 +19,11 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -29,7 +31,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * Which body of each size every maker keeps, so a maker keeps one Small, one Medium and one Large at a time. A place frees when its body dies or is otherwise
  * removed for good; an operator can free a place whose body was lost some other way. Each kept body's last sighting is kept beside it for the organ's roster,
- * and rosters saved before sightings load with none.
+ * and rosters saved before sightings load with none. A maker may also dismiss a body from the organ: its place frees at once and the body is doomed, dying
+ * the moment it is found loaded, in the world or in a jar, wherever that is.
  */
 public final class AbominationRoster extends SavedData
 {
@@ -37,7 +40,8 @@ public final class AbominationRoster extends SavedData
 
     public static final Codec<AbominationRoster> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, PLACES).fieldOf("kept").forGetter(roster -> roster.kept),
-            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Sighting.CODEC).lenientOptionalFieldOf("seen", Map.of()).forGetter(roster -> roster.seen)
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Sighting.CODEC).lenientOptionalFieldOf("seen", Map.of()).forGetter(roster -> roster.seen),
+            UUIDUtil.STRING_CODEC.listOf().lenientOptionalFieldOf("doomed", List.of()).forGetter(roster -> List.copyOf(roster.doomed))
     ).apply(instance, AbominationRoster::new));
 
     public static final SavedDataType<AbominationRoster> TYPE = new SavedDataType<>(
@@ -48,13 +52,14 @@ public final class AbominationRoster extends SavedData
 
     private final Map<UUID, Map<FrameSize, UUID>> kept;
     private final Map<UUID, Sighting>             seen;
+    private final Set<UUID>                       doomed;
 
     public AbominationRoster()
     {
-        this(Map.of(), Map.of());
+        this(Map.of(), Map.of(), List.of());
     }
 
-    private AbominationRoster(Map<UUID, Map<FrameSize, UUID>> kept, Map<UUID, Sighting> seen)
+    private AbominationRoster(Map<UUID, Map<FrameSize, UUID>> kept, Map<UUID, Sighting> seen, List<UUID> doomed)
     {
         this.kept = new HashMap<>();
         kept.forEach((maker, places) ->
@@ -64,6 +69,7 @@ public final class AbominationRoster extends SavedData
             this.kept.put(maker, copy);
         });
         this.seen = new HashMap<>(seen);
+        this.doomed = new HashSet<>(doomed);
     }
 
     public static AbominationRoster get(MinecraftServer server)
@@ -150,6 +156,25 @@ public final class AbominationRoster extends SavedData
         seen.remove(body);
         setDirty();
         return true;
+    }
+
+    /** Frees the place of a maker's body of this size and dooms the body, wherever it is; the body freed, if there was one. */
+    public Optional<UUID> dismiss(UUID maker, FrameSize size)
+    {
+        var body = keptBy(maker, size);
+        body.ifPresent(id ->
+        {
+            free(maker, size);
+            doomed.add(id);
+            setDirty();
+        });
+        return body;
+    }
+
+    /** Whether its maker dismissed this body. A doomed body stays doomed, so a copy of its jar can't bring it back either. */
+    public boolean doomed(UUID body)
+    {
+        return doomed.contains(body);
     }
 
     /** Where and how a kept body was last seen: in a jar, or loose at a place, with its hide's {@link Wounds} stage, whoever has it on loan and any name it was given. */

@@ -12,6 +12,7 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
@@ -70,7 +71,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     {
         super(AbominationContent.AMALGAMATION_ORGAN_MENU, containerId);
         this.pos = opening.pos();
-        this.kept = opening.kept();
+        this.kept = new ArrayList<>(opening.kept());
         var level = inventory.player.level();
         var tile = !level.isClientSide() && level.getBlockEntity(pos) instanceof AmalgamationOrganTile found ? found : null;
         this.organ = tile != null ? tile : new SimpleContainer(SLOTS);
@@ -193,6 +194,12 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     public void showRoster(boolean shown)
     {
         rosterShown = shown;
+    }
+
+    /** Drops a dismissed creature's line from the roster shown, as the server frees its place. */
+    public void forgetKept(FrameSize size)
+    {
+        kept.removeIf(line -> line.size() == size);
     }
 
     /** How many reagent slots the frame laid opens, a Small frame's three while none is laid. */
@@ -331,9 +338,27 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     @Override
     public boolean clickMenuButton(Player player, int id)
     {
+        if (id >= AmalgamationOrganTile.BUTTON_DISMISS && id < AmalgamationOrganTile.BUTTON_DISMISS + FrameSize.values().length)
+        {
+            if (player instanceof ServerPlayer viewer)
+                dismiss(viewer, FrameSize.values()[id - AmalgamationOrganTile.BUTTON_DISMISS]);
+            return true;
+        }
         if (player instanceof ServerPlayer serverPlayer && organ instanceof AmalgamationOrganTile tile)
             tile.press(serverPlayer, id);
         return true;
+    }
+
+    /** Frees the viewer's place of this size and ends its creature: now if it is loaded anywhere, else the moment it or its jar is found. */
+    private static void dismiss(ServerPlayer viewer, FrameSize size)
+    {
+        var server = viewer.level().getServer();
+        AbominationRoster.get(server).dismiss(viewer.getUUID(), size).ifPresent(body ->
+        {
+            for (var level : server.getAllLevels())
+                if (level.getEntity(body) instanceof Abomination creature)
+                    creature.dieIfDismissed(level);
+        });
     }
 
     @Override

@@ -25,7 +25,14 @@ public final class LostJars
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) ->
         {
             if (entity instanceof ItemEntity item && GlassJarItem.jarred(item.getItem()) != null)
-                item.setUnlimitedLifetime();
+            {
+                // A copy, so the entity is told its stack changed
+                var stack = item.getItem().copy();
+                if (GlassJarItem.emptyIfDismissed(level, stack))
+                    item.setItem(stack);
+                else
+                    item.setUnlimitedLifetime();
+            }
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) ->
         {

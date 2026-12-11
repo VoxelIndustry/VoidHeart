@@ -89,6 +89,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     private static final int REGEN_INTERVAL       = 20;
     private static final int CHIME_CHECK_INTERVAL = 40;
+    /** Ticks between looks at whether its maker dismissed it, the first on the tick it loads. */
+    private static final int DISMISSAL_CHECK_INTERVAL = 10;
     private static final int ALARM_INTERVAL       = 20;
     /** How much of the way its wings open or fold each tick. */
     private static final float WING_FOLD_STEP     = 0.2F;
@@ -840,9 +842,21 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         return super.causeFallDamage(fallDistance, damageModifier, damageSource);
     }
 
+    /** A body its maker dismissed dies the moment it is found loaded; whether it did. */
+    public boolean dieIfDismissed(ServerLevel level)
+    {
+        if (!isAlive() || !AbominationRoster.get(level.getServer()).doomed(getUUID()))
+            return false;
+        ejectPassengers();
+        kill(level);
+        return true;
+    }
+
     @Override
     public void tick()
     {
+        if (level() instanceof ServerLevel level && tickCount % DISMISSAL_CHECK_INTERVAL == 0 && dieIfDismissed(level))
+            return;
         if (!level().isClientSide() && stunTicks > 0 && --stunTicks == 0)
             entityData.set(DATA_STUNNED, false);
         super.tick();

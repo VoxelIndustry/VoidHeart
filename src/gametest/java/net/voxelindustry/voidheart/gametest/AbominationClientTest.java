@@ -140,6 +140,7 @@ public class AbominationClientTest implements FabricClientGameTest
         forms(context, server);
         guarding(context, server);
         lostJar(context, server);
+        releasing(context, server);
         breaking(context, server);
     }
 
@@ -612,6 +613,71 @@ public class AbominationClientTest implements FabricClientGameTest
             expect(AbominationRoster.get(minecraft).keptBy(player(minecraft).getUUID(), FrameSize.MEDIUM).isEmpty(),
                     "Expected a broken jar to kill its creature and free its maker's place");
         });
+    }
+
+    /**
+     * Released from the Kept roster, after a press and its confirmation, a loose creature dies at once and a jarred one's jar empties in its maker's
+     * inventory, both places freed.
+     */
+    private static void releasing(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("kill @e[type=item]");
+        aimFrom(context, server, 0.5, FLAT_FEET, STAND_Z, 0.5, FLAT_FEET + 0.5, CONSOLE.getZ() + 0.5, 3);
+        server.runCommand("execute as @a at @a run voidheart abomination spawn small flesh");
+        server.runCommand("execute as @a at @a run voidheart abomination spawn medium earth none jar");
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            // Kept to one side, so the click on the console doesn't land on it
+            bodies(minecraft, FrameSize.SMALL).getFirst().snapTo(2.5, FLAT_FEET, 0.5, 0, 0);
+            expect(jarsHeld(minecraft) == 1, "Expected the Medium creature in a jar in its maker's inventory");
+        });
+        rightClick(context);
+        waitForClient(context, 40, "Expected the organ's screen to open", minecraft -> minecraft.gui.screen() instanceof AmalgamationOrganScreen);
+        var kept = panelPoint(context, 206 + 17, 5 + 6);
+        click(context, kept[0], kept[1], 4);
+        waitForClient(context, 20, "Expected the roster to list the Small and Medium creatures", minecraft ->
+                minecraft.gui.screen() instanceof AmalgamationOrganScreen screen && screen.getMenu().rosterShown()
+                        && screen.getMenu().getKept().stream().anyMatch(line -> line.size() == FrameSize.SMALL)
+                        && screen.getMenu().getKept().stream().anyMatch(line -> line.size() == FrameSize.MEDIUM));
+        // Hovered, a row shows its creature's body, the jarred one beside its jar
+        hover(context, new int[] {60, 20 + 13});
+        context.takeScreenshot("abomination-kept-loose");
+        hover(context, new int[] {60, 20 + 26 + 13});
+        context.takeScreenshot("abomination-kept-jarred");
+        var small = panelPoint(context, 211, 20 + 13);
+        hover(context, new int[] {211, 20 + 13});
+        context.takeScreenshot("abomination-release-plate");
+
+        click(context, small[0], small[1], 4);
+        hover(context, null);
+        context.takeScreenshot("abomination-release-armed");
+        hover(context, new int[] {211, 20 + 13});
+        context.takeScreenshot("abomination-release-confirm");
+        expect(server.computeOnServer(minecraft -> bodies(minecraft, FrameSize.SMALL).size()) == 1, "Expected a first press of Release to leave the creature");
+        click(context, small[0], small[1], 4);
+        waitFor(context, server, 20, "Expected the confirmed release to kill the loose Small creature and free its place", minecraft ->
+                bodies(minecraft, FrameSize.SMALL).isEmpty() && AbominationRoster.get(minecraft).keptBy(player(minecraft).getUUID(), FrameSize.SMALL).isEmpty());
+
+        var medium = panelPoint(context, 211, 20 + 26 + 13);
+        click(context, medium[0], medium[1], 4);
+        click(context, medium[0], medium[1], 4);
+        waitFor(context, server, 60, "Expected the confirmed release to empty the Medium creature's jar in its maker's inventory and free its place", minecraft ->
+                jarsHeld(minecraft) == 0 && AbominationRoster.get(minecraft).keptBy(player(minecraft).getUUID(), FrameSize.MEDIUM).isEmpty());
+        hover(context, null);
+        context.takeScreenshot("abomination-release-done");
+        context.setScreen(() -> null);
+        context.waitTicks(2);
+    }
+
+    private static int jarsHeld(MinecraftServer minecraft)
+    {
+        var inventory = player(minecraft).getInventory();
+        int held = 0;
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++)
+            if (GlassJarItem.jarred(inventory.getItem(slot)) != null)
+                held++;
+        return held;
     }
 
     private static ItemEntity jarDrop(MinecraftServer minecraft)

@@ -6,6 +6,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,6 +31,7 @@ import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
 import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
+import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganLayout;
@@ -40,8 +42,11 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -64,7 +69,9 @@ import static net.voxelindustry.voidheart.common.content.abomination.organ.Amalg
  * the order it is laid, frame, parts, jar, each label lit teal while it is the next to lay and rose while it keeps the making from playing; on the right
  * a second hole shows the body it would be, turning to follow the cursor. Under them the stops, then what the making takes: blood, essence and the
  * hymn's length, known before it plays. One line says what keeps it from playing, and every refusal is listed over Play. The Kept plate lays a tablet
- * over both holes listing the viewer's creatures by size, as their roster last saw them when the screen opened.
+ * over both holes listing the viewer's creatures by size, as their roster last saw them when the screen opened. Each creature's row has a Release plate,
+ * which asks again in rose before it ends the creature for good, wherever it is, and hovered, its tooltip shows the creature's body as last seen, with its
+ * jar beside it while it rests in one.
  * <p>
  * Per frame: one blit for the baked slab, the slot plates, three bars and two rows of pips, a few plates and lines of text, and the preview.
  */
@@ -130,6 +137,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private static final int NAME_DY      = 5;
     private static final int STATUS_DY    = 15;
     private static final int PIP_W        = 3;
+    private static final int RELEASE_W    = 44;
+    private static final int CANCEL_W     = 36;
+    private static final int RELEASE_H    = 12;
     /** From this wound stage on, a creature's hide is told in rose. */
     private static final int GRAVE_WOUND = 2;
     private static final long BREAK_ARMED_MILLIS = 3000;
@@ -164,8 +174,14 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private ResearchButton kept;
     private ResearchButton help;
     private long           breakArmedUntil;
+    private final EnumMap<FrameSize, ResearchButton> releases = new EnumMap<>(FrameSize.class);
+    private final EnumMap<FrameSize, ResearchButton> confirms = new EnumMap<>(FrameSize.class);
+    private final EnumMap<FrameSize, ResearchButton> cancels  = new EnumMap<>(FrameSize.class);
+    /** The row whose release waits on its confirmation, if any. */
+    private @Nullable FrameSize releaseArmed;
 
     private @Nullable Abomination preview;
+    private final Map<Long, Abomination> keptBodies = new HashMap<>();
     private int                   previewDesign = -1;
     private long                  previewSeed   = -1;
 
@@ -210,6 +226,30 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         help = addRenderableWidget(new ResearchButton(leftPos + HELP_X, topPos + KEPT_Y, HELP_W, KEPT_H, true,
                 pressed -> ResearchScreen.read(BuiltInRegistries.ITEM.getKey(AbominationContent.AMALGAMATION_ORGAN.asItem()))));
         help.setMessage(Component.literal("?"));
+
+        for (var size : FrameSize.values())
+        {
+            int right = leftPos + ROSTER_X + ROSTER_W - ROSTER_PAD;
+            int y = topPos + ROSTER_Y + size.ordinal() * ROSTER_ROW + (ROSTER_ROW - RELEASE_H) / 2;
+            var release = addRenderableWidget(new ResearchButton(right - RELEASE_W, y, RELEASE_W, RELEASE_H, true, pressed -> releaseArmed = size));
+            release.setMessage(Component.translatable(MODID + ".organ.release"));
+            releases.put(size, release);
+            var confirm = addRenderableWidget(new ResearchButton(right - RELEASE_W, y, RELEASE_W, RELEASE_H, pressed -> release(size)));
+            confirm.warning = true;
+            confirm.setMessage(Component.translatable(MODID + ".organ.release.confirm"));
+            confirms.put(size, confirm);
+            var cancel = addRenderableWidget(new ResearchButton(right - RELEASE_W - 4 - CANCEL_W, y, CANCEL_W, RELEASE_H, true, pressed -> releaseArmed = null));
+            cancel.setMessage(Component.translatable(MODID + ".organ.release.cancel"));
+            cancels.put(size, cancel);
+        }
+    }
+
+    /** Ends the creature of this size for good, its line dropped from the roster at once. */
+    private void release(FrameSize size)
+    {
+        releaseArmed = null;
+        press(AmalgamationOrganTile.BUTTON_DISMISS + size.ordinal());
+        menu.forgetKept(size);
     }
 
     private void press(int id)
@@ -253,6 +293,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     {
         minecraft.getTextureManager().release(PANEL);
         preview = null;
+        keptBodies.clear();
         super.removed();
     }
 
@@ -286,6 +327,15 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         calling.active = idle;
         calling.visible = sight;
         kept.selected = menu.rosterShown();
+        if (!menu.rosterShown() || releaseArmed != null && keptLine(releaseArmed).isEmpty())
+            releaseArmed = null;
+        for (var size : FrameSize.values())
+        {
+            boolean shown = menu.rosterShown() && keptLine(size).isPresent();
+            releases.get(size).visible = shown && releaseArmed != size;
+            confirms.get(size).visible = shown && releaseArmed == size;
+            cancels.get(size).visible = shown && releaseArmed == size;
+        }
         calling.setMessage(Component.translatable(MODID + ".abomination.calling." + menu.calling().getSerializedName()));
     }
 
@@ -603,7 +653,13 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         if (!menu.getCarried().isEmpty())
             return;
         var lines = tooltip(mouseX, mouseY);
-        if (!lines.isEmpty())
+        if (lines.isEmpty())
+            return;
+        var creature = keptCreature(mouseX, mouseY);
+        if (creature != null)
+            graphics.setTooltipForNextFrame(font, ResearchScreen.wrapped(font, lines), Optional.of(creature), DefaultTooltipPositioner.INSTANCE, mouseX, mouseY,
+                    false, null);
+        else
             ResearchScreen.wrappedTooltip(graphics, font, lines, mouseX, mouseY);
     }
 
@@ -616,6 +672,15 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
                     Component.translatable(MODID + ".organ.help.read", ReadKey.READ.getTranslatedKeyMessage()));
         if (kept.isHovered())
             return lines(Component.translatable(MODID + ".organ.kept.desc"));
+        for (var size : FrameSize.values())
+        {
+            if (releases.get(size).visible && releases.get(size).isHovered())
+                return lines(Component.translatable(MODID + ".organ.release.desc"), Component.translatable(MODID + ".organ.release.how"));
+            if (confirms.get(size).visible && confirms.get(size).isHovered())
+                return lines(Component.translatable(MODID + ".organ.release.desc").withColor(LACK_COLOR), Component.translatable(MODID + ".organ.release.final"));
+            if (cancels.get(size).visible && cancels.get(size).isHovered())
+                return lines(Component.translatable(MODID + ".organ.release.keep"));
+        }
         if (menu.rosterShown())
             return rosterTooltip(mouseX, mouseY);
         if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.index < AmalgamationOrganTile.SLOTS)
@@ -790,43 +855,114 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         int y0 = topPos + ROSTER_Y;
         ResearchScreen.tablet(graphics, new ResearchScreen.Bounds(x0, y0, ROSTER_W, ROSTER_ROW * FrameSize.values().length));
         int left = x0 + ROSTER_PAD;
-        int right = x0 + ROSTER_W - ROSTER_PAD;
         for (var size : FrameSize.values())
         {
+            int right = x0 + ROSTER_W - ROSTER_PAD;
             int top = y0 + size.ordinal() * ROSTER_ROW;
             if (size.ordinal() > 0)
                 graphics.fill(left, top, right, top + 1, RULE_COLOR);
             var line = keptLine(size);
             var seen = line.flatMap(AbominationRoster.Kept::seen);
             int textX = left + PIP_W + 4;
-            var name = seen.flatMap(AbominationRoster.Sighting::name).<Component>map(Component::literal)
-                    .orElseGet(() -> Component.translatable(Abomination.typeOf(size).getDescriptionId()));
-            graphics.text(font, name, textX, top + NAME_DY,
-                    line.isPresent() ? TEXT_COLOR : MUTED_COLOR, false);
-            int statusRight = right;
-            var kind = seen.map(sighting -> kind(sighting.design())).orElseGet(() -> sizeName(size));
-            graphics.text(font, kind, right - font.width(kind), top + NAME_DY, MUTED_COLOR, false);
+            if (releaseArmed == size)
+            {
+                int room = right - RELEASE_W - CANCEL_W - 12 - textX;
+                var name = seen.flatMap(AbominationRoster.Sighting::name).<Component>map(Component::literal)
+                        .orElseGet(() -> Component.translatable(Abomination.typeOf(size).getDescriptionId()));
+                graphics.text(font, font.plainSubstrByWidth(name.getString(), room), textX, top + NAME_DY, TEXT_COLOR, false);
+                graphics.text(font, font.plainSubstrByWidth(Component.translatable(MODID + ".organ.release.ask").getString(), room), textX, top + STATUS_DY,
+                        LACK_COLOR, false);
+                continue;
+            }
+            // A kept creature's row leaves room for its Release plate: its wound stands by its name, its kind left to the row's tooltip
+            if (line.isPresent())
+                right -= RELEASE_W + 6;
+            int nameRight = right;
             if (seen.isPresent())
             {
                 var sighting = seen.get();
                 graphics.fill(left, top + NAME_DY - 1, left + PIP_W, top + STATUS_DY + font.lineHeight - 2, pipColor(sighting.design().blood(), false));
                 var wound = Component.translatable(MODID + ".organ.roster.wound." + sighting.wound());
-                graphics.text(font, wound, right - font.width(wound), top + STATUS_DY, sighting.wound() >= GRAVE_WOUND ? LACK_COLOR : MUTED_COLOR, false);
-                statusRight -= font.width(wound) + 6;
+                graphics.text(font, wound, right - font.width(wound), top + NAME_DY, sighting.wound() >= GRAVE_WOUND ? LACK_COLOR : MUTED_COLOR, false);
+                nameRight -= font.width(wound) + 6;
             }
+            else if (line.isEmpty())
+            {
+                var kind = sizeName(size);
+                graphics.text(font, kind, right - font.width(kind), top + NAME_DY, MUTED_COLOR, false);
+                nameRight -= font.width(kind) + 6;
+            }
+            var name = seen.flatMap(AbominationRoster.Sighting::name).<Component>map(Component::literal)
+                    .orElseGet(() -> Component.translatable(Abomination.typeOf(size).getDescriptionId()));
+            graphics.text(font, font.plainSubstrByWidth(name.getString(), nameRight - textX), textX, top + NAME_DY, line.isPresent() ? TEXT_COLOR : MUTED_COLOR,
+                    false);
             var status = status(line);
-            graphics.text(font, font.plainSubstrByWidth(status.getString(), statusRight - textX), textX, top + STATUS_DY, statusColor(line), false);
+            graphics.text(font, font.plainSubstrByWidth(status.getString(), right - textX), textX, top + STATUS_DY, statusColor(line), false);
         }
+    }
+
+    /** The roster row under the cursor, if any. */
+    private @Nullable FrameSize rosterRow(int mouseX, int mouseY)
+    {
+        int row = (mouseY - topPos - ROSTER_Y) / ROSTER_ROW;
+        int x = mouseX - leftPos - ROSTER_X;
+        if (mouseY < topPos + ROSTER_Y || row >= FrameSize.values().length || x < 0 || x >= ROSTER_W)
+            return null;
+        return FrameSize.values()[row];
+    }
+
+    /** The body of the creature on the roster row under the cursor, as last seen, with its jar if it rests in one; none off the rows or their plates. */
+    private @Nullable KeptCreatureTooltip keptCreature(int mouseX, int mouseY)
+    {
+        if (!menu.rosterShown() || kept.isHovered())
+            return null;
+        var size = rosterRow(mouseX, mouseY);
+        if (size == null || releases.get(size).isHovered() || confirms.get(size).isHovered() || cancels.get(size).isHovered())
+            return null;
+        var sighting = keptLine(size).flatMap(AbominationRoster.Kept::seen).orElse(null);
+        if (sighting == null)
+            return null;
+        var body = keptBody(sighting);
+        if (body == null)
+            return null;
+        return new KeptCreatureTooltip(body, sighting.jarred() ? GlassJarItem.picturing(sighting.design()) : ItemStack.EMPTY);
+    }
+
+    /** A body formed from a sighting's design, its hide torn as the sighting saw it, made once per creature while the screen is open. */
+    private @Nullable Abomination keptBody(AbominationRoster.Sighting sighting)
+    {
+        var design = sighting.design();
+        long key = design.seed() * 31 + design.pack();
+        var body = keptBodies.get(key);
+        if (body == null)
+        {
+            if (minecraft.level == null)
+                return null;
+            body = Abomination.typeOf(design.size()).create(minecraft.level, EntitySpawnReason.LOAD);
+            if (body == null)
+                return null;
+            // Its render state reads an id, which only joining a world would give it
+            body.setId(-0x0A6B - keptBodies.size());
+            body.form(design, null);
+            keptBodies.put(key, body);
+        }
+        body.setHealth(body.getMaxHealth() * woundShare(sighting.wound()));
+        return body;
+    }
+
+    /** A share of health that shows this wound stage: whole at the top, then just under each threshold. */
+    private static float woundShare(int wound)
+    {
+        return wound <= 0 ? 1 : AbominationBalance.WOUND_STAGES[Math.min(wound, AbominationBalance.WOUND_STAGES.length) - 1] - 0.01F;
     }
 
     /** A row's blood, kind and whole status, which its line may have had to cut short. */
     private List<Component> rosterTooltip(int mouseX, int mouseY)
     {
-        int row = (mouseY - topPos - ROSTER_Y) / ROSTER_ROW;
-        int x = mouseX - leftPos - ROSTER_X;
-        if (mouseY < topPos + ROSTER_Y || row >= FrameSize.values().length || x < 0 || x >= ROSTER_W)
+        var size = rosterRow(mouseX, mouseY);
+        if (size == null)
             return List.of();
-        var line = keptLine(FrameSize.values()[row]);
+        var line = keptLine(size);
         var lines = new ArrayList<Component>();
         line.flatMap(AbominationRoster.Kept::seen).ifPresent(sighting ->
         {

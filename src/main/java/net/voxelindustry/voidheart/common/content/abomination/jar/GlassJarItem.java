@@ -9,7 +9,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -40,11 +42,13 @@ import java.util.function.Consumer;
 /**
  * A glass jar to carry a creature in. Laid in the organ's jar slot, the making fills it; emptied on a block, it lets its creature out and stays in the hand,
  * and held to a creature it takes it back in. Only its maker and their covenant's mates may do either. A filled jar holds one, never burns and never
- * despawns; broken anyway, its creature dies with it.
+ * despawns; broken anyway, its creature dies with it, and its creature dismissed from the organ, it empties of dust.
  */
 public class GlassJarItem extends Item
 {
     private static final Logger LOGGER = LogUtils.getLogger();
+    /** Ticks between looks at whether a carried jar's creature was dismissed. */
+    private static final int DISMISSAL_CHECK_INTERVAL = 20;
 
     public GlassJarItem(Properties properties)
     {
@@ -143,6 +147,8 @@ public class GlassJarItem extends Item
         {
             if (result == Release.WITHERED)
                 player.sendOverlayMessage(Component.translatable("voidheart.jar.withered"));
+            else if (result == Release.DISMISSED)
+                player.sendOverlayMessage(Component.translatable("voidheart.jar.dismissed"));
             stack.shrink(1);
             var empty = new ItemStack(AbominationContent.GLASS_JAR);
             if (stack.isEmpty())
@@ -165,6 +171,8 @@ public class GlassJarItem extends Item
         OUT,
         /** It had no place left: its maker made another of its size while it waited. The jar empties of dust. */
         WITHERED,
+        /** Its maker dismissed it from the organ. The jar empties of dust. */
+        DISMISSED,
         /** It couldn't come out here, or is already out; the jar stays full. */
         BLOCKED
     }
@@ -183,6 +191,11 @@ public class GlassJarItem extends Item
         if (jarred.saved().isEmpty())
             return Release.BLOCKED;
         var roster = AbominationRoster.get(level.getServer());
+        if (roster.doomed(jarred.body()))
+        {
+            level.playSound(null, where.x, where.y, where.z, SoundEvents.SAND_BREAK, SoundSource.PLAYERS, 0.8F, 0.6F);
+            return Release.DISMISSED;
+        }
         var size = jarred.design().size();
         var kept = roster.keptBy(jarred.maker(), size);
         if (kept.isPresent() && !kept.get().equals(jarred.body()))
@@ -212,6 +225,24 @@ public class GlassJarItem extends Item
         level.playSound(null, where.x, where.y, where.z, SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 1, 0.6F);
         level.playSound(null, where.x, where.y, where.z, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 0.8F, 0.6F);
         return Release.OUT;
+    }
+
+    /** A jar whose creature its maker dismissed empties of dust once it is found: carried, or loaded lying on the ground; whether it did. */
+    public static boolean emptyIfDismissed(ServerLevel level, ItemStack stack)
+    {
+        var jarred = jarred(stack);
+        if (jarred == null || jarred.saved().isEmpty() || !AbominationRoster.get(level.getServer()).doomed(jarred.body()))
+            return false;
+        stack.remove(VoidHeartDataComponents.JARRED);
+        stack.remove(DataComponents.MAX_STACK_SIZE);
+        return true;
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot)
+    {
+        if (owner.tickCount % DISMISSAL_CHECK_INTERVAL == 0 && emptyIfDismissed(level, stack))
+            level.playSound(null, owner.blockPosition(), SoundEvents.SAND_BREAK, SoundSource.PLAYERS, 0.6F, 0.6F);
     }
 
     // A jar broken -------------------------------------------------------------------------------------------------------

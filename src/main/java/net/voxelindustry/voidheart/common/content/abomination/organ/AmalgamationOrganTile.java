@@ -111,6 +111,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int BUTTON_CALLING = 20;
     public static final int BUTTON_PLAY   = 30;
     public static final int BUTTON_BREAK  = 40;
+    /** The roster's dismissals, one per frame size, handled by the menu since they act on the viewer's roster rather than the organ. */
+    public static final int BUTTON_DISMISS = 50;
 
     public static final int STATE_VIEWER_MAKES = 1 << 4;
 
