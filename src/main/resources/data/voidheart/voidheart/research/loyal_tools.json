@@ -1,0 +1,14 @@
+{
+  "tier": 3,
+  "constellation": "rites",
+  "icon": "minecraft:netherite_pickaxe",
+  "insight_cost": 40,
+  "knowledge_cost": 4000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:ravenous_digging"
+  ],
+  "blueprint": "voidheart:loyal_tools",
+  "unlocks": [],
+  "recipes": []
+}

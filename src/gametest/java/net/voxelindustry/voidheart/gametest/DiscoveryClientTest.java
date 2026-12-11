@@ -11,6 +11,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
+import net.voxelindustry.voidheart.common.content.sin.appetite.LoyalTools;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.Discovery;
 import net.voxelindustry.voidheart.common.content.research.DiscoveryPlaces;
@@ -121,8 +122,13 @@ public class DiscoveryClientTest implements FabricClientGameTest
         server.runCommand("execute in voidheart:daedalus run tp @a " + (district.originX() + DistrictPos.SIZE / 2) + " 64 " + (district.originZ() + DistrictPos.SIZE / 2));
         expectRemembered(context, server, "daedalus_theme_" + server.computeOnServer(minecraft -> DaedalusTheme.at(district).getSerializedName()));
 
+        expect(server.computeOnServer(minecraft -> !KnowledgeState.get(minecraft).of(player(minecraft).getUUID()).knowsBlueprint(LoyalTools.BLUEPRINT)),
+                "Loyal Tools should stay hidden before the Underway");
         server.runCommand("execute as @a run voidheart underway temple dry");
         expectRemembered(context, server, "underway", "underway_temple");
+        // First standing in the Underway finds the research that opens a Ravenous tool's outer rings
+        expect(server.computeOnServer(minecraft -> KnowledgeState.get(minecraft).of(player(minecraft).getUUID()).knowsBlueprint(LoyalTools.BLUEPRINT)),
+                "Standing in the Underway should find Loyal Tools");
 
         server.runCommand("execute as @a run voidheart atelier enter");
         expectRemembered(context, server, "kernacian_atelier");

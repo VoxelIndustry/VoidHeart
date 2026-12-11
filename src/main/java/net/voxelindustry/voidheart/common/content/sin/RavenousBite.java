@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -16,12 +17,15 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.sin.appetite.Appetites;
+import net.voxelindustry.voidheart.common.content.sin.appetite.SecondMouth;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
 import java.util.HashMap;
@@ -32,8 +36,10 @@ import java.util.UUID;
 /**
  * A pickaxe or shovel infused with Ravenous Gold keeps eating, one ring per tick, nearest first. Breaking an ore takes the vein of the same ore around it.
  * Breaking anything else takes a square on the face hit, going straight in, and never lower than the wielder's feet or the broken block, so walls and
- * floors come out flat. The bitten blocks cost the wielder's hunger and none of the tool's durability, and their drops gather where the first block broke.
- * Sneaking breaks a single block. A starved wielder's tool stops biting until they eat.
+ * floors come out flat. The bitten blocks cost the wielder's hunger, and the tool wears for every second one, Unbreaking and all. Their drops gather where
+ * the first block broke.
+ * Sneaking breaks a single block. A starved wielder's tool stops biting until they eat. The swing is as slow as the slowest block the bite would take, so
+ * striking cobblestone beside obsidian takes as long as striking the obsidian.
  * <p>
  * The client plans with the same rules to outline what a swing would take.
  */
@@ -50,6 +56,12 @@ public final class RavenousBite
      */
     private static boolean biting;
 
+    /**
+     * Set on a thread while it weighs the blocks a bite would take, so weighing one doesn't plan a bite of its own. The client and an integrated server
+     * weigh on threads of their own.
+     */
+    private static final ThreadLocal<Boolean> WEIGHING = ThreadLocal.withInitial(() -> false);
+
     private RavenousBite()
     {
     }
@@ -65,7 +77,19 @@ public final class RavenousBite
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) ->
         {
             if (!biting && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer)
-                start(serverLevel, serverPlayer, pos, state);
+            {
+                var tool = player.getMainHandItem();
+                var paced = start(serverLevel, serverPlayer, pos, state);
+                // Each swing feeds the tool's appetite once, sneaking or not, by the block that paced it rather than by all the bite takes
+                if (!player.isCreative() && !player.isSpectator())
+                {
+                    Appetites.mend(tool, state);
+                    if (paced != null)
+                        Appetites.ate(serverPlayer, tool, paced.state(), paced.hardness());
+                    else
+                        Appetites.ate(serverPlayer, tool, state, state.getDestroySpeed(level, pos));
+                }
+            }
         });
         ServerTickEvents.END_SERVER_TICK.register(RavenousBite::tick);
     }
@@ -78,20 +102,46 @@ public final class RavenousBite
         return stack.is(VoidHeartTags.SIN_DIGGABLE) && SinProficiencies.sinOf(stack) == Sin.GLUTTONY;
     }
 
-    private static void start(ServerLevel level, ServerPlayer player, BlockPos origin, BlockState broken)
+    /** The block that sets how long a swing takes, the hardest a square bite takes or the struck ore of a vein. */
+    private record Pace(BlockState state, float hardness)
+    {
+    }
+
+    /**
+     * Starts the bite a broken block sets off, if any.
+     *
+     * @return what paced the swing, or null when it set off no bite
+     */
+    private static @org.jspecify.annotations.Nullable Pace start(ServerLevel level, ServerPlayer player, BlockPos origin, BlockState broken)
     {
         var hit = HITS.remove(player.getUUID());
         var tool = player.getMainHandItem();
         if (!canBite(player, tool, broken))
-            return;
+            return null;
 
         var face = hit != null && hit.pos().equals(origin) ? hit.face() : faceHit(player, origin);
         var rings = plan(level, player, tool, origin, broken, face);
         if (rings.isEmpty())
-            return;
-        var unfinished = BITES.put(player.getUUID(), new Bite(level, origin.immutable(), edibility(level, tool, broken), tool, rings));
+            return null;
+        var pace = new Pace(broken, broken.getDestroySpeed(level, origin));
+        // A vein breaks no slower than its struck ore, a square as slow as its hardest block
+        if (!isOre(broken))
+        {
+            for (var ring : rings)
+                for (var pos : ring)
+                {
+                    var state = level.getBlockState(pos);
+                    float hardness = state.getDestroySpeed(level, pos);
+                    if (hardness > pace.hardness())
+                        pace = new Pace(state, hardness);
+                }
+        }
+        var bite = new Bite(level, origin.immutable(), edibility(level, tool, broken), tool, rings, isOre(broken) ? null : face);
+        var unfinished = BITES.put(player.getUUID(), bite);
         if (unfinished != null)
             DiggingProficiency.gain(player, unfinished.learned);
+        Appetites.chew(level, player, tool);
+        return pace;
     }
 
     /**
@@ -99,7 +149,7 @@ public final class RavenousBite
      */
     public static boolean canBite(Player player, ItemStack tool, BlockState broken)
     {
-        return bites(tool) && !player.isShiftKeyDown() && !player.isCreative() && !player.isSpectator() && !isStarved(player) && effective(tool, broken);
+        return bites(tool) && !player.isShiftKeyDown() && !player.isCreative() && !player.isSpectator() && fed(player, tool) && effective(tool, broken);
     }
 
     /**
@@ -117,6 +167,33 @@ public final class RavenousBite
         // A swing at a wall never digs lower than the wielder's feet or the broken block, whichever is lower
         var lowestY = face.getAxis().isHorizontal() ? Math.min(Mth.floor(player.getY()), origin.getY()) : level.getMinY();
         return BitePlan.square(origin, face, DiggingProficiency.squareRadius(stage), DiggingProficiency.squareDepth(stage), lowestY, edible);
+    }
+
+    /**
+     * How far one tick of mining takes the struck block: no further than it would take the slowest block the bite would eat with it.
+     *
+     * @param progress how far it takes the struck block alone
+     */
+    public static float slowedProgress(Player player, BlockGetter getter, BlockPos pos, BlockState struck, float progress)
+    {
+        // A vein is all the struck ore, which breaks no slower than itself
+        if (WEIGHING.get() || isOre(struck) || !(getter instanceof Level level) || !canBite(player, player.getMainHandItem(), struck))
+            return progress;
+
+        WEIGHING.set(true);
+        try
+        {
+            var slowest = progress;
+            for (var ring : plan(level, player, player.getMainHandItem(), pos, struck, faceHit(player, pos)))
+            {
+                for (var bitten : ring)
+                    slowest = Math.min(slowest, level.getBlockState(bitten).getDestroyProgress(player, level, bitten));
+            }
+            return slowest;
+        } finally
+        {
+            WEIGHING.set(false);
+        }
     }
 
     public static boolean isOre(BlockState state)
@@ -167,7 +244,14 @@ public final class RavenousBite
             if (player == null || !bite.step(player))
             {
                 if (player != null)
+                {
                     DiggingProficiency.gain(player, bite.learned);
+                    if (bite.square != null && bite.eatenBox != null && bite.ring >= bite.rings.size())
+                    {
+                        Appetites.scent(bite.level, player, bite.tool, bite.eatenBox, bite.square);
+                        SecondMouth.bitten(bite.level, player, bite.tool, bite.origin, bite.square);
+                    }
+                }
                 iterator.remove();
             }
         }
@@ -189,9 +273,15 @@ public final class RavenousBite
         return tool.getDestroySpeed(state) > 1 && (!state.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(state));
     }
 
-    private static boolean isStarved(Player player)
+    public static boolean isStarved(Player player)
     {
         return player.getFoodData().getFoodLevel() <= 0;
+    }
+
+    /** Whether the wielder can feed the bite: not starved, or holding a tool that eats them when they are. */
+    private static boolean fed(Player player, ItemStack tool)
+    {
+        return !isStarved(player) || Appetites.pays(tool, net.voxelindustry.voidheart.common.content.sin.appetite.AppetitePrice.IT_EATS_YOU);
     }
 
     private static final class Bite
@@ -203,9 +293,17 @@ public final class RavenousBite
         private final List<List<BlockPos>>  rings;
         private int                         ring;
         private float                       learned;
+        private int                         eaten;
+        /** The face struck for a square bite, toward the wielder, or null for a vein. */
+        private final @org.jspecify.annotations.Nullable Direction square;
+        /** The box around everything the bite took, the struck block included. */
+        private net.minecraft.world.level.levelgen.structure.@org.jspecify.annotations.Nullable BoundingBox eatenBox;
 
-        private Bite(ServerLevel level, BlockPos origin, Predicate<BlockPos> edible, ItemStack tool, List<List<BlockPos>> rings)
+        private Bite(ServerLevel level, BlockPos origin, Predicate<BlockPos> edible, ItemStack tool, List<List<BlockPos>> rings,
+                     @org.jspecify.annotations.Nullable Direction square)
         {
+            this.square = square;
+            this.eatenBox = new net.minecraft.world.level.levelgen.structure.BoundingBox(origin);
             this.level = level;
             this.origin = origin;
             this.edible = edible;
@@ -224,10 +322,21 @@ public final class RavenousBite
                 return false;
 
             var drops = new AABB(origin);
+            // The struck block counts as bitten for sealing, so what pours in through it is stopped with the first ring
+            var bitten = new java.util.ArrayList<BlockPos>();
+            if (ring == 0)
+                bitten.add(origin);
+            boolean deepslate = false;
+            boolean stopped = false;
+            // Exhaustion a starved wielder owes this ring, taken from their health once it is eaten
+            float devoured = 0;
             for (var pos : rings.get(ring))
             {
-                if (isStarved(player) || player.getMainHandItem() != tool)
-                    return false;
+                if (!fed(player, tool) || player.getMainHandItem() != tool)
+                {
+                    stopped = true;
+                    break;
+                }
 
                 var state = level.getBlockState(pos);
                 if (!edible.test(pos))
@@ -238,17 +347,28 @@ public final class RavenousBite
                     continue;
 
                 crumble(pos, state);
-                player.causeFoodExhaustion(hardness * SinBalance.DIGGING_EXHAUSTION_PER_HARDNESS);
+                // Each bitten block wears the tool half as much as the struck one, rounded down over the whole bite
+                if (++eaten % SinBalance.DIGGING_BLOCKS_PER_WEAR == 0)
+                    tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+                devoured += Appetites.spend(player, tool, hardness * SinBalance.DIGGING_EXHAUSTION_PER_HARDNESS);
+                Appetites.mend(tool, state);
                 learned += hardness;
                 drops = drops.minmax(new AABB(pos));
+                bitten.add(pos.immutable());
+                eatenBox.encapsulate(pos);
+                deepslate |= state.is(net.minecraft.tags.BlockTags.DEEPSLATE_ORE_REPLACEABLES);
             }
             gather(drops);
+            Appetites.seal(level, player, tool, bitten, deepslate);
+            Appetites.devour(level, player, devoured);
+            if (stopped)
+                return false;
             ring++;
             return ring < rings.size();
         }
 
         /**
-         * Breaks the block as the player would, protection and all, then gives back the durability the break cost.
+         * Breaks the block as the player would, protection and all, then gives back the durability the break cost, which the bite charges its own way.
          */
         private boolean eat(ServerPlayer player, BlockPos pos)
         {
