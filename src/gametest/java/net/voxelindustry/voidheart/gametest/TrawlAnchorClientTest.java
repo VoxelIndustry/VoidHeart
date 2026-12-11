@@ -19,6 +19,9 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryLayout;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
+import net.voxelindustry.voidheart.common.content.research.Discoveries;
+import net.voxelindustry.voidheart.common.content.research.Discovery;
+import net.voxelindustry.voidheart.common.content.research.DiscoveryPlaces;
 import net.voxelindustry.voidheart.common.content.trawler.AnchorDefence;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlAnchorEntity;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlAnchorItem;
@@ -186,6 +189,10 @@ public class TrawlAnchorClientTest implements FabricClientGameTest
         context.takeScreenshot("trawl-anchor-needle");
 
         waitFor(context, server, 40, "the player should stand at the entry", minecraft -> player(minecraft).onGround());
+        // The bubble is remembered on a settle tick after entering, and that line would take the overlay from the refusal's
+        waitFor(context, server, 40, "the bubble should be remembered before the anchor is set down", minecraft -> DiscoveryPlaces.at(player(minecraft)).stream()
+                .allMatch(place -> Discoveries.of(minecraft.registryAccess(), Discovery.Kind.VISIT, place)
+                        .map(discovery -> knowledge(minecraft).getDiscovered().contains(discovery.getKey())).orElse(true)));
         var feet = server.computeOnServer(minecraft -> player(minecraft).position());
         clickTop(context, server, feet, BlockPos.containing(feet.x, feet.y - 0.01, feet.z));
         waitForClient(context, 40, "an anchor set far from its site should refuse",
