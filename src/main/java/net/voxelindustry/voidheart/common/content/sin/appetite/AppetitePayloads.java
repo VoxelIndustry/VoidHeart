@@ -57,5 +57,6 @@ public final class AppetitePayloads
         PayloadTypeRegistry.serverboundPlay().register(Take.TYPE, Take.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Take.TYPE, Take::handle);
         OreScentPayload.register();
+        SecondMouth.register();
     }
 }

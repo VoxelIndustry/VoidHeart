@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.sin.appetite.Appetites;
+import net.voxelindustry.voidheart.common.content.sin.appetite.SecondMouth;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
 import java.util.HashMap;
@@ -117,7 +118,7 @@ public final class RavenousBite
      */
     public static boolean canBite(Player player, ItemStack tool, BlockState broken)
     {
-        return bites(tool) && !player.isShiftKeyDown() && !player.isCreative() && !player.isSpectator() && !isStarved(player) && effective(tool, broken);
+        return bites(tool) && !player.isShiftKeyDown() && !player.isCreative() && !player.isSpectator() && fed(player, tool) && effective(tool, broken);
     }
 
     /**
@@ -214,7 +215,10 @@ public final class RavenousBite
                 {
                     DiggingProficiency.gain(player, bite.learned);
                     if (bite.square != null && bite.eatenBox != null && bite.ring >= bite.rings.size())
+                    {
                         Appetites.scent(bite.level, player, bite.tool, bite.eatenBox, bite.square);
+                        SecondMouth.bitten(bite.level, player, bite.tool, bite.origin, bite.square);
+                    }
                 }
                 iterator.remove();
             }
@@ -237,9 +241,15 @@ public final class RavenousBite
         return tool.getDestroySpeed(state) > 1 && (!state.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(state));
     }
 
-    private static boolean isStarved(Player player)
+    public static boolean isStarved(Player player)
     {
         return player.getFoodData().getFoodLevel() <= 0;
+    }
+
+    /** Whether the wielder can feed the bite: not starved, or holding a tool that eats them when they are. */
+    private static boolean fed(Player player, ItemStack tool)
+    {
+        return !isStarved(player) || Appetites.pays(tool, net.voxelindustry.voidheart.common.content.sin.appetite.AppetitePrice.IT_EATS_YOU);
     }
 
     private static final class Bite
@@ -252,6 +262,8 @@ public final class RavenousBite
         private int                         ring;
         private float                       learned;
         private int                         eaten;
+        /** Exhaustion a starved wielder owes the bite, taken from their health a whole half heart at a time. */
+        private float                       devoured;
         /** The face struck for a square bite, toward the wielder, or null for a vein. */
         private final @org.jspecify.annotations.Nullable Direction square;
         /** The box around everything the bite took, the struck block included. */
@@ -287,7 +299,7 @@ public final class RavenousBite
             boolean deepslate = false;
             for (var pos : rings.get(ring))
             {
-                if (isStarved(player) || player.getMainHandItem() != tool)
+                if (!fed(player, tool) || player.getMainHandItem() != tool)
                     return false;
 
                 var state = level.getBlockState(pos);
@@ -302,7 +314,7 @@ public final class RavenousBite
                 // Each bitten block wears the tool half as much as the struck one, rounded down over the whole bite
                 if (++eaten % SinBalance.DIGGING_BLOCKS_PER_WEAR == 0)
                     tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
-                player.causeFoodExhaustion(Appetites.exhaustion(tool, hardness * SinBalance.DIGGING_EXHAUSTION_PER_HARDNESS));
+                devoured += Appetites.spend(player, tool, hardness * SinBalance.DIGGING_EXHAUSTION_PER_HARDNESS);
                 Appetites.ate(player, tool, state, hardness);
                 learned += hardness;
                 drops = drops.minmax(new AABB(pos));
@@ -312,6 +324,7 @@ public final class RavenousBite
             }
             gather(drops);
             Appetites.seal(level, player, tool, bitten, deepslate);
+            devoured = Appetites.devour(level, player, devoured);
             ring++;
             return ring < rings.size();
         }

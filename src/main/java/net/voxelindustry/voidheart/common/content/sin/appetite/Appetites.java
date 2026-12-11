@@ -8,6 +8,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -37,12 +39,16 @@ import java.util.Set;
 import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
 /**
  * A Ravenous tool's appetite at work: it grows with every block the tool breaks or bites, and what it has taken changes how the bite eats. Without the sin
  * it sleeps, kept on the tool for when it is fused again.
  */
 public final class Appetites
 {
+    public static final ResourceKey<DamageType> DEVOURED = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "devoured"));
+
     /** Opens the appetite screen on a slot of the player's inventory, set by the client. */
     public static IntConsumer openFromSlot = slot -> {};
 
@@ -107,6 +113,35 @@ public final class Appetites
     public static float exhaustion(ItemStack tool, float exhaustion)
     {
         return has(tool, AppetiteUpgrade.LEAN_APPETITE) ? exhaustion * AppetiteBalance.LEAN_EXHAUSTION : exhaustion;
+    }
+
+    /**
+     * Spends a bitten block's hunger: on the wielder's food, or, when they are starved and the tool eats them, owed to be taken from their health.
+     *
+     * @return the exhaustion owed, none unless starved
+     */
+    public static float spend(ServerPlayer player, ItemStack tool, float exhaustion)
+    {
+        var spent = exhaustion(tool, exhaustion);
+        if (RavenousBite.isStarved(player) && pays(tool, AppetitePrice.IT_EATS_YOU))
+            return spent;
+        player.causeFoodExhaustion(spent);
+        return 0;
+    }
+
+    /**
+     * It eats you: takes what a starved wielder owes from their health, a heart for each {@link AppetiteBalance#DEVOURED_EXHAUSTION}, through armour.
+     * Half hearts only, so the rest stays owed.
+     *
+     * @return what is still owed
+     */
+    public static float devour(ServerLevel level, ServerPlayer player, float owed)
+    {
+        float halves = (float) Math.floor(owed / AppetiteBalance.DEVOURED_EXHAUSTION * 2);
+        if (halves <= 0)
+            return owed;
+        player.hurtServer(level, level.damageSources().source(DEVOURED), halves);
+        return owed - halves * AppetiteBalance.DEVOURED_EXHAUSTION / 2;
     }
 
     /**

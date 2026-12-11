@@ -361,6 +361,7 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.AvengingReachTooltip.register();
         ClientTickEvents.END_CLIENT_TICK.register(OilEmbers::tick);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.sin.AppetiteSparks::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.sin.SecondMouthClient::tick);
         net.voxelindustry.voidheart.common.content.sin.appetite.Appetites.openFromSlot = net.voxelindustry.voidheart.client.screen.AppetiteScreen::open;
         LevitationClient.register();
         net.voxelindustry.voidheart.client.render.altar.AltarChoiceHint.register();
@@ -523,6 +524,7 @@ public class VoidHeartClient implements ClientModInitializer
             LeyDebugRender.clear();
             LeyDiviningRender.clear();
             net.voxelindustry.voidheart.client.render.sin.OreScentRender.clear();
+            net.voxelindustry.voidheart.client.render.sin.SecondMouthClient.clear();
             AnchorWaypointRender.clear();
             AnchorGlintRender.clear();
             RiftGlintRender.clear();

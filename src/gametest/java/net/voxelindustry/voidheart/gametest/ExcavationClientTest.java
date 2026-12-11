@@ -132,6 +132,7 @@ public class ExcavationClientTest implements FabricClientGameTest
             appetiteGrows(context, server);
             appetiteScreen(context, server);
             appetiteOuterRing(context, server);
+            appetiteLastRing(context, server);
 
             gnawerKeeps(context, server);
             gnawerErases(context, server);
@@ -772,6 +773,79 @@ public class ExcavationClientTest implements FabricClientGameTest
         expect(bread == 2 && carrot == 6 && unhindered == 5, "Expected bread to feed 2, a golden carrot 6 and bread away from the tool 5, got " + bread + ", "
                 + carrot + " and " + unhindered);
         server.runOnServer(minecraft -> player(minecraft).getInventory().clearContent());
+        clearScene(server);
+    }
+
+    /** A long stone wall for the second mouth to tunnel into, deeper than it reaches. */
+    private static void tunnelWall(TestServerContext server)
+    {
+        server.runCommand("fill " + TX + " " + FLAT_FEET + " " + WALL_Z + " " + (TX + 6) + " " + (FLAT_FEET + 5) + " " + (WALL_Z + AppetiteBalance.MOUTH_REACH + 6)
+                + " stone");
+    }
+
+    /**
+     * Ring 3: with the attack held into the hole, the second mouth bites layer after layer on its own as far as it reaches from the face first struck,
+     * and stops when the attack is let go. Its price, It eats you, lets a starved wielder bite on, paying with their health.
+     */
+    private static void appetiteLastRing(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("tp @a " + (TX + 3.5) + " " + FLAT_FEET + " 0.5 0 20");
+        server.runOnServer(minecraft ->
+        {
+            holdAndFeed(minecraft, gluttonous(Items.NETHERITE_PICKAXE), 20, 20);
+            DiggingProficiency.set(player(minecraft), SinBalance.STAGE_STARTS[2] * SinBalance.DIGGING_DEVOTED_POINTS);
+        });
+        appetite(server, "feed " + AppetiteBalance.UPGRADE_HARDNESS[5]);
+        for (var upgrade : new String[]{"lean_appetite", "tempered", "sealing_maw", "second_mouth", "ore_scent", "second_mouth"})
+            appetite(server, "take " + upgrade);
+        expect(server.computeOnServer(minecraft -> held(minecraft, AppetiteUpgrade.SECOND_MOUTH)), "Expected Second mouth taken once ring 2 was whole");
+
+        int depth = DiggingProficiency.squareDepth(3);
+        int reach = AppetiteBalance.MOUTH_REACH;
+        // The last layer the mouth strikes starts short of its reach, and eats its whole depth
+        int lastStart = (reach - 1) / depth * depth;
+        var deepest = BITTEN.south(lastStart + depth - 1);
+        tunnelWall(server);
+        aimFrom(context, server, TX + 3.5, FLAT_FEET, 0.5, BITTEN.getX() + 0.5, BITTEN.getY() + 0.5, BITTEN.getZ());
+        setHudHidden(context, true);
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        waitFor(context, server, 1200, "Expected the second mouth to tunnel to " + deepest, minecraft -> isAir(minecraft, deepest));
+        context.waitTicks(10);
+        context.takeScreenshot("appetite-second-mouth-tunnel");
+        context.waitTicks(80);
+        context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        expect(server.computeOnServer(minecraft -> !isAir(minecraft, deepest.south())), "Expected the second mouth to stop at its reach");
+
+        // Let go after the second layer: the mouth stops within a layer
+        tunnelWall(server);
+        server.runOnServer(minecraft -> resetFood(minecraft));
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        waitFor(context, server, 600, "Expected the second mouth to strike its second layer", minecraft -> isAir(minecraft, BITTEN.south(depth)));
+        context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(120);
+        expect(server.computeOnServer(minecraft -> !isAir(minecraft, BITTEN.south(2 * depth))), "Expected letting go to stop the second mouth");
+        setHudHidden(context, false);
+
+        // It eats you: starved, the bite goes on and takes its hunger from health instead
+        solidWall(server, "stone");
+        var health = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setHealth(player.getMaxHealth());
+            player.getFoodData().setFoodLevel(0);
+            player.getFoodData().setSaturation(0);
+            player.gameMode.destroyBlock(BITTEN);
+            return player.getHealth();
+        });
+        waitFor(context, server, 100, "Expected a starved bite to go on with It eats you", minecraft -> isAir(minecraft, BITTEN.south(depth - 1)));
+        context.waitTicks(4);
+        var after = server.computeOnServer(minecraft -> player(minecraft).getHealth());
+        expect(after < health - 1 && after > health - 6, "Expected the starved bite to take a few hearts' worth, health went from " + health + " to " + after);
+        server.runOnServer(minecraft ->
+        {
+            holdAndFeed(minecraft, ItemStack.EMPTY, 20, 5);
+            player(minecraft).setHealth(player(minecraft).getMaxHealth());
+        });
         clearScene(server);
     }
 

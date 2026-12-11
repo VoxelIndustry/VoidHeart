@@ -21,7 +21,7 @@ public enum AppetiteUpgrade implements StringRepresentable
     GOLD_HUNGER(1, "ravenous_digging", true),
     SEALING_MAW(2, "loyal_tools", true),
     ORE_SCENT(2, "loyal_tools", true),
-    SECOND_MOUTH(3, "loyal_tools", false);
+    SECOND_MOUTH(3, "loyal_tools", true);
 
     public static final Codec<AppetiteUpgrade> CODEC = StringRepresentable.fromEnum(AppetiteUpgrade::values);
     public static final StreamCodec<ByteBuf, AppetiteUpgrade> STREAM_CODEC = ByteBufCodecs.idMapper(id -> values()[id], Enum::ordinal);

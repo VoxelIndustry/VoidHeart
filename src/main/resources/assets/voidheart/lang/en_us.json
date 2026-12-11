@@ -3514,6 +3514,8 @@
   "death.attack.voidheart.eclipse_share": "%1$s shared another's wound",
   "death.attack.voidheart.eclipse_share.player": "%1$s shared another's wound, dealt by %2$s",
   "death.attack.voidheart.eclipse_share.item": "%1$s shared another's wound, dealt by %2$s using %3$s",
+  "death.attack.voidheart.devoured": "%1$s was eaten by their own tool",
+  "death.attack.voidheart.devoured.player": "%1$s was eaten by their own tool while fleeing %2$s",
   "death.attack.voidheart.bishop_lance": "%1$s was run through by the lance of %2$s",
   "death.attack.voidheart.bishop_lance.item": "%1$s was run through by the lance of %2$s using %3$s",
   "death.attack.voidheart.underway_gun": "%1$s was shot down by %2$s",

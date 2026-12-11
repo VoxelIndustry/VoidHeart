@@ -34,4 +34,11 @@ public final class AppetiteBalance
     public static final int SCENT_MOST = 96;
     /** How long the scented ores show, in ticks. */
     public static final int SCENT_TICKS = 160;
+
+    /** The exhaustion a starved wielder pays a heart for, once the tool eats them. */
+    public static final float DEVOURED_EXHAUSTION = 8;
+    /** How far from the face first struck the second mouth keeps eating, in blocks. */
+    public static final int MOUTH_REACH = 16;
+    /** How close to straight into the hole the wielder must look for the second mouth to keep eating: the cosine of the angle. */
+    public static final double MOUTH_LOOK = 0.7;
 }
