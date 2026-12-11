@@ -32,7 +32,7 @@ public final class HoardFrame
     /**
      * Fits the slab to a screen.
      *
-     * @param besides room the slab must leave on its left, for the slab of orders beside a Reckoning
+     * @param besides width the slab must leave free in all, such as for the slab of orders beside a Reckoning and its match on the other side
      */
     public HoardFrame fit(int screenWidth, int screenHeight, int besides)
     {
