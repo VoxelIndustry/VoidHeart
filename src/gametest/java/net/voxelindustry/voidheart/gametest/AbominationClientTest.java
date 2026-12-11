@@ -91,6 +91,11 @@ public class AbominationClientTest implements FabricClientGameTest
         hideGui(context, true);
         context.waitTicks(10);
 
+        var reagentTooltip = context.computeOnClient(minecraft -> String.join("|", new ItemStack(AbominationContent.GHOUL_JAW)
+                .getTooltipLines(Item.TooltipContext.of(minecraft.level), minecraft.player, net.minecraft.world.item.TooltipFlag.NORMAL).stream()
+                .map(line -> line.getString()).toList()));
+        expect(reagentTooltip.startsWith("Ghoul Jaw|Abomination reagent|"), "Expected a reagent to say it is one, got " + reagentTooltip);
+
         server.runOnServer(minecraft ->
         {
             var knowledge = knowledge(minecraft);

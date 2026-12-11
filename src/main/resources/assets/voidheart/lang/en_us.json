@@ -4766,6 +4766,7 @@
   "voidheart.abomination.size.small": "Small",
   "voidheart.abomination.size.medium": "Medium",
   "voidheart.abomination.size.large": "Large",
+  "voidheart.reagent.lore": "Abomination reagent",
   "voidheart.reagent.part": "Organ part: %s",
   "voidheart.reagent.weight": "Weighs %s on the blood's budget",
   "block.voidheart.wind_chime": "Wind Chime",

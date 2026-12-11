@@ -30,6 +30,7 @@ public class ReagentItem extends Item
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
     {
+        tooltip.accept(Component.translatable("voidheart.reagent.lore").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
         tooltip.accept(Component.translatable("voidheart.reagent.part", Component.translatable("voidheart.abomination.part." + part.getSerializedName()))
                 .withStyle(ChatFormatting.GRAY));
         tooltip.accept(Component.translatable("voidheart.reagent.weight", part.weight()).withStyle(ChatFormatting.DARK_GRAY));
