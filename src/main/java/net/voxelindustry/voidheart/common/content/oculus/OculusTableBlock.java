@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.oculus;
 
 import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
+import net.voxelindustry.voidheart.common.content.hoard.HoardReach;
 import net.voxelindustry.voidheart.common.content.works.WorksContent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.BlockPos;
@@ -213,6 +214,12 @@ public class OculusTableBlock extends Block implements EntityBlock
                 OculusTableStructure.updateView(level, pos, view -> view.withReckoning(false));
                 player.getInventory().placeItemBackInInventory(new ItemStack(WorksContent.MEMORIAM_LENS), Prediction.SERVER_ONLY);
                 level.playSound(null, pos, SoundEvents.MEDIUM_AMETHYST_BUD_BREAK, SoundSource.BLOCKS, 1, 1.2F);
+            }
+            // The field around it pays the way in, as a Fold's does
+            else if (player instanceof ServerPlayer serverPlayer && !HoardReach.forbidden(serverPlayer.level()) && !HoardMenu.payOpening(serverPlayer.level(), pos, serverPlayer))
+            {
+                serverPlayer.sendOverlayMessage(Component.translatable(MODID + ".reckoning.unpowered"));
+                return InteractionResult.FAIL;
             }
             else if (player instanceof ServerPlayer serverPlayer)
                 HoardMenu.open(serverPlayer, serverPlayer.getUUID(), pos, true);

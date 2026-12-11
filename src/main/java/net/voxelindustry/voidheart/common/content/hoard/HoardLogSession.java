@@ -14,7 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The covenant's log for one open hoard screen, server side. A member reads it from a Fold onto their covenant's hoard, or from a Reckoning. It sends
+ * The covenant's log for one open hoard screen, server side. A member reads it from any hoard screen, as each shows their covenant's hoard. It sends
  * the newest events once the reader asks, older ones a page at a time as they scroll, and the events they hold again whenever the log changes.
  */
 public final class HoardLogSession
@@ -27,7 +27,6 @@ public final class HoardLogSession
     private final ServerPlayer player;
     private final int containerId;
     private final HoardKey key;
-    private final boolean reckoning;
 
     private boolean announced;
     @Nullable
@@ -43,25 +42,22 @@ public final class HoardLogSession
     @Nullable
     private HoardLedger.Cursor sentEnd;
 
-    HoardLogSession(ServerPlayer player, int containerId, HoardKey key, boolean reckoning)
+    HoardLogSession(ServerPlayer player, int containerId, HoardKey key)
     {
         this.player = player;
         this.containerId = containerId;
         this.key = key;
-        this.reckoning = reckoning;
     }
 
     /**
-     * @return the covenant whose log the reader may read here: theirs, when the screen shows its hoard or is a Reckoning
+     * @return the covenant whose log the reader may read here: theirs, as every hoard screen shows its hoard, unless the screen opens onto another
      */
     private @Nullable UUID covenant()
     {
         var mine = Covenants.of(player.level().getServer(), player.getUUID()).map(covenant -> covenant.id()).orElse(null);
         if (mine == null)
             return null;
-        if (key.isCovenant())
-            return key.id().equals(mine) ? mine : null;
-        return reckoning ? mine : null;
+        return !key.isCovenant() || key.id().equals(mine) ? mine : null;
     }
 
     /**

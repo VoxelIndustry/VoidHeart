@@ -41,10 +41,6 @@ final class WorksView
 {
     static final int REGION_X = HoardScreen.PAD;
     static final int REGION_Y = 35;
-    static final int REGION_W = HoardScreen.COLUMNS * HoardScreen.CELL + 6;
-    static final int REGION_H = 146;
-    static final int CONTROLS_Y = REGION_Y + REGION_H + 3;
-    static final int WHISPER_Y  = CONTROLS_Y + 18;
 
     // The slab of orders left of the main one: the same stone, its own torn hole level with the main hole, the orders as plates in it
     static final int SIDE_PAD    = 6;
@@ -65,13 +61,11 @@ final class WorksView
     /** Laid over the icon of a blocked order, the closed disc's own dark, so the icon sinks into it. */
     private static final int  DIM_COLOR     = 0xB0221E28;
     private static final int  TEXT_X        = DISC + 6;
-    static final int JOB_ROWS    = REGION_H / JOB_ROW;
     private static final int BAR_BACK   = 0xFF08050C;
     private static final int BAR_H      = 3;
     private static final int SCROLL_COLOR = 0xFF4A3860;
 
     private static final int CELL         = HoardScreen.CELL;
-    private static final int LIST_ROWS    = REGION_H / CELL;
     private static final int MAX_COLUMN   = 30;
     private static final int MAX_ROW      = 22;
     private static final int ARC_SAMPLES  = 18;
@@ -83,7 +77,6 @@ final class WorksView
     private static final float MAX_ZOOM  = 2.5F;
     private static final float ZOOM_STEP = 1.2F;
     private static final int ROSTER_ROW = 22;
-    private static final int ROSTER_ROWS = REGION_H / ROSTER_ROW;
     private static final int ROSTER_ICONS = 4;
     private static final int ALTAR_PIP  = 0xFF8E6BE8;
     private static final int FORGE_PIP  = 0xFFE08A5E;
@@ -126,8 +119,12 @@ final class WorksView
     float panX;
     float panY;
 
-    WorksView(HoardMenu menu)
+    /** The hole the works show in, which grows with the screen. */
+    private final HoardFrame frame;
+
+    WorksView(HoardMenu menu, HoardFrame frame)
     {
+        this.frame = frame;
         this.menu = menu;
     }
 
@@ -267,11 +264,11 @@ final class WorksView
     private int[][] spots(WorksGraph graph, int left, int top)
     {
         var layout = layoutOf(graph);
-        int columnStep = layout.columns() > 1 ? Math.min(MAX_COLUMN, Math.max(CELL + 4, (REGION_W - CELL) / (layout.columns() - 1))) : 0;
-        int rowStep = layout.rows() > 1 ? Math.min(MAX_ROW, Math.max(CELL + 2, (REGION_H - CELL) / (layout.rows() - 1))) : 0;
+        int columnStep = layout.columns() > 1 ? Math.min(MAX_COLUMN, Math.max(CELL + 4, (frame.regionWidth() - CELL) / (layout.columns() - 1))) : 0;
+        int rowStep = layout.rows() > 1 ? Math.min(MAX_ROW, Math.max(CELL + 2, (frame.regionHeight() - CELL) / (layout.rows() - 1))) : 0;
         int width = (layout.columns() - 1) * columnStep + CELL;
-        int x0 = left + REGION_X + (REGION_W - width) / 2;
-        int yMiddle = top + REGION_Y + REGION_H / 2 - CELL / 2;
+        int x0 = left + REGION_X + (frame.regionWidth() - width) / 2;
+        int yMiddle = top + REGION_Y + frame.regionHeight() / 2 - CELL / 2;
         var spots = new int[graph.nodes().size() + graph.drinks().size()][];
         for (var entry : layout.spots().entrySet())
             spots[entry.getKey()] = new int[] { x0 + entry.getValue().column() * columnStep, yMiddle + Math.round(entry.getValue().y() * rowStep) };
@@ -280,12 +277,12 @@ final class WorksView
 
     private float centerX(int left)
     {
-        return left + REGION_X + REGION_W / 2F;
+        return left + REGION_X + frame.regionWidth() / 2F;
     }
 
     private float centerY(int top)
     {
-        return top + REGION_Y + REGION_H / 2F;
+        return top + REGION_Y + frame.regionHeight() / 2F;
     }
 
     /**
@@ -296,9 +293,9 @@ final class WorksView
         return new float[] { (float) ((mouseX - centerX(left) - panX) / zoom + centerX(left)), (float) ((mouseY - centerY(top) - panY) / zoom + centerY(top)) };
     }
 
-    private static boolean inRegion(int left, int top, double mouseX, double mouseY)
+    private boolean inRegion(int left, int top, double mouseX, double mouseY)
     {
-        return mouseX >= left + REGION_X && mouseX < left + REGION_X + REGION_W && mouseY >= top + REGION_Y && mouseY < top + REGION_Y + REGION_H;
+        return mouseX >= left + REGION_X && mouseX < left + REGION_X + frame.regionWidth() && mouseY >= top + REGION_Y && mouseY < top + REGION_Y + frame.regionHeight();
     }
 
     private int stateColor(WorksGraph.Node node, @Nullable WorksPayloads.Job shown)
@@ -355,23 +352,23 @@ final class WorksView
     private void extractRoster(GuiGraphicsExtractor graphics, Font font, int left, int top, int mouseX, int mouseY)
     {
         var stations = menu.getRoster();
-        rosterScroll = Math.clamp(rosterScroll, 0, Math.max(0, stations.size() - ROSTER_ROWS));
+        rosterScroll = Math.clamp(rosterScroll, 0, Math.max(0, stations.size() - rosterRows()));
         ItemVariant hovered = null;
-        for (int row = 0; row < ROSTER_ROWS && rosterScroll + row < stations.size(); row++)
+        for (int row = 0; row < rosterRows() && rosterScroll + row < stations.size(); row++)
         {
             var station = stations.get(rosterScroll + row);
             int x = left + REGION_X + 2;
             int y = top + REGION_Y + 2 + row * ROSTER_ROW;
-            graphics.fill(x, y, x + REGION_W - 4, y + ROSTER_ROW - 2, PLATE_BACK);
-            graphics.outline(x, y, REGION_W - 4, ROSTER_ROW - 2, RULE_COLOR);
+            graphics.fill(x, y, x + frame.regionWidth() - 4, y + ROSTER_ROW - 2, PLATE_BACK);
+            graphics.outline(x, y, frame.regionWidth() - 4, ROSTER_ROW - 2, RULE_COLOR);
             var stationIcon = stationIcon(station.station());
             graphics.item(stationIcon, x + 2, y + 2);
 
             var name = station.station() < 0 ? Component.translatable(MODID + ".works.roster.none") : stationIcon.getHoverName();
             var where = "  " + station.pos().getX() + ", " + station.pos().getY() + ", " + station.pos().getZ();
-            graphics.text(font, font.plainSubstrByWidth(name.getString(), REGION_W - 26), x + 21, y + 2, KNOWN_COLOR, false);
-            int nameWidth = font.width(font.plainSubstrByWidth(name.getString(), REGION_W - 26));
-            if (21 + nameWidth + font.width(where) < REGION_W - 6)
+            graphics.text(font, font.plainSubstrByWidth(name.getString(), frame.regionWidth() - 26), x + 21, y + 2, KNOWN_COLOR, false);
+            int nameWidth = font.width(font.plainSubstrByWidth(name.getString(), frame.regionWidth() - 26));
+            if (21 + nameWidth + font.width(where) < frame.regionWidth() - 6)
                 graphics.text(font, where, x + 21 + nameWidth, y + 2, MUTED_COLOR, false);
 
             var state = switch (station.status())
@@ -391,12 +388,12 @@ final class WorksView
                 case WorksPayloads.Station.NO_FIELD -> LACK_COLOR;
                 default -> ACTIVE_COLOR;
             };
-            graphics.text(font, font.plainSubstrByWidth(ResearchScreen.marked(state, stateColor).getString(), REGION_W - 28 - iconsWidth), x + 21, y + 11, stateColor, false);
+            graphics.text(font, font.plainSubstrByWidth(ResearchScreen.marked(state, stateColor).getString(), frame.regionWidth() - 28 - iconsWidth), x + 21, y + 11, stateColor, false);
 
             // What a forge's build makes, as small icons at the row's end
             for (int icon = 0; icon < Math.min(ROSTER_ICONS, station.makes().size()); icon++)
             {
-                int iconX = x + REGION_W - 6 - (icon + 1) * 9;
+                int iconX = x + frame.regionWidth() - 6 - (icon + 1) * 9;
                 pose.pushMatrix();
                 pose.translate(iconX, y + 11);
                 pose.scale(0.5F, 0.5F);
@@ -416,12 +413,12 @@ final class WorksView
     private void extractList(GuiGraphicsExtractor graphics, Font font, int left, int top, String query, int mouseX, int mouseY)
     {
         var items = listed(query);
-        scroll = Math.clamp(scroll, 0, Math.max(0, (items.size() + HoardScreen.COLUMNS - 1) / HoardScreen.COLUMNS - LIST_ROWS));
+        scroll = Math.clamp(scroll, 0, Math.max(0, (items.size() + frame.columns() - 1) / frame.columns() - listRows()));
         var hovered = listedAt(query, left, top, mouseX, mouseY);
-        for (int row = 0; row < LIST_ROWS; row++)
-            for (int column = 0; column < HoardScreen.COLUMNS; column++)
+        for (int row = 0; row < listRows(); row++)
+            for (int column = 0; column < frame.columns(); column++)
             {
-                int index = (scroll + row) * HoardScreen.COLUMNS + column;
+                int index = (scroll + row) * frame.columns() + column;
                 if (index >= items.size())
                     continue;
                 int x = left + REGION_X + column * CELL;
@@ -432,13 +429,13 @@ final class WorksView
                 graphics.item(item.toStack(), x + 1, y + 1);
             }
         this.hovered = hovered;
-        int rows = (items.size() + HoardScreen.COLUMNS - 1) / HoardScreen.COLUMNS;
-        if (rows > LIST_ROWS)
+        int rows = (items.size() + frame.columns() - 1) / frame.columns();
+        if (rows > listRows())
         {
-            int trackX = left + REGION_X + HoardScreen.COLUMNS * CELL + 1;
-            int trackH = LIST_ROWS * CELL;
-            int barH = Math.max(6, trackH * LIST_ROWS / rows);
-            int barY = top + REGION_Y + (trackH - barH) * scroll / (rows - LIST_ROWS);
+            int trackX = left + REGION_X + frame.columns() * CELL + 1;
+            int trackH = listRows() * CELL;
+            int barH = Math.max(6, trackH * listRows() / rows);
+            int barY = top + REGION_Y + (trackH - barH) * scroll / (rows - listRows());
             graphics.fill(trackX, top + REGION_Y, trackX + 2, top + REGION_Y + trackH, BAR_BACK);
             graphics.fill(trackX, barY, trackX + 2, barY + barH, SCROLL_COLOR);
         }
@@ -454,7 +451,7 @@ final class WorksView
         var reserve = menu.getPlan() == null || shown != null ? Map.<String, Long>of() : menu.getPlan().reserve();
 
         // Everything is drawn in the graph's own space, zoomed and panned about the hole's middle and kept inside it
-        graphics.enableScissor(left + REGION_X, top + REGION_Y, left + REGION_X + REGION_W, top + REGION_Y + REGION_H);
+        graphics.enableScissor(left + REGION_X, top + REGION_Y, left + REGION_X + frame.regionWidth(), top + REGION_Y + frame.regionHeight());
         var pose = graphics.pose();
         pose.pushMatrix();
         pose.translate(centerX(left) + panX, centerY(top) + panY);
@@ -643,6 +640,21 @@ final class WorksView
         return new float[] { x, y };
     }
 
+    int jobRows()
+    {
+        return frame.regionHeight() / JOB_ROW;
+    }
+
+    private int listRows()
+    {
+        return frame.regionHeight() / CELL;
+    }
+
+    private int rosterRows()
+    {
+        return frame.regionHeight() / ROSTER_ROW;
+    }
+
     /**
      * @return the left of the slab of orders
      */
@@ -667,26 +679,26 @@ final class WorksView
     private void extractJobs(GuiGraphicsExtractor graphics, Font font, int left, int top, int mouseX, int mouseY)
     {
         var jobs = menu.getJobs();
-        jobScroll = Math.clamp(jobScroll, 0, Math.max(0, jobs.size() - JOB_ROWS));
+        jobScroll = Math.clamp(jobScroll, 0, Math.max(0, jobs.size() - jobRows()));
         int x = sideLeft(left);
         // Titled as the main slab is, the count of orders where the main slab has its search
         int titleX = sideSlab(left) + SIDE_PAD + 2;
         graphics.text(font, Component.translatable(MODID + ".works.side.title" + (menu.isWorksForCovenant() ? ".covenant" : "")), titleX, top + 8, KNOWN_COLOR, false);
         if (!jobs.isEmpty())
         {
-            var count = jobs.size() > JOB_ROWS ? (jobScroll + 1) + "-" + Math.min(jobs.size(), jobScroll + JOB_ROWS) + " / " + jobs.size()
+            var count = jobs.size() > jobRows() ? (jobScroll + 1) + "-" + Math.min(jobs.size(), jobScroll + jobRows()) + " / " + jobs.size()
                     : String.valueOf(jobs.size());
             graphics.text(font, count, titleX, top + 21, MUTED_COLOR, false);
         }
         if (jobs.isEmpty())
         {
             var empty = Component.translatable(MODID + ".works.side.empty").getString();
-            graphics.text(font, empty, x + (SIDE_W - font.width(empty)) / 2, top + REGION_Y + REGION_H / 2 - 4, MUTED_COLOR, false);
+            graphics.text(font, empty, x + (SIDE_W - font.width(empty)) / 2, top + REGION_Y + frame.regionHeight() / 2 - 4, MUTED_COLOR, false);
             return;
         }
 
         drawnRows.clear();
-        for (int row = 0; row < JOB_ROWS && jobScroll + row < jobs.size(); row++)
+        for (int row = 0; row < jobRows() && jobScroll + row < jobs.size(); row++)
         {
             var job = jobs.get(jobScroll + row);
             drawnRows.add(job.id());
@@ -700,7 +712,7 @@ final class WorksView
             int stateRgb = working ? ResearchScreen.ACTIVE_RGB : ResearchScreen.FRONTIER_RGB;
 
             // The queue as one branch: a thread from each order down to the next
-            if (row + 1 < JOB_ROWS && jobScroll + row + 1 < jobs.size())
+            if (row + 1 < jobRows() && jobScroll + row + 1 < jobs.size())
                 graphics.fill(x + DISC / 2, y + DISC, x + DISC / 2 + 1, y + JOB_ROW, THREAD_COLOR);
 
             // Glows as an active research does while it is made, steady when chosen, faintly when the cursor is on it
@@ -837,13 +849,13 @@ final class WorksView
     @Nullable
     ItemVariant listedAt(String query, int left, int top, double mouseX, double mouseY)
     {
-        if (shownGraph() != null || roster || mouseX < left + REGION_X || mouseX >= left + REGION_X + HoardScreen.COLUMNS * CELL
-                || mouseY < top + REGION_Y || mouseY >= top + REGION_Y + LIST_ROWS * CELL)
+        if (shownGraph() != null || roster || mouseX < left + REGION_X || mouseX >= left + REGION_X + frame.columns() * CELL
+                || mouseY < top + REGION_Y || mouseY >= top + REGION_Y + listRows() * CELL)
             return null;
         int column = (int) (mouseX - left - REGION_X) / CELL;
         int row = (int) (mouseY - top - REGION_Y) / CELL;
         var items = listed(query);
-        int index = (scroll + row) * HoardScreen.COLUMNS + column;
+        int index = (scroll + row) * frame.columns() + column;
         return index < items.size() ? items.get(index) : null;
     }
 
@@ -1067,7 +1079,7 @@ final class WorksView
      */
     boolean scrolled(int left, int top, double mouseX, double mouseY, double scrollY)
     {
-        if (mouseX >= sideLeft(left) && mouseX < sideLeft(left) + SIDE_W && mouseY >= top + REGION_Y && mouseY < rowTop(top, JOB_ROWS))
+        if (mouseX >= sideLeft(left) && mouseX < sideLeft(left) + SIDE_W && mouseY >= top + REGION_Y && mouseY < rowTop(top, jobRows()))
         {
             jobScroll = Math.max(0, jobScroll - (int) Math.signum(scrollY));
             return true;
@@ -1092,8 +1104,8 @@ final class WorksView
      */
     void dragged(double dragX, double dragY)
     {
-        float reachX = REGION_W * zoom;
-        float reachY = REGION_H * zoom;
+        float reachX = frame.regionWidth() * zoom;
+        float reachY = frame.regionHeight() * zoom;
         panX = Math.clamp(panX + (float) dragX, -reachX, reachX);
         panY = Math.clamp(panY + (float) dragY, -reachY, reachY);
     }
@@ -1112,8 +1124,8 @@ final class WorksView
     {
         if (index < jobScroll)
             jobScroll = index;
-        else if (index >= jobScroll + JOB_ROWS)
-            jobScroll = index - JOB_ROWS + 1;
+        else if (index >= jobScroll + jobRows())
+            jobScroll = index - jobRows() + 1;
         return new int[] { sideLeft(left) + SIDE_W / 2, rowTop(top, index - jobScroll) + (JOB_ROW - 2) / 2 };
     }
 
@@ -1123,12 +1135,12 @@ final class WorksView
         int index = listed(query).indexOf(item);
         if (index < 0)
             return null;
-        int row = index / HoardScreen.COLUMNS;
+        int row = index / frame.columns();
         if (row < scroll)
             scroll = row;
-        else if (row >= scroll + LIST_ROWS)
-            scroll = row - LIST_ROWS + 1;
-        return new int[] { left + REGION_X + index % HoardScreen.COLUMNS * CELL + CELL / 2, top + REGION_Y + (row - scroll) * CELL + CELL / 2 };
+        else if (row >= scroll + listRows())
+            scroll = row - listRows() + 1;
+        return new int[] { left + REGION_X + index % frame.columns() * CELL + CELL / 2, top + REGION_Y + (row - scroll) * CELL + CELL / 2 };
     }
 
     @Nullable

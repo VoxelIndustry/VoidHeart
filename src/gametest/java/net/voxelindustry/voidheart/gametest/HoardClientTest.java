@@ -130,6 +130,7 @@ public class HoardClientTest implements FabricClientGameTest
             checkWidening(context, server);
             checkCovenantLog(context, server);
             checkCovenantVeiled(context, server);
+            checkBothHoards(context, server);
             checkCovenantLooks(context, server);
         }
 
@@ -384,7 +385,29 @@ public class HoardClientTest implements FabricClientGameTest
             var left = ((HopperBlockEntity) level.getBlockEntity(HOPPER_IN)).getItem(0).getCount();
             expect(left == 16, "the hopper above an unpowered Fold holds " + left + " cobblestone, expected 16");
             removeHopper(level, HOPPER_IN);
+
+            // Nor does it open onto the hoard for free
+            var player = player(minecraft);
+            player.teleportTo(FOLD.getX() + 0.5, FLAT_FEET, FOLD.getZ() - 2.5);
+            plainClick(player, level, FOLD);
+            expect(!(player.containerMenu instanceof HoardMenu), "an unpowered Fold opened onto the hoard");
+            hoard(minecraft).insert(COBBLE, 10);
+            HoardMenu.open(player, player.getUUID(), FOLD);
         });
+        // A screen already open through it moves nothing once its field is gone
+        context.waitFor(minecraft -> minecraft.gui.screen() instanceof HoardScreen, 40);
+        var stocked = server.computeOnServer(minecraft -> hoard(minecraft).count(COBBLE));
+        context.runOnClient(minecraft -> ClientPlayNetworking.send(new HoardPayloads.Take(minecraft.player.containerMenu.containerId, HoardPayloads.PERSONAL, COBBLE,
+                HoardPayloads.Grab.STACK)));
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            expect(player(minecraft).containerMenu.getCarried().isEmpty() && hoard(minecraft).count(COBBLE) == stocked,
+                    "an unpowered Fold's screen gave " + player(minecraft).containerMenu.getCarried());
+            hoard(minecraft).extract(COBBLE, 10);
+        });
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
     }
 
     /**
@@ -556,7 +579,8 @@ public class HoardClientTest implements FabricClientGameTest
             player(minecraft).teleportTo(FOLD.getX() + 0.5, FLAT_FEET, FOLD.getZ() - 2.5);
             hoard(minecraft).insert(ItemVariant.of(Items.DIAMOND), 3);
             hoard(minecraft).insert(COBBLE, 200);
-            HoardMenu.open(player(minecraft), player(minecraft).getUUID(), FOLD);
+            // A Fold in a field opens with an empty hand
+            plainClick(player(minecraft), minecraft.overworld(), FOLD);
         });
         context.waitTicks(10);
         var seen = context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof HoardScreen screen
@@ -587,9 +611,94 @@ public class HoardClientTest implements FabricClientGameTest
             expect(player(minecraft).containerMenu.getCarried().isEmpty(), "the carried stack did not go back into the hoard");
             expect(hoard(minecraft).count(COBBLE) == held, "the hoard holds " + hoard(minecraft).count(COBBLE) + " cobblestone, expected " + held);
         });
+        checkTakeAmounts(context, server, held);
         context.runOnClient(minecraft -> minecraft.player.closeContainer());
         context.waitTicks(3);
         checkSearchRemembered(context, server);
+    }
+
+    /**
+     * A right click on a plate takes half a stack, a control click one and another on top, and a click with space held as much as the inventory has
+     * room for.
+     */
+    private static void checkTakeAmounts(ClientGameTestContext context, TestServerContext server, long held)
+    {
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).releaseHold());
+        context.waitTicks(2);
+        var cobble = context.computeOnClient(minecraft ->
+        {
+            var screen = (HoardScreen) minecraft.gui.screen();
+            var plates = screen.shownPlates();
+            int index = 0;
+            while (!plates.get(index).variant().equals(COBBLE))
+                index++;
+            int columns = screen.plateGrid()[0];
+            return screen.plateCenter(index % columns, index / columns);
+        });
+        var empty = context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).plateCenter(8, 3));
+
+        double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
+        context.getInput().setCursorPos(cobble[0] * scale, cobble[1] * scale);
+        context.waitTicks(2);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var carried = player(minecraft).containerMenu.getCarried();
+            expect(carried.is(Items.COBBLESTONE) && carried.getCount() == 32, "a right click gave " + carried + ", expected half a stack of 32 cobblestone");
+            expect(hoard(minecraft).count(COBBLE) == held - 32, "after a right click the hoard holds " + hoard(minecraft).count(COBBLE) + " cobblestone");
+        });
+        click(context, empty);
+        context.waitTicks(5);
+
+        context.getInput().holdControl();
+        click(context, cobble);
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var carried = player(minecraft).containerMenu.getCarried();
+            expect(carried.is(Items.COBBLESTONE) && carried.getCount() == 1, "a control click gave " + carried + ", expected one cobblestone");
+        });
+        click(context, cobble);
+        context.waitTicks(5);
+        context.getInput().releaseControl();
+        server.runOnServer(minecraft ->
+        {
+            var carried = player(minecraft).containerMenu.getCarried();
+            expect(carried.getCount() == 2, "a second control click left " + carried + " on the cursor, expected two cobblestone");
+        });
+        click(context, empty);
+        context.waitTicks(5);
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).releaseHold());
+        context.waitTicks(2);
+
+        // Room for cobblestone as the inventory stands, every empty slot a stack and every part stack topped up
+        var room = server.computeOnServer(minecraft ->
+        {
+            int free = 0;
+            for (var stack : player(minecraft).getInventory().getNonEquipmentItems())
+                free += stack.isEmpty() ? 64 : stack.is(Items.COBBLESTONE) ? 64 - stack.getCount() : 0;
+            return free;
+        });
+        var before = server.computeOnServer(minecraft -> player(minecraft).getInventory().countItem(Items.COBBLESTONE));
+        var stocked = server.computeOnServer(minecraft -> hoard(minecraft).count(COBBLE));
+        context.getInput().holdKey(InputConstants.KEY_SPACE);
+        click(context, cobble);
+        context.waitTicks(5);
+        context.getInput().releaseKey(InputConstants.KEY_SPACE);
+        long taken = Math.min(room, stocked);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            int gained = player.getInventory().countItem(Items.COBBLESTONE) - before;
+            expect(player.containerMenu.getCarried().isEmpty(), "a space click put " + player.containerMenu.getCarried() + " on the cursor");
+            expect(gained == taken && hoard(minecraft).count(COBBLE) == stocked - taken,
+                    "a space click moved " + gained + " cobblestone into the inventory with room for " + room + ", expected " + taken);
+            // Put it all back, so the hoard holds what it did
+            player.getInventory().clearOrCountMatchingItems(stack -> stack.is(Items.COBBLESTONE), false, gained, player.inventoryMenu.getCraftSlots());
+            hoard(minecraft).insert(COBBLE, gained);
+        });
+        context.waitTicks(5);
     }
 
     /**
@@ -1051,6 +1160,75 @@ public class HoardClientTest implements FabricClientGameTest
             var events = ((HoardScreen) minecraft.gui.screen()).getMenu().getLogEvents();
             return !events.isEmpty() && events.getFirst().lines().stream().anyMatch(line -> line.kind() == HoardLedger.Kind.TOOK && line.count() == 7);
         });
+        // Back on the hoard, so the next Fold opened does not open on its log
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).showWorks(false));
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
+    }
+
+    /**
+     * A Fold kept for its placer shows the covenant's hoard under the player's own, each band under its eyebrow: a plate of the covenant's band gives
+     * from the covenant's hoard alone, and what the cursor carries goes back into the band it is clicked over. The tab last shown opens the next Fold.
+     */
+    private static void checkBothHoards(ClientGameTestContext context, TestServerContext server)
+    {
+        long ownBefore = server.computeOnServer(minecraft -> hoard(minecraft).count(DIAMOND));
+        server.runOnServer(minecraft -> HoardMenu.open(player(minecraft), player(minecraft).getUUID(), FOLD));
+        waitForClient(context, 40, "a Fold onto the player's own hoard did not show the covenant's below it", minecraft -> minecraft.gui.screen() instanceof HoardScreen screen
+                && screen.getMenu().section(HoardPayloads.PERSONAL).isShown() && screen.getMenu().section(HoardPayloads.COVENANT).isShown()
+                && screen.shownPlates(HoardPayloads.COVENANT).stream().anyMatch(entry -> entry.variant().equals(DIAMOND)));
+        expectClient(context, "the Fold onto the player's own hoard did not open onto it",
+                minecraft -> ((HoardScreen) minecraft.gui.screen()).getMenu().openedSection() == HoardPayloads.PERSONAL);
+        waitForClient(context, 40, "the covenant's log tab did not show on a Fold onto the player's own hoard",
+                minecraft -> ((HoardScreen) minecraft.gui.screen()).logTabShown());
+        context.getInput().setCursorPos(2, 2);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.takeScreenshot("hoard-both-hoards");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+
+        var plate = context.computeOnClient(minecraft ->
+        {
+            var screen = (HoardScreen) minecraft.gui.screen();
+            var plates = screen.shownPlates(HoardPayloads.COVENANT);
+            int index = 0;
+            while (!plates.get(index).variant().equals(DIAMOND))
+                index++;
+            int columns = screen.plateGrid()[0];
+            return screen.plateCenter(HoardPayloads.COVENANT, index % columns, index / columns);
+        });
+        click(context, plate);
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var carried = player(minecraft).containerMenu.getCarried();
+            expect(carried.is(Items.DIAMOND) && carried.getCount() == COVENANT_DIAMONDS, "the covenant's diamond plate gave " + carried);
+            expect(covenantHoard(minecraft).count(DIAMOND) == 0, "the covenant's hoard still holds " + covenantHoard(minecraft).count(DIAMOND) + " diamonds");
+            expect(hoard(minecraft).count(DIAMOND) == ownBefore, "taking from the covenant's band drew on the player's own hoard");
+        });
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).releaseHold());
+        waitForClient(context, 20, "the covenant's band never showed its eyebrow",
+                minecraft -> ((HoardScreen) minecraft.gui.screen()).getMenu().section(HoardPayloads.COVENANT).isShown());
+        click(context, context.computeOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).eyebrowCenter(HoardPayloads.COVENANT)));
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            expect(player(minecraft).containerMenu.getCarried().isEmpty(), "the diamonds did not leave the cursor");
+            expect(covenantHoard(minecraft).count(DIAMOND) == COVENANT_DIAMONDS, "the covenant's eyebrow put back " + covenantHoard(minecraft).count(DIAMOND));
+            expect(hoard(minecraft).count(DIAMOND) == ownBefore, "putting over the covenant's band went into the player's own hoard");
+        });
+
+        // The log, chosen, opens the next Fold; the hoard, chosen again, does too
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).showLog());
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
+        server.runOnServer(minecraft -> HoardMenu.open(player(minecraft), player(minecraft).getUUID(), FOLD));
+        waitForClient(context, 40, "the Fold did not open on the log last shown", minecraft -> minecraft.gui.screen() instanceof HoardScreen screen && screen.logShown());
+        context.runOnClient(minecraft -> ((HoardScreen) minecraft.gui.screen()).showWorks(false));
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
+        server.runOnServer(minecraft -> HoardMenu.open(player(minecraft), player(minecraft).getUUID(), FOLD));
+        waitForClient(context, 40, "the Fold did not open", minecraft -> minecraft.gui.screen() instanceof HoardScreen screen && screen.logTabShown());
+        expectClient(context, "the Fold opened on the log though the hoard was last shown", minecraft -> !((HoardScreen) minecraft.gui.screen()).logShown());
         context.runOnClient(minecraft -> minecraft.player.closeContainer());
         context.waitTicks(3);
     }
@@ -1079,7 +1257,7 @@ public class HoardClientTest implements FabricClientGameTest
         context.getInput().pressKey(InputConstants.KEY_F1);
 
         // A take asked by name, as a client that guessed it would, is refused
-        context.runOnClient(minecraft -> ClientPlayNetworking.send(new HoardPayloads.Take(minecraft.player.containerMenu.containerId, pearl, true)));
+        context.runOnClient(minecraft -> ClientPlayNetworking.send(new HoardPayloads.Take(minecraft.player.containerMenu.containerId, HoardPayloads.COVENANT, pearl, HoardPayloads.Grab.BAG)));
         context.waitTicks(5);
         server.runOnServer(minecraft ->
         {
