@@ -132,7 +132,11 @@ public class GravingTableClientTest implements FabricClientGameTest
             context.waitTicks(5);
             expect(workRune(server).equals(GRAVED), "A glyph past the bearable strain should be refused");
             expect(server.computeOnServer(minecraft -> player(minecraft).getInventory().getItem(4).getCount() == 1), "A refused glyph should cost nothing");
-            pick(context, scale, Glyph.STILL);
+            // Esc puts the picked glyph down and leaves the table open
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitTicks(2);
+            expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof GravingScreen screen && screen.picked() == null),
+                    "Esc should drop the picked glyph rather than close the table");
 
             click(context, scale, screen -> screen.cellCenter(0, 1));
             context.waitTicks(5);
