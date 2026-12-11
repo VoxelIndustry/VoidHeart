@@ -23,11 +23,17 @@ public final class OrganScore
     {
     }
 
-    public record Span(int from, int to)
+    /** The notes struck from {@code from} up to {@code to} of the written score, then {@code hold} thirty-seconds to let the last ring. */
+    public record Span(int from, int to, int hold)
     {
+        public Span(int from, int to)
+        {
+            this(from, to, 0);
+        }
+
         int length()
         {
-            return to - from;
+            return to - from + hold;
         }
     }
 
@@ -39,19 +45,19 @@ public final class OrganScore
     private final List<List<Span>> ways;
     private final double           ticksPerUnit;
 
-    /** {@code pickup} is the thirty-seconds before the first bar line, {@code ticksPerUnit} the piece's own tempo in ticks a thirty-second. */
-    public OrganScore(int pickup, int length, double ticksPerUnit, List<Part> parts, List<List<Span>> ways)
+    /** {@code pickup} and {@code bar} are in thirty-seconds, {@code ticksPerUnit} the piece's own tempo in ticks a thirty-second. */
+    public OrganScore(int pickup, int bar, int length, double ticksPerUnit, List<Part> parts, List<List<Span>> ways)
     {
         this.ticksPerUnit = ticksPerUnit;
         this.ways = List.copyOf(ways);
         var notes = new ArrayList<Struck>();
         for (var part : parts)
-            read(part, pickup, length, notes);
+            read(part, pickup, bar, length, notes);
         notes.sort(Comparator.comparingInt(Struck::at));
         struck = List.copyOf(notes);
     }
 
-    private static void read(Part part, int pickup, int length, List<Struck> into)
+    private static void read(Part part, int pickup, int bar, int length, List<Struck> into)
     {
         var matcher = TOKEN.matcher(part.notes());
         int at = 0;
@@ -63,7 +69,7 @@ public final class OrganScore
             end = matcher.end();
             if (matcher.group().equals("|"))
             {
-                if ((at - pickup) % WHOLE != 0)
+                if ((at - pickup) % bar != 0)
                     throw new IllegalArgumentException("Bar line at " + at + " in " + part.voice());
                 continue;
             }

@@ -101,7 +101,7 @@ final class AdamsFall
             gis,8 dis8 e,4 a,4
             """;
 
-    static final OrganScore SCORE = new OrganScore(PICKUP, LENGTH, TICKS_A_QUARTER / (OrganScore.WHOLE / 4),
+    static final OrganScore SCORE = new OrganScore(PICKUP, OrganScore.WHOLE, LENGTH, TICKS_A_QUARTER / (OrganScore.WHOLE / 4),
             List.of(new Part(FLUTE, 1, 6, SOPRANO), new Part(FLUTE, 1, 6, SOPRANO_INNER), new Part(BASS, 3, 6, ALTO), new Part(BASS, 2, 6, TENOR),
                     new Part(PEDAL, 1, -6, PEDAL_LINE)),
             List.of(List.of(new Span(RETURN, LENGTH)),

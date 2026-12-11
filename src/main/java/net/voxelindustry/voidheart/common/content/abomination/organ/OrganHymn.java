@@ -10,7 +10,7 @@ import java.util.Random;
 /**
  * The hymn an organ plays while it makes, written out note by note from the making's seed: a slow chorale in a minor mode that keeps leaning on the
  * flattened second and the tritone, a pedal under every bar, and a melody that wanders the chord. It closes on its tonic. Pure, so it is unit tested and
- * sounds the same on every replay of a seed. A Flesh frame's hymn is a written piece instead, {@link AdamsFall}.
+ * sounds the same on every replay of a seed. A Flesh or Earth frame's hymn is a written piece instead, {@link AdamsFall} or {@link Passacaglia}.
  */
 public final class OrganHymn
 {
@@ -75,7 +75,11 @@ public final class OrganHymn
 
     public static List<Note> at(int tick, int total, long seed, int ranks, @Nullable FrameForm form)
     {
-        return form == FrameForm.FLESH ? AdamsFall.SCORE.at(tick, total, ranks) : at(tick, total, seed, ranks);
+        if (form == FrameForm.FLESH)
+            return AdamsFall.SCORE.at(tick, total, ranks);
+        if (form == FrameForm.EARTH)
+            return Passacaglia.SCORE.at(tick, total, ranks);
+        return at(tick, total, seed, ranks);
     }
 
     /**
