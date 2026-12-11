@@ -359,6 +359,8 @@ public class VoidHeart implements ModInitializer
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ArmillaryConnections.onJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> DaedalusConnections.onJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.armillary.ShoresConnections.onJoin(handler.getPlayer()));
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(
+                (player, origin, destination) -> net.voxelindustry.voidheart.common.content.armillary.ShoresConnections.onChangeLevel(player, origin));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.sendMates(handler.getPlayer()));
         UseItemCallback.EVENT.register(DungeonTeleportLock::onUseItem);
         ServerPlayerEvents.LEAVE.register(Curses::onLeave);

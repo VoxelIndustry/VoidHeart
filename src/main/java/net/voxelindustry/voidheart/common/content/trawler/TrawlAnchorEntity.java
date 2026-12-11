@@ -311,6 +311,11 @@ public class TrawlAnchorEntity extends Mob
             return;
         }
         var haul = TrawlHauls.get(level.getServer()).haul(address);
+        if (haul == null && anchor != null && !AnchorSerials.get(level.getServer()).isCurrent(anchor))
+        {
+            shatter(level, "voidheart.trawl_anchor.dead");
+            return;
+        }
         // Hooked, the haul ends the connection in its own time
         if (haul == null || haul.phase() == TrawlHauls.Phase.GRAPPLE)
             connections.hold(address);
@@ -507,7 +512,7 @@ public class TrawlAnchorEntity extends Mob
                 level.playSound(null, getX(), getY(), getZ(), SoundEvents.CHAIN_BREAK, getSoundSource(), 1.2F, 0.6F);
             }
             case ANCHOR_HIT -> level.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, getSoundSource(), 0.8F, 1.4F);
-            case ANCHOR_BROKEN -> shatter(level);
+            case ANCHOR_BROKEN -> shatter(level, "voidheart.trawl_anchor.lost");
         }
     }
 
@@ -525,13 +530,13 @@ public class TrawlAnchorEntity extends Mob
         }
     }
 
-    private void shatter(ServerLevel level)
+    private void shatter(ServerLevel level, String why)
     {
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_DESTROY, getSoundSource(), 1.2F, 0.5F);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_DEACTIVATE, getSoundSource(), 1.5F, 0.6F);
         level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.7, getZ(), 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 0.7, getZ(), 40, 0.3, 0.5, 0.3, 0.4);
-        tell(level, "voidheart.trawl_anchor.lost");
+        tell(level, why);
         discard();
     }
 

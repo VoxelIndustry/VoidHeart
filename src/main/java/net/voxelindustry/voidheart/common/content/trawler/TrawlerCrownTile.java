@@ -467,6 +467,8 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
             identity = UUID.randomUUID();
         serial++;
         setChanged();
+        if (level != null && level.getServer() != null)
+            AnchorSerials.get(level.getServer()).made(identity, serial);
         var anchor = new ItemStack(TrawlerContent.TRAWL_ANCHOR);
         anchor.set(TrawlerContent.ANCHOR_CHARGE, new AnchorCharge(GlobalPos.of(level.dimension(), worldPosition), Optional.of(identity), serial, 0));
         return anchor;

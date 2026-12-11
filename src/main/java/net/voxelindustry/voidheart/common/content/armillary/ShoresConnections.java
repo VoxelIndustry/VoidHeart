@@ -183,8 +183,10 @@ public final class ShoresConnections extends SavedData implements DeepWays
         }
 
         VoidShores.arrive(player, connection.dominion());
-        connections.entries.put(player.getUUID(), id);
+        var previous = connections.entries.put(player.getUUID(), id);
         connections.setDirty();
+        if (previous != null && previous != id)
+            connections.forgetUnused(previous);
 
         if (level.getBlockEntity(rift) instanceof ArmillaryRiftTile tile && tile.getConnection() == id)
             return true;
@@ -243,8 +245,19 @@ public final class ShoresConnections extends SavedData implements DeepWays
     public static void forget(ServerPlayer player)
     {
         var connections = get(player.level().getServer());
-        if (connections.entries.remove(player.getUUID()) != null)
+        var id = connections.entries.remove(player.getUUID());
+        if (id != null)
+        {
             connections.setDirty();
+            connections.forgetUnused(id);
+        }
+    }
+
+    /** Whoever leaves the Shores by any other way than their own, dead or carried off, no longer goes back by it. */
+    public static void onChangeLevel(ServerPlayer player, ServerLevel origin)
+    {
+        if (origin.dimension().equals(VoidShores.WORLD_KEY) && !onShores(player))
+            forget(player);
     }
 
     public static void tickServer(MinecraftServer server)
