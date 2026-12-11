@@ -18,13 +18,13 @@ class OrganScoreTest
     private static final int TOTAL = 1200;
 
     @Test
-    void hymn_givenEachForm_thenItsPieceOrTheSeededHymn()
+    void hymn_givenEachFormOrNone_thenItsPieceOrTheSeededHymn()
     {
         for (int tick = 0; tick < TOTAL; tick++)
         {
             assertThat(OrganHymn.at(tick, TOTAL, 7, 3, FrameForm.FLESH)).isEqualTo(AdamsFall.SCORE.at(tick, TOTAL, 3));
             assertThat(OrganHymn.at(tick, TOTAL, 7, 3, FrameForm.EARTH)).isEqualTo(Passacaglia.SCORE.at(tick, TOTAL, 3));
-            assertThat(OrganHymn.at(tick, TOTAL, 7, 3, FrameForm.METAL)).isEqualTo(OrganHymn.at(tick, TOTAL, 7, 3));
+            assertThat(OrganHymn.at(tick, TOTAL, 7, 3, FrameForm.METAL)).isEqualTo(ToccataCromatica.SCORE.at(tick, TOTAL, 3));
             assertThat(OrganHymn.at(tick, TOTAL, 7, 3, null)).isEqualTo(OrganHymn.at(tick, TOTAL, 7, 3));
         }
     }
