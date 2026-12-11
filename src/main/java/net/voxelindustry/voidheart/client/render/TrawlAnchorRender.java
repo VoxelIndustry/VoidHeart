@@ -30,6 +30,8 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -58,7 +60,7 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
     private static final RenderType STONE_TYPE = RenderTypes.entitySolid(STONE_TEXTURE);
     private static final RenderType GOLD_TYPE = RenderTypes.entitySolid(GOLD_TEXTURE);
 
-    // The anchor stands on its flukes, sunk a hair into the floor, and turns slowly, faster as the charge fills
+    // The anchor stands on its flukes, sunk a hair into the floor, and turns slowly, faster as the charge fills, stopping where it stands once locked
     private static final float ANCHOR_SCALE = 1.3F;
     private static final float ANCHOR_LIFT = ANCHOR_SCALE / 2 - 0.06F;
     private static final float TURN_SPEED = 0.6F;
@@ -129,6 +131,19 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
         }
     }
 
+    private static final Map<TrawlAnchorEntity, Turn> TURNS = new WeakHashMap<>();
+
+    private static final class Turn
+    {
+        private float angle;
+        private float at;
+
+        private Turn(float at)
+        {
+            this.at = at;
+        }
+    }
+
     // One per depth, made on first use: item components are not bound yet when renderers are built
     private final ItemStack[] anchors = new ItemStack[TrawlBalance.MAX_DEPTH + 1];
 
@@ -150,7 +165,11 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
         state.charge = entity.chargeProgress();
         state.roof = entity.roof();
         float speed = entity.isLocked() ? 0 : Mth.lerp(state.charge, TURN_SPEED, TURN_SPEED_CHARGED);
-        state.turn = (entity.tickCount + partialTicks) * speed;
+        float now = entity.tickCount + partialTicks;
+        var turn = TURNS.computeIfAbsent(entity, seen -> new Turn(now));
+        turn.angle = (turn.angle + Math.max(0, now - turn.at) * speed) % 360;
+        turn.at = now;
+        state.turn = turn.angle;
 
         float regrowth = AnchorDefence.regrowth(Math.round(entity.ribLull + partialTicks));
         state.anyRib = false;
@@ -414,8 +433,8 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
     }
 
     /**
-     * Six one-pixel strands round a core, from the hook up to where the braid comes from, each stepping one place round the core every
-     * {@value #BRAID_STEP} pixels of the world's height, half of them one way and half the other.
+     * Six one-pixel strands round a core from the hook up to where the braid comes from, each stepping a place round every {@value #BRAID_STEP} pixels
+     * of the world's height, half one way from the even places and half the other way from the odd, so no two ever share one.
      */
     private static void braid(PoseStack.Pose pose, VertexConsumer buffer, int bottom, int top, int light)
     {
@@ -427,7 +446,7 @@ public class TrawlAnchorRender extends EntityRenderer<TrawlAnchorEntity, TrawlAn
             box(pose, buffer, -1, y, -1, 1, y1, 1, STONE_TINT, light);
             for (int strand = 0; strand < BRAID_STRANDS; strand++)
             {
-                int start = strand / 2 * BRAID_RING.length / 3 + strand % 2;
+                int start = (strand / 2 * BRAID_RING.length / 3 & ~1) | strand % 2;
                 int place = Math.floorMod(strand % 2 == 0 ? start + step : start - step, BRAID_RING.length);
                 var cell = BRAID_RING[place];
                 box(pose, buffer, cell[0], y, cell[1], cell[0] + 1, y1, cell[1] + 1, BRAID_TINT, light);

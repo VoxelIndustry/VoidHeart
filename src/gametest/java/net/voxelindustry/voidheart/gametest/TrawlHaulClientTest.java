@@ -136,6 +136,12 @@ public class TrawlHaulClientTest implements FabricClientGameTest
         return anchors.isEmpty() ? null : anchors.getFirst();
     }
 
+    private static BlockPos rift(MinecraftServer minecraft, DungeonAddress address)
+    {
+        int[] rift = VoidDungeons.plan(VoidDungeons.level(minecraft).getSeed(), address).returnRift();
+        return address.origin().offset(rift[0], rift[1], rift[2]);
+    }
+
     private static TrawlHauls.@Nullable Haul haul(MinecraftServer minecraft, DungeonAddress address)
     {
         return TrawlHauls.get(minecraft).haul(address);
@@ -238,8 +244,6 @@ public class TrawlHaulClientTest implements FabricClientGameTest
         // The entry stands to the end, so the player waits there on solid floor
         server.runCommand("execute in " + DUNGEONS + " run tp @a " + entry.x + " " + entry.y + " " + entry.z);
         context.waitTicks(5);
-        expect(server.computeOnServer(minecraft -> !VoidDungeons.level(minecraft).getBlockState(BlockPos.containing(entry).below()).isAir()),
-                "the entry's floor should still stand near the haul's end");
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
@@ -248,7 +252,19 @@ public class TrawlHaulClientTest implements FabricClientGameTest
         });
         server.runCommand("gamemode survival @a");
         context.waitTicks(5);
-        server.runCommand("execute as @p at @p run voidheart trawler haul 100");
+        server.runCommand("execute as @p at @p run voidheart trawler haul 99");
+        long end = server.computeOnServer(minecraft -> ArmillaryConnections.get(minecraft).get(address).decayAt());
+        waitUntil(context, server, end - 1);
+        server.runOnServer(minecraft ->
+        {
+            long now = ArmillaryConnections.now(minecraft);
+            expect(now == end - 1 && ArmillaryConnections.get(minecraft).get(address) != null,
+                    "the test should stand on the haul's last tick, " + (end - now) + " ticks before its end, with the bubble still open");
+            var level = VoidDungeons.level(minecraft);
+            expect(!level.getBlockState(BlockPos.containing(entry).below()).isAir(), "the entry's floor should still stand on the haul's last tick");
+            expect(level.getBlockState(rift(minecraft, address)).is(VoidHeartBlocks.ARMILLARY_RIFT), "the return rift should still stand on the haul's last tick");
+            expect(player(minecraft).isAlive() && address.equals(address(minecraft)), "the player should still be inside, alive, on the haul's last tick");
+        });
         waitFor(context, server, 100, "the haul's end should tear the player away", minecraft -> player(minecraft).isDeadOrDying());
         waitFor(context, server, 40, "the harvest should come to the trawler with the player's things", minecraft ->
         {

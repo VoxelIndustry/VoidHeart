@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -12,6 +13,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryLayout;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
@@ -156,6 +160,16 @@ public class TrawlAnchorClientTest implements FabricClientGameTest
         aimIn(context, server, site.getX() + 0.5 + dx, site.getY() + 0.6, site.getZ() + 0.5 + dz, site.getX() + 0.5, site.getY() + 1.3, site.getZ() + 0.5);
     }
 
+    /** Stands the player there looking at the top of that block, and right clicks it once the crosshair finds it. */
+    private static void clickTop(ClientGameTestContext context, TestServerContext server, Vec3 feet, BlockPos block)
+    {
+        server.runCommand("execute in " + DUNGEONS + " run tp @a " + aimedPose(feet.x, feet.y, feet.z, block.getX() + 0.5, block.getY() + 1, block.getZ() + 0.5));
+        waitForClient(context, 20, "the crosshair should find the top of " + block.toShortString(), minecraft ->
+                minecraft.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(block)
+                && hit.getDirection() == Direction.UP);
+        rightClick(context);
+    }
+
     /**
      * Inside the bubble the needle keeps to the site, and set down at the entry, far from it, the anchor refuses with a line.
      */
@@ -171,7 +185,9 @@ public class TrawlAnchorClientTest implements FabricClientGameTest
         context.waitTicks(2);
         context.takeScreenshot("trawl-anchor-needle");
 
-        server.runOnServer(minecraft -> useOn(player(minecraft), player(minecraft).blockPosition().below()));
+        waitFor(context, server, 40, "the player should stand at the entry", minecraft -> player(minecraft).onGround());
+        var feet = server.computeOnServer(minecraft -> player(minecraft).position());
+        clickTop(context, server, feet, BlockPos.containing(feet.x, feet.y - 0.01, feet.z));
         waitForClient(context, 40, "an anchor set far from its site should refuse",
                 minecraft -> overlay(minecraft).equals(Component.translatable("voidheart.trawl_anchor.elsewhere").getString()));
         expect(server.computeOnServer(minecraft -> anchors(minecraft).isEmpty()), "a refused anchor should not be set");
@@ -184,7 +200,8 @@ public class TrawlAnchorClientTest implements FabricClientGameTest
         // In creative a used item stays in hand
         server.runCommand("gamemode survival @a");
         context.waitTicks(10);
-        server.runOnServer(minecraft -> useOn(player(minecraft), site(minecraft).below().east()));
+        var site = server.computeOnServer(TrawlAnchorClientTest::site);
+        clickTop(context, server, Vec3.atBottomCenterOf(site), site.below().east());
         waitFor(context, server, 20, "the anchor should be set at its site", minecraft -> anchor(minecraft) != null);
         server.runCommand("gamemode creative @a");
         server.runOnServer(minecraft ->
@@ -270,8 +287,10 @@ public class TrawlAnchorClientTest implements FabricClientGameTest
     /** Past its six ribs, six more blows break the anchor: it is lost and lets go of the connection. */
     private static void checkBreaking(ClientGameTestContext context, TestServerContext server)
     {
-        for (int blow = 0; blow < AnchorDefence.RIBS + TrawlBalance.ANCHOR_HITS; blow++)
+        for (int blow = 0; blow < AnchorDefence.RIBS + TrawlBalance.ANCHOR_HITS - 1; blow++)
             server.runCommand("execute as @p at @p run voidheart trawler strike");
+        expect(server.computeOnServer(minecraft -> anchor(minecraft) != null), "the anchor should stand until the last of its ribs and six hits");
+        server.runCommand("execute as @p at @p run voidheart trawler strike");
         waitFor(context, server, 20, "the anchor should break after its ribs and six hits", minecraft -> anchor(minecraft) == null);
         waitForClient(context, 40, "the bubble should say the anchor is lost",
                 minecraft -> overlay(minecraft).equals(Component.translatable("voidheart.trawl_anchor.lost").getString()));

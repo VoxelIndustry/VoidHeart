@@ -154,7 +154,7 @@ public class TrawlAnchorItem extends Item
     {
         var home = level.getServer().getLevel(charge.trawler().dimension());
         return home != null && home.getBlockEntity(charge.trawler().pos()) instanceof TrawlerCrownTile crown && crown.isFormed()
-               && crown.getSerial() == charge.serial();
+               && crown.answersTo(charge);
     }
 
     @Override

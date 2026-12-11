@@ -168,20 +168,20 @@ public final class HaulTearRender
             collector.submitCustomGeometry(poseStack, SEAM_TYPE, (pose, buffer) ->
             {
                 for (var loose : seaming)
-                    seam(pose, buffer, level, loose, now + partial, camera);
+                    seam(pose, buffer, level, loose, now, partial, camera);
             });
         if (!winding.isEmpty())
             collector.submitCustomGeometry(poseStack, THREAD_TYPE, (pose, buffer) ->
             {
                 for (var loose : winding)
-                    thread(pose, buffer, level, loose, now + partial, camera);
+                    thread(pose, buffer, level, loose, now, partial, camera);
             });
     }
 
     /** The seam over each face of the block open to the air, its frame opening as the block's end nears. */
-    private static void seam(PoseStack.Pose pose, VertexConsumer buffer, ClientLevel level, Loose loose, float time, Vec3 camera)
+    private static void seam(PoseStack.Pose pose, VertexConsumer buffer, ClientLevel level, Loose loose, long now, float partial, Vec3 camera)
     {
-        float progress = 1 - (loose.removal() - time) / TrawlBalance.SEAM_TICKS;
+        float progress = 1 - (loose.removal() - now - partial) / TrawlBalance.SEAM_TICKS;
         int frame = Math.clamp((int) (progress * SEAM_FRAMES), 0, SEAM_FRAMES - 1);
         float v0 = frame / (float) SEAM_FRAMES;
         float v1 = (frame + 1) / (float) SEAM_FRAMES;
@@ -201,9 +201,9 @@ public final class HaulTearRender
      * The block winding away: narrowing two pixels a side every {@value #SHRINK_STEP_TICKS} ticks and settling a pixel as it does, from a pixel inside its
      * faces to one pixel across, then that thread lifting straight up as it shortens to nothing.
      */
-    private static void thread(PoseStack.Pose pose, VertexConsumer buffer, ClientLevel level, Loose loose, float time, Vec3 camera)
+    private static void thread(PoseStack.Pose pose, VertexConsumer buffer, ClientLevel level, Loose loose, long now, float partial, Vec3 camera)
     {
-        int age = (int) (time - loose.removal());
+        int age = (int) (now - loose.removal() + partial);
         int steps = age / SHRINK_STEP_TICKS;
         int width = SHRINK_START - 2 * steps;
         int px0, px1, py0, py1;

@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,6 +37,9 @@ import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.IntStream;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -99,6 +103,11 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
     private boolean formed;
     private Problem problem = Problem.INCOMPLETE;
     private int     making;
+    /**
+     * Tells this crown from one built later in its place, whose serials start over; null for a crown from before crowns were told apart, until it
+     * makes its next anchor.
+     */
+    private @Nullable UUID identity = UUID.randomUUID();
     /** Counted up with each anchor made; the trawler only answers to the anchor carrying the last one. */
     private int     serial;
     /** The serial of the last anchor hauled home, spent with its bubble, so it is no longer out. */
@@ -454,10 +463,12 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
     /** A new anchor from this trawler, leaving any older one dead. */
     public ItemStack newAnchor()
     {
+        if (identity == null)
+            identity = UUID.randomUUID();
         serial++;
         setChanged();
         var anchor = new ItemStack(TrawlerContent.TRAWL_ANCHOR);
-        anchor.set(TrawlerContent.ANCHOR_CHARGE, new AnchorCharge(GlobalPos.of(level.dimension(), worldPosition), serial, 0));
+        anchor.set(TrawlerContent.ANCHOR_CHARGE, new AnchorCharge(GlobalPos.of(level.dimension(), worldPosition), Optional.of(identity), serial, 0));
         return anchor;
     }
 
@@ -465,7 +476,14 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
     public boolean isCurrent(ItemStack stack)
     {
         var charge = stack.get(TrawlerContent.ANCHOR_CHARGE);
-        return charge != null && charge.serial() == serial && charge.trawler().equals(GlobalPos.of(level.dimension(), worldPosition));
+        return charge != null && answersTo(charge);
+    }
+
+    /** Whether this crown made that anchor, and made none since. */
+    public boolean answersTo(AnchorCharge charge)
+    {
+        return charge.serial() == serial && Objects.equals(charge.crown().orElse(null), identity)
+               && charge.trawler().equals(GlobalPos.of(level.dimension(), worldPosition));
     }
 
     private boolean holdsCurrentAnchor()
@@ -666,6 +684,7 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
         formed = tag.getBooleanOr("formed", false);
         problem = Problem.byOrdinal(tag.getIntOr("problem", Problem.INCOMPLETE.ordinal()));
         making = Math.clamp(tag.getIntOr("making", 0), 0, TrawlBalance.ANCHOR_TICKS);
+        identity = tag.read("identity", UUIDUtil.CODEC).orElse(null);
         serial = Math.max(0, tag.getIntOr("serial", 0));
         spentSerial = tag.getIntOr("spent_serial", 0);
         anchorOut = serial > 0 && tag.getBooleanOr("anchor_out", false);
@@ -684,6 +703,7 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
         tag.putBoolean("formed", formed);
         tag.putInt("problem", problem.ordinal());
         tag.putInt("making", making);
+        tag.storeNullable("identity", UUIDUtil.CODEC, identity);
         tag.putInt("serial", serial);
         tag.putInt("spent_serial", spentSerial);
         tag.putBoolean("anchor_out", anchorOut);

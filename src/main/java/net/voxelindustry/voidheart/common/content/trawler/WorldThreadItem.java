@@ -43,12 +43,12 @@ public class WorldThreadItem extends Item
         var knowledge = Knowledge.of(server, serverPlayer.getUUID());
         double cap = knowledge.cap(Knowledge.rules(), Knowledge.tree(server.registryAccess()));
         double room = cap - knowledge.getKnowledge();
-        if (room <= 0)
+        int gained = (int) Math.min(TrawlBalance.THREAD_KNOWLEDGE, Math.floor(room));
+        if (gained <= 0)
         {
             serverPlayer.sendOverlayMessage(Component.translatable(MODID + ".knowledge.full"));
             return InteractionResult.FAIL;
         }
-        int gained = (int) Math.min(TrawlBalance.THREAD_KNOWLEDGE, Math.floor(room));
         knowledge.addKnowledge(gained);
         KnowledgeState.get(server).setDirty();
         if (serverPlayer.containerMenu instanceof KnowledgeRepositoryMenu)
