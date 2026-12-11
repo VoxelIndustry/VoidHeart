@@ -154,6 +154,7 @@ public final class AbominationBalance
     public static final int    BOTTLE_DRAUGHTS      = 4;
     /** Draughts of bottled blood a font holds, enough for the costliest Large making. */
     public static final int    FONT_DRAUGHTS        = 28;
+    public static final int    ORGAN_PREVIEW_TICKS  = 30 * 20;
 
     /** The share of kills by a player who knows Quickened Blood that leave a Void Clot, where clots form. */
     public static final double VOID_CLOT_CHANCE     = 0.08;

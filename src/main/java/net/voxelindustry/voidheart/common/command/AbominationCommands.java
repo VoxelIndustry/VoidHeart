@@ -186,12 +186,7 @@ public final class AbominationCommands
         level.setBlock(console, AbominationContent.AMALGAMATION_ORGAN.defaultBlockState().setValue(AmalgamationOrganBlock.FACING, facing), Block.UPDATE_ALL);
         for (int rank = 1; rank <= ranks; rank++)
         {
-            var block = switch (rank)
-            {
-                case 1 -> AbominationContent.ORGAN_PIPE;
-                case 2 -> AbominationContent.SINEWED_ORGAN_PIPE;
-                default -> AbominationContent.MARROWED_ORGAN_PIPE;
-            };
+            var block = AbominationContent.organPipe(rank);
             for (var pipe : OrganLayout.rank(console, facing, rank))
                 level.setBlock(pipe, block.defaultBlockState().setValue(OrganPipeBlock.AXIS, facing.getClockWise().getAxis())
                         .setValue(OrganPipeBlock.MOUTH, !(level.getBlockState(pipe.below()).getBlock() instanceof OrganPipeBlock)), Block.UPDATE_ALL);

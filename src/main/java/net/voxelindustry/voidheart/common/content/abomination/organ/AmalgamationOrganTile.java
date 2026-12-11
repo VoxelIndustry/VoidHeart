@@ -150,6 +150,10 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     private           int                essenceNeeded;
     private           int                held;
 
+    // The ranks its ghosts show after a sneaking use, and until when
+    private int  previewRanks;
+    private long previewUntil;
+
     // Server only, refreshed now and then
     private int       ranks;
     private boolean   font;
@@ -239,6 +243,24 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public BlockPos fontPos()
     {
         return OrganLayout.font(worldPosition, facing());
+    }
+
+    /** How many ranks its ghosts show, none once they have faded or while it plays. */
+    public int previewRanks()
+    {
+        return !isPlaying() && level != null && level.getGameTime() < previewUntil ? previewRanks : 0;
+    }
+
+    /** Shows the pipes and font the next size of frame lacks, then at each use the next size round. */
+    public void stepPreview(Player player)
+    {
+        survey();
+        previewRanks = previewRanks() == 0 ? Math.min(OrganLayout.MAX_RANKS, ranks + 1) : previewRanks % OrganLayout.MAX_RANKS + 1;
+        previewUntil = level.getGameTime() + AbominationBalance.ORGAN_PREVIEW_TICKS;
+        var whole = ranks >= previewRanks && font ? ".whole" : "";
+        player.sendOverlayMessage(Component.translatable("voidheart.organ.preview." + previewRanks + whole));
+        setChanged();
+        sync();
     }
 
     // Ticking ---------------------------------------------------------------------------------------------------------
@@ -894,6 +916,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         essenceNeeded = maker == null ? 0 : Math.max(0, tag.getIntOr("essence_needed", 0));
         held = maker == null ? 0 : Math.max(0, tag.getIntOr("held", 0));
         holding = maker != null && tag.getBooleanOr("holding", false);
+        previewRanks = Math.clamp(tag.getIntOr("preview_ranks", 0), 0, OrganLayout.MAX_RANKS);
+        previewUntil = tag.getLongOr("preview_until", 0L);
         if (maker == null)
         {
             making = null;
@@ -916,6 +940,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         tag.putInt("stops", stopBits());
         tag.putInt("seed", seed);
         tag.store("calling", Calling.CODEC, calling);
+        tag.putInt("preview_ranks", previewRanks);
+        tag.putLong("preview_until", previewUntil);
         if (maker != null)
         {
             tag.store("maker", UUIDUtil.CODEC, maker);

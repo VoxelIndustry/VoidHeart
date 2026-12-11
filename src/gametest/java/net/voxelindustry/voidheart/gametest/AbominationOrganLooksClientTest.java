@@ -6,13 +6,19 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
+import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
 import net.voxelindustry.voidheart.common.content.abomination.organ.FontBlood;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganFontBlock;
@@ -26,7 +32,7 @@ import java.util.List;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * How the organ looks at work: the flesh the fleshier ranks spill over those before them at one, two and three ranks; a Medium body rising raw out of a
+ * How the organ looks at work: the ghosts a sneaking use shows of the pipes and font a bare console lacks, the flesh the fleshier ranks spill over those before them at one, two and three ranks; a Medium body rising raw out of a
  * font of Quickened Blood and taking its skin over the last bars; the breath and glint at the sounding pipes' mouths and the font's shiver on a pedal
  * note; and the body drawn into the console's jar as a streak at the close.
  */
@@ -70,8 +76,55 @@ public class AbominationOrganLooksClientTest implements FabricClientGameTest
                 knowledge.grant(id(research));
         });
 
+        preview(context, server);
         creep(context, server);
         knitting(context, server);
+    }
+
+    /**
+     * Sneaking with an empty hand on a bare console shows ghosts of the pipes and font a small frame needs, then a medium's and a large's, red where a
+     * stone or a pipe of too low a grade stands in the way, and a fourth use goes round to a small frame's.
+     */
+    private static void preview(ClientGameTestContext context, TestServerContext server)
+    {
+        var stone = OrganLayout.rank(CONSOLE, Direction.SOUTH, 1).getFirst();
+        var plain = OrganLayout.rank(CONSOLE, Direction.SOUTH, 2).getFirst();
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(CONSOLE, AbominationContent.AMALGAMATION_ORGAN.defaultBlockState().setValue(AmalgamationOrganBlock.FACING, Direction.SOUTH));
+            level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(plain, AbominationContent.ORGAN_PIPE.defaultBlockState().setValue(OrganPipeBlock.AXIS, Direction.Axis.X));
+        });
+        aimFrom(context, server, -4.2, FLAT_FEET + 1.2, 2.8, 0.5, FLAT_FEET + 1.5, CONSOLE.getZ() - 1.5, 10);
+        for (int use = 1; use <= OrganLayout.MAX_RANKS + 1; use++)
+        {
+            server.runOnServer(AbominationOrganLooksClientTest::sneakUse);
+            int shown = (use - 1) % OrganLayout.MAX_RANKS + 1;
+            waitForClient(context, 40, "Expected the console to show the ranks a frame of " + shown + " needs",
+                    minecraft -> clientOrgan(minecraft).previewRanks() == shown);
+            if (use <= OrganLayout.MAX_RANKS)
+            {
+                context.waitTicks(2);
+                context.takeScreenshot("organ-preview-" + shown);
+            }
+        }
+        server.runOnServer(minecraft ->
+        {
+            for (var place : List.of(CONSOLE, stone, plain))
+                minecraft.overworld().setBlockAndUpdate(place, Blocks.AIR.defaultBlockState());
+        });
+    }
+
+    private static void sneakUse(MinecraftServer minecraft)
+    {
+        var player = player(minecraft);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        player.gameMode.useItemOn(player, minecraft.overworld(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(CONSOLE), Direction.SOUTH, CONSOLE, false));
+        player.setShiftKeyDown(false);
     }
 
     /** The flesh spills farther over the ranks before it and the console the more ranks stand, and never over the rank it comes from. */

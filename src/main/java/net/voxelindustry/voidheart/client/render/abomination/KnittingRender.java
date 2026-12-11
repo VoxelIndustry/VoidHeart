@@ -18,8 +18,10 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.ForgePreviewRender;
 import net.voxelindustry.voidheart.client.render.mob.AbominationRender;
 import net.voxelindustry.voidheart.client.render.state.AbominationRenderState;
+import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState.HintDraw;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
@@ -28,6 +30,9 @@ import net.voxelindustry.voidheart.common.content.abomination.organ.Amalgamation
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganHymn;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganLayout;
 import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -95,6 +100,7 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
         public       float                  closing  = -1;
         public       boolean                surface;
         public       BloodTier              blood    = BloodTier.MAKER;
+        public final List<HintDraw>         hints    = new ArrayList<>();
     }
 
     public KnittingRender(BlockEntityRendererProvider.Context context)
@@ -123,8 +129,10 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
         state.design = null;
         state.closing = -1;
         state.surface = false;
+        state.hints.clear();
         if (level == null)
             return;
+        OrganPreviewRender.collectHints(organ, state.facing, state.hints);
         state.lightCoords = LightCoordsUtil.getLightCoords(level, OrganLayout.font(organ.getBlockPos(), state.facing).above());
         float now = level.getGameTime() + partialTicks;
 
@@ -187,6 +195,7 @@ public class KnittingRender implements BlockEntityRenderer<AmalgamationOrganTile
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
     {
+        ForgePreviewRender.submitHints(state.hints, poseStack, collector, camera);
         if (state.design == null && !state.surface)
             return;
         var font = Vec3.atLowerCornerOf(state.facing.getUnitVec3i()).scale(OrganLayout.FONT_OUT);

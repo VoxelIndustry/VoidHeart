@@ -82,6 +82,12 @@ public class AmalgamationOrganBlock extends Block implements EntityBlock
     {
         if (!(level.getBlockEntity(pos) instanceof AmalgamationOrganTile organ))
             return InteractionResult.PASS;
+        if (player.isSecondaryUseActive())
+        {
+            if (!level.isClientSide())
+                organ.stepPreview(player);
+            return InteractionResult.SUCCESS;
+        }
         if (player instanceof ServerPlayer serverPlayer)
         {
             organ.survey();

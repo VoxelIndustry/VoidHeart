@@ -221,6 +221,17 @@ public final class AbominationContent
         return FRAMES.get(size).get(form);
     }
 
+    /** The pipe of a rank's own grade: plain, Sinewed or Marrowed. */
+    public static Block organPipe(int grade)
+    {
+        return switch (grade)
+        {
+            case 1 -> ORGAN_PIPE;
+            case 2 -> SINEWED_ORGAN_PIPE;
+            default -> MARROWED_ORGAN_PIPE;
+        };
+    }
+
     private static EntityType<Abomination> entity(String name, float width, float height)
     {
         var id = Identifier.fromNamespaceAndPath(MODID, name);
