@@ -45,6 +45,8 @@ public final class ShoresWeepingEffects
         for (int dominion = 0; dominion < VoidShores.DOMINIONS; dominion++)
             WEEPING[dominion] = times.weeping(dominion, now);
 
+        if (!level.tickRateManager().runsNormally())
+            return;
         for (var player : level.players())
         {
             if (player.isSpectator())

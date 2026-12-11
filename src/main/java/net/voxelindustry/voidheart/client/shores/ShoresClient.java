@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.client.shores;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -35,6 +36,7 @@ public final class ShoresClient
     private static final int   SURF_MOST     = 110;
 
     private static ShoresClocks.Times times = ShoresClocks.Times.NONE;
+    private static boolean            synced;
     private static int                surfIn;
 
     private ShoresClient()
@@ -43,7 +45,12 @@ public final class ShoresClient
 
     public static void register()
     {
-        ClientPlayNetworking.registerGlobalReceiver(ShoresClocks.Sync.TYPE, (payload, context) -> times = payload.times());
+        ClientPlayNetworking.registerGlobalReceiver(ShoresClocks.Sync.TYPE, (payload, context) ->
+        {
+            times = payload.times();
+            synced = true;
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ShoresClient::forget));
         ClientTickEvents.END_CLIENT_TICK.register(ShoresClient::tick);
         TideRender.register();
         WeepingWeather.register();
@@ -57,10 +64,23 @@ public final class ShoresClient
         return times;
     }
 
+    /** Whether the server has sent its clocks since this connection began, so the tide and rain read from them are its own. */
+    public static boolean synced()
+    {
+        return synced;
+    }
+
+    private static void forget()
+    {
+        times = ShoresClocks.Times.NONE;
+        synced = false;
+        WeepingWeather.forget();
+    }
+
     private static void tick(Minecraft minecraft)
     {
         var player = minecraft.player;
-        if (player == null || minecraft.level == null || minecraft.isPaused() || minecraft.level.dimension() != VoidShores.WORLD_KEY)
+        if (!synced || player == null || minecraft.level == null || minecraft.isPaused() || minecraft.level.dimension() != VoidShores.WORLD_KEY)
             return;
         WeepingWeather.tick(minecraft.level, player.getX());
         long gameTime = minecraft.level.getGameTime();

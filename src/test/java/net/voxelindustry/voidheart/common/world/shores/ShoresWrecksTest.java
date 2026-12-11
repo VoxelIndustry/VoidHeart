@@ -15,7 +15,7 @@ class ShoresWrecksTest
 {
     private static final long[] SEEDS    = { 1, 42, 1234567, -987654321L };
     /** Clear blocks over a tread, as the stair rules ask of all but a flight's top one. */
-    private static final int    HEADROOM = 2;
+    private static final int    HEADROOM = 3;
     private static final int[][] SIDES   = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
     /** How many more seeds the counts alone are checked over, since a wreck short of its chests is rare. */
     private static final int    WIDE_SEEDS = 12;

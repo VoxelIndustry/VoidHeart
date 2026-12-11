@@ -16,6 +16,7 @@ import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
 import net.voxelindustry.voidheart.common.world.dungeon.rooms.DungeonKit;
 import net.voxelindustry.voidheart.common.world.dungeon.rooms.RoomCanvas;
 import net.voxelindustry.voidheart.common.world.dungeon.rooms.RoomKind;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -133,7 +134,8 @@ final class WreckDrafts
         boolean breach();
     }
 
-    static Draft draft(ShoresWreck.Kind kind, boolean tide, long seed, SplittableRandom random)
+    /** A wreck's draft, or null for a Daedalus corner that found no tier worth taking. */
+    static @Nullable Draft draft(ShoresWreck.Kind kind, boolean tide, long seed, SplittableRandom random)
     {
         return switch (kind)
         {
@@ -327,7 +329,7 @@ final class WreckDrafts
 
     // ---- Daedalus corners ----
 
-    static Corner corner(long seed, SplittableRandom random)
+    static @Nullable Corner corner(long seed, SplittableRandom random)
     {
         long districtSeed = seed ^ DAEDALUS_SALT;
         for (int attempt = 0; attempt < CORNER_TRIES; attempt++)
@@ -345,7 +347,7 @@ final class WreckDrafts
             if (tier >= 0)
                 return new Corner(DaedalusTheme.at(district), canvas, tier);
         }
-        throw new IllegalStateException("No Daedalus corner worth a wreck for seed " + seed);
+        return null;
     }
 
     /** Whether a place of the corner was open in its district, a room's or passage's air, as the canvas holds it. */

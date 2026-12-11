@@ -130,7 +130,7 @@ public final class TideRender
         var levelState = context.levelState();
         float partialTicks = levelState.worldPartialTicks;
         double time = ShoresClient.times().tide(level.getGameTime() + partialTicks);
-        if (ShoresTide.line(time) <= 0)
+        if (!ShoresClient.synced() || ShoresTide.line(time) <= 0)
             return;
         Vec3 camera = levelState.cameraRenderState.pos;
         if (-camera.z > ShoresTide.REACH + REACH)

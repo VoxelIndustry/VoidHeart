@@ -64,12 +64,12 @@ public class ShoresTideClientTest implements FabricClientGameTest
                 });
                 double startZ = server.computeOnServer(minecraft -> player(minecraft).getZ());
                 float startHealth = server.computeOnServer(minecraft -> player(minecraft).getHealth());
-                server.runOnServer(minecraft ->
+                var itemId = server.computeOnServer(minecraft ->
                 {
                     var item = new ItemEntity(VoidShores.level(minecraft), landing.getX() - 3.5, landing.getY() + 0.2, -20.5, new ItemStack(Items.BONE));
                     item.setPickUpDelay(32767);
-                    item.addTag("shores_tide_test");
                     VoidShores.level(minecraft).addFreshEntity(item);
+                    return item.getUUID();
                 });
                 context.waitTicks(STAND_TICKS);
                 server.runOnServer(minecraft ->
@@ -78,10 +78,9 @@ public class ShoresTideClientTest implements FabricClientGameTest
                     expect(player.getHealth() <= startHealth - 2 * 2, "The tide should hurt a player standing in it, from " + startHealth + " to "
                             + player.getHealth());
                     expect(player.getZ() > startZ + 0.5, "The tide should draw a player seaward, from z " + startZ + " to " + player.getZ());
-                    var items = VoidShores.level(minecraft).getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(64),
-                            item -> item.entityTags().contains("shores_tide_test"));
-                    expect(items.isEmpty() || items.getFirst().getZ() > -20.5 + 1, "The tide should draw a loose item seaward, not leave it at "
-                            + (items.isEmpty() ? "" : items.getFirst().position()));
+                    var item = VoidShores.level(minecraft).getEntity(itemId);
+                    expect(item instanceof ItemEntity && item.isAlive(), "The loose item should still lie on the strand, not be gone");
+                    expect(item.getZ() > -20.5 + 1, "The tide should draw a loose item seaward, not leave it at " + item.position());
                 });
                 server.runCommand("gamemode spectator @a");
                 server.runCommand("effect clear @a");

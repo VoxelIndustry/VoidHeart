@@ -57,6 +57,8 @@ public final class ShoresWrecks implements ShoresStructure
             boolean tide = slot < tides;
             var kind = kindFor(slot, tides, tide, random);
             var draft = WreckDrafts.draft(kind, tide, plan.seed(), random);
+            if (draft == null)
+                continue;
             var wreck = site.place(draft, tide, placed, random);
             if (wreck != null)
                 placed.add(wreck);

@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
+import net.voxelindustry.voidheart.common.content.shores.army.ArmyMob;
 import net.voxelindustry.voidheart.common.content.shores.army.Herald;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterWaves;
 import net.voxelindustry.voidheart.common.world.shores.ShoresArmy;
@@ -24,8 +25,9 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * A muster's heralds on real blocks: one stands at each of its posts on the seaward wall, one seeing a survival player inside the camp raises its horn,
- * and killed before it sounds it, calls nothing. Another left to sound it calls the muster's wave, which marches down the road only as far as the player
- * inside the gate. Takes pictures of a herald at its post, one with its horn raised, and the wave come down to the gate.
+ * struck, takes nobody for its target, and killed before it sounds it, calls nothing. Another left to sound it calls the muster's wave, which marches
+ * down the road only as far as the player inside the gate and, called back, walks to the gate along the camp's floor. Takes pictures of a herald at its
+ * post, one with its horn raised, and the wave come down to the gate.
  */
 public class ShoresHeraldClientTest implements FabricClientGameTest
 {
@@ -35,6 +37,7 @@ public class ShoresHeraldClientTest implements FabricClientGameTest
     private static final int    RAISE_TICKS         = 100;
     private static final int    CALL_TICKS          = 200;
     private static final int    MARCH_TICKS         = 6000;
+    private static final int    HUNT_TICKS          = 1200;
     private static final double POST_SEARCH         = 2;
     private static final double NEAR_GATE           = 100;
     private static final int    WALK_OFF            = 4;
@@ -101,6 +104,8 @@ public class ShoresHeraldClientTest implements FabricClientGameTest
                 {
                     var herald = heraldAt(minecraft, east);
                     expect(herald != null && herald.winding() > 0, "The herald should still be raising its horn");
+                    herald.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().playerAttack(player(minecraft)), 1);
+                    expect(herald.getTarget() == null, "A struck herald should take nobody for its target, not " + herald.getTarget());
                     herald.kill(VoidShores.level(minecraft));
                 });
                 context.waitTicks(Herald.WIND + SETTLE_TICKS);
@@ -139,7 +144,27 @@ public class ShoresHeraldClientTest implements FabricClientGameTest
                 world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
                 context.waitTicks(SETTLE_TICKS);
                 context.takeScreenshot("shores-herald-wave");
-                server.runOnServer(minecraft -> MusterWaves.recall(VoidShores.level(minecraft), DOMINION));
+
+                // Called back once spread over the camp's floor, each walks along it to the gate rather than out of the camp and round
+                waitFor(context, server, HUNT_TICKS, () -> "The wave should spread round the player and hunt, " + describe(server),
+                        minecraft -> MusterWaves.wave(DOMINION) != null && MusterWaves.wave(DOMINION).phase() == MusterWaves.Phase.HUNTING);
+                var members = server.computeOnServer(minecraft ->
+                {
+                    var ids = MusterWaves.wave(DOMINION).members();
+                    MusterWaves.recall(VoidShores.level(minecraft), DOMINION);
+                    return ids;
+                });
+                waitFor(context, server, SETTLE_TICKS, "Each of the wave called back should make for its gate", minecraft -> members.stream()
+                        .allMatch(id -> !(VoidShores.level(minecraft).getEntity(id) instanceof ArmyMob taken) || taken.ordered() != null));
+                server.runOnServer(minecraft ->
+                {
+                    for (var id : members)
+                    {
+                        if (VoidShores.level(minecraft).getEntity(id) instanceof ArmyMob taken && ShoresMarch.inCamp(muster, taken.getX(), -taken.getZ() - 1))
+                            expect(-taken.ordered().z >= ShoresMuster.CAMP_START, "One of the wave inside the camp at " + taken.position()
+                                    + " should walk to the gate along the camp's floor, not out of the camp to " + taken.ordered());
+                    }
+                });
             }
             finally
             {

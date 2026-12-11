@@ -6,6 +6,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -77,6 +78,13 @@ public class Herald extends ArmyMob
         goalSelector.addGoal(0, new FloatGoal(this));
         addArmyGoals(1, 4);
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, (float) SIGHT));
+    }
+
+    /** It never fights, so it takes nobody for its target, not even whoever strikes it, and keeps to its post. */
+    @Override
+    public void setTarget(@Nullable LivingEntity target)
+    {
+        super.setTarget(null);
     }
 
     /** Posts it as the herald of a dominion's muster. */

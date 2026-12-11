@@ -17,6 +17,8 @@ import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import java.util.Arrays;
+
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
@@ -79,6 +81,11 @@ public final class WeepingWeather
             near = Math.max(near, WEEPING[dominion] * (float) Mth.clamp(1 - outside / FADE_REACH, 0, 1));
         }
         level.setRainLevel(near);
+    }
+
+    static void forget()
+    {
+        Arrays.fill(WEEPING, 0);
     }
 
     public static boolean rainsAt(ClientLevel level, BlockPos pos)

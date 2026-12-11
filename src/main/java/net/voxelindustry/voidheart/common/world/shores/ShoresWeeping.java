@@ -1,5 +1,10 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+
 /**
  * The Weeping, each dominion's black rain, on a clock of its own read from the seed and the game time. Time is cut into twenty-minute spells, and in each
  * the rain begins within its first five minutes and falls two to four, so one rain starts fifteen to twenty-five minutes after the last and never runs into
@@ -19,7 +24,7 @@ public final class ShoresWeeping
     /** How long the rain takes to set in and to clear, for what the eye and ear take of it. */
     public static final int EASE = 10 * 20;
 
-    private static final long SALT = 0x5745455049_4E47L;
+    private static final byte[] DOMAIN = "voidheart:shores_weeping".getBytes(StandardCharsets.UTF_8);
 
     private ShoresWeeping()
     {
@@ -28,7 +33,17 @@ public final class ShoresWeeping
     /** The key the rain's clock runs from, worked out from the world's seed one way, so clients can be given it without the seed. */
     public static long key(long seed)
     {
-        return mix(seed ^ SALT);
+        try
+        {
+            var digest = MessageDigest.getInstance("SHA-256");
+            digest.update(DOMAIN);
+            digest.update(ByteBuffer.allocate(Long.BYTES).putLong(seed).array());
+            return ByteBuffer.wrap(digest.digest()).getLong();
+        }
+        catch (NoSuchAlgorithmException e)
+        {
+            throw new IllegalStateException("Every Java platform has SHA-256", e);
+        }
     }
 
     /** When the rain of a spell begins and ends, as game times, end exclusive. */

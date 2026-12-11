@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.client.render.shores;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -111,6 +112,13 @@ public final class ThroneSightRender
             if (level != null)
                 FLARES.add(new Flare(payload.entity(), level.getGameTime(), payload.halted()));
         });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ThroneSightRender::forget));
+    }
+
+    private static void forget()
+    {
+        FLARES.clear();
+        flaresOf = null;
     }
 
     private static void collectSubmits(LevelRenderContext context)
@@ -118,10 +126,14 @@ public final class ThroneSightRender
         var minecraft = Minecraft.getInstance();
         var level = minecraft.level;
         if (level == null || level.dimension() != VoidShores.WORLD_KEY)
+        {
+            if (flaresOf != null)
+                forget();
             return;
+        }
         if (level != flaresOf)
         {
-            FLARES.clear();
+            forget();
             flaresOf = level;
         }
         var levelState = context.levelState();

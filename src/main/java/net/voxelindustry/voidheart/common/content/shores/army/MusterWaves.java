@@ -34,7 +34,8 @@ import java.util.UUID;
  * standing kilns and its pens allow ({@link ShoresArmy#waveSize}). The wave forms in two files on the drill yard, marches down the road and out of the
  * gatehouse as one column by {@link ShoresMarch}, breaks up round where they were seen and hunts there; once it has found nobody for a while, each of its
  * Taken walks back in at the gate on its own. A herald's call sends one sooner, and to someone inside the camp too. The chunks it marches through are
- * kept loaded while it goes. A muster sends one wave at a time, and rests between them. Waves are not saved: one cut short by the server stopping walks back in.
+ * kept loaded while it goes. A muster sends one wave at a time, and rests between them. Waves are not saved: one cut short by the server stopping walks
+ * back in, or gives its captives back if still forming.
  */
 public final class MusterWaves
 {
@@ -146,7 +147,19 @@ public final class MusterWaves
     public static void register()
     {
         ServerTickEvents.END_SERVER_TICK.register(MusterWaves::tick);
+        ServerLifecycleEvents.SERVER_STOPPING.register(MusterWaves::giveBackForming);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> reset());
+    }
+
+    /** Puts the captives of every wave still forming back in their pens before the world is saved, as a wave that never forms gives them back. */
+    private static void giveBackForming(MinecraftServer server)
+    {
+        var state = MusterState.get(server);
+        for (var wave : WAVES)
+        {
+            if (wave != null && wave.phase == Phase.FORMING)
+                state.giveBack(wave.dominion, wave.reserved, wave.restedSince);
+        }
     }
 
     public static void reset()

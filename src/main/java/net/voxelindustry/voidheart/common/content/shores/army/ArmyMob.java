@@ -147,10 +147,11 @@ public abstract class ArmyMob extends VoidMonster
         orderSpeed = RETURN_SPEED;
         double inland = -getZ();
         double gateInland = -gate.getZ();
-        if (Math.abs(getX() - (gate.getX() + 0.5)) > ON_ROAD || inland < gateInland - BEFORE_GATE)
+        boolean offRoad = Math.abs(getX() - (gate.getX() + 0.5)) > ON_ROAD;
+        if (!ShoresMarch.inCamp(gate.getX(), getX(), inland) && (offRoad || inland < gateInland - BEFORE_GATE))
         {
             int z = gate.getZ() + BEFORE_GATE;
-            order = Math.abs(getX() - (gate.getX() + 0.5)) > ON_ROAD
+            order = offRoad
                     ? new Vec3(gate.getX() + 0.5, level.getHeight(Heightmap.Types.WORLD_SURFACE, gate.getX(), z), z + 0.5)
                     : Vec3.atBottomCenterOf(gate);
             return;

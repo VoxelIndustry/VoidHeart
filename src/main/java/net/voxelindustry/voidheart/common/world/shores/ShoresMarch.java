@@ -105,7 +105,12 @@ public final class ShoresMarch
     /** Whether a place lies inside a camp's walls. */
     public static boolean inCamp(ShoresMuster muster, double x, double inland)
     {
-        return inland >= ShoresMuster.CAMP_START && inland < ShoresMuster.CAMP_END && Math.abs(x - muster.axis()) <= ShoresMuster.CAMP_HALF;
+        return inCamp(muster.axis(), x, inland);
+    }
+
+    public static boolean inCamp(int axis, double x, double inland)
+    {
+        return inland >= ShoresMuster.CAMP_START && inland < ShoresMuster.CAMP_END && Math.abs(x - axis) <= ShoresMuster.CAMP_HALF;
     }
 
     /** The head's next depth: a step toward its stop, or where it is while a rank lags more than {@link #STRAGGLE} behind its place. */
