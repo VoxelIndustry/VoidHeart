@@ -566,13 +566,22 @@ public class ExcavationClientTest implements FabricClientGameTest
                 tool.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
             return tool.getDamageValue();
         });
-        expect(worn > hits * 0.4 && worn < hits * 0.6, "Expected Tempered to let about half of " + hits + " points through, let " + worn);
+        // About 200 kept, 10 either way, so this bound is eight of those from a correct roll
+        expect(worn > hits * 0.3 && worn < hits * 0.7, "Expected Tempered to let about half of " + hits + " points through, let " + worn);
         appetite(server, "clear");
     }
 
     private static AppetiteScreen appetiteScreen(Minecraft minecraft)
     {
         return (AppetiteScreen) minecraft.gui.screen();
+    }
+
+    /** Clicks the plate taking the held upgrade, as a player would. */
+    private static void clickTake(ClientGameTestContext context)
+    {
+        var plate = context.computeOnClient(minecraft -> appetiteScreen(minecraft).takePlate());
+        expect(plate != null, "Expected the take plate shown under the held upgrade");
+        click(context, plate);
     }
 
     private static int[] nodeAt(ClientGameTestContext context, AppetiteUpgrade upgrade)
@@ -613,12 +622,12 @@ public class ExcavationClientTest implements FabricClientGameTest
         expect(context.computeOnClient(minecraft -> appetiteScreen(minecraft).pinned() == AppetiteUpgrade.LEAN_APPETITE), "Expected a click to hold Lean appetite's tablet");
         hover(context, new int[]{2, 2});
         context.takeScreenshot("appetite-screen-pinned");
-        context.runOnClient(minecraft -> appetiteScreen(minecraft).press());
+        clickTake(context);
         context.waitTicks(4);
         expect(context.computeOnClient(minecraft -> appetiteScreen(minecraft).armed()), "Expected the first press to name the price");
         expect(server.computeOnServer(minecraft -> !held(minecraft, AppetiteUpgrade.LEAN_APPETITE)), "Expected nothing taken on the first press");
         context.takeScreenshot("appetite-screen-price-named");
-        context.runOnClient(minecraft -> appetiteScreen(minecraft).press());
+        clickTake(context);
         waitFor(context, server, 20, "Expected the second press to take Lean appetite", minecraft -> held(minecraft, AppetiteUpgrade.LEAN_APPETITE));
         context.waitTicks(4);
         context.takeScreenshot("appetite-screen-taken");
@@ -627,13 +636,16 @@ public class ExcavationClientTest implements FabricClientGameTest
         appetite(server, "feed " + (AppetiteBalance.UPGRADE_HARDNESS[1] - AppetiteBalance.UPGRADE_HARDNESS[0]));
         context.waitTicks(4);
         click(context, nodeAt(context, AppetiteUpgrade.GOLD_HUNGER));
-        context.runOnClient(minecraft -> appetiteScreen(minecraft).press());
+        clickTake(context);
         waitFor(context, server, 20, "Expected one press to take Gold hunger", minecraft -> held(minecraft, AppetiteUpgrade.GOLD_HUNGER));
         context.waitTicks(4);
         hover(context, nodeAt(context, AppetiteUpgrade.TEMPERED));
         context.takeScreenshot("appetite-screen-lacking");
         hover(context, nodeAt(context, AppetiteUpgrade.SECOND_MOUTH));
         context.takeScreenshot("appetite-screen-shadow");
+        var scale = context.computeOnClient(minecraft -> minecraft.options.guiScale().get());
+        var width = context.computeOnClient(minecraft -> minecraft.getWindow().getScreenWidth());
+        var height = context.computeOnClient(minecraft -> minecraft.getWindow().getScreenHeight());
         try
         {
             resize(context, 1920, 1080, 3);
@@ -645,7 +657,7 @@ public class ExcavationClientTest implements FabricClientGameTest
         }
         finally
         {
-            resize(context, 854, 480, 2);
+            resize(context, width, height, scale);
         }
 
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);

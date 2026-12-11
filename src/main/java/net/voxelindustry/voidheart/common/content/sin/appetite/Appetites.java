@@ -33,9 +33,12 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 
@@ -47,6 +50,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public final class Appetites
 {
+    /** What each starved wielder still owes, short of half a heart, until their next bite takes it. */
+    private static final Map<UUID, Float> OWED = new HashMap<>();
+
     public static final ResourceKey<DamageType> DEVOURED = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "devoured"));
 
     /** Opens the appetite screen on a slot of the player's inventory, set by the client. */
@@ -131,17 +137,27 @@ public final class Appetites
 
     /**
      * It eats you: takes what a starved wielder owes from their health, a heart for each {@link AppetiteBalance#DEVOURED_EXHAUSTION}, through armour.
-     * Half hearts only, so the rest stays owed.
-     *
-     * @return what is still owed
+     * Half hearts only, so the rest stays owed to their next bite, however short the bites.
      */
-    public static float devour(ServerLevel level, ServerPlayer player, float owed)
+    public static void devour(ServerLevel level, ServerPlayer player, float owed)
     {
+        if (owed <= 0)
+            return;
+        owed += OWED.getOrDefault(player.getUUID(), 0F);
         float halves = (float) Math.floor(owed / AppetiteBalance.DEVOURED_EXHAUSTION * 2);
-        if (halves <= 0)
-            return owed;
-        player.hurtServer(level, level.damageSources().source(DEVOURED), halves);
-        return owed - halves * AppetiteBalance.DEVOURED_EXHAUSTION / 2;
+        if (halves > 0)
+            player.hurtServer(level, level.damageSources().source(DEVOURED), halves);
+        float left = owed - halves * AppetiteBalance.DEVOURED_EXHAUSTION / 2;
+        if (left > 0)
+            OWED.put(player.getUUID(), left);
+        else
+            OWED.remove(player.getUUID());
+    }
+
+    /** Forgets what a wielder leaving the server still owed. */
+    public static void forget(UUID player)
+    {
+        OWED.remove(player);
     }
 
     /**

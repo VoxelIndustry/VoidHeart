@@ -42,8 +42,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * A Ravenous tool's appetite, opened over the screen its slot was right-clicked in, which stays open beneath and shows again on closing. The tool sits large
  * in the middle of three thin gold rings, ring 1 innermost, with each upgrade a round node on its ring in the research map's colours: teal can be taken,
  * lilac taken, rose lacking, and only a shadow while its research is unknown. Hovering a node shows what it does on a tablet beside it; clicking holds that
- * tablet, with a plate to take it, pressed twice when it would add a price, and for the outer upgrades one to watch their scene over the rings. The prices
- * it pays are listed under the rings, then the next, named only once an upgrade that would pay it can be taken.
+ * tablet, with a plate to take it, pressed twice when it would add a price, and for the outer upgrades one to watch their scene over the rings. Arrows walk
+ * the nodes and Enter takes the one held. The prices it pays are listed under the rings, then the next, named only once an upgrade that would pay it can
+ * be taken.
  */
 public class AppetiteScreen extends Screen
 {
@@ -297,6 +298,12 @@ public class AppetiteScreen extends Screen
         return sceneView == null ? -1 : sceneView.shownScene();
     }
 
+    /** The middle of the plate taking the held upgrade as last drawn, or null when it isn't shown. */
+    public int @Nullable [] takePlate()
+    {
+        return plate.visible ? new int[]{plate.getX() + plate.getWidth() / 2, plate.getY() + plate.getHeight() / 2} : null;
+    }
+
     /** The middle of the plate to watch the held upgrade's scene as last drawn, or null when it isn't shown. */
     public int @Nullable [] watchPlate()
     {
@@ -346,7 +353,27 @@ public class AppetiteScreen extends Screen
     public boolean keyPressed(KeyEvent event)
     {
         if (sceneView == null)
+        {
+            // Arrows walk the nodes round the rings and Enter takes the one held, beside the mouse
+            int step = switch (event.key())
+            {
+                case InputConstants.KEY_RIGHT, InputConstants.KEY_DOWN -> 1;
+                case InputConstants.KEY_LEFT, InputConstants.KEY_UP -> -1;
+                default -> 0;
+            };
+            var upgrades = AppetiteUpgrade.values();
+            if (step != 0)
+            {
+                pin(upgrades[pinned == null ? (step > 0 ? 0 : upgrades.length - 1) : Math.floorMod(pinned.ordinal() + step, upgrades.length)]);
+                return true;
+            }
+            if ((event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) && getFocused() == null && pinned != null)
+            {
+                press();
+                return true;
+            }
             return super.keyPressed(event);
+        }
         if (event.key() == InputConstants.KEY_ESCAPE)
             sceneView = null;
         else

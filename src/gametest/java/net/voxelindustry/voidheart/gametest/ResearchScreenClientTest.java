@@ -370,6 +370,20 @@ public class ResearchScreenClientTest implements FabricClientGameTest
                     if (icons < 2 || size[2] == 3 && icons != rites * 2)
                         throw new AssertionError("The rites of " + research + " at " + label + " should show the altar and pillars of " + rites + ", got " + icons + " icons");
                     context.takeScreenshot("research-ui-rites-page-" + research.getPath() + "-" + label);
+                    // Cut short, the wheel over the rites scrolls them on to the last
+                    if (context.computeOnClient(client -> screen(client).pageSideCut()))
+                    {
+                        hover(context, context.computeOnClient(client -> screen(client).pageRiteIconPositions()).get(0));
+                        for (int turn = 0; turn < rites && context.computeOnClient(client -> screen(client).pageSideCut()); turn++)
+                        {
+                            context.getInput().scroll(-1);
+                            context.waitTicks(3);
+                        }
+                        if (context.computeOnClient(client -> screen(client).pageSideCut()))
+                            throw new AssertionError("The wheel did not scroll the rites of " + research + " at " + label + " to the last");
+                        hover(context, new int[] { 2, 2 });
+                        context.takeScreenshot("research-ui-rites-page-scrolled-" + research.getPath() + "-" + label);
+                    }
                     hover(context, context.computeOnClient(client -> screen(client).pageRiteIconPositions()).get(0));
                     context.waitTicks(2);
                     context.takeScreenshot("research-ui-rites-page-altar-" + research.getPath() + "-" + label);

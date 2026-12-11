@@ -289,6 +289,12 @@ final class ResearchItemPage
     private final Predicate<Constellation> constellationShown;
     private final List<ResearchText.Placed> placed = new ArrayList<>();
     private final List<Section>     sections = new ArrayList<>();
+    /** The first section the side column shows, scrolled on from the top on a window too short for all of them. */
+    private int                     firstSection;
+    /** Whether the side column left sections off its foot when last drawn. */
+    private boolean                 sideCut;
+    /** Where the side column was last drawn, or null with none. */
+    private @Nullable Rect          side;
     private final List<Slot>        slots    = new ArrayList<>();
     private final List<RiteIcon>    riteIcons = new ArrayList<>();
     private final Component         lockedNote;
@@ -619,6 +625,8 @@ final class ResearchItemPage
 
         slots.clear();
         riteIcons.clear();
+        side = null;
+        sideCut = false;
         if (twoColumns)
             extractSide(graphics, mouseX, mouseY, tablet.x() + width - PAD - sideWidth, tablet.y() + HEADER + PAD, sideWidth, look);
 
@@ -630,6 +638,7 @@ final class ResearchItemPage
     {
         int bottom = tablet.y() + tablet.height() - PAD;
         int y = top;
+        side = new Rect(x, top, width, bottom - top);
 
         if (lockedNote != null)
         {
@@ -663,17 +672,43 @@ final class ResearchItemPage
         if (!shapeNotes.isEmpty())
             y += SECTION_GAP;
 
-        for (var section : sections)
+        firstSection = Math.min(firstSection, Math.max(0, sections.size() - 1));
+        if (firstSection > 0)
         {
+            graphics.text(font, Component.translatable("voidheart.page.scroll"), x, y, MUTED_COLOR, false);
+            y += LINE + SECTION_GAP;
+        }
+        for (int index = firstSection; index < sections.size(); index++)
+        {
+            var section = sections.get(index);
             int rows = section.rows(width);
             int needed = LABEL + rows * SLOT + section.notesHeight();
             if (y + needed > bottom)
             {
-                graphics.text(font, Component.translatable("voidheart.page.more"), x, Math.min(y, bottom - LINE), MUTED_COLOR, false);
+                sideCut = true;
+                graphics.text(font, Component.translatable("voidheart.page.scroll"), x, Math.min(y, bottom - LINE), MUTED_COLOR, false);
                 return;
             }
             y = extractSection(graphics, section, x, y, width, mouseX, mouseY, look, null) + SECTION_GAP;
         }
+    }
+
+    /**
+     * Scrolls the side column a section at a time, on a window too short for all of them.
+     *
+     * @return whether the scroll was over the column and moved it
+     */
+    boolean scrollSide(double mouseX, double mouseY, double scrollY)
+    {
+        if (side == null || !side.contains(mouseX, mouseY))
+            return false;
+        if (scrollY < 0 && sideCut)
+            firstSection++;
+        else if (scrollY > 0 && firstSection > 0)
+            firstSection--;
+        else
+            return false;
+        return true;
     }
 
     /**
@@ -1032,6 +1067,12 @@ final class ResearchItemPage
     /**
      * @return the centers of the icons of the altar rites on this page, in the order they are drawn
      */
+    /** Whether the side column left sections off its foot when last drawn. */
+    boolean sideCut()
+    {
+        return sideCut;
+    }
+
     List<int[]> riteIconPositions()
     {
         return riteIcons.stream().map(icon -> new int[] { icon.bounds().x() + icon.bounds().width() / 2, icon.bounds().y() + icon.bounds().height() / 2 }).toList();

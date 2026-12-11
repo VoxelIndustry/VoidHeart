@@ -263,8 +263,6 @@ public final class RavenousBite
         private int                         ring;
         private float                       learned;
         private int                         eaten;
-        /** Exhaustion a starved wielder owes the bite, taken from their health a whole half heart at a time. */
-        private float                       devoured;
         /** The face struck for a square bite, toward the wielder, or null for a vein. */
         private final @org.jspecify.annotations.Nullable Direction square;
         /** The box around everything the bite took, the struck block included. */
@@ -298,10 +296,16 @@ public final class RavenousBite
             if (ring == 0)
                 bitten.add(origin);
             boolean deepslate = false;
+            boolean stopped = false;
+            // Exhaustion a starved wielder owes this ring, taken from their health once it is eaten
+            float devoured = 0;
             for (var pos : rings.get(ring))
             {
                 if (!fed(player, tool) || player.getMainHandItem() != tool)
-                    return false;
+                {
+                    stopped = true;
+                    break;
+                }
 
                 var state = level.getBlockState(pos);
                 if (!edible.test(pos))
@@ -325,7 +329,9 @@ public final class RavenousBite
             }
             gather(drops);
             Appetites.seal(level, player, tool, bitten, deepslate);
-            devoured = Appetites.devour(level, player, devoured);
+            Appetites.devour(level, player, devoured);
+            if (stopped)
+                return false;
             ring++;
             return ring < rings.size();
         }

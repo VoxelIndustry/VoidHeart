@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -12,10 +13,14 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
+import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.common.content.sin.appetite.AppetiteBalance;
 import net.voxelindustry.voidheart.common.content.sin.appetite.OreScentPayload;
@@ -61,6 +66,9 @@ public final class OreScentRender
     public static void register()
     {
         ClientPlayNetworking.registerGlobalReceiver(OreScentPayload.TYPE, (payload, context) -> receive(payload));
+        // A reload rebuilds the block atlas, so a live scent's sprites would point at the old one
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "ore_scent"),
+                (ResourceManagerReloadListener) resources -> clear());
     }
 
     private static void receive(OreScentPayload payload)

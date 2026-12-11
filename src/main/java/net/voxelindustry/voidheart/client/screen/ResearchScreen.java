@@ -2642,6 +2642,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         if (!modal() && underCard(mouseX, mouseY))
             return true;
+        if (!pages.isEmpty() && sceneView == null && pages.peek().scrollSide(mouseX, mouseY, scrollY))
+            return true;
         if (detailScrollMax > 0 && detailBounds != null && detailBounds.contains(mouseX, mouseY))
         {
             detailScroll = Math.clamp(detailScroll - (int) Math.signum(scrollY) * DETAIL_SCROLL, 0, detailScrollMax);
@@ -2966,6 +2968,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public boolean conceals(Identifier item)
     {
         return concealedIn(item).isPresent();
+    }
+
+    /** Whether the open page's side column cuts sections off its foot, for game tests. */
+    public boolean pageSideCut()
+    {
+        return pages.peek().sideCut();
     }
 
     public List<int[]> pageRiteIconPositions()

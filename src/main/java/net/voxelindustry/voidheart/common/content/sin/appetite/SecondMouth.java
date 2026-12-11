@@ -93,6 +93,7 @@ public final class SecondMouth
         {
             HOLDING.remove(handler.getPlayer().getUUID());
             CHAINS.remove(handler.getPlayer().getUUID());
+            Appetites.forget(handler.getPlayer().getUUID());
         });
         ServerTickEvents.END_SERVER_TICK.register(SecondMouth::tick);
     }
@@ -184,6 +185,27 @@ public final class SecondMouth
         var state = level.getBlockState(chain.next());
         var into = chain.face().getOpposite().getUnitVec3();
         return holding(player) && Appetites.has(tool, AppetiteUpgrade.SECOND_MOUTH) && player.isAlive() && RavenousBite.canBite(player, tool, state)
-               && player.getLookAngle().dot(into) >= AppetiteBalance.MOUTH_LOOK;
+               && player.getLookAngle().dot(into) >= AppetiteBalance.MOUTH_LOOK && looksIntoHole(player, chain);
+    }
+
+    /**
+     * Whether the wielder's view goes in through the hole's opening, or they stand in the hole, not only along it from beside the hole.
+     */
+    private static boolean looksIntoHole(ServerPlayer player, Chain chain)
+    {
+        var axis = chain.face().getAxis();
+        var eye = player.getEyePosition();
+        var look = player.getLookAngle();
+        // The face first struck, which the hole opens through
+        double opening = chain.first().get(axis) + (chain.face().getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0);
+        double distance = (opening - eye.get(axis)) / look.get(axis);
+        var through = distance > 0 ? eye.add(look.scale(distance)) : eye;
+        double half = DiggingProficiency.squareRadius(DiggingProficiency.stage(player)) + 0.5;
+        for (var other : Direction.Axis.values())
+        {
+            if (other != axis && Math.abs(through.get(other) - (chain.first().get(other) + 0.5)) > half)
+                return false;
+        }
+        return true;
     }
 }

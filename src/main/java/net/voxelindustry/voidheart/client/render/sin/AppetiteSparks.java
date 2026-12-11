@@ -7,6 +7,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.ResearchUnlocks;
 import net.voxelindustry.voidheart.common.content.sin.RavenousBite;
@@ -84,11 +85,12 @@ public final class AppetiteSparks
             || player.tickCount % HELD_TICKS != 0 || !sparks(player.getMainHandItem()))
             return;
 
-        // The right hand, by the body's turn rather than the head's
+        // The main hand, by the body's turn rather than the head's
         float yaw = player.yBodyRot * Mth.DEG_TO_RAD;
         var forward = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         var right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
-        var hand = player.position().add(right.scale(HAND_SIDE)).add(forward.scale(HAND_FORWARD)).add(0, HAND_HEIGHT * player.getBbHeight(), 0);
+        double side = player.getMainArm() == HumanoidArm.RIGHT ? HAND_SIDE : -HAND_SIDE;
+        var hand = player.position().add(right.scale(side)).add(forward.scale(HAND_FORWARD)).add(0, HAND_HEIGHT * player.getBbHeight(), 0);
         var random = player.getRandom();
         for (int spark = 0; spark < HELD_SPARKS; spark++)
             minecraft.level.addParticle(ParticleTypes.WAX_ON, hand.x, hand.y, hand.z,
