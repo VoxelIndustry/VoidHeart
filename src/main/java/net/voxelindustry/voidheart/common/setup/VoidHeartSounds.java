@@ -310,6 +310,10 @@ public final class VoidHeartSounds
     public static final Ambience DAEDALUS_STAIRWELL      = ambience("daedalus.stairwell");
     public static final Ambience DAEDALUS_WRITHING       = ambience("daedalus.writhing");
     public static final Ambience DAEDALUS_CHASM          = ambience("daedalus.chasm");
+    // The Underway's air, and the hum of a section with power. None borrows a hazard's or a head unit's sound
+    public static final Ambience UNDERWAY                = ambience("underway");
+    public static final SoundEvent UNDERWAY_CABINET_HUM  = register("block.underway_cabinet.hum");
+    public static final SoundEvent UNDERWAY_MACHINE_THROB = register("block.underway_machine.throb");
 
     // A rite at the Void Altar, low and breathing; the second of a pair is layered under the first and has no subtitle of its own
     public static final SoundEvent ALTAR_IGNITE          = register("block.void_altar.ignite");

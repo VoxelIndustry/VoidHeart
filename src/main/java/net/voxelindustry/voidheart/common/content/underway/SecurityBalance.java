@@ -61,6 +61,11 @@ public final class SecurityBalance
     /** The alarm's two notes follow each other this many ticks apart. */
     public static final int KLAXON_EVERY = 8;
 
+    /** A live section's cabinet hums and its machinery throbs once this often, each a little out of step with the rest, overlapping the last. */
+    public static final int HUM_EVERY = 8 * SECOND;
+    /** How near a player a humming machine must stand to be sounded at all: as far as the server sends a sound played at full volume. */
+    public static final int HUM_REACH = 16;
+
     public static final float TRIPWIRE_HEALTH = 6;
     public static final double TRIPWIRE_REACH = 8;
     /** How long a broken beam stays quiet before it can be broken again. */

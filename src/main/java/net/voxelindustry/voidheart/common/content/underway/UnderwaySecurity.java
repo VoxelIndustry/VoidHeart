@@ -14,11 +14,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.underway.security.UnderwayUnitSpawner;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayFort;
@@ -108,6 +110,9 @@ public class UnderwaySecurity extends SavedData
     private static final UnderwayProp[] CEILING_LAMPS = { UnderwayProp.EMERGENCY_LAMP, UnderwayProp.EMERGENCY_LAMP_ALARM, UnderwayProp.EMERGENCY_LAMP_DARK, UnderwayProp.CEILING_LAMP_LIT };
     private static final UnderwayProp[] WALL_LAMPS = { UnderwayProp.EMERGENCY_WALL_LAMP, UnderwayProp.EMERGENCY_WALL_LAMP_ALARM, UnderwayProp.WALL_LAMP, UnderwayProp.WALL_LAMP_LIT };
     private static final UnderwayProp[] CABINETS = { UnderwayProp.BREAKER_CABINET, UnderwayProp.BREAKER_CABINET_LIVE };
+    /** How often the machinery round the players is looked over, and so how many beats a hum's round is cut into. */
+    private static final int HUM_STEP = 20;
+    private static final int HUM_PHASES = SecurityBalance.HUM_EVERY / HUM_STEP;
 
     private final Map<Key, SectionState> sections = new HashMap<>();
     /**
@@ -569,6 +574,8 @@ public class UnderwaySecurity extends SavedData
             }
         }
         long time = level.getGameTime();
+        if (time % HUM_STEP == 0)
+            hum(level, time);
         for (var entry : sections.entrySet())
         {
             var state = entry.getValue();
@@ -593,6 +600,55 @@ public class UnderwaySecurity extends SavedData
                 tell(level, entry.getKey(), "spent", SoundEvents.BEACON_DEACTIVATE, 0.5F);
             }
         }
+    }
+
+    /**
+     * Sounds the machinery of every live section round each player in the Underway: the cabinet hums and the boilers, dynamos and pumps throb, each on a
+     * beat of its own once every {@link SecurityBalance#HUM_EVERY}, so a section with power sounds apart from a dark one. A machine that is gone is quiet.
+     */
+    private void hum(ServerLevel level, long time)
+    {
+        int phase = (int) (time / HUM_STEP % HUM_PHASES);
+        var heard = new HashMap<BlockPos, SoundEvent>();
+        for (var player : level.players())
+        {
+            var near = player.blockPosition();
+            var key = Key.at(near);
+            if (key == null)
+                continue;
+            var fort = fort(level, key);
+            var frame = fort.frame();
+            for (var spot : fort.props())
+            {
+                var sound = humOf(spot.prop());
+                if (sound == null)
+                    continue;
+                var pos = new BlockPos(frame.x(spot.along(), spot.across()), spot.y(), frame.z(spot.along(), spot.across()));
+                if (Math.floorMod(pos.hashCode(), HUM_PHASES) != phase || heard.containsKey(pos) || !pos.closerThan(near, SecurityBalance.HUM_REACH) || !level.isLoaded(pos)
+                        || !isLive(level, new Key(key.x(), key.z(), UnderwaySection.at(spot.y()))) || !isStanding(level.getBlockState(pos), spot.prop()))
+                    continue;
+                heard.put(pos, sound);
+            }
+        }
+        heard.forEach((pos, sound) -> level.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, 0.95F + 0.1F * Math.floorMod(pos.hashCode() >> 4, 5) / 4));
+    }
+
+    private static @Nullable SoundEvent humOf(UnderwayProp prop)
+    {
+        return switch (prop)
+        {
+            case BREAKER_CABINET -> VoidHeartSounds.UNDERWAY_CABINET_HUM;
+            case BOILER, DYNAMO, PUMP -> VoidHeartSounds.UNDERWAY_MACHINE_THROB;
+            default -> null;
+        };
+    }
+
+    /** @return whether the machine planned there still stands, the cabinet live or dark as its section left it */
+    private static boolean isStanding(BlockState state, UnderwayProp prop)
+    {
+        if (prop == UnderwayProp.BREAKER_CABINET)
+            return state.is(VoidHeartBlocks.underwayProp(UnderwayProp.BREAKER_CABINET)) || state.is(VoidHeartBlocks.underwayProp(UnderwayProp.BREAKER_CABINET_LIVE));
+        return state.is(VoidHeartBlocks.underwayProp(prop));
     }
 
     /** Sounds one of the two notes of the alarm from every klaxon of the section, or from its cabinet when it has none. */
