@@ -116,6 +116,7 @@ public class VoidHeartItems
     public static Item DAEDALUS_CARVING_FRAGMENT;
     public static Item SHORES_MOSAIC_FRAGMENT;
     public static Item STUDY_LEAF;
+    public static Item FOLIO;
     public static Item SALT;
     public static Item QUICKSILVER;
     public static Item SEARING_OIL;
@@ -215,6 +216,7 @@ public class VoidHeartItems
         SHORES_MOSAIC_FRAGMENT = registerItem("shores_mosaic_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.SHORES));
         STUDY_LEAF = registerItem("study_leaf", net.voxelindustry.voidheart.common.content.atelier.StudyLeafItem::new);
+        FOLIO = registerItem("folio", net.voxelindustry.voidheart.common.content.shores.FolioItem::new);
 
         SALT = registerItem("salt", properties -> new SaltItem(properties, "voidheart.salt.lore", "voidheart.salt.use"));
         QUICKSILVER = registerItem("quicksilver", Item::new);

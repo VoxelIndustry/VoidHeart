@@ -8,10 +8,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierPropBlock;
 import net.voxelindustry.voidheart.common.content.shores.BledAshlarBlock;
 import net.voxelindustry.voidheart.common.content.shores.CoursedBlock;
 import net.voxelindustry.voidheart.common.content.shores.PaleNicheBlock;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
 
 import java.util.EnumSet;
 
@@ -186,6 +189,7 @@ final class ShoresChunkWriter
             case TALLY -> ShoresContent.TALLY_STONE.defaultBlockState();
             case GRILLE -> ShoresContent.PRECENTOR_GRILLE.defaultBlockState();
             case APPARATUS -> ShoresContent.SEALED_APPARATUS.defaultBlockState();
+            case LECTERN -> AtelierContent.prop(AtelierProp.CHAINED_LECTERN).defaultBlockState().setValue(AtelierPropBlock.FACING, Direction.SOUTH);
         };
     }
 }

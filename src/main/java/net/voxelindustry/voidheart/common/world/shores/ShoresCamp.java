@@ -37,6 +37,8 @@ public final class ShoresCamp implements ShoresStructure
     private final int         level;
     private final int[]       grid   = new int[WIDTH * DEPTH * (LOW + HIGH)];
     private final List<int[]> folios = new ArrayList<>();
+    /** Every block of every folio's holder, each a world x, y, z and the folio's index. */
+    private final List<int[]> folioBlocks = new ArrayList<>();
     private int[]             telescope;
 
     ShoresCamp(ShoresPlan plan)
@@ -77,6 +79,17 @@ public final class ShoresCamp implements ShoresStructure
     public List<int[]> folios()
     {
         return Collections.unmodifiableList(folios);
+    }
+
+    /** Which of its folios lies on the block at a place, its holder spanning several blocks, or -1. */
+    public int folioAt(int x, int y, int z)
+    {
+        for (int[] block : folioBlocks)
+        {
+            if (block[0] == x && block[1] == y && block[2] == z)
+                return block[3];
+        }
+        return -1;
     }
 
     /** Where the telescope on the sighting post stands, in world coordinates. */
@@ -219,12 +232,25 @@ public final class ShoresCamp implements ShoresStructure
 
     private void put(UnderwayProp prop, int u, int i, int facing)
     {
-        set(u, i, 0, CampBlock.of(prop, facing));
+        put(prop, u, i, 0, facing);
     }
 
-    private void folio(int u, int i)
+    private void put(UnderwayProp prop, int u, int i, int h, int facing)
     {
+        set(u, i, h, CampBlock.of(prop, facing));
+    }
+
+    /** Lays a folio on a prop just put at a place, and on whatever was put over it. */
+    private void folio(AtelierProp holder, int u, int i, int facing)
+    {
+        int index = folios.size();
         folios.add(new int[] { west + u, level, -(SOUTH + i) });
+        for (var piece : holder.pieces())
+        {
+            int[] at = holder.turned(piece.x(), piece.z(), facing);
+            for (int h = piece.y(); h < HIGH && grid[index(u + at[0], i - at[1], h)] != 0; h++)
+                folioBlocks.add(new int[] { west + u + at[0], level + h, -(SOUTH + i - at[1]), index });
+        }
     }
 
     /** His study, open toward the fire: a desk at its back, a lectern, his plans and instruments along its low sides. */
@@ -237,7 +263,7 @@ public final class ShoresCamp implements ShoresStructure
         put(AtelierProp.INK_AND_QUILLS, u0 + 4, i0 + 12, 1, Compass.SOUTH);
         put(AtelierProp.STOOL, u0 + 3, i0 + 11, 0, Compass.NORTH);
         put(AtelierProp.CHAINED_LECTERN, u0 + 2, i0 + 7, 0, Compass.EAST);
-        folio(u0 + 2, i0 + 7);
+        folio(AtelierProp.CHAINED_LECTERN, u0 + 2, i0 + 7, Compass.EAST);
         put(AtelierProp.PLAN_RACK, u0 + 1, i0 + 10, 0, Compass.EAST);
         put(AtelierProp.PLAN_BIN, u0 + 1, i0 + 5, 0, Compass.EAST);
         put(AtelierProp.INSTRUMENT_CASE, u0 + 2, i0 + 3, 0, Compass.EAST);
@@ -283,7 +309,7 @@ public final class ShoresCamp implements ShoresStructure
                 set(u, i, FLY_TOP, CampBlock.CANVAS_SLAB.code());
         }
         put(AtelierProp.DRAFTING_TABLE, FLY_U0 + 1, FLY_I0 + 2, 0, Compass.SOUTH);
-        folio(FLY_U0 + 1, FLY_I0 + 2);
+        folio(AtelierProp.DRAFTING_TABLE, FLY_U0 + 1, FLY_I0 + 2, Compass.SOUTH);
         put(AtelierProp.GRINDING_WHEEL, FLY_U0 + 1, FLY_I1 - 1, 0, Compass.SOUTH);
         put(AtelierProp.WORK_TABLE, FLY_U0 + 3, FLY_I1 - 1, 0, Compass.SOUTH);
         put(AtelierProp.ARM_MODELS, FLY_U0 + 3, FLY_I1 - 1, 1, Compass.SOUTH);
@@ -303,7 +329,8 @@ public final class ShoresCamp implements ShoresStructure
         telescope = new int[] { west + u, level, -(SOUTH + POST_I1 - 1) };
         put(AtelierProp.STANDING_ASTROLABE, POST_U0 + 1, POST_I1 - 1, 0, Compass.NORTH);
         put(AtelierProp.WORK_TABLE, POST_U1 - 1, POST_I0 + 3, 0, Compass.WEST);
-        folio(POST_U1 - 1, POST_I0 + 3);
+        put(UnderwayProp.PAPERS, POST_U1 - 1, POST_I0 + 3, 1, Compass.WEST);
+        folio(AtelierProp.WORK_TABLE, POST_U1 - 1, POST_I0 + 3, Compass.WEST);
         put(AtelierProp.STOOL, u, POST_I0 + 2, 0, Compass.NORTH);
         put(AtelierProp.LAMP_STANDARD, POST_U0, POST_I0 + 1, 0, Compass.EAST);
     }

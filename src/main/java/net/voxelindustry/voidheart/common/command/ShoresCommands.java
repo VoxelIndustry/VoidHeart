@@ -6,6 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -31,6 +32,7 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.Tallyman;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
+import net.voxelindustry.voidheart.common.world.shores.ShoresFolio;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import net.voxelindustry.voidheart.common.world.shores.ShoresMuster;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
@@ -94,6 +96,7 @@ final class ShoresCommands
                 .then(place("citadel", Place.CITADEL))
                 .then(place("throne", Place.THRONE))
                 .then(literal("camp").executes(ShoresCommands::camp))
+                .then(folio())
                 .then(wreck())
                 .then(tide())
                 .then(literal("sight").executes(context -> sight(context, -1))
@@ -756,6 +759,62 @@ final class ShoresCommands
         TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yaw, pitch);
         ShoresConnections.forget(player);
         return 1;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> folio()
+    {
+        var node = literal("folio");
+        for (var folio : ShoresFolio.values())
+            node.then(literal(folio.getSerializedName()).executes(context -> folio(context, folio)));
+        return node;
+    }
+
+    /** Stands the player on open ground beside where a folio lies, facing it, and says where it is. */
+    private static int folio(CommandContext<CommandSourceStack> context, ShoresFolio folio) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        int[] site = folio.site(ShoresPlan.of(level.getSeed()));
+        if (site == null)
+        {
+            context.getSource().sendFailure(Component.literal("No chest on that strand holds the " + folio.getSerializedName() + " folio"));
+            return 0;
+        }
+        var stand = beside(level, new BlockPos(site[0], site[1], site[2]));
+        double dx = site[0] - stand.getX();
+        double dz = site[2] - stand.getZ();
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        TeleportUtil.teleport(player, level, new Vec3(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5), yaw, 20);
+        ShoresConnections.forget(player);
+        context.getSource().sendSuccess(() -> Component.literal("The " + folio.getSerializedName() + " folio lies at " + site[0] + " " + site[1] + " " + site[2]),
+                false);
+        return 1;
+    }
+
+    /** The nearest place beside a block where a player can stand, feet and head clear over solid ground, or over it if there is none. */
+    private static BlockPos beside(ServerLevel level, BlockPos site)
+    {
+        for (int reach = 1; reach <= 3; reach++)
+        {
+            for (var offset : BlockPos.betweenClosed(-reach, -1, -reach, reach, 1, reach))
+            {
+                var feet = site.offset(offset);
+                if (Math.max(Math.abs(offset.getX()), Math.abs(offset.getZ())) == reach && clear(level, feet) && clear(level, feet.above())
+                        && !clear(level, feet.below()))
+                    return feet.immutable();
+            }
+        }
+        return site.above();
+    }
+
+    private static boolean clear(ServerLevel level, BlockPos pos)
+    {
+        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
 
     /** Stands the player at the sealed dominion's camp's west edge, facing into it. */

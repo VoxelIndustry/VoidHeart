@@ -73,6 +73,7 @@ public final class ShoresCitadel implements ShoresStructure
     public static final int THRONE_V = 78;
     /** Over the hall's floor, on the throne's seat. */
     static final int        APPARATUS_H = DAIS_RISE + 3;
+    static final int        LECTERN_U   = 5, LECTERN_V = THRONE_V - 2;
     /** How many blocks in from its hall's north end the throne's station stands, so a client that knows only the hall's corners finds it. */
     public static final int THRONE_IN = HALL_V1 - 2 - (THRONE_V - 3);
     static final int SPIRE_V0      = 86, SPIRE_V1 = 96, SPIRE_HALF = 6, SPIRE_TOP = 62;
@@ -182,6 +183,16 @@ public final class ShoresCitadel implements ShoresStructure
         if (!bound)
             return null;
         return new int[] { axis, level + APPARATUS_H, -(forecourt + THRONE_V) };
+    }
+
+    /** Where the sealed throne's lecterns stand, west then east, in world coordinates x, y, z; none on any other throne. */
+    public List<int[]> folios()
+    {
+        if (!bound)
+            return List.of();
+        int y = level + DAIS_RISE;
+        int z = -(forecourt + LECTERN_V);
+        return List.of(new int[] { axis - LECTERN_U, y, z }, new int[] { axis + LECTERN_U, y, z });
     }
 
     /** The height feet stand at on the way's axis at a depth inland, from {@link #WAY_START} to the forecourt, and the forecourt's past it. */
@@ -776,9 +787,12 @@ public final class ShoresCitadel implements ShoresStructure
         box(0, 0, THRONE_V + 2, THRONE_V + 2, seat + 4, seat + 4, BLED);
         box(0, 0, THRONE_V + 2, THRONE_V + 2, seat + 3, seat + 3, BLED_END);
         if (bound)
+        {
             set(0, THRONE_V, APPARATUS_H, APPARATUS);
+            set(-LECTERN_U, LECTERN_V, DAIS_RISE, LECTERN);
+            set(LECTERN_U, LECTERN_V, DAIS_RISE, LECTERN);
+        }
 
-        // The spire behind
         int spireTop = SPIRE_TOP + 2 * lift;
         box(-SPIRE_HALF, SPIRE_HALF, SPIRE_V0, SPIRE_V1, 0, spireTop, ASHLAR);
         cap(-SPIRE_HALF, SPIRE_HALF, SPIRE_V0, SPIRE_V1, spireTop + 1);

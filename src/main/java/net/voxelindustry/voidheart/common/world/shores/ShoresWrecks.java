@@ -42,8 +42,10 @@ public final class ShoresWrecks implements ShoresStructure
     private static final int TIDE_CHESTS = 2;
     private static final long SALT       = 0x57EC_C5L;
     private static final long WEAR_SALT  = 0xE20DL;
+    private static final long FOLIO_SALT = 0xF0110L;
 
     private final List<ShoresWreck> wrecks;
+    private final int[]             folioChest;
 
     ShoresWrecks(ShoresPlan plan, int dominion)
     {
@@ -64,6 +66,9 @@ public final class ShoresWrecks implements ShoresStructure
                 placed.add(wreck);
         }
         wrecks = Collections.unmodifiableList(placed);
+        var holding = placed.stream().filter(wreck -> !wreck.chests().isEmpty()).toList();
+        folioChest = holding.isEmpty() ? null
+                : holding.get(new SplittableRandom(plan.seed() ^ FOLIO_SALT ^ dominion).nextInt(holding.size())).chests().getFirst().clone();
     }
 
     /** The first tide wreck is a hall; inland, the first is a Daedalus corner and the second overworld land, so every kind washes up. */
@@ -83,6 +88,12 @@ public final class ShoresWrecks implements ShoresStructure
     public List<ShoresWreck> wrecks()
     {
         return wrecks;
+    }
+
+    /** The chest holding the folio about the dominion's pilgrim, the first of a wreck picked by the seed, in world x, y, z; null if no wreck has one. */
+    public int[] folioChest()
+    {
+        return folioChest == null ? null : folioChest.clone();
     }
 
     /** The wreck whose box covers a column, or null. */
