@@ -444,8 +444,8 @@ final class FortFurnisher
 
     /**
      * Stands the fort's head unit in the room its kind is built around, on the clear floor nearest the room's middle with room all round it and over it: a
-     * station's Stoker in its power plant, or failing one its largest living bay. Planned after the rest of its guard, so it takes no one's place, and on the
-     * emergency circuit, so an alarm wakes it in the dark.
+     * station's Stoker in its power plant and a hub's Marshal in its control room, or where that room has no such floor the largest living bay that has.
+     * Planned after the rest of its guard, so it takes no one's place, and on the emergency circuit, so an alarm wakes it in the dark.
      */
     private void head()
     {
@@ -488,9 +488,19 @@ final class FortFurnisher
     private @Nullable UnderwayUnit standHead(Predicate<UnderwayRoom> allowed, Cell clear)
     {
         var kind = UnderwayUnitKind.headOf(node);
-        var room = kind == null ? null : headRoom(allowed);
-        if (room == null)
+        if (kind == null)
             return null;
+        for (var room : headRooms(kind, allowed))
+        {
+            var head = standHead(kind, room, clear);
+            if (head != null)
+                return head;
+        }
+        return null;
+    }
+
+    private @Nullable UnderwayUnit standHead(UnderwayUnitKind kind, UnderwayRoom room, Cell clear)
+    {
         int level = level(room.floorY());
         int reach = UnderwayUnitKind.HEAD_CLEAR / 2;
         int[] best = null;
@@ -515,21 +525,28 @@ final class FortFurnisher
         return new UnderwayUnit(kind, best[0], room.floorY() + 1, best[1], longAlong ? 1 : 0, longAlong ? 0 : 1, true);
     }
 
-    /** @return the room a station's Stoker stands in among those it may: its power plant, or failing one its largest living bay */
-    private @Nullable UnderwayRoom headRoom(Predicate<UnderwayRoom> allowed)
+    /**
+     * @return the rooms a head unit may stand in, in the order it tries them: a station's Stoker its power plant, a hub's Marshal its control room, then
+     * either the fort's living bays from the largest down
+     */
+    private List<UnderwayRoom> headRooms(UnderwayUnitKind kind, Predicate<UnderwayRoom> allowed)
     {
-        UnderwayRoom largest = null;
+        var home = kind == UnderwayUnitKind.MARSHAL ? UnderwayRoomKind.CONTROL_ROOM : UnderwayRoomKind.POWER_PLANT;
+        var homes = new ArrayList<UnderwayRoom>();
+        var bays = new ArrayList<UnderwayRoom>();
         for (var room : rooms)
         {
             if (!allowed.test(room))
                 continue;
-            if (room.kind() == UnderwayRoomKind.POWER_PLANT)
-                return room;
-            boolean bay = room.kind().bayWidth() > 0 && room.kind() != UnderwayRoomKind.TEMPLE && room.floorY() == UnderwayLevels.LIVING_FLOOR;
-            if (bay && (largest == null || area(room) > area(largest)))
-                largest = room;
+            if (room.kind() == home)
+                homes.add(room);
+            else if (room.kind().bayWidth() > 0 && room.kind() != UnderwayRoomKind.TEMPLE && room.floorY() == UnderwayLevels.LIVING_FLOOR)
+                bays.add(room);
         }
-        return largest;
+        // The first of the largest, as the rooms are listed, when two are as large
+        bays.sort(Comparator.comparingInt(FortFurnisher::area).reversed());
+        homes.addAll(bays);
+        return homes;
     }
 
     private static int area(UnderwayRoom room)

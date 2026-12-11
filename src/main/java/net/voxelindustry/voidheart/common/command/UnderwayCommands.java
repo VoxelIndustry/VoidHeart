@@ -26,6 +26,7 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwaySurgeDoorBloc
 import net.voxelindustry.voidheart.common.content.underway.UnderwayKeyEntity;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
 import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
+import net.voxelindustry.voidheart.common.content.underway.security.Marshal;
 import net.voxelindustry.voidheart.common.content.underway.security.Stoker;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
@@ -337,8 +338,14 @@ final class UnderwayCommands
         }
         var state = !head.isAwake() ? "asleep" : !head.isUnderPressure() ? "building pressure" : "awake";
         var power = head instanceof Stoker stoker ? stoker.isBanked() ? ", banked" : head.isLive() ? ", burning its cell at " + Math.round(stoker.fill() * 100) + "%" : ", cold" : "";
+        if (head instanceof Marshal marshal)
+        {
+            var marked = security != null ? security.marked(level, section) : null;
+            power = (marked != null ? ", marking " + marked.getName().getString() : ", marking no one") + (marshal.hasCalledReserve() ? ", its reserve called" : "");
+        }
+        var told = power;
         var health = Math.round(head.getHealth()) + " of " + Math.round(head.getMaxHealth());
-        context.getSource().sendSuccess(() -> Component.literal("The " + name + " at " + at.toShortString() + ": " + state + power + ", health " + health), false);
+        context.getSource().sendSuccess(() -> Component.literal("The " + name + " at " + at.toShortString() + ": " + state + told + ", health " + health), false);
         return 1;
     }
 

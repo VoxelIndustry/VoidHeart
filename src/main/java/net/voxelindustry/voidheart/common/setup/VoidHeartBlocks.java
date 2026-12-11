@@ -216,6 +216,7 @@ public class VoidHeartBlocks
     public static Block REGISTRAR_LEDGER;
     public static Block PENDULUM_EYE;
     public static Block STOKER_WHISTLE;
+    public static Block MARSHAL_LAMP;
     public static Block FUNERARY_ORB;
     public static Block SARCOPHAGUS;
     public static Block VOIDSTONE_GLYPHS;
@@ -694,6 +695,14 @@ public class VoidHeartBlocks
                         .strength(2.0F, 6.0F)
                         .noOcclusion(),
                 (block, properties) -> new LoreBlockItem(block, properties, MODID + ".stoker_whistle.lore"));
+        MARSHAL_LAMP = registerBlock("marshal_lamp", net.voxelindustry.voidheart.common.content.underway.MarshalLampBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.GOLD)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.METAL)
+                        .strength(2.0F, 6.0F)
+                        .lightLevel(state -> state.getValue(net.voxelindustry.voidheart.common.content.underway.MarshalLampBlock.LIT) ? net.voxelindustry.voidheart.common.content.underway.MarshalLampBlock.LIGHT : 0)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".marshal_lamp.lore"));
         // An archive's catalogue drawer breaks like its wall while empty and can't be broken while it holds something; it only comes away whole under silk
         // touch, and no blast shifts it
         CATALOGUE_DRAWER = registerBlock("catalogue_drawer", net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerBlock::new, BlockBehaviour.Properties.of()

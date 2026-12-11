@@ -115,6 +115,8 @@ public class UnderwaySecurity extends SavedData
      * than only its last caught. Not saved: a restart loses sight of them.
      */
     private final Map<Key, Map<UUID, Long>> spotted = new HashMap<>();
+    /** Whom each section's Marshal marked, the whole section turning on them. Not saved: a restart lifts every mark. */
+    private final Map<Key, MarshalMark> marks = new HashMap<>();
     private final Queue<ChunkPos> loaded = new ArrayDeque<>();
 
     public UnderwaySecurity()
@@ -352,6 +354,67 @@ public class UnderwaySecurity extends SavedData
         raiseAlarm(level, key);
     }
 
+    /** A section's Marshal marks whom it signalled: the whole section turns on them. */
+    public void mark(ServerLevel level, Key key, Player player)
+    {
+        marks.put(key, marks.getOrDefault(key, MarshalMark.NONE).signalled(player.getUUID(), level.getGameTime()));
+        raiseAlarm(level, key);
+    }
+
+    /** The mark passes to whoever struck the section's Marshal. */
+    public void markStruck(ServerLevel level, Key key, Player player)
+    {
+        marks.put(key, marks.getOrDefault(key, MarshalMark.NONE).struck(player.getUUID(), level.getGameTime()));
+    }
+
+    /** The section's Marshal still sees whom it marked, which keeps the mark from fading. */
+    public void markSeen(ServerLevel level, Key key, Player player)
+    {
+        var mark = marks.get(key);
+        if (mark != null)
+            marks.put(key, mark.seen(player.getUUID(), level.getGameTime()));
+    }
+
+    /** The section's Marshal fell, and its mark with it. */
+    public void unmark(Key key)
+    {
+        marks.remove(key);
+    }
+
+    /** @return whom the section's Marshal marked, while the mark holds and they can still be hunted, or null */
+    public @Nullable Player marked(ServerLevel level, Key key)
+    {
+        var mark = marks.get(key);
+        if (mark == null || level.getDifficulty() == Difficulty.PEACEFUL)
+            return null;
+        if (!mark.holds(level.getGameTime()))
+        {
+            marks.remove(key);
+            return null;
+        }
+        var player = level.getPlayerByUUID(mark.marked());
+        return player != null && player.isAlive() && !player.isCreative() && !player.isSpectator() ? player : null;
+    }
+
+    /**
+     * A section's Marshal calls its reserve: the next of its waves, as a newcomer would bring it, stood up out of sight. A Fitter comes among it only
+     * when there are wrecks for it to rebuild.
+     *
+     * @return the units of the wave called, by their index, or nothing once the reserve is spent or the section secured
+     */
+    public List<Integer> callReserve(ServerLevel level, Key key)
+    {
+        var fort = fort(level, key);
+        var party = peek(key).party();
+        if (isSecured(level, key) || party.waves() >= fort.waveCount(key.section()))
+            return List.of();
+        var wave = new ArrayList<>(fort.wave(key.section(), party.waves()));
+        if (peek(key).destroyed().isEmpty())
+            wave.removeIf(index -> fort.unit(index).kind() == UnderwayUnitKind.FITTER);
+        touch(key).party(party.called(wave));
+        return wave;
+    }
+
     /** @return the nearest to that place of those a searchlight of the section caught lately and who can still be hunted */
     public @Nullable Player spotted(ServerLevel level, Key key, net.minecraft.world.phys.Vec3 near)
     {
@@ -482,6 +545,7 @@ public class UnderwaySecurity extends SavedData
         // What is loaded turns back now, and the rest as its chunks load
         sections.remove(key);
         spotted.remove(key);
+        marks.remove(key);
         setDirty();
         refresh(level, key, null);
     }

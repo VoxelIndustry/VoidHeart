@@ -52,4 +52,18 @@ public class SecurityMobRenderState extends LivingEntityRenderState
         /** How full its section's cell is, from 0 to 1. */
         public float fill;
     }
+
+    public static class Marshal extends SecurityMobRenderState
+    {
+        /** How far its shutters stand open, from 0 to 1. */
+        public float shutters;
+        /** Whether its shutters clatter at whom it signals. */
+        public boolean signalling;
+        /** How long its lamp has swept the ceiling as it calls its reserve, in ticks, or 0. */
+        public float sweep;
+        /** Where whom it marked stands, from its own feet, or null; and how wide and tall they are. */
+        public @Nullable Vec3 marked;
+        public float markedWidth;
+        public float markedHeight;
+    }
 }

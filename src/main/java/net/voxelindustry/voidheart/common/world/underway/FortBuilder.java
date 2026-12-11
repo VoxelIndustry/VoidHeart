@@ -150,12 +150,14 @@ final class FortBuilder
         // In a flooded fort the water rose into some bays, still held behind their doors; nothing guards them
         var surges = ruin == UnderwayRuin.FLOODED ? held(props) : List.<UnderwaySurge>of();
         units.removeIf(unit -> isHeld(surges, unit));
-        // A head unit whose place was held or drawn over stands elsewhere. The bays held are the same whether the fort is armed or not, so its own units keep their places
+        // A head unit whose place was held or drawn over stands elsewhere, and one on a drowned rail level on the living level. The bays held are the same whether
+        // the fort is armed or not, so its own units keep their places
         var head = furnisher.headUnit();
-        if (head != null && (!units.contains(head) || !isClear(head)))
+        boolean drowned = ruin == UnderwayRuin.FLOODED;
+        if (head != null && (!units.contains(head) || !isClear(head) || drowned && head.section() == UnderwaySection.RAIL))
         {
             units.remove(head);
-            var moved = furnisher.moveHead(room -> surges.stream().noneMatch(surge -> surge.bay().equals(room)),
+            var moved = furnisher.moveHead(room -> surges.stream().noneMatch(surge -> surge.bay().equals(room)) && !(drowned && UnderwaySection.at(room.floorY() + 1) == UnderwaySection.RAIL),
                     (along, y, across) -> after(along, y, across) == UnderwayMaterial.AIR);
             if (moved != null)
                 units.add(moved);

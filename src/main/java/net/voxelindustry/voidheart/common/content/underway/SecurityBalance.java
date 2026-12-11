@@ -177,6 +177,25 @@ public final class SecurityBalance
     /** The share of its health a head unit gains for each player past the first who fights it, as the Mess does. */
     public static final double HEAD_HEALTH_PER_MATE = 0.5;
 
+    // The Marshal, a hub's head unit, standing in its control room
+    public static final float MARSHAL_HEALTH = 340;
+    public static final float MARSHAL_ARMOUR = 16;
+    public static final float MARSHAL_LANCE_DAMAGE = 36;
+    public static final double MARSHAL_SPEED = 0.26;
+    public static final double MARSHAL_SIGHT = 28;
+    public static final int MARSHAL_WAKE_TICKS = 40;
+    /** How often it signals a player it sees, and how long its shutters clatter at them before the mark is laid. */
+    public static final int MARSHAL_SIGNAL_EVERY = 10 * SECOND;
+    public static final int MARSHAL_SIGNAL_TICKS = SECOND;
+    /** How long a mark lasts once the Marshal no longer sees whom it marked. */
+    public static final int MARSHAL_MARK_FADE = 4 * SECOND;
+    /** How often its shutters clack while it is awake, each time answered by a click from the units of its section near enough to hear. */
+    public static final int MARSHAL_CLACK_EVERY = 4 * SECOND;
+    public static final double MARSHAL_ANSWER_REACH = 32;
+    /** At what share of its health it calls its section's reserve, once, and how long its lamp sweeps the ceiling as it calls. */
+    public static final float MARSHAL_RESERVE_AT = 0.5F;
+    public static final int MARSHAL_CALL_TICKS = 2 * SECOND;
+
     private SecurityBalance()
     {
     }

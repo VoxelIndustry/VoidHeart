@@ -3,10 +3,12 @@ package net.voxelindustry.voidheart.gametest;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -27,8 +29,10 @@ import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.Discovery;
 import net.voxelindustry.voidheart.common.content.underway.SecurityBalance;
+import net.voxelindustry.voidheart.common.content.underway.MarshalLampBlock;
 import net.voxelindustry.voidheart.common.content.underway.StokerWhistleBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
+import net.voxelindustry.voidheart.common.content.underway.security.Marshal;
 import net.voxelindustry.voidheart.common.content.underway.security.MountedUnit;
 import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
 import net.voxelindustry.voidheart.common.content.underway.security.Stoker;
@@ -44,8 +48,10 @@ import net.voxelindustry.voidheart.common.world.underway.UnderwayPlans;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayRuin;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayUnit;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Function;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -54,6 +60,10 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * burns the cell about six times as fast, faster and harder the fuller the cell, and rams what it hunts after drawing back. Pulled from its cell with the
  * alarm sounding, it banks: slow, its blows halved, its firebox door open and every blow telling twice. Slain by a player it drops its whistle and an
  * Epiphany, counts as a wreck of its section and is remembered as a discovery; the whistle, set down and powered, shrills.
+ * <p>
+ * A hub's head unit, the Marshal, posted asleep in its control room. Woken, it signals a player it sees and marks them, ringed in amber on every client,
+ * and its section's units turn on them; the mark fades once it has lost sight of them, and a blow on it marks whoever struck. At half health it calls its
+ * section's reserve once, its lamp sweeping the ceiling. Slain by a player it drops its lamp and an Epiphany; the lamp, set down and powered, flashes.
  */
 public class UnderwayHeadsClientTest implements FabricClientGameTest
 {
@@ -79,7 +89,7 @@ public class UnderwayHeadsClientTest implements FabricClientGameTest
             if (!hudWasHidden)
                 context.getInput().pressKey(InputConstants.KEY_F1);
 
-            var fort = server.computeOnServer(minecraft -> findFort(VoidDaedalus.level(minecraft).getSeed()));
+            var fort = server.computeOnServer(minecraft -> findFort(VoidDaedalus.level(minecraft).getSeed(), UnderwayNode.STATION));
             int index = headIndex(fort);
             var unit = fort.units().get(index);
             var post = new BlockPos(fort.frame().x(unit.along(), unit.across()), unit.y(), fort.frame().z(unit.along(), unit.across()));
@@ -100,6 +110,9 @@ public class UnderwayHeadsClientTest implements FabricClientGameTest
             banked(context, server, fort, index, key, front, post);
             slain(context, server, fort, index, key, front);
             whistle(context, server, front);
+            server.runCommand("execute in voidheart:daedalus run forceload remove all");
+
+            marshal(context, world, server);
 
             server.runCommand("tick unfreeze");
             server.runCommand("kill @e[tag=" + TAG + "]");
@@ -187,7 +200,7 @@ public class UnderwayHeadsClientTest implements FabricClientGameTest
 
         waitFor(context, server, 200, "The Stoker never drew back to ram", minecraft -> stoker(minecraft, fort, index).ramPhase() == Stoker.RAM_WIND);
         server.runCommand("tick freeze");
-        watch(context, server, fort, index, 4.5, 1.5, 1.3);
+        watch(context, server, minecraft -> stoker(minecraft, fort, index), 4.5, 1.5, 1.3);
         context.takeScreenshot(TestScreenshotOptions.of("underway-stoker-ram-tell").withSize(1280, 720));
         server.runCommand("tick unfreeze");
         var health = server.computeOnServer(minecraft ->
@@ -247,7 +260,7 @@ public class UnderwayHeadsClientTest implements FabricClientGameTest
         // Long past the flush of the blow, held still before its open door
         context.waitTicks(20);
         server.runCommand("tick freeze");
-        watch(context, server, fort, index, 1.2, 3.2, 1.3);
+        watch(context, server, minecraft -> stoker(minecraft, fort, index), 1.2, 3.2, 1.3);
         context.takeScreenshot(TestScreenshotOptions.of("underway-stoker-banked").withSize(1280, 720));
         server.runCommand("tick unfreeze");
     }
@@ -310,33 +323,291 @@ public class UnderwayHeadsClientTest implements FabricClientGameTest
     }
 
     /**
-     * Stands the camera by the Stoker wherever it now is, to its side and before it by so many blocks, looking at it at a height; failing that, at the
+     * Stands the camera by a head unit wherever it now is, to its side and before it by so many blocks, looking at it at a height; failing that, at the
      * first of a few other places round it with a clear view of it.
      */
-    private static void watch(ClientGameTestContext context, TestServerContext server, UnderwayFort fort, int index, double side, double ahead, double height)
+    private static void watch(ClientGameTestContext context, TestServerContext server, Function<MinecraftServer, ? extends Mob> who, double side, double ahead, double height)
     {
-        var pose = server.computeOnServer(minecraft ->
+        var pose = server.computeOnServer(minecraft -> spot(VoidDaedalus.level(minecraft), who.apply(minecraft), side, ahead, height));
+        aim(context, server, pose[0].x, pose[0].y, pose[0].z, pose[1].x, pose[1].y, pose[1].z);
+    }
+
+    /** @return where to stand, and the point looked at, to see a unit from its side and before it, or failing that from a few other places round it */
+    private static Vec3[] spot(ServerLevel level, Mob unit, double side, double ahead, double height)
+    {
+        var forward = Vec3.directionFromRotation(0, unit.yBodyRot);
+        var right = new Vec3(-forward.z, 0, forward.x);
+        var target = unit.position().add(0, height, 0);
+        double[][] tries = { { side, ahead }, { -side, ahead }, { 0, 4 }, { 3, 3 }, { -3, 3 }, { 4, 0 }, { -4, 0 }, { 0, -4 } };
+        for (var spot : tries)
+        {
+            var feet = unit.position().add(forward.scale(spot[1])).add(right.scale(spot[0]));
+            var at = BlockPos.containing(feet);
+            if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty() || !level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty()
+                    || level.getBlockState(at.below()).getCollisionShape(level, at.below()).isEmpty())
+                continue;
+            var eye = feet.add(0, 1.62, 0);
+            var hit = level.clip(new ClipContext(eye, target, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+            if (hit.getType() == HitResult.Type.MISS)
+                return new Vec3[] { new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5), target };
+        }
+        return new Vec3[] { unit.position().add(forward.scale(ahead)), target };
+    }
+
+    /**
+     * The hub's Marshal, from asleep to slain, then its lamp. The player stands in survival where it sees them, kept from harm, while it and the walkers
+     * of its section are held where they stand and the rest of the fort's guard is taken away.
+     */
+    private static void marshal(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        var fort = server.computeOnServer(minecraft -> findFort(VoidDaedalus.level(minecraft).getSeed(), UnderwayNode.HUB));
+        int index = headIndex(fort);
+        var unit = fort.units().get(index);
+        var post = new BlockPos(fort.frame().x(unit.along(), unit.across()), unit.y(), fort.frame().z(unit.along(), unit.across()));
+        var key = new UnderwaySecurity.Key(fort.pos().x(), fort.pos().z(), unit.section());
+        System.out.println("[UnderwayHeads] " + fort.node() + " " + fort.ruin() + " under " + fort.pos() + ": its Marshal, unit " + index + ", posted at " + post.toShortString()
+                + " in its " + unit.section() + " section");
+        Function<MinecraftServer, Marshal> marshal = minecraft -> marshal(minecraft, fort, index);
+
+        server.runCommand("gamemode creative @a");
+        var near = front(fort, unit, post, 4);
+        aim(context, server, near.x, near.y, near.z, post.getX() + 0.5, post.getY() + 1.6, post.getZ() + 0.5);
+        int x0 = fort.pos().originX();
+        int z0 = fort.pos().originZ();
+        server.runCommand("execute in voidheart:daedalus run forceload add " + x0 + " " + z0 + " " + (x0 + DistrictPos.SIZE - 1) + " " + (z0 + DistrictPos.SIZE - 1));
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The Marshal was never posted", minecraft -> marshal.apply(minecraft) != null);
+
+        // Asleep, unrefitted, at its full health and armour, its lance held up as a standard
+        server.runOnServer(minecraft ->
         {
             var level = VoidDaedalus.level(minecraft);
-            var stoker = stoker(minecraft, fort, index);
-            var forward = Vec3.directionFromRotation(0, stoker.yBodyRot);
-            var right = new Vec3(-forward.z, 0, forward.x);
-            var target = stoker.position().add(0, height, 0);
-            double[][] tries = { { side, ahead }, { -side, ahead }, { 0, 4 }, { 3, 3 }, { -3, 3 }, { 4, 0 }, { -4, 0 }, { 0, -4 } };
-            for (var spot : tries)
-            {
-                var feet = stoker.position().add(forward.scale(spot[1])).add(right.scale(spot[0]));
-                var at = BlockPos.containing(feet);
-                if (!level.getBlockState(at).getCollisionShape(level, at).isEmpty() || !level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty())
-                    continue;
-                var eye = feet.add(0, 1.62, 0);
-                var hit = level.clip(new ClipContext(eye, target, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
-                if (hit.getType() == HitResult.Type.MISS)
-                    return new Vec3[] { feet, target };
-            }
-            return new Vec3[] { stoker.position().add(forward.scale(ahead)), target };
+            var head = marshal.apply(minecraft);
+            expect(!head.isAwake(), "The Marshal was awake in a dark section");
+            expect(!EliteMobs.isElite(head), "The Marshal was refitted");
+            expect(head.getMaxHealth() == SecurityBalance.MARSHAL_HEALTH, "The Marshal has " + head.getMaxHealth() + " health, not " + SecurityBalance.MARSHAL_HEALTH);
+            expect(head.getAttributeValue(Attributes.ARMOR) == SecurityBalance.MARSHAL_ARMOUR, "The Marshal has " + head.getAttributeValue(Attributes.ARMOR) + " armour");
+            // Only the walkers of its own section stay, and they and it stand where they are, so the player stays in sight and out of reach
+            level.getEntitiesOfClass(Mob.class, district(fort), mob -> mob instanceof MountedUnit || mob instanceof SecurityMob walker && mob != head
+                    && !key.equals(walker.link().key())).forEach(Entity::discard);
+            for (var walker : level.getEntitiesOfClass(SecurityMob.class, district(fort), mob -> true))
+                walker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
         });
-        aim(context, server, pose[0].x, pose[0].y, pose[0].z, pose[1].x, pose[1].y, pose[1].z);
+        context.waitTicks(10);
+        watch(context, server, marshal, 2.5, 4.5, 1.8);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-marshal-asleep").withSize(1280, 720));
+
+        // The player stands before it where it sees them, kept from harm, and a cell wakes it
+        var stand = server.computeOnServer(minecraft -> spot(VoidDaedalus.level(minecraft), marshal.apply(minecraft), 1.5, 6, Marshal.LAMP_HEIGHT));
+        server.runCommand("effect give @a minecraft:resistance infinite 4 true");
+        server.runCommand("effect give @a minecraft:regeneration infinite 4 true");
+        server.runCommand("gamemode survival @a");
+        aim(context, server, stand[0].x, stand[0].y, stand[0].z, stand[1].x, stand[1].y, stand[1].z);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            UnderwaySecurity.of(level).insertCell(level, key, RubrumBalance.CELL_CAPACITY);
+        });
+        waitFor(context, server, SecurityBalance.MARSHAL_WAKE_TICKS + 40, "A cell did not wake the Marshal", minecraft -> marshal.apply(minecraft).isUnderPressure());
+
+        // Within a signal's round it signals the player, its shutters clattering, then marks them
+        waitFor(context, server, SecurityBalance.MARSHAL_SIGNAL_EVERY + 40, "The Marshal never signalled the player", minecraft -> marshal.apply(minecraft).signalTicks() > 0);
+        context.waitTicks(SecurityBalance.MARSHAL_SIGNAL_TICKS / 2);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-marshal-signal").withSize(1280, 720));
+        waitFor(context, server, SecurityBalance.MARSHAL_SIGNAL_TICKS + 20, "The Marshal signalled the player but never marked them",
+                minecraft -> UnderwaySecurity.of(VoidDaedalus.level(minecraft)).marked(VoidDaedalus.level(minecraft), key) == player(minecraft));
+        int playerId = server.computeOnServer(minecraft -> player(minecraft).getId());
+        waitForClient(context, 20, "The client never learnt whom the Marshal marked",
+                minecraft -> minecraft.level.getEntitiesOfClass(Marshal.class, new AABB(post).inflate(16)).stream().anyMatch(head -> head.markedId() == playerId));
+
+        // Every walker of its section turns on whom it marked, whether it sees them or not
+        context.waitTicks(20);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var player = player(minecraft);
+            var head = marshal.apply(minecraft);
+            // Held where they were posted, so their place is their post; a Fitter and a ram cart hunt no one
+            var walkers = level.getEntitiesOfClass(SecurityMob.class, district(fort), mob -> mob != head && mob.isUnderPressure() && key.equals(mob.link().key())
+                    && !(mob instanceof net.voxelindustry.voidheart.common.content.underway.security.Fitter) && !(mob instanceof net.voxelindustry.voidheart.common.content.underway.security.RamCart)
+                    && player.blockPosition().closerThan(mob.blockPosition(), SecurityBalance.AUTOMATON_LEASH));
+            int hunting = 0;
+            int unseen = 0;
+            for (var walker : walkers)
+            {
+                if (walker.getTarget() == player)
+                {
+                    hunting++;
+                    if (!walker.hasLineOfSight(player))
+                        unseen++;
+                }
+            }
+            System.out.println("[UnderwayHeads] marked, " + hunting + " of " + walkers.size() + " walkers of the section hunt the player, " + unseen + " without seeing them");
+            expect(hunting == walkers.size(), hunting + " of " + walkers.size() + " walkers of the Marshal's section turned on whom it marked");
+            expect(head.getTarget() == player, "The Marshal does not hunt whom it marked");
+        });
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        context.waitTicks(5);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-marshal-marked").withSize(1280, 720));
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+
+        // Walled in out of its sight, the player's mark fades
+        var walled = server.computeOnServer(minecraft -> wallIn(VoidDaedalus.level(minecraft), player(minecraft).blockPosition()));
+        waitFor(context, server, SecurityBalance.MARSHAL_MARK_FADE + 40, "The mark did not fade out of the Marshal's sight",
+                minecraft -> UnderwaySecurity.of(VoidDaedalus.level(minecraft)).marked(VoidDaedalus.level(minecraft), key) == null);
+        server.runOnServer(minecraft -> walled.forEach((pos, state) -> VoidDaedalus.level(minecraft).setBlockAndUpdate(pos, state)));
+        waitForClient(context, 20, "The client still drew the faded mark",
+                minecraft -> minecraft.level.getEntitiesOfClass(Marshal.class, new AABB(post).inflate(16)).stream().allMatch(head -> head.markedId() < 0));
+
+        // Up close, awake: its shutters open on its lit lens, its lance couched
+        server.runCommand("gamemode spectator @a");
+        watch(context, server, marshal, 1.5, 3.5, 2.2);
+        context.waitTicks(10);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-marshal-awake").withSize(1280, 720));
+        server.runCommand("gamemode survival @a");
+        aim(context, server, stand[0].x, stand[0].y, stand[0].z, stand[1].x, stand[1].y, stand[1].z);
+
+        // A blow marks whoever struck it, and the first to bring it to half health makes it call its reserve, once
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var security = UnderwaySecurity.of(level);
+            var player = player(minecraft);
+            var head = marshal.apply(minecraft);
+            int waves = security.party(key).waves();
+            float half = head.getMaxHealth() * SecurityBalance.MARSHAL_RESERVE_AT;
+            head.setHealth(half + 3);
+            head.setInvulnerableTime(0);
+            head.hurtServer(level, player.damageSources().playerAttack(player), 1);
+            expect(security.marked(level, key) == player, "A blow did not mark whoever struck the Marshal");
+            expect(!head.hasCalledReserve(), "The Marshal called its reserve above half health, at " + head.getHealth());
+            // Through its armour, a blow of 40 takes about 33
+            head.setInvulnerableTime(0);
+            head.hurtServer(level, player.damageSources().playerAttack(player), 40);
+            System.out.println("[UnderwayHeads] struck down to " + head.getHealth() + " of " + head.getMaxHealth() + ", half being " + half);
+            expect(head.getHealth() <= half, "The test blow left the Marshal above half health, at " + head.getHealth());
+            expect(head.hasCalledReserve() && head.callTicks() > 0, "At half health the Marshal did not call its reserve");
+            int called = security.party(key).waves();
+            System.out.println("[UnderwayHeads] at half health it called wave " + called + " of " + fort.waveCount(unit.section()) + ", " + security.owed().getOrDefault(key, java.util.Set.of()).size()
+                    + " units owed");
+            expect(called == waves + 1 || waves >= fort.waveCount(unit.section()), "Calling its reserve took the section from wave " + waves + " to " + called);
+            head.setInvulnerableTime(0);
+            head.hurtServer(level, player.damageSources().playerAttack(player), 10);
+            expect(security.party(key).waves() == called, "The Marshal called its reserve twice");
+        });
+        server.runCommand("gamemode spectator @a");
+        // Past the flush of the blows, its lamp still sweeping
+        context.waitTicks(12);
+        server.runCommand("tick freeze");
+        watch(context, server, marshal, 4.5, 2.5, 2.2);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-marshal-call").withSize(1280, 720));
+        server.runCommand("tick unfreeze");
+
+        // Slain by a player, it drops its lamp and an Epiphany, counts as a wreck, is remembered, and its mark goes with it
+        var discovery = server.computeOnServer(minecraft -> Discoveries.all(minecraft.registryAccess()).get(id("marshal")));
+        expect(discovery != null && discovery.kind() == Discovery.Kind.SLAY, "Slaying the Marshal should be a discovery, got " + discovery);
+        server.runCommand("gamemode survival @a");
+        var at = server.computeOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var player = player(minecraft);
+            var head = marshal.apply(minecraft);
+            var where = head.position();
+            head.setInvulnerableTime(0);
+            head.hurtServer(level, player.damageSources().playerAttack(player), 100000);
+            expect(!head.isAlive(), "The Marshal did not fall");
+            return where;
+        });
+        var box = new AABB(at, at).inflate(4);
+        waitFor(context, server, 40, "The Marshal dropped nothing", minecraft -> !items(VoidDaedalus.level(minecraft), box).isEmpty());
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var dropped = items(level, box);
+            System.out.println("[UnderwayHeads] the Marshal dropped " + dropped);
+            expect(dropped.getOrDefault("voidheart:marshal_lamp", 0) == 1, "The Marshal should drop its lamp, dropped " + dropped);
+            expect(dropped.getOrDefault("voidheart:epiphany", 0) == 1, "The Marshal should drop an Epiphany, dropped " + dropped);
+            expect(!dropped.containsKey("voidheart:fractal_rubrum_seed"), "The Marshal burns no rubrum and should drop no seed: " + dropped);
+            expect(UnderwaySecurity.of(level).isDestroyed(key, index), "The fallen Marshal was not counted a wreck of its section");
+            expect(UnderwaySecurity.of(level).marked(level, key) == null, "The fallen Marshal's mark outlived it");
+            expect(knowledge(minecraft).getDiscovered().contains(id("marshal")), "Slaying the Marshal was not remembered");
+        });
+        server.runCommand("kill @e[type=minecraft:item]");
+        server.runCommand("gamemode creative @a");
+        server.runCommand("effect clear @a");
+
+        lamp(context, server, near);
+        server.runCommand("execute in voidheart:daedalus run forceload remove all");
+    }
+
+    /** Its lamp, set down and powered, flashes: its shutters open on its lit lens and shut again, over and over, and it gives light while open. */
+    private static void lamp(ClientGameTestContext context, TestServerContext server, Vec3 near)
+    {
+        var at = BlockPos.containing(near).above();
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            level.setBlockAndUpdate(at, VoidHeartBlocks.MARSHAL_LAMP.defaultBlockState());
+            level.setBlockAndUpdate(at.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+            expect(level.getBlockState(at).getValue(MarshalLampBlock.POWERED), "The lamp did not take the signal under it");
+        });
+        // Its lens faces north, the way it stands unturned
+        aim(context, server, at.getX() + 1.5, at.getY() - 1, at.getZ() - 1.5, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5);
+        var seen = new HashMap<Boolean, Integer>();
+        for (int tick = 0; tick < 3 * (MarshalLampBlock.OPEN_TICKS + MarshalLampBlock.SHUT_TICKS); tick++)
+        {
+            server.runOnServer(minecraft ->
+            {
+                var state = VoidDaedalus.level(minecraft).getBlockState(at);
+                seen.merge(state.getValue(MarshalLampBlock.LIT), 1, Integer::sum);
+                if (state.getValue(MarshalLampBlock.LIT))
+                    expect(state.getLightEmission() == MarshalLampBlock.LIGHT, "The open lamp gives " + state.getLightEmission() + " light");
+            });
+            context.waitTicks(1);
+        }
+        System.out.println("[UnderwayHeads] powered, the lamp stood lit and dark for " + seen + " ticks");
+        expect(seen.getOrDefault(true, 0) > 0 && seen.getOrDefault(false, 0) > 0, "The powered lamp did not flash: " + seen);
+        for (boolean lit : new boolean[] { true, false })
+        {
+            waitFor(context, server, 20, "The lamp never stood " + (lit ? "lit" : "dark"), minecraft -> VoidDaedalus.level(minecraft).getBlockState(at).getValue(MarshalLampBlock.LIT) == lit);
+            server.runCommand("tick freeze");
+            context.waitTicks(3);
+            context.takeScreenshot(TestScreenshotOptions.of("underway-marshal-lamp-" + (lit ? "lit" : "dark")).withSize(1280, 720));
+            server.runCommand("tick unfreeze");
+        }
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(at.below(), Blocks.AIR.defaultBlockState());
+        });
+    }
+
+    /** Walls a player in, out of every unit's sight, and returns what the wall took the place of. */
+    private static Map<BlockPos, BlockState> wallIn(ServerLevel level, BlockPos feet)
+    {
+        var taken = new HashMap<BlockPos, BlockState>();
+        for (int y = -1; y <= 2; y++)
+        {
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (dx == 0 && dz == 0 && (y == 0 || y == 1))
+                        continue;
+                    var pos = feet.offset(dx, y, dz);
+                    taken.put(pos, level.getBlockState(pos));
+                    level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+                }
+            }
+        }
+        return taken;
+    }
+
+    private static Marshal marshal(MinecraftServer minecraft, UnderwayFort fort, int index)
+    {
+        return VoidDaedalus.level(minecraft).getEntitiesOfClass(Marshal.class, district(fort), marshal -> marshal.link().unit() == index).stream().findFirst().orElse(null);
     }
 
     private static int headIndex(UnderwayFort fort)
@@ -389,8 +660,8 @@ public class UnderwayHeadsClientTest implements FabricClientGameTest
         return counts;
     }
 
-    /** @return the nearest station that kept its guard and whose cells are not sealed, so a cell gives it power and pulling it takes it away */
-    private static UnderwayFort findFort(long seed)
+    /** @return the nearest fort of that kind that kept its guard and whose cells are not sealed, so a cell gives it power and pulling it takes it away */
+    private static UnderwayFort findFort(long seed, UnderwayNode node)
     {
         for (int radius = 0; radius <= SEARCH; radius++)
         {
@@ -401,12 +672,12 @@ public class UnderwayHeadsClientTest implements FabricClientGameTest
                     if (Math.max(Math.abs(x), Math.abs(z)) != radius)
                         continue;
                     var fort = UnderwayPlans.fort(seed, new DistrictPos(x, z));
-                    if (fort.node() == UnderwayNode.STATION && fort.ruin() == UnderwayRuin.DRY && fort.units().stream().anyMatch(unit -> unit.kind().isHead()))
+                    if (fort.node() == node && fort.ruin() == UnderwayRuin.DRY && fort.units().stream().anyMatch(unit -> unit.kind().isHead()))
                         return fort;
                 }
             }
         }
-        throw new AssertionError("No dry station within " + SEARCH + " districts");
+        throw new AssertionError("No dry " + node + " within " + SEARCH + " districts");
     }
 
     private static void aim(ClientGameTestContext context, TestServerContext server, double feetX, double feetY, double feetZ, double x, double y, double z)

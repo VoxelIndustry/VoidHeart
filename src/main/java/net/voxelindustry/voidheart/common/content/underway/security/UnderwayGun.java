@@ -129,6 +129,14 @@ public abstract class UnderwayGun extends MountedUnit
 
     private @Nullable Player findTarget(ServerLevel level)
     {
+        // Whom its section's Marshal marked first, when it sees them in its arc
+        var marked = link().marked(level);
+        if (marked != null)
+        {
+            var seen = UnderwayShots.nearestSeen(level, this, muzzle(), SecurityBalance.GUN_RANGE, player -> player == marked && bears(player.getBoundingBox().getCenter()));
+            if (seen != null)
+                return seen;
+        }
         // The nearest it can be brought to bear on, not the nearest of all: someone out of its arc must not hide someone in it
         return UnderwayShots.nearestSeen(level, this, muzzle(), SecurityBalance.GUN_RANGE, player -> bears(player.getBoundingBox().getCenter()));
     }

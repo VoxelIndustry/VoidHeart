@@ -213,6 +213,10 @@ public abstract class SecurityMob extends Monster
             reload--;
         if (isUnderPressure())
         {
+            // Its section's Marshal marked someone: it turns on them and knows where they are, unless they stand past its leash
+            var marked = hunts() ? link.marked(level) : null;
+            if (marked != null && getTarget() != marked && (post == null || marked.blockPosition().closerThan(post, SecurityBalance.AUTOMATON_LEASH)))
+                setTarget(marked);
             // It does not follow further than its leash: whoever outruns it is left alone
             if (post != null && getTarget() != null && !getTarget().blockPosition().closerThan(post, SecurityBalance.AUTOMATON_LEASH))
                 setTarget(null);
@@ -296,6 +300,13 @@ public abstract class SecurityMob extends Monster
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), middle, getZ(), 20, 0.4 * getBbWidth(), 0.25 * getBbHeight(), 0.4 * getBbWidth(), 0.4);
         level.sendParticles(ParticleTypes.CLOUD, getX(), middle, getZ(), 14, 0.4 * getBbWidth(), 0.2 * getBbHeight(), 0.4 * getBbWidth(), 0.04);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRE_EXTINGUISH, getSoundSource(), 1.0F, 0.5F);
+    }
+
+    /** Shows its aiming line to a point, for so many ticks as it has aimed, or none at 0. */
+    protected void showAim(Vec3 point, int ticks)
+    {
+        aimAt(point);
+        entityData.set(DATA_AIM_TICKS, ticks);
     }
 
     protected void aimAt(Vec3 point)

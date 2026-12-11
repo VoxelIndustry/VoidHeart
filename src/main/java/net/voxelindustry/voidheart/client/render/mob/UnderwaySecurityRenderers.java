@@ -8,6 +8,7 @@ import net.voxelindustry.voidheart.client.model.mob.FitterModel;
 import net.voxelindustry.voidheart.client.model.mob.MantletModel;
 import net.voxelindustry.voidheart.client.model.mob.RamCartModel;
 import net.voxelindustry.voidheart.client.model.mob.SapperModel;
+import net.voxelindustry.voidheart.client.model.mob.MarshalModel;
 import net.voxelindustry.voidheart.client.model.mob.StokerModel;
 import net.voxelindustry.voidheart.client.render.SentinelEyeRender;
 import net.voxelindustry.voidheart.client.render.TripwireRender;
@@ -48,6 +49,7 @@ public final class UnderwaySecurityRenderers
         ModelLayerRegistry.registerModelLayer(SapperModel.LAYER, SapperModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(FitterModel.LAYER, FitterModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(StokerModel.LAYER, StokerModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(MarshalModel.LAYER, MarshalModel::createBodyLayer);
 
         EntityRenderers.register(VoidHeartEntities.SENTINEL_EYE, context -> new SentinelEyeRender<>(context, false));
         EntityRenderers.register(VoidHeartEntities.SEARCHLIGHT, context -> new SentinelEyeRender<>(context, true));
@@ -94,5 +96,6 @@ public final class UnderwaySecurityRenderers
             state.ram = Mth.lerp(partialTicks, stoker.ramO, stoker.ram);
             state.fill = stoker.fill();
         }));
+        EntityRenderers.register(VoidHeartEntities.MARSHAL, MarshalRender::new);
     }
 }

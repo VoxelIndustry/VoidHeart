@@ -7,9 +7,10 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Each armed station has one head unit, its Stoker, standing in its power plant or failing one its largest living bay, on open floor with room all round
- * it and over it. It is never refitted, never in a bay held behind a surge door, and on the emergency circuit. Hubs and posts have none yet, nor has a
- * breached station, and a fort a world kept from before armed forts has none.
+ * Each armed station has one head unit, its Stoker, standing in its power plant or failing one a living bay, and each armed hub its Marshal, standing in
+ * its control room, or in a living bay where the water drowned the rail level. Each stands on open floor with room all round it and over it, is never
+ * refitted, never in a bay held behind a surge door, and on the emergency circuit. Posts have none yet, nor has a breached fort, and a fort a world kept
+ * from before armed forts has none.
  */
 class UnderwayHeadsTest
 {
@@ -17,9 +18,10 @@ class UnderwayHeadsTest
     private static final int RANGE = 4;
 
     @Test
-    void everyArmedStationHasItsStoker()
+    void everyArmedStationAndHubHasItsHead()
     {
         int stations = 0;
+        int hubs = 0;
         for (long seed : SEEDS)
         {
             for (int dz = -RANGE; dz <= RANGE; dz++)
@@ -35,43 +37,49 @@ class UnderwayHeadsTest
                     var unarmed = ArmedForts.unarmed(() -> UnderwayPlans.plan(seed, pos));
                     assertThat(unarmed.units()).as("head units of the unarmed %s", where).noneMatch(unit -> unit.kind().isHead());
                     // The void burnt out what guarded the fort it broke into, its head with the rest
-                    if (fort.node() != UnderwayNode.STATION || fort.ruin() == UnderwayRuin.BREACHED)
+                    var kind = UnderwayUnitKind.headOf(fort.node());
+                    if (kind == null || fort.ruin() == UnderwayRuin.BREACHED)
                     {
                         assertThat(heads).as("head units of the %s", where).isEmpty();
                         continue;
                     }
-                    stations++;
+                    if (kind == UnderwayUnitKind.STOKER)
+                        stations++;
+                    else
+                        hubs++;
                     assertThat(heads).as("head units of the %s", where).hasSize(1);
                     var head = heads.getFirst();
-                    assertThat(head.kind()).isEqualTo(UnderwayUnitKind.STOKER);
-                    assertThat(head.refit()).as("the refit of the Stoker of the %s", where).isNull();
-                    assertThat(head.emergency()).as("whether the Stoker of the %s is on the emergency circuit", where).isTrue();
-                    assertThat(head.section()).as("the section of the Stoker of the %s", where).isEqualTo(UnderwaySection.LIVING);
-                    checkRoom(fort, head, where);
-                    checkClear(seed, fort, head, where);
-                    assertThat(fort.surges()).as("held bays round the Stoker of the %s", where).noneMatch(surge -> surge.holds(head.along(), head.y(), head.across()));
+                    String what = "the " + kind + " of the " + where;
+                    assertThat(head.kind()).as("the head unit of the %s", where).isEqualTo(kind);
+                    assertThat(head.refit()).as("the refit of %s", what).isNull();
+                    assertThat(head.emergency()).as("whether %s is on the emergency circuit", what).isTrue();
+                    checkRoom(fort, head, what);
+                    checkClear(seed, fort, head, what);
+                    assertThat(fort.surges()).as("held bays round %s", what).noneMatch(surge -> surge.holds(head.along(), head.y(), head.across()));
                     assertThat(fort.waves()).as("waves of the %s", where).allSatisfy(wave -> assertThat(wave.units()).noneMatch(unit -> unit.kind().isHead()));
                 }
             }
         }
         assertThat(stations).as("stations among the forts tried").isGreaterThan(5);
+        assertThat(hubs).as("hubs among the forts tried").isGreaterThan(2);
     }
 
-    /** It stands in the power plant when there is one, else in the largest living bay. */
-    private static void checkRoom(UnderwayFort fort, UnderwayUnit head, String where)
+    /** It stands in its room when the fort has it and it is not drowned, else in a living bay. */
+    private static void checkRoom(UnderwayFort fort, UnderwayUnit head, String what)
     {
-        var plant = fort.rooms().stream().filter(room -> room.kind() == UnderwayRoomKind.POWER_PLANT).findFirst().orElse(null);
+        var homeKind = head.kind() == UnderwayUnitKind.MARSHAL ? UnderwayRoomKind.CONTROL_ROOM : UnderwayRoomKind.POWER_PLANT;
+        var home = fort.rooms().stream().filter(room -> room.kind() == homeKind).findFirst().orElse(null);
+        boolean drowned = home != null && fort.ruin() == UnderwayRuin.FLOODED && UnderwaySection.at(home.floorY() + 1) == UnderwaySection.RAIL;
         var room = fort.rooms().stream().filter(candidate -> inside(candidate, head)).findFirst().orElse(null);
-        assertThat(room).as("the room of the Stoker of the %s", where).isNotNull();
-        if (plant != null)
+        assertThat(room).as("the room of %s", what).isNotNull();
+        if (home != null && !drowned)
         {
-            assertThat(room).as("the room of the Stoker of the %s", where).isEqualTo(plant);
+            assertThat(room).as("the room of %s", what).isEqualTo(home);
             return;
         }
-        assertThat(room.kind().bayWidth()).as("the room of the Stoker of the %s, a %s", where, room.kind()).isPositive();
-        int area = area(room);
-        assertThat(fort.rooms()).as("living bays larger than the Stoker's in the %s", where)
-                .noneMatch(other -> other.kind().bayWidth() > 0 && other.kind() != UnderwayRoomKind.TEMPLE && other.floorY() == UnderwayLevels.LIVING_FLOOR && area(other) > area);
+        assertThat(room.kind().bayWidth()).as("the room of %s, a %s", what, room.kind()).isPositive();
+        assertThat(room.floorY()).as("the floor of the room of %s", what).isEqualTo(UnderwayLevels.LIVING_FLOOR);
+        assertThat(head.section()).as("the section of %s", what).isEqualTo(UnderwaySection.LIVING);
     }
 
     /** Its footprint, 3 by 3 and 3 high, is open air over a floor, with nothing of the fort's in it. */
@@ -88,11 +96,11 @@ class UnderwayHeadsTest
             {
                 int x = frame.x(along, across);
                 int z = frame.z(along, across);
-                assertThat(canvas.get(x, head.y() - 1, z)).as("the floor under %d %d %d by the Stoker of the %s", x, head.y() - 1, z, where).isNotEqualTo(UnderwayMaterial.AIR);
+                assertThat(canvas.get(x, head.y() - 1, z)).as("the floor under %d %d %d by %s", x, head.y() - 1, z, where).isNotEqualTo(UnderwayMaterial.AIR);
                 for (int y = head.y(); y < head.y() + UnderwayUnitKind.HEAD_CLEAR; y++)
                 {
-                    assertThat(canvas.get(x, y, z)).as("the air at %d %d %d by the Stoker of the %s", x, y, z, where).isEqualTo(UnderwayMaterial.AIR);
-                    assertThat(canvas.propAt(x, y, z)).as("a prop at %d %d %d by the Stoker of the %s", x, y, z, where).isNull();
+                    assertThat(canvas.get(x, y, z)).as("the air at %d %d %d by %s", x, y, z, where).isEqualTo(UnderwayMaterial.AIR);
+                    assertThat(canvas.propAt(x, y, z)).as("a prop at %d %d %d by %s", x, y, z, where).isNull();
                 }
             }
         }
@@ -103,8 +111,4 @@ class UnderwayHeadsTest
         return unit.along() >= room.a0() && unit.along() <= room.a1() && unit.across() >= room.c0() && unit.across() <= room.c1() && unit.y() == room.floorY() + 1;
     }
 
-    private static int area(UnderwayRoom room)
-    {
-        return (room.a1() - room.a0() + 1) * (room.c1() - room.c0() + 1);
-    }
 }

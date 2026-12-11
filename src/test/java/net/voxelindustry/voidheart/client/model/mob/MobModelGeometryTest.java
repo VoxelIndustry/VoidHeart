@@ -63,6 +63,7 @@ class MobModelGeometryTest
             new Model("sapper", SapperModel::createBodyLayer, "sapper"),
             new Model("fitter", FitterModel::createBodyLayer, "fitter"),
             new Model("stoker", StokerModel::createBodyLayer, "stoker"),
+            new Model("marshal", MarshalModel::createBodyLayer, "marshal"),
             new Model("kernacian_dragoon", KernacianDragoonModel::createBodyLayer, "kernacian_dragoon"),
             new Model("ingrown", IngrownModel::createBodyLayer, "ingrown"),
             new Model("conductor", ConductorModel::createBodyLayer, "conductor"),

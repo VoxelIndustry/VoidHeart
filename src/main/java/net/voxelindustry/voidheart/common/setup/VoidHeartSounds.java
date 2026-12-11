@@ -370,6 +370,11 @@ public final class VoidHeartSounds
     public static final SoundEvent STOKER_ROAR    = register("entity.stoker.roar");
     public static final SoundEvent STOKER_EMBERS  = register("entity.stoker.embers");
     public static final SoundEvent STOKER_TROPHY_WHISTLE = register("block.stoker_whistle.shrill");
+    public static final SoundEvent MARSHAL_SHUTTER = register("entity.marshal.shutter");
+    public static final SoundEvent MARSHAL_ANSWER  = register("entity.marshal.answer");
+    public static final SoundEvent MARSHAL_MARK    = register("entity.marshal.mark");
+    public static final SoundEvent MARSHAL_CALL    = register("entity.marshal.call");
+    public static final SoundEvent MARSHAL_TROPHY_FLASH = register("block.marshal_lamp.flash");
 
     private VoidHeartSounds()
     {

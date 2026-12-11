@@ -28,7 +28,9 @@ public enum UnderwayUnitKind
     /** A crawler that rebuilds wrecks. */
     FITTER,
     /** A walking boiler that burns its section's cell as it fights: a station's head unit. */
-    STOKER;
+    STOKER,
+    /** A command automaton with a signal lamp for a head, which marks a player for its whole section: a hub's head unit. */
+    MARSHAL;
 
     /** How many blocks clear a head unit needs over its floor, and across around where it stands. */
     public static final int HEAD_CLEAR = 3;
@@ -36,13 +38,18 @@ public enum UnderwayUnitKind
     /** @return the one unit a fort's kind stands above the rest, in the room it is built around, or null for a fort with none */
     public static @Nullable UnderwayUnitKind headOf(UnderwayNode node)
     {
-        return node == UnderwayNode.STATION ? STOKER : null;
+        return switch (node)
+        {
+            case STATION -> STOKER;
+            case HUB -> MARSHAL;
+            default -> null;
+        };
     }
 
     /** @return whether it is a fort's head unit: never refitted, never rebuilt, and nothing of a wave */
     public boolean isHead()
     {
-        return this == STOKER;
+        return this == STOKER || this == MARSHAL;
     }
 
     /** @return whether it stays where it was built, mounted on the fort itself */

@@ -98,6 +98,14 @@ public final class UnitLink
             security.spot(level, key(), player);
     }
 
+    /** @return whom its section's Marshal marked, while the mark holds, or null */
+    public @Nullable Player marked(ServerLevel level)
+    {
+        var security = UnderwaySecurity.of(level);
+        var key = key();
+        return posted && security != null && key != null ? security.marked(level, key) : null;
+    }
+
     /** @return the nearest to that place of those a searchlight of its section caught lately */
     public @Nullable Player spotted(ServerLevel level, net.minecraft.world.phys.Vec3 near)
     {

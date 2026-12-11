@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
+import net.voxelindustry.voidheart.common.content.underway.MarshalLampBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 import static net.minecraft.client.data.models.BlockModelGenerators.plainVariant;
@@ -22,6 +23,7 @@ final class UnderwayTrophyModels
     static void generate(BlockModelGenerators generator)
     {
         stokerWhistle(generator);
+        marshalLamp(generator);
     }
 
     /**
@@ -40,12 +42,12 @@ final class UnderwayTrophyModels
             textures.addProperty("foot", BLOCKS + "voidstone_polished");
             var elements = new JsonArray();
             elements.add(element(4, 0, 4, 12, 2, 12, allFaces("#foot")));
-            elements.add(element(6, 2, 6, 10, 5, 10, boxFaces(new int[] { 0, 7, 4, 10 }, new int[] { 12, 0, 16, 4 })));
-            elements.add(element(7, 5, 7, 9, 8, 9, boxFaces(new int[] { 4, 7, 6, 10 }, new int[] { 12, 4, 14, 6 })));
-            elements.add(element(5, 8, 5, 11, 15, 11, boxFaces(new int[] { 0, 0, 6, 7 }, new int[] { 6, 0, 12, 6 })));
-            elements.add(element(6, 15, 6, 10, 16, 10, boxFaces(new int[] { 6, 6, 10, 7 }, new int[] { 0, 10, 4, 14 })));
+            elements.add(element(6, 2, 6, 10, 5, 10, boxFaces("#whistle", new int[] { 0, 7, 4, 10 }, new int[] { 12, 0, 16, 4 })));
+            elements.add(element(7, 5, 7, 9, 8, 9, boxFaces("#whistle", new int[] { 4, 7, 6, 10 }, new int[] { 12, 4, 14, 6 })));
+            elements.add(element(5, 8, 5, 11, 15, 11, boxFaces("#whistle", new int[] { 0, 0, 6, 7 }, new int[] { 6, 0, 12, 6 })));
+            elements.add(element(6, 15, 6, 10, 16, 10, boxFaces("#whistle", new int[] { 6, 6, 10, 7 }, new int[] { 0, 10, 4, 14 })));
             // The lever reaches out of the valve towards the north, the way the block faces when unturned
-            elements.add(element(7, 4, 2, 8, 5, 6, boxFaces(new int[] { 6, 7, 10, 8 }, new int[] { 14, 4, 15, 5 })));
+            elements.add(element(7, 4, 2, 8, 5, 6, boxFaces("#whistle", new int[] { 6, 7, 10, 8 }, new int[] { 14, 4, 15, 5 })));
             var model = new JsonObject();
             model.addProperty("parent", "minecraft:block/block");
             model.add("textures", textures);
@@ -56,7 +58,72 @@ final class UnderwayTrophyModels
         generator.registerSimpleItemModel(block, id);
     }
 
-    private static JsonObject element(int x0, int y0, int z0, int x1, int y1, int z1, JsonObject faces)
+    /**
+     * The Marshal's lamp, drawn by {@code .claude/tools/marshal_textures.lua}: an iron lamp under a brass hood on a post and a voidstone foot, its lens
+     * looking the way it was set down behind two shutters. Lit, its shutters stand open on its lens, which shines; dark, they are shut.
+     */
+    private static void marshalLamp(BlockModelGenerators generator)
+    {
+        var block = VoidHeartBlocks.MARSHAL_LAMP;
+        var dark = ModelLocationUtils.getModelLocation(block);
+        var lit = ModelLocationUtils.getModelLocation(block, "_lit");
+        generator.modelOutput.accept(dark, () -> marshalLampModel(false));
+        generator.modelOutput.accept(lit, () -> marshalLampModel(true));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+                .with(BlockModelGenerators.createBooleanModelDispatch(MarshalLampBlock.LIT, plainVariant(lit), plainVariant(dark)))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(block, dark);
+    }
+
+    private static JsonObject marshalLampModel(boolean lit)
+    {
+        var textures = new JsonObject();
+        textures.addProperty("particle", BLOCKS + "marshal_lamp");
+        textures.addProperty("lamp", BLOCKS + "marshal_lamp");
+        textures.addProperty("foot", BLOCKS + "voidstone_polished");
+        var elements = new JsonArray();
+        elements.add(element(4, 0, 4, 12, 2, 12, allFaces("#foot")));
+        elements.add(element(7, 2, 7, 9, 5, 9, boxFaces("#lamp", new int[] { 12, 0, 14, 3 }, new int[] { 14, 0, 16, 2 })));
+        elements.add(element(5, 5, 5, 11, 11, 11, boxFaces("#lamp", new int[] { 0, 0, 6, 6 }, new int[] { 6, 0, 12, 6 })));
+        elements.add(element(4.5, 11, 4.5, 11.5, 12, 11.5, boxFaces("#lamp", new int[] { 0, 10, 7, 11 }, new int[] { 8, 9, 15, 16 })));
+        // Its lens stands out of the lamp's north face, the way the block faces when unturned
+        var lens = element(6, 6, 4.5, 10, 10, 5, boxFaces("#lamp", lit ? new int[] { 4, 6, 8, 10 } : new int[] { 0, 6, 4, 10 }, new int[] { 8, 8, 13, 9 }));
+        if (lit)
+            lens.addProperty("light_emission", MarshalLampBlock.LIGHT);
+        elements.add(lens);
+        int[] face = { 8, 6, 13, 8 };
+        int[] edge = { 8, 8, 13, 9 };
+        int[] end = { 13, 6, 14, 8 };
+        for (int slat = 0; slat < 2; slat++)
+        {
+            double middle = 7 + 2 * slat;
+            if (lit)
+                // Open, each shutter turned flat across the lens
+                elements.add(element(5.5, middle - 0.25, 2.5, 10.5, middle + 0.25, 4.5, faces("#lamp", edge, face, end)));
+            else
+                elements.add(element(5.5, middle - 1, 3.5, 10.5, middle + 1, 4, faces("#lamp", face, edge, end)));
+        }
+        var model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
+    }
+
+    /** Every face of a box, its north and south from one patch, its top and bottom from another and its east and west from a third. */
+    private static JsonObject faces(String texture, int[] northSouth, int[] upDown, int[] eastWest)
+    {
+        var faces = new JsonObject();
+        faces.add("north", uv(texture, northSouth));
+        faces.add("south", uv(texture, northSouth));
+        faces.add("up", uv(texture, upDown));
+        faces.add("down", uv(texture, upDown));
+        faces.add("east", uv(texture, eastWest));
+        faces.add("west", uv(texture, eastWest));
+        return faces;
+    }
+
+    private static JsonObject element(double x0, double y0, double z0, double x1, double y1, double z1, JsonObject faces)
     {
         var element = new JsonObject();
         element.add("from", array(x0, y0, z0));
@@ -65,14 +132,14 @@ final class UnderwayTrophyModels
         return element;
     }
 
-    /** Every face of a box from the whistle's texture, its four sides sharing one patch and its top and bottom another. */
-    private static JsonObject boxFaces(int[] side, int[] end)
+    /** Every face of a box from one texture, its four sides sharing one patch and its top and bottom another. */
+    private static JsonObject boxFaces(String texture, int[] side, int[] end)
     {
         var faces = new JsonObject();
         for (var name : new String[] { "north", "south", "east", "west" })
-            faces.add(name, uv(side));
-        faces.add("up", uv(end));
-        faces.add("down", uv(end));
+            faces.add(name, uv(texture, side));
+        faces.add("up", uv(texture, end));
+        faces.add("down", uv(texture, end));
         return faces;
     }
 
@@ -91,12 +158,26 @@ final class UnderwayTrophyModels
         return faces;
     }
 
-    private static JsonObject uv(int[] patch)
+    private static JsonObject uv(String texture, int[] patch)
     {
         var face = new JsonObject();
         face.add("uv", array(patch));
-        face.addProperty("texture", "#whistle");
+        face.addProperty("texture", texture);
         return face;
+    }
+
+    private static JsonArray array(double... values)
+    {
+        var array = new JsonArray();
+        // Whole numbers written whole, as the hand-written models have them
+        for (double value : values)
+        {
+            if (value == Math.rint(value))
+                array.add((int) value);
+            else
+                array.add(value);
+        }
+        return array;
     }
 
     private static JsonArray array(int... values)
