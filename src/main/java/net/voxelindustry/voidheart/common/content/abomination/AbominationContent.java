@@ -4,7 +4,6 @@ import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -28,6 +27,7 @@ import net.voxelindustry.voidheart.common.content.abomination.organ.Amalgamation
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganFontBlock;
+import net.voxelindustry.voidheart.common.content.abomination.organ.OrganOpening;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipeBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -53,7 +53,7 @@ public final class AbominationContent
     public static Block WIND_CHIME;
 
     public static BlockEntityType<AmalgamationOrganTile>                 AMALGAMATION_ORGAN_TILE;
-    public static ExtendedMenuType<AmalgamationOrganMenu, BlockPos>      AMALGAMATION_ORGAN_MENU;
+    public static ExtendedMenuType<AmalgamationOrganMenu, OrganOpening>  AMALGAMATION_ORGAN_MENU;
     public static BlockEntityType<WindChimeTile>                         WIND_CHIME_TILE;
 
     public static Item LISTLESS_LEAD_NUGGET;
@@ -152,7 +152,7 @@ public final class AbominationContent
         VoidHeartTiles.registerTile(AMALGAMATION_ORGAN_TILE = FabricBlockEntityTypeBuilder.create(AmalgamationOrganTile::new, AMALGAMATION_ORGAN).build(),
                 "amalgamation_organ");
         AMALGAMATION_ORGAN_MENU = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "amalgamation_organ"),
-                new ExtendedMenuType<>(AmalgamationOrganMenu::new, BlockPos.STREAM_CODEC));
+                new ExtendedMenuType<>(AmalgamationOrganMenu::new, OrganOpening.STREAM_CODEC));
 
         LISTLESS_LEAD_NUGGET = VoidHeartItems.registerItem("listless_lead_nugget", Item::new);
         HOLLOW_FEMUR = VoidHeartItems.registerItem("hollow_femur", properties -> new ReagentItem(properties, AbominationPart.LEGS));

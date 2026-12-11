@@ -119,12 +119,41 @@ public class AbominationClientTest implements FabricClientGameTest
         hideGui(context, true);
 
         smallMaking(context, server);
+        roster(context, server);
         lesson(context, server);
         stayAndFollow(context, server);
         forms(context, server);
         guarding(context, server);
         lostJar(context, server);
         breaking(context, server);
+    }
+
+    /** The Kept plate lays the roster over the organ's slots, showing the Small creature let out loose by the font. */
+    private static void roster(ClientGameTestContext context, TestServerContext server)
+    {
+        waitFor(context, server, 120, "Expected the roster to see the let out creature loose", minecraft ->
+        {
+            var roster = AbominationRoster.get(minecraft);
+            return roster.keptBy(player(minecraft).getUUID(), FrameSize.SMALL).flatMap(roster::lastSeen).filter(seen -> !seen.jarred()).isPresent();
+        });
+        // Kept to one side, so the click on the console doesn't land on it
+        server.runOnServer(minecraft -> bodies(minecraft, FrameSize.SMALL).getFirst().snapTo(2.5, FLAT_FEET, 0.5, 0, 0));
+        aimFrom(context, server, 0.5, FLAT_FEET, STAND_Z, 0.5, FLAT_FEET + 0.5, CONSOLE.getZ() + 0.5, 3);
+        rightClick(context);
+        waitForClient(context, 40, "Expected the organ's screen to open", minecraft -> minecraft.gui.screen() instanceof AmalgamationOrganScreen);
+        var kept = panelPoint(context, 190 + 17, 5 + 6);
+        click(context, kept[0], kept[1], 4);
+        waitForClient(context, 20, "Expected the Kept plate to show the Small creature loose", minecraft ->
+                minecraft.gui.screen() instanceof AmalgamationOrganScreen screen && screen.getMenu().rosterShown()
+                        && screen.getMenu().getKept().stream().anyMatch(line -> line.size() == FrameSize.SMALL && line.seen().filter(seen -> !seen.jarred()).isPresent())
+                        && !screen.getMenu().slots.get(AmalgamationOrganTile.JAR).isActive());
+        // Off the plate, whose tooltip would cover the title
+        double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
+        context.getInput().setCursorPos(2 * scale, 2 * scale);
+        context.waitTicks(2);
+        context.takeScreenshot("abomination-roster");
+        context.setScreen(() -> null);
+        context.waitTicks(2);
     }
 
     /** A frame and a reagent laid, the screen opened by a click and Play pressed in it, a Small making bleeds its maker and stands a creature. */
@@ -196,6 +225,8 @@ public class AbominationClientTest implements FabricClientGameTest
             expect(player.getUUID().equals(jarred.maker()), "Expected the player to be the jarred creature's maker");
             expect(AbominationRoster.get(minecraft).keptBy(player.getUUID(), FrameSize.SMALL).filter(jarred.body()::equals).isPresent(),
                     "Expected the roster to keep the jarred creature in its maker's Small place");
+            expect(AbominationRoster.get(minecraft).lastSeen(jarred.body()).filter(AbominationRoster.Sighting::jarred).isPresent(),
+                    "Expected the roster to have seen the making go into its jar");
             expect(!organ.isPlaying(), "Expected the hymn to close with the making");
             expect(organ.getItem(AmalgamationOrganTile.FRAME).isEmpty() && organ.getItem(AmalgamationOrganTile.REAGENT).isEmpty(),
                     "Expected the making to take the frame and the reagent");

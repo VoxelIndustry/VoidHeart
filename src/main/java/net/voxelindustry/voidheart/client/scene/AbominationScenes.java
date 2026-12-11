@@ -5,7 +5,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
@@ -26,18 +25,16 @@ import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
-import net.voxelindustry.voidheart.common.content.abomination.jar.JarredAbomination;
+import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganHymn;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganLayout;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipeBlock;
-import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 import static net.voxelindustry.voidheart.client.scene.ResearchScenes.FLOOR;
 import static net.voxelindustry.voidheart.client.scene.ResearchScenes.above;
@@ -77,15 +74,6 @@ public final class AbominationScenes
     {
     }
 
-    /** A filled jar, drawn with its creature stirring inside as the game draws one. */
-    private static ItemStack jarred(AbominationDesign design)
-    {
-        var stack = new ItemStack(AbominationContent.GLASS_JAR);
-        var id = new UUID(0, design.seed());
-        stack.set(VoidHeartDataComponents.JARRED, new JarredAbomination(design, id, id, CustomData.EMPTY));
-        return stack;
-    }
-
     private static BlockState chime(DoubleBlockHalf half)
     {
         return AbominationContent.WIND_CHIME.defaultBlockState().setValue(WindChimeBlock.FACING, FACING).setValue(WindChimeBlock.HALF, half);
@@ -105,7 +93,7 @@ public final class AbominationScenes
     /** The maker throwing a filled jar down and the creature in it standing up where it lands. */
     private static void letOut(Scene.Builder scene, int offset, AbominationDesign design, Vec3 maker, Vec3 spot)
     {
-        scene.flight(offset, 12, scene.at(offset + 12), jarred(design), maker.add(HAND), spot.add(0, 0.3, 0));
+        scene.flight(offset, 12, scene.at(offset + 12), GlassJarItem.picturing(design), maker.add(HAND), spot.add(0, 0.3, 0));
         scene.click(offset + 10, spot.add(0, 0.1, 0));
         scene.puff(offset + 12, SceneFx.poof(spot.add(0, 0.4, 0), new Vec3(0.3, 0.3, 0.3)));
     }
@@ -173,7 +161,7 @@ public final class AbominationScenes
 
         scene.use("release", 110, freed, maker);
         var spot = ground(1.2, 4.4);
-        scene.flight(4, 12, scene.at(16), jarred(MADE), consoleFace, maker.add(HAND));
+        scene.flight(4, 12, scene.at(16), GlassJarItem.picturing(MADE), consoleFace, maker.add(HAND));
         letOut(scene, 30, MADE, maker, spot);
         scene.abomination(scene.at(42), MADE, spot, List.of(new Leg(scene.at(58), ground(2.5, 3.7), 22)), maker, List.of(), List.of());
 

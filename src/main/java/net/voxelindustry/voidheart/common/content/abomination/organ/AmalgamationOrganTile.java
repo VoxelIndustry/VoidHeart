@@ -445,7 +445,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 body.form(making, player);
                 body.setPersistenceRequired();
                 // It takes shape in the jar laid for it; only played to its close by an operator with no jar laid does it rise from the font
-                if (isEmptyJar(items.get(JAR)))
+                boolean jarred = isEmptyJar(items.get(JAR));
+                if (jarred)
                     items.set(JAR, GlassJarItem.holding(body));
                 else
                 {
@@ -453,6 +454,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                     body.settle(level);
                 }
                 AbominationRoster.get(level.getServer()).keep(maker, making.size(), body.getUUID());
+                if (jarred)
+                    body.sight(true);
             }
             items.get(FRAME).shrink(1);
             for (int slot = REAGENT; slot < JAR; slot++)

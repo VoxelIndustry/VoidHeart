@@ -25,6 +25,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.covenant.Allies;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
@@ -53,6 +54,15 @@ public class GlassJarItem extends Item
     public static @Nullable JarredAbomination jarred(ItemStack stack)
     {
         return stack.get(VoidHeartDataComponents.JARRED);
+    }
+
+    /** A jar drawn with a creature of this design stirring in it, for a scene or a page: it holds no body, so nothing comes out of it. */
+    public static ItemStack picturing(AbominationDesign design)
+    {
+        var stack = new ItemStack(AbominationContent.GLASS_JAR);
+        var id = new UUID(0, design.seed());
+        stack.set(VoidHeartDataComponents.JARRED, new JarredAbomination(design, id, id, CustomData.EMPTY));
+        return stack;
     }
 
     /** A jar holding this creature, as it stands; the creature itself is left in the world. */
@@ -164,6 +174,8 @@ public class GlassJarItem extends Item
      */
     public static Release release(ServerLevel level, JarredAbomination jarred, Vec3 where, float yaw, @Nullable UUID releaser)
     {
+        if (jarred.saved().isEmpty())
+            return Release.BLOCKED;
         var roster = AbominationRoster.get(level.getServer());
         var size = jarred.design().size();
         var kept = roster.keptBy(jarred.maker(), size);

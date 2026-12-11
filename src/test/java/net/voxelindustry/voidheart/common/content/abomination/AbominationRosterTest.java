@@ -1,9 +1,17 @@
 package net.voxelindustry.voidheart.common.content.abomination;
 
+import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -81,5 +89,75 @@ class AbominationRosterTest
         // A loaded roster can still change
         back.keep(OTHER, FrameSize.SMALL, BODY2);
         assertThat(back.keptBy(OTHER, FrameSize.SMALL)).contains(BODY2);
+    }
+
+    @Test
+    void sight_givenTheKeptBody_thenRemembersItUntilItsPlaceFrees()
+    {
+        var roster = new AbominationRoster();
+        roster.keep(MAKER, FrameSize.SMALL, BODY);
+
+        roster.sight(MAKER, FrameSize.SMALL, BODY, loose(3));
+        roster.sight(MAKER, FrameSize.SMALL, BODY2, loose(1));
+
+        assertThat(roster.lastSeen(BODY)).contains(loose(3));
+        assertThat(roster.lastSeen(BODY2)).isEmpty();
+        roster.release(MAKER, FrameSize.SMALL, BODY);
+        assertThat(roster.lastSeen(BODY)).isEmpty();
+    }
+
+    @Test
+    void keep_givenANewBodyInAPlace_thenForgetsTheOldOnesSighting()
+    {
+        var roster = new AbominationRoster();
+        roster.keep(MAKER, FrameSize.LARGE, BODY);
+        roster.sight(MAKER, FrameSize.LARGE, BODY, loose(0));
+
+        roster.keep(MAKER, FrameSize.LARGE, BODY2);
+
+        assertThat(roster.lastSeen(BODY)).isEmpty();
+    }
+
+    @Test
+    void free_givenASightedBody_thenForgetsItsSighting()
+    {
+        var roster = new AbominationRoster();
+        roster.keep(MAKER, FrameSize.MEDIUM, BODY);
+        roster.sight(MAKER, FrameSize.MEDIUM, BODY, loose(2));
+
+        roster.free(MAKER, FrameSize.MEDIUM);
+
+        assertThat(roster.lastSeen(BODY)).isEmpty();
+    }
+
+    @Test
+    void codec_givenSightings_thenRoundTripsThem()
+    {
+        var roster = new AbominationRoster();
+        roster.keep(MAKER, FrameSize.SMALL, BODY);
+        roster.sight(MAKER, FrameSize.SMALL, BODY, loose(2));
+
+        var json = AbominationRoster.CODEC.encodeStart(JsonOps.INSTANCE, roster).getOrThrow();
+        var back = AbominationRoster.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+
+        assertThat(back.lastSeen(BODY)).contains(loose(2));
+    }
+
+    @Test
+    void codec_givenARosterSavedBeforeSightings_thenLoadsItsPlacesWithNone()
+    {
+        var json = JsonParser.parseString("{\"kept\":{\"" + MAKER + "\":{\"small\":\"" + BODY + "\"}}}");
+
+        var back = AbominationRoster.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+
+        assertThat(back.keptBy(MAKER, FrameSize.SMALL)).contains(BODY);
+        assertThat(back.lastSeen(BODY)).isEmpty();
+    }
+
+    private static AbominationRoster.Sighting loose(int wound)
+    {
+        var design = new AbominationDesign(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(AbominationPart.CLAWS), Set.of(), Calling.COMPANION, 7L);
+        var overworld = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("overworld"));
+        return new AbominationRoster.Sighting(design, false, overworld, new BlockPos(4, 64, -9), wound, Optional.of(OTHER));
     }
 }

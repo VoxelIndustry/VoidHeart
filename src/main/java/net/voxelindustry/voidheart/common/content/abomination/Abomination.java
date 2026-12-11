@@ -41,6 +41,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
@@ -54,6 +55,7 @@ import net.voxelindustry.voidheart.common.content.abomination.labour.LabourBrain
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.mob.MalignantBoulder;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
@@ -63,6 +65,7 @@ import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -605,7 +608,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             foe.needsSync = true;
             setLastHurtMob(foe);
         }
-        playSound(SoundEvents.GOAT_RAM_IMPACT, 1.2F, getVoicePitch());
+        playSound(VoidHeartSounds.ABOMINATION_RAM, 1.2F, getVoicePitch());
     }
 
     /** Whether its ears catch this creature through any wall. */
@@ -669,7 +672,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         // Aimed above the foe by as much as the gob falls on its way there
         gob.shoot(dx, aim.getY(0.5) - from.y + flat * flat * SPIT_ARC, dz, AbominationBalance.SPIT_SPEED, 2);
         level.addFreshEntity(gob);
-        playSound(SoundEvents.LLAMA_SPIT, 1, getVoicePitch());
+        playSound(VoidHeartSounds.ABOMINATION_SPIT, 1, getVoicePitch());
         spitCooldown = AbominationBalance.SPIT_INTERVAL;
     }
 
@@ -822,6 +825,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             level().addParticle(ParticleTypes.ELECTRIC_SPARK, getRandomX(0.7), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.7),
                     (random.nextDouble() - 0.5) * 0.2, random.nextDouble() * 0.15, (random.nextDouble() - 0.5) * 0.2);
         climbing = design.has(AbominationPart.HOOKED_LEGS) && horizontalCollision;
+        if (tickCount % AbominationBalance.SIGHTING_INTERVAL == 1 && isAlive())
+            sight(false);
         if (level().isClientSide())
         {
             // Wings open once it leaves the ground and fold as it lands
@@ -1018,6 +1023,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         float before = target instanceof LivingEntity living ? living.getHealth() : 0;
         boolean hurt = super.doHurtTarget(level, target);
+        if (hurt)
+            playSound(VoidHeartSounds.ABOMINATION_BITE, 1, getVoicePitch());
         if (hurt && stats.biteMend() > 0 && target instanceof LivingEntity living)
             heal((float) (Math.max(0, before - living.getHealth()) * stats.biteMend()));
         return hurt;
@@ -1103,12 +1110,23 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             spawnAtLocation(level, carried);
     }
 
+    /** Notes in its maker's roster where it stands, or that it went into a jar from here. */
+    public void sight(boolean intoJar)
+    {
+        if (!(level() instanceof ServerLevel level) || maker == null)
+            return;
+        AbominationRoster.get(level.getServer()).sight(maker.getUUID(), design.size(), getUUID(), new AbominationRoster.Sighting(design, intoJar,
+                level.dimension(), blockPosition(), Wounds.stage(getHealth(), getMaxHealth()), Optional.ofNullable(borrower)));
+    }
+
     @Override
     public void remove(RemovalReason reason)
     {
         // Killed or discarded for good frees its maker's place; unloaded, carried elsewhere or put in a jar does not
         if (reason.shouldDestroy() && !jarred && level() instanceof ServerLevel level && maker != null)
             AbominationRoster.get(level.getServer()).release(maker.getUUID(), design.size(), getUUID());
+        else if (jarred || reason == RemovalReason.UNLOADED_TO_CHUNK || reason == RemovalReason.UNLOADED_WITH_PLAYER)
+            sight(jarred);
         if (sensedFor != null && !sensed.isEmpty())
             CreatureSenses.send(sensedFor, this, List.of());
         super.remove(reason);
@@ -1122,26 +1140,44 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     // Sounds ----------------------------------------------------------------------------------------------------------
 
-    @Override
-    public SoundEvent getHurtSound(DamageSource source)
+    private VoidHeartSounds.MobSounds voice()
     {
         return switch (design.form())
         {
-            case FLESH -> SoundEvents.SLIME_HURT;
-            case EARTH -> SoundEvents.STONE_HIT;
-            case METAL -> SoundEvents.IRON_GOLEM_HURT;
+            case FLESH -> VoidHeartSounds.ABOMINATION_FLESH;
+            case EARTH -> VoidHeartSounds.ABOMINATION_EARTH;
+            case METAL -> VoidHeartSounds.ABOMINATION_METAL;
         };
+    }
+
+    @Override
+    public SoundEvent getAmbientSound()
+    {
+        return voice().ambient();
+    }
+
+    @Override
+    public int getAmbientSoundInterval()
+    {
+        return AbominationBalance.AMBIENT_INTERVAL;
+    }
+
+    @Override
+    public SoundEvent getHurtSound(DamageSource source)
+    {
+        return voice().hurt();
     }
 
     @Override
     public SoundEvent getDeathSound()
     {
-        return switch (design.form())
-        {
-            case FLESH -> SoundEvents.SLIME_DEATH;
-            case EARTH -> SoundEvents.STONE_BREAK;
-            case METAL -> SoundEvents.IRON_GOLEM_DEATH;
-        };
+        return voice().death();
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state)
+    {
+        playSound(voice().step(), AbominationBalance.stepVolume(design.size()), getVoicePitch());
     }
 
     @Override

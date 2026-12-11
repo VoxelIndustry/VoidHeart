@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
@@ -25,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 
 import static net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile.*;
 
@@ -50,14 +52,25 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     private static final int PLAYER_SLOTS = 36;
 
     @Getter
-    private final BlockPos      pos;
-    private final Container     organ;
-    private final ContainerData data;
+    private final BlockPos                     pos;
+    private final Container                    organ;
+    private final ContainerData                data;
+    /** The viewer's creatures as their roster last saw them when the screen opened; empty on the server. */
+    @Getter
+    private final List<AbominationRoster.Kept> kept;
+    /** Whether the client shows the roster over the organ's slots, which then neither draw nor take clicks. */
+    private boolean                            rosterShown;
 
     public AmalgamationOrganMenu(int containerId, Inventory inventory, BlockPos pos)
     {
+        this(containerId, inventory, new OrganOpening(pos, List.of()));
+    }
+
+    public AmalgamationOrganMenu(int containerId, Inventory inventory, OrganOpening opening)
+    {
         super(AbominationContent.AMALGAMATION_ORGAN_MENU, containerId);
-        this.pos = pos;
+        this.pos = opening.pos();
+        this.kept = opening.kept();
         var level = inventory.player.level();
         var tile = !level.isClientSide() && level.getBlockEntity(pos) instanceof AmalgamationOrganTile found ? found : null;
         this.organ = tile != null ? tile : new SimpleContainer(SLOTS);
@@ -96,6 +109,12 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
             }
 
             @Override
+            public boolean isActive()
+            {
+                return !rosterShown;
+            }
+
+            @Override
             public boolean mayPickup(Player player)
             {
                 return !playing();
@@ -121,7 +140,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
                 @Override
                 public boolean isActive()
                 {
-                    return reagent < reagentSlots() || hasItem();
+                    return !rosterShown && (reagent < reagentSlots() || hasItem());
                 }
             });
         }
@@ -145,6 +164,12 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
             {
                 return 1;
             }
+
+            @Override
+            public boolean isActive()
+            {
+                return !rosterShown;
+            }
         });
 
         for (int row = 0; row < 3; row++)
@@ -154,6 +179,16 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
             addSlot(new Slot(inventory, column, INVENTORY_X + column * SLOT, INVENTORY_Y + 3 * SLOT + HOTBAR_GAP));
 
         addDataSlots(data);
+    }
+
+    public boolean rosterShown()
+    {
+        return rosterShown;
+    }
+
+    public void showRoster(boolean shown)
+    {
+        rosterShown = shown;
     }
 
     /** How many reagent slots the frame laid opens, a Small frame's three while none is laid. */

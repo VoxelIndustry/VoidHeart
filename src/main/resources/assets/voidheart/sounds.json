@@ -6312,5 +6312,280 @@
         "volume": 0.6
       }
     ]
+  },
+  "entity.abomination.flesh.ambient": {
+    "subtitle": "subtitles.voidheart.entity.abomination.flesh.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.strider.ambient",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.strider.ambient",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.slime.squish_small",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.abomination.flesh.hurt": {
+    "subtitle": "subtitles.voidheart.entity.abomination.flesh.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.strider.hurt",
+        "type": "event",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:entity.slime.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.abomination.flesh.death": {
+    "subtitle": "subtitles.voidheart.entity.abomination.flesh.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.strider.death",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.slime.death",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.abomination.flesh.step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish_small",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 0.9
+      },
+      {
+        "name": "minecraft:entity.strider.step",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.abomination.earth.ambient": {
+    "subtitle": "subtitles.voidheart.entity.abomination.earth.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "volume": 0.25,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.sniffer.digging",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.dripstone_block.step",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.abomination.earth.hurt": {
+    "subtitle": "subtitles.voidheart.entity.abomination.earth.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:block.packed_mud.hit",
+        "type": "event",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.dripstone_block.hit",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.stone.hit",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.abomination.earth.death": {
+    "subtitle": "subtitles.voidheart.entity.abomination.earth.death",
+    "sounds": [
+      {
+        "name": "minecraft:block.mud_bricks.break",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.packed_mud.break",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.stone.break",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.abomination.earth.step": {
+    "sounds": [
+      {
+        "name": "minecraft:block.packed_mud.step",
+        "type": "event",
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.rooted_dirt.step",
+        "type": "event",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.suspicious_gravel.step",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.abomination.metal.ambient": {
+    "subtitle": "subtitles.voidheart.entity.abomination.metal.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.hit",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.copper_grate.step",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.anvil.step",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.abomination.metal.hurt": {
+    "subtitle": "subtitles.voidheart.entity.abomination.metal.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.break",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "entity.abomination.metal.death": {
+    "subtitle": "subtitles.voidheart.entity.abomination.metal.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event",
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.abomination.metal.step": {
+    "sounds": [
+      {
+        "name": "minecraft:block.heavy_core.step",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:block.chain.step",
+        "type": "event",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "entity.abomination.bite": {
+    "subtitle": "subtitles.voidheart.entity.abomination.bite",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.bite",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.hoglin.attack",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "entity.abomination.ram": {
+    "subtitle": "subtitles.voidheart.entity.abomination.ram",
+    "sounds": [
+      {
+        "name": "minecraft:entity.goat.ram_impact",
+        "type": "event",
+        "pitch": 1.0
+      },
+      {
+        "name": "minecraft:entity.ravager.attack",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "entity.abomination.spit": {
+    "subtitle": "subtitles.voidheart.entity.abomination.spit",
+    "sounds": [
+      {
+        "name": "minecraft:entity.llama.spit",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.lava.extinguish",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.6
+      }
+    ]
   }
 }

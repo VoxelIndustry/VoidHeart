@@ -13,8 +13,10 @@ import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
+import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu;
@@ -24,6 +26,8 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.ACTIVE_COLOR;
@@ -31,11 +35,13 @@ import static net.voxelindustry.voidheart.client.screen.ResearchScreen.KNOWN_COL
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.LACK_COLOR;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.MUTED_COLOR;
 import static net.voxelindustry.voidheart.client.screen.ResearchScreen.RULE_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.TEXT_COLOR;
 
 /**
  * The Amalgamation Organ over the player's inventory, in a slab of the knowledge repository's voidstone. The frame and reagents lie in a torn mouth on the
  * left; on the right a second hole shows what the laid making would be, turning to follow the cursor. Under them the four stops, then the hymn, the
- * maker's blood and the essence it draws, and one line saying what keeps it from playing.
+ * maker's blood and the essence it draws, and one line saying what keeps it from playing. The Kept plate lays a tablet over both holes listing the viewer's
+ * creatures by size, as their roster last saw them when the screen opened.
  * <p>
  * Per frame: one blit for the baked slab, the slot plates, three bars, a few plates and lines of text, and the preview. The slab is baked once per resize.
  */
@@ -71,6 +77,20 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private static final int CALLING_W = 58;
     private static final int CALLING_H = 12;
     private static final int WHISPER_Y = 139;
+    private static final int KEPT_W    = 34;
+    private static final int KEPT_H    = 12;
+    private static final int KEPT_X    = PANEL_W - PAD - KEPT_W;
+    private static final int KEPT_Y    = 5;
+    private static final int ROSTER_X   = MOUTH_X;
+    private static final int ROSTER_Y   = MOUTH_Y;
+    private static final int ROSTER_W   = SIGHT_X + SIGHT_W - MOUTH_X;
+    private static final int ROSTER_ROW = MOUTH_H / FrameSize.values().length;
+    private static final int ROSTER_PAD = 7;
+    private static final int NAME_DY    = 5;
+    private static final int STATUS_DY  = 15;
+    private static final int PIP_W      = 3;
+    /** From this wound stage on, a creature's hide is told in rose. */
+    private static final int GRAVE_WOUND = 2;
 
     private static final int SLOT_BACK     = 0xF40B0810;
     private static final int CELL_LINE     = 0xFF2A2038;
@@ -93,6 +113,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private ResearchButton play;
     private ResearchButton recast;
     private ResearchButton calling;
+    private ResearchButton kept;
 
     private @Nullable Abomination preview;
     private int                   previewDesign = -1;
@@ -126,6 +147,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         recast.setMessage(Component.translatable(MODID + ".organ.recast"));
         calling = addRenderableWidget(new ResearchButton(leftPos + SIGHT_X + 4, topPos + SIGHT_Y + 4, CALLING_W, CALLING_H, true,
                 pressed -> press(AmalgamationOrganTile.BUTTON_CALLING)));
+        kept = addRenderableWidget(new ResearchButton(leftPos + KEPT_X, topPos + KEPT_Y, KEPT_W, KEPT_H, true,
+                pressed -> menu.showRoster(!menu.rosterShown())));
+        kept.setMessage(Component.translatable(MODID + ".organ.kept"));
     }
 
     private void press(int id)
@@ -155,10 +179,12 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             button.selected = menu.hasStop(stops[index]);
         }
         play.active = idle && menu.refusals() == 0;
+        boolean sight = !menu.rosterShown() && menu.laidDesign() != null;
         recast.active = idle;
-        recast.visible = menu.laidDesign() != null;
+        recast.visible = sight;
         calling.active = idle;
-        calling.visible = menu.laidDesign() != null;
+        calling.visible = sight;
+        kept.selected = menu.rosterShown();
         calling.setMessage(Component.translatable(MODID + ".abomination.calling." + menu.calling().getSerializedName()));
     }
 
@@ -209,6 +235,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             graphics.fill(x, y, x + 18, y + 18, SLOT_BACK);
             graphics.outline(x, y, 18, 18, slot.index == AmalgamationOrganTile.FRAME || slot.index == AmalgamationOrganTile.JAR ? RULE_COLOR : CELL_LINE);
         }
+        if (menu.rosterShown())
+            extractRoster(graphics);
 
         int x0 = leftPos + BARS_X0;
         int x1 = leftPos + BARS_X1;
@@ -300,7 +328,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     {
         graphics.text(font, font.plainSubstrByWidth(title.getString(), PANEL_W - 2 * PAD), PAD, TITLE_Y, KNOWN_COLOR, false);
         var ranks = Component.translatable(MODID + ".organ.ranks", menu.ranks());
-        graphics.text(font, ranks, PANEL_W - PAD - font.width(ranks), TITLE_Y, MUTED_COLOR, false);
+        graphics.text(font, ranks, KEPT_X - 6 - font.width(ranks), TITLE_Y, MUTED_COLOR, false);
+        if (menu.rosterShown())
+            return;
         if (!menu.frame().isEmpty() || menu.slots.get(AmalgamationOrganTile.FRAME).isActive())
             graphics.text(font, Component.translatable(MODID + ".organ.frame"), AmalgamationOrganMenu.FRAME_X + 22, AmalgamationOrganMenu.FRAME_Y + 5,
                     MUTED_COLOR, false);
@@ -325,6 +355,10 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
                     draughtsNeeded(), menu.fontDraughts()), mouseX, mouseY);
         else if (overBar(mouseX, mouseY, ESSENCE_Y, 2))
             graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".organ.essence", menu.essence(), menu.essenceNeeded()), mouseX, mouseY);
+        else if (kept.isHovered())
+            graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".organ.kept.desc"), mouseX, mouseY);
+        else if (menu.rosterShown())
+            rosterTooltip(graphics, mouseX, mouseY);
         else if (calling.visible && calling.isHovered())
             graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".abomination.calling." + menu.calling().getSerializedName() + ".desc"),
                     mouseX, mouseY);
@@ -343,6 +377,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     /** The making laid, standing in the right hole and turning to the cursor; the Shoulder Eye floats there for the first small making. */
     private void extractPreview(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {
+        if (menu.rosterShown())
+            return;
         int x0 = leftPos + SIGHT_X;
         int y0 = topPos + SIGHT_Y;
         var design = menu.laidDesign();
@@ -389,6 +425,104 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         previewDesign = design.pack();
         previewSeed = design.seed();
         return body;
+    }
+
+    // The roster
+
+    private void extractRoster(GuiGraphicsExtractor graphics)
+    {
+        int x0 = leftPos + ROSTER_X;
+        int y0 = topPos + ROSTER_Y;
+        ResearchScreen.tablet(graphics, new ResearchScreen.Bounds(x0, y0, ROSTER_W, ROSTER_ROW * FrameSize.values().length));
+        int left = x0 + ROSTER_PAD;
+        int right = x0 + ROSTER_W - ROSTER_PAD;
+        for (var size : FrameSize.values())
+        {
+            int top = y0 + size.ordinal() * ROSTER_ROW;
+            if (size.ordinal() > 0)
+                graphics.fill(left, top, right, top + 1, RULE_COLOR);
+            var line = keptLine(size);
+            var seen = line.flatMap(AbominationRoster.Kept::seen);
+            int textX = left + PIP_W + 4;
+            graphics.text(font, Component.translatable(Abomination.typeOf(size).getDescriptionId()), textX, top + NAME_DY,
+                    line.isPresent() ? TEXT_COLOR : MUTED_COLOR, false);
+            int statusRight = right;
+            if (seen.isPresent())
+            {
+                var sighting = seen.get();
+                graphics.fill(left, top + NAME_DY - 1, left + PIP_W, top + STATUS_DY + font.lineHeight - 2, pipColor(sighting.design().blood(), false));
+                var kind = Component.translatable(MODID + ".organ.roster.kind", form(sighting.design()), calling(sighting.design()));
+                graphics.text(font, kind, right - font.width(kind), top + NAME_DY, MUTED_COLOR, false);
+                var wound = Component.translatable(MODID + ".organ.roster.wound." + sighting.wound());
+                graphics.text(font, wound, right - font.width(wound), top + STATUS_DY, sighting.wound() >= GRAVE_WOUND ? LACK_COLOR : MUTED_COLOR, false);
+                statusRight -= font.width(wound) + 6;
+            }
+            var status = status(line);
+            graphics.text(font, font.plainSubstrByWidth(status.getString(), statusRight - textX), textX, top + STATUS_DY, statusColor(line), false);
+        }
+    }
+
+    /** A row's blood, kind and whole status, which its line may have had to cut short. */
+    private void rosterTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        int row = (mouseY - topPos - ROSTER_Y) / ROSTER_ROW;
+        int x = mouseX - leftPos - ROSTER_X;
+        if (mouseY < topPos + ROSTER_Y || row >= FrameSize.values().length || x < 0 || x >= ROSTER_W)
+            return;
+        var line = keptLine(FrameSize.values()[row]);
+        var lines = new ArrayList<Component>();
+        line.flatMap(AbominationRoster.Kept::seen).ifPresent(sighting ->
+        {
+            lines.add(Component.translatable(MODID + ".organ.roster.kind", form(sighting.design()), calling(sighting.design())));
+            lines.add(Component.translatable(MODID + ".blood." + sighting.design().blood().getSerializedName()));
+        });
+        lines.add(status(line));
+        graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+    }
+
+    private Optional<AbominationRoster.Kept> keptLine(FrameSize size)
+    {
+        return menu.getKept().stream().filter(line -> line.size() == size).findFirst();
+    }
+
+    private static Component form(AbominationDesign design)
+    {
+        return Component.translatable(MODID + ".abomination.form." + design.form().name().toLowerCase(Locale.ROOT));
+    }
+
+    private static Component calling(AbominationDesign design)
+    {
+        return Component.translatable(MODID + ".abomination.calling." + design.calling().getSerializedName());
+    }
+
+    private static Component status(Optional<AbominationRoster.Kept> line)
+    {
+        if (line.isEmpty())
+            return Component.translatable(MODID + ".organ.roster.empty");
+        var seen = line.get().seen();
+        if (seen.isEmpty())
+            return Component.translatable(MODID + ".organ.roster.unseen");
+        var sighting = seen.get();
+        if (sighting.jarred())
+            return Component.translatable(MODID + ".organ.roster.jarred");
+        if (sighting.borrower().isPresent())
+            return line.get().borrower().isEmpty() ? Component.translatable(MODID + ".organ.roster.lent.mate")
+                    : Component.translatable(MODID + ".organ.roster.lent", line.get().borrower());
+        var pos = sighting.pos();
+        var dimension = sighting.dimension().identifier();
+        return Component.translatable(MODID + ".organ.roster.loose", pos.getX(), pos.getY(), pos.getZ(),
+                Component.translatableWithFallback(MODID + ".dimension." + dimension.getNamespace() + "." + dimension.getPath(), dimension.getPath()));
+    }
+
+    /** Lilac at rest in a jar, teal loose and its maker's to call, gold with a mate, muted when nothing is known. */
+    private static int statusColor(Optional<AbominationRoster.Kept> line)
+    {
+        var seen = line.flatMap(AbominationRoster.Kept::seen);
+        if (seen.isEmpty())
+            return MUTED_COLOR;
+        if (seen.get().jarred())
+            return KNOWN_COLOR;
+        return seen.get().borrower().isPresent() ? ACTIVE_COLOR : ResearchScreen.FRONTIER_COLOR;
     }
 
     private void extractWhisper(GuiGraphicsExtractor graphics)

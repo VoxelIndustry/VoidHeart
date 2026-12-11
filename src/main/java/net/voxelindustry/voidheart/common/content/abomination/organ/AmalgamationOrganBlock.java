@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.abomination.organ;
 
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -84,12 +85,13 @@ public class AmalgamationOrganBlock extends Block implements EntityBlock
         if (player instanceof ServerPlayer serverPlayer)
         {
             organ.survey();
-            serverPlayer.openMenu(new ExtendedMenuProvider<BlockPos>()
+            serverPlayer.openMenu(new ExtendedMenuProvider<OrganOpening>()
             {
                 @Override
-                public BlockPos getScreenOpeningData(ServerPlayer player)
+                public OrganOpening getScreenOpeningData(ServerPlayer player)
                 {
-                    return pos;
+                    var server = player.level().getServer();
+                    return new OrganOpening(pos, AbominationRoster.get(server).keptOf(server, player.getUUID()));
                 }
 
                 @Override

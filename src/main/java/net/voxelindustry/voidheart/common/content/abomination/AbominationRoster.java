@@ -1,14 +1,25 @@
 package net.voxelindustry.voidheart.common.content.abomination;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,15 +28,17 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Which body of each size every maker keeps, so a maker keeps one Small, one Medium and one Large at a time. A place frees when its body dies or is otherwise
- * removed for good; an operator can free a place whose body was lost some other way.
+ * removed for good; an operator can free a place whose body was lost some other way. Each kept body's last sighting is kept beside it for the organ's roster,
+ * and rosters saved before sightings load with none.
  */
 public final class AbominationRoster extends SavedData
 {
     private static final Codec<Map<FrameSize, UUID>> PLACES = Codec.unboundedMap(FrameSize.CODEC, UUIDUtil.STRING_CODEC);
 
-    public static final Codec<AbominationRoster> CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, PLACES)
-            .xmap(AbominationRoster::new, roster -> roster.kept)
-            .fieldOf("kept").codec();
+    public static final Codec<AbominationRoster> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, PLACES).fieldOf("kept").forGetter(roster -> roster.kept),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Sighting.CODEC).lenientOptionalFieldOf("seen", Map.of()).forGetter(roster -> roster.seen)
+    ).apply(instance, AbominationRoster::new));
 
     public static final SavedDataType<AbominationRoster> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(MODID, "abomination_roster"),
@@ -34,13 +47,14 @@ public final class AbominationRoster extends SavedData
             null);
 
     private final Map<UUID, Map<FrameSize, UUID>> kept;
+    private final Map<UUID, Sighting>             seen;
 
     public AbominationRoster()
     {
-        this(Map.of());
+        this(Map.of(), Map.of());
     }
 
-    private AbominationRoster(Map<UUID, Map<FrameSize, UUID>> kept)
+    private AbominationRoster(Map<UUID, Map<FrameSize, UUID>> kept, Map<UUID, Sighting> seen)
     {
         this.kept = new HashMap<>();
         kept.forEach((maker, places) ->
@@ -49,6 +63,7 @@ public final class AbominationRoster extends SavedData
             copy.putAll(places);
             this.kept.put(maker, copy);
         });
+        this.seen = new HashMap<>(seen);
     }
 
     public static AbominationRoster get(MinecraftServer server)
@@ -68,8 +83,46 @@ public final class AbominationRoster extends SavedData
 
     public void keep(UUID maker, FrameSize size, UUID body)
     {
-        kept.computeIfAbsent(maker, key -> new EnumMap<>(FrameSize.class)).put(size, body);
+        var previous = kept.computeIfAbsent(maker, key -> new EnumMap<>(FrameSize.class)).put(size, body);
+        if (previous != null && !previous.equals(body))
+            seen.remove(previous);
         setDirty();
+    }
+
+    /** Notes where a body was last seen and how, if it still holds its maker's place. */
+    public void sight(UUID maker, FrameSize size, UUID body, Sighting sighting)
+    {
+        if (!body.equals(kept.getOrDefault(maker, Map.of()).get(size)) || sighting.equals(seen.get(body)))
+            return;
+        seen.put(body, sighting);
+        setDirty();
+    }
+
+    public Optional<Sighting> lastSeen(UUID body)
+    {
+        return Optional.ofNullable(seen.get(body));
+    }
+
+    /** Every place this maker holds, smallest first, with its last sighting and the name of whoever has it on loan. */
+    public List<Kept> keptOf(MinecraftServer server, UUID maker)
+    {
+        var lines = new ArrayList<Kept>();
+        placesOf(maker).forEach((size, body) ->
+        {
+            var sighting = lastSeen(body);
+            var borrower = sighting.flatMap(Sighting::borrower).map(id -> nameOf(server, id)).orElse("");
+            lines.add(new Kept(size, sighting, borrower));
+        });
+        lines.sort((first, second) -> first.size().compareTo(second.size()));
+        return lines;
+    }
+
+    private static String nameOf(MinecraftServer server, UUID id)
+    {
+        var online = server.getPlayerList().getPlayer(id);
+        if (online != null)
+            return online.getScoreboardName();
+        return server.services().nameToIdCache().get(id).map(NameAndId::name).orElse("");
     }
 
     /** Frees the place this body held, if it still holds it. */
@@ -81,6 +134,7 @@ public final class AbominationRoster extends SavedData
         places.remove(size);
         if (places.isEmpty())
             kept.remove(maker);
+        seen.remove(body);
         setDirty();
     }
 
@@ -88,11 +142,36 @@ public final class AbominationRoster extends SavedData
     public boolean free(UUID maker, FrameSize size)
     {
         var places = kept.get(maker);
-        if (places == null || places.remove(size) == null)
+        var body = places == null ? null : places.remove(size);
+        if (body == null)
             return false;
         if (places.isEmpty())
             kept.remove(maker);
+        seen.remove(body);
         setDirty();
         return true;
+    }
+
+    /** Where and how a kept body was last seen: in a jar, or loose at a place, with its hide's {@link Wounds} stage and whoever has it on loan. */
+    public record Sighting(AbominationDesign design, boolean jarred, ResourceKey<Level> dimension, BlockPos pos, int wound, Optional<UUID> borrower)
+    {
+        public static final Codec<Sighting> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                AbominationDesign.CODEC.fieldOf("design").forGetter(Sighting::design),
+                Codec.BOOL.fieldOf("jarred").forGetter(Sighting::jarred),
+                ResourceKey.codec(Registries.DIMENSION).fieldOf("dimension").forGetter(Sighting::dimension),
+                BlockPos.CODEC.fieldOf("pos").forGetter(Sighting::pos),
+                Codec.INT.fieldOf("wound").forGetter(Sighting::wound),
+                UUIDUtil.CODEC.optionalFieldOf("borrower").forGetter(Sighting::borrower)
+        ).apply(instance, Sighting::new));
+    }
+
+    /** A place as the organ's roster shows it to its maker. */
+    public record Kept(FrameSize size, Optional<Sighting> seen, String borrower)
+    {
+        public static final StreamCodec<RegistryFriendlyByteBuf, Kept> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.fromCodec(FrameSize.CODEC), Kept::size,
+                ByteBufCodecs.optional(ByteBufCodecs.fromCodecWithRegistries(Sighting.CODEC)), Kept::seen,
+                ByteBufCodecs.STRING_UTF8, Kept::borrower,
+                Kept::new);
     }
 }

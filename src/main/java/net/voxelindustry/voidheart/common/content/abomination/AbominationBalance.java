@@ -54,6 +54,16 @@ public final class AbominationBalance
         return size == FrameSize.SMALL ? 0.6F : 1;
     }
 
+    public static float stepVolume(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 0.25F;
+            case MEDIUM -> 0.4F;
+            case LARGE -> 0.6F;
+        };
+    }
+
     /** Ticks the hymn plays while a body of this size knits. */
     public static int hymnTicks(FrameSize size)
     {
@@ -170,12 +180,14 @@ public final class AbominationBalance
     /** Share of the most health a Listless Lead Nugget patches back into a Metal body. */
     public static final double METAL_PATCH          = 0.1;
     public static final float[] WOUND_STAGES        = { 0.75F, 0.5F, 0.25F };
-    public static final double WARDEN_TAKEN         = 0.25;
+    public static final double WARDEN_TAKEN         = 0.2;
+    public static final int    AMBIENT_INTERVAL     = 240;
+    public static final int    SIGHTING_INTERVAL    = 100;
 
     public static final double FLESH_FIRE_TAKEN     = 1.6;
     public static final double EARTH_MAGIC_TAKEN    = 1.5;
     public static final double EARTH_DAMAGE         = 1.3;
-    public static final double EARTH_PHYSICAL_TAKEN = 0.8;
+    public static final double EARTH_PHYSICAL_TAKEN = 0.7;
     public static final double EARTH_SPEED          = 0.85;
     public static final double METAL_PHYSICAL_TAKEN = 0.6;
     public static final double METAL_SPEED          = 0.8;

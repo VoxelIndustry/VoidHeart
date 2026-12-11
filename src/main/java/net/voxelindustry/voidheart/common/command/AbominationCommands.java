@@ -146,6 +146,8 @@ public final class AbominationCommands
             body.settle(level);
         }
         roster.keep(player.getUUID(), size, body.getUUID());
+        if (jar)
+            body.sight(true);
         context.getSource().sendSuccess(() -> Component.literal("Formed a " + size.getSerializedName() + " " + form.getSerializedName() + " creature, seed "
                 + design.seed()), false);
         return 1;
