@@ -17,6 +17,34 @@
         }
       ],
       "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "voidheart:knows_research",
+            "research": "voidheart:watchful_flesh"
+          },
+          {
+            "type": "minecraft:random_chance_with_enchanted_bonus",
+            "enchantment": "minecraft:looting",
+            "unenchanted_chance": 0.2,
+            "enchanted_chance": {
+              "type": "minecraft:linear",
+              "base": 0.25,
+              "per_level_above_first": 0.05
+            }
+          }
+        ]
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:tarnished_scute"
+        }
+      ],
+      "rolls": 1
     }
   ],
   "random_sequence": "voidheart:entities/centurion"

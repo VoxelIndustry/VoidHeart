@@ -648,6 +648,12 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(AbominationContent.FANNED_CIRRUS, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.FLITTING_MEMBRANE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.WRAITH_WITHERS, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.KNURLED_HORN, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.BARBED_ELYTRON, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.ACRID_GLAND, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.UNLIDDED_EYE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.WHORLED_COCHLEA, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.TARNISHED_SCUTE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.KNITTED_FLESH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.KNEADED_EARTH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.VOID_CLOT, ModelTemplates.FLAT_ITEM);

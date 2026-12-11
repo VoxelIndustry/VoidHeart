@@ -121,6 +121,9 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
         state.design = abomination.design();
         state.attackTime = abomination.getSwingAnimation(partialTicks);
         state.wingSpread = abomination.wingSpread(partialTicks);
+        state.ramming = abomination.isRamming();
+        state.bristle = abomination.hurtTime <= 0 || abomination.hurtDuration <= 0 ? 0
+                : Math.clamp((abomination.hurtTime - partialTicks) / abomination.hurtDuration, 0, 1);
     }
 
     @Override

@@ -7,7 +7,8 @@ public enum PartFamily
 {
     LIMBS("sinew_and_joint"),
     WEAPONS("tooth_and_talon"),
-    CARRIAGE("burden_and_hand");
+    CARRIAGE("burden_and_hand"),
+    SENSES("watchful_flesh");
 
     private final String research;
 

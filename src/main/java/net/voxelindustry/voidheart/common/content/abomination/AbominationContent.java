@@ -66,6 +66,12 @@ public final class AbominationContent
     public static Item FANNED_CIRRUS;
     public static Item FLITTING_MEMBRANE;
     public static Item WRAITH_WITHERS;
+    public static Item KNURLED_HORN;
+    public static Item BARBED_ELYTRON;
+    public static Item ACRID_GLAND;
+    public static Item UNLIDDED_EYE;
+    public static Item WHORLED_COCHLEA;
+    public static Item TARNISHED_SCUTE;
     public static Item KNITTED_FLESH;
     public static Item KNEADED_EARTH;
     public static Item VOID_CLOT;
@@ -80,6 +86,7 @@ public final class AbominationContent
     public static EntityType<Abomination> SMALL_ABOMINATION;
     public static EntityType<Abomination> MEDIUM_ABOMINATION;
     public static EntityType<Abomination> LARGE_ABOMINATION;
+    public static EntityType<AcidGob>     ACID_GOB;
 
     public static SimpleParticleType ORGAN_BREATH;
     public static SimpleParticleType ORGAN_GLINT;
@@ -157,6 +164,12 @@ public final class AbominationContent
         FANNED_CIRRUS = VoidHeartItems.registerItem("fanned_cirrus", properties -> new ReagentItem(properties, AbominationPart.FINS));
         FLITTING_MEMBRANE = VoidHeartItems.registerItem("flitting_membrane", properties -> new ReagentItem(properties, AbominationPart.WINGS));
         WRAITH_WITHERS = VoidHeartItems.registerItem("wraith_withers", properties -> new ReagentItem(properties, AbominationPart.SADDLE_BACK));
+        KNURLED_HORN = VoidHeartItems.registerItem("knurled_horn", properties -> new ReagentItem(properties, AbominationPart.HORNS));
+        BARBED_ELYTRON = VoidHeartItems.registerItem("barbed_elytron", properties -> new ReagentItem(properties, AbominationPart.SPINES));
+        ACRID_GLAND = VoidHeartItems.registerItem("acrid_gland", properties -> new ReagentItem(properties, AbominationPart.SPIT));
+        UNLIDDED_EYE = VoidHeartItems.registerItem("unlidded_eye", properties -> new ReagentItem(properties, AbominationPart.EYES));
+        WHORLED_COCHLEA = VoidHeartItems.registerItem("whorled_cochlea", properties -> new ReagentItem(properties, AbominationPart.EARS));
+        TARNISHED_SCUTE = VoidHeartItems.registerItem("tarnished_scute", properties -> new ReagentItem(properties, AbominationPart.CARAPACE));
         KNITTED_FLESH = VoidHeartItems.registerItem("knitted_flesh", Item::new);
         KNEADED_EARTH = VoidHeartItems.registerItem("kneaded_earth", Item::new);
         VOID_CLOT = VoidHeartItems.registerItem("void_clot", Item::new);
@@ -171,6 +184,15 @@ public final class AbominationContent
         SMALL_ABOMINATION = entity("small_abomination", 0.7F, 0.7F);
         MEDIUM_ABOMINATION = entity("medium_abomination", 1.1F, 1.1F);
         LARGE_ABOMINATION = entity("large_abomination", 1.7F, 1.6F);
+        var gob = Identifier.fromNamespaceAndPath(MODID, "acid_gob");
+        ACID_GOB = Registry.register(BuiltInRegistries.ENTITY_TYPE, gob, EntityType.Builder.<AcidGob>of(AcidGob::new, MobCategory.MISC)
+                .sized(0.3F, 0.3F)
+                .clientTrackingRange(8)
+                .updateInterval(1)
+                .noSave()
+                .noSummon()
+                .build(ResourceKey.create(Registries.ENTITY_TYPE, gob)));
+        CreatureSenses.register();
 
         ORGAN_BREATH = particle("organ_breath");
         ORGAN_GLINT = particle("organ_glint");

@@ -3,7 +3,8 @@
 --
 --   entity/abomination/flesh.png, earth.png, metal.png   128x160 sheets of even materials, one per region of AbominationBodyPlan.Region:
 --       HIDE (0,0,128,64), LIMB (0,64,64,32), TRIM (64,64,64,32), TOOTH (0,96,4,3), CLAW (8,96,8,4), SAC (32,96,48,32),
---       WING (80,96,48,32), FIN (0,104,32,24), SADDLE (0,128,64,32); everything else stays clear.
+--       WING (80,96,48,32), FIN (0,104,32,24), SADDLE (0,128,64,32), CARAPACE (64,128,56,16), HORN (64,144,16,16), SPINE (80,144,8,16),
+--       GLAND (88,144,24,16), EYE (112,144,8,4); everything else stays clear.
 --       Boxes of any size sample HIDE, LIMB and TRIM anywhere, so each region is one material tiling on its own period, lit per feature
 --       (a sinew, a pebble, a plate's edge) rather than per face. TOOTH and CLAW are painted face by face from their 1x2x1 and 1x1x3 unwraps.
 --   block/amalgamation_organ_front.png, _side.png, _top.png   the defiled organ's console: dark wood, muted bronze, a little creeping flesh
@@ -14,7 +15,9 @@
 --   block/knitted_flesh_block.png, kneaded_earth_block.png
 --   item/small_flesh_frame.png, small_earth_frame.png, small_metal_frame.png, listless_lead_nugget.png, hollow_femur.png,
 --        severed_chela.png, ghoul_jaw.png, alms_sac.png, clutching_hand.png, the medium and large frames, knitted_flesh.png,
---        kneaded_earth.png, hooked_dactyl.png, fanned_cirrus.png, flitting_membrane.png, wraith_withers.png
+--        kneaded_earth.png, hooked_dactyl.png, fanned_cirrus.png, flitting_membrane.png, wraith_withers.png, knurled_horn.png,
+--        barbed_elytron.png, acrid_gland.png, unlidded_eye.png, whorled_cochlea.png, tarnished_scute.png
+--   entity/acid_gob.png   a creature's spit in flight
 --   entity/abomination/<form>_quickened.png, <form>_ichor.png   each sheet with the bottled bloods' veins over HIDE and LIMB
 --   entity/abomination/ichor_glow.png   clear but for Ichor's veins, the glow pass laid over them
 --   entity/abomination/raw.png   a body still knitting in the font, wet dark muscle over the sheets' painted shape
@@ -866,6 +869,165 @@ local function moverRegions(img, name)
   end
 end
 
+local KERATIN = ramp("#1E1014", "#2C161C", "#3C1E24", "#4E282C", "#623436", "#764440", "#8A564C", "#A06C5E", "#B88878")
+local IVORY_HORN = ramp("#3A2C22", "#4E3E2E", "#66523C", "#7E684C", "#98805E", "#B09872", "#C8B08A", "#DCC8A4")
+local STEEL = ramp("#2A2E36", "#3E434C", "#5A606A", "#7A808A", "#9CA2AC", "#C0C6CE", "#DDE2E8")
+local ACID = ramp("#26260E", "#3A3A14", "#52521C", "#6A6C24", "#82882C", "#9CA436", "#B4BE44", "#CAD25E", "#E0E68A")
+local VERDIGRIS = ramp("#2E4238", "#3E5A4A", "#557862", "#6E967C")
+
+-- Lit ridges across a surface every `period` rows, swaying a little along their length
+local function ridges(s, period, salt, lift, drop)
+  for x = 0, s.w - 1 do
+    local wob = math.floor(fbm(x, 0, s.w, s.h, salt, 8) * 1.2 + 0.5)
+    for y = 0, s.h - 1 do
+      local row = (y + wob) % period
+      if row == 0 then s.add(x, y, lift) elseif row == period - 1 then s.add(x, y, -drop) end
+    end
+  end
+end
+
+-- CARAPACE (64,128,56,16), HORN (64,144,16,16), SPINE (80,144,8,16), GLAND (88,144,24,16) and EYE (112,144,8,4): the weapons and senses.
+-- The first four are even materials sampled by boxes of any size; EYE is a 2x2x1 box whose front face is the eye at (1..2, 1..2).
+local function partRegions(img, name)
+  local P = rng(701)
+  local shell, horn, spine, gland = surface(56, 16), surface(16, 16), surface(8, 16), surface(24, 16)
+  local lid, eye
+  if name == "flesh" then
+    -- Lacquered shell: dark and mottled, glossy streaks, faint growth lines and pits lit on their lower rim
+    ground(shell, 4, 0.5, 702, 8, 0.2)
+    for y = 0, 15 do
+      for x = 0, 55 do
+        local m = fbm(x, y, 56, 16, 704, 8)
+        if m > 0.4 then shell.paint(x, y, mix(KERATIN[3], BRUISE[2], 0.5)) end
+        if y % 5 == 0 and hash(x, y, 705) < 0.7 then shell.add(x, y, 1) end
+      end
+    end
+    for _ = 1, 16 do
+      local x, y = P.int(0, 55), P.int(0, 15)
+      for k = 0, P.int(2, 4) do shell.put(x + k, y, k == 1 and 9 or 7) end
+    end
+    for _ = 1, 22 do
+      local x, y = P.int(0, 55), P.int(0, 15)
+      shell.put(x, y, 1)
+      shell.put(x, y + 1, 6)
+    end
+    shell.blit(img, 64, 128, KERATIN)
+    ground(horn, 5, 0.6, 712, 8, 0.2)
+    ridges(horn, 3, 713, 2, 3)
+    horn.blit(img, 64, 144, IVORY_HORN)
+    for y = 0, 15 do
+      for x = 0, 7 do spine.put(x, y, (y % 5 == 0) and 2 or ((x % 2 == 0) and 7 or 6)) end
+    end
+    for x = 0, 7 do
+      spine.put(x, 1, 1)
+      spine.put(x, 2, 3)
+    end
+    spine.blit(img, 80, 144, IVORY_HORN)
+    lid, eye = FLESH[3], { hex("#F0E8D8"), hex("#B83030"), hex("#7A1A20"), hex("#140608") }
+  elseif name == "earth" then
+    -- Flakes of shale laid over each other in courses, of uneven length, each lit along its top and shadowed under the next
+    ground(shell, 5, 0.8, 722, 8, 0.3)
+    for course = 0, 3 do
+      local x = P.int(0, 6)
+      while x < 56 do
+        local len = P.int(6, 14)
+        for y = course * 4, course * 4 + 3 do
+          shell.put(x, y, 2)
+          shell.add(x + 1, y, -1)
+        end
+        x = x + len
+      end
+      for x2 = 0, 55 do
+        shell.put(x2, course * 4 + 3, 2)
+        shell.add(x2, course * 4, 2)
+      end
+    end
+    shell.blit(img, 64, 128, STONE)
+    ground(horn, 5, 0.7, 732, 8, 0.3)
+    ridges(horn, 4, 733, 2, 2)
+    for _ = 1, 5 do
+      local pair = LICHEN[P.int(1, #LICHEN)]
+      local x, y = P.int(0, 15), P.int(0, 15)
+      horn.paint(x, y, pair[2])
+      horn.paint(x + 1, y, pair[1])
+    end
+    horn.blit(img, 64, 144, STONE)
+    ground(spine, 4, 0.6, 742, 4, 0.3)
+    for y = 0, 15 do
+      spine.add(0, y, 2)
+      spine.add(3, y, -1)
+    end
+    spine.blit(img, 80, 144, STONE)
+    lid, eye = CLAY[4], { hex("#F8E0A0"), hex("#D89030"), hex("#9A5A18"), hex("#1C120A") }
+  else
+    -- Tarnished plates between riveted seams, verdigris gathered in clouds
+    ground(shell, 6, 0.7, 752, 8, 0.15)
+    for y = 0, 15 do
+      for x = 0, 55 do
+        if y % 8 == 0 then shell.put(x, y, 9) elseif y % 8 == 1 then shell.add(x, y, -2) end
+        if y % 8 == 0 and x % 5 == 2 then shell.put(x, y, 12) end
+        local t = fbm(x, y, 56, 16, 753, 8)
+        if t > 0.35 and bayer(x, y) < (t - 0.35) * 2.5 then shell.paint(x, y, VERDIGRIS[clamp(shell.get(x, y) // 3, 1, 4)]) end
+      end
+    end
+    shell.blit(img, 64, 128, LEAD)
+    ground(horn, 4, 0.6, 762, 8, 0.15)
+    for y = 0, 15 do
+      horn.put(1, y, 6)
+      horn.add(2, y, 1)
+      if y % 4 == 0 then for x = 0, 15 do horn.add(x, y, -1) end end
+    end
+    horn.blit(img, 64, 144, STEEL)
+    for y = 0, 15 do
+      for x = 0, 7 do spine.put(x, y, (x % 2 == 0) and 6 or 4) end
+    end
+    for x = 0, 7 do spine.put(x, 1, 7) end
+    spine.blit(img, 80, 144, STEEL)
+    lid, eye = LEAD[3], { hex("#E0F4F0"), hex("#6BDBC0"), hex("#277D63"), hex("#0C1A18") }
+  end
+
+  -- The spitting gland: acrid lumps pressed together under dark veins, caked with clay on earth; on metal a lead canister its acid has run down
+  if name == "metal" then
+    ground(gland, 6, 0.6, 781, 8, 0.15)
+    for x = 0, 23 do
+      gland.put(x, 0, 9)
+      gland.put(x, 1, 4)
+      if x % 6 == 2 then gland.put(x, 0, 11) end
+      if hash(x, 0, 782) < 0.35 then
+        for y = 2, 1 + P.int(3, 12) do gland.paint(x, y, ACID[clamp(8 - y // 2, 3, 8)]) end
+      end
+    end
+    gland.blit(img, 88, 144, LEAD)
+  else
+    local pts = scatter(P, 24, 16, 10, 4, 3.2, 5.2)
+    lumps(gland, pts, function(x, y, p, d1, d2, dx, dy)
+      local light = -(dx * 0.5 + dy * 0.85)
+      local v = (d2 - d1 < 0.12) and 2 or 5.2 + (p.t - 0.5) + light * 1.6 - d1 * 1.1 + (bayer(x, y) - 0.5) * 0.8
+      gland.put(x, y, math.floor(v + 0.5))
+    end)
+    for _ = 1, 4 do
+      local vein = wander(gland, P, P.next() * 24, P.next() * 16, P.next() * math.pi * 2, P.int(5, 9), 0.6)
+      for _, q in ipairs(vein) do gland.paint(q.x, q.y, mix(FLESH[3], BRUISE[2], 0.5)) end
+    end
+    if name == "earth" then
+      for y = 0, 15 do
+        for x = 0, 23 do
+          if fbm(x, y, 24, 16, 771, 8) < -0.2 and not gland.painted(x, y) then gland.paint(x, y, CLAY[clamp(gland.get(x, y), 1, 10)]) end
+        end
+      end
+    end
+    gland.blit(img, 88, 144, ACID)
+  end
+
+  for y = 0, 3 do
+    for x = 0, 7 do img:drawPixel(112 + x, 144 + y, (x + y) % 3 == 0 and mix(lid, hex("#000000"), 0.25) or lid) end
+  end
+  img:drawPixel(113, 145, eye[1])
+  img:drawPixel(114, 145, eye[2])
+  img:drawPixel(113, 146, eye[3])
+  img:drawPixel(114, 146, eye[4])
+end
+
 -- The bottled bloods' veins, the same on every form's sheet: branching lines wrapping on HIDE's and LIMB's periods, so a box cut anywhere from either
 -- carries whole veins. A trunk is two pixels thick, its upper or left pixel the swollen crest lit from the top left, and a branch one pixel; each
 -- casts a shadow below or right of it. Returns the kind of each marked pixel by its index on the 128-wide sheet.
@@ -956,6 +1118,7 @@ for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metal
   paint(img)
   sacRegion(img, name)
   moverRegions(img, name)
+  partRegions(img, name)
   if name == "flesh" then fleshShape = img end
   save(img, "entity/abomination/" .. name .. ".png")
   save(bloodSheet(img, VEINS, VEIN_QUICKENED), "entity/abomination/" .. name .. "_quickened.png")
@@ -2251,6 +2414,173 @@ do
     for _, p in ipairs({ { 4, 13 }, { 5, 14 }, { 8, 13 }, { 9, 14 }, { 12, 11 }, { 13, 12 } }) do img:drawPixel(p[1], p[2], HIDE[4]) end
   end)
   save(img, "item/wraith_withers.png")
+end
+
+-- Tooth and Talon's and Watchful Flesh's reagents
+
+-- Knurled horn: a curved horn rising from a cut root at the lower left, ringed with knurls across its length
+do
+  local HORNR = ramp("#4A3A2C", "#6E5A44", "#957E60", "#BBA27E", "#D8C49E")
+  local CUT = ramp("#3E1C24", "#5E2A33", "#7A3E46", "#A86A72", "#C88A90")
+  local path = { { 4.6, 13.4, 2.4 }, { 5.2, 10.0, 2.1 }, { 6.8, 6.8, 1.7 }, { 9.2, 4.2, 1.3 }, { 11.8, 2.8, 0.9 }, { 13.4, 3.6, 0.35 } }
+  local shapes = { { sd = function(x, y) return sdCircle(x, y, 4.4, 14.0, 1.6) end, mat = "cut" } }
+  for i = 1, #path - 1 do
+    local a, b = path[i], path[i + 1]
+    shapes[#shapes + 1] = { sd = function(x, y) return sdCapsule(x, y, a[1], a[2], b[1], b[2], a[3], b[3]) end, mat = "horn" }
+  end
+  -- How far along the horn a pixel lies, from its nearest segment, so the knurls run across it wherever it bends
+  local function along(px, py)
+    local best, at, walked = math.huge, 0, 0
+    for i = 1, #path - 1 do
+      local a, b = path[i], path[i + 1]
+      local bx, by = b[1] - a[1], b[2] - a[2]
+      local len = math.sqrt(bx * bx + by * by)
+      local h = clamp(((px - a[1]) * bx + (py - a[2]) * by) / (len * len), 0, 1)
+      local dx, dy = px - a[1] - bx * h, py - a[2] - by * h
+      local d = dx * dx + dy * dy
+      if d < best then best, at = d, walked + h * len end
+      walked = walked + len
+    end
+    return at
+  end
+  local img = sdfItem(shapes, { horn = HORNR, cut = CUT }, hex("#1C140E"), hex("#100A06"), function(img, solid)
+    for y = 0, 15 do
+      for x = 0, 15 do
+        if solid(x, y) and y < 13 and along(x + 0.5, y + 0.5) % 2.2 < 0.7 then img:drawPixel(x, y, HORNR[2]) end
+      end
+    end
+  end)
+  save(img, "item/knurled_horn.png")
+end
+
+-- Barbed elytron: a beetle's wing case of dark oily chitin, a sheen down its length, barbed quills along its outer edge
+do
+  local CHITIN = ramp("#10141A", "#1C2430", "#2A3646", "#3E4E62", "#5E7088")
+  local QUILL = ramp("#6E6250", "#8E8068", "#A89A78", "#C2B48C", "#D8CCA4")
+  local shapes = {
+    { sd = function(x, y) return sdCapsule(x, y, 5.6, 3.6, 7.4, 11.6, 2.4, 2.0) end, mat = "chitin" },
+    { sd = function(x, y) return sdCircle(x, y, 7.6, 12.6, 1.6) end, mat = "chitin" },
+  }
+  for _, b in ipairs({ { 8.0, 4.4, 11.2, 2.6 }, { 8.8, 7.0, 12.4, 5.8 }, { 9.4, 9.6, 13.0, 9.4 }, { 9.0, 12.0, 12.2, 13.2 } }) do
+    shapes[#shapes + 1] = { sd = function(x, y) return sdCapsule(x, y, b[1], b[2], b[3], b[4], 0.75, 0.2) end, mat = "quill" }
+  end
+  local img = sdfItem(shapes, { chitin = CHITIN, quill = QUILL }, hex("#06080C"), hex("#020305"), function(img)
+    for _, p in ipairs({ { 5, 3 }, { 5, 4 }, { 5, 5 }, { 6, 6 }, { 6, 7 } }) do img:drawPixel(p[1], p[2], hex("#7E92A8")) end
+    img:drawPixel(6, 8, hex("#4E6A5E"))
+    img:drawPixel(7, 10, hex("#4E6A5E"))
+  end)
+  save(img, "item/barbed_elytron.png")
+end
+
+-- Acrid gland: a swollen yellow-green gland under dark veins, cut from its stalk above, a bead of acid hanging under it
+do
+  local GLAND = ramp("#52521C", "#82882C", "#9CA436", "#CAD25E", "#E0E68A")
+  local CUT = ramp("#3E1C24", "#5E2A33", "#7A3E46", "#A86A72", "#C88A90")
+  local img = sdfItem({
+    { sd = function(x, y) return sdCircle(x, y, 7.6, 8.8, 4.4) end, mat = "gland" },
+    { sd = function(x, y) return sdCircle(x, y, 10.4, 7.2, 2.6) end, mat = "gland" },
+    { sd = function(x, y) return sdCapsule(x, y, 6.4, 4.6, 5.2, 2.4, 1.2, 1.0) end, mat = "cut" },
+    { sd = function(x, y) return sdCircle(x, y, 8.6, 14.0, 0.9) end, mat = "gland" },
+  }, { gland = GLAND, cut = CUT }, hex("#1A1A08"), hex("#0E0E04"), function(img)
+    for _, p in ipairs({ { 5, 8 }, { 6, 9 }, { 6, 10 }, { 7, 11 }, { 9, 9 }, { 10, 10 }, { 11, 9 } }) do img:drawPixel(p[1], p[2], hex("#5E2A33")) end
+    img:drawPixel(8, 13, hex("#CAD25E"))
+    img:drawPixel(9, 6, hex("#F2F4C0"))
+  end)
+  save(img, "item/acrid_gland.png")
+end
+
+-- Unlidded eye: a bare eyeball looking up and left, veined at its rim, its optic nerve trailing to the lower right
+do
+  local SCLERA = ramp("#6E6058", "#9C8C80", "#C4B6A8", "#DED2C4", "#F0E8DC")
+  local NERVE = ramp("#3E1C24", "#5E2A33", "#7A3E46", "#A86A72", "#C88A90")
+  local img = sdfItem({
+    { sd = function(x, y) return sdCircle(x, y, 7.2, 7.2, 4.6) end, mat = "sclera" },
+    { sd = function(x, y) return sdCapsule(x, y, 10.6, 10.6, 13.6, 13.4, 1.3, 0.7) end, mat = "nerve" },
+  }, { sclera = SCLERA, nerve = NERVE }, hex("#1E1414"), hex("#120A0A"), function(img)
+    for y = 4, 8 do
+      for x = 4, 8 do
+        local d = (x - 5.9) ^ 2 + (y - 5.9) ^ 2
+        if d < 1.2 then img:drawPixel(x, y, hex("#140608"))
+        elseif d < 3.4 then img:drawPixel(x, y, (x + y) % 2 == 0 and hex("#B83030") or hex("#8A2228")) end
+      end
+    end
+    img:drawPixel(5, 5, hex("#FFF6EC"))
+    for _, p in ipairs({ { 10, 5 }, { 11, 6 }, { 10, 10 }, { 9, 11 }, { 3, 9 } }) do img:drawPixel(p[1], p[2], hex("#A85058")) end
+  end)
+  save(img, "item/unlidded_eye.png")
+end
+
+-- Whorled cochlea: a pale coiled shell of bone, its groove winding in to the middle, the canal leaving it at the lower left
+do
+  local COCHLEA = ramp("#4E3E3C", "#7A6260", "#A08886", "#C4AEAA", "#E0D0CA")
+  local img = sdfItem({
+    { sd = function(x, y) return sdCircle(x, y, 8.6, 7.4, 5.3) end, mat = "bone" },
+    { sd = function(x, y) return sdCapsule(x, y, 5.2, 11.2, 3.8, 12.8, 1.4, 1.1) end, mat = "bone" },
+  }, { bone = COCHLEA }, hex("#1E1616"), hex("#120C0C"), function(img, solid)
+    for t = 0, 120 do
+      local a = t * 0.09
+      local r = 4.6 - a * 0.42
+      if r < 0.6 then break end
+      local x, y = math.floor(8.6 + math.cos(a) * r), math.floor(7.4 + math.sin(a) * r)
+      if solid(x, y) then
+        img:drawPixel(x, y, COCHLEA[1])
+        if solid(x - 1, y - 1) then img:drawPixel(x - 1, y - 1, COCHLEA[4]) end
+      end
+    end
+    img:drawPixel(3, 13, hex("#2A1C1C"))
+    img:drawPixel(4, 12, hex("#2A1C1C"))
+  end)
+  save(img, "item/whorled_cochlea.png")
+end
+
+-- Tarnished scute: a six-sided plate of shell gone to dull bronze, ringed with growth lines, verdigris crusted in its hollows
+do
+  local SCUTE = ramp("#2A1E12", "#4A3620", "#6E5232", "#94744A", "#B89868")
+  local function hexagon(x, y)
+    local px, py, d = x - 8, y - 8, -math.huge
+    for k = 0, 5 do
+      local a = k * math.pi / 3 + math.pi / 6
+      d = math.max(d, px * math.cos(a) + py * math.sin(a) * 1.08 - 5.6)
+    end
+    return d
+  end
+  local img = sdfItem({ { sd = hexagon, mat = "scute" } }, { scute = SCUTE }, hex("#140E08"), hex("#0A0704"), function(img, solid)
+    for y = 0, 15 do
+      for x = 0, 15 do
+        if solid(x, y) then
+          local d = -hexagon(x + 0.5, y + 0.5)
+          if math.abs(d - 1.8) < 0.5 or math.abs(d - 3.6) < 0.5 then img:drawPixel(x, y, SCUTE[1]) end
+          if fbm(x, y, 16, 16, 791, 8) > 0.45 and math.abs(d - 2.7) > 0.4 then img:drawPixel(x, y, VERDIGRIS[hash(x, y, 792) < 0.4 and 3 or 2]) end
+        end
+      end
+    end
+    img:drawPixel(6, 4, hex("#D4B888"))
+  end)
+  save(img, "item/tarnished_scute.png")
+end
+
+-- The spit in flight: a gob of acid lit at its core, froth on it and a few flat steps of haze around, a texel to a world pixel
+do
+  local img = item()
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local d = math.sqrt((x - 7.5) ^ 2 + (y - 7.5) ^ 2)
+      local c
+      if d < 2.4 then
+        c = (x + y) % 2 == 0 and hex("#E4EC7A") or hex("#CAD452")
+      elseif d < 3.6 then
+        c = hex("#A2B634")
+      elseif d < 6.0 then
+        c = pc.rgba(0x7A, 0x8E, 0x22, ({ 140, 70, 24 })[math.floor((d - 3.6) / 0.8) + 1])
+      end
+      if c then img:drawPixel(x, y, c) end
+    end
+  end
+  img:drawPixel(6, 6, hex("#FAFCD8"))
+  img:drawPixel(7, 6, hex("#F0F4B0"))
+  img:drawPixel(9, 9, hex("#8EA42C"))
+  img:drawPixel(8, 5, hex("#F0F4B0"))
+  save(img, "entity/acid_gob.png")
 end
 
 -- Block of knitted flesh: strips of flesh laid in courses, each bound across with string at staggered places, so stacked blocks read as one bale

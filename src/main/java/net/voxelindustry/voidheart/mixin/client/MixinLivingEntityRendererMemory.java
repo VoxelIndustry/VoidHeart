@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.LivingEntity;
 import net.voxelindustry.voidheart.client.InsightMemory;
 import net.voxelindustry.voidheart.client.TunnelVision;
+import net.voxelindustry.voidheart.client.abomination.SensedFoes;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.player.Player;
 import net.voxelindustry.voidheart.client.armor.ArmorSight;
@@ -29,6 +30,7 @@ public class MixinLivingEntityRendererMemory
     {
         // A Wraith Veil tunnel reveals what is near through the same silhouette
         state.setData(InsightMemory.ALPHA, Math.max(InsightMemory.alpha(entity), TunnelVision.silhouette(entity, partialTicks)));
+        state.setData(SensedFoes.KEY, SensedFoes.silhouette(entity));
         // Whoever grows a Klein Star on a staff holds the staff out
         state.setData(KleinStarRender.RAISED_ARM, KleinStarRender.raisedArm(entity));
         // What a Void Armor wearer's spectral lens shows of it through walls

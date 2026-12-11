@@ -195,6 +195,67 @@ public final class AbominationBalance
     /** How high a ridden mount leaps. */
     public static final double MOUNT_JUMP           = 0.6;
 
+    /** A ram is run at a foe between these distances in a clear line, and not again for the cooldown, in ticks. */
+    public static final double RAM_MIN              = 4;
+    public static final double RAM_MAX              = 12;
+    public static final int    RAM_COOLDOWN         = 120;
+    /** Ticks it stands with its head lowered before it runs, and the most it runs before giving up. */
+    public static final int    RAM_WINDUP           = 10;
+    public static final int    RAM_RUN              = 30;
+    /** Blocks a tick it runs at, and what its blow is multiplied by. */
+    public static final double RAM_SPEED            = 0.55;
+    public static final double RAM_DAMAGE           = 1.5;
+    /** How far a ram throws what it strikes, by the rammer's size, and how high. */
+    public static double ramThrow(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 1.4;
+            case MEDIUM -> 2.2;
+            case LARGE -> 3.0;
+        };
+    }
+
+    public static final double RAM_LIFT             = 0.35;
+    /** A ridden ram strikes a foe this far in front of the mount's face. */
+    public static final double RAM_REACH            = 0.8;
+
+    public static final double SPINES_SHARE         = 0.35;
+
+    /** A gob is spat at a foe between these distances, every so many ticks, hurting by this share of its blow. */
+    public static final double SPIT_MIN             = 4;
+    public static final double SPIT_MAX             = 16;
+    public static final int    SPIT_INTERVAL        = 60;
+    public static final double SPIT_DAMAGE          = 0.6;
+    public static final float  SPIT_SPEED           = 1.3F;
+    /** Ticks a gob's corrosion lasts, and the share of armour each grade of it eats: a Small body's is the first grade, a Large one's the third. */
+    public static final int    CORRODE_TICKS        = 120;
+    public static final double CORRODE_SHARE        = 0.2;
+
+    /** How much farther eyes see, and how far ears hear through walls, and a Vigilant body's ears. */
+    public static final double EYES_SIGHT           = 8;
+    public static final double EARS_RANGE           = 16;
+    public static final double VIGIL_EARS_RANGE     = 24;
+    /** What moves faster than this, in blocks a tick, or struck or was struck this many ticks ago, can be heard. */
+    public static final double HEARD_SPEED          = 0.18;
+    public static final int    HEARD_FIGHT_TICKS    = 60;
+    public static final int    SENSE_INTERVAL       = 10;
+    public static final double SENSE_SHOWN_RANGE    = 64;
+
+    /** Armour a carapace adds by size, how well it holds against knockback, and what it costs of speed. */
+    public static double carapaceArmor(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 4;
+            case MEDIUM -> 6;
+            case LARGE -> 8;
+        };
+    }
+
+    public static final double CARAPACE_KNOCKBACK   = 0.5;
+    public static final double CARAPACE_SPEED       = 0.92;
+
     // Stops -----------------------------------------------------------------------------------------------------------
 
     public static final double BULK_HEALTH          = 1.3;

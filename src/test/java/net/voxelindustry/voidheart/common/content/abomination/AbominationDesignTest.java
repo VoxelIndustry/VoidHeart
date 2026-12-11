@@ -30,16 +30,31 @@ class AbominationDesignTest
     @Test
     void pack_givenEveryDesign_thenUnpacksToTheSame()
     {
+        var partSets = new ArrayList<List<AbominationPart>>();
+        partSets.add(List.of());
+        partSets.add(List.of(AbominationPart.values()));
+        for (var part : AbominationPart.values())
+            partSets.add(List.of(part));
         for (var size : FrameSize.values())
             for (var form : FrameForm.values())
                 for (var blood : BloodTier.values())
                     for (var calling : Calling.values())
-                        for (var parts : subsets(AbominationPart.values()))
+                        for (var parts : partSets)
                             for (var stops : subsets(OrganStop.values()))
                             {
                                 var design = new AbominationDesign(size, form, blood, parts, Set.copyOf(stops), calling, 1234L);
                                 assertThat(AbominationDesign.unpack(design.pack(), 1234L)).isEqualTo(design);
                             }
+    }
+
+    @Test
+    void pack_givenEverySetOfParts_thenUnpacksToTheSame()
+    {
+        for (var parts : subsets(AbominationPart.values()))
+        {
+            var design = new AbominationDesign(FrameSize.LARGE, FrameForm.EARTH, BloodTier.QUICKENED, parts, Set.of(OrganStop.VIGIL), Calling.MOUNT, 99L);
+            assertThat(AbominationDesign.unpack(design.pack(), 99L).parts()).isEqualTo(parts);
+        }
     }
 
     @Test

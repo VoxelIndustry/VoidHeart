@@ -8,8 +8,11 @@ import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
 
 import java.util.EnumSet;
@@ -293,7 +296,7 @@ final class AbominationGoals
             {
                 if (!candidate.isAlive() || candidate.position().distanceToSqr(home) > ring * ring || !body.wantsToAttack(candidate))
                     continue;
-                boolean monster = candidate instanceof Enemy && body.getSensing().hasLineOfSight(candidate);
+                boolean monster = candidate instanceof Enemy && (body.getSensing().hasLineOfSight(candidate) || body.hears(candidate));
                 boolean struckAlly = makerId != null && struckAlly(level, candidate, makerId);
                 if (!monster && !struckAlly || !canAttack(candidate, TargetingConditions.DEFAULT))
                     continue;
@@ -325,6 +328,115 @@ final class AbominationGoals
         protected double getFollowDistance()
         {
             return body.guardLeash();
+        }
+    }
+
+    /**
+     * With horns, lowers its head at a foe a run-up away in a clear line, stands a moment, then runs straight at where it was and strikes the first foe it
+     * meets, throwing it. A wall it runs into ends the run.
+     */
+    static final class Ram extends Goal
+    {
+        private final Abomination  body;
+        private       LivingEntity target;
+        private       Vec3         heading = Vec3.ZERO;
+        private       int          ticks;
+        private       boolean      done;
+
+        Ram(Abomination body)
+        {
+            this.body = body;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            if (!body.ramReady() || body.isVehicle() || body.isPassenger() || !body.onGround())
+                return false;
+            var foe = body.getTarget();
+            if (foe == null || !foe.isAlive())
+                return false;
+            double distance = body.distanceTo(foe);
+            if (distance < AbominationBalance.RAM_MIN || distance > AbominationBalance.RAM_MAX || !body.getSensing().hasLineOfSight(foe))
+                return false;
+            target = foe;
+            return clearRun(foe);
+        }
+
+        /** Whether nothing stands in the way of its body at knee height, all the way to the foe. */
+        private boolean clearRun(LivingEntity foe)
+        {
+            var from = body.position().add(0, Math.min(1, body.getBbHeight() / 2), 0);
+            var to = new Vec3(foe.getX(), from.y, foe.getZ());
+            return body.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, body)).getType() == HitResult.Type.MISS;
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return !done && ticks < AbominationBalance.RAM_WINDUP + AbominationBalance.RAM_RUN && target.isAlive() && !body.isStunned();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick()
+        {
+            return true;
+        }
+
+        @Override
+        public void start()
+        {
+            ticks = 0;
+            done = false;
+            body.getNavigation().stop();
+            body.setRamming(true);
+        }
+
+        @Override
+        public void tick()
+        {
+            ticks++;
+            if (ticks <= AbominationBalance.RAM_WINDUP)
+            {
+                // It squares up to where the foe stands now, and keeps that line once it runs
+                var toward = new Vec3(target.getX() - body.getX(), 0, target.getZ() - body.getZ());
+                if (toward.lengthSqr() > 1.0E-4)
+                    heading = toward.normalize();
+                body.getLookControl().setLookAt(target, 30, 30);
+                face();
+                return;
+            }
+            face();
+            var motion = body.getDeltaMovement();
+            body.setDeltaMovement(heading.x * AbominationBalance.RAM_SPEED, motion.y, heading.z * AbominationBalance.RAM_SPEED);
+            if (!(body.level() instanceof ServerLevel level))
+                return;
+            for (var foe : level.getEntitiesOfClass(LivingEntity.class, body.getBoundingBox().inflate(0.4),
+                    foe -> foe != body && foe.isAlive() && body.wantsToAttack(foe)))
+            {
+                body.ramInto(level, foe, heading);
+                done = true;
+                return;
+            }
+            if (body.horizontalCollision)
+                done = true;
+        }
+
+        private void face()
+        {
+            float yaw = (float) (Math.atan2(heading.z, heading.x) * (180 / Math.PI)) - 90;
+            body.setYRot(yaw);
+            body.setYBodyRot(yaw);
+            body.setYHeadRot(yaw);
+        }
+
+        @Override
+        public void stop()
+        {
+            body.setRamming(false);
+            body.startRamCooldown();
+            target = null;
         }
     }
 

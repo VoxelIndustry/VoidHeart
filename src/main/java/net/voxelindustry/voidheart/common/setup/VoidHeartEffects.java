@@ -6,6 +6,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.kleinstar.RadiantEffect;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidSicknessEffect;
 
@@ -90,6 +93,13 @@ public final class VoidHeartEffects
     public static final Holder<MobEffect> DEAFENED = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
             Identifier.fromNamespaceAndPath(MODID, "deafened"),
             new DisplayEffect(MobEffectCategory.HARMFUL, DEAFENED_COLOR));
+
+    private static final int CORRODED_COLOR = 0xB4C23C;
+
+    public static final Holder<MobEffect> CORRODED = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
+            Identifier.fromNamespaceAndPath(MODID, "corroded"),
+            new DisplayEffect(MobEffectCategory.HARMFUL, CORRODED_COLOR).addAttributeModifier(Attributes.ARMOR,
+                    Identifier.fromNamespaceAndPath(MODID, "effect.corroded"), -AbominationBalance.CORRODE_SHARE, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
     private VoidHeartEffects()
     {

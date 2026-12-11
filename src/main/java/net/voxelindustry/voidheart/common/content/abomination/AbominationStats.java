@@ -17,10 +17,12 @@ import static net.voxelindustry.voidheart.common.content.abomination.Abomination
  * @param swimSpeed     a ridden finned body's push through water each tick, 0 without fins
  * @param waterEfficiency how freely it moves through water unridden, from 0 to 1
  * @param stepHeight    how high a step it takes in its stride
+ * @param spinesShare   share of a melee blow handed back to the striker
+ * @param hearRange     how far it hears through walls, 0 without ears
  */
 public record AbominationStats(double health, double damage, double speed, double armor, double scale, double followRange, double regen, double fireTaken,
                                double magicTaken, double physicalTaken, double killMend, double biteMend, double chaseRange, int carrySlots, double flySpeed,
-                               double swimSpeed, double waterEfficiency, float stepHeight)
+                               double swimSpeed, double waterEfficiency, float stepHeight, double knockbackResist, double spinesShare, double hearRange)
 {
     public static AbominationStats of(AbominationDesign design)
     {
@@ -94,13 +96,24 @@ public record AbominationStats(double health, double damage, double speed, doubl
         }
         if (design.has(OrganStop.VIGIL))
             followRange = VIGIL_FOLLOW_RANGE;
+        if (design.has(AbominationPart.EYES))
+            followRange += EYES_SIGHT;
+        double hearRange = design.has(AbominationPart.EARS) ? design.has(OrganStop.VIGIL) ? VIGIL_EARS_RANGE : EARS_RANGE : 0;
+        double knockbackResist = 0;
+        if (design.has(AbominationPart.CARAPACE))
+        {
+            armor += carapaceArmor(size);
+            knockbackResist = CARAPACE_KNOCKBACK;
+            speed *= CARAPACE_SPEED;
+        }
+        double spinesShare = design.has(AbominationPart.SPINES) ? SPINES_SHARE : 0;
 
         int carrySlots = design.has(AbominationPart.POUCH) ? AbominationBalance.pouchSlots(size) : AbominationBalance.BARE_SLOTS;
         double flySpeed = design.has(AbominationPart.WINGS) ? speed * WINGS_FLY_SHARE : 0;
         double swimSpeed = design.has(AbominationPart.FINS) ? speed * FINS_SWIM_SHARE : 0;
         double waterEfficiency = design.has(AbominationPart.FINS) ? FINS_WATER_EFFICIENCY : 0;
         return new AbominationStats(health, damage, speed, armor, scale, followRange, regen, fireTaken, magicTaken, physicalTaken, killMend, biteMend,
-                chaseRange, carrySlots, flySpeed, swimSpeed, waterEfficiency, AbominationBalance.stepHeight(size));
+                chaseRange, carrySlots, flySpeed, swimSpeed, waterEfficiency, AbominationBalance.stepHeight(size), knockbackResist, spinesShare, hearRange);
     }
 
     /**

@@ -11,4 +11,6 @@ public class AbominationRenderState extends LivingEntityRenderState
     public float                       attackTime;
     /** How far its wings are spread, from 0 folded along its flanks to 1 open. */
     public float                       wingSpread;
+    public boolean                     ramming;
+    public float                       bristle;
 }

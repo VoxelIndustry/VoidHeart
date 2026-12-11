@@ -16,6 +16,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -81,12 +82,17 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     private static final EntityDataAccessor<Long>    DATA_SEED    = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> DATA_STAYING = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_STUNNED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_RAMMING = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
 
     private static final int REGEN_INTERVAL       = 20;
     private static final int CHIME_CHECK_INTERVAL = 40;
     private static final int ALARM_INTERVAL       = 20;
     /** How much of the way its wings open or fold each tick. */
     private static final float WING_FOLD_STEP     = 0.2F;
+    /** A rider's blow older than this, in ticks, is not spat after. */
+    private static final int   RIDER_STRIKE_MEMORY = 20;
+    /** How much higher a gob is aimed for each square block of its flight, to fall onto its foe. */
+    private static final double SPIT_ARC          = 0.012;
 
     private AbominationDesign                     design;
     private AbominationStats                      stats;
@@ -110,6 +116,13 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** The dungeon or district it last stood in, so it looks for a wave to bring only on coming into a new one. Not saved. */
     private @Nullable Object                      lastPlace;
     private int                                   stunTicks;
+    private int                                   ramCooldown;
+    private int                                   spitCooldown;
+    /** When its rider last struck something, so a ridden spitter spits once at each new blow. */
+    private int                                   riderStruck;
+    /** What it last told its player it senses, and whom, so it only speaks again on a change. Not saved. */
+    private List<Integer>                         sensed = List.of();
+    private @Nullable ServerPlayer                sensedFor;
 
     public Abomination(EntityType<? extends Abomination> type, Level level)
     {
@@ -195,6 +208,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         setBase(Attributes.SCALE, stats.scale());
         setBase(Attributes.STEP_HEIGHT, stats.stepHeight());
         setBase(Attributes.WATER_MOVEMENT_EFFICIENCY, stats.waterEfficiency());
+        setBase(Attributes.KNOCKBACK_RESISTANCE, stats.knockbackResist());
         if (getHealth() > getMaxHealth())
             setHealth(getMaxHealth());
     }
@@ -214,6 +228,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         builder.define(DATA_SEED, 0L);
         builder.define(DATA_STAYING, false);
         builder.define(DATA_STUNNED, false);
+        builder.define(DATA_RAMMING, false);
     }
 
     @Override
@@ -444,6 +459,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
                 return floats() && super.canUse();
             }
         });
+        goalSelector.addGoal(1, new AbominationGoals.Ram(this));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
         goalSelector.addGoal(3, new AbominationGoals.Labour(this));
         goalSelector.addGoal(4, new AbominationGoals.FollowMaker(this));
@@ -545,6 +561,122 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     protected boolean isImmobile()
     {
         return super.isImmobile() || isStunned();
+    }
+
+    // Horns, spit and senses ------------------------------------------------------------------------------------------
+
+    public boolean isRamming()
+    {
+        return entityData.get(DATA_RAMMING);
+    }
+
+    void setRamming(boolean ramming)
+    {
+        entityData.set(DATA_RAMMING, ramming);
+    }
+
+    boolean ramReady()
+    {
+        return design.has(AbominationPart.HORNS) && ramCooldown <= 0 && !isStunned();
+    }
+
+    void startRamCooldown()
+    {
+        ramCooldown = AbominationBalance.RAM_COOLDOWN;
+    }
+
+    /** Strikes a foe with its lowered head, throwing it on along the way it ran. */
+    void ramInto(ServerLevel level, LivingEntity foe, Vec3 heading)
+    {
+        float amount = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * AbominationBalance.RAM_DAMAGE);
+        var source = damageSources().mobAttack(this);
+        if (foe.hurtServer(level, source, amount))
+        {
+            foe.knockback(AbominationBalance.ramThrow(design.size()), -heading.x, -heading.z, source, amount);
+            foe.push(0, AbominationBalance.RAM_LIFT * (1 - foe.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)), 0);
+            foe.needsSync = true;
+            setLastHurtMob(foe);
+        }
+        playSound(SoundEvents.GOAT_RAM_IMPACT, 1.2F, getVoicePitch());
+    }
+
+    /** Whether its ears catch this creature through any wall. */
+    public boolean hears(LivingEntity candidate)
+    {
+        return stats.hearRange() > 0 && distanceTo(candidate) <= stats.hearRange() && CreatureSenses.heard(candidate);
+    }
+
+    private void weaponsTick(ServerLevel level)
+    {
+        if (ramCooldown > 0)
+            ramCooldown--;
+        if (spitCooldown > 0)
+            spitCooldown--;
+        if (getControllingPassenger() instanceof Player rider)
+            ridden(level, rider);
+        else if (design.has(AbominationPart.SPIT) && spitCooldown == 0 && !isStunned() && getTarget() instanceof LivingEntity aim && aim.isAlive())
+        {
+            double distance = distanceTo(aim);
+            if (distance >= AbominationBalance.SPIT_MIN && distance <= AbominationBalance.SPIT_MAX && getSensing().hasLineOfSight(aim))
+                spitAt(level, aim);
+        }
+        if (tickCount % AbominationBalance.SENSE_INTERVAL == 0 && (stats.hearRange() > 0 || design.has(AbominationPart.EYES)))
+            senseAround(level);
+    }
+
+    /** Ridden, a horned mount rams what it is sprinted into, and a spitter spits at what its rider strikes. */
+    private void ridden(ServerLevel level, Player rider)
+    {
+        if (isStunned())
+            return;
+        if (design.has(AbominationPart.HORNS) && ramCooldown == 0 && rider.isSprinting())
+        {
+            var heading = Vec3.directionFromRotation(0, getYRot());
+            var reach = getBoundingBox().move(heading.scale(AbominationBalance.RAM_REACH));
+            for (var foe : level.getEntitiesOfClass(LivingEntity.class, reach, foe -> foe != this && foe.isAlive() && !hasPassenger(foe) && wantsToAttack(foe)))
+            {
+                ramInto(level, foe, heading);
+                startRamCooldown();
+                break;
+            }
+        }
+        int struckAt = rider.getLastHurtMobTimestamp();
+        if (design.has(AbominationPart.SPIT) && spitCooldown == 0 && struckAt != riderStruck && rider.tickCount - struckAt <= RIDER_STRIKE_MEMORY
+            && rider.getLastHurtMob() instanceof LivingEntity struck)
+        {
+            riderStruck = struckAt;
+            if (struck.isAlive() && wantsToAttack(struck) && distanceTo(struck) <= AbominationBalance.SPIT_MAX)
+                spitAt(level, struck);
+        }
+    }
+
+    private void spitAt(ServerLevel level, LivingEntity aim)
+    {
+        var forward = Vec3.directionFromRotation(0, yBodyRot).scale(getBbWidth() / 2 + 0.2);
+        var from = getEyePosition().add(forward).subtract(0, 0.1, 0);
+        var gob = new AcidGob(level, this, from, (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * AbominationBalance.SPIT_DAMAGE), design.size().ordinal());
+        double dx = aim.getX() - from.x;
+        double dz = aim.getZ() - from.z;
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        // Aimed above the foe by as much as the gob falls on its way there
+        gob.shoot(dx, aim.getY(0.5) - from.y + flat * flat * SPIT_ARC, dz, AbominationBalance.SPIT_SPEED, 2);
+        level.addFreshEntity(gob);
+        playSound(SoundEvents.LLAMA_SPIT, 1, getVoicePitch());
+        spitCooldown = AbominationBalance.SPIT_INTERVAL;
+    }
+
+    /** Tells the player it follows what its eyes and ears take in, when that changes or the player comes or goes. */
+    private void senseAround(ServerLevel level)
+    {
+        var player = followed() instanceof ServerPlayer followed && followed.level() == level && followed.distanceTo(this) <= AbominationBalance.SENSE_SHOWN_RANGE
+                ? followed : null;
+        var now = player == null ? List.<Integer>of() : CreatureSenses.sense(level, this);
+        if (sensedFor != null && sensedFor != player && !sensed.isEmpty())
+            CreatureSenses.send(sensedFor, this, List.of());
+        if (player != null && (player != sensedFor || !now.equals(sensed)))
+            CreatureSenses.send(player, this, now);
+        sensed = now;
+        sensedFor = player;
     }
 
     private void guard(ServerLevel level, @Nullable LivingEntity target)
@@ -676,6 +808,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (!level().isClientSide() && stunTicks > 0 && --stunTicks == 0)
             entityData.set(DATA_STUNNED, false);
         super.tick();
+        if (level() instanceof ServerLevel level && isAlive())
+            weaponsTick(level);
         if (level().isClientSide() && isStunned() && random.nextInt(2) == 0)
             level().addParticle(ParticleTypes.ELECTRIC_SPARK, getRandomX(0.7), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.7),
                     (random.nextDouble() - 0.5) * 0.2, random.nextDouble() * 0.15, (random.nextDouble() - 0.5) * 0.2);
@@ -843,7 +977,20 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount)
     {
-        return super.hurtServer(level, source, (float) (amount * taken(source)));
+        float dealt = (float) (amount * taken(source));
+        boolean hurt = super.hurtServer(level, source, dealt);
+        // Its spines prick whatever struck it in reach, never a rider, a mate or their creatures
+        if (hurt && stats.spinesShare() > 0 && source.isDirect() && source.getEntity() instanceof LivingEntity striker && striker != this
+            && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypeTags.IS_EXPLOSION) && !source.is(DamageTypes.THORNS) && wantsToAttack(striker))
+            striker.hurtServer(level, damageSources().thorns(this), (float) (dealt * stats.spinesShare()));
+        return hurt;
+    }
+
+    /** A horned mount's rider may sprint it, to ram what it runs into. */
+    @Override
+    public boolean canSprint()
+    {
+        return isMount() && design.has(AbominationPart.HORNS);
     }
 
     private double taken(DamageSource source)
@@ -953,6 +1100,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         // Killed or discarded for good frees its maker's place; unloaded, carried elsewhere or put in a jar does not
         if (reason.shouldDestroy() && !jarred && level() instanceof ServerLevel level && maker != null)
             AbominationRoster.get(level.getServer()).release(maker.getUUID(), design.size(), getUUID());
+        if (sensedFor != null && !sensed.isEmpty())
+            CreatureSenses.send(sensedFor, this, List.of());
         super.remove(reason);
     }
 

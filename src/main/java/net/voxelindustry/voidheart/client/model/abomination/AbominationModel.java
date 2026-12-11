@@ -34,6 +34,11 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
     private static final float WING_BEAT  = 0.4F;
     private static final float WING_RATE  = 0.45F;
     private static final float FIN_RIPPLE = 0.08F;
+    /** How far the head drops for a ram, how far struck quills stand up from their lean, how much the gland swells and how far ears flick. */
+    private static final float RAM_LOWER    = 0.6F;
+    private static final float BRISTLE      = 0.8F;
+    private static final float GLAND_SWELL  = 0.08F;
+    private static final float EAR_FLICK    = 0.35F;
 
     private record Posed(ModelPart part, AbominationBodyPlan.Bone bone)
     {
@@ -47,6 +52,9 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
     private final List<Posed> forearms = new ArrayList<>();
     private final List<Posed> wings = new ArrayList<>();
     private final List<Posed> fins  = new ArrayList<>();
+    private final List<Posed> spines = new ArrayList<>();
+    private final List<Posed> glands = new ArrayList<>();
+    private final List<Posed> ears   = new ArrayList<>();
 
     private AbominationModel(ModelPart root, AbominationBodyPlan.Plan plan)
     {
@@ -68,6 +76,9 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
                 case FOREARM -> forearms.add(posed);
                 case WING -> wings.add(posed);
                 case FIN -> fins.add(posed);
+                case SPINE -> spines.add(posed);
+                case GLAND -> glands.add(posed);
+                case EAR -> ears.add(posed);
                 default ->
                 {
                 }
@@ -111,7 +122,22 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
         for (var head : heads)
         {
             head.part().yRot = Mth.clamp(state.yRot, -50, 50) * Mth.DEG_TO_RAD;
-            head.part().xRot = head.bone().pitch() + Mth.clamp(state.xRot, -30, 30) * Mth.DEG_TO_RAD;
+            head.part().xRot = head.bone().pitch() + Mth.clamp(state.xRot, -30, 30) * Mth.DEG_TO_RAD + (state.ramming ? RAM_LOWER : 0);
+        }
+        for (var spine : spines)
+            spine.part().xRot = spine.bone().pitch() * (1 - state.bristle * BRISTLE);
+        float swell = 1 + GLAND_SWELL * (0.5F + 0.5F * Mth.sin(state.ageInTicks * 0.12F));
+        for (var gland : glands)
+        {
+            gland.part().xScale = swell;
+            gland.part().yScale = swell;
+            gland.part().zScale = swell;
+        }
+        // Now and then an ear flicks, each on its own beat
+        for (var ear : ears)
+        {
+            float flick = Math.max(0, Mth.sin(state.ageInTicks * 0.05F + ear.bone().side() * 1.7F) - 0.92F) / 0.08F;
+            ear.part().zRot = ear.bone().roll() + ear.bone().side() * flick * Mth.sin(state.ageInTicks * 1.3F) * EAR_FLICK;
         }
 
         float bite = Mth.sin(Mth.sqrt(state.attackTime) * Mth.PI);

@@ -179,6 +179,44 @@ class AbominationStatsTest
     }
 
     @Test
+    void of_givenCarapace_thenArmouredSteadierAndSlower()
+    {
+        var plain = plain(FrameForm.FLESH);
+        var shelled = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(AbominationPart.CARAPACE), Set.of());
+        var largeShelled = stats(FrameSize.LARGE, FrameForm.FLESH, BloodTier.MAKER, List.of(AbominationPart.CARAPACE), Set.of());
+        var large = stats(FrameSize.LARGE, FrameForm.FLESH, BloodTier.MAKER, List.of(), Set.of());
+
+        assertThat(shelled.armor()).isGreaterThan(plain.armor());
+        assertThat(largeShelled.armor() - large.armor()).isGreaterThan(shelled.armor() - plain.armor());
+        assertThat(plain.knockbackResist()).isZero();
+        assertThat(shelled.knockbackResist()).isEqualTo(AbominationBalance.CARAPACE_KNOCKBACK);
+        assertThat(shelled.speed()).isLessThan(plain.speed());
+    }
+
+    @Test
+    void of_givenSenses_thenEyesSeeFartherAndEarsHear()
+    {
+        var plain = plain(FrameForm.FLESH);
+        var eyed = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(AbominationPart.EYES), Set.of());
+        var eared = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(AbominationPart.EARS), Set.of());
+        var watchful = stats(FrameSize.SMALL, FrameForm.FLESH, BloodTier.MAKER, List.of(AbominationPart.EARS), Set.of(OrganStop.VIGIL));
+
+        assertThat(eyed.followRange()).isEqualTo(plain.followRange() + AbominationBalance.EYES_SIGHT);
+        assertThat(plain.hearRange()).isZero();
+        assertThat(eyed.hearRange()).isZero();
+        assertThat(eared.hearRange()).isEqualTo(AbominationBalance.EARS_RANGE);
+        assertThat(watchful.hearRange()).isEqualTo(AbominationBalance.VIGIL_EARS_RANGE);
+    }
+
+    @Test
+    void of_givenSpines_thenReturnsAShareOfBlows()
+    {
+        assertThat(plain(FrameForm.METAL).spinesShare()).isZero();
+        assertThat(stats(FrameSize.SMALL, FrameForm.METAL, BloodTier.MAKER, List.of(AbominationPart.SPINES), Set.of()).spinesShare())
+                .isEqualTo(AbominationBalance.SPINES_SHARE);
+    }
+
+    @Test
     void of_givenMediumOrLarge_thenStepsUpAWholeBlock()
     {
         for (var size : FrameSize.values())

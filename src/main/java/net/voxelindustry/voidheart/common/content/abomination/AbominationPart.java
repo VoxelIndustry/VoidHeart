@@ -27,7 +27,13 @@ public enum AbominationPart implements StringRepresentable
     /** Membrane wings at its shoulders: ridden it flies, and unridden it glides, except where wings fold. */
     WINGS(PartFamily.LIMBS, 2),
     /** A broad seat over its back: a mount carries riders. Taught with the second rank rather than its family's research. */
-    SADDLE_BACK(PartFamily.CARRIAGE, 1, "second_rank");
+    SADDLE_BACK(PartFamily.CARRIAGE, 1, "second_rank"),
+    HORNS(PartFamily.WEAPONS, 1),
+    SPINES(PartFamily.WEAPONS, 1),
+    SPIT(PartFamily.WEAPONS, 2),
+    EYES(PartFamily.SENSES, 1),
+    EARS(PartFamily.SENSES, 1),
+    CARAPACE(PartFamily.SENSES, 2);
 
     public static final Codec<AbominationPart> CODEC = StringRepresentable.fromEnum(AbominationPart::values);
 

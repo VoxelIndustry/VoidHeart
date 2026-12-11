@@ -133,10 +133,15 @@ class MobModelGeometryTest
                 List.of(AbominationPart.WINGS), List.of(AbominationPart.FINS, AbominationPart.HOOKED_LEGS),
                 List.of(AbominationPart.SADDLE_BACK, AbominationPart.WINGS, AbominationPart.POUCH),
                 List.of(AbominationPart.SADDLE_BACK, AbominationPart.FINS, AbominationPart.HOOKED_LEGS, AbominationPart.CLAWS),
-                List.of(AbominationPart.WINGS, AbominationPart.FINS, AbominationPart.ARMS, AbominationPart.LEGS, AbominationPart.MAW));
+                List.of(AbominationPart.WINGS, AbominationPart.FINS, AbominationPart.ARMS, AbominationPart.LEGS, AbominationPart.MAW),
+                List.of(AbominationPart.HORNS, AbominationPart.EYES, AbominationPart.EARS),
+                List.of(AbominationPart.SPINES, AbominationPart.CARAPACE, AbominationPart.SPIT),
+                List.of(AbominationPart.HORNS, AbominationPart.SPINES, AbominationPart.SPIT, AbominationPart.EYES, AbominationPart.EARS,
+                        AbominationPart.CARAPACE, AbominationPart.MAW),
+                List.of(AbominationPart.SADDLE_BACK, AbominationPart.CARAPACE, AbominationPart.SPINES, AbominationPart.WINGS, AbominationPart.POUCH));
         for (var size : FrameSize.values())
             for (var form : FrameForm.values())
-                for (int seed = 0; seed < 39; seed++)
+                for (int seed = 0; seed < partSets.size() * 3; seed++)
                 {
                     var design = new AbominationDesign(size, form, BloodTier.MAKER, partSets.get(seed % partSets.size()), Set.of(), Calling.COMPANION,
                             seed * 7919L + size.ordinal() * 31 + form.ordinal());

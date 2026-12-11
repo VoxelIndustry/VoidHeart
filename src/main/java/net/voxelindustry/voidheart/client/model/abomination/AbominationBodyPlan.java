@@ -12,8 +12,8 @@ import java.util.Random;
 
 /**
  * Lays out a body from its design: a torso on legs, a head, perhaps a tail, the parts snapped onto it (sacs slung on the flanks, jointed arms folded
- * under the chest, hooks on its feet, fins on its back and flanks, wings folded along its flanks, a seat over its back), and lumps, stones or plates by
- * its form, kept clear of the seat. The seed
+ * under the chest, hooks on its feet, fins on its back and flanks, wings folded along its flanks, a seat over its back, horns, ears, a throat gland,
+ * eyes on its face, quills down its back), and lumps, stones or plates by its form, or a banded carapace, kept clear of the seat. The seed
  * stretches and squeezes each piece within its size's bounds, so that no two bodies look alike, and the same design always looks the same. Pure, in model
  * pixels with y down and the feet at {@link #GROUND}, the head toward -z.
  * <p>
@@ -40,7 +40,13 @@ public final class AbominationBodyPlan
         WING(80, 96, 48, 32),
         // Below the claws' and fingers' unwrap
         FIN(0, 104, 32, 24),
-        SADDLE(0, 128, 64, 32);
+        SADDLE(0, 128, 64, 32),
+        CARAPACE(64, 128, 56, 16),
+        HORN(64, 144, 16, 16),
+        SPINE(80, 144, 8, 16),
+        GLAND(88, 144, 24, 16),
+        /** One eye of two pixels square, its front face the four texels a pixel in from the region's corner. */
+        EYE(112, 144, 8, 4);
 
         public final int u, v, width, height;
 
@@ -73,7 +79,12 @@ public final class AbominationBodyPlan
         /** A fin standing on the back or reaching from a flank. */
         FIN,
         /** The seat over its back, its pommel and cantle. */
-        SADDLE
+        SADDLE,
+        HORN,
+        SPINE,
+        GLAND,
+        EAR,
+        CARAPACE
     }
 
     /** One box, in its bone's frame. */
@@ -154,7 +165,13 @@ public final class AbominationBodyPlan
                 length)), 0, 0));
 
         legs(design, frame, bones, length, width, height, legLength, legThick);
-        head(design, frame, random, bones, length, width, height);
+        var head = head(design, frame, random, bones, length, width, height);
+        if (design.has(AbominationPart.HORNS))
+            horns(random, bones, head);
+        if (design.has(AbominationPart.EARS))
+            ears(random, bones, head);
+        if (design.has(AbominationPart.SPIT))
+            gland(random, bones, head);
         // How far past the flanks the sacs reach, so folded wings lie over them
         float flank = width / 2;
         if (design.has(AbominationPart.POUCH))
@@ -168,7 +185,12 @@ public final class AbominationBodyPlan
             fins(random, bones, length, width, height, seat, design.has(AbominationPart.WINGS));
         if (design.has(AbominationPart.WINGS))
             wings(random, bones, length, width, height, flank);
-        trims(design.form(), random, bones, length, width, height, seat);
+        if (design.has(AbominationPart.CARAPACE))
+            carapace(bones, length, width, height, seat);
+        else
+            trims(design.form(), random, bones, length, width, height, seat);
+        if (design.has(AbominationPart.SPINES))
+            spines(design.size(), random, bones, length, width, height, seat);
         return new Plan(List.copyOf(bones));
     }
 
@@ -227,7 +249,12 @@ public final class AbominationBodyPlan
         cubes.add(new Cube(Region.CLAW, -0.4F, legLength * 0.45F - 0.35F, thick / 2 - 0.5F, 0.8F, 0.8F, Math.max(1.2F, reach * 0.6F) + 0.5F));
     }
 
-    private static void head(AbominationDesign design, Frame frame, Random random, List<Bone> bones, float length, float width, float height)
+    /** The head's box in its bone's frame: its front face at {@code front}, its top at {@code top}, its back at 1. */
+    private record Head(float width, float height, float depth, float top, float front, boolean maw)
+    {
+    }
+
+    private static Head head(AbominationDesign design, Frame frame, Random random, List<Bone> bones, float length, float width, float height)
     {
         boolean maw = design.has(AbominationPart.MAW);
         float size = frame.head() * vary(random, 0.85F, 1.15F);
@@ -242,11 +269,15 @@ public final class AbominationBodyPlan
 
         // The head grows out of the torso's front, its back a pixel inside it. A fifth of a pixel wider than whole, its flanks never meet a leg's or
         // the torso's
-        bones.add(new Bone("head", "torso", Role.HEAD, 0, -lift, -length / 2, 0, List.of(new Cube(Region.HIDE, -headWidth / 2 - 0.1F, -headHeight / 2 - 0.5F,
-                -headDepth + 1, headWidth + 0.2F, headHeight, headDepth)), 0, 0));
+        var shape = new Head(headWidth, headHeight, headDepth, -headHeight / 2 - 0.5F, -headDepth + 1, maw);
+        var headCubes = new ArrayList<Cube>();
+        headCubes.add(new Cube(Region.HIDE, -headWidth / 2 - 0.1F, shape.top(), shape.front(), headWidth + 0.2F, headHeight, headDepth));
+        if (design.has(AbominationPart.EYES))
+            eyes(random, headCubes, shape);
+        bones.add(new Bone("head", "torso", Role.HEAD, 0, -lift, -length / 2, 0, List.copyOf(headCubes), 0, 0));
 
         if (!maw)
-            return;
+            return shape;
         // An underslung jaw jutting past the head's snout, its teeth standing over its rim
         float jawWidth = headWidth - 1.2F;
         float jawHeight = Math.max(2, Math.round(headHeight * 0.45F));
@@ -262,6 +293,140 @@ public final class AbominationBodyPlan
             cubes.add(new Cube(Region.TOOTH, x, -2 * tooth + 0.5F, -jawDepth + 0.5F, tooth, 2 * tooth, tooth));
         }
         bones.add(new Bone("jaw", "head", Role.JAW, 0, headHeight / 2 - 0.5F, 1, 0, cubes, 0, 0));
+        return shape;
+    }
+
+    /**
+     * Eyes clustered on the upper face, each two pixels square and standing proud of it by a little more than the last, so no two fronts share a plane.
+     * Set apart far enough that no two touch.
+     */
+    private static void eyes(Random random, List<Cube> cubes, Head head)
+    {
+        int wanted = Math.max(2, Math.min(5, (int) (head.width() / 2.2F)));
+        float spanX = head.width() / 2 - 1.3F;
+        float upper = head.top() + 0.6F;
+        float lower = head.top() + Math.max(2.2F, head.height() * 0.55F);
+        var placed = new ArrayList<float[]>();
+        for (int attempt = 0; attempt < 60 && placed.size() < wanted; attempt++)
+        {
+            float x = vary(random, -spanX, spanX);
+            float y = vary(random, upper + 1, lower - 1);
+            boolean clear = true;
+            for (var other : placed)
+                clear &= Math.abs(other[0] - x) > 2.3F || Math.abs(other[1] - y) > 2.3F;
+            if (clear)
+                placed.add(new float[] { x, y });
+        }
+        for (int i = 0; i < placed.size(); i++)
+        {
+            var at = placed.get(i);
+            float proud = 0.4F + i * 0.07F;
+            cubes.add(new Cube(Region.EYE, at[0] - 1, at[1] - 1, head.front() - proud, 2, 2, 1));
+        }
+    }
+
+    private static void horns(Random random, List<Bone> bones, Head head)
+    {
+        float size = Math.min(head.width(), head.depth());
+        float thick = Math.max(1.5F, Math.round(size * 0.25F * 2) / 2F) + 0.1F;
+        float base = Math.max(2, Math.round(size * vary(random, 0.4F, 0.55F))) + 0.3F;
+        float tipThick = Math.max(1, thick * 0.6F);
+        float tip = Math.max(1.5F, Math.round(base * vary(random, 0.7F, 0.9F))) + 0.2F;
+        float lean = (float) Math.toRadians(vary(random, 15, 30));
+        float splay = (float) Math.toRadians(vary(random, 15, 28));
+        float bend = (float) Math.toRadians(vary(random, 25, 40));
+        float x = head.width() / 2 - thick / 2 - 0.35F;
+        float z = head.front() + Math.max(thick / 2 + 0.4F, head.depth() * 0.3F);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var name = side < 0 ? "horn_left" : "horn_right";
+            bones.add(new Bone(name, "head", Role.HORN, side * x, head.top() + 0.6F, z, lean,
+                    List.of(new Cube(Region.HORN, -thick / 2, -base, -thick / 2, thick, base + 0.6F, thick)), 0, side, side * splay));
+            bones.add(new Bone(name + "_tip", name, Role.HORN, 0, -base + 0.3F, 0, bend,
+                    List.of(new Cube(Region.HORN, -tipThick / 2, -tip, -tipThick / 2, tipThick, tip + 0.3F, tipThick)), 0, side));
+        }
+    }
+
+    /**
+     * A flared ear at each back corner of the head, a thin leaf of membrane rising out and back, its narrower top a third of a pixel inside it.
+     */
+    private static void ears(Random random, List<Bone> bones, Head head)
+    {
+        float tall = Math.max(2.5F, Math.round(head.height() * vary(random, 0.7F, 1F))) + 0.2F;
+        float broad = Math.max(2, Math.round(head.depth() * vary(random, 0.35F, 0.5F))) + 0.3F;
+        float top = Math.max(1.2F, tall * 0.5F);
+        float splay = (float) Math.toRadians(vary(random, 30, 45));
+        float back = (float) Math.toRadians(vary(random, -25, -10));
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var cubes = List.of(
+                    new Cube(Region.WING, -0.25F, -tall, -broad / 2, 0.5F, tall + 0.5F, broad),
+                    new Cube(Region.WING, -0.2F, -tall - top + 0.35F, -broad * 0.3F, 0.4F, top, broad * 0.6F));
+            bones.add(new Bone(side < 0 ? "ear_left" : "ear_right", "head", Role.EAR, side * (head.width() / 2 - 0.4F), head.top() + 0.8F,
+                    1 - Math.min(head.depth() * 0.35F, broad / 2 + 1), back, cubes, 0, side, side * splay));
+        }
+    }
+
+    private static void gland(Random random, List<Bone> bones, Head head)
+    {
+        float across = Math.clamp(Math.round(head.width() * vary(random, 0.45F, 0.6F)), 2, 6) + 0.15F;
+        float hang = Math.clamp(Math.round(head.height() * vary(random, 0.35F, 0.5F)), 2, 5) + 0.25F;
+        float along = Math.clamp(Math.round(head.depth() * vary(random, 0.4F, 0.55F)), 2, 5) + 0.35F;
+        float bottom = head.top() + head.height();
+        bones.add(new Bone("gland", "head", Role.GLAND, 0.07F, bottom - 0.7F, 1 - head.depth() * 0.45F, 0,
+                List.of(new Cube(Region.GLAND, -across / 2, 0, -along / 2, across, hang, along)), 0, 0));
+    }
+
+    /**
+     * Quills in two rows down the back, either side of its line, none over the seat. Each is its own bone so it can lie back at rest and stand up when
+     * struck; they lean apart at the roots, so none lies in another's planes.
+     */
+    private static void spines(FrameSize size, Random random, List<Bone> bones, float length, float width, float height, float @Nullable [] seat)
+    {
+        float quill = size == FrameSize.LARGE ? 1 : size == FrameSize.MEDIUM ? 0.8F : 0.6F;
+        int perRow = Math.max(2, Math.round(length / 4));
+        float first = -length / 2 + 1.5F;
+        float last = length / 2 - 1.5F;
+        int index = 0;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float x = side * Math.max(0.9F, width * vary(random, 0.18F, 0.28F));
+            for (int i = 0; i < perRow; i++)
+            {
+                float z = first + (last - first) * (i + (side < 0 ? 0.25F : 0.75F)) / perRow;
+                if (seat != null && z > seat[0] - 0.5F && z < seat[1] + 0.5F)
+                    continue;
+                float tall = Math.max(2, Math.round(height * vary(random, 0.55F, 0.85F))) + 0.1F * (index % 4);
+                float lean = (float) -Math.toRadians(vary(random, 40, 58));
+                float splay = side * (float) Math.toRadians(vary(random, 6, 14));
+                bones.add(new Bone("spine_" + index++, "torso", Role.SPINE, x, -height / 2 + 0.4F, z, lean,
+                        List.of(new Cube(Region.SPINE, -quill / 2, -tall, -quill / 2, quill, tall + 0.4F, quill)), 0, side, splay));
+            }
+        }
+    }
+
+    /**
+     * Bands of shell across the back, each overhanging the flanks and hanging a third of the way down them, each overlapping the next a little, none over
+     * the seat. Neighbours differ in width and height, so their faces keep apart, and both are off the head's grid, whose back sinks under the first.
+     */
+    private static void carapace(List<Bone> bones, float length, float width, float height, float @Nullable [] seat)
+    {
+        int bands = Math.max(3, Math.round(length / 5));
+        float step = (length - 1) / bands;
+        var cubes = new ArrayList<Cube>();
+        for (int i = 0; i < bands; i++)
+        {
+            float z = -length / 2 + 0.5F + i * step - 0.3F;
+            float depth = step + 0.6F;
+            if (seat != null && z < seat[1] && z + depth > seat[0])
+                continue;
+            float across = width + 1.45F + (i % 2) * 0.3F;
+            float top = -height / 2 - 1.15F - (i % 2) * 0.15F - i * 0.03F;
+            float bottom = -height / 2 + height * 0.35F + i * 0.05F;
+            cubes.add(new Cube(Region.CARAPACE, -across / 2, top, z, across, bottom - top, depth));
+        }
+        if (!cubes.isEmpty())
+            bones.add(new Bone("carapace", "torso", Role.CARAPACE, 0, 0, 0, 0, List.copyOf(cubes), 0, 0));
     }
 
     /**
