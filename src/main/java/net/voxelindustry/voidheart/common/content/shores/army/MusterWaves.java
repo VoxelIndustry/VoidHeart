@@ -80,6 +80,7 @@ public final class MusterWaves
         final UUID[]       members;
         final long         sent;
         final List<Integer> reserved;
+        final long         restedSince;
         double             head;
         double             stop;
         Phase              phase = Phase.FORMING;
@@ -90,7 +91,7 @@ public final class MusterWaves
         /** Whether it was called to someone inside its own camp, so it spreads over the camp's floor rather than the land's. */
         boolean            inCamp;
 
-        Wave(int dominion, Vec3 sighting, int size, long sent, List<Integer> reserved)
+        Wave(int dominion, Vec3 sighting, int size, long sent, List<Integer> reserved, long restedSince)
         {
             this.dominion = dominion;
             this.sighting = sighting;
@@ -98,6 +99,7 @@ public final class MusterWaves
             this.members = new UUID[size];
             this.sent = sent;
             this.reserved = new ArrayList<>(reserved);
+            this.restedSince = restedSince;
             this.since = sent;
         }
 
@@ -227,10 +229,11 @@ public final class MusterWaves
         int size = ShoresArmy.waveSize(state.kilnsStanding(dominion), state.captivesLeft(dominion, captives));
         if (size <= 0)
             return 0;
+        long restedSince = state.lastWave(dominion);
         var reserved = state.take(dominion, size, captives);
         state.waveSent(dominion, now);
 
-        var wave = new Wave(dominion, toward, size, now, reserved);
+        var wave = new Wave(dominion, toward, size, now, reserved, restedSince);
         wave.head = ShoresMarch.formingHead(muster);
         wave.stop = ShoresMarch.headStop(muster, toward.x, -toward.z, tideLine(level, now));
         wave.inCamp = ShoresMarch.inCamp(muster, toward.x, -toward.z);
@@ -322,7 +325,7 @@ public final class MusterWaves
     {
         if (now - wave.sent > FORM_WAIT)
         {
-            MusterState.get(level.getServer()).giveBack(wave.dominion, wave.reserved);
+            MusterState.get(level.getServer()).giveBack(wave.dominion, wave.reserved, wave.restedSince);
             return false;
         }
         for (int member = 0; member < wave.size; member++)

@@ -128,12 +128,11 @@ public final class MusterState extends SavedData
         return taken;
     }
 
-    /** Puts captives taken to the kilns for a wave that never formed back in their pens. */
-    public void giveBack(int dominion, List<Integer> captives)
+    /** Puts captives taken to the kilns for a wave that never formed back in their pens, and the muster's rest back as it was before it. */
+    public void giveBack(int dominion, List<Integer> captives, long restedSince)
     {
-        if (captives.isEmpty())
-            return;
         captives.forEach(lost[dominion]::clear);
+        lastWave[dominion] = restedSince;
         setDirty();
     }
 
