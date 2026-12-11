@@ -33,17 +33,18 @@ public final class HoardDatagen
 
     public static void blockModels(BlockModelGenerators generators)
     {
-        var fold = ModelTemplates.CUBE_ALL.create(HoardContent.FOLD, TextureMapping.cube(blockTexture("fold")), generators.modelOutput);
-        generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(HoardContent.FOLD, plainVariant(fold)));
+        var everySide = java.util.EnumSet.allOf(net.minecraft.core.Direction.class);
+        CovenantLookModels.generate(generators, HoardContent.FOLD, ModelTemplates.CUBE_ALL,
+                suffix -> TextureMapping.cube(blockTexture("fold" + suffix)), suffix -> CovenantLookModels.all("fold", suffix), everySide);
+        CovenantLookModels.generate(generators, HoardContent.ASPECT_FOLD, ModelTemplates.CUBE_ALL,
+                suffix -> TextureMapping.cube(blockTexture("aspect_fold" + suffix)), suffix -> CovenantLookModels.all("aspect_fold", suffix), everySide);
 
-        var aspectFold = ModelTemplates.CUBE_ALL.create(HoardContent.ASPECT_FOLD, TextureMapping.cube(blockTexture("aspect_fold")), generators.modelOutput);
-        generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(HoardContent.ASPECT_FOLD, plainVariant(aspectFold)));
-
-        var coffer = ModelTemplates.CUBE_BOTTOM_TOP.create(HoardContent.HOARD_COFFER, new TextureMapping()
-                .put(TextureSlot.SIDE, blockTexture("hoard_coffer_side"))
-                .put(TextureSlot.TOP, blockTexture("hoard_coffer_top"))
-                .put(TextureSlot.BOTTOM, blockTexture("voidstone_polished")), generators.modelOutput);
-        generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(HoardContent.HOARD_COFFER, plainVariant(coffer)));
+        var topAndSides = java.util.EnumSet.complementOf(java.util.EnumSet.of(net.minecraft.core.Direction.DOWN));
+        CovenantLookModels.generate(generators, HoardContent.HOARD_COFFER, ModelTemplates.CUBE_BOTTOM_TOP, suffix -> new TextureMapping()
+                        .put(TextureSlot.SIDE, blockTexture("hoard_coffer_side" + suffix))
+                        .put(TextureSlot.TOP, blockTexture("hoard_coffer_top" + suffix))
+                        .put(TextureSlot.BOTTOM, blockTexture("voidstone_polished")),
+                suffix -> CovenantLookModels.bottomTop("hoard_coffer_side", "hoard_coffer_top", "voidstone_polished", suffix, true), topAndSides);
     }
 
     /**
@@ -61,6 +62,10 @@ public final class HoardDatagen
         recipes.altar("aspect_fold", HoardContent.ASPECT_FOLD, HoardContent.FOLD,
                 VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
                 VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL, CrystalBundles.shard(CrystalKind.AZURIUM), CrystalBundles.shard(CrystalKind.AZURIUM));
+        // A Fold sewn shut around its wearer, hemmed in the Underway's steel
+        recipes.altar("hoard_bag", HoardContent.HOARD_BAG, net.minecraft.world.item.Items.LEATHER,
+                HoardContent.FOLD, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
+                VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
     }
 
     public static void loot(BlockLootSubProvider loot)

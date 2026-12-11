@@ -103,6 +103,8 @@ public class NocturnClientTest implements FabricClientGameTest
         double away = context.computeOnClient(minecraft -> minecraft.player.getEyePosition().distanceTo(new Vec3(last.x, last.y, last.z)));
         expect(away >= 3 && away <= 8, "Expected the last pair 3 to 8 blocks away, it is " + away);
         expect(last.isOpen(), "Expected the last pair open until looked at");
+        int left = context.computeOnClient(minecraft -> curse(minecraft).pairs().size());
+        expect(left == 1, "Expected every earlier pair gone once the last one opens, " + left + " pairs listed");
         context.waitTicks(4);
         context.takeScreenshot("nocturn-04-last");
 

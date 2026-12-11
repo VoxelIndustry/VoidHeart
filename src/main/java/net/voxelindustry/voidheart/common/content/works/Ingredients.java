@@ -36,6 +36,11 @@ final class Ingredients
         return pick(recipe, hoard::count, held);
     }
 
+    static @Nullable List<WorksRecipe.Stack<ItemVariant>> plan(WorksRecipe<ItemVariant> recipe, Stock<ItemVariant> stock)
+    {
+        return pick(recipe, stock::count, Map.of());
+    }
+
     /**
      * The first option of each ingredient that what is had, less what is held, covers.
      *
@@ -77,6 +82,11 @@ final class Ingredients
 
     static @Nullable WorksRecipe.Stack<ItemVariant> batch(WorksRecipe<ItemVariant> recipe, PocketHoard.Hoard hoard, Map<ItemVariant, Long> held, long most)
     {
+        return batch(recipe, Stock.holding(Drawing.of(hoard), held), most);
+    }
+
+    static @Nullable WorksRecipe.Stack<ItemVariant> batch(WorksRecipe<ItemVariant> recipe, Stock<ItemVariant> stock, long most)
+    {
         if (most < 1 || recipe.inputs().size() != 1)
             return null;
         var ingredient = recipe.inputs().getFirst();
@@ -84,7 +94,7 @@ final class Ingredients
         WorksRecipe.Stack<ItemVariant> best = null;
         for (var option : ingredient.options())
         {
-            var crafts = spare(hoard.count(option), held.getOrDefault(option, 0L)) / each;
+            var crafts = stock.count(option) / each;
             if (crafts > 0 && (best == null || crafts > best.count()))
                 best = new WorksRecipe.Stack<>(option, crafts);
         }
@@ -102,11 +112,16 @@ final class Ingredients
      */
     static List<ItemStack> takeBatch(WorksRecipe<ItemVariant> recipe, PocketHoard.Hoard hoard, Map<ItemVariant, Long> held, int crafts)
     {
+        return takeBatch(recipe, Stock.holding(Drawing.of(hoard), held), crafts);
+    }
+
+    static List<ItemStack> takeBatch(WorksRecipe<ItemVariant> recipe, Stock<ItemVariant> stock, int crafts)
+    {
         var stacks = new ArrayList<ItemStack>();
-        var pick = batch(recipe, hoard, held, crafts);
+        var pick = batch(recipe, stock, crafts);
         if (pick == null)
             return stacks;
-        var taken = hoard.extract(pick.item(), pick.count() * Math.max(1, recipe.inputs().getFirst().count()));
+        var taken = stock.extract(pick.item(), pick.count() * Math.max(1, recipe.inputs().getFirst().count()));
         stacks.add(pick.item().toStack((int) taken));
         return stacks;
     }
@@ -132,13 +147,21 @@ final class Ingredients
      */
     static List<ItemStack> take(WorksRecipe<ItemVariant> recipe, PocketHoard.Hoard hoard, Map<ItemVariant, Long> held)
     {
-        var picks = plan(recipe, hoard, held);
+        return take(recipe, Stock.holding(Drawing.of(hoard), held));
+    }
+
+    /**
+     * Takes the ingredients out of the stock, one stack per ingredient in the recipe's order. Call only after {@link #plan} found them all.
+     */
+    static List<ItemStack> take(WorksRecipe<ItemVariant> recipe, Stock<ItemVariant> stock)
+    {
+        var picks = plan(recipe, stock);
         var stacks = new ArrayList<ItemStack>();
         if (picks == null)
             return stacks;
         for (var pick : picks)
         {
-            var taken = hoard.extract(pick.item(), pick.count());
+            var taken = stock.extract(pick.item(), pick.count());
             stacks.add(pick.item().toStack((int) taken));
         }
         return stacks;

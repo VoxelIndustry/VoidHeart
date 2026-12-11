@@ -7,6 +7,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignTextSlot;
+import net.voxelindustry.voidheart.client.curse.CurseHooks;
 import net.voxelindustry.voidheart.client.curse.HomilyCurse;
 import net.voxelindustry.voidheart.common.curse.CurseKind;
 import net.voxelindustry.voidheart.common.curse.CurseTimings;
@@ -84,16 +87,24 @@ public class HomilyClientTest implements FabricClientGameTest
 
         waitAge(context, HomilyCurse.NAME_FROM + 6);
         expectClient(context, "Expected the held item's name shown", minecraft -> curse(minecraft).nameShown());
+        var shownName = context.computeOnClient(minecraft -> CurseHooks.selectedItemName() == null ? null : CurseHooks.selectedItemName().getString());
+        var ownName = context.computeOnClient(minecraft -> minecraft.player.getName().getString());
+        expect(ownName.equals(shownName), "Expected the held item named after the player, " + ownName + ", it shows " + shownName);
         context.takeScreenshot("homily-04-name");
 
         waitAge(context, HomilyCurse.SIGN_FROM + 12);
         expectClient(context, "Expected the sign in view to be taken, got " + context.computeOnClient(minecraft -> curse(minecraft).sign()),
                 minecraft -> SIGN.equals(curse(minecraft).sign()));
+        var original = context.computeOnClient(minecraft -> signLine(minecraft, false));
+        var written = context.computeOnClient(minecraft -> signLine(minecraft, true));
+        expect(ownName.equals(written), "Expected the sign to read the player's name, " + ownName + ", it reads " + written);
         context.takeScreenshot("homily-05-sign");
         server.runCommand("tp @a " + aimedPose(0.5, FLAT_FEET, 0.5, SIGN.getX() + 0.5, SIGN.getY() + 0.6, SIGN.getZ() + 0.5));
         context.waitFor(minecraft -> curse(minecraft).signSeen(), 20);
         context.waitTicks(2);
         context.takeScreenshot("homily-06-sign-stared");
+        var after = context.computeOnClient(minecraft -> signLine(minecraft, true));
+        expect(original.equals(after), "Expected the sign to read as it was once stared at, " + original + ", it reads " + after);
         server.runCommand("tp @a 0.5 " + FLAT_FEET + " 0.5 180 8");
 
         waitAge(context, HomilyCurse.DEATH_AT + 3);
@@ -103,6 +114,19 @@ public class HomilyClientTest implements FabricClientGameTest
         context.waitFor(minecraft -> curse(minecraft) == null, CurseTimings.HOMILY_TICKS);
         expect(!chatHas(context, "fell out of the world"), "Expected every lie taken back once it ends");
         waitFor(context, server, 40, "Expected the server to let go of the text curse", minecraft -> net.voxelindustry.voidheart.common.curse.Curses.running(player(minecraft)) == null);
+    }
+
+    /**
+     * The sign's second line, the one its name is written on, as the curse shows it or as it really is.
+     */
+    private static String signLine(Minecraft minecraft, boolean shown)
+    {
+        if (!(minecraft.level.getBlockEntity(SIGN) instanceof SignBlockEntity sign))
+            throw new AssertionError("Expected a sign at " + SIGN);
+        var text = sign.getText(SignTextSlot.FRONT);
+        if (shown)
+            text = CurseHooks.signText(SIGN, text);
+        return text.getMessages(false).get(1).getString();
     }
 
     private static boolean chatHas(ClientGameTestContext context, String text)

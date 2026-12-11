@@ -525,6 +525,17 @@ public class GearRuneClientTest implements FabricClientGameTest
             expect(inventory.countItem(VoidHeartItems.MEMORIAM_SHARD) == 0 && inventory.countItem(RuneContent.GRAVING_INK) == 0,
                     "Setting the slate should take the memoriam and ink");
         });
+        // A second slate is refused for the one already in it
+        server.runOnServer(minecraft ->
+        {
+            var slate = new ItemStack(RuneContent.slate(rune.slate()));
+            slate.set(VoidHeartDataComponents.RUNE, rune);
+            menu(minecraft).setCarried(slate);
+            expect("held".equals(menu(minecraft).setRefusal()), "The refusal should name the slate already set, got " + menu(minecraft).setRefusal());
+        });
+        context.waitTicks(5);
+        context.takeScreenshot("graving-slate-already-held");
+        server.runOnServer(minecraft -> menu(minecraft).setCarried(ItemStack.EMPTY));
         // Lifted back out, the slate comes back with its glyphs and the sword is bare
         server.runOnServer(minecraft ->
         {

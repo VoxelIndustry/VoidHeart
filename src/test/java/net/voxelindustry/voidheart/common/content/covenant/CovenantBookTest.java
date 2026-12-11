@@ -209,4 +209,92 @@ class CovenantBookTest
             assertThat(book.accept(member, owner)).isEqualTo(Outcome.DONE);
         }
     }
+
+    @Test
+    void onlyTheOwnerLetsAMemberDrawAndANewMemberStartsWithout()
+    {
+        book.invite(ada, ben);
+        book.accept(ben, ada);
+        book.invite(ada, cleo);
+        book.accept(cleo, ada);
+        var covenant = book.of(ada).orElseThrow();
+        assertThat(covenant.mayDraw(ada)).as("the owner always draws").isTrue();
+        assertThat(covenant.mayDraw(ben)).as("a new member starts without drawing").isFalse();
+
+        assertThat(book.allowDrawing(ben, cleo, true)).as("only the owner hands out the right").isEqualTo(Outcome.NOT_ALLOWED);
+        assertThat(book.allowDrawing(ada, ada, true)).isEqualTo(Outcome.SELF);
+        assertThat(book.allowDrawing(ada, ben, true)).isEqualTo(Outcome.DONE);
+        assertThat(book.of(ada).orElseThrow().mayDraw(ben)).isTrue();
+        assertThat(book.allowDrawing(ada, ben, false)).isEqualTo(Outcome.DONE);
+        assertThat(book.of(ada).orElseThrow().mayDraw(ben)).isFalse();
+    }
+
+    @Test
+    void aMemberWhoLeavesAndComesBackNoLongerDraws()
+    {
+        book.invite(ada, ben);
+        book.accept(ben, ada);
+        book.allowDrawing(ada, ben, true);
+        book.leave(ben);
+        book.invite(ada, ben);
+        book.accept(ben, ada);
+
+        assertThat(book.of(ada).orElseThrow().mayDraw(ben)).isFalse();
+    }
+
+    @Test
+    void partingsSince_givenAMemberLeavingAndOneEjected_thenNamesBothAndKeepsTheCovenant()
+    {
+        found(ada, ben, cleo, dan);
+        var before = book.rolls();
+
+        book.leave(ben);
+        book.eject(ada, cleo);
+
+        var partings = book.partingsSince(before);
+        assertThat(partings).hasSize(1);
+        var parting = partings.getFirst();
+        assertThat(parting.dissolved()).isFalse();
+        assertThat(parting.owner()).isEqualTo(ada);
+        assertThat(parting.left()).containsExactlyInAnyOrder(ben, cleo);
+    }
+
+    @Test
+    void partingsSince_givenTheOwnerLeaving_thenTheCovenantDissolvesWithEveryMember()
+    {
+        found(ada, ben, cleo);
+        var id = book.of(ada).orElseThrow().id();
+        var before = book.rolls();
+
+        book.leave(ada);
+
+        assertThat(book.partingsSince(before)).containsExactly(new CovenantBook.Parting(id, ada, java.util.Set.of(ada, ben, cleo), true));
+    }
+
+    @Test
+    void partingsSince_givenAnOwnerAcceptingAnotherInvitation_thenTheirCovenantDissolves()
+    {
+        found(ada, ben);
+        var id = book.of(ada).orElseThrow().id();
+        book.invite(cleo, ada);
+        var before = book.rolls();
+
+        book.accept(ada, cleo);
+
+        var partings = book.partingsSince(before);
+        assertThat(partings).extracting(CovenantBook.Parting::covenant, CovenantBook.Parting::dissolved)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(id, true));
+    }
+
+    @Test
+    void partingsSince_givenOnlyNewMembers_thenNamesNoParting()
+    {
+        found(ada, ben);
+        var before = book.rolls();
+
+        found(ada, cleo);
+        book.rename(ada, "Lantern Court");
+
+        assertThat(book.partingsSince(before)).isEmpty();
+    }
 }

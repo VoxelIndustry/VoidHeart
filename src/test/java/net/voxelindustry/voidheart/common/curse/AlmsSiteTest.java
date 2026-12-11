@@ -66,6 +66,31 @@ class AlmsSiteTest
     }
 
     @Test
+    void findsTheShoreBeyondWater()
+    {
+        // Water all round from five blocks out to six, ground beyond it
+        PsalmSite.Terrain island = new PsalmSite.Terrain()
+        {
+            @Override
+            public boolean standsOn(int x, int y, int z)
+            {
+                // From the player at the middle of cell 0, 0 to the middle of this one
+                double distance = Math.hypot(x, z);
+                return y == 0 && (distance < 4.5 || distance >= 6.5);
+            }
+
+            @Override
+            public boolean open(int x, int y, int z)
+            {
+                return y > 0;
+            }
+        };
+        var spot = AlmsSite.find(island, 0.5, 1, 0.5, 180, 4);
+        assertThat(spot).isNotNull();
+        assertThat(Math.hypot(spot.centerX() - 0.5, spot.centerZ() - 0.5)).isGreaterThanOrEqualTo(6);
+    }
+
+    @Test
     void noneWhenBoxedIn()
     {
         PsalmSite.Terrain cell = new PsalmSite.Terrain()

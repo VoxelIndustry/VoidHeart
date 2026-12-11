@@ -136,6 +136,9 @@ public final class KnellLayout
     private static @Nullable Print wallPrint(PsalmSite.Terrain terrain, double fromX, double fromZ, double toX, double toZ, int cellX, int cellZ, int y,
                                              float yaw, boolean left, int variant)
     {
+        // Only blocked overhead, there is no wall at the print's height to set it on
+        if (terrain.open(cellX, y, cellZ))
+            return null;
         int faceX = 0;
         int faceZ = 0;
         double nearest = Double.MAX_VALUE;

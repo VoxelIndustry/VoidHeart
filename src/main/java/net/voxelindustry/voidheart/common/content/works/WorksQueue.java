@@ -2,12 +2,15 @@ package net.voxelindustry.voidheart.common.content.works;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.UUIDUtil;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.function.ToLongBiFunction;
 import java.util.function.ToLongFunction;
 
 /**
@@ -70,20 +73,35 @@ public final class WorksQueue
     }
 
     /**
-     * @param what what was ordered, as the player reads it
+     * @param what      what was ordered, as the player reads it
+     * @param orderer   who placed it, whose research its crafts are checked against; null for an order saved before orders kept it, which only a
+     *                  player's own queue holds
+     * @param orderedAt the game time it was placed, so an Officiant serving two queues takes the older order first; 0 for an order saved before
      */
-    public record Job(int id, String what, long count, List<Task> tasks)
+    public record Job(int id, String what, long count, List<Task> tasks, @Nullable UUID orderer, long orderedAt)
     {
         static final Codec<Job> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.fieldOf("id").forGetter(Job::id),
                 Codec.STRING.fieldOf("what").forGetter(Job::what),
                 Codec.LONG.fieldOf("count").forGetter(Job::count),
-                Task.CODEC.listOf().fieldOf("tasks").forGetter(Job::tasks)
-        ).apply(instance, Job::new));
+                Task.CODEC.listOf().fieldOf("tasks").forGetter(Job::tasks),
+                UUIDUtil.CODEC.optionalFieldOf("orderer").forGetter(job -> Optional.ofNullable(job.orderer())),
+                Codec.LONG.optionalFieldOf("ordered_at", 0L).forGetter(Job::orderedAt)
+        ).apply(instance, (id, what, count, tasks, orderer, orderedAt) -> new Job(id, what, count, tasks, orderer.orElse(null), orderedAt)));
 
         public Job
         {
             tasks = new ArrayList<>(tasks);
+        }
+
+        public Job(int id, String what, long count, List<Task> tasks)
+        {
+            this(id, what, count, tasks, null, 0);
+        }
+
+        private Job withTasks(List<Task> tasks)
+        {
+            return new Job(id, what, count, tasks, orderer, orderedAt);
         }
 
         /**
@@ -143,7 +161,7 @@ public final class WorksQueue
 
     private WorksQueue(List<Job> jobs, int nextId, int legacyBelow)
     {
-        jobs.forEach(job -> this.jobs.add(new Job(job.id(), job.what(), job.count(), job.tasks())));
+        jobs.forEach(job -> this.jobs.add(job.withTasks(job.tasks())));
         this.nextId = Math.max(nextId, jobs.stream().mapToInt(Job::id).max().orElse(0) + 1);
         this.legacyBelow = Math.clamp(legacyBelow, 1, this.nextId);
     }
@@ -160,8 +178,18 @@ public final class WorksQueue
      */
     public int order(String what, long count, List<Task> tasks)
     {
+        return order(what, count, tasks, null, 0);
+    }
+
+    /**
+     * Adds an order placed by someone at a time, crafts of one recipe next to each other merged into one task.
+     *
+     * @return the new job's id
+     */
+    public int order(String what, long count, List<Task> tasks, @Nullable UUID orderer, long orderedAt)
+    {
         var id = nextId++;
-        jobs.add(new Job(id, what, count, merged(tasks)));
+        jobs.add(new Job(id, what, count, merged(tasks), orderer, orderedAt));
         return id;
     }
 
@@ -196,7 +224,7 @@ public final class WorksQueue
                 continue;
             if (existing.tasks().stream().anyMatch(task -> task.working() > 0))
                 return false;
-            jobs.set(index, new Job(existing.id(), existing.what(), existing.count(), merged(tasks)));
+            jobs.set(index, existing.withTasks(merged(tasks)));
             jobs.removeIf(Job::isDone);
             return true;
         }
@@ -221,6 +249,36 @@ public final class WorksQueue
      */
     public @Nullable Claim claimBatch(StationKind station, ToLongFunction<Task> canStart)
     {
+        var candidate = peek(station, (job, task) -> canStart.applyAsLong(task));
+        return candidate == null ? null : take(candidate);
+    }
+
+    /**
+     * Crafts that could be claimed, found without claiming them, so an Officiant serving two queues can take the older order's.
+     *
+     * @param job       the order's id
+     * @param task      the task's place in its order
+     * @param orderedAt when its order was placed
+     */
+    public record Candidate(int job, int task, String recipe, StationKind station, int count, long orderedAt)
+    {
+        /**
+         * @return whether its order was placed before the other's; on a tie, neither is
+         */
+        public boolean before(Candidate other)
+        {
+            return orderedAt < other.orderedAt;
+        }
+    }
+
+    /**
+     * Finds as many crafts as can start together of the first task, oldest order first, that the station runs and that can start at all, never more
+     * than the task has left, without claiming them.
+     *
+     * @param canStart how many crafts of a task's recipe can start now for its order, 0 when none can
+     */
+    public @Nullable Candidate peek(StationKind station, ToLongBiFunction<Job, Task> canStart)
+    {
         for (var job : jobs)
         {
             for (int index = 0; index < job.tasks().size(); index++)
@@ -228,14 +286,24 @@ public final class WorksQueue
                 var task = job.tasks().get(index);
                 if (task.station() != station || task.remaining() <= 0)
                     continue;
-                var count = (int) Math.min(Math.min(task.remaining(), canStart.applyAsLong(task)), Integer.MAX_VALUE);
+                var count = (int) Math.min(Math.min(task.remaining(), canStart.applyAsLong(job, task)), Integer.MAX_VALUE);
                 if (count <= 0)
                     continue;
-                job.tasks().set(index, task.plus(count));
-                return new Claim(job.id(), task.recipe(), station, ERA, count);
+                return new Candidate(job.id(), index, task.recipe(), station, count, job.orderedAt());
             }
         }
         return null;
+    }
+
+    /**
+     * Claims the crafts found by {@link #peek}, which must be called on this queue with nothing changed since.
+     */
+    public Claim take(Candidate candidate)
+    {
+        var job = jobs.stream().filter(existing -> existing.id() == candidate.job()).findFirst().orElseThrow();
+        var task = job.tasks().get(candidate.task());
+        job.tasks().set(candidate.task(), task.plus(candidate.count()));
+        return new Claim(job.id(), task.recipe(), candidate.station(), ERA, candidate.count());
     }
 
     /**

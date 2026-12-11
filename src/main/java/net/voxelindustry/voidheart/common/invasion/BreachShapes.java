@@ -27,6 +27,28 @@ public final class BreachShapes
         return RIBS.computeIfAbsent(key, k -> List.copyOf(RibPlan.rib(index, breach.yaw(), breach.seed())));
     }
 
+    /**
+     * Whether a block, as an offset from the core, belongs to one of a breach's ribs above its mound.
+     */
+    public static synchronized boolean inRib(Breach breach, int rib, int dx, int dy, int dz)
+    {
+        int index = Math.clamp(rib, 0, InvasionBalance.RIBS - 1);
+        long key = breach.node() * 31 + index;
+        if (RIB_SETS.size() > MAX_KEPT)
+            RIB_SETS.clear();
+        var set = RIB_SETS.computeIfAbsent(key, k ->
+        {
+            var blocks = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            for (var block : rib(breach, index))
+                if (block.part() != RibPlan.Part.MOUND)
+                    blocks.add(net.minecraft.core.BlockPos.asLong(block.dx(), block.dy(), block.dz()));
+            return blocks;
+        });
+        return set.contains(net.minecraft.core.BlockPos.asLong(dx, dy, dz));
+    }
+
+    private static final Long2ObjectOpenHashMap<it.unimi.dsi.fastutil.longs.LongOpenHashSet> RIB_SETS = new Long2ObjectOpenHashMap<>();
+
     public static synchronized FleshFront front(Breach breach)
     {
         if (FRONTS.size() > MAX_KEPT)
@@ -47,6 +69,7 @@ public final class BreachShapes
     public static synchronized void clear()
     {
         RIBS.clear();
+        RIB_SETS.clear();
         FRONTS.clear();
         NEXUS_FRONTS.clear();
     }

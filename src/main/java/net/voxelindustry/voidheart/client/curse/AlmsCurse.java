@@ -157,7 +157,8 @@ public final class AlmsCurse extends ClientCurse
         if (grabbedAt < 0)
         {
             double away = Math.hypot(player.getX() - spot.centerX(), player.getZ() - spot.centerZ());
-            if (away <= REACH)
+            // Passing over it high up doesn't reach it
+            if (away <= REACH && Math.abs(player.getY() - spot.y()) <= REACH)
             {
                 // Where it bobbed when caught, read before the grab starts so it is still the bobbing height
                 caughtY = (float) itemY(age);
@@ -230,7 +231,8 @@ public final class AlmsCurse extends ClientCurse
     {
         if (grabbedAt < 0 || time < grabbedAt)
             return spot.y() + ITEM_LIFT + BOB + Mth.sin(time / 10 + bobOffset) * BOB;
-        return caughtY + handOffset(time - grabbedAt) - handOffset(RISE_TICKS);
+        // Held where it was caught while the hand rises to it, then carried down
+        return caughtY + handOffset(Math.max(time - grabbedAt, RISE_TICKS)) - handOffset(RISE_TICKS);
     }
 
     /**

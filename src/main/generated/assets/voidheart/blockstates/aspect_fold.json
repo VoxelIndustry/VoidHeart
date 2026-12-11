@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "covenant=false,lit=false": {
+      "model": "voidheart:block/aspect_fold_dim"
+    },
+    "covenant=false,lit=true": {
       "model": "voidheart:block/aspect_fold"
+    },
+    "covenant=true,lit=false": {
+      "model": "voidheart:block/aspect_fold_covenant"
+    },
+    "covenant=true,lit=true": {
+      "model": "voidheart:block/aspect_fold_covenant_lit"
     }
   }
 }

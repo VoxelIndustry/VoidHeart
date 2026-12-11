@@ -44,20 +44,39 @@ public final class CovenantBook
         }
     }
 
-    /** A covenant as it stands. The owner is always among the members. */
-    public record Covenant(UUID id, UUID owner, Optional<String> name, Set<UUID> members, Set<UUID> inviters)
+    /**
+     * A covenant as it stands. The owner is always among the members.
+     *
+     * @param drawers the members the owner let draw from the covenant's hoard through the works, beside the owner
+     */
+    public record Covenant(UUID id, UUID owner, Optional<String> name, Set<UUID> members, Set<UUID> inviters, Set<UUID> drawers)
     {
         public static final Codec<Covenant> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.STRING_CODEC.fieldOf("id").forGetter(Covenant::id),
                 UUIDUtil.STRING_CODEC.fieldOf("owner").forGetter(Covenant::owner),
                 Codec.STRING.optionalFieldOf("name").forGetter(Covenant::name),
                 UUIDUtil.STRING_CODEC.listOf().fieldOf("members").forGetter(covenant -> List.copyOf(covenant.members())),
-                UUIDUtil.STRING_CODEC.listOf().optionalFieldOf("inviters", List.of()).forGetter(covenant -> List.copyOf(covenant.inviters()))
-        ).apply(instance, (id, owner, name, members, inviters) -> new Covenant(id, owner, name, new LinkedHashSet<>(members), new HashSet<>(inviters))));
+                UUIDUtil.STRING_CODEC.listOf().optionalFieldOf("inviters", List.of()).forGetter(covenant -> List.copyOf(covenant.inviters())),
+                UUIDUtil.STRING_CODEC.listOf().optionalFieldOf("drawers", List.of()).forGetter(covenant -> List.copyOf(covenant.drawers()))
+        ).apply(instance, (id, owner, name, members, inviters, drawers) -> new Covenant(id, owner, name, new LinkedHashSet<>(members), new HashSet<>(inviters),
+                new HashSet<>(drawers))));
+
+        public Covenant(UUID id, UUID owner, Optional<String> name, Set<UUID> members, Set<UUID> inviters)
+        {
+            this(id, owner, name, members, inviters, new HashSet<>());
+        }
 
         public boolean mayInvite(UUID player)
         {
             return owner.equals(player) || inviters.contains(player);
+        }
+
+        /**
+         * @return whether the member's works may take from and craft into the covenant's hoard: its owner always, anyone else once the owner allowed it
+         */
+        public boolean mayDraw(UUID player)
+        {
+            return owner.equals(player) || members.contains(player) && drawers.contains(player);
         }
     }
 
@@ -100,7 +119,10 @@ public final class CovenantBook
             var inviters = new HashSet<>(covenant.inviters());
             inviters.retainAll(members);
             inviters.remove(covenant.owner());
-            var mended = new Covenant(covenant.id(), covenant.owner(), covenant.name(), members, inviters);
+            var drawers = new HashSet<>(covenant.drawers());
+            drawers.retainAll(members);
+            drawers.remove(covenant.owner());
+            var mended = new Covenant(covenant.id(), covenant.owner(), covenant.name(), members, inviters, drawers);
             this.covenants.put(mended.id(), mended);
             members.forEach(member -> memberships.put(member, mended.id()));
         }
@@ -153,6 +175,55 @@ public final class CovenantBook
     public Collection<Covenant> covenants()
     {
         return List.copyOf(covenants.values());
+    }
+
+    /**
+     * Who belonged to a covenant at one reading of the book.
+     */
+    public record Roll(UUID owner, Set<UUID> members)
+    {
+    }
+
+    /**
+     * What changed for a covenant between two readings of the book.
+     *
+     * @param left      who is no longer in it, everyone it had if it dissolved
+     * @param dissolved whether it is gone
+     */
+    public record Parting(UUID covenant, UUID owner, Set<UUID> left, boolean dissolved)
+    {
+    }
+
+    /**
+     * @return every covenant's owner and members as they stand, copied, to compare a later reading with
+     */
+    public Map<UUID, Roll> rolls()
+    {
+        var rolls = new HashMap<UUID, Roll>();
+        covenants.forEach((id, covenant) -> rolls.put(id, new Roll(covenant.owner(), Set.copyOf(covenant.members()))));
+        return rolls;
+    }
+
+    /**
+     * @return each covenant that lost members or dissolved since the book read as the rolls given
+     */
+    public List<Parting> partingsSince(Map<UUID, Roll> before)
+    {
+        var partings = new ArrayList<Parting>();
+        before.forEach((id, roll) ->
+        {
+            var now = covenants.get(id);
+            if (now == null)
+            {
+                partings.add(new Parting(id, roll.owner(), roll.members(), true));
+                return;
+            }
+            var left = new LinkedHashSet<>(roll.members());
+            left.removeAll(now.members());
+            if (!left.isEmpty())
+                partings.add(new Parting(id, roll.owner(), left, false));
+        });
+        return partings;
     }
 
     /**
@@ -242,7 +313,7 @@ public final class CovenantBook
         if (trimmed.length() > MAX_NAME_LENGTH || trimmed.chars().anyMatch(Character::isISOControl))
             return Outcome.BAD_NAME;
         replace(new Covenant(covenant.id(), covenant.owner(), trimmed.isEmpty() ? Optional.empty() : Optional.of(trimmed), covenant.members(),
-                covenant.inviters()));
+                covenant.inviters(), covenant.drawers()));
         return Outcome.DONE;
     }
 
@@ -263,6 +334,23 @@ public final class CovenantBook
             covenant.inviters().remove(member);
             invitations.removeIf(invitation -> invitation.from().equals(member));
         }
+        return Outcome.DONE;
+    }
+
+    /** The owner lets a member draw from the covenant's hoard through the works, or takes that back. A new member starts without it. */
+    public Outcome allowDrawing(UUID owner, UUID member, boolean allowed)
+    {
+        var covenant = owned(owner);
+        if (covenant == null)
+            return Outcome.NOT_ALLOWED;
+        if (owner.equals(member))
+            return Outcome.SELF;
+        if (!covenant.members().contains(member))
+            return Outcome.NOT_MEMBER;
+        if (allowed)
+            covenant.drawers().add(member);
+        else
+            covenant.drawers().remove(member);
         return Outcome.DONE;
     }
 
@@ -301,6 +389,7 @@ public final class CovenantBook
     {
         covenant.members().remove(member);
         covenant.inviters().remove(member);
+        covenant.drawers().remove(member);
         memberships.remove(member);
         invitations.removeIf(invitation -> invitation.from().equals(member));
     }

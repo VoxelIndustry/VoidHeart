@@ -369,6 +369,7 @@ public class VoidHeartClient implements ClientModInitializer
         LevitationClient.register();
         net.voxelindustry.voidheart.client.render.altar.AltarChoiceHint.register();
         net.voxelindustry.voidheart.client.screen.ReadKey.register();
+        net.voxelindustry.voidheart.client.screen.HoardBagKey.register();
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
@@ -410,6 +411,11 @@ public class VoidHeartClient implements ClientModInitializer
             if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == payload.containerId())
                 menu.receive(payload);
         });
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.hoard.HoardLogPayloads.Entries.TYPE, (payload, context) ->
+        {
+            if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == payload.containerId())
+                menu.receive(payload);
+        });
         ClientPlayNetworking.registerGlobalReceiver(WorksPayloads.Makeable.TYPE, (payload, context) ->
         {
             if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == payload.containerId())
@@ -426,6 +432,11 @@ public class VoidHeartClient implements ClientModInitializer
                 menu.receive(payload);
         });
         ClientPlayNetworking.registerGlobalReceiver(WorksPayloads.Roster.TYPE, (payload, context) ->
+        {
+            if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == payload.containerId())
+                menu.receive(payload);
+        });
+        ClientPlayNetworking.registerGlobalReceiver(WorksPayloads.Scope.TYPE, (payload, context) ->
         {
             if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == payload.containerId())
                 menu.receive(payload);

@@ -49,9 +49,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public class GravingMenu extends AbstractContainerMenu
 {
-    public static final int WORK_X      = 133;
+    public static final int WORK_X      = 129;
     public static final int WORK_Y      = 27;
-    public static final int INVENTORY_X = 69;
+    public static final int INVENTORY_X = 49;
     public static final int INVENTORY_Y = 158;
     private static final int HOTBAR_GAP = 4;
 
@@ -749,8 +749,10 @@ public class GravingMenu extends AbstractContainerMenu
             return nodeRefusal();
         var holder = workStack();
         var carrier = RuneHolders.carrierOf(holder);
-        if (carrier == null || RuneHolders.rune(holder) != null || !(getCarried().getItem() instanceof RuneSlateItem slate))
+        if (carrier == null || !(getCarried().getItem() instanceof RuneSlateItem slate))
             return "nothing";
+        if (RuneHolders.rune(holder) != null)
+            return "held";
         if (!slate.size().fitsWithin(carrier.largest()))
             return "slate_size";
         if (rememberedBy(carrier) && data.get(ARMS) == 0)

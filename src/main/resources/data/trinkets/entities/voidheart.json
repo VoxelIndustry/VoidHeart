@@ -1,4 +1,4 @@
 {
   "entities": ["player"],
-  "slots": ["chest/shielding_apparatus", "head/shoulder_eye", "legs/belt"]
+  "slots": ["chest/shielding_apparatus", "head/shoulder_eye", "legs/belt", "legs/hoard_bag"]
 }

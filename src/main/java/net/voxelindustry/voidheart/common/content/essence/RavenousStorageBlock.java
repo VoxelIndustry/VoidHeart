@@ -1,8 +1,12 @@
 package net.voxelindustry.voidheart.common.content.essence;
 
+import net.voxelindustry.voidheart.common.content.hoard.CovenantLook;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -14,6 +18,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.voxelindustry.voidheart.common.block.TwoHighBlock;
@@ -91,6 +96,7 @@ public class RavenousStorageBlock extends TwoHighBlock<RavenousStorageBlock.Rave
                 .setValue(BlockStateProperties.FACING, Direction.UP)
                 .setValue(PART, RavenousStoragePart.BASE)
                 .setValue(FILL, 0)
+                .setValue(CovenantLook.COVENANT, false)
         );
     }
 
@@ -104,7 +110,7 @@ public class RavenousStorageBlock extends TwoHighBlock<RavenousStorageBlock.Rave
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
         super.createBlockStateDefinition(builder);
-        builder.add(BlockStateProperties.FACING, FILL);
+        builder.add(BlockStateProperties.FACING, FILL, CovenantLook.COVENANT);
     }
 
     @Override
@@ -113,6 +119,17 @@ public class RavenousStorageBlock extends TwoHighBlock<RavenousStorageBlock.Rave
         var storage = stack.get(VoidHeartDataComponents.ESSENCE_STORAGE);
         if (storage != null && level.getBlockEntity(pos) instanceof RavenousStorageTile tile)
             tile.restoreStorage(storage);
+    }
+
+    /** Sneaking widens it to its pocket owner's covenant, or keeps it for them again. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
+    {
+        if (!player.isShiftKeyDown() || !(level.getBlockEntity(isUpper(state) ? pos.below() : pos) instanceof RavenousStorageTile tile))
+            return InteractionResult.PASS;
+        if (player instanceof ServerPlayer serverPlayer)
+            tile.toggleWidening(serverPlayer);
+        return InteractionResult.SUCCESS;
     }
 
     /**

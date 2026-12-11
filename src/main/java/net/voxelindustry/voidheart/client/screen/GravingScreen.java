@@ -56,7 +56,8 @@ import static net.voxelindustry.voidheart.client.screen.ResearchScreen.RULE_COLO
 /**
  * The Graving Table's grid over the player's inventory, cut in the same slab as the apparatus grid. A memoriam slate lies in a torn hole lit from below; on the
  * tablet beside it sit the socket for the slate or staff, the rune's weight against what the player bears, the table's four essence vials, and the glyphs the
- * player knows, a row for each role.
+ * player knows, a row for each role. The Foresight films the rune in a slab of its own on the left, as wide as the screen leaves it, a Graven Tablet's graph
+ * stands between the two, and the hoard's stock hangs on the right.
  * <p>
  * Laid glyphs are their characters of the Kernacian script cut into the slate at full resolution, one character a cell, with a rim glistening round each piece
  * so it reads as one block. Palette icons stay small and flat, so the two never look alike. The pointer over the slate shines like a projector: strokes near
@@ -70,37 +71,43 @@ import static net.voxelindustry.voidheart.client.screen.ResearchScreen.RULE_COLO
  */
 public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 {
-    private static final int PANEL_W   = 300;
+    static final int         PANEL_W   = 260;
     private static final int PANEL_H   = 240;
-    private static final int PAD       = 10;
+    private static final int PAD       = 8;
     private static final int TITLE_Y   = 8;
     private static final int WELL_X    = PAD;
     private static final int WELL_Y    = 20;
     private static final int WELL      = 108;
     private static final int WELL_RIM  = 4;
     static final int CELL      = RuneCarving.SIZE;
-    private static final int TABLET_X  = WELL_X + WELL + 8;
+    static final int         TABLET_X  = WELL_X + WELL + 6;
     private static final int TABLET_W  = PANEL_W - TABLET_X - PAD;
     private static final int TABLET_H  = 122;
     private static final int WHISPER_Y = WELL_Y + TABLET_H + 3;
     private static final int TEAR      = 3;
 
     private static final int BAR_X      = 30;
-    private static final int BAR_Y      = 16;
+    private static final int LABEL_Y    = 3;
+    private static final int BAR_Y      = 13;
     private static final int BAR_H      = 5;
     private static final int NOTCH      = 5;
-    private static final int VIALS_Y    = 26;
+    private static final int VIALS_Y    = 21;
     private static final int VIAL_W     = 8;
     private static final int VIAL_H     = 10;
-    private static final int LIFT_W     = 62;
-    private static final int PALETTE_Y  = 44;
+    private static final int VIAL_GAP   = 2;
+    private static final int PALETTE_Y  = 35;
     private static final int CHIP_W     = 16;
-    private static final int CHIP_H     = 12;
+    private static final int CHIP_H     = 10;
     private static final int CHIP_GAP   = 1;
     private static final int ROW_GAP    = 1;
-    private static final int CHIPS_ROW  = 9;
+    private static final int CHIPS_ROW  = 7;
     static final int SLATE_LIP  = 4;
     private static final int SIDE_GAP     = 3;
+    /** Room kept clear at the screen's edges. */
+    private static final int MARGIN       = 4;
+    /** The Foresight's slab on the left: no narrower than this, or it gives way to an icon on the table, and no wider. */
+    private static final int FORESIGHT_MIN = 140;
+    private static final int FORESIGHT_MAX = 280;
     private static final int SIDE_W       = 92;
     private static final int SIDE_TABLET  = 7;
     private static final int PLATE        = 18;
@@ -213,8 +220,6 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private int rotation;
     /** One bit per mouse button whose press this screen took rather than passed on to the container screen, so overlapping presses each end where they began. */
     private int ownPresses;
-    /** Whether the tablet's graph takes the hoard's place right of the table, the screen being too narrow to show it beside the table as well. */
-    private boolean graphInstead;
     /** Where the reading line was last drawn: x, y, width, height. */
     private int @Nullable [] whisperBounds;
     private @Nullable Foretold foretoldFor;
@@ -222,6 +227,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private @Nullable ForesightPane foresight;
     /** Whether the screen is wide enough for the hoard's slab beside the table. */
     private boolean hoardFits = true;
+    /** How wide the Foresight's slab stands left of the table, 0 when the screen leaves too little room and it is only an icon. */
+    private int foresightW;
+    /** The width the Foresight's slab was last baked at. */
+    private int bakedForesightW = -1;
+    /** Where the leftmost slab starts. */
+    private int spanLeft;
     /** Whether the screen is too narrow for the table and the tablet's graph side by side, so tabs show one at a time. */
     private boolean tabbed;
     /** Whether the tabs show the tablet's graph rather than the table. */
@@ -239,6 +250,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         super.init();
         bakePanel();
+        // Its texture may have been released while a page was read over the screen
+        bakedForesightW = -1;
         carvings = KernacianCarvings.get(minecraft);
         if (foresight == null)
             foresight = new ForesightPane(font);
@@ -325,16 +338,32 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                 int rim = Math.min(Math.min(x, y), Math.min(GRAPH_W - 1 - x, GRAPH_H - 1 - y));
                 graph.setPixel(x, y, rim == 0 ? OUTLINE_COLOR : ResearchVoid.stoneAt(stone, x + 7, y + PANEL_H / 3, rim, seed));
             }
-        // The Foresight's slab under the hoard's, as tall as the table; what the hoard leaves of it is drawn
-        var foreseen = new NativeImage(SIDE_W, PANEL_H, false);
+        if (stone != null)
+            stone.close();
+        ResearchVoid.upload(minecraft, SIDE, side);
+        ResearchVoid.upload(minecraft, GRAPH, graph);
+    }
+
+    /**
+     * The Foresight's slab left of the table, as tall as it and as wide as the layout gives it, baked again whenever that width changes.
+     */
+    private void bakeForesight()
+    {
+        if (foresightW == bakedForesightW || foresightW <= 0)
+            return;
+        bakedForesightW = foresightW;
+        var stone = ResearchVoid.readStone(minecraft);
+        long seed = minecraft.player == null ? 0 : minecraft.player.getUUID().getLeastSignificantBits();
+        var foreseen = new NativeImage(foresightW, PANEL_H, false);
         for (int y = 0; y < PANEL_H; y++)
-            for (int x = 0; x < SIDE_W; x++)
-                foreseen.setPixel(x, y, ResearchVoid.stoneAt(stone, PANEL_W + x, SIDE_H + y, Math.max(1, Math.min(x, SIDE_W - 1 - x)), seed));
+            for (int x = 0; x < foresightW; x++)
+            {
+                int rim = Math.min(Math.min(x, y), Math.min(foresightW - 1 - x, PANEL_H - 1 - y));
+                foreseen.setPixel(x, y, rim == 0 ? OUTLINE_COLOR : ResearchVoid.stoneAt(stone, x + 3 * PANEL_W, y, rim, seed));
+            }
         if (stone != null)
             stone.close();
         ResearchVoid.upload(minecraft, FORESIGHT, foreseen);
-        ResearchVoid.upload(minecraft, SIDE, side);
-        ResearchVoid.upload(minecraft, GRAPH, graph);
     }
 
     public static int rgb(Glyph glyph)
@@ -420,7 +449,9 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private int[] liftBounds()
     {
         var tablet = tablet();
-        return new int[] { tablet.x() + tablet.width() - 6 - LIFT_W, tablet.y() + VIALS_Y - 1, LIFT_W, VIAL_H + 2 };
+        // Right of the vials, to the tablet's edge
+        int x = tablet.x() + BAR_X + VIALS.length * (VIAL_W + VIAL_GAP) + 1;
+        return new int[] { x, tablet.y() + VIALS_Y - 1, tablet.x() + tablet.width() - 6 - x, VIAL_H + 2 };
     }
 
     private boolean overLift(double mouseX, double mouseY)
@@ -487,7 +518,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         if (!(menu.getCarried().getItem() instanceof RuneSlateItem))
             return false;
-        return menu.onTablet() || RuneHolders.carrierOf(menu.workStack()) != null && RuneHolders.rune(menu.workStack()) == null;
+        // An item already holding a slate counts: the click is refused with the reason rather than swapping the item for the slate
+        return menu.onTablet() || RuneHolders.carrierOf(menu.workStack()) != null;
     }
 
     @Override
@@ -645,7 +677,9 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     }
 
     /**
-     * Below {@link #TABBED_BELOW} a tablet's graph can't stand beside the table, so the two take turns, centred, with their tabs above them.
+     * Below {@link #TABBED_BELOW} a tablet's graph can't stand beside the table, so the two take turns, centred, with their tabs above them. Otherwise the
+     * slabs stand side by side, centred together: the Foresight, the graph on a tablet, the table and the hoard's stock. What the screen leaves goes to the
+     * Foresight; when that is too little for it, the hoard's stock gives way first, then the Foresight shrinks to an icon on the table.
      */
     private void layout()
     {
@@ -655,8 +689,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         tableTabButton.visible = graphTabButton.visible = tabbed;
         if (tabbed)
         {
-            graphInstead = false;
             hoardFits = false;
+            foresightW = 0;
             leftPos = Math.max(0, (width - PANEL_W) / 2);
             topPos = Math.max(TAB_H + TAB_GAP, (height - PANEL_H + TAB_H + TAB_GAP) / 2);
             int tabsWidth = tableTabButton.getWidth() + TAB_GAP + graphTabButton.getWidth();
@@ -669,21 +703,29 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             return;
         }
         topPos = (height - imageHeight) / 2;
-        // The right column always holds the Foresight, under the hoard when there is one
-        int span = PANEL_W + SIDE_GAP + SIDE_W;
-        int before = menu.onTablet() ? GRAPH_W + SIDE_GAP : 0;
-        graphInstead = menu.onTablet() && span + before > width;
-        if (graphInstead)
+        int graph = menu.onTablet() ? GRAPH_W + SIDE_GAP : 0;
+        int hoard = menu.linked() ? SIDE_GAP + SIDE_W : 0;
+        int room = width - 2 * MARGIN - PANEL_W - graph;
+        if (hoard > 0 && room - hoard - SIDE_GAP >= FORESIGHT_MIN)
         {
-            span = PANEL_W + SIDE_GAP + GRAPH_W;
-            before = 0;
+            hoardFits = true;
+            foresightW = Math.min(FORESIGHT_MAX, room - hoard - SIDE_GAP);
         }
-        // The right column, the hoard's slab and the Foresight, is left off a screen too narrow to hold it beside the table, rather than pushing the table
-        // off the left edge
-        hoardFits = graphInstead || span + before <= width;
-        if (!hoardFits)
-            span = PANEL_W;
-        leftPos = Math.max(0, (width - span - before) / 2 + before);
+        // Without room for both, the Foresight keeps the screen and the hoard's stock is left to the tablet's own label
+        else if (room - SIDE_GAP >= FORESIGHT_MIN)
+        {
+            hoardFits = false;
+            foresightW = Math.min(FORESIGHT_MAX, room - SIDE_GAP);
+        }
+        else
+        {
+            hoardFits = hoard > 0 && room >= hoard;
+            foresightW = 0;
+        }
+        int span = (foresightW > 0 ? foresightW + SIDE_GAP : 0) + graph + PANEL_W + (hoardFits ? hoard : 0);
+        spanLeft = Math.max(0, (width - span) / 2);
+        leftPos = spanLeft + (foresightW > 0 ? foresightW + SIDE_GAP : 0) + graph;
+        bakeForesight();
     }
 
     @Override
@@ -708,8 +750,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (showsForesight())
         {
             var pane = foresightPanel();
-            graphics.blit(RenderPipelines.GUI_TEXTURED, FORESIGHT, pane.x(), pane.y(), 0, 0, SIDE_W, pane.height(), SIDE_W, PANEL_H);
-            graphics.outline(pane.x(), pane.y(), pane.width(), pane.height(), OUTLINE_COLOR);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, FORESIGHT, pane.x(), pane.y(), 0, 0, pane.width(), pane.height(), pane.width(), PANEL_H);
         }
         ResearchScreen.tablet(graphics, tablet());
         for (var slot : menu.slots)
@@ -717,7 +758,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             int x = leftPos + slot.x - 1;
             int y = topPos + slot.y - 1;
             graphics.fill(x, y, x + 18, y + 18, SLOT_BACK);
-            graphics.outline(x, y, 18, 18, slot.index == 0 && settingSlate() ? FITS_COLOR : CELL_LINE);
+            graphics.outline(x, y, 18, 18, slot.index == 0 && settingSlate() ? menu.setRefusal() == null ? FITS_COLOR : LACK_COLOR : CELL_LINE);
         }
         if (size() > 0)
             extractSlate(graphics);
@@ -848,10 +889,10 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         return super.hasClickedOutside(mouseX, mouseY, left, top);
     }
 
-    /** Whether the hoard's slab shows beside the table: while it is linked and the screen holds it, unless the tablet's graph has taken its place. */
+    /** Whether the hoard's slab shows beside the table: while it is linked and the screen holds it. */
     private boolean showsHoard()
     {
-        return menu.linked() && hoardFits && !graphInstead;
+        return menu.linked() && hoardFits;
     }
 
     /**
@@ -1159,11 +1200,11 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         int barX = tablet.x() + BAR_X;
         int barW = tablet.width() - BAR_X - 6;
         int barY = tablet.y() + BAR_Y;
-        graphics.text(font, Component.translatable(MODID + ".graving_screen.weight"), barX, tablet.y() + 5, MUTED_COLOR, false);
+        graphics.text(font, Component.translatable(MODID + ".graving_screen.weight"), barX, tablet.y() + LABEL_Y, MUTED_COLOR, false);
         if (menu.linked())
         {
             var hoard = Component.translatable(MODID + ".graving_screen.hoard");
-            graphics.text(font, hoard, tablet.x() + tablet.width() - 6 - font.width(hoard), tablet.y() + 5, FITS_COLOR, false);
+            graphics.text(font, hoard, tablet.x() + tablet.width() - 6 - font.width(hoard), tablet.y() + LABEL_Y, FITS_COLOR, false);
         }
         graphics.fill(barX, barY, barX + barW, barY + BAR_H, BAR_BACK);
         int bearable = Math.max(1, menu.bearableStrain());
@@ -1185,7 +1226,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
         for (int i = 0; i < VIALS.length; i++)
         {
-            int x = barX + i * (VIAL_W + 2);
+            int x = barX + i * (VIAL_W + VIAL_GAP);
             int y = tablet.y() + VIALS_Y;
             int fill = VIAL_H * menu.tank(VIALS[i]) / RuneBalance.TABLE_TANK;
             graphics.fill(x, y, x + VIAL_W, y + VIAL_H, BAR_BACK);
@@ -1229,7 +1270,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         graphics.fill(x, y, x + CHIP_W, y + CHIP_H, ARGB.color(alpha, ARGB.srgbLerp(CARVED_TINT, PLATE_COLOR, rgb)));
         graphics.outline(x, y, CHIP_W, CHIP_H, glyph == picked ? PICKED_COLOR : ARGB.color(alpha, ARGB.srgbLerp(0.5F, PLATE_COLOR, rgb)));
         var first = RuneScript.marks(glyph, 0).getFirst();
-        graphics.blit(RenderPipelines.GUI_TEXTURED, SCRIPT, x + 1, y + 2, first.character() * SCRIPT_CELL, 0, SCRIPT_CELL, SCRIPT_CELL, SCRIPT_CELL,
+        graphics.blit(RenderPipelines.GUI_TEXTURED, SCRIPT, x + 1, y + 1, first.character() * SCRIPT_CELL, 0, SCRIPT_CELL, SCRIPT_CELL, SCRIPT_CELL,
                 SCRIPT_CELL, SCRIPT_W, SCRIPT_H, ARGB.color(alpha, rgb));
         for (var cell : glyph.shape().cells())
             graphics.fill(x + 10 + cell.x(), y + 2 + cell.y(), x + 11 + cell.x(), y + 3 + cell.y(), ARGB.color(alpha, rgb));
@@ -1339,22 +1380,27 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     /** The card of what the Foresight shows this frame, the rune held over the slate included. */
     private List<Component> shownForetelling = List.of();
 
-    /** Whether the right column has room for the Foresight: wherever the screen holds the column and the tablet's graph hasn't taken it. */
+    /** Whether the screen leaves the Foresight its slab left of the table. */
     private boolean showsForesight()
     {
-        return hoardFits && !graphInstead;
+        return foresightW > 0 && showsTable();
     }
 
-    /** Whether the screen is too narrow for the column, so the Foresight is only an icon on the table's slab that opens it wide. */
+    /** Whether the screen is too narrow for the Foresight's slab, so it is only an icon on the table's slab that opens it wide. */
     private boolean compactForesight()
     {
-        return !hoardFits && !graphInstead;
+        return foresightW <= 0;
+    }
+
+    /** Whether the tablet's graph offers the rehearsal, as the Foresight that otherwise does is only an icon. */
+    private boolean graphRehearses()
+    {
+        return showsGraph() && !tabbed && compactForesight();
     }
 
     private Bounds foresightPanel()
     {
-        int y = showsHoard() ? topPos + SIDE_H + SIDE_GAP : topPos;
-        return new Bounds(leftPos + PANEL_W + SIDE_GAP, y, SIDE_W, topPos + PANEL_H - y);
+        return new Bounds(spanLeft, topPos, foresightW, PANEL_H);
     }
 
     /**
@@ -1438,8 +1484,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         {
             var card = new ArrayList<>(shownForetelling);
             card.add(Component.translatable(MODID + ".graving_screen.foresight.replay").withStyle(ChatFormatting.DARK_GRAY));
-            // Wrapped to the room left of the pointer, so a long line, as a litany's deed, never runs off the screen
-            int wrap = Math.max(CARD_LEAST_WRAP, Math.min(CARD_MOST_WRAP, mouseX - 12));
+            // Wrapped to the room on the wider side of the pointer, so a long line, as a litany's deed, never runs off the screen
+            int wrap = Math.max(CARD_LEAST_WRAP, Math.min(CARD_MOST_WRAP, Math.max(mouseX, width - mouseX) - 12));
             var lines = new ArrayList<FormattedCharSequence>();
             for (var line : card)
                 lines.addAll(font.split(line, wrap));
@@ -1525,14 +1571,14 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         var tablet = tablet();
         int width = font.width(Component.translatable(MODID + ".graving_screen.hoard"));
         int x = tablet.x() + tablet.width() - 6 - width;
-        return mouseX >= x && mouseX < x + width && mouseY >= tablet.y() + 4 && mouseY < tablet.y() + 14;
+        return mouseX >= x && mouseX < x + width && mouseY >= tablet.y() + LABEL_Y - 1 && mouseY < tablet.y() + LABEL_Y + 9;
     }
 
     // The Graven Tablet's graph
 
     private Bounds graphPanel()
     {
-        int x = tabbed ? Math.max(0, (width - GRAPH_W) / 2) : graphInstead ? leftPos + PANEL_W + SIDE_GAP : leftPos - SIDE_GAP - GRAPH_W;
+        int x = tabbed ? Math.max(0, (width - GRAPH_W) / 2) : leftPos - SIDE_GAP - GRAPH_W;
         return new Bounds(x, topPos, GRAPH_W, GRAPH_H);
     }
 
@@ -1558,7 +1604,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private boolean overGraphRehearse(double mouseX, double mouseY)
     {
-        if (!graphInstead || !menu.rehearsable())
+        if (!graphRehearses() || !menu.rehearsable())
             return false;
         var at = graphRehearseBounds();
         return mouseX >= at[0] && mouseX < at[0] + at[2] && mouseY >= at[1] && mouseY < at[1] + at[3];
@@ -1685,7 +1731,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             var text = Component.translatable(MODID + ".graving_screen.complex.lift", menu.selected() + 1);
             graphics.text(font, text, lift[0] + (lift[2] - font.width(text)) / 2, lift[1] + 2, hover ? PICKED_COLOR : MUTED_COLOR, false);
         }
-        if (graphInstead && menu.rehearsable())
+        if (graphRehearses() && menu.rehearsable())
         {
             var at = graphRehearseBounds();
             boolean hover = overGraphRehearse(mouseX, mouseY);
@@ -1848,7 +1894,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     public int[] foresightRehearseCenter()
     {
-        if (graphInstead)
+        if (graphRehearses())
         {
             var at = graphRehearseBounds();
             return new int[] { at[0] + at[2] / 2, at[1] + at[3] / 2 };

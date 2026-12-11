@@ -5,6 +5,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundEventListener;
+import net.minecraft.client.sounds.WeighedSoundEvents;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -14,6 +18,8 @@ import net.voxelindustry.voidheart.common.curse.CurseKind;
 import net.voxelindustry.voidheart.common.curse.CurseTimings;
 import net.voxelindustry.voidheart.common.curse.Curses;
 import org.jspecify.annotations.Nullable;
+
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -98,7 +104,7 @@ public class CreedClientTest implements FabricClientGameTest
         context.takeScreenshot("creed-04-closing");
         var latch = doorway.add(face.scale(2.5));
         server.runCommand("execute anchored eyes run tp @a " + latch.x + " " + FLAT_FEET + " " + latch.z + " facing " + doorway.x + " " + doorway.y + " " + doorway.z);
-        context.waitFor(minecraft -> curse(minecraft) == null || curse(minecraft).latched(), 10);
+        waitForClient(context, 10, "Expected the door to latch as the player comes", minecraft -> curse(minecraft) != null && curse(minecraft).latched());
         context.waitTicks(2);
         context.takeScreenshot("creed-05-wall-again");
         context.waitFor(minecraft -> curse(minecraft) == null, 40);
@@ -111,18 +117,33 @@ public class CreedClientTest implements FabricClientGameTest
         server.runCommand("tp @a 0.5 " + FLAT_FEET + " 0.5 0 0");
         hideGui(context, false);
         context.waitTicks(5);
-        server.runCommand("voidheart curse trigger creed @a");
-        context.waitFor(minecraft -> curse(minecraft) != null && curse(minecraft).site() != null, 20);
-        // Lit once the dark doorway is chosen, so the darkening edges show against the hall
-        server.runCommand("fill -7 " + (FLAT_FEET + 5) + " -20 7 " + (FLAT_FEET + 5) + " 3 glowstone");
-        int resistUntil = CurseTimings.CREED_TICKS - CreedCurse.RESIST_TICKS + 70;
-        // Turned away again and again, never looking long enough to give in
-        while (context.computeOnClient(minecraft -> curse(minecraft) != null && curse(minecraft).age() < resistUntil))
+        var breaths = new AtomicInteger();
+        SoundEventListener listener = (SoundInstance sound, WeighedSoundEvents events, float range) ->
         {
-            server.runCommand("tp @a 0.5 " + FLAT_FEET + " 0.5 0 0");
-            context.waitTicks(15);
+            if (sound.getIdentifier().equals(SoundEvents.PLAYER_BREATH.location()))
+                breaths.incrementAndGet();
+        };
+        context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
+        try
+        {
+            server.runCommand("voidheart curse trigger creed @a");
+            context.waitFor(minecraft -> curse(minecraft) != null && curse(minecraft).site() != null, 20);
+            // Lit once the dark doorway is chosen, so the darkening edges show against the hall
+            server.runCommand("fill -7 " + (FLAT_FEET + 5) + " -20 7 " + (FLAT_FEET + 5) + " 3 glowstone");
+            int resistUntil = CurseTimings.CREED_TICKS - CreedCurse.RESIST_TICKS + 70;
+            // Turned away again and again, never looking long enough to give in
+            while (context.computeOnClient(minecraft -> curse(minecraft) != null && curse(minecraft).age() < resistUntil))
+            {
+                server.runCommand("tp @a 0.5 " + FLAT_FEET + " 0.5 0 0");
+                context.waitTicks(15);
+            }
+            expect(context.computeOnClient(minecraft -> curse(minecraft) != null && !curse(minecraft).givenIn()), "Expected the curse resisted to its end");
+            expect(breaths.get() > 0, "Expected a breath out behind the player once resisted");
         }
-        expect(context.computeOnClient(minecraft -> curse(minecraft) != null && !curse(minecraft).givenIn()), "Expected the curse resisted to its end");
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
+        }
         server.runCommand("tp @a 0.5 " + FLAT_FEET + " 0.5 180 10");
         context.waitTicks(2);
         context.takeScreenshot("creed-06-resisted");

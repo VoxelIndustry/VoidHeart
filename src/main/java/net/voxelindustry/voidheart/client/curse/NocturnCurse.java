@@ -105,6 +105,11 @@ public final class NocturnCurse extends ClientCurse
         return pairs.stream().filter(pair -> pair.closedAt < 0).count();
     }
 
+    private long watching()
+    {
+        return pairs.stream().filter(Pair::watching).count();
+    }
+
     @Override
     protected void tick(Minecraft minecraft, LocalPlayer player)
     {
@@ -116,7 +121,7 @@ public final class NocturnCurse extends ClientCurse
             for (var pair : pairs)
                 watch(player, level, pair);
             boolean due = age < OPENING_UNTIL ? age % OPEN_EVERY == 0 : reopenDue > 0 && age % 4 == 0;
-            if (due && open() < MOST)
+            if (due && watching() < MOST)
             {
                 var pair = place(player, level, NEAREST, FARTHEST);
                 if (pair != null)
@@ -131,9 +136,9 @@ public final class NocturnCurse extends ClientCurse
 
         if (age == ALL_SHUT_AT)
         {
+            // A pair caught mid-blink stays shut too, or it would keep its place from the last pair forever
             for (var pair : pairs)
-                if (pair.closedAt < 0)
-                    pair.close(age, -1);
+                pair.close(pair.closedAt < 0 ? age : pair.closedAt, -1);
         }
         if (age == LAST_AT)
         {
@@ -225,7 +230,7 @@ public final class NocturnCurse extends ClientCurse
     private boolean tooClose(Vec3 at)
     {
         for (var pair : pairs)
-            if (pair.closedAt < 0 && at.distanceToSqr(pair.x, pair.y, pair.z) < APART * APART)
+            if (pair.watching() && at.distanceToSqr(pair.x, pair.y, pair.z) < APART * APART)
                 return true;
         return false;
     }
@@ -344,6 +349,14 @@ public final class NocturnCurse extends ClientCurse
         public boolean isOpen()
         {
             return closedAt < 0;
+        }
+
+        /**
+         * Open, or only blinking and due to open again: it keeps its place and counts toward {@link #MOST} until it closes for good.
+         */
+        boolean watching()
+        {
+            return closedAt < 0 || reopenAt >= 0;
         }
 
         void close(int age, int reopenAt)

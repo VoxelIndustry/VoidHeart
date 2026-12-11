@@ -105,8 +105,25 @@ public class ResearchScreenClientTest implements FabricClientGameTest
             hover(context, new int[] { 5, 5 });
             context.waitTicks(8);
 
+            // A research panned under the craft button never takes its click
+            var before = context.computeOnClient(client -> screen(client).nodePosition(ALTAR_RITE));
+            int off = context.computeOnClient(client ->
+            {
+                var at = screen(client).insightPosition();
+                return screen(client).panNodeTo(ALTAR_RITE, at[0], at[1]);
+            });
+            context.waitTicks(2);
+            if (off > 4)
+                throw new AssertionError("The map would not pan the research under the craft button, it stayed " + off + " pixels off");
+            context.getInput().setCursorPos(5, 5);
+            context.waitTicks(2);
+            context.takeScreenshot("research-ui-craft-over-research");
             click(context, context.computeOnClient(client -> screen(client).insightPosition()));
             context.waitFor(client -> ResearchScreen.snapshot.insights() == 2, 100);
+            if (context.computeOnClient(client -> screen(client).selected()) != null)
+                throw new AssertionError("The click on the craft button picked the research under it: " + context.computeOnClient(client -> screen(client).selected()));
+            context.runOnClient(client -> screen(client).panNodeTo(ALTAR_RITE, before[0], before[1]));
+            context.waitTicks(2);
             context.getInput().setCursorPos(10, 10);
             context.takeScreenshot("research-ui-craft-flight");
             context.waitTicks(20);

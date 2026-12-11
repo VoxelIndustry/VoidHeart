@@ -3,7 +3,9 @@ package net.voxelindustry.voidheart.common.content.hoard;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -17,12 +19,15 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
 /**
- * A coffer in a pocket, its memoriam bundle adding room to that pocket's hoard. It holds nothing itself: the hoard is kept as data, so the pocket can
- * stay unloaded. Its fill shows how full the hoard is.
+ * A coffer in a pocket, its memoriam bundle adding room to that pocket's hoard, or once its pocket's owner has widened it, to their covenant's. It
+ * holds nothing itself: the hoard is kept as data, so the pocket can stay unloaded. Its fill shows how full the hoard is.
  */
 public class HoardCofferTile extends TileBase
 {
@@ -30,8 +35,13 @@ public class HoardCofferTile extends TileBase
 
     @Getter
     private ItemStack bundle = ItemStack.EMPTY;
+    /** The hoard its room was last given to, synced so clients know whether it adds room. */
     @Nullable
-    private UUID owner;
+    private HoardKey registered;
+    /** The covenant its pocket's owner widened it to, or null while it is kept for them. */
+    @Getter
+    @Nullable
+    private UUID widenedTo;
     /** How full the pocket's hoard is, from 0 to 1 and past 1 when it is kept over its room, as last sent to clients. */
     @Getter
     private float fill;
@@ -43,8 +53,17 @@ public class HoardCofferTile extends TileBase
 
     public static void tick(Level level, BlockPos pos, BlockState state, HoardCofferTile coffer)
     {
-        if (level instanceof ServerLevel && level.getGameTime() % FILL_SYNC_PERIOD == 0)
+        if (level instanceof ServerLevel serverLevel && level.getGameTime() % FILL_SYNC_PERIOD == 0)
+        {
+            // Its placer may have left the covenant it was widened to, or left and joined it again while the coffer stood unloaded, its room
+            // having been taken out of the covenant's hoard meanwhile
+            var target = coffer.target().orElse(null);
+            if (!Objects.equals(coffer.registered, target)
+                    || target != null && PocketHoard.get(serverLevel.getServer()).of(target).cofferAt(pos) != coffer.capacity())
+                coffer.register();
             coffer.updateFill();
+            coffer.showLook();
+        }
     }
 
     /**
@@ -81,7 +100,55 @@ public class HoardCofferTile extends TileBase
      */
     public boolean addsRoom()
     {
-        return owner != null;
+        return registered != null;
+    }
+
+    /**
+     * @return the hoard its room is given to, if any
+     */
+    public Optional<HoardKey> registeredTo()
+    {
+        return Optional.ofNullable(registered);
+    }
+
+    /**
+     * @return the hoard its room goes to: its pocket owner's, their covenant's once widened, or none without a bundle, outside a pocket or once they
+     * have left that covenant
+     */
+    private Optional<HoardKey> target()
+    {
+        if (bundle.isEmpty() || !(level instanceof ServerLevel serverLevel))
+            return Optional.empty();
+        return Widening.keyOf(serverLevel.getServer(), pocketOwner().orElse(null), widenedTo);
+    }
+
+    /**
+     * Flips it between its pocket owner and their covenant, for a player who sneak-clicked it.
+     */
+    public void toggleWidening(ServerPlayer player)
+    {
+        if (pocketOwner().isEmpty())
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".hoard_coffer.outside"));
+            return;
+        }
+        var outcome = Widening.toggle(player, pocketOwner().orElse(null), widenedTo);
+        if (!outcome.changed())
+            return;
+        widenedTo = outcome.widenedTo();
+        register();
+        updateFill();
+        showLook();
+        setChanged();
+        sync();
+    }
+
+    /**
+     * Shows whom it serves, lit while it adds room to a hoard.
+     */
+    private void showLook()
+    {
+        CovenantLook.show(level, worldPosition, widenedTo != null, registered != null && capacity() > 0);
     }
 
     public long capacity()
@@ -101,7 +168,7 @@ public class HoardCofferTile extends TileBase
     }
 
     /**
-     * Tells the pocket's hoard how much room this coffer adds, and forgets it in a hoard it no longer stands in.
+     * Tells the hoard it serves how much room this coffer adds, and forgets it in a hoard it no longer serves.
      */
     private void register()
     {
@@ -109,12 +176,19 @@ public class HoardCofferTile extends TileBase
             return;
 
         var hoards = PocketHoard.get(serverLevel.getServer());
-        var now = pocketOwner().orElse(null);
-        if (owner != null && !owner.equals(now))
-            hoards.of(owner).setCoffer(worldPosition, 0);
-        owner = now;
-        if (owner != null)
-            hoards.of(owner).setCoffer(worldPosition, capacity());
+        var now = target().orElse(null);
+        if (registered != null && !registered.equals(now))
+            hoards.of(registered).setCoffer(worldPosition, 0);
+        var changed = !Objects.equals(registered, now);
+        registered = now;
+        if (registered != null)
+            hoards.of(registered).setCoffer(worldPosition, capacity());
+        showLook();
+        if (changed)
+        {
+            setChanged();
+            sync();
+        }
     }
 
     private void updateFill()
@@ -123,9 +197,9 @@ public class HoardCofferTile extends TileBase
             return;
 
         var next = 0F;
-        if (owner != null && !bundle.isEmpty())
+        if (registered != null && !bundle.isEmpty())
         {
-            var hoard = PocketHoard.get(serverLevel.getServer()).of(owner);
+            var hoard = PocketHoard.get(serverLevel.getServer()).of(registered);
             // Not capped at 1, so a hoard kept over its room after a coffer breaks shows as over it
             next = hoard.capacity() == 0 ? 0 : hoard.total() / (float) hoard.capacity();
         }
@@ -139,8 +213,8 @@ public class HoardCofferTile extends TileBase
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state)
     {
-        if (level instanceof ServerLevel serverLevel && owner != null)
-            PocketHoard.get(serverLevel.getServer()).of(owner).setCoffer(pos, 0);
+        if (level instanceof ServerLevel serverLevel && registered != null)
+            PocketHoard.get(serverLevel.getServer()).of(registered).setCoffer(pos, 0);
         if (!bundle.isEmpty())
             Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, bundle);
         super.preRemoveSideEffects(pos, state);
@@ -151,7 +225,9 @@ public class HoardCofferTile extends TileBase
     {
         super.loadAdditional(tag);
         bundle = tag.read("bundle", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
-        owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
+        // Coffers from before covenants named only the pocket owner they gave room to
+        registered = tag.read("registered", HoardKey.CODEC).or(() -> tag.read("owner", UUIDUtil.CODEC).map(HoardKey::personal)).orElse(null);
+        widenedTo = tag.read("widened_to", UUIDUtil.CODEC).orElse(null);
         fill = tag.getFloatOr("fill", 0);
     }
 
@@ -159,8 +235,10 @@ public class HoardCofferTile extends TileBase
     protected void saveAdditional(ValueOutput tag)
     {
         tag.store("bundle", ItemStack.OPTIONAL_CODEC, bundle);
-        if (owner != null)
-            tag.store("owner", UUIDUtil.CODEC, owner);
+        if (registered != null)
+            tag.store("registered", HoardKey.CODEC, registered);
+        if (widenedTo != null)
+            tag.store("widened_to", UUIDUtil.CODEC, widenedTo);
         tag.putFloat("fill", fill);
         super.saveAdditional(tag);
     }

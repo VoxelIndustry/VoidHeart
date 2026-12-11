@@ -21,9 +21,12 @@ import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
 import net.voxelindustry.voidheart.common.content.hoard.HoardContent;
 import net.voxelindustry.voidheart.common.content.hoard.HoardCofferTile;
+import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
+import net.voxelindustry.voidheart.common.content.hoard.HoardLedger;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout;
@@ -95,7 +98,53 @@ public class OfficiantClientTest implements FabricClientGameTest
             checkTransform(context, server);
             checkResumesOnceSupplied(context, server);
             checkOnPylonField(context, server);
+            checkCovenantOrders(context, server);
+            checkCovenantCancelledMidLaying(context, server);
         }
+    }
+
+    /** Obsidian shards a Void Pearl takes from the player's own hoard before the covenant's. */
+    private static final int OWN_OBSIDIAN = 3;
+
+    /**
+     * A covenant's order cancelled while the altar's Officiant lays it out: what was laid comes off the pillars, and each ingredient goes back to the
+     * hoard it came from, the orderer's own first share to theirs and the rest to the covenant's.
+     */
+    private static void checkCovenantCancelledMidLaying(ClientGameTestContext context, TestServerContext server)
+    {
+        int[] job = new int[1];
+        server.runOnServer(minecraft ->
+        {
+            ((OfficiantTile) minecraft.overworld().getBlockEntity(ALTAR.below())).toggleWidening(player(minecraft));
+            hoard(minecraft).extract(ItemVariant.of(VoidHeartItems.VOID_PEARL), held(minecraft, VoidHeartItems.VOID_PEARL));
+            hoard(minecraft).insert(ItemVariant.of(VoidHeartItems.ENDER_SHARD), 1);
+            hoard(minecraft).insert(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD), OWN_OBSIDIAN);
+            covenantHoard(minecraft).insert(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD), 8 - OWN_OBSIDIAN);
+            var ordered = WorksContent.order(minecraft, covenantKey(minecraft), player(minecraft).getUUID(), ItemVariant.of(VoidHeartItems.VOID_PEARL), 1);
+            expect(ordered.job() != 0 && ordered.plan().tasks().size() == 1, "the covenant's Void Pearl from shards planned " + ordered.plan());
+            job[0] = ordered.job();
+        });
+        waitFor(context, server, 600, "the widened altar Officiant never got three pillars in for the covenant",
+                minecraft -> minecraft.overworld().getBlockEntity(ALTAR.below()) instanceof OfficiantTile tile && tile.isLaying() && tile.layingStep() >= 3);
+        server.runOnServer(minecraft -> expect(WorksContent.cancel(minecraft, covenantKey(minecraft), job[0], player(minecraft).getUUID()),
+                "the covenant's order being laid out could not be cancelled"));
+        waitFor(context, server, 200, "the cancelled craft's ingredients never all came back", minecraft ->
+                held(minecraft, VoidHeartItems.OBSIDIAN_SHARD) + covenantHoard(minecraft).count(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD)) == 8
+                        && held(minecraft, VoidHeartItems.ENDER_SHARD) == 1);
+        server.runOnServer(minecraft ->
+        {
+            var tile = (OfficiantTile) minecraft.overworld().getBlockEntity(ALTAR.below());
+            expect(!tile.isLaying() && tile.getClaim() == null, "the Officiant still works the cancelled order");
+            expect(pillarsFilled(minecraft) == 0, pillarsFilled(minecraft) + " pillars still hold the cancelled craft's ingredients");
+            expect(held(minecraft, VoidHeartItems.OBSIDIAN_SHARD) == OWN_OBSIDIAN,
+                    "the player's own hoard got back " + held(minecraft, VoidHeartItems.OBSIDIAN_SHARD) + " obsidian shards, expected " + OWN_OBSIDIAN);
+            expect(covenantHoard(minecraft).count(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD)) == 8 - OWN_OBSIDIAN,
+                    "the covenant's hoard got back " + covenantHoard(minecraft).count(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD)) + " obsidian shards");
+            hoard(minecraft).extract(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD), OWN_OBSIDIAN);
+            hoard(minecraft).extract(ItemVariant.of(VoidHeartItems.ENDER_SHARD), 1);
+            covenantHoard(minecraft).extract(ItemVariant.of(VoidHeartItems.OBSIDIAN_SHARD), 8 - OWN_OBSIDIAN);
+            tile.toggleWidening(player(minecraft));
+        });
     }
 
     private static PocketHoard.Hoard hoard(MinecraftServer minecraft)
@@ -980,5 +1029,138 @@ public class OfficiantClientTest implements FabricClientGameTest
     private static net.voxelindustry.voidheart.common.content.altar.VoidAltarTile altar(MinecraftServer minecraft)
     {
         return (net.voxelindustry.voidheart.common.content.altar.VoidAltarTile) minecraft.overworld().getBlockEntity(ALTAR);
+    }
+
+    private static final UUID MATE          = UUID.fromString("2b7d5e1a-8c4f-4f0e-b1a2-6d3c9e8f7a11");
+    private static final long COVENANT_ROOM = 256;
+
+    private static HoardKey covenantKey(MinecraftServer minecraft)
+    {
+        return HoardKey.covenant(Covenants.of(minecraft, player(minecraft).getUUID()).orElseThrow(() -> new AssertionError("the player is in no covenant")).id());
+    }
+
+    private static PocketHoard.Hoard covenantHoard(MinecraftServer minecraft)
+    {
+        return PocketHoard.get(minecraft).of(covenantKey(minecraft));
+    }
+
+    /**
+     * A covenant's order waits for an Officiant widened to the covenant, then crafts from and into the covenant's hoard. Widened, the Officiant takes the
+     * older order first across its placer's queue and the covenant's. An order takes from its orderer's own hoard first and the covenant's after. A
+     * mate the owner hasn't let draw can't order for the covenant, and one who lacks a recipe's research can't order what needs it.
+     */
+    /**
+     * @return how many ender shards the covenant's log counts crafted under the player
+     */
+    private static long craftedForCovenant(MinecraftServer minecraft)
+    {
+        return logged(minecraft, covenantKey(minecraft).id(), player(minecraft).getUUID(), HoardLedger.Kind.CRAFTED, VoidHeartItems.ENDER_SHARD);
+    }
+
+    private static void checkCovenantOrders(ClientGameTestContext context, TestServerContext server)
+    {
+        var officiant = TABLE.below();
+        server.runOnServer(minecraft ->
+        {
+            var self = player(minecraft).getUUID();
+            var covenants = Covenants.get(minecraft);
+            expect(covenants.change(book -> book.invite(self, MATE)).done() && covenants.change(book -> book.accept(MATE, self)).done(),
+                    "the player should found a covenant with a mate");
+            // Room a member's coffer would lend, set straight on the covenant's hoard
+            covenantHoard(minecraft).setCoffer(new BlockPos(0, -60, 0), COVENANT_ROOM);
+            covenantHoard(minecraft).insert(ItemVariant.of(Items.ENDER_PEARL), 1);
+            // The player owns the covenant, so draws on its hoard, and has no pearl of their own to take first
+            hoard(minecraft).extract(ItemVariant.of(Items.ENDER_PEARL), held(minecraft, Items.ENDER_PEARL));
+            var ordered = WorksContent.order(minecraft, covenantKey(minecraft), self, ItemVariant.of(VoidHeartItems.ENDER_SHARD), 4);
+            expect(ordered.job() != 0 && ordered.plan().isComplete(), "the covenant's ender shards were not queued: " + ordered.plan());
+            var job = WorksState.get(minecraft).of(covenantKey(minecraft)).jobs().getFirst();
+            expect(self.equals(job.orderer()), "the covenant's order does not remember who placed it");
+        });
+        // Kept to its placer, the Officiant leaves the covenant's order alone
+        context.waitTicks(60);
+        server.runOnServer(minecraft ->
+        {
+            expect(WorksState.get(minecraft).of(covenantKey(minecraft)).jobs().size() == 1, "the covenant's order went without a widened Officiant");
+            expect(covenantHoard(minecraft).count(ItemVariant.of(VoidHeartItems.ENDER_SHARD)) == 0, "an Officiant kept to its placer crafted for the covenant");
+            ((OfficiantTile) minecraft.overworld().getBlockEntity(officiant)).toggleWidening(player(minecraft));
+            expect(((OfficiantTile) minecraft.overworld().getBlockEntity(officiant)).servesCovenant(), "the table's Officiant was not widened");
+        });
+        waitFor(context, server, 200, "the widened Officiant made no ender shards for the covenant",
+                minecraft -> covenantHoard(minecraft).count(ItemVariant.of(VoidHeartItems.ENDER_SHARD)) >= 4);
+        // The order goes once the Officiant sees its craft finished, after the table rests
+        waitFor(context, server, 100, "the covenant's order is still queued", minecraft -> WorksState.get(minecraft).of(covenantKey(minecraft)).jobs().isEmpty());
+        server.runOnServer(minecraft ->
+        {
+            expect(covenantHoard(minecraft).count(ItemVariant.of(Items.ENDER_PEARL)) == 0, "the covenant's ender pearl is still there");
+            expect(held(minecraft, VoidHeartItems.ENDER_SHARD) == 0, "the covenant's shards reached the player's own hoard");
+            expect(craftedForCovenant(minecraft) == 4, "the covenant's log counts " + craftedForCovenant(minecraft) + " ender shards crafted, expected 4");
+            covenantHoard(minecraft).extract(ItemVariant.of(VoidHeartItems.ENDER_SHARD), 4);
+
+            // The covenant's order placed first is served first, though the placer's own came after it
+            covenantHoard(minecraft).insert(ItemVariant.of(Items.ENDER_PEARL), 1);
+            hoard(minecraft).insert(ItemVariant.of(Items.ENDER_PEARL), 1);
+            expect(WorksContent.order(minecraft, covenantKey(minecraft), player(minecraft).getUUID(), ItemVariant.of(VoidHeartItems.ENDER_SHARD), 4).job() != 0,
+                    "the covenant's second order was not queued");
+        });
+        context.waitTicks(2);
+        server.runOnServer(minecraft -> expect(WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(VoidHeartItems.ENDER_SHARD), 4).job() != 0,
+                "the player's own order was not queued"));
+        waitFor(context, server, 200, "neither order made ender shards",
+                minecraft -> covenantHoard(minecraft).count(ItemVariant.of(VoidHeartItems.ENDER_SHARD)) >= 4 || held(minecraft, VoidHeartItems.ENDER_SHARD) >= 4);
+        server.runOnServer(minecraft -> expect(covenantHoard(minecraft).count(ItemVariant.of(VoidHeartItems.ENDER_SHARD)) == 4
+                        && held(minecraft, VoidHeartItems.ENDER_SHARD) == 0,
+                "the player's newer order went before the covenant's: covenant " + covenantHoard(minecraft).count(ItemVariant.of(VoidHeartItems.ENDER_SHARD))
+                        + ", own " + held(minecraft, VoidHeartItems.ENDER_SHARD)));
+        waitFor(context, server, 200, "the widened Officiant never served its placer's own order", minecraft -> held(minecraft, VoidHeartItems.ENDER_SHARD) >= 4);
+
+        // A covenant's order takes the orderer's own pearl before the covenant's
+        server.runOnServer(minecraft ->
+        {
+            hoard(minecraft).extract(ItemVariant.of(VoidHeartItems.ENDER_SHARD), 4);
+            covenantHoard(minecraft).extract(ItemVariant.of(VoidHeartItems.ENDER_SHARD), 4);
+            hoard(minecraft).insert(ItemVariant.of(Items.ENDER_PEARL), 1);
+            covenantHoard(minecraft).insert(ItemVariant.of(Items.ENDER_PEARL), 1);
+            expect(WorksContent.order(minecraft, covenantKey(minecraft), player(minecraft).getUUID(), ItemVariant.of(VoidHeartItems.ENDER_SHARD), 4).job() != 0,
+                    "the covenant's third order was not queued");
+        });
+        waitFor(context, server, 200, "the covenant's third order made no ender shards", minecraft -> covenantHoard(minecraft).count(ItemVariant.of(VoidHeartItems.ENDER_SHARD)) >= 4);
+        server.runOnServer(minecraft ->
+        {
+            expect(held(minecraft, Items.ENDER_PEARL) == 0 && covenantHoard(minecraft).count(ItemVariant.of(Items.ENDER_PEARL)) == 1,
+                    "the covenant's order did not take the player's own pearl first: own " + held(minecraft, Items.ENDER_PEARL) + ", covenant's "
+                            + covenantHoard(minecraft).count(ItemVariant.of(Items.ENDER_PEARL)));
+            // The covenant's second and third orders crafted into its hoard and were counted; the player's own took their own pearl and was not
+            expect(craftedForCovenant(minecraft) == 12, "the covenant's log counts " + craftedForCovenant(minecraft) + " ender shards crafted, expected 12");
+            covenantHoard(minecraft).extract(ItemVariant.of(VoidHeartItems.ENDER_SHARD), 4);
+            // Next, the player's own order with only the covenant's pearl to take
+            expect(WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(VoidHeartItems.ENDER_SHARD), 4).job() != 0,
+                    "the player's order drawing on the covenant was not queued");
+        });
+        waitFor(context, server, 200, "the player's order drawing on the covenant made no ender shards", minecraft -> held(minecraft, VoidHeartItems.ENDER_SHARD) >= 4);
+        server.runOnServer(minecraft ->
+        {
+            expect(covenantHoard(minecraft).count(ItemVariant.of(Items.ENDER_PEARL)) == 0, "the player's own order did not take the covenant's pearl");
+            expect(craftedForCovenant(minecraft) == 16, "a craft that took the covenant's pearl into the player's own hoard was not counted in its log: "
+                    + craftedForCovenant(minecraft));
+            hoard(minecraft).extract(ItemVariant.of(VoidHeartItems.ENDER_SHARD), 4);
+        });
+
+        // Research is the orderer's: the mate never read the Void Pearl's rite, the player did. Before that, the mate may not order for the covenant at all
+        server.runOnServer(minecraft ->
+        {
+            var pearl = ItemVariant.of(VoidHeartItems.VOID_PEARL);
+            expect(WorksContent.order(minecraft, covenantKey(minecraft), MATE, ItemVariant.of(VoidHeartItems.ENDER_SHARD), 4).plan() == null,
+                    "a mate the owner never let draw ordered for the covenant");
+            expect(Covenants.get(minecraft).change(book -> book.allowDrawing(player(minecraft).getUUID(), MATE, true)).done(), "the owner could not let the mate draw");
+            var mates = WorksContent.order(minecraft, covenantKey(minecraft), MATE, pearl, 1);
+            expect(mates.job() == 0, "a mate without the rite's research queued a Void Pearl: " + (mates.plan() == null ? null : mates.plan().tasks()));
+            var own = WorksContent.order(minecraft, covenantKey(minecraft), player(minecraft).getUUID(), pearl, 1);
+            expect(own.job() != 0, "the player, who read the rite, could not queue a Void Pearl for the covenant");
+            expect(WorksContent.cancel(minecraft, covenantKey(minecraft), own.job(), player(minecraft).getUUID()), "the covenant's Void Pearl order could not be cancelled");
+            expect(logged(minecraft, covenantKey(minecraft).id(), player(minecraft).getUUID(), HoardLedger.Kind.CANCELLED, VoidHeartItems.VOID_PEARL) == 1,
+                    "the covenant's log does not count the Void Pearl order the player cancelled");
+            ((OfficiantTile) minecraft.overworld().getBlockEntity(officiant)).toggleWidening(player(minecraft));
+            Covenants.get(minecraft).change(book -> book.allowDrawing(player(minecraft).getUUID(), MATE, false));
+        });
     }
 }
