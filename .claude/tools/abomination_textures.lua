@@ -1,10 +1,10 @@
 -- Draws the Abominations' textures: the three sheets their generated bodies sample, the Amalgamation Organ's blocks, the small frames
 -- and harvested parts it takes, and the sigil of their research constellation.
 --
---   entity/abomination/flesh.png, earth.png, metal.png   128x160 sheets of even materials, one per region of AbominationBodyPlan.Region:
+--   entity/abomination/flesh.png, earth.png, metal.png   128x192 sheets of even materials, one per region of AbominationBodyPlan.Region:
 --       HIDE (0,0,128,64), LIMB (0,64,64,32), TRIM (64,64,64,32), TOOTH (0,96,4,3), CLAW (8,96,8,4), SAC (32,96,48,32),
 --       WING (80,96,48,32), FIN (0,104,32,24), SADDLE (0,128,64,32), CARAPACE (64,128,56,16), HORN (64,144,16,16), SPINE (80,144,8,16),
---       GLAND (88,144,24,16), EYE (112,144,8,4); everything else stays clear.
+--       GLAND (88,144,24,16), EYE (112,144,8,4), SEAM (0,160,64,16); everything else stays clear.
 --       Boxes of any size sample HIDE, LIMB and TRIM anywhere, so each region is one material tiling on its own period, lit per feature
 --       (a sinew, a pebble, a plate's edge) rather than per face. TOOTH and CLAW are painted face by face from their 1x2x1 and 1x1x3 unwraps.
 --   block/amalgamation_organ_front.png, _side.png, _top.png   the defiled organ's console: dark wood, muted bronze, a little creeping flesh
@@ -20,6 +20,7 @@
 --   entity/acid_gob.png   a creature's spit in flight
 --   entity/abomination/<form>_quickened.png, <form>_ichor.png   each sheet with the bottled bloods' veins over HIDE and LIMB
 --   entity/abomination/ichor_glow.png   clear but for Ichor's veins, the glow pass laid over them
+--   entity/abomination/wounds/<form>_1-3.png, metal_patched_1-3.png   wounds opening as a body is hurt, and the lead plates over a Metal body's rents
 --   entity/abomination/raw.png   a body still knitting in the font, wet dark muscle over the sheets' painted shape
 --   entity/abomination/knit_mask.png, knit_mask_raw.png   dissolve masks handing the knitting body from raw muscle to its skin in patches
 --   item/quickened_blood.png, ichor.png (from item/stillwater.png), void_clot.png, gilded_clot.png
@@ -1028,6 +1029,45 @@ local function partRegions(img, name)
   img:drawPixel(114, 146, eye[4])
 end
 
+-- SEAM (0,160,64,16): the stitched band where a limb, the head or the tail joins the body. A band shows only a row or two of it, from wherever its box
+-- unwraps, so every row carries the whole seam: sinew whip-stitches slanting over puckered flesh, a smear of wet clay dragged along it, or a weld bead
+-- rippling between rivets.
+local function seamRegion(img, name)
+  local s = surface(64, 16)
+  if name == "flesh" then
+    ground(s, 4, 0.6, 731, 8, 0.25)
+    for y = 0, 15 do
+      for x = 0, 63 do
+        local d = (x + y) % 4
+        if d == 0 then s.paint(x, y, hash(x, y, 732) < 0.3 and IVORY_HORN[6] or IVORY_HORN[7])
+        elseif d == 1 then s.put(x, y, 1) end
+      end
+    end
+    s.blit(img, 0, 160, FLESH)
+  elseif name == "earth" then
+    ground(s, 7, 0.8, 741, 8, 0.2)
+    for y = 0, 15 do
+      for x = 0, 63 do
+        local drag = vnoise(x, y, 12, 1, 64, 16, 742)
+        if drag > 0.72 then s.add(x, y, 2) elseif drag < 0.25 then s.add(x, y, -3) end
+        if hash(x, y, 743) < 0.04 then s.put(x, y, 2) end
+      end
+    end
+    s.blit(img, 0, 160, CLAY)
+  else
+    for y = 0, 15 do
+      for x = 0, 63 do
+        local ripple = ({ 6, 5, 3 })[x % 3 + 1]
+        if hash(x // 3, y, 751) < 0.2 then ripple = ripple - 1 end
+        s.put(x, y, ripple)
+        if x % 6 == 4 then s.put(x, y, 2) end
+        if x % 6 == 3 then s.put(x, y, 7) end
+      end
+    end
+    s.blit(img, 0, 160, STEEL)
+  end
+end
+
 -- The bottled bloods' veins, the same on every form's sheet: branching lines wrapping on HIDE's and LIMB's periods, so a box cut anywhere from either
 -- carries whole veins. A trunk is two pixels thick, its upper or left pixel the swollen crest lit from the top left, and a branch one pixel; each
 -- casts a shadow below or right of it. Returns the kind of each marked pixel by its index on the 128-wide sheet.
@@ -1113,12 +1153,13 @@ end
 local VEINS = veinMask()
 local fleshShape
 for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metalSheet }) do
-  local img = Image(128, 160, ColorMode.RGB)
+  local img = Image(128, 192, ColorMode.RGB)
   img:clear(CLEAR)
   paint(img)
   sacRegion(img, name)
   moverRegions(img, name)
   partRegions(img, name)
+  seamRegion(img, name)
   if name == "flesh" then fleshShape = img end
   save(img, "entity/abomination/" .. name .. ".png")
   save(bloodSheet(img, VEINS, VEIN_QUICKENED), "entity/abomination/" .. name .. "_quickened.png")
@@ -1126,7 +1167,7 @@ for name, paint in pairs({ flesh = fleshSheet, earth = earthSheet, metal = metal
 end
 
 do
-  local glow = Image(128, 160, ColorMode.RGB)
+  local glow = Image(128, 192, ColorMode.RGB)
   glow:clear(CLEAR)
   for k, kind in pairs(VEINS) do
     if GLOW_ICHOR[kind] then glow:drawPixel(k % 128, k // 128, GLOW_ICHOR[kind]) end
@@ -1134,13 +1175,134 @@ do
   save(glow, "entity/abomination/ichor_glow.png")
 end
 
+-- Wounds, laid over a body as it is hurt: entity/abomination/wounds/<form>_<1-3>.png, each clear but for its wounds, on HIDE's and LIMB's periods so any
+-- box carries whole ones. Each wound opens at a stage and worsens at every stage after it: a cut, then a wider one, then gaping. Gashes in Flesh bleed
+-- wet red below a pale lip; cracks in Earth branch and lose chips, lit on the far wall; rents in Metal tear open with bright curled lips. A Metal body's
+-- lead plates, metal_patched_<1-3>.png, each cover the deepest a rent of that stage or before can tear, riveted at the corners.
+local WOUND_AREAS = { { u = 0, v = 0, w = 128, h = 64 }, { u = 0, v = 64, w = 64, h = 32 } }
+local WOUND_SPACING = 120
+local GASH = ramp("#12030A", "#2E080C", "#4A0E14", "#6A1218", "#8E1C22", "#B8343A", "#D8707A")
+local CRACK = ramp("#0B0806", "#120D0A", "#1E1712", "#6E5A44", "#8A7458")
+local TORN = ramp("#07080C", "#0C0D14", "#1C1F28", "#9CA2AC", "#C0C6CE", "#DDE2E8")
+
+local function wounds(name)
+  local R = rng(({ flesh = 901, earth = 902, metal = 903 })[name])
+  local list = {}
+  for _, a in ipairs(WOUND_AREAS) do
+    for _ = 1, math.floor(a.w * a.h / WOUND_SPACING) do
+      local roll = R.next()
+      local born = roll < 0.3 and 1 or (roll < 0.65 and 2 or 3)
+      local angle = name == "earth" and R.next() * math.pi * 2 or (R.next() - 0.5) * 1.6 + (R.next() < 0.5 and 0 or math.pi)
+      local w = { area = a, x = R.next() * a.w, y = R.next() * a.h, angle = angle, born = born, len = R.int(4, 6), salt = R.int(1, 99999) }
+      list[#list + 1] = w
+    end
+  end
+  return list
+end
+
+-- The pixels a wound takes at a depth of 1 to 3, as { x, y, colour } in its area, wrapping on its period
+local function woundPixels(name, w, depth)
+  local a = w.area
+  local px = {}
+  local function put(x, y, c) px[#px + 1] = { x = math.floor(x) % a.w, y = math.floor(y) % a.h, c = c } end
+  local R = rng(w.salt)
+  local s = surface(a.w, a.h)
+  local turn = name == "earth" and 0.9 or (name == "metal" and 0.2 or 0.35)
+  local pts = wander(s, R, w.x, w.y, w.angle, w.len + (depth - 1) * 2, turn)
+  if name == "flesh" then
+    for _, p in ipairs(pts) do put(p.x, p.y - 1, depth >= 2 and GASH[7] or GASH[6]) end
+    for _, p in ipairs(pts) do
+      if depth >= 2 then put(p.x, p.y + 1, GASH[depth >= 3 and 3 or 4]) end
+      put(p.x, p.y, GASH[depth >= 3 and 1 or 2])
+    end
+    if depth >= 3 then
+      local low = pts[1]
+      for _, p in ipairs(pts) do if p.y > low.y then low = p end end
+      for d = 2, 1 + R.int(1, 3) do put(low.x, low.y + d, GASH[d == 2 and 4 or 5]) end
+    end
+  elseif name == "earth" then
+    local all = { pts }
+    if depth >= 2 then
+      local fork = pts[math.max(1, #pts // 2)]
+      all[#all + 1] = (wander(s, R, fork.x, fork.y, w.angle + (R.next() < 0.5 and 0.9 or -0.9), 2 + depth, 0.9))
+    end
+    for _, line in ipairs(all) do
+      for _, p in ipairs(line) do
+        if R.next() < 0.5 then put(p.x + 1, p.y + 1, CRACK[R.next() < 0.5 and 4 or 5]) end
+      end
+    end
+    for _, line in ipairs(all) do
+      for _, p in ipairs(line) do
+        put(p.x, p.y, CRACK[1])
+        if depth >= 3 and R.next() < 0.35 then put(p.x + 1, p.y, CRACK[2]); put(p.x, p.y + 1, CRACK[3]) end
+      end
+    end
+  else
+    for _, p in ipairs(pts) do
+      if hash(p.x, p.y, w.salt) < 0.6 then put(p.x, p.y - 1, TORN[depth >= 2 and 6 or 5]) end
+      if depth >= 2 and hash(p.x, p.y, w.salt + 1) < 0.5 then put(p.x, p.y + 1, TORN[4]) end
+      if depth >= 3 and hash(p.x, p.y, w.salt + 2) < 0.25 then put(p.x, p.y - 2, TORN[5]) end
+    end
+    for _, p in ipairs(pts) do
+      put(p.x, p.y, TORN[depth >= 3 and 1 or 2])
+      if depth >= 3 and hash(p.x, p.y, w.salt + 3) < 0.5 then put(p.x + 1, p.y, TORN[3]) end
+    end
+  end
+  return px
+end
+
+local function leadPlate(img, w, pixels)
+  local a = w.area
+  local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+  -- Unwrapped, so a plate over a rent across its period's edge stays whole on both sides
+  local cx, cy = math.floor(w.x), math.floor(w.y)
+  for _, p in ipairs(pixels) do
+    local dx = ((p.x - cx + a.w // 2) % a.w) - a.w // 2
+    local dy = ((p.y - cy + a.h // 2) % a.h) - a.h // 2
+    x0, y0, x1, y1 = math.min(x0, dx), math.min(y0, dy), math.max(x1, dx), math.max(y1, dy)
+  end
+  x0, y0, x1, y1 = x0 - 1, y0 - 1, x1 + 1, y1 + 1
+  for y = y0, y1 do
+    for x = x0, x1 do
+      local i = 4 + math.floor((fbm(x + cx, y + cy, 128, 64, w.salt % 997, 4) + (hash(x, y, w.salt) - 0.5) * 0.6) * 1.5 + 0.5)
+      if y == y0 or x == x0 then i = 8 elseif y == y1 or x == x1 then i = 1 end
+      if (x == x0 + 1 or x == x1 - 1) and (y == y0 + 1 or y == y1 - 1) and x1 - x0 >= 3 and y1 - y0 >= 3 then i = 11 end
+      img:drawPixel(a.u + (cx + x) % a.w, a.v + (cy + y) % a.h, LEAD[clamp(i, 1, #LEAD)])
+    end
+  end
+end
+
+for _, name in ipairs({ "flesh", "earth", "metal" }) do
+  local list = wounds(name)
+  for stage = 1, 3 do
+    local img = Image(128, 192, ColorMode.RGB)
+    img:clear(CLEAR)
+    for _, w in ipairs(list) do
+      if w.born <= stage then
+        for _, p in ipairs(woundPixels(name, w, stage - w.born + 1)) do img:drawPixel(w.area.u + p.x, w.area.v + p.y, p.c) end
+      end
+    end
+    save(img, "entity/abomination/wounds/" .. name .. "_" .. stage .. ".png")
+  end
+  if name == "metal" then
+    for stage = 1, 3 do
+      local img = Image(128, 192, ColorMode.RGB)
+      img:clear(CLEAR)
+      for _, w in ipairs(list) do
+        if w.born <= stage then leadPlate(img, w, woundPixels(name, w, 3 - w.born + 1)) end
+      end
+      save(img, "entity/abomination/wounds/metal_patched_" .. stage .. ".png")
+    end
+  end
+end
+
 -- A body still knitting in the font, of any form: wet dark muscle in fibres wherever the sheets are painted, glistening here and there
 do
   local RAW = ramp("#16060A", "#200A0E", "#2B0D13", "#361118", "#43161D", "#521B23", "#62222A", "#742B31")
   local GLISTEN = ramp("#8E4248", "#B86E70", "#D8A2A0")
-  local raw = Image(128, 160, ColorMode.RGB)
+  local raw = Image(128, 192, ColorMode.RGB)
   raw:clear(CLEAR)
-  for y = 0, 159 do
+  for y = 0, 191 do
     for x = 0, 127 do
       if pc.rgbaA(fleshShape:getPixel(x, y)) > 0 then
         local fibre = vnoise(x, y, 16, 2, 128, 160, 811)
@@ -1163,7 +1325,7 @@ do
   -- where the skin's are not yet.
   local STEPS = 16
   local cells = {}
-  for y = 0, 159 do
+  for y = 0, 191 do
     for x = 0, 127 do
       if pc.rgbaA(fleshShape:getPixel(x, y)) > 0 then
         local v = fbm(x, y, 128, 160, 821, 16) + (hash(x, y, 823) - 0.5) * 0.35
@@ -1172,8 +1334,8 @@ do
     end
   end
   table.sort(cells, function(a, b) return a.v < b.v end)
-  local mask = Image(128, 160, ColorMode.RGB)
-  local inverse = Image(128, 160, ColorMode.RGB)
+  local mask = Image(128, 192, ColorMode.RGB)
+  local inverse = Image(128, 192, ColorMode.RGB)
   mask:clear(CLEAR)
   inverse:clear(CLEAR)
   for rank, c in ipairs(cells) do

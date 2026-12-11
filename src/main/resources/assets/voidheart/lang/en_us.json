@@ -4661,5 +4661,12 @@
   "voidheart.jade.chime.guardians": "Guardians keeping to it: %s",
   "voidheart.jade.chime.labourers": "Labourers working its ring: %s",
   "voidheart.jade.chime.none": "No creature keeps to it",
-  "voidheart.jade.chime.alarmed": "Its guardians fight"
+  "voidheart.jade.chime.alarmed": "Its guardians fight",
+  "config.jade.plugin_voidheart.abomination": "Abomination",
+  "voidheart.jade.abomination.kind": "%s, %s",
+  "voidheart.jade.abomination.borrower": "On loan to %s",
+  "voidheart.jade.abomination.follows": "Follows",
+  "voidheart.jade.abomination.stays": "Stays where it stands",
+  "voidheart.jade.abomination.chime": "Keeps to its chime",
+  "voidheart.jade.abomination.spot": "Keeps to where it was let out"
 }

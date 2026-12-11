@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
 import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
+import net.voxelindustry.voidheart.common.content.abomination.Wounds;
 
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -52,6 +53,22 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
                         + (blood == BloodTier.MAKER ? "" : "_" + blood.getSerializedName()) + ".png"));
             TEXTURES.put(form, byBlood);
         }
+    }
+
+    private static final Map<FrameForm, Identifier[]> WOUNDS  = new EnumMap<>(FrameForm.class);
+    private static final Identifier[]                 PATCHES = new Identifier[Wounds.DEEPEST + 1];
+
+    static
+    {
+        for (var form : FrameForm.values())
+        {
+            var stages = new Identifier[Wounds.DEEPEST + 1];
+            for (int stage = 1; stage <= Wounds.DEEPEST; stage++)
+                stages[stage] = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/wounds/" + form.getSerializedName() + "_" + stage + ".png");
+            WOUNDS.put(form, stages);
+        }
+        for (int stage = 1; stage <= Wounds.DEEPEST; stage++)
+            PATCHES[stage] = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/wounds/metal_patched_" + stage + ".png");
     }
 
     public static final RenderType ICHOR_GLOW = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/ichor_glow.png"));
@@ -90,6 +107,20 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
                     submitGlow(getParentModel(), state, poseStack, collector, lightCoords, state.outlineColor);
             }
         });
+        addLayer(new RenderLayer<>(this)
+        {
+            @Override
+            public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, AbominationRenderState state, float yRot, float xRot)
+            {
+                if (state.design == null)
+                    return;
+                if (state.wounds > 0)
+                    coloredCutoutModelCopyLayerRender(getParentModel(), WOUNDS.get(state.design.form())[state.wounds], poseStack, collector, lightCoords,
+                            state, -1, 1);
+                if (state.patched > 0 && state.design.form() == FrameForm.METAL)
+                    coloredCutoutModelCopyLayerRender(getParentModel(), PATCHES[state.patched], poseStack, collector, lightCoords, state, -1, 2);
+            }
+        });
     }
 
     /** Lays Ichor's glowing veins over a body already posed, pulsing on its own beat. */
@@ -122,6 +153,8 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
         state.attackTime = abomination.getSwingAnimation(partialTicks);
         state.wingSpread = abomination.wingSpread(partialTicks);
         state.ramming = abomination.isRamming();
+        state.wounds = Wounds.stage(abomination.getHealth(), abomination.getMaxHealth());
+        state.patched = abomination.patched();
         state.bristle = abomination.hurtTime <= 0 || abomination.hurtDuration <= 0 ? 0
                 : Math.clamp((abomination.hurtTime - partialTicks) / abomination.hurtDuration, 0, 1);
     }

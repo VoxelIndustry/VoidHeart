@@ -83,6 +83,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     private static final EntityDataAccessor<Boolean> DATA_STAYING = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_STUNNED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_RAMMING = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_PATCHED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.INT);
 
     private static final int REGEN_INTERVAL       = 20;
     private static final int CHIME_CHECK_INTERVAL = 40;
@@ -229,6 +230,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         builder.define(DATA_STAYING, false);
         builder.define(DATA_STUNNED, false);
         builder.define(DATA_RAMMING, false);
+        builder.define(DATA_PATCHED, 0);
     }
 
     @Override
@@ -278,6 +280,12 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (borrower == null)
             return getOwner();
         return level() instanceof ServerLevel level ? level.getServer().getPlayerList().getPlayer(borrower) : null;
+    }
+
+    /** The deepest of its wounds plated over with lead, which a Metal body keeps. */
+    public int patched()
+    {
+        return entityData.get(DATA_PATCHED);
     }
 
     public boolean isStaying()
@@ -1044,6 +1052,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         {
             if (!level().isClientSide())
             {
+                entityData.set(DATA_PATCHED, Wounds.patchedAfter(patched(), getHealth(), getMaxHealth()));
                 heal((float) (getMaxHealth() * AbominationBalance.METAL_PATCH));
                 stack.consume(1, player);
                 playSound(SoundEvents.IRON_GOLEM_REPAIR, 1, 0.8F + random.nextFloat() * 0.3F);
@@ -1155,6 +1164,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         output.store("Design", AbominationDesign.CODEC, design);
         EntityReference.store(maker, output, "Maker");
         output.putBoolean("Staying", isStaying());
+        output.putInt("Patched", patched());
         output.storeNullable("Chime", BlockPos.CODEC, chime);
         output.storeNullable("Post", BlockPos.CODEC, post);
         output.storeNullable("Borrower", UUIDUtil.CODEC, borrower);
@@ -1168,6 +1178,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         input.read("Design", AbominationDesign.CODEC).ifPresent(this::setDesign);
         maker = EntityReference.read(input, "Maker");
         entityData.set(DATA_STAYING, input.getBooleanOr("Staying", false));
+        entityData.set(DATA_PATCHED, Math.clamp(input.getIntOr("Patched", 0), 0, Wounds.DEEPEST));
         chime = input.read("Chime", BlockPos.CODEC).orElse(null);
         post = input.read("Post", BlockPos.CODEC).orElse(null);
         borrower = input.read("Borrower", UUIDUtil.CODEC).orElse(null);

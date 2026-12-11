@@ -13,4 +13,6 @@ public class AbominationRenderState extends LivingEntityRenderState
     public float                       wingSpread;
     public boolean                     ramming;
     public float                       bristle;
+    public int                         wounds;
+    public int                         patched;
 }

@@ -31,9 +31,12 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusFence;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
+import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
 /**
- * What every mob of the void shares. They only ever fight players and never despawn, as a cleared dungeon must stay cleared.
+ * What every mob of the void shares. They only ever fight players and the creatures that strike them, and never despawn, as a cleared dungeon must stay cleared.
  * In Peaceful they lie dormant rather than being removed, and are back as they were when the difficulty rises again.
  * In the Daedalus they never leave their district, so a player on a bridge is out of their reach but for what they throw or fire.
  */
@@ -249,9 +252,13 @@ public abstract class VoidMonster extends Monster
     {
         // A Fallen standing in a broken lancet's light is warded
         damage = net.voxelindustry.voidheart.common.content.cathedral.LightShafts.warded(level, this, damage);
+        if (source.getEntity() instanceof Abomination && getType().builtInRegistryHolder().is(VoidHeartTags.SHRUGS_OFF_CREATURES))
+            damage *= (float) AbominationBalance.WARDEN_TAKEN;
         boolean hurt = super.hurtServer(level, source, damage);
         if (hurt && source.getEntity() instanceof Player player && !player.isCreative() && !player.isSpectator())
             setTarget(player);
+        else if (hurt && source.getEntity() instanceof Abomination creature && creature.isAlive() && !isDormant())
+            setTarget(creature);
         return hurt;
     }
 

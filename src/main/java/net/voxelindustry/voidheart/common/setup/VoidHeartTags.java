@@ -84,6 +84,7 @@ public class VoidHeartTags
     public static final TagKey<EntityType<?>> SALT_BURNED = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "salt_burned"));
     /** What the Writhing's walls never swallow: wraiths pass through them, crawlers live on them, bosses shrug them off. */
     public static final TagKey<EntityType<?>> SLIPS_WRITHING_WALLS = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "slips_writhing_walls"));
+    public static final TagKey<EntityType<?>> SHRUGS_OFF_CREATURES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "shrugs_off_creatures"));
     public static final TagKey<EntityType<?>> TORMENTER_REFUSES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "tormenter_refuses"));
 
     /**

@@ -16,6 +16,7 @@ import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameBlock;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameTile;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.content.essence.GreatRavenousStorageBlock;
@@ -64,6 +65,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
     private final BeholderProvider beholderProvider = new BeholderProvider();
     private final AmalgamationOrganProvider amalgamationOrganProvider = new AmalgamationOrganProvider();
     private final WindChimeProvider windChimeProvider = new WindChimeProvider();
+    private final AbominationProvider abominationProvider = new AbominationProvider();
 
     @Override
     public void register(IWailaCommonRegistration registration)
@@ -86,6 +88,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockDataProvider(beholderProvider, BeholderTile.class);
         registration.registerBlockDataProvider(amalgamationOrganProvider, AmalgamationOrganTile.class);
         registration.registerBlockDataProvider(windChimeProvider, WindChimeTile.class);
+        registration.registerEntityDataProvider(abominationProvider, Abomination.class);
         EnergyJade.register(registration);
     }
 
@@ -109,6 +112,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new BeholderProvider.Client(), BeholderBlock.class);
         registration.registerBlockComponent(new AmalgamationOrganProvider.Client(amalgamationOrganProvider), AmalgamationOrganBlock.class);
         registration.registerBlockComponent(new WindChimeProvider.Client(windChimeProvider), WindChimeBlock.class);
+        registration.registerEntityComponent(new AbominationProvider.Client(abominationProvider), Abomination.class);
 
         registration.addRayTraceCallback(new PermeableBarrierDisguise(registration));
         registration.addRayTraceCallback(new DormantTreantDisguise(registration));

@@ -33,6 +33,7 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
     private static final float WING_OPEN  = 1.35F;
     private static final float WING_BEAT  = 0.4F;
     private static final float WING_RATE  = 0.45F;
+    private static final float TIP_BEAT   = 0.6F;
     private static final float FIN_RIPPLE = 0.08F;
     /** How far the head drops for a ram, how far struck quills stand up from their lean, how much the gland swells and how far ears flick. */
     private static final float RAM_LOWER    = 0.6F;
@@ -51,6 +52,7 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
     private final List<Posed> arms  = new ArrayList<>();
     private final List<Posed> forearms = new ArrayList<>();
     private final List<Posed> wings = new ArrayList<>();
+    private final List<Posed> wingTips = new ArrayList<>();
     private final List<Posed> fins  = new ArrayList<>();
     private final List<Posed> spines = new ArrayList<>();
     private final List<Posed> glands = new ArrayList<>();
@@ -75,6 +77,7 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
                 case ARM -> arms.add(posed);
                 case FOREARM -> forearms.add(posed);
                 case WING -> wings.add(posed);
+                case WING_TIP -> wingTips.add(posed);
                 case FIN -> fins.add(posed);
                 case SPINE -> spines.add(posed);
                 case GLAND -> glands.add(posed);
@@ -155,6 +158,9 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
         float beat = Mth.sin(state.ageInTicks * WING_RATE) * WING_BEAT * state.wingSpread;
         for (var wing : wings)
             wing.part().zRot = wing.bone().roll() - wing.bone().side() * (state.wingSpread * WING_OPEN + beat);
+        // A tip unfolds out of its fold until it lies level with the membrane, and lags the beat a little
+        for (var tip : wingTips)
+            tip.part().zRot = tip.bone().roll() * (1 - state.wingSpread) - tip.bone().side() * beat * TIP_BEAT;
         for (var fin : fins)
             fin.part().zRot = fin.bone().roll() + Mth.sin(state.ageInTicks * 0.2F + fin.bone().side()) * FIN_RIPPLE;
 

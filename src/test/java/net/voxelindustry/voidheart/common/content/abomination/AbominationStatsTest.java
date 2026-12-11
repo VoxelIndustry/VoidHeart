@@ -65,8 +65,10 @@ class AbominationStatsTest
     {
         var flesh = plain(FrameForm.FLESH);
         var earth = plain(FrameForm.EARTH);
+        var metal = plain(FrameForm.METAL);
 
         assertThat(earth.damage()).isGreaterThan(flesh.damage());
+        assertThat(earth.physicalTaken()).isLessThan(1).isGreaterThan(metal.physicalTaken());
         assertThat(earth.speed()).isLessThan(flesh.speed());
         assertThat(earth.magicTaken()).isGreaterThan(1);
         assertThat(earth.fireTaken()).isEqualTo(1);
@@ -84,6 +86,17 @@ class AbominationStatsTest
         assertThat(metal.speed()).isLessThan(flesh.speed());
         assertThat(metal.regen()).isZero();
         assertThat(metal.regenPerSecond(FrameForm.METAL, true)).isZero();
+    }
+
+    @Test
+    void of_givenEveryWeapon_thenTheirEdgesAddRatherThanCompound()
+    {
+        var plain = stats(FrameSize.LARGE, FrameForm.EARTH, BloodTier.ICHOR, List.of(), Set.of());
+        var armed = stats(FrameSize.LARGE, FrameForm.EARTH, BloodTier.ICHOR, List.of(AbominationPart.CLAWS, AbominationPart.MAW), Set.of(OrganStop.FEROCITY));
+        double bare = plain.damage() / AbominationBalance.EARTH_DAMAGE;
+
+        assertThat(armed.damage()).isCloseTo(bare * (AbominationBalance.EARTH_DAMAGE + AbominationBalance.CLAWS_DAMAGE + AbominationBalance.MAW_DAMAGE
+                                                     + AbominationBalance.FEROCITY_DAMAGE - 3), within(1e-9));
     }
 
     @Test

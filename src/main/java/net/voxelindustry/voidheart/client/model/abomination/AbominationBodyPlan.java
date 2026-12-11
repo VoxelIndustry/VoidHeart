@@ -26,7 +26,14 @@ public final class AbominationBodyPlan
 
     /** The texture sheet each form is painted on, and its regions. */
     public static final int SHEET_WIDTH  = 128;
-    public static final int SHEET_HEIGHT = 160;
+    public static final int SHEET_HEIGHT = 192;
+
+    /** How far a folded wing leans off its flank, how far its folded tip leans back up past upright, and the tip's length against the membrane's. */
+    public static final float WING_FLARE     = 0.18F;
+    public static final float WING_TIP_FOLD  = (float) Math.PI - 0.25F;
+    public static final float WING_TIP_SHARE = 0.85F;
+    public static final float SEAM_BAND      = 1.2F;
+    public static final float SEAM_PROUD     = 0.3F;
 
     public enum Region
     {
@@ -46,7 +53,8 @@ public final class AbominationBodyPlan
         SPINE(80, 144, 8, 16),
         GLAND(88, 144, 24, 16),
         /** One eye of two pixels square, its front face the four texels a pixel in from the region's corner. */
-        EYE(112, 144, 8, 4);
+        EYE(112, 144, 8, 4),
+        SEAM(0, 160, 64, 16);
 
         public final int u, v, width, height;
 
@@ -70,12 +78,12 @@ public final class AbominationBodyPlan
         TOOTH,
         CLAW,
         SAC,
-        /** An upper arm, hung from the chest. */
         ARM,
         /** A forearm and its fingers, hung from the upper arm. */
         FOREARM,
         /** A wing's strut and membrane, folded along a flank at rest. */
         WING,
+        WING_TIP,
         /** A fin standing on the back or reaching from a flank. */
         FIN,
         /** The seat over its back, its pommel and cantle. */
@@ -184,7 +192,7 @@ public final class AbominationBodyPlan
         if (design.has(AbominationPart.FINS))
             fins(random, bones, length, width, height, seat, design.has(AbominationPart.WINGS));
         if (design.has(AbominationPart.WINGS))
-            wings(random, bones, length, width, height, flank);
+            wings(random, bones, length, height, flank, design.size() != FrameSize.SMALL);
         if (design.has(AbominationPart.CARAPACE))
             carapace(bones, length, width, height, seat);
         else
@@ -214,6 +222,7 @@ public final class AbominationBodyPlan
                 // The leg's root sinks a pixel into the torso; its foot stands on the ground
                 var cubes = new ArrayList<Cube>();
                 cubes.add(new Cube(Region.LIMB, -thick / 2, -1, -thick / 2, thick, legLength + 1, thick));
+                cubes.add(cuff(thick, thick, 0.2F + pair * 0.13F, SEAM_PROUD + pair * 0.06F));
                 if (fore && clawed)
                     claws(frame, cubes, thick, legLength);
                 if (design.has(AbominationPart.HOOKED_LEGS))
@@ -223,6 +232,11 @@ public final class AbominationBodyPlan
                 bones.add(new Bone("leg_" + pair + (side < 0 ? "_left" : "_right"), "torso", Role.LEG, x, height / 2, z, 0, cubes, phase, side));
             }
         }
+    }
+
+    private static Cube cuff(float width, float depth, float from, float proud)
+    {
+        return new Cube(Region.SEAM, -width / 2 - proud, from, -depth / 2 - proud, width + 2 * proud, SEAM_BAND, depth + 2 * proud);
     }
 
     private static void claws(Frame frame, List<Cube> cubes, float thick, float legLength)
@@ -272,6 +286,9 @@ public final class AbominationBodyPlan
         var shape = new Head(headWidth, headHeight, headDepth, -headHeight / 2 - 0.5F, -headDepth + 1, maw);
         var headCubes = new ArrayList<Cube>();
         headCubes.add(new Cube(Region.HIDE, -headWidth / 2 - 0.1F, shape.top(), shape.front(), headWidth + 0.2F, headHeight, headDepth));
+        float collarWidth = headWidth + 0.2F + 2 * SEAM_PROUD;
+        headCubes.add(new Cube(Region.SEAM, -collarWidth / 2, shape.top() - SEAM_PROUD, -0.15F - SEAM_BAND, collarWidth, headHeight + 2 * SEAM_PROUD,
+                SEAM_BAND));
         if (design.has(AbominationPart.EYES))
             eyes(random, headCubes, shape);
         bones.add(new Bone("head", "torso", Role.HEAD, 0, -lift, -length / 2, 0, List.copyOf(headCubes), 0, 0));
@@ -499,23 +516,29 @@ public final class AbominationBodyPlan
     }
 
     /**
-     * A wing folded along each flank, its strut along the top and its membrane hanging from it over the flank, the sacs too. Its root stands a little
-     * outside the flank, so the membrane's inner face never lies in the torso's or a sac's plane.
+     * A wing folded along each flank, its root a little outside it so the membrane never lies in the torso's or a sac's plane. A Medium or Large wing has
+     * a tip panel hinged at the membrane's lower edge, a little thinner so the two never share a face once it opens out level with it.
      */
-    private static void wings(Random random, List<Bone> bones, float length, float width, float height, float flank)
+    private static void wings(Random random, List<Bone> bones, float length, float height, float flank, boolean tipped)
     {
         float depth = Math.min(16, Math.max(5, Math.round(length * vary(random, 0.7F, 0.85F))));
         float drop = Math.min(32 - depth - 1, Math.max(4, Math.round(height * vary(random, 0.9F, 1.2F))));
+        float tipDepth = depth - 2.1F;
+        float tipDrop = Math.min(31 - (float) Math.ceil(tipDepth), Math.max(3, Math.round(drop * WING_TIP_SHARE)));
         float strut = 1.2F;
         float z = -length / 2 + Math.max(1.5F, length * 0.18F);
         for (int side = -1; side <= 1; side += 2)
         {
             float x = side * (flank + 0.55F);
+            var name = side < 0 ? "wing_left" : "wing_right";
             var cubes = List.of(
                     new Cube(Region.LIMB, -strut / 2, -strut / 2, -0.4F, strut, strut, depth + 0.4F),
                     // The membrane hangs from inside the strut, its far edge a little short of the strut's tip
                     new Cube(Region.WING, -0.25F, 0.1F, 0.3F, 0.5F, drop, depth - 1.1F));
-            bones.add(new Bone(side < 0 ? "wing_left" : "wing_right", "torso", Role.WING, x, -height / 2 + 0.85F, z, 0, cubes, 0, side));
+            bones.add(new Bone(name, "torso", Role.WING, x, -height / 2 + 0.85F, z, 0, cubes, 0, side, -side * WING_FLARE));
+            if (tipped)
+                bones.add(new Bone(name + "_tip", name, Role.WING_TIP, 0, drop - 0.3F, 0, 0,
+                        List.of(new Cube(Region.WING, -0.2F, 0, 0.6F, 0.4F, tipDrop, tipDepth)), 0, side, -side * WING_TIP_FOLD));
         }
     }
 
@@ -541,7 +564,7 @@ public final class AbominationBodyPlan
         {
             var name = side < 0 ? "left" : "right";
             bones.add(new Bone("arm_" + name, "torso", Role.ARM, side * x, height / 2 - 1, z, pitch, List.of(new Cube(Region.LIMB, -thick / 2, -0.5F,
-                    -thick / 2, thick, upper + 0.5F, thick)), 0, side));
+                    -thick / 2, thick, upper + 0.5F, thick), cuff(thick, thick, 1.5F, SEAM_PROUD - 0.03F)), 0, side));
 
             var cubes = new ArrayList<Cube>();
             cubes.add(new Cube(Region.LIMB, -foreThick / 2, -0.6F, -foreThick / 2, foreThick, fore + 0.6F, foreThick));
@@ -572,8 +595,14 @@ public final class AbominationBodyPlan
             // Each link thinner than the one it hangs from, so their flanks never share a plane
             float linkThick = thick * (1 - link * 0.22F);
             var name = "tail_" + link;
-            bones.add(new Bone(name, parent, Role.TAIL, 0, pivotY, pivotZ, (float) Math.toRadians(vary(random, -25, 10)), List.of(new Cube(Region.HIDE,
-                    -linkThick / 2, -linkThick / 2, 0, linkThick, linkThick, linkLength + 0.5F)), link, 0));
+            var cubes = new ArrayList<Cube>();
+            cubes.add(new Cube(Region.HIDE, -linkThick / 2, -linkThick / 2, 0, linkThick, linkThick, linkLength + 0.5F));
+            if (link == 0)
+            {
+                float collar = linkThick + 2 * SEAM_PROUD;
+                cubes.add(new Cube(Region.SEAM, -collar / 2, -collar / 2, 1.2F, collar, collar, SEAM_BAND));
+            }
+            bones.add(new Bone(name, parent, Role.TAIL, 0, pivotY, pivotZ, (float) Math.toRadians(vary(random, -25, 10)), List.copyOf(cubes), link, 0));
             parent = name;
             pivotY = 0;
             pivotZ = linkLength;

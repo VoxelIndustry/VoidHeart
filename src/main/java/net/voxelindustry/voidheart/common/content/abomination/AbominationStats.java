@@ -43,6 +43,7 @@ public record AbominationStats(double health, double damage, double speed, doubl
         double killMend = 0;
         double biteMend = 0;
         double chaseRange = CHASE_RANGE;
+        double edge = 1;
 
         switch (design.form())
         {
@@ -56,7 +57,8 @@ public record AbominationStats(double health, double damage, double speed, doubl
             {
                 regen = EARTH_REGEN;
                 magicTaken = EARTH_MAGIC_TAKEN;
-                damage *= EARTH_DAMAGE;
+                physicalTaken = EARTH_PHYSICAL_TAKEN;
+                edge += EARTH_DAMAGE - 1;
                 speed *= EARTH_SPEED;
             }
             case METAL ->
@@ -70,10 +72,10 @@ public record AbominationStats(double health, double damage, double speed, doubl
         if (design.has(AbominationPart.LEGS))
             speed *= LEGS_SPEED;
         if (design.has(AbominationPart.CLAWS))
-            damage *= CLAWS_DAMAGE;
+            edge += CLAWS_DAMAGE - 1;
         if (design.has(AbominationPart.MAW))
         {
-            damage *= MAW_DAMAGE;
+            edge += MAW_DAMAGE - 1;
             if (design.form() == FrameForm.FLESH)
                 biteMend = MAW_MEND;
         }
@@ -91,7 +93,7 @@ public record AbominationStats(double health, double damage, double speed, doubl
         }
         if (design.has(OrganStop.FEROCITY))
         {
-            damage *= FEROCITY_DAMAGE;
+            edge += FEROCITY_DAMAGE - 1;
             chaseRange = FEROCITY_CHASE_RANGE;
         }
         if (design.has(OrganStop.VIGIL))
@@ -107,6 +109,7 @@ public record AbominationStats(double health, double damage, double speed, doubl
             speed *= CARAPACE_SPEED;
         }
         double spinesShare = design.has(AbominationPart.SPINES) ? SPINES_SHARE : 0;
+        damage *= edge;
 
         int carrySlots = design.has(AbominationPart.POUCH) ? AbominationBalance.pouchSlots(size) : AbominationBalance.BARE_SLOTS;
         double flySpeed = design.has(AbominationPart.WINGS) ? speed * WINGS_FLY_SHARE : 0;
