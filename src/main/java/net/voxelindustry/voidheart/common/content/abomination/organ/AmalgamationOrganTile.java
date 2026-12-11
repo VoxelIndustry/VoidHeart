@@ -315,6 +315,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         boolean online = player != null && player.isAlive();
         boolean present = online && (bottled || player.level() == level && player.position().distanceTo(fontCenter.subtract(0, 0.8, 0)) <= AbominationBalance.FONT_REACH);
         boolean standing = font && ranks >= (making == null ? 1 : making.size().ranks());
+        // Another organ may have filled the place this making was started for: it holds rather than take that body's place
+        boolean placeFree = making == null || AbominationRoster.get(level.getServer()).keptBy(maker, making.size()).isEmpty();
         boolean fed = essence >= (long) essenceNeeded * (tick + 1) / total;
 
         boolean draws = MakingRules.drawsOn(tick, draughtsNeeded, total) && draughts < draughtsNeeded;
@@ -322,7 +324,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 : present && player.getHealth() > AbominationBalance.MAKER_FLOOR_HEALTH + AbominationBalance.MAKER_DRAUGHT_HEALTH);
 
         boolean wasHolding = holding;
-        if (present && standing && fed && bled)
+        if (present && standing && placeFree && fed && bled)
         {
             if (draws && bottled)
                 pour(level, fontCenter, blood);
@@ -442,7 +444,8 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             if (body != null)
             {
                 body.snapTo(rise.x, rise.y, rise.z, facing().toYRot(), 0);
-                body.form(making, player);
+                // By id, so a making closed while its maker is away is still theirs
+                body.formFor(making, maker);
                 body.setPersistenceRequired();
                 // It takes shape in the jar laid for it; only played to its close by an operator with no jar laid does it rise from the font
                 boolean jarred = isEmptyJar(items.get(JAR));

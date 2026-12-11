@@ -150,6 +150,12 @@ public class GlassJarItem extends Item
             else
                 player.getInventory().placeItemBackInInventory(empty, Prediction.SERVER_ONLY);
         }
+        else
+        {
+            // Used with no player, the jar empties where it is, or it could let the same creature out again once it dies
+            stack.remove(VoidHeartDataComponents.JARRED);
+            stack.remove(DataComponents.MAX_STACK_SIZE);
+        }
         return InteractionResult.SUCCESS;
     }
 

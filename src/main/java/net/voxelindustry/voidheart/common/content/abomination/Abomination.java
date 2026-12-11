@@ -185,6 +185,14 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         setHealth(getMaxHealth());
     }
 
+    /** Gives a freshly made body its design and its maker by id, for a maker who may not be in the game. */
+    public void formFor(AbominationDesign design, UUID maker)
+    {
+        setDesign(design);
+        this.maker = EntityReference.of(maker);
+        setHealth(getMaxHealth());
+    }
+
     private void setDesign(AbominationDesign design)
     {
         // The size comes from the entity type; a design saved under another size keeps the body's own
