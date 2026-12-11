@@ -524,7 +524,7 @@ public final class GeodeRooms
     }
 
     /**
-     * The bank's vault, behind Seething Steel gates: its chests at the far end, a mosaic floor, and resonant points grown around the chests
+     * The bank's vault, behind red gates: its chests at the far end, a mosaic floor, and resonant points grown around the chests
      * that shatter on whoever strikes near them.
      */
     static void vault(RoomCanvas c)

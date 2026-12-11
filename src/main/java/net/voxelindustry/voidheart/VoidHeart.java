@@ -438,6 +438,8 @@ public class VoidHeart implements ModInitializer
 
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "dungeon_size"),
                 net.voxelindustry.voidheart.common.world.dungeon.DungeonSizeCondition.MAP_CODEC);
+        Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "dungeon_depth"),
+                net.voxelindustry.voidheart.common.world.dungeon.DungeonDepthCondition.MAP_CODEC);
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MODID, "carving_fragments"),
                 net.voxelindustry.voidheart.common.content.carving.CarvingFragmentsFunction.MAP_CODEC);
 
