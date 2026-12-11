@@ -40,6 +40,8 @@ public class VoidHeartMenus
                 new ExtendedMenuType<>(ArmillaryMenu::new, BlockPos.STREAM_CODEC));
         ArmillaryPayloads.register();
         net.voxelindustry.voidheart.common.content.portalframe.PortalPayloads.register();
+        net.voxelindustry.voidheart.common.content.door.DoorSights.register();
+        net.voxelindustry.voidheart.common.content.door.DoorGuises.register();
 
         APPARATUS = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "shielding_apparatus"),
                 new ExtendedMenuType<>(ApparatusMenu::new, ApparatusHolder.STREAM_CODEC));

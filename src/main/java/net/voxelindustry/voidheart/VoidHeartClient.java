@@ -545,6 +545,16 @@ public class VoidHeartClient implements ClientModInitializer
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusLeyLayer::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.portal.PortalSurfaces::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.portal.PortalSurfaceRender::collectSubmits);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.portal.DoorSurfaces::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.door.DoorGuise::tick);
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.door.DoorGuiseRender::collectSubmits);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.door.DoorGuises.Guises.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.door.DoorGuise.receive(payload));
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.portal.DoorSurfaceRender::collectSubmits);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.door.DoorSights.Sight.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.portal.DoorSurfaces.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.door.DoorSights.Forget.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.portal.DoorSurfaces.forget(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.portalframe.PortalPayloads.Sight.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.client.render.portal.PortalSurfaces.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.portalframe.PortalPayloads.Crossed.TYPE,

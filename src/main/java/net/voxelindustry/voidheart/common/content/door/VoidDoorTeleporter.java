@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.door;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.common.content.portalframe.PortalPayloads;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTeleportLock;
 
@@ -131,8 +133,7 @@ public class VoidDoorTeleporter
         Direction fromFacing = fromState.getValue(DoorBlock.FACING);
         Direction toFacing = toState.getValue(DoorBlock.FACING);
 
-        int turns = player.getDirection().get2DDataValue() - fromFacing.get2DDataValue();
-        Direction exit = Direction.from2DDataValue(toFacing.get2DDataValue() + turns + 4);
+        Direction exit = DoorCrossing.exit(player.getDirection(), fromFacing, toFacing);
 
         var arrival = Vec3.atBottomCenterOf(toPos.relative(exit));
         if (!toLevel.noCollision(player, player.getBoundingBox().move(arrival.subtract(player.position()))))
@@ -141,5 +142,6 @@ public class VoidDoorTeleporter
         float yaw = player.getYRot() + toFacing.toYRot() - fromFacing.toYRot();
         TeleportUtil.teleport(player, toLevel, arrival, yaw, player.getXRot());
         lastTeleportTick.put(player.getUUID(), server.getTickCount());
+        ServerPlayNetworking.send(player, new PortalPayloads.Crossed());
     }
 }

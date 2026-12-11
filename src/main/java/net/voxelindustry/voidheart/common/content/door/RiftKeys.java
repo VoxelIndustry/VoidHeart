@@ -121,6 +121,7 @@ public final class RiftKeys
         level.setBlock(entry, lower, Block.UPDATE_ALL);
         level.setBlock(entry.above(), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
         pairs.open(door, GlobalPos.of(level.dimension(), entry));
+        DoorSights.raised(level, entry);
 
         var doorState = voidLevel.getBlockState(door);
         if (doorState.getBlock() instanceof VoidDoorBlock voidDoor)
