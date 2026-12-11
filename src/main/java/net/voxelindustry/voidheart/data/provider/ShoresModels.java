@@ -4,7 +4,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.MultiVariant;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
@@ -62,6 +64,7 @@ final class ShoresModels
         varied(generator, ShoresContent.BONE_SAND, "bone_sand", 10, 10, 3, 1);
         varied(generator, ShoresContent.BLACK_GLASS, "black_glass", 6, 6, 4, 2);
         varied(generator, ShoresContent.TIDE_GLASS, "tide_glass", 6, 6, 4, 2);
+        tidePane(generator);
         varied(generator, ShoresContent.ASH_SOIL, "ash_soil", 10, 8, 4, 2);
         varied(generator, ShoresContent.SHORE_ROCK, "shore_rock", 8, 8, 5, 3);
         paleAshlar(generator);
@@ -704,6 +707,29 @@ final class ShoresModels
             generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(target).with(dispatch));
             generator.registerSimpleItemModel(target, models.get(PaleNicheBlock.Part.SHAFT));
         }
+    }
+
+    /** Tide-glass panes laid as vanilla's stained panes are, opaque, their broad faces under the starry dark their renderer lays over them. */
+    private static void tidePane(BlockModelGenerators generator)
+    {
+        var pane = ShoresContent.TIDE_GLASS_PANE;
+        var mapping = new TextureMapping().put(TextureSlot.PANE, texture("tide_glass_0")).put(TextureSlot.EDGE, texture("tide_glass_pane_top"));
+        var post = BlockModelGenerators.plainVariant(ModelTemplates.STAINED_GLASS_PANE_POST.create(pane, mapping, generator.modelOutput));
+        var side = BlockModelGenerators.plainVariant(ModelTemplates.STAINED_GLASS_PANE_SIDE.create(pane, mapping, generator.modelOutput));
+        var sideAlt = BlockModelGenerators.plainVariant(ModelTemplates.STAINED_GLASS_PANE_SIDE_ALT.create(pane, mapping, generator.modelOutput));
+        var noSide = BlockModelGenerators.plainVariant(ModelTemplates.STAINED_GLASS_PANE_NOSIDE.create(pane, mapping, generator.modelOutput));
+        var noSideAlt = BlockModelGenerators.plainVariant(ModelTemplates.STAINED_GLASS_PANE_NOSIDE_ALT.create(pane, mapping, generator.modelOutput));
+        generator.registerSimpleItemModel(pane.asItem(), generator.createFlatItemModel(pane.asItem()));
+        generator.blockStateOutput.accept(MultiPartGenerator.multiPart(pane)
+                .with(post)
+                .with(BlockModelGenerators.condition().term(BlockStateProperties.NORTH, true), side)
+                .with(BlockModelGenerators.condition().term(BlockStateProperties.EAST, true), side.with(BlockModelGenerators.Y_ROT_90))
+                .with(BlockModelGenerators.condition().term(BlockStateProperties.SOUTH, true), sideAlt)
+                .with(BlockModelGenerators.condition().term(BlockStateProperties.WEST, true), sideAlt.with(BlockModelGenerators.Y_ROT_90))
+                .with(BlockModelGenerators.condition().term(BlockStateProperties.NORTH, false), noSide)
+                .with(BlockModelGenerators.condition().term(BlockStateProperties.EAST, false), noSideAlt)
+                .with(BlockModelGenerators.condition().term(BlockStateProperties.SOUTH, false), noSideAlt.with(BlockModelGenerators.Y_ROT_90))
+                .with(BlockModelGenerators.condition().term(BlockStateProperties.WEST, false), noSide.with(BlockModelGenerators.Y_ROT_270)));
     }
 
     private static MultiVariant varied(BlockModelGenerators generator, Block block, String name, int... weights)

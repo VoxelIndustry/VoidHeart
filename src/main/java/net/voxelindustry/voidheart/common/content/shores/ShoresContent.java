@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.shores;
 
+import net.voxelindustry.voidheart.common.content.shores.window.TideWindowBlock;
+import net.voxelindustry.voidheart.common.content.shores.window.TideWindowTile;
 import net.minecraft.world.level.block.Block;
 import net.voxelindustry.voidheart.common.block.CustomStairsBlock;
 import net.minecraft.world.level.block.SlabBlock;
@@ -50,6 +52,8 @@ public final class ShoresContent
     public static Block BLOOD_VEIL;
     public static Block PRECENTOR_GRILLE;
     public static Block SEALED_APPARATUS;
+    public static Block TIDE_GLASS_PANE;
+    public static BlockEntityType<TideWindowTile> TIDE_WINDOW_TILE;
     public static BlockEntityType<SealedApparatusTile> SEALED_APPARATUS_TILE;
 
     // What stands on each muster kiln's hearth, where captives are made Taken
@@ -95,6 +99,13 @@ public final class ShoresContent
                 .instrument(NoteBlockInstrument.HAT)
                 .sound(SoundType.GLASS)
                 .strength(0.9F), true);
+        TIDE_GLASS_PANE = VoidHeartBlocks.registerBlock("tide_glass_pane", TideWindowBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_PURPLE)
+                .instrument(NoteBlockInstrument.HAT)
+                .sound(SoundType.GLASS)
+                .strength(0.3F)
+                .noOcclusion(), true);
+        VoidHeartTiles.registerTile(TIDE_WINDOW_TILE = FabricBlockEntityTypeBuilder.create(TideWindowTile::new, TIDE_GLASS_PANE).build(), "tide_glass_pane");
         ASH_SOIL = VoidHeartBlocks.registerBlock("ash_soil", Block::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_GRAY)
                 .sound(SoundType.GRAVEL)

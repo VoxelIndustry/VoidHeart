@@ -180,7 +180,8 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
                 .add(ShoresContent.ASH_SOIL.builtInRegistryHolder().key());
         pickaxeMineable.add(ShoresContent.BLACK_GLASS.builtInRegistryHolder().key());
         pickaxeMineable.add(ShoresContent.TIDE_GLASS.builtInRegistryHolder().key());
-        for (var block : java.util.List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.TIDE_GLASS, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
+        pickaxeMineable.add(ShoresContent.TIDE_GLASS_PANE.builtInRegistryHolder().key());
+        for (var block : java.util.List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS_PANE, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
                 ShoresContent.PALE_ASHLAR, ShoresContent.PALE_ASHLAR_STAIRS, ShoresContent.BLED_ASHLAR, ShoresContent.RUNE_CUT_ASHLAR, ShoresContent.PALE_FLAGSTONE,
                 ShoresContent.PALE_NICHE, ShoresContent.PALE_RELIEF, ShoresContent.CITADEL_ASHLAR, ShoresContent.CITADEL_ASHLAR_STAIRS, ShoresContent.CITADEL_BLED_ASHLAR,
                 ShoresContent.CITADEL_RUNE_ASHLAR, ShoresContent.CITADEL_FLAGSTONE, ShoresContent.CITADEL_NICHE, ShoresContent.FIELD_CANVAS,

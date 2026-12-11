@@ -121,6 +121,7 @@ public class VoidHeartItems
     public static Item BLACK_BLOOD;
     public static Item PILGRIM_CLOTH;
     public static Item COVENANT_BANNER;
+    public static Item TIDE_LENS;
     public static Item SALT;
     public static Item QUICKSILVER;
     public static Item SEARING_OIL;
@@ -225,6 +226,8 @@ public class VoidHeartItems
         PILGRIM_CLOTH = registerItem("pilgrim_cloth", Item::new);
         COVENANT_BANNER = registerItem("covenant_banner", properties -> new net.voxelindustry.voidheart.common.content.shores.banner.CovenantBannerItem(properties.stacksTo(1)
                 .rarity(net.minecraft.world.item.Rarity.RARE)));
+        TIDE_LENS = registerItem("tide_lens", properties -> new LoreItem(properties.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE),
+                "voidheart.tide_lens.lore", "voidheart.tide_lens.use"));
 
         SALT = registerItem("salt", properties -> new SaltItem(properties, "voidheart.salt.lore", "voidheart.salt.use"));
         QUICKSILVER = registerItem("quicksilver", Item::new);

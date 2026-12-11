@@ -29,7 +29,7 @@ final class AltarDraughts
         // A blaze's fire has to come from somewhere when no blaze gives it
         fiery(1_000, "blaze_rod");
 
-        stillness(2_000, "sin_cleansing", "greater_shielding_apparatus", "armor_spectral_lens", "officiant", "memoriam_lens", "underway_key");
+        stillness(2_000, "sin_cleansing", "greater_shielding_apparatus", "armor_spectral_lens", "officiant", "memoriam_lens", "underway_key", "tide_lens");
         stillness(6_000, "supreme_shielding_apparatus");
         stillness(1_000, "apparatus_ember_ward", "apparatus_arrow_ward", "apparatus_blast_ward", "apparatus_arcane_ward", "apparatus_grudge_ward",
                 "armor_night_vision", "void_key");
