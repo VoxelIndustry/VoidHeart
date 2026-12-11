@@ -6193,5 +6193,25 @@
         "volume": 0.15
       }
     ]
+  },
+  "block.underway_cell.whine": {
+    "subtitle": "subtitles.voidheart.block.underway_cell.whine",
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/attack_loop",
+        "pitch": 1.33,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.underway_cell.burst": {
+    "subtitle": "subtitles.voidheart.block.underway_cell.burst",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ]
   }
 }

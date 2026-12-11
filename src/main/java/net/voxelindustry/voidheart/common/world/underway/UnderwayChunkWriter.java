@@ -19,6 +19,7 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwayCrateBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayEmbrasureBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayPropBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayTrackBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -158,7 +159,11 @@ public final class UnderwayChunkWriter
             {
                 var prop = canvas.propAt(x, y, z);
                 if (prop != null)
-                    yield props[prop.ordinal() * FACING.length + canvas.propFacing(x, y, z)];
+                {
+                    var written = props[prop.ordinal() * FACING.length + canvas.propFacing(x, y, z)];
+                    // A fort's cell cases are armed, but not those the flood has reached
+                    yield UnderwayCellBlock.isCell(prop) && isFlooded(canvas, x, y, z) ? written.setValue(UnderwayCellBlock.ARMED, false) : written;
+                }
                 yield tie(canvas, x, y, z);
             }
             case SHELL -> rib(canvas, x, y, z) ? materials[UnderwayMaterial.STEEL.ordinal()] : concrete(x, y, z, collapsed ? WALL_CRACKED_COLLAPSED : WALL_CRACKED, WALL_FORMED, WALL_STAINED);
@@ -238,7 +243,10 @@ public final class UnderwayChunkWriter
         for (var prop : all)
         {
             for (int facing = 0; facing < FACING.length; facing++)
-                propStates[prop.ordinal() * FACING.length + facing] = VoidHeartBlocks.underwayProp(prop).defaultBlockState().setValue(UnderwayPropBlock.FACING, FACING[facing]);
+            {
+                var state = VoidHeartBlocks.underwayProp(prop).defaultBlockState().setValue(UnderwayPropBlock.FACING, FACING[facing]);
+                propStates[prop.ordinal() * FACING.length + facing] = UnderwayCellBlock.isCell(prop) ? state.setValue(UnderwayCellBlock.ARMED, true) : state;
+            }
         }
         props = propStates;
         var lockerStates = new BlockState[FACING.length];

@@ -13,11 +13,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayEmbrasureBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayHatchBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayTrackBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayBalance;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayPropBox;
 
@@ -30,6 +32,14 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /** Writes each Underway prop's model from its boxes, with its four facings and an item that shows the same model, and the blocks the Underway is built of. */
 final class UnderwayPropModels
 {
+    /** A texture drawn in place of another, glowing at a light from 0 to 15. */
+    private record Glow(String texture, int light)
+    {
+    }
+
+    /** A cooking cell case: its metal red-hot and its cells brighter still, the iron of its rack left as it was. */
+    private static final Map<String, Glow> HOT = Map.of("lead", new Glow("cell_hot", 11), "copper", new Glow("cell_hot", 11), "brass", new Glow("cell_hot", 11),
+            "rubrum", new Glow("rubrum_hot", 15));
     private static final Map<Character, String> SIDES = Map.of('n', "north", 's', "south", 'e', "east", 'w', "west", 'u', "up", 'd', "down");
     private static final String TEXTURES = MODID + ":block/underway/";
     /** The tile of the mosaic its item shows: the eye down the gullet. */
@@ -86,8 +96,19 @@ final class UnderwayPropModels
         {
             var block = VoidHeartBlocks.underwayProp(prop);
             var model = ModelLocationUtils.getModelLocation(block);
-            generator.modelOutput.accept(model, () -> model(prop));
-            generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(model)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+            generator.modelOutput.accept(model, () -> model(prop, Map.of()));
+            if (UnderwayCellBlock.isCell(prop))
+            {
+                // Cooking, its cells and casings glow red-hot through every stage of its tell
+                var hot = ModelLocationUtils.getModelLocation(block, "_hot");
+                generator.modelOutput.accept(hot, () -> model(prop, HOT));
+                var cook = PropertyDispatch.initial(UnderwayCellBlock.COOK).select(0, plainVariant(model));
+                for (int stage = 1; stage <= UnderwayBalance.COOK_STAGES; stage++)
+                    cook.select(stage, plainVariant(hot));
+                generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(cook).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+            }
+            else
+                generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(model)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
             generator.registerSimpleItemModel(block, model);
         }
     }
@@ -170,21 +191,28 @@ final class UnderwayPropModels
         return model;
     }
 
-    /** Faces without a corner of their own get none written, which draws the texture where the box stands in the block. */
-    private static JsonObject model(UnderwayProp prop)
+    /**
+     * Faces without a corner of their own get none written, which draws the texture where the box stands in the block.
+     *
+     * @param swaps textures drawn in place of others, each with the light it glows at
+     */
+    private static JsonObject model(UnderwayProp prop, Map<String, Glow> swaps)
     {
         var used = new TreeSet<String>();
         var elements = new JsonArray();
         for (var box : prop.boxes())
         {
-            used.add(box.texture());
+            var glow = swaps.get(box.texture());
+            var texture = glow != null ? glow.texture() : box.texture();
+            used.add(texture);
             var faces = new JsonObject();
             for (var side : SIDES.values())
-                faces.add(side, face(box.texture()));
+                faces.add(side, face(texture));
             for (var face : box.faces())
             {
-                used.add(face.texture());
-                var json = face(face.texture());
+                var shown = swaps.containsKey(face.texture()) ? swaps.get(face.texture()).texture() : face.texture();
+                used.add(shown);
+                var json = face(shown);
                 var uv = new JsonArray();
                 uv.add(face.u());
                 uv.add(face.v());
@@ -197,6 +225,8 @@ final class UnderwayPropModels
             element.add("from", vector(box.x0(), box.y0(), box.z0()));
             element.add("to", vector(box.x1(), box.y1(), box.z1()));
             element.add("faces", faces);
+            if (glow != null)
+                element.addProperty("light_emission", glow.light());
             elements.add(element);
         }
 

@@ -350,6 +350,10 @@ public final class VoidHeartSounds
     // The armillary's rings turning while it scans
     public static final SoundEvent ARMILLARY_HUM         = register("block.armillary.hum");
 
+    // A cell case of the Underway cooking off: the rising whine of its tell, then its burst
+    public static final SoundEvent UNDERWAY_CELL_WHINE   = register("block.underway_cell.whine");
+    public static final SoundEvent UNDERWAY_CELL_BURST   = register("block.underway_cell.burst");
+
     private VoidHeartSounds()
     {
     }

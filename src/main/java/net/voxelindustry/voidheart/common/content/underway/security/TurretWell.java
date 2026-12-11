@@ -18,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayBlasts;
 import net.voxelindustry.voidheart.common.content.underway.SecurityBalance;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -249,6 +250,7 @@ public class TurretWell extends MountedUnit
                 continue;
             player.hurtServer(level, damageSources().explosion(this, this), (float) (SecurityBalance.WELL_SHELL_DAMAGE * (1 - 0.6 * away / radius)));
         }
+        UnderwayBlasts.blast(level, middle, radius);
     }
 
     @Override

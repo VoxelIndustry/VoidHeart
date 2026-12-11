@@ -134,6 +134,8 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwayShutterBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayHatchBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayPropBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
+import net.voxelindustry.voidheart.common.content.underway.CookOff;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayTrackBlock;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 import java.util.function.BiFunction;
@@ -1256,13 +1258,15 @@ public class VoidHeartBlocks
                     .strength(1.5F, 6.0F)
                     .sound(sound)
                     .noOcclusion()
-                    .lightLevel(state -> prop.light())
+                    .lightLevel(UnderwayCellBlock.isCell(prop) ? state -> CookOff.light(state.getValue(UnderwayCellBlock.COOK)) : state -> prop.light())
                     .pushReaction(PushReaction.POPPED);
             if (!handHarvested(sound))
                 properties.requiresCorrectToolForDrops();
             // A cabinet belongs to its section, so it cannot be carried off
             if (prop == UnderwayProp.BREAKER_CABINET || prop == UnderwayProp.BREAKER_CABINET_LIVE)
                 UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new UnderwayCabinetBlock(blockProperties, prop), properties.strength(-1.0F, 3600000.0F), true));
+            else if (UnderwayCellBlock.isCell(prop))
+                UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new UnderwayCellBlock(blockProperties, prop), properties, true));
             else
                 UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new UnderwayPropBlock(blockProperties, prop), properties, true));
         }

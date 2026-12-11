@@ -8,12 +8,19 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.underway.HatchBalance;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayKeyEntity;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
@@ -47,6 +54,8 @@ final class UnderwayCommands
     /** Sealed forts are rare, so a temple in one may lie further off. */
     private static final int TEMPLE_SEARCH_RADIUS = 24;
     private static final int KEY_REACH = 48;
+    /** How many chunks around the player the cell case search looks through. */
+    private static final int CASE_SEARCH_CHUNKS = 6;
     private static final DynamicCommandExceptionType UNKNOWN_KIND = new DynamicCommandExceptionType(name -> Component.literal("No kind of fort is called " + name));
     private static final DynamicCommandExceptionType UNKNOWN_RUIN = new DynamicCommandExceptionType(name -> Component.literal("No state of ruin is called " + name));
 
@@ -80,6 +89,10 @@ final class UnderwayCommands
                 .then(literal("party")
                         .executes(context -> party(context, false))
                         .then(literal("newcomer").executes(context -> party(context, true))))
+                .then(literal("hazard")
+                        .then(literal("cook")
+                                .executes(context -> cook(context, false))
+                                .then(literal("light").executes(context -> cook(context, true)))))
                 .then(literal("temple")
                         .executes(context -> temple(context, null))
                         .then(argument("ruin", StringArgumentType.word())
@@ -296,6 +309,117 @@ final class UnderwayCommands
                 + " stood up" + (newcomer ? ", this newcomer called " + calledUnits : "") + (security.isSecured(level, key) ? ", secured" : "");
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
+    }
+
+    /** Stands the player before the nearest armed cell case, or with light, sets it cooking as a blast would. */
+    private static int cook(CommandContext<CommandSourceStack> context, boolean light) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        var found = nearestCase(level, player.blockPosition());
+        if (found == null)
+        {
+            context.getSource().sendFailure(Component.literal("No armed cell case within " + CASE_SEARCH_CHUNKS * 16 + " blocks"));
+            return 0;
+        }
+        var at = found.toShortString();
+        if (light)
+        {
+            if (!UnderwayCellBlock.cook(level, found, 1))
+            {
+                context.getSource().sendFailure(Component.literal("The cell case at " + at + " can't cook: water stands against it"));
+                return 0;
+            }
+            context.getSource().sendSuccess(() -> Component.literal("Cell case at " + at + " cooking"), false);
+            return 1;
+        }
+        var stand = standBefore(level, found);
+        if (stand == null)
+        {
+            context.getSource().sendFailure(Component.literal("Nowhere to stand before the cell case at " + at));
+            return 0;
+        }
+        var look = Vec3.atCenterOf(found).subtract(stand.add(0, player.getEyeHeight(), 0));
+        float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        float pitch = (float) Math.toDegrees(-Math.atan2(look.y, Math.hypot(look.x, look.z)));
+        TeleportUtil.teleport(player, level, stand, yaw, pitch);
+        context.getSource().sendSuccess(() -> Component.literal("Before the cell case at " + at), false);
+        return 1;
+    }
+
+    /** @return the nearest armed, cold cell case among the loaded chunks around a place, or null */
+    private static BlockPos nearestCase(ServerLevel level, BlockPos from)
+    {
+        BlockPos nearest = null;
+        double best = Double.MAX_VALUE;
+        int chunkX = from.getX() >> 4;
+        int chunkZ = from.getZ() >> 4;
+        var pos = new BlockPos.MutableBlockPos();
+        for (int cz = chunkZ - CASE_SEARCH_CHUNKS; cz <= chunkZ + CASE_SEARCH_CHUNKS; cz++)
+        {
+            for (int cx = chunkX - CASE_SEARCH_CHUNKS; cx <= chunkX + CASE_SEARCH_CHUNKS; cx++)
+            {
+                var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null)
+                    continue;
+                for (int sectionY = UnderwayLevels.MIN_Y >> 4; sectionY <= UnderwayLevels.TOP_Y >> 4; sectionY++)
+                {
+                    var section = chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY));
+                    if (!section.maybeHas(UnderwayCommands::isArmedCase))
+                        continue;
+                    for (int y = 0; y < 16; y++)
+                    {
+                        for (int z = 0; z < 16; z++)
+                        {
+                            for (int x = 0; x < 16; x++)
+                            {
+                                if (!isArmedCase(section.getBlockState(x, y, z)))
+                                    continue;
+                                pos.set((cx << 4) + x, (sectionY << 4) + y, (cz << 4) + z);
+                                double distance = pos.distSqr(from);
+                                if (distance < best)
+                                {
+                                    best = distance;
+                                    nearest = pos.immutable();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return nearest;
+    }
+
+    private static boolean isArmedCase(BlockState state)
+    {
+        return state.getBlock() instanceof UnderwayCellBlock && state.getValue(UnderwayCellBlock.ARMED) && state.getValue(UnderwayCellBlock.COOK) == 0;
+    }
+
+    /** @return a free place on the floor two to four blocks from a case that sees it, the nearest first, or null */
+    private static Vec3 standBefore(ServerLevel level, BlockPos target)
+    {
+        for (int away = 2; away <= 4; away++)
+        {
+            for (int dz = -away; dz <= away; dz++)
+            {
+                for (int dx = -away; dx <= away; dx++)
+                {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != away)
+                        continue;
+                    var feet = target.offset(dx, 0, dz);
+                    if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() || !level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
+                            || !level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP))
+                        continue;
+                    var eye = Vec3.atBottomCenterOf(feet).add(0, 1.6, 0);
+                    var hit = level.clip(new ClipContext(eye, Vec3.atCenterOf(target), ClipContext.Block.COLLIDER,
+                            ClipContext.Fluid.NONE, CollisionContext.empty()));
+                    if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(target))
+                        return Vec3.atBottomCenterOf(feet);
+                }
+            }
+        }
+        return null;
     }
 
     /** @return the keys at work around the player, the nearest first */

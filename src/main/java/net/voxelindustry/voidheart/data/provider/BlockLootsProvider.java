@@ -12,6 +12,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
 import java.util.List;
 import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -94,7 +95,17 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         for (var prop : DaedalusProp.values())
             this.dropSelf(VoidHeartBlocks.daedalusProp(prop));
         for (var prop : UnderwayProp.values())
-            this.dropSelf(VoidHeartBlocks.underwayProp(prop));
+        {
+            // An armed cell case broken by hand is defused and gone; only one that was never armed is carried off
+            if (UnderwayCellBlock.isCell(prop))
+                add(VoidHeartBlocks.underwayProp(prop), block -> LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
+                        .setRolls(ContextIntProviders.exactly(1))
+                        .add(LootItem.lootTableItem(block)
+                                .when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties()
+                                        .hasProperty(UnderwayCellBlock.ARMED, false)))))));
+            else
+                this.dropSelf(VoidHeartBlocks.underwayProp(prop));
+        }
         for (var prop : AtelierProp.values())
             if (prop.isSingle() && !prop.isFixed())
                 this.dropSelf(AtelierContent.prop(prop));

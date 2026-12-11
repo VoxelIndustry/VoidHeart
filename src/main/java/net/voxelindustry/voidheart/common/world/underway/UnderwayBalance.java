@@ -18,6 +18,8 @@ public final class UnderwayBalance
     public static final int VOLATILE_FUSE_TICKS = 20;
     /** How hard it bursts, as an explosion's power: TNT's is 4. It breaks no block. */
     public static final float VOLATILE_POWER = 2.5F;
+    /** How far its burst reaches the fort's hazards, as a mortar shell's does. */
+    public static final double VOLATILE_REACH = 3;
     /** How often a linked unit tells its section whom it sees. */
     public static final int LINKED_EVERY = 20;
     /** How far a linked mounted unit looks for someone to tell of. */
@@ -40,6 +42,16 @@ public final class UnderwayBalance
     public static final int WAVE_MANTLET_EVERY = 3;
     /** The most of one wave posted in a single room, so a wave spreads over the section's emptiest garrisons. */
     public static final int WAVE_PER_ROOM = 3;
+
+    /** How far a cell case's burst reaches, and how far it cooks the cases around it. */
+    public static final double COOK_REACH = 3;
+    /** What a burst does at its middle, before armour; half that at the edge of its reach. */
+    public static final float COOK_DAMAGE = 30;
+    /** How long a burst sets burning. */
+    public static final int COOK_FIRE_SECONDS = 4;
+    /** The stages a case heats through before it goes up, each this long: a case set off from cold whines for 1.5 s. */
+    public static final int COOK_STAGES = 3;
+    public static final int COOK_STAGE_TICKS = 10;
 
     private UnderwayBalance()
     {

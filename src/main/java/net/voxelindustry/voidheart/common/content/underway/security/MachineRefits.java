@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayBlasts;
 import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.dungeon.EliteAffix;
@@ -144,7 +145,10 @@ public final class MachineRefits
         for (var burst : due)
         {
             if (burst.level.isLoaded(net.minecraft.core.BlockPos.containing(burst.at)))
+            {
                 burst.level.explode(null, burst.at.x, burst.at.y, burst.at.z, UnderwayBalance.VOLATILE_POWER, Level.ExplosionInteraction.NONE);
+                UnderwayBlasts.blast(burst.level, burst.at, UnderwayBalance.VOLATILE_REACH);
+            }
         }
     }
 }
