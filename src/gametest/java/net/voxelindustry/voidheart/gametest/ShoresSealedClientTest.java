@@ -45,84 +45,92 @@ public class ShoresSealedClientTest implements FabricClientGameTest
             server.runCommand("voidheart shores tide low");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
-
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var citadel = ShoresPlan.of(seed).citadel(ShoresLanding.SEALED);
-            expect(citadel.bound(), "The east end's citadel should hold the sealed throne");
-            var grille = citadel.grille();
-            int floor = grille.getFirst()[1];
-            int gz = grille.getFirst()[2];
-            double middleX = citadel.axis() + 0.5;
-            double lookY = floor + (grille.getLast()[1] - floor) / 2.0;
-            String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
-
-            // Shut for one who has seen none fall, and told so
-            server.runCommand(in + aimedPose(middleX, floor, gz + BEFORE, middleX, lookY, gz + 0.5));
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            server.runCommand("execute as @a run voidheart shores pilgrim unseen");
-            server.runCommand("effect give @a minecraft:resistance 1000 4 true");
-            server.runCommand("effect give @a minecraft:saturation 1000 0 true");
-            server.runCommand("gamemode survival @a");
-            context.waitTicks(SETTLE_TICKS * 2);
-            server.runCommand(in + aimedPose(middleX, floor, gz + SEEN_FROM, middleX, lookY, gz + 0.5));
-            hideGui(context, false);
-            context.waitTicks(5);
-            context.takeScreenshot("shores-sealed-grille-shut");
-            hideGui(context, true);
-            server.runOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                expect(down(minecraft, grille) == grille.size(), "The sealed throne's grille should stay down for one who has seen none fall");
-                expect(walkInto(minecraft, middleX, floor, gz) > gz + 1, "The sealed throne's grille should stop the player walking into it");
-            });
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            // The six alone don't lift it
-            server.runCommand("execute as @a run voidheart shores pilgrim seen");
-            server.runCommand(in + aimedPose(middleX, floor, gz + BEFORE, middleX, lookY, gz + 0.5));
-            context.waitTicks(SETTLE_TICKS * 2);
-            server.runOnServer(minecraft -> expect(down(minecraft, grille) == grille.size(),
-                    "The sealed throne's grille should stay down for one who has seen the six fall but not the Precentor"));
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var citadel = ShoresPlan.of(seed).citadel(ShoresLanding.SEALED);
+                expect(citadel.bound(), "The east end's citadel should hold the sealed throne");
+                var grille = citadel.grille();
+                int floor = grille.getFirst()[1];
+                int gz = grille.getFirst()[2];
+                double middleX = citadel.axis() + 0.5;
+                double lookY = floor + (grille.getLast()[1] - floor) / 2.0;
+                String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
 
-            // The Precentor's fall lifts it
-            server.runCommand("execute as @a run voidheart shores pilgrim seen precentor");
-            waitFor(context, server, MOVE_TICKS, "The sealed throne's grille should lift for one who has seen the Precentor fall",
-                    minecraft -> down(minecraft, grille) == 0);
-            context.waitTicks(5);
-            context.takeScreenshot("shores-sealed-grille-up");
-            server.runOnServer(minecraft -> expect(walkInto(minecraft, middleX, floor, gz) < gz, "The player should walk under the lifted grille"));
+                // Shut for one who has seen none fall, and told so
+                server.runCommand(in + aimedPose(middleX, floor, gz + BEFORE, middleX, lookY, gz + 0.5));
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                server.runCommand("execute as @a run voidheart shores pilgrim unseen");
+                server.runCommand("effect give @a minecraft:resistance 1000 4 true");
+                server.runCommand("effect give @a minecraft:saturation 1000 0 true");
+                server.runCommand("gamemode survival @a");
+                context.waitTicks(SETTLE_TICKS * 2);
+                server.runCommand(in + aimedPose(middleX, floor, gz + SEEN_FROM, middleX, lookY, gz + 0.5));
+                hideGui(context, false);
+                context.waitTicks(5);
+                context.takeScreenshot("shores-sealed-grille-shut");
+                hideGui(context, true);
+                server.runOnServer(minecraft ->
+                {
+                    expect(down(minecraft, grille) == grille.size(), "The sealed throne's grille should stay down for one who has seen none fall");
+                    expect(walkInto(minecraft, middleX, floor, gz) > gz + 1, "The sealed throne's grille should stop the player walking into it");
+                });
 
-            // The apparatus on the throne, its foot's block entity on both sides
-            int[] foot = citadel.apparatus();
-            var footPos = new BlockPos(foot[0], foot[1], foot[2]);
-            server.runCommand("gamemode spectator @a");
-            double fx = foot[0] + 0.5;
-            double fz = foot[2] + 0.5;
-            double figureY = foot[1] + FIGURE_MIDDLE;
-            look(context, server, in, fx, foot[1] + 0.8, fz + 7, fx, figureY, fz);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            server.runOnServer(minecraft ->
+                // The six alone don't lift it
+                server.runCommand("execute as @a run voidheart shores pilgrim seen");
+                server.runCommand(in + aimedPose(middleX, floor, gz + BEFORE, middleX, lookY, gz + 0.5));
+                context.waitTicks(SETTLE_TICKS * 2);
+                server.runOnServer(minecraft -> expect(down(minecraft, grille) == grille.size(),
+                        "The sealed throne's grille should stay down for one who has seen the six fall but not the Precentor"));
+
+                // The Precentor's fall lifts it
+                server.runCommand("execute as @a run voidheart shores pilgrim seen precentor");
+                waitFor(context, server, MOVE_TICKS, "The sealed throne's grille should lift for one who has seen the Precentor fall",
+                        minecraft -> down(minecraft, grille) == 0);
+                context.waitTicks(5);
+                context.takeScreenshot("shores-sealed-grille-up");
+                server.runOnServer(minecraft -> expect(walkInto(minecraft, middleX, floor, gz) < gz, "The player should walk under the lifted grille"));
+
+                // The apparatus on the throne, its foot's block entity on both sides
+                int[] foot = citadel.apparatus();
+                var footPos = new BlockPos(foot[0], foot[1], foot[2]);
+                server.runCommand("gamemode spectator @a");
+                double fx = foot[0] + 0.5;
+                double fz = foot[2] + 0.5;
+                double figureY = foot[1] + FIGURE_MIDDLE;
+                look(context, server, in, fx, foot[1] + 0.8, fz + 7, fx, figureY, fz);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                server.runOnServer(minecraft ->
+                {
+                    var level = VoidShores.level(minecraft);
+                    expect(level.getBlockState(footPos).is(ShoresContent.SEALED_APPARATUS), "The apparatus's foot should stand on the sealed throne's seat");
+                    expect(level.getBlockEntity(footPos) instanceof SealedApparatusTile, "The apparatus's foot should hold its block entity");
+                });
+                waitForClient(context, CHUNK_TIMEOUT_TICKS, "The client should have the apparatus's block entity",
+                        minecraft -> minecraft.level != null && minecraft.level.getBlockEntity(footPos) instanceof SealedApparatusTile);
+                context.waitTicks(10);
+                context.takeScreenshot("shores-sealed-apparatus");
+                look(context, server, in, fx + 5, foot[1] + 1.5, fz + 5, fx, figureY, fz);
+                context.takeScreenshot("shores-sealed-apparatus-aside");
+                look(context, server, in, fx - 1.2, foot[1] + 2.2, fz + 3.2, fx, foot[1] + 3.6, fz);
+                context.takeScreenshot("shores-sealed-apparatus-close");
+                int[] hall = citadel.hall();
+                look(context, server, in, fx, hall[1], hall[5] - 1, fx, figureY, fz);
+                context.takeScreenshot("shores-sealed-apparatus-far");
+                server.runCommand("effect give @a minecraft:night_vision 1000 0 true");
+                look(context, server, in, fx, foot[1] + 0.8, fz + 7, fx, figureY, fz);
+                context.takeScreenshot("shores-sealed-apparatus-lit");
+                server.runCommand("effect clear @a minecraft:night_vision");
+            }
+            finally
             {
-                var level = VoidShores.level(minecraft);
-                expect(level.getBlockState(footPos).is(ShoresContent.SEALED_APPARATUS), "The apparatus's foot should stand on the sealed throne's seat");
-                expect(level.getBlockEntity(footPos) instanceof SealedApparatusTile, "The apparatus's foot should hold its block entity");
-            });
-            waitForClient(context, CHUNK_TIMEOUT_TICKS, "The client should have the apparatus's block entity",
-                    minecraft -> minecraft.level != null && minecraft.level.getBlockEntity(footPos) instanceof SealedApparatusTile);
-            context.waitTicks(10);
-            context.takeScreenshot("shores-sealed-apparatus");
-            look(context, server, in, fx + 5, foot[1] + 1.5, fz + 5, fx, figureY, fz);
-            context.takeScreenshot("shores-sealed-apparatus-aside");
-            look(context, server, in, fx - 1.2, foot[1] + 2.2, fz + 3.2, fx, foot[1] + 3.6, fz);
-            context.takeScreenshot("shores-sealed-apparatus-close");
-            int[] hall = citadel.hall();
-            look(context, server, in, fx, hall[1], hall[5] - 1, fx, figureY, fz);
-            context.takeScreenshot("shores-sealed-apparatus-far");
-            server.runCommand("effect give @a minecraft:night_vision 1000 0 true");
-            look(context, server, in, fx, foot[1] + 0.8, fz + 7, fx, figureY, fz);
-            context.takeScreenshot("shores-sealed-apparatus-lit");
-            server.runCommand("effect clear @a minecraft:night_vision");
+                restoreClient(context, server, saved);
+            }
         }
     }
 

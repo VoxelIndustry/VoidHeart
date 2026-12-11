@@ -63,86 +63,93 @@ public class ShoresCenserClientTest implements FabricClientGameTest
             server.runCommand("gamemode survival @a");
             server.runCommand("effect give @a minecraft:resistance 1000 4 true");
             server.runCommand("effect give @a minecraft:saturation 1000 0 true");
-            hideGui(context, true);
-
-            // Carried, it hangs at the front of the hip
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 0");
-            carry(server, true);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-censer-carried");
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 60 0");
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-censer-side");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 30");
-
-            // Landing from a jump, a ring runs out that strikes and throws back the near husk, and leaves the far husk, the held husk and the cow be
-            int near = server.computeOnServer(minecraft -> standing(minecraft, EntityTypes.HUSK, X, Z + NEAR).getId());
-            int far = server.computeOnServer(minecraft -> standing(minecraft, EntityTypes.HUSK, X, Z + FAR).getId());
-            int held = server.computeOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                var husk = standing(minecraft, EntityTypes.HUSK, X - NEAR, Z);
-                husk.setNoGravity(true);
-                husk.setPos(husk.getX(), FLAT_FEET + HELD, husk.getZ());
-                return husk.getId();
-            });
-            int cow = server.computeOnServer(minecraft -> standing(minecraft, EntityTypes.COW, X + NEAR, Z).getId());
-            context.waitTicks(SETTLE_TICKS);
-            Set<Integer> rings = new HashSet<>();
-            jump(context);
-            waitFor(context, server, SETTLE_TICKS * 2, "Landing from a jump should send a ring", minecraft -> rings(minecraft, rings) > 0);
-            context.waitTicks(3);
-            context.takeScreenshot("shores-censer-jump");
-            waitFor(context, server, RUNS, "The jump's ring should run its course", minecraft -> live(minecraft).isEmpty());
-            server.runOnServer(minecraft ->
-            {
-                var husk = (LivingEntity) minecraft.overworld().getEntity(near);
-                expect(husk.getHealth() < husk.getMaxHealth(), "The ring should strike the husk within its reach");
-                expect(husk.getLastHurtByMob() == player(minecraft), "The ring's blow should be its carrier's");
-                expect(Math.hypot(husk.getX() - X, husk.getZ() - Z) > NEAR + THROWN, "The ring should throw the husk back, it stands at "
-                                                                                      + Math.hypot(husk.getX() - X, husk.getZ() - Z));
-                for (int spared : new int[] { far, held, cow })
+                hideGui(context, true);
+
+                // Carried, it hangs at the front of the hip
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 0");
+                carry(server, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-censer-carried");
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 60 0");
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-censer-side");
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+                server.runCommand("tp @a " + X + " " + FLAT_FEET + " " + Z + " 0 30");
+
+                // Landing from a jump, a ring runs out that strikes and throws back the near husk, and leaves the far husk, the held husk and the cow be
+                int near = server.computeOnServer(minecraft -> standing(minecraft, EntityTypes.HUSK, X, Z + NEAR).getId());
+                int far = server.computeOnServer(minecraft -> standing(minecraft, EntityTypes.HUSK, X, Z + FAR).getId());
+                int held = server.computeOnServer(minecraft ->
                 {
-                    var living = (LivingEntity) minecraft.overworld().getEntity(spared);
-                    expect(living.getHealth() >= living.getMaxHealth(), "The jump's ring should leave the " + living.getType() + " at "
-                                                                        + Math.hypot(living.getX() - X, living.getZ() - Z) + " be");
-                }
-            });
-            expect(rings.size() == 1, "One jump should send one ring, not " + rings.size());
+                    var husk = standing(minecraft, EntityTypes.HUSK, X - NEAR, Z);
+                    husk.setNoGravity(true);
+                    husk.setPos(husk.getX(), FLAT_FEET + HELD, husk.getZ());
+                    return husk.getId();
+                });
+                int cow = server.computeOnServer(minecraft -> standing(minecraft, EntityTypes.COW, X + NEAR, Z).getId());
+                context.waitTicks(SETTLE_TICKS);
+                Set<Integer> rings = new HashSet<>();
+                jump(context);
+                waitFor(context, server, SETTLE_TICKS * 2, "Landing from a jump should send a ring", minecraft -> rings(minecraft, rings) > 0);
+                context.waitTicks(3);
+                context.takeScreenshot("shores-censer-jump");
+                waitFor(context, server, RUNS, "The jump's ring should run its course", minecraft -> live(minecraft).isEmpty());
+                server.runOnServer(minecraft ->
+                {
+                    var husk = (LivingEntity) minecraft.overworld().getEntity(near);
+                    expect(husk.getHealth() < husk.getMaxHealth(), "The ring should strike the husk within its reach");
+                    expect(husk.getLastHurtByMob() == player(minecraft), "The ring's blow should be its carrier's");
+                    expect(Math.hypot(husk.getX() - X, husk.getZ() - Z) > NEAR + THROWN, "The ring should throw the husk back, it stands at "
+                                                                                          + Math.hypot(husk.getX() - X, husk.getZ() - Z));
+                    for (int spared : new int[] { far, held, cow })
+                    {
+                        var living = (LivingEntity) minecraft.overworld().getEntity(spared);
+                        expect(living.getHealth() >= living.getMaxHealth(), "The jump's ring should leave the " + living.getType() + " at "
+                                                                            + Math.hypot(living.getX() - X, living.getZ() - Z) + " be");
+                    }
+                });
+                expect(rings.size() == 1, "One jump should send one ring, not " + rings.size());
 
-            // Landing from a fall, a ring reaches the far husk and strikes harder
-            float[] before = new float[1];
-            server.runOnServer(minecraft -> before[0] = ((LivingEntity) minecraft.overworld().getEntity(far)).getHealth());
-            server.runCommand("tp @a " + X + " " + (FLAT_FEET + FALL) + " " + Z + " 0 50");
-            waitFor(context, server, SETTLE_TICKS * 3, "Landing from a fall should send a ring", minecraft -> rings(minecraft, rings) > 1);
-            context.waitTicks(6);
-            context.takeScreenshot("shores-censer-fall");
-            waitFor(context, server, RUNS, "The fall's ring should run its course", minecraft -> live(minecraft).isEmpty());
-            server.runOnServer(minecraft ->
+                // Landing from a fall, a ring reaches the far husk and strikes harder
+                float[] before = new float[1];
+                server.runOnServer(minecraft -> before[0] = ((LivingEntity) minecraft.overworld().getEntity(far)).getHealth());
+                server.runCommand("tp @a " + X + " " + (FLAT_FEET + FALL) + " " + Z + " 0 50");
+                waitFor(context, server, SETTLE_TICKS * 3, "Landing from a fall should send a ring", minecraft -> rings(minecraft, rings) > 1);
+                context.waitTicks(6);
+                context.takeScreenshot("shores-censer-fall");
+                waitFor(context, server, RUNS, "The fall's ring should run its course", minecraft -> live(minecraft).isEmpty());
+                server.runOnServer(minecraft ->
+                {
+                    float lost = before[0] - ((LivingEntity) minecraft.overworld().getEntity(far)).getHealth();
+                    expect(lost > CenserRings.FIRST_DAMAGE, "The fall's ring should reach the far husk and strike harder than a jump's, it struck " + lost);
+                });
+
+                // Two landings too close together send one ring
+                int sent = rings.size();
+                jump(context);
+                waitFor(context, server, SETTLE_TICKS * 2, "Landing from a jump should send a ring", minecraft -> rings(minecraft, rings) > sent);
+                waitFor(context, server, SETTLE_TICKS, "The player should stand again", minecraft -> player(minecraft).onGround());
+                jump(context);
+                context.waitTicks(SETTLE_TICKS);
+                server.runOnServer(minecraft -> rings(minecraft, rings));
+                expect(rings.size() == sent + 1, "A landing too soon after the last should send no ring, " + (rings.size() - sent) + " were sent");
+
+                // Without the censer a landing sends none
+                context.waitTicks(CenserRings.REST);
+                carry(server, false);
+                jump(context);
+                context.waitTicks(SETTLE_TICKS);
+                server.runOnServer(minecraft -> rings(minecraft, rings));
+                expect(rings.size() == sent + 1, "A landing without the censer should send no ring");
+            }
+            finally
             {
-                float lost = before[0] - ((LivingEntity) minecraft.overworld().getEntity(far)).getHealth();
-                expect(lost > CenserRings.FIRST_DAMAGE, "The fall's ring should reach the far husk and strike harder than a jump's, it struck " + lost);
-            });
-
-            // Two landings too close together send one ring
-            int sent = rings.size();
-            jump(context);
-            waitFor(context, server, SETTLE_TICKS * 2, "Landing from a jump should send a ring", minecraft -> rings(minecraft, rings) > sent);
-            waitFor(context, server, SETTLE_TICKS, "The player should stand again", minecraft -> player(minecraft).onGround());
-            jump(context);
-            context.waitTicks(SETTLE_TICKS);
-            server.runOnServer(minecraft -> rings(minecraft, rings));
-            expect(rings.size() == sent + 1, "A landing too soon after the last should send no ring, " + (rings.size() - sent) + " were sent");
-
-            // Without the censer a landing sends none
-            context.waitTicks(CenserRings.REST);
-            carry(server, false);
-            jump(context);
-            context.waitTicks(SETTLE_TICKS);
-            server.runOnServer(minecraft -> rings(minecraft, rings));
-            expect(rings.size() == sent + 1, "A landing without the censer should send no ring");
-            hideGui(context, false);
+                restoreClient(context, server, saved);
+            }
         }
     }
 

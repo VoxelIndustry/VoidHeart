@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -13,6 +14,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
@@ -105,10 +108,15 @@ public class BloodInkClientTest implements FabricClientGameTest
         expect(overlay(context).contains("will not take"), "It should say the blood won't take, got " + overlay(context));
 
         server.runCommand("execute as @a at @a run voidheart research grant voidheart:blood_graving");
+        server.runCommand("tp @a " + aimedPose(10.5, Y, 3.5, 10.5, G + 0.9, 0.5));
+        waitForClient(context, 20, "The player should hold the bottles, aiming at the inked rune's face", minecraft ->
+                minecraft.player.getMainHandItem().is(VoidHeartItems.BLACK_BLOOD) && minecraft.hitResult instanceof BlockHitResult hit
+                && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(INKED) && hit.getDirection() == Direction.UP);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        waitFor(context, server, 20, "A bottle poured by hand should soak into the rune", minecraft -> laid(minecraft).power(id).ink() > 0);
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
-            useOn(player, INKED);
             expect(laid(minecraft).power(id).ink() == RuneBalance.BLOOD_INK, "A bottle should pour its ink in, holds " + laid(minecraft).power(id).ink());
             expect(player.getMainHandItem().getCount() == BOTTLES - 1, "The bottle poured should be spent");
             expect(player.getInventory().countItem(Items.GLASS_BOTTLE) == 1, "The empty bottle should come back");

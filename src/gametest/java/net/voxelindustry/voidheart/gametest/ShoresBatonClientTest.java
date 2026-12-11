@@ -56,88 +56,95 @@ public class ShoresBatonClientTest implements FabricClientGameTest
             server.runCommand("gamemode survival @a");
             server.runCommand("effect give @a minecraft:resistance 1000 4 true");
             server.runCommand("effect give @a minecraft:saturation 1000 0 true");
-            hideGui(context, true);
-
-            // Carried, it is thrust through the belt
-            carry(server, true);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-            face(context, server, 180);
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-baton-carried");
-            face(context, server, 225, 180);
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-baton-side");
-
-            // A sword in hand sets the beat's tempo
-            face(context, server, 0);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            server.runOnServer(minecraft -> player(minecraft).setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD)));
-            context.waitTicks(2);
-            int period = server.computeOnServer(minecraft -> BatonBeat.period(player(minecraft).getCurrentItemAttackStrengthDelay()));
-            expect(period == 16, "A sword's beat should fall every 16 ticks, not " + period);
-            expect(OFF_BEAT > BatonBeat.LATE && period - OFF_BEAT - 1 > BatonBeat.EARLY, "The blow meant off the beat should fall clear of it");
-            int husk = server.computeOnServer(minecraft -> husk(minecraft).getId());
-            hideGui(context, false);
-
-            // The first blow starts the beat, plainly; each on a beat after chains and strikes harder, up to the longest chain
-            long start = strike(context, server, husk, 0, BLOW, "The first blow");
-            for (int beat = 1; beat <= BatonBeat.LONGEST; beat++)
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                if (beat == 4)
+                hideGui(context, true);
+
+                // Carried, it is thrust through the belt
+                carry(server, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+                face(context, server, 180);
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-baton-carried");
+                face(context, server, 225, 180);
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-baton-side");
+
+                // A sword in hand sets the beat's tempo
+                face(context, server, 0);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                server.runOnServer(minecraft -> player(minecraft).setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD)));
+                context.waitTicks(2);
+                int period = server.computeOnServer(minecraft -> BatonBeat.period(player(minecraft).getCurrentItemAttackStrengthDelay()));
+                expect(period == 16, "A sword's beat should fall every 16 ticks, not " + period);
+                expect(OFF_BEAT > BatonBeat.LATE && period - OFF_BEAT - 1 > BatonBeat.EARLY, "The blow meant off the beat should fall clear of it");
+                int husk = server.computeOnServer(minecraft -> husk(minecraft).getId());
+                hideGui(context, false);
+
+                // The first blow starts the beat, plainly; each on a beat after chains and strikes harder, up to the longest chain
+                long start = strike(context, server, husk, 0, BLOW, "The first blow");
+                for (int beat = 1; beat <= BatonBeat.LONGEST; beat++)
                 {
-                    awaitTick(context, server, start + (long) beat * period - CLOSING);
-                    context.waitTicks(1);
-                    context.takeScreenshot("shores-baton-closing");
+                    if (beat == 4)
+                    {
+                        awaitTick(context, server, start + (long) beat * period - CLOSING);
+                        context.waitTicks(1);
+                        context.takeScreenshot("shores-baton-closing");
+                    }
+                    // Turned from the husk behind them, the carrier's baton shows from the front
+                    if (beat == BatonBeat.LONGEST)
+                    {
+                        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+                        face(context, server, 180);
+                    }
+                    int chain = Math.min(BatonBeat.LONGEST, beat + 1);
+                    strike(context, server, husk, start + (long) beat * period, BLOW * BatonBeat.multiplier(chain), "A blow on beat " + beat);
+                    if (beat == 4)
+                        context.takeScreenshot("shores-baton-flash");
+                    if (beat == BatonBeat.LONGEST)
+                    {
+                        context.waitTicks(1);
+                        context.takeScreenshot("shores-baton-pulse");
+                        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                        face(context, server, 0);
+                    }
                 }
-                // Turned from the husk behind them, the carrier's baton shows from the front
-                if (beat == BatonBeat.LONGEST)
+                waitForClient(context, SETTLE_TICKS, "The carrier's client should keep the beat at the longest chain", minecraft ->
+                        chainOnClient(minecraft) == BatonBeat.LONGEST);
+                expect(context.computeOnClient(minecraft ->
                 {
-                    context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-                    face(context, server, 180);
-                }
-                int chain = Math.min(BatonBeat.LONGEST, beat + 1);
-                strike(context, server, husk, start + (long) beat * period, BLOW * BatonBeat.multiplier(chain), "A blow on beat " + beat);
-                if (beat == 4)
-                    context.takeScreenshot("shores-baton-flash");
-                if (beat == BatonBeat.LONGEST)
-                {
-                    context.waitTicks(1);
-                    context.takeScreenshot("shores-baton-pulse");
-                    context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-                    face(context, server, 0);
-                }
+                    var keep = BatonHud.beat(minecraft.player.getId(), minecraft.level.getGameTime());
+                    return keep != null && keep.period() == 16;
+                }), "The client's beat should keep the sword's tempo");
+
+                // A blow off the beat breaks the chain, but the beat goes on: a blow on a later beat starts a chain again
+                int last = BatonBeat.LONGEST;
+                strike(context, server, husk, start + (long) last * period + OFF_BEAT, BLOW, "A blow off the beat");
+                waitForClient(context, SETTLE_TICKS, "A blow off the beat should break the chain on the client too", minecraft -> chainOnClient(minecraft) == 0);
+                strike(context, server, husk, start + (long) (last + 2) * period, BLOW, "The first blow on a beat after one off it");
+                strike(context, server, husk, start + (long) (last + 3) * period, BLOW * BatonBeat.multiplier(2), "The next blow on the beat");
+
+                // With no blow for long enough the beat lapses, and the next blow starts it over
+                long lapsed = start + (long) (last + 3) * period + (long) BatonBeat.LAPSE * period + SETTLE_TICKS;
+                awaitTick(context, server, lapsed);
+                waitForClient(context, SETTLE_TICKS, "The beat should lapse on the client with no blow", minecraft -> chainOnClient(minecraft) < 0);
+                long again = strike(context, server, husk, lapsed + 1, BLOW, "The first blow after the beat lapsed");
+                strike(context, server, husk, again + period, BLOW * BatonBeat.multiplier(2), "A blow on the next beat after it started over");
+                hideGui(context, true);
+
+                // Without the baton, every blow strikes alike
+                awaitTick(context, server, again + period + (long) BatonBeat.LAPSE * period + SETTLE_TICKS);
+                carry(server, false);
+                long plain = strike(context, server, husk, 0, BLOW, "A blow without the baton");
+                for (int beat = 1; beat <= 3; beat++)
+                    strike(context, server, husk, plain + (long) beat * period, BLOW, "A blow on the beat without the baton");
+                expect(context.computeOnClient(minecraft -> chainOnClient(minecraft) < 0), "Without the baton, no beat should be kept");
             }
-            waitForClient(context, SETTLE_TICKS, "The carrier's client should keep the beat at the longest chain", minecraft ->
-                    chainOnClient(minecraft) == BatonBeat.LONGEST);
-            expect(context.computeOnClient(minecraft ->
+            finally
             {
-                var keep = BatonHud.beat(minecraft.player.getId(), minecraft.level.getGameTime());
-                return keep != null && keep.period() == 16;
-            }), "The client's beat should keep the sword's tempo");
-
-            // A blow off the beat breaks the chain, but the beat goes on: a blow on a later beat starts a chain again
-            int last = BatonBeat.LONGEST;
-            strike(context, server, husk, start + (long) last * period + OFF_BEAT, BLOW, "A blow off the beat");
-            waitForClient(context, SETTLE_TICKS, "A blow off the beat should break the chain on the client too", minecraft -> chainOnClient(minecraft) == 0);
-            strike(context, server, husk, start + (long) (last + 2) * period, BLOW, "The first blow on a beat after one off it");
-            strike(context, server, husk, start + (long) (last + 3) * period, BLOW * BatonBeat.multiplier(2), "The next blow on the beat");
-
-            // With no blow for long enough the beat lapses, and the next blow starts it over
-            long lapsed = start + (long) (last + 3) * period + (long) BatonBeat.LAPSE * period + SETTLE_TICKS;
-            awaitTick(context, server, lapsed);
-            waitForClient(context, SETTLE_TICKS, "The beat should lapse on the client with no blow", minecraft -> chainOnClient(minecraft) < 0);
-            long again = strike(context, server, husk, lapsed + 1, BLOW, "The first blow after the beat lapsed");
-            strike(context, server, husk, again + period, BLOW * BatonBeat.multiplier(2), "A blow on the next beat after it started over");
-            hideGui(context, true);
-
-            // Without the baton, every blow strikes alike
-            awaitTick(context, server, again + period + (long) BatonBeat.LAPSE * period + SETTLE_TICKS);
-            carry(server, false);
-            long plain = strike(context, server, husk, 0, BLOW, "A blow without the baton");
-            for (int beat = 1; beat <= 3; beat++)
-                strike(context, server, husk, plain + (long) beat * period, BLOW, "A blow on the beat without the baton");
-            expect(context.computeOnClient(minecraft -> chainOnClient(minecraft) < 0), "Without the baton, no beat should be kept");
-            hideGui(context, false);
+                restoreClient(context, server, saved);
+            }
         }
     }
 

@@ -38,58 +38,66 @@ public class ShoresReliefClientTest implements FabricClientGameTest
             server.runCommand("voidheart shores weep calm 600");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
-
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-            int weeper = plan.dominionOf(ShoresPilgrim.WEEPER);
-
-            for (var frieze : plan.citadel(weeper).friezes())
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                server.runCommand("execute as @a run voidheart shores relief " + (frieze.fromLast() ? "brought " : "came ") + weeper);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
+
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+                int weeper = plan.dominionOf(ShoresPilgrim.WEEPER);
+
+                for (var frieze : plan.citadel(weeper).friezes())
+                {
+                    server.runCommand("execute as @a run voidheart shores relief " + (frieze.fromLast() ? "brought " : "came ") + weeper);
+                    context.waitTicks(SETTLE_TICKS);
+                    world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                    server.runOnServer(minecraft ->
+                    {
+                        var shores = VoidShores.level(minecraft);
+                        for (int column : new int[] { 0, ShoresRelief.COLUMNS - 1 })
+                        {
+                            for (int row = 0; row < ShoresRelief.ROWS; row++)
+                            {
+                                var pos = new BlockPos(frieze.x() + column, frieze.y() + row, frieze.z());
+                                var state = shores.getBlockState(pos);
+                                expect(state.is(ShoresContent.PALE_RELIEF) && state.getValue(PaleReliefBlock.PICTURE) == frieze.picture()
+                                       && state.getValue(PaleReliefBlock.TILE) == frieze.tile(pos.getX(), pos.getY(), pos.getZ()),
+                                        "The Weeper's " + (frieze.fromLast() ? "highest" : "lowest") + " gate should carry its frieze at " + pos.toShortString() + ", not " + state);
+                            }
+                        }
+                    });
+                    String line = context.computeOnClient(minecraft -> Component.translatable(frieze.line()).getString());
+                    waitForClient(context, ReliefReading.STARE_TICKS + SETTLE_TICKS, "Looking at the frieze a moment should show its line",
+                            minecraft -> overlay(minecraft).equals(line));
+                    hideGui(context, false);
+                    context.waitTicks(2);
+                    context.takeScreenshot("shores-relief-weeper-" + (frieze.fromLast() ? "brought" : "came"));
+                    hideGui(context, true);
+                }
+
+                var close = plan.citadel(weeper).friezes().getFirst();
+                String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
+                double middle = close.x() + ShoresRelief.COLUMNS / 2D;
+                look(context, server, in, middle, close.y() - 0.6, close.z() + 1 + CLOSE_BACK, middle, close.y() + 1, close.z() + 1);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                context.takeScreenshot("shores-relief-close");
+
+                server.runCommand("execute as @a run voidheart shores relief brought " + plan.dominionOf(ShoresPilgrim.PRECENTOR));
                 context.waitTicks(SETTLE_TICKS);
                 world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-                server.runOnServer(minecraft ->
-                {
-                    var shores = VoidShores.level(minecraft);
-                    for (int column : new int[] { 0, ShoresRelief.COLUMNS - 1 })
-                    {
-                        for (int row = 0; row < ShoresRelief.ROWS; row++)
-                        {
-                            var pos = new BlockPos(frieze.x() + column, frieze.y() + row, frieze.z());
-                            var state = shores.getBlockState(pos);
-                            expect(state.is(ShoresContent.PALE_RELIEF) && state.getValue(PaleReliefBlock.PICTURE) == frieze.picture()
-                                   && state.getValue(PaleReliefBlock.TILE) == frieze.tile(pos.getX(), pos.getY(), pos.getZ()),
-                                    "The Weeper's " + (frieze.fromLast() ? "highest" : "lowest") + " gate should carry its frieze at " + pos.toShortString() + ", not " + state);
-                        }
-                    }
-                });
-                String line = context.computeOnClient(minecraft -> Component.translatable(frieze.line()).getString());
-                waitForClient(context, ReliefReading.STARE_TICKS + SETTLE_TICKS, "Looking at the frieze a moment should show its line",
-                        minecraft -> overlay(minecraft).equals(line));
-                hideGui(context, false);
-                context.waitTicks(2);
-                context.takeScreenshot("shores-relief-weeper-" + (frieze.fromLast() ? "brought" : "came"));
-                hideGui(context, true);
+                context.takeScreenshot("shores-relief-precentor-brought");
+
+                server.runCommand("execute as @a run voidheart shores relief came " + ShoresLanding.SEALED);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                context.takeScreenshot("shores-relief-sealed");
             }
-
-            var close = plan.citadel(weeper).friezes().getFirst();
-            String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
-            double middle = close.x() + ShoresRelief.COLUMNS / 2D;
-            look(context, server, in, middle, close.y() - 0.6, close.z() + 1 + CLOSE_BACK, middle, close.y() + 1, close.z() + 1);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            context.takeScreenshot("shores-relief-close");
-
-            server.runCommand("execute as @a run voidheart shores relief brought " + plan.dominionOf(ShoresPilgrim.PRECENTOR));
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            context.takeScreenshot("shores-relief-precentor-brought");
-
-            server.runCommand("execute as @a run voidheart shores relief came " + ShoresLanding.SEALED);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            context.takeScreenshot("shores-relief-sealed");
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

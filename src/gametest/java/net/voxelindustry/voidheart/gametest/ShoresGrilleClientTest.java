@@ -52,98 +52,106 @@ public class ShoresGrilleClientTest implements FabricClientGameTest
             server.runCommand("voidheart shores tide low");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
-
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-            var citadel = plan.citadel(ShoresPlan.PRECENTOR_DOMINION);
-            expect(plan.pilgrim(ShoresPlan.PRECENTOR_DOMINION) == ShoresPilgrim.PRECENTOR, "The middle dominion should be the Precentor's");
-            var grille = citadel.grille();
-            int floor = grille.getFirst()[1];
-            int top = grille.getLast()[1];
-            int gz = grille.getFirst()[2];
-            double middleX = citadel.axis() + 0.5;
-            double lookY = floor + (top - floor) / 2.0;
-            String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
-
-            // Before it, having seen none of the six fall, it stays down
-            server.runCommand(in + aimedPose(middleX, floor, gz + BEFORE, middleX, lookY, gz + 0.5));
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            server.runCommand("execute as @a run voidheart shores pilgrim unseen");
-            server.runCommand("effect give @a minecraft:resistance 1000 4 true");
-            server.runCommand("effect give @a minecraft:saturation 1000 0 true");
-            server.runCommand("gamemode survival @a");
-            context.waitTicks(SETTLE_TICKS * 2);
-            // Told so, seen from further back with the message showing
-            server.runCommand(in + aimedPose(middleX, floor, gz + SEEN_FROM, middleX, lookY, gz + 0.5));
-            hideGui(context, false);
-            context.waitTicks(5);
-            context.takeScreenshot("shores-grille-shut");
-            hideGui(context, true);
-            server.runOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                expect(down(minecraft, grille) == grille.size(), "The grille should stay down for one who has seen none of the six fall");
-                expect(walkInto(minecraft, middleX, floor, gz) > gz + 1, "The grille should stop the player walking into it");
-            });
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            // Having seen the six, it lifts from the bottom and they walk through
-            server.runCommand("execute as @a run voidheart shores pilgrim seen");
-            server.runCommand(in + aimedPose(middleX, floor, gz + PrecentorGate.NEAR - 0.5, middleX, lookY, gz + 0.5));
-            waitFor(context, server, MOVE_TICKS, "The grille should start lifting", minecraft -> lowestDown(minecraft, grille) > floor + 3);
-            context.takeScreenshot("shores-grille-lifting");
-            waitFor(context, server, MOVE_TICKS, "The grille should lift for one who has seen the six fall", minecraft -> down(minecraft, grille) == 0);
-            context.waitTicks(5);
-            context.takeScreenshot("shores-grille-up");
-            server.runOnServer(minecraft -> expect(walkInto(minecraft, middleX, floor, gz) < gz, "The player should walk under the lifted grille"));
-            context.waitTicks(SETTLE_TICKS * 2);
-            server.runOnServer(minecraft -> expect(down(minecraft, grille) == 0, "The grille should stay up while the player stands at it"));
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+                var citadel = plan.citadel(ShoresPlan.PRECENTOR_DOMINION);
+                expect(plan.pilgrim(ShoresPlan.PRECENTOR_DOMINION) == ShoresPilgrim.PRECENTOR, "The middle dominion should be the Precentor's");
+                var grille = citadel.grille();
+                int floor = grille.getFirst()[1];
+                int top = grille.getLast()[1];
+                int gz = grille.getFirst()[2];
+                double middleX = citadel.axis() + 0.5;
+                double lookY = floor + (top - floor) / 2.0;
+                String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
 
-            // Once they leave it, it comes down from the top
-            server.runCommand(in + aimedPose(middleX, floor, gz + AWAY, middleX, lookY, gz + 0.5));
-            waitFor(context, server, MOVE_TICKS, "The grille should start coming down", minecraft -> down(minecraft, grille) > grille.size() / 3);
-            server.runOnServer(minecraft -> expect(level(minecraft).getBlockState(cell(grille.getLast())).is(ShoresContent.PRECENTOR_GRILLE),
-                    "The grille should come down from the top"));
-            context.takeScreenshot("shores-grille-lowering");
-            waitFor(context, server, MOVE_TICKS, "The grille should come down once the player leaves", minecraft -> down(minecraft, grille) == grille.size());
+                // Before it, having seen none of the six fall, it stays down
+                server.runCommand(in + aimedPose(middleX, floor, gz + BEFORE, middleX, lookY, gz + 0.5));
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                server.runCommand("execute as @a run voidheart shores pilgrim unseen");
+                server.runCommand("effect give @a minecraft:resistance 1000 4 true");
+                server.runCommand("effect give @a minecraft:saturation 1000 0 true");
+                server.runCommand("gamemode survival @a");
+                context.waitTicks(SETTLE_TICKS * 2);
+                // Told so, seen from further back with the message showing
+                server.runCommand(in + aimedPose(middleX, floor, gz + SEEN_FROM, middleX, lookY, gz + 0.5));
+                hideGui(context, false);
+                context.waitTicks(5);
+                context.takeScreenshot("shores-grille-shut");
+                hideGui(context, true);
+                server.runOnServer(minecraft ->
+                {
+                    expect(down(minecraft, grille) == grille.size(), "The grille should stay down for one who has seen none of the six fall");
+                    expect(walkInto(minecraft, middleX, floor, gz) > gz + 1, "The grille should stop the player walking into it");
+                });
 
-            // A cow standing under it stops it over the cow until the cow is gone
-            server.runCommand(in + aimedPose(middleX, floor, gz + BEFORE, middleX, lookY, gz + 0.5));
-            waitFor(context, server, MOVE_TICKS, "The grille should lift again", minecraft -> down(minecraft, grille) == 0);
-            int cow = server.computeOnServer(minecraft ->
+                // Having seen the six, it lifts from the bottom and they walk through
+                server.runCommand("execute as @a run voidheart shores pilgrim seen");
+                server.runCommand(in + aimedPose(middleX, floor, gz + PrecentorGate.NEAR - 0.5, middleX, lookY, gz + 0.5));
+                waitFor(context, server, MOVE_TICKS, "The grille should start lifting", minecraft -> lowestDown(minecraft, grille) > floor + 3);
+                context.takeScreenshot("shores-grille-lifting");
+                waitFor(context, server, MOVE_TICKS, "The grille should lift for one who has seen the six fall", minecraft -> down(minecraft, grille) == 0);
+                context.waitTicks(5);
+                context.takeScreenshot("shores-grille-up");
+                server.runOnServer(minecraft -> expect(walkInto(minecraft, middleX, floor, gz) < gz, "The player should walk under the lifted grille"));
+                context.waitTicks(SETTLE_TICKS * 2);
+                server.runOnServer(minecraft -> expect(down(minecraft, grille) == 0, "The grille should stay up while the player stands at it"));
+
+                // Once they leave it, it comes down from the top
+                server.runCommand(in + aimedPose(middleX, floor, gz + AWAY, middleX, lookY, gz + 0.5));
+                waitFor(context, server, MOVE_TICKS, "The grille should start coming down", minecraft -> down(minecraft, grille) > grille.size() / 3);
+                server.runOnServer(minecraft -> expect(level(minecraft).getBlockState(cell(grille.getLast())).is(ShoresContent.PRECENTOR_GRILLE),
+                        "The grille should come down from the top"));
+                context.takeScreenshot("shores-grille-lowering");
+                waitFor(context, server, MOVE_TICKS, "The grille should come down once the player leaves", minecraft -> down(minecraft, grille) == grille.size());
+
+                // A cow standing under it stops it over the cow until the cow is gone
+                server.runCommand(in + aimedPose(middleX, floor, gz + BEFORE, middleX, lookY, gz + 0.5));
+                waitFor(context, server, MOVE_TICKS, "The grille should lift again", minecraft -> down(minecraft, grille) == 0);
+                int cow = server.computeOnServer(minecraft ->
+                {
+                    var beast = EntityTypes.COW.create(level(minecraft), EntitySpawnReason.COMMAND);
+                    beast.setNoAi(true);
+                    beast.snapTo(middleX, floor, gz + 0.5, 0, 0);
+                    level(minecraft).addFreshEntity(beast);
+                    return beast.getId();
+                });
+                server.runCommand(in + aimedPose(middleX, floor, gz + AWAY, middleX, lookY, gz + 0.5));
+                waitFor(context, server, MOVE_TICKS, "The grille should come down onto the cow", minecraft -> courseDown(minecraft, grille, floor + 2));
+                context.waitTicks(SETTLE_TICKS * 2);
+                server.runOnServer(minecraft -> expect(!courseDown(minecraft, grille, floor + 1) && !courseDown(minecraft, grille, floor),
+                        "The grille should stop over the cow"));
+                context.takeScreenshot("shores-grille-held");
+                server.runOnServer(minecraft -> level(minecraft).getEntity(cow).discard());
+                waitFor(context, server, MOVE_TICKS, "The grille should shut once the cow is gone", minecraft -> down(minecraft, grille) == grille.size());
+
+                // A covenant mate's sightings lift it too, and leaving the covenant lets it down again
+                server.runCommand("execute as @a run voidheart shores pilgrim unseen");
+                server.runOnServer(minecraft ->
+                {
+                    ShoresPilgrim.SIX.forEach(kind -> PilgrimState.get(minecraft).see(MATE, kind));
+                    var self = player(minecraft).getUUID();
+                    var covenants = Covenants.get(minecraft);
+                    expect(covenants.change(book -> book.invite(MATE, self)).done() && covenants.change(book -> book.accept(self, MATE)).done(),
+                            "The player should join the mate's covenant");
+                });
+                server.runCommand(in + aimedPose(middleX, floor, gz + BEFORE, middleX, lookY, gz + 0.5));
+                waitFor(context, server, MOVE_TICKS, "The grille should lift for one whose covenant has seen the six fall", minecraft -> down(minecraft, grille) == 0);
+                server.runOnServer(minecraft -> Covenants.get(minecraft).change(book -> book.leave(player(minecraft).getUUID())));
+                waitFor(context, server, MOVE_TICKS, "The grille should come down once the player leaves the covenant",
+                        minecraft -> down(minecraft, grille) == grille.size());
+                server.runOnServer(minecraft -> PilgrimState.get(minecraft).forget(MATE));
+            }
+            finally
             {
-                var beast = EntityTypes.COW.create(level(minecraft), EntitySpawnReason.COMMAND);
-                beast.setNoAi(true);
-                beast.snapTo(middleX, floor, gz + 0.5, 0, 0);
-                level(minecraft).addFreshEntity(beast);
-                return beast.getId();
-            });
-            server.runCommand(in + aimedPose(middleX, floor, gz + AWAY, middleX, lookY, gz + 0.5));
-            waitFor(context, server, MOVE_TICKS, "The grille should come down onto the cow", minecraft -> courseDown(minecraft, grille, floor + 2));
-            context.waitTicks(SETTLE_TICKS * 2);
-            server.runOnServer(minecraft -> expect(!courseDown(minecraft, grille, floor + 1) && !courseDown(minecraft, grille, floor),
-                    "The grille should stop over the cow"));
-            context.takeScreenshot("shores-grille-held");
-            server.runOnServer(minecraft -> level(minecraft).getEntity(cow).discard());
-            waitFor(context, server, MOVE_TICKS, "The grille should shut once the cow is gone", minecraft -> down(minecraft, grille) == grille.size());
-
-            // A covenant mate's sightings lift it too, and leaving the covenant lets it down again
-            server.runCommand("execute as @a run voidheart shores pilgrim unseen");
-            server.runOnServer(minecraft ->
-            {
-                ShoresPilgrim.SIX.forEach(kind -> PilgrimState.get(minecraft).see(MATE, kind));
-                var self = player(minecraft).getUUID();
-                var covenants = Covenants.get(minecraft);
-                expect(covenants.change(book -> book.invite(MATE, self)).done() && covenants.change(book -> book.accept(self, MATE)).done(),
-                        "The player should join the mate's covenant");
-            });
-            server.runCommand(in + aimedPose(middleX, floor, gz + BEFORE, middleX, lookY, gz + 0.5));
-            waitFor(context, server, MOVE_TICKS, "The grille should lift for one whose covenant has seen the six fall", minecraft -> down(minecraft, grille) == 0);
-            server.runOnServer(minecraft -> Covenants.get(minecraft).change(book -> book.leave(player(minecraft).getUUID())));
-            waitFor(context, server, MOVE_TICKS, "The grille should come down once the player leaves the covenant",
-                    minecraft -> down(minecraft, grille) == grille.size());
-            server.runOnServer(minecraft -> PilgrimState.get(minecraft).forget(MATE));
+                restoreClient(context, server, saved);
+            }
         }
     }
 

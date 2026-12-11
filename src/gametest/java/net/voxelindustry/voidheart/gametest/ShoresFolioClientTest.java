@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -9,6 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.HitResult;
 import net.voxelindustry.voidheart.client.screen.LeafScreen;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierPropBlock;
@@ -46,93 +48,104 @@ public class ShoresFolioClientTest implements FabricClientGameTest
             server.runCommand("voidheart shores weep calm 600");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode survival @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
-
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-
-            int[] study = ShoresFolio.STUDY.site(plan);
-            stand(context, () -> world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS), server, ShoresFolio.STUDY, study);
-            server.runOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                var shores = VoidShores.level(minecraft);
-                expect(shores.getBlockState(pos(study)).is(AtelierContent.prop(AtelierProp.CHAINED_LECTERN)), "The study's folio should lie on the pavilion's lectern");
-                useOn(player(minecraft), pos(study));
-            });
-            waitForClient(context, READ_TICKS, "Using the lectern should open its folio's leaf", minecraft -> minecraft.gui.screen() instanceof LeafScreen);
-            server.runOnServer(minecraft -> expect(count(minecraft, ShoresFolio.STUDY) == 1, "Using the lectern should give one study folio"));
-            context.takeScreenshot("shores-folio-study-leaf");
-            context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            server.runOnServer(minecraft ->
-            {
-                var player = player(minecraft);
-                useOn(player, pos(study));
-                expect(count(minecraft, ShoresFolio.STUDY) == 1, "Using the lectern again should give no second folio");
-                expect(!player.gameMode.destroyBlock(pos(study)), "A survival player should not break a folio's lectern");
-                expect(VoidShores.level(minecraft).getBlockState(pos(study)).is(AtelierContent.prop(AtelierProp.CHAINED_LECTERN)), "The lectern should still stand");
-            });
-            context.waitTicks(10);
-            context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+                String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
 
-            server.runOnServer(minecraft ->
-            {
-                var player = player(minecraft);
-                player.setItemInHand(InteractionHand.MAIN_HAND, FolioItem.of(ShoresFolio.WORKSHOP));
-                player.gameMode.useItem(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
-            });
-            waitForClient(context, READ_TICKS, "Using a folio should open its leaf", minecraft -> minecraft.gui.screen() instanceof LeafScreen);
-            expectClient(context, "A workshop folio should be named for its leaf",
-                    minecraft -> minecraft.player.getMainHandItem().getHoverName().getString().equals("Folio: The Frame"));
-            context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
-            server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
-
-            server.runCommand("gamemode creative @a");
-            int[] chest = ShoresFolio.WEEPER.site(plan);
-            stand(context, () -> world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS), server, ShoresFolio.WEEPER, chest);
-            server.runOnServer(minecraft -> useOn(player(minecraft), pos(chest)));
-            context.waitTicks(10);
-            server.runOnServer(minecraft ->
-            {
-                var player = player(minecraft);
-                expect(count(minecraft, ShoresFolio.WEEPER) == 1, "Opening the wreck's chest should slip the Weeper's folio into the pack");
-                expect(player.containerMenu != player.inventoryMenu, "The folio's chest should still open");
-                player.closeContainer();
-            });
-            context.waitTicks(10);
-
-            for (var folio : new ShoresFolio[] { ShoresFolio.TEST, ShoresFolio.BREAKING })
-            {
-                int[] lectern = folio.site(plan);
-                stand(context, () -> world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS), server, folio, lectern);
+                int[] study = ShoresFolio.STUDY.site(plan);
+                stand(context, () -> world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS), server, ShoresFolio.STUDY, study);
                 server.runOnServer(minecraft ->
                 {
-                    var state = VoidShores.level(minecraft).getBlockState(pos(lectern));
-                    expect(state.is(AtelierContent.prop(AtelierProp.CHAINED_LECTERN)) && state.getValue(AtelierPropBlock.FACING) == Direction.SOUTH,
-                            "The " + folio.getSerializedName() + " folio should lie on a lectern on the sealed dais, facing the hall");
-                    useOn(player(minecraft), pos(lectern));
+                    var shores = VoidShores.level(minecraft);
+                    expect(shores.getBlockState(pos(study)).is(AtelierContent.prop(AtelierProp.CHAINED_LECTERN)), "The study's folio should lie on the pavilion's lectern");
+                    useOn(player(minecraft), pos(study));
                 });
-                waitForClient(context, READ_TICKS, "Using a dais lectern should open its leaf", minecraft -> minecraft.gui.screen() instanceof LeafScreen);
-                server.runOnServer(minecraft -> expect(count(minecraft, folio) == 1, "Using a dais lectern should give its folio"));
-                if (folio == ShoresFolio.BREAKING)
-                    context.takeScreenshot("shores-folio-breaking-leaf");
+                waitForClient(context, READ_TICKS, "Using the lectern should open its folio's leaf", minecraft -> minecraft.gui.screen() instanceof LeafScreen);
+                server.runOnServer(minecraft -> expect(count(minecraft, ShoresFolio.STUDY) == 1, "Using the lectern should give one study folio"));
+                context.takeScreenshot("shores-folio-study-leaf");
                 context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    useOn(player, pos(study));
+                    expect(count(minecraft, ShoresFolio.STUDY) == 1, "Using the lectern again should give no second folio");
+                    expect(!player.gameMode.destroyBlock(pos(study)), "A survival player should not break a folio's lectern");
+                    expect(VoidShores.level(minecraft).getBlockState(pos(study)).is(AtelierContent.prop(AtelierProp.CHAINED_LECTERN)), "The lectern should still stand");
+                });
+                context.waitTicks(10);
+                context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+
+                // Held up to the open sky at the camp's edge, clear of any lectern, the folio is used by hand
+                var camp = plan.camp(ShoresLanding.SEALED);
+                int[] edge = camp.entrance();
+                server.runCommand(in + (edge[0] + 0.5) + " " + camp.level() + " " + (edge[2] + 0.5) + " 90 -90");
+                server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, FolioItem.of(ShoresFolio.WORKSHOP)));
+                waitForClient(context, SETTLE_TICKS, "The client should hold the workshop folio, looking up at open sky", minecraft ->
+                        minecraft.player.getMainHandItem().get(VoidHeartDataComponents.FOLIO) == ShoresFolio.WORKSHOP && minecraft.hitResult != null
+                        && minecraft.hitResult.getType() == HitResult.Type.MISS);
+                context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+                waitForClient(context, READ_TICKS, "Using a folio should open its leaf", minecraft -> minecraft.gui.screen() instanceof LeafScreen);
+                expectClient(context, "A workshop folio should be named for its leaf",
+                        minecraft -> minecraft.player.getMainHandItem().getHoverName().getString().equals("Folio: The Frame"));
+                context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+                server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+
+                server.runCommand("gamemode creative @a");
+                int[] chest = ShoresFolio.WEEPER.site(plan);
+                stand(context, () -> world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS), server, ShoresFolio.WEEPER, chest);
+                server.runOnServer(minecraft -> useOn(player(minecraft), pos(chest)));
+                context.waitTicks(10);
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    expect(count(minecraft, ShoresFolio.WEEPER) == 1, "Opening the wreck's chest should slip the Weeper's folio into the pack");
+                    expect(player.containerMenu != player.inventoryMenu, "The folio's chest should still open");
+                    player.closeContainer();
+                });
+                context.waitTicks(10);
+
+                for (var folio : new ShoresFolio[] { ShoresFolio.TEST, ShoresFolio.BREAKING })
+                {
+                    int[] lectern = folio.site(plan);
+                    stand(context, () -> world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS), server, folio, lectern);
+                    server.runOnServer(minecraft ->
+                    {
+                        var state = VoidShores.level(minecraft).getBlockState(pos(lectern));
+                        expect(state.is(AtelierContent.prop(AtelierProp.CHAINED_LECTERN)) && state.getValue(AtelierPropBlock.FACING) == Direction.SOUTH,
+                                "The " + folio.getSerializedName() + " folio should lie on a lectern on the sealed dais, facing the hall");
+                        useOn(player(minecraft), pos(lectern));
+                    });
+                    waitForClient(context, READ_TICKS, "Using a dais lectern should open its leaf", minecraft -> minecraft.gui.screen() instanceof LeafScreen);
+                    server.runOnServer(minecraft -> expect(count(minecraft, folio) == 1, "Using a dais lectern should give its folio"));
+                    if (folio == ShoresFolio.BREAKING)
+                        context.takeScreenshot("shores-folio-breaking-leaf");
+                    context.runOnClient(minecraft -> minecraft.gui.setScreen(null));
+                }
+                server.runOnServer(minecraft -> expect(PilgrimState.get(minecraft).has(player(minecraft).getUUID(), ShoresFolio.BREAKING),
+                        "The breaking folio should be kept as taken"));
+
+                hideGui(context, false);
+                context.waitTicks(5);
+                context.takeScreenshot("shores-folio-hotbar");
+
+                hideGui(context, true);
+                server.runCommand("gamemode spectator @a");
+                int[] before = plan.citadel(ShoresLanding.SEALED).beforeThrone();
+                server.runCommand(in + aimedPose(before[0] + 0.5, before[1] + DAIS_VIEW_UP, before[2] + DAIS_VIEW_BACK, before[0] + 0.5, before[1] + 0.5, before[2] - 1));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-folio-dais");
             }
-            server.runOnServer(minecraft -> expect(PilgrimState.get(minecraft).has(player(minecraft).getUUID(), ShoresFolio.BREAKING),
-                    "The breaking folio should be kept as taken"));
-
-            hideGui(context, false);
-            context.waitTicks(5);
-            context.takeScreenshot("shores-folio-hotbar");
-
-            hideGui(context, true);
-            server.runCommand("gamemode spectator @a");
-            int[] before = plan.citadel(ShoresLanding.SEALED).beforeThrone();
-            String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
-            server.runCommand(in + aimedPose(before[0] + 0.5, before[1] + DAIS_VIEW_UP, before[2] + DAIS_VIEW_BACK, before[0] + 0.5, before[1] + 0.5, before[2] - 1));
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-folio-dais");
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 
