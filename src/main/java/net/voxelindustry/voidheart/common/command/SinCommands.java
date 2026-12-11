@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.command;
 
+import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -9,6 +10,9 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.voxelindustry.voidheart.common.content.sin.DiggingProficiency;
+import net.voxelindustry.voidheart.common.content.sin.RavenousBite;
+import net.voxelindustry.voidheart.common.content.sin.appetite.AppetiteUpgrade;
+import net.voxelindustry.voidheart.common.content.sin.appetite.Appetites;
 import net.voxelindustry.voidheart.common.content.sin.Sin;
 import net.voxelindustry.voidheart.common.content.sin.SinBalance;
 import net.voxelindustry.voidheart.common.content.sin.SinProficiencies;
@@ -23,6 +27,7 @@ import static net.minecraft.commands.Commands.literal;
 /**
  * {@code /voidheart sin infuse <sin|none>} sets the held weapon's sin and {@code /voidheart sin stage <sin> <1-5>} sets the player's proficiency, to review
  * temperaments and lore without tens of hours of fighting. {@code /voidheart sin digging <1-5>} sets the bite of Ravenous tools. {@code /voidheart sin where} reports both, for review only.
+ * {@code /voidheart sin appetite feed <hardness>|take <upgrade>|clear|where} works the held Ravenous tool's appetite: {@code take} keeps to the rules.
  */
 public final class SinCommands
 {
@@ -48,7 +53,17 @@ public final class SinCommands
                 .then(literal("digging")
                         .then(argument("stage", IntegerArgumentType.integer(1, SinBalance.STAGES))
                                 .executes(SinCommands::digging)))
-                .then(literal("where").executes(SinCommands::where)));
+                .then(literal("where").executes(SinCommands::where))
+                .then(literal("appetite")
+                        .then(literal("feed")
+                                .then(argument("hardness", FloatArgumentType.floatArg(0))
+                                        .executes(SinCommands::feed)))
+                        .then(literal("take")
+                                .then(argument("upgrade", StringArgumentType.word())
+                                        .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(Arrays.stream(AppetiteUpgrade.values()).map(AppetiteUpgrade::getSerializedName), suggestions))
+                                        .executes(SinCommands::take)))
+                        .then(literal("clear").executes(SinCommands::clearAppetite))
+                        .then(literal("where").executes(SinCommands::appetiteWhere))));
     }
 
     private static Sin parse(CommandContext<CommandSourceStack> context)
@@ -112,6 +127,70 @@ public final class SinCommands
         var stage = IntegerArgumentType.getInteger(context, "stage");
         DiggingProficiency.set(player, SinBalance.STAGE_STARTS[stage - 1] * SinBalance.DIGGING_DEVOTED_POINTS);
         context.getSource().sendSuccess(() -> Component.literal("Set digging to stage " + stage), false);
+        return 1;
+    }
+
+    private static net.minecraft.world.item.ItemStack ravenousTool(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var tool = context.getSource().getPlayerOrException().getMainHandItem();
+        if (!RavenousBite.bites(tool))
+        {
+            context.getSource().sendFailure(Component.literal("Hold a Ravenous pickaxe or shovel"));
+            return null;
+        }
+        return tool;
+    }
+
+    private static int feed(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var tool = ravenousTool(context);
+        if (tool == null)
+            return 0;
+        var hardness = FloatArgumentType.getFloat(context, "hardness");
+        tool.set(VoidHeartDataComponents.APPETITE, Appetites.of(tool).fed(hardness));
+        context.getSource().sendSuccess(() -> Component.literal("Fed the held tool " + hardness + ", it has earned " + Appetites.of(tool).earned() + " upgrades"), false);
+        return 1;
+    }
+
+    private static int take(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var tool = ravenousTool(context);
+        if (tool == null)
+            return 0;
+        var name = StringArgumentType.getString(context, "upgrade");
+        var upgrade = Arrays.stream(AppetiteUpgrade.values()).filter(value -> value.getSerializedName().equals(name)).findFirst();
+        if (upgrade.isEmpty())
+        {
+            context.getSource().sendFailure(Component.literal("Unknown upgrade " + name));
+            return 0;
+        }
+        if (!Appetites.take(context.getSource().getPlayerOrException(), tool, upgrade.get()))
+        {
+            context.getSource().sendFailure(Component.literal("The held tool can't take " + name + " now"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("The held tool took " + name), false);
+        return 1;
+    }
+
+    private static int clearAppetite(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var tool = ravenousTool(context);
+        if (tool == null)
+            return 0;
+        tool.remove(VoidHeartDataComponents.APPETITE);
+        context.getSource().sendSuccess(() -> Component.literal("Cleared the held tool's appetite"), false);
+        return 1;
+    }
+
+    private static int appetiteWhere(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var tool = ravenousTool(context);
+        if (tool == null)
+            return 0;
+        var appetite = Appetites.of(tool);
+        var report = "Eaten " + Math.round(appetite.eaten()) + ", earned " + appetite.earned() + ", taken " + appetite.taken() + ", pays " + appetite.prices();
+        context.getSource().sendSuccess(() -> Component.literal(report), false);
         return 1;
     }
 

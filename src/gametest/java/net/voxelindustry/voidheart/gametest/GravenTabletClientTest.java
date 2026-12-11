@@ -206,17 +206,17 @@ public class GravenTabletClientTest implements FabricClientGameTest
     }
 
     /**
-     * Under 395 GUI pixels the table and the graph take turns under two tabs: the table first, then the graph, each wholly on screen. The hidden table's
+     * Under 355 GUI pixels the table and the graph take turns under two tabs: the table first, then the graph, each wholly on screen. The hidden table's
      * slots take no click while the graph shows, and answer again once the table is back.
      */
     private static void narrow(ClientGameTestContext context, TestServerContext server)
     {
         int held = 4;
         server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(held, new ItemStack(Items.STONE)));
-        resize(context, 1080, 840, 3);
+        resize(context, 1040, 840, 3);
         double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
         int[] gui = context.computeOnClient(minecraft -> new int[] { minecraft.getWindow().getGuiScaledWidth(), minecraft.getWindow().getGuiScaledHeight() });
-        expect(gui[0] < 395, "The window should be under 395 GUI pixels wide, got " + gui[0]);
+        expect(gui[0] < 355, "The window should be under 355 GUI pixels wide, got " + gui[0]);
         expect(context.computeOnClient(minecraft -> screen(minecraft).tabbed() && screen(minecraft).tableShown() && !screen(minecraft).graphShown()),
                 "A narrow screen should show the table alone first, under tabs");
         onScreen(context, gui, GravingScreen::tableSlab, "The table's slab");

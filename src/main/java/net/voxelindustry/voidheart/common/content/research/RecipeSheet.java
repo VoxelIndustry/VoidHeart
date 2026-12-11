@@ -10,6 +10,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+import net.voxelindustry.steamlayer.recipe.ingredient.ItemStackTransformIngredient;
+import net.voxelindustry.steamlayer.recipe.ingredient.ItemTagRecipeIngredient;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
@@ -33,9 +35,10 @@ import java.util.stream.Collectors;
  * @param pattern      the cells of a shaped crafting recipe, row by row, empty for a recipe with no shape
  * @param patternWidth how many of those cells make a row, 0 for a recipe with no shape
  * @param aspects      essence of each aspect, by id, the athanor's intake gathers before the brew starts or the altar drinks through its relays
+ * @param rite         for an altar rite that changes what is laid on the altar rather than making an item, which rite it is and all it takes
  */
 public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, int monoliths, Optional<Identifier> research,
-                          List<Optional<Identifier>> pattern, int patternWidth, Map<Identifier, Integer> aspects)
+                          List<Optional<Identifier>> pattern, int patternWidth, Map<Identifier, Integer> aspects, Optional<Rite> rite)
 {
     private static final int GRID = 3;
 
@@ -48,6 +51,12 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
                        List<Optional<Identifier>> pattern, int patternWidth)
     {
         this(kind, inputs, output, monoliths, research, pattern, patternWidth, Map.of());
+    }
+
+    public RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, int monoliths, Optional<Identifier> research,
+                       List<Optional<Identifier>> pattern, int patternWidth, Map<Identifier, Integer> aspects)
+    {
+        this(kind, inputs, output, monoliths, research, pattern, patternWidth, aspects, Optional.empty());
     }
 
     public enum Kind
@@ -66,6 +75,20 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
                 Part::new);
     }
 
+    /**
+     * A rite that leaves what is laid on the altar the same item, changed: shown from its research rather than from an item's page.
+     *
+     * @param recipe    the rite's recipe, which names it
+     * @param catalysts every item the altar takes for it, in the order they are shown
+     */
+    public record Rite(Identifier recipe, List<Identifier> catalysts)
+    {
+        static final StreamCodec<RegistryFriendlyByteBuf, Rite> STREAM_CODEC = StreamCodec.composite(
+                Identifier.STREAM_CODEC, Rite::recipe,
+                Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()), Rite::catalysts,
+                Rite::new);
+    }
+
     public static final StreamCodec<RegistryFriendlyByteBuf, RecipeSheet> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.idMapper(index -> Kind.values()[index], Kind::ordinal), RecipeSheet::kind,
             Part.STREAM_CODEC.apply(ByteBufCodecs.list()), RecipeSheet::inputs,
@@ -75,6 +98,7 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
             ByteBufCodecs.optional(Identifier.STREAM_CODEC).apply(ByteBufCodecs.list()), RecipeSheet::pattern,
             ByteBufCodecs.VAR_INT, RecipeSheet::patternWidth,
             ByteBufCodecs.map(LinkedHashMap::new, Identifier.STREAM_CODEC, ByteBufCodecs.VAR_INT), sheet -> new LinkedHashMap<>(sheet.aspects()),
+            ByteBufCodecs.optional(Rite.STREAM_CODEC), RecipeSheet::rite,
             RecipeSheet::new);
 
     private static Part partOf(ItemStack stack)
@@ -94,7 +118,7 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
         {
             var research = Knowledge.researchNaming(registries, holder.id().identifier());
             if (holder.value() instanceof AltarRecipe recipe)
-                sheets.add(steamLayerSheet(Kind.ALTAR, recipe, 0, research).withAspects(recipe.getAspects()));
+                sheets.add(steamLayerSheet(Kind.ALTAR, recipe, 0, research).withAspects(recipe.getAspects()).withRite(riteOf(holder.id().identifier(), recipe)));
             else if (holder.value() instanceof ShatterForgeRecipe recipe)
                 sheets.add(steamLayerSheet(Kind.FORGE, recipe, recipe.getMonolithCount(), research));
             else if (holder.value() instanceof AthanorRecipe recipe)
@@ -111,7 +135,24 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
         drunk.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey(Comparator.comparing(type -> type.identifier().toString())))
                 .forEach(entry -> byId.put(entry.getKey().identifier(), entry.getValue()));
-        return new RecipeSheet(kind, inputs, output, monoliths, research, pattern, patternWidth, byId);
+        return new RecipeSheet(kind, inputs, output, monoliths, research, pattern, patternWidth, byId, rite);
+    }
+
+    private RecipeSheet withRite(Optional<Rite> rite)
+    {
+        return new RecipeSheet(kind, inputs, output, monoliths, research, pattern, patternWidth, aspects, rite);
+    }
+
+    /** A rite whose output keeps the item laid on the altar, only changing it, along with every item that altar slot takes. */
+    private static Optional<Rite> riteOf(Identifier id, AltarRecipe recipe)
+    {
+        var outputs = recipe.getRecipeOutputs(ItemStack.class);
+        if (outputs.size() != 1 || !(outputs.getFirst() instanceof ItemStackTransformIngredient transform) || transform.getItem() != null)
+            return Optional.empty();
+
+        var altar = recipe.getRecipeInputs(ItemStack.class).getFirst();
+        var catalysts = altar instanceof ItemTagRecipeIngredient tag ? tag.getMatchingStacks() : List.of(altar.getRaw());
+        return Optional.of(new Rite(id, catalysts.stream().map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem())).distinct().toList()));
     }
 
     private static RecipeSheet steamLayerSheet(Kind kind, net.voxelindustry.steamlayer.recipe.RecipeBase recipe, int monoliths, Optional<Identifier> research)
@@ -202,6 +243,17 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
         return sheets.stream()
                 .filter(sheet -> sheet.output().filter(output -> output.item().equals(item)).isPresent())
                 .filter(sheet -> sheet.research().isEmpty() || completed.contains(sheet.research().get()))
+                .toList();
+    }
+
+    /**
+     * The rites a research teaches that change what is laid on the altar, which no item's page shows, in the order the research names them.
+     */
+    public static List<RecipeSheet> ritesOf(List<RecipeSheet> sheets, Identifier research, List<Identifier> recipes)
+    {
+        return sheets.stream()
+                .filter(sheet -> sheet.rite().isPresent() && sheet.research().filter(research::equals).isPresent())
+                .sorted(Comparator.comparingInt(sheet -> recipes.indexOf(sheet.rite().get().recipe())))
                 .toList();
     }
 

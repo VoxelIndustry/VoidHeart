@@ -80,6 +80,7 @@ public class ReckoningClientTest implements FabricClientGameTest
 
             checkTrimmedGraph();
             setLens(context, server);
+            checkUnpoweredRefuses(context, server);
             openReckoning(context, server);
             checkPlan(context, server);
             checkOrder(context, server);
@@ -238,6 +239,20 @@ public class ReckoningClientTest implements FabricClientGameTest
         // A half turn of the map takes 20 ticks
         aimFrom(context, server, x + dx, FLAT_FEET + dy, z + dz, x, OCULUS.getY() + 0.5, z, 25);
         shot(context, name);
+    }
+
+    /**
+     * With no field around it the Reckoning won't open, as a Fold won't, so neither is a free door onto the hoard.
+     */
+    private static void checkUnpoweredRefuses(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> minecraft.overworld().removeBlock(WELL, false));
+        context.waitTicks(5);
+        rightClick(context);
+        context.waitTicks(10);
+        expect(context.computeOnClient(minecraft -> !(minecraft.gui.screen() instanceof HoardScreen)), "an unpowered Reckoning opened onto the hoard");
+        server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(WELL, CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState()));
+        context.waitTicks(5);
     }
 
     /**
@@ -467,8 +482,8 @@ public class ReckoningClientTest implements FabricClientGameTest
     }
 
     /**
-     * A Beam Focus asks for three Ravenous Gold, one per pillar. With none in the hoard, one block unpacked would give all three, but no block is held:
-     * none of the three is counted as from the hoard, and the view shows all three as lacking.
+     * A Beam Focus asks for three Ravenous Gold, one per pillar. With none in the hoard, one block unpacked would give all three, but no block is held,
+     * nor cut gold to make one: none of the three is counted as from the hoard, and the view shows all three as lacking.
      */
     private static void checkCraftLeftoversNotFromHoard(TestServerContext server)
     {

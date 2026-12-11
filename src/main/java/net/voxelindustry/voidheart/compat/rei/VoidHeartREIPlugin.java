@@ -110,6 +110,9 @@ public class VoidHeartREIPlugin implements REIClientPlugin
         zones.register(GravingScreen.class, screen -> screen.slabs().stream()
                 .map(slab -> new Rectangle(slab[0], slab[1], slab[2], slab[3]))
                 .toList());
+        zones.register(net.voxelindustry.voidheart.client.screen.HoardScreen.class, screen -> screen.slabs().stream()
+                .map(slab -> new Rectangle(slab[0], slab[1], slab[2], slab[3]))
+                .toList());
     }
 
     @Override

@@ -30,10 +30,10 @@ import java.util.function.Predicate;
  * A relay carries a single aspect at a time, claimed by the first essence that flows through it each route, so a fuller source of another aspect
  * takes the shared relays it uses and the others wait for a free path. Nothing claims a relay without moving essence through it.
  * <p>
- * Collectors a Shatter Forge needs more essence from than they hold route nothing themselves: the forge draws the shortfall from the storages behind
- * them once its craft completes, and meanwhile their relays show it flowing back toward the collector. That is drawn after routing, over relays left
- * free or already carrying the same aspect, so it never holds a relay a moving aspect needs; on a relay of the same aspect it shows beside the
- * essence really moving there, since the forge's draw takes that way too.
+ * Collectors a Shatter Forge needs more essence from than they hold route nothing themselves: the forge draws the shortfall from the storages and
+ * other collectors behind them as its item shatters, and meanwhile their relays show it flowing back toward the collector. That is drawn after
+ * routing, over relays left free or already carrying the same aspect, so it never holds a relay a moving aspect needs; on a relay of the same
+ * aspect it shows beside the essence really moving there, since the forge's draw takes that way too.
  * <p>
  * The stores a receiver or collector draws on also count those that see it straight, which {@link DirectFeed} feeds from with no relay.
  */
@@ -52,7 +52,10 @@ public final class RelayNetwork
     {
     }
 
-    private record Path(List<RavenousRelayTile> relays, BlockPos receiverPos, IEssenceReceiver receiver)
+    /**
+     * @param receiver null where the path ends on a collector rather than a receiver
+     */
+    private record Path(List<RavenousRelayTile> relays, BlockPos receiverPos, @Nullable IEssenceReceiver receiver)
     {
     }
 
@@ -143,11 +146,13 @@ public final class RelayNetwork
         }
 
         // Only shown, the forge draws the essence itself as its item shatters, so it comes last and never holds a relay another aspect needs;
-        // it may share a relay already carrying its own aspect, as the forge's draw does, and comes from a store, the only kind the forge draws on
+        // it may share a relay already carrying its own aspect, as the forge's draw does, and comes from a store, or another collector when none has it
         for (var collector : fed.values())
         {
             var aspect = collector.storage().type();
             var path = findPath(level, relays, flowCarries, collector.getBlockPos(), aspect, receiver -> receiver.isStore() && receiver.amountOf(aspect) > 0);
+            if (path == null)
+                path = findCollectorPath(level, relays, flowCarries, collector.getBlockPos(), aspect);
             if (path == null)
                 continue;
 
@@ -390,6 +395,46 @@ public final class RelayNetwork
     }
 
     /**
+     * Shortest path of relays able to carry the aspect, from one linked to a collector a Shatter Forge waits on to one linked to another collector
+     * holding the aspect, which the forge draws on when no store has it.
+     */
+    @Nullable
+    private static Path findCollectorPath(Level level, Map<BlockPos, RavenousRelayTile> relays, BiPredicate<BlockPos, EssenceType> carries,
+                                          BlockPos collectorPos, EssenceType aspect)
+    {
+        var parents = new HashMap<BlockPos, BlockPos>();
+        var queue = new ArrayDeque<RavenousRelayTile>();
+        relays.forEach((pos, relay) ->
+        {
+            if (relay.linkedCollectors().contains(collectorPos) && carries.test(pos, aspect))
+            {
+                parents.put(pos, pos);
+                queue.add(relay);
+            }
+        });
+
+        while (!queue.isEmpty())
+        {
+            var relay = queue.poll();
+            for (var pos : relay.linkedCollectors())
+            {
+                if (!pos.equals(collectorPos) && level.isLoaded(pos) && level.getBlockEntity(pos) instanceof RavenousCollectorTile other
+                        && other.storage().type() == aspect && other.storage().amount() > 0 && !other.isFed())
+                    return new Path(unwind(relays, parents, relay.getBlockPos()), pos, null);
+            }
+
+            for (var next : relay.linkedRelays())
+            {
+                if (parents.containsKey(next) || !relays.containsKey(next) || !carries.test(next, aspect))
+                    continue;
+                parents.put(next, relay.getBlockPos());
+                queue.add(relays.get(next));
+            }
+        }
+        return null;
+    }
+
+    /**
      * Storages holding the aspect, reachable through the relays linked to a collector. Nearer storages come first.
      */
     public static Map<BlockPos, IEssenceReceiver> suppliers(Level level, BlockPos collectorPos, EssenceType aspect)
@@ -404,6 +449,39 @@ public final class RelayNetwork
         reachable(level, collectorPos, relay -> relay.linkedCollectors().contains(collectorPos), receiver -> receiver.isStore() && receiver.amountOf(aspect) > 0)
                 .forEach(suppliers::putIfAbsent);
         return suppliers;
+    }
+
+    /**
+     * Other collectors holding the aspect, reachable through the relays linked to a collector, nearer first. One a Shatter Forge waits on is left
+     * out, since that forge counts on what it holds.
+     */
+    public static Map<BlockPos, RavenousCollectorTile> collectorSuppliers(Level level, BlockPos collectorPos, EssenceType aspect)
+    {
+        var collectors = new LinkedHashMap<BlockPos, RavenousCollectorTile>();
+        var visited = new HashSet<BlockPos>();
+        var queue = new ArrayDeque<RavenousRelayTile>();
+        forEachTileInRange(level, collectorPos, RavenousRelayTile.RANGE, tile ->
+        {
+            if (tile instanceof RavenousRelayTile relay && relay.linkedCollectors().contains(collectorPos) && visited.add(relay.getBlockPos()))
+                queue.add(relay);
+        });
+        while (!queue.isEmpty())
+        {
+            var relay = queue.poll();
+            for (var pos : relay.linkedCollectors())
+            {
+                if (!pos.equals(collectorPos) && !collectors.containsKey(pos) && level.isLoaded(pos)
+                        && level.getBlockEntity(pos) instanceof RavenousCollectorTile collector && collector.storage().type() == aspect
+                        && collector.storage().amount() > 0 && !collector.isFed())
+                    collectors.put(pos, collector);
+            }
+            for (var pos : relay.linkedRelays())
+            {
+                if (visited.add(pos) && level.isLoaded(pos) && level.getBlockEntity(pos) instanceof RavenousRelayTile next)
+                    queue.add(next);
+            }
+        }
+        return collectors;
     }
 
     /**

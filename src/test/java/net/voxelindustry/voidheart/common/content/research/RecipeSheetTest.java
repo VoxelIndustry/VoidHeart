@@ -97,4 +97,21 @@ class RecipeSheetTest
 
         assertThat(RecipeSheet.usedFor(List.of(recycling), AMALGAM, List.of())).isEmpty();
     }
+
+    private static RecipeSheet rite(String recipe, Optional<Identifier> research)
+    {
+        return new RecipeSheet(Kind.ALTAR, List.of(new Part(FLESH, 1)), Optional.of(new Part(FLESH, 1)), 0, research, List.of(), 0, java.util.Map.of(),
+                Optional.of(new RecipeSheet.Rite(id(recipe), List.of(FLESH, PEARL))));
+    }
+
+    @Test
+    void ritesOf_takesOnlyTheResearchsRitesInTheOrderItNamesThem()
+    {
+        var wrath = rite("wrath", Optional.of(RESEARCH));
+        var pride = rite("pride", Optional.of(RESEARCH));
+        var elsewhere = rite("sloth", Optional.of(id("other")));
+
+        assertThat(RecipeSheet.ritesOf(List.of(wrath, LOCKED, elsewhere, pride), RESEARCH, List.of(id("pride"), id("wrath"))))
+                .containsExactly(pride, wrath);
+    }
 }

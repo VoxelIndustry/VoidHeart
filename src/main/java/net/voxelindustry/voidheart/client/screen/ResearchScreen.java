@@ -223,12 +223,20 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
     }
 
-    private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, boolean litany, boolean taken)
+    private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, GivenKind kind, boolean taken)
     {
     }
 
-    /** What a research gives that has a page: an item, or a litany it teaches. */
-    private record Given(Identifier id, ItemStack stack, Component name, boolean litany)
+    private enum GivenKind
+    {
+        ITEM,
+        LITANY,
+        /** The rites a research teaches that change what is laid on the altar, named by the research's id. */
+        RITES
+    }
+
+    /** What a research gives that has a page: an item, a litany it teaches, or its rites at the altar. */
+    private record Given(Identifier id, ItemStack stack, Component name, GivenKind kind)
     {
     }
 
@@ -959,7 +967,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
      */
     private Optional<Identifier> sceneOfPage()
     {
-        if (pages.peek().isLitany())
+        if (!pages.peek().isItem())
             return Optional.empty();
         return ResearchScenes.forItem(pages.peek().item()).filter(snapshot.completed()::contains);
     }
@@ -1155,10 +1163,40 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         for (var it = pages.descendingIterator(); it.hasNext(); )
         {
             var page = it.next();
-            rebuilt.push(page.isLitany() ? page : itemPage(page.item()).orElse(page));
+            rebuilt.push(page.isLitany() ? page : page.isRites() ? ritesPage(page.item()).orElse(page) : itemPage(page.item()).orElse(page));
         }
         pages.clear();
         pages.addAll(rebuilt);
+    }
+
+    /**
+     * The page of a research's rites that change what is laid on the altar: how each is laid out, once the research is done.
+     */
+    private void openRitesPage(Identifier research)
+    {
+        ritesPage(research).ifPresent(page ->
+        {
+            pages.push(page);
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
+        });
+    }
+
+    private Optional<ResearchItemPage> ritesPage(Identifier id)
+    {
+        var research = tree.get(id);
+        if (research == null)
+            return Optional.empty();
+        var rites = RecipeSheet.ritesOf(recipeSheets, id, research.recipes());
+        if (rites.isEmpty())
+            return Optional.empty();
+        return Optional.of(ResearchItemPage.rites(font, id, Component.translatable(Research.nameKey(id)), new ItemStack(BuiltInRegistries.ITEM.getValue(research.icon())),
+                research.constellation(), rites, snapshot.completed().contains(id), () -> described(ritesKey(id)), this::hasPage, this::concealedIn,
+                this::constellationShown, ResearchScreen::notYetFound));
+    }
+
+    private static String ritesKey(Identifier research)
+    {
+        return "voidheart.page.rites." + research.getPath();
     }
 
     /**
@@ -1226,7 +1264,15 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private Identifier hoveredNode(int mouseX, int mouseY)
     {
-        return overTablet(mouseX, mouseY) || underCard(mouseX, mouseY) ? null : map.nodeAt(mouseX, mouseY).orElse(null);
+        return overTablet(mouseX, mouseY) || underCard(mouseX, mouseY) || overInsightButton(mouseX, mouseY) ? null : map.nodeAt(mouseX, mouseY).orElse(null);
+    }
+
+    /** The insight button lies over the map, so a research panned under it never takes its clicks or its hover. */
+    private boolean overInsightButton(double mouseX, double mouseY)
+    {
+        // Greyed out, it still covers what lies under it and shows why it can't be pressed
+        return insightButton.visible && mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth()
+               && mouseY >= insightButton.getY() && mouseY < insightButton.getY() + insightButton.getHeight();
     }
 
     /** Whether the card is over this point, so that nothing beneath it answers the cursor. */
@@ -1981,23 +2027,25 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         statusOf(selected, research, state).ifPresent(status -> font.split(marked(status, lacking ? LACK_COLOR : MUTED_COLOR), inner).forEach(line -> lines.add(new Line(line, lacking ? LACK_COLOR : MUTED_COLOR))));
 
         int text = lines.size() * LINE + 3;
-        var unlocks = unknown ? List.<Given>of() : unlocksOf(research);
+        var unlocks = unknown ? List.<Given>of() : unlocksOf(selected, research);
         int columns = Math.max(1, inner / UNLOCK_PITCH);
         boolean named = PAD * 2 + text + footer + unlockSpace(unlocks.size(), UNLOCK_ROW, 1) <= room;
         int unlockHeight = named ? unlockSpace(unlocks.size(), UNLOCK_ROW, 1) : unlockSpace(unlocks.size(), UNLOCK_PITCH, columns);
         return new DetailLayout(boxWidth, inner, lines, spaced, unlocksAt, unlocks, named, columns, text + unlockHeight, footer);
     }
 
-    private static List<Given> unlocksOf(Research research)
+    private static List<Given> unlocksOf(Identifier id, Research research)
     {
         var given = new ArrayList<Given>();
+        if (!RecipeSheet.ritesOf(recipeSheets, id, research.recipes()).isEmpty())
+            given.add(new Given(id, new ItemStack(BuiltInRegistries.ITEM.getValue(research.icon())), Component.translatable("voidheart.research.rites"), GivenKind.RITES));
         research.unlocks().stream().filter(BuiltInRegistries.ITEM::containsKey).forEach(item ->
         {
             var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(item));
-            given.add(new Given(item, stack, stack.getHoverName(), false));
+            given.add(new Given(item, stack, stack.getHoverName(), GivenKind.ITEM));
         });
         research.litanies().forEach(litany -> given.add(new Given(litany, new ItemStack(RuneContent.RUNE_STAFF),
-                Component.translatable("voidheart.rune.litany", Litanies.name(litany)), true)));
+                Component.translatable("voidheart.rune.litany", Litanies.name(litany)), GivenKind.LITANY)));
         return given;
     }
 
@@ -2030,13 +2078,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 graphics.fill(bounds.x() - 1, bounds.y(), bounds.x() + bounds.width() + 1, bounds.y() + bounds.height(), (UNLOCK_HOVER << 24) | (tint & 0xFFFFFF));
             graphics.item(stack, itemX, itemY);
             // A graft whose arm has grown already is struck out: it can't be eaten again
-            boolean taken = !given.litany() && AvengingReach.bears(minecraft.player, stack);
+            boolean taken = given.kind() == GivenKind.ITEM && AvengingReach.bears(minecraft.player, stack);
             var name = taken ? given.name().copy().withStyle(style -> style.withStrikethrough(true)) : given.name();
             if (taken)
                 graphics.fill(itemX, itemY, itemX + GLYPH_SIZE, itemY + GLYPH_SIZE, SPENT_SHADE);
             if (named)
                 graphics.text(font, name, itemX + GLYPH_SIZE + 4, itemY + 4, taken ? MUTED_COLOR : hovered ? TEXT_COLOR : FRONTIER_COLOR);
-            unlockSlots.add(new Unlock(given.id(), stack, name, bounds, named, given.litany(), taken));
+            unlockSlots.add(new Unlock(given.id(), stack, name, bounds, named, given.kind(), taken));
         }
         return y + (named ? unlocks.size() * UNLOCK_ROW : (unlocks.size() + columns - 1) / columns * UNLOCK_PITCH);
     }
@@ -2426,10 +2474,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (unlock.isPresent())
         {
             lastClicked = null;
-            if (unlock.get().litany())
-                openLitanyPage(unlock.get().item());
-            else
-                openPage(unlock.get().item());
+            switch (unlock.get().kind())
+            {
+                case LITANY -> openLitanyPage(unlock.get().item());
+                case RITES -> openRitesPage(unlock.get().item());
+                case ITEM -> openPage(unlock.get().item());
+            }
             return true;
         }
 
@@ -2495,6 +2545,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             return true;
         }
 
+        if (overInsightButton(event.x(), event.y()))
+        {
+            lastClicked = null;
+            return super.mouseClicked(event, doubleClick) || true;
+        }
+
         var node = map.nodeAt(event.x(), event.y());
         if (node.isPresent())
         {
@@ -2511,9 +2567,6 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
 
         lastClicked = null;
-        if (insightButton.isMouseOver(event.x(), event.y()))
-            return super.mouseClicked(event, doubleClick);
-
         if (event.x() >= left && event.x() < right)
         {
             pressX = event.x();
@@ -2599,6 +2652,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY)
     {
         if (!modal() && underCard(mouseX, mouseY))
+            return true;
+        if (!pages.isEmpty() && sceneView == null && pages.peek().scrollSide(mouseX, mouseY, scrollY))
             return true;
         if (detailScrollMax > 0 && detailBounds != null && detailBounds.contains(mouseX, mouseY))
         {
@@ -2765,6 +2820,21 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return new int[] { map.nodeX(id), map.nodeY(id) };
     }
 
+    /**
+     * Pans the map until a research lies at a point of the screen, as near as the map lets it, for tests.
+     *
+     * @return how far from the point it ended up, in GUI pixels along each axis, at most
+     */
+    public int panNodeTo(Identifier id, int x, int y)
+    {
+        int dx = x - map.nodeX(id);
+        int dy = y - map.nodeY(id);
+        map.panBy(dx, dy);
+        if (Math.abs(x - map.nodeX(id)) + Math.abs(y - map.nodeY(id)) > Math.abs(dx) + Math.abs(dy))
+            map.panBy(-2D * dx, -2D * dy);
+        return Math.max(Math.abs(x - map.nodeX(id)), Math.abs(y - map.nodeY(id)));
+    }
+
     public int[] insightPosition()
     {
         return new int[] { insightButton.getX() + insightButton.getWidth() / 2, insightButton.getY() + insightButton.getHeight() / 2 };
@@ -2924,6 +2994,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public boolean conceals(Identifier item)
     {
         return concealedIn(item).isPresent();
+    }
+
+    /** Whether the open page's side column cuts sections off its foot, for game tests. */
+    public boolean pageSideCut()
+    {
+        return pages.peek().sideCut();
     }
 
     public List<int[]> pageRiteIconPositions()
@@ -3172,6 +3248,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             research.unlocks().forEach(item -> texts.put(ResearchItemPage.pageKey(item), described(ResearchItemPage.pageKey(item)).getString()));
             research.pages().forEach(item -> texts.put(ResearchItemPage.pageKey(item), described(ResearchItemPage.pageKey(item)).getString()));
             research.litanies().forEach(litany -> texts.put(litanyKey(litany), described(litanyKey(litany)).getString()));
+            if (!RecipeSheet.ritesOf(recipeSheets, id, research.recipes()).isEmpty())
+                texts.put(ritesKey(id), described(ritesKey(id)).getString());
         });
         return texts;
     }
