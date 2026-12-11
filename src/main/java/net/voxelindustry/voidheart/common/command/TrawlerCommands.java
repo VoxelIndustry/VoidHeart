@@ -138,7 +138,10 @@ final class TrawlerCommands
         var charge = held != null ? held : new AnchorCharge(GlobalPos.of(Level.OVERWORLD, BlockPos.ZERO), 0, TrawlBalance.MAX_CONTRAVOID);
         var anchor = TrawlAnchorItem.set(level, charge, address, TrawlAnchorItem.siteOf(level, address));
         if (anchor == null)
+        {
+            context.getSource().sendFailure(Component.literal("This bubble's connection can't be held"));
             return 0;
+        }
         context.getSource().sendSuccess(() -> Component.literal("Set an anchor at " + anchor.blockPosition().toShortString()), false);
         return 1;
     }
@@ -193,7 +196,11 @@ final class TrawlerCommands
             context.getSource().sendFailure(Component.literal("The anchor called no grapple"));
             return 0;
         }
-        hauls.hookNow(server, address);
+        if (!hauls.hookNow(server, address))
+        {
+            context.getSource().sendFailure(Component.literal("The grapple has already bitten"));
+            return 0;
+        }
         context.getSource().sendSuccess(() -> Component.literal("The grapple bites"), false);
         return 1;
     }
@@ -203,9 +210,17 @@ final class TrawlerCommands
     {
         var address = inside(context);
         int percent = IntegerArgumentType.getInteger(context, "percent");
-        if (!TrawlHauls.get(context.getSource().getServer()).skipHaul(context.getSource().getServer(), address, percent))
+        var server = context.getSource().getServer();
+        var hauls = TrawlHauls.get(server);
+        var haul = hauls.haul(address);
+        if (haul == null || haul.phase() != TrawlHauls.Phase.HAUL)
         {
             context.getSource().sendFailure(Component.literal("This bubble isn't hooked"));
+            return 0;
+        }
+        if (!hauls.skipHaul(server, address, percent))
+        {
+            context.getSource().sendFailure(Component.literal("The haul is already past " + percent + "%, and its tear can't be undone"));
             return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal("The haul is " + percent + "% through"), false);

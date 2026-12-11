@@ -31,7 +31,7 @@ public final class AnchorSite
     private static final int HAZARD_MARGIN = 2;
     /** Blocks between the spots a room is searched at for waves, and how many it keeps of them. */
     private static final int WAVE_SPOT_STEP      = 2;
-    private static final int WAVE_SPOTS_PER_ROOM = 6;
+    static final int         WAVE_SPOTS_PER_ROOM = 6;
     /** How near the anchor waves may come in a bubble with no room for them farther off. */
     private static final int NEAR_CLEARANCE      = 4;
 
@@ -268,9 +268,7 @@ public final class AnchorSite
                 }
             }
             // A few to a room, spread over it
-            int step = Math.max(1, inRoom.size() / WAVE_SPOTS_PER_ROOM);
-            for (int spot = 0; spot < inRoom.size(); spot += step)
-                spots.add(inRoom.get(spot));
+            spots.addAll(spread(inRoom, WAVE_SPOTS_PER_ROOM));
         }
         // And down the corridors leading in, where the rooms near are too few or too small
         for (var corridor : graph.corridorsWithin(site.room(), TrawlBalance.WAVE_WALK))
@@ -283,6 +281,15 @@ public final class AnchorSite
                 spots.add(corridor);
         }
         return spots;
+    }
+
+    static <T> List<T> spread(List<T> all, int most)
+    {
+        int keep = Math.min(all.size(), most);
+        var kept = new ArrayList<T>(keep);
+        for (int index = 0; index < keep; index++)
+            kept.add(all.get(index * all.size() / keep));
+        return kept;
     }
 
     /**

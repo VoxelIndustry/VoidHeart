@@ -115,11 +115,11 @@ public final class ArmillaryConnections extends SavedData
     /**
      * Holds an open connection's decay still, for as long as a Trawl Anchor stands set in its bubble.
      *
-     * @return whether the connection is open and now held, which one its opener severed never is
+     * @return whether the connection is open and now held, which one its opener severed or a trawler hauls never is
      */
     public boolean hold(DungeonAddress address)
     {
-        if (!open.containsKey(address) || severed.contains(address))
+        if (!open.containsKey(address) || severed.contains(address) || hauled.contains(address))
             return false;
         if (held.add(address))
             setDirty();
@@ -145,7 +145,7 @@ public final class ArmillaryConnections extends SavedData
      */
     public boolean haul(DungeonAddress address, long endAt)
     {
-        if (!open.containsKey(address))
+        if (!open.containsKey(address) || severed.contains(address))
             return false;
         held.remove(address);
         hauled.add(address);
@@ -156,6 +156,11 @@ public final class ArmillaryConnections extends SavedData
     public boolean isHauled(DungeonAddress address)
     {
         return hauled.contains(address);
+    }
+
+    public boolean isSevered(DungeonAddress address)
+    {
+        return severed.contains(address);
     }
 
     /**
@@ -197,7 +202,7 @@ public final class ArmillaryConnections extends SavedData
     {
         var connections = get(server);
         var connection = connections.open.get(address);
-        if (connection == null || connections.hauled.contains(address))
+        if (connection == null || connections.hauled.contains(address) || connections.held.contains(address))
             return;
 
         long now = now(server);

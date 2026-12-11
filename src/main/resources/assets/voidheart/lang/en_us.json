@@ -3157,6 +3157,7 @@
   "voidheart.trawl_anchor.dead": "The trawler that made it no longer answers to it",
   "voidheart.trawl_anchor.shallow": "Its rings don't reach this deep",
   "voidheart.trawl_anchor.unbound": "Its trawler's armillary doesn't hold this bubble",
+  "voidheart.trawl_anchor.slipping": "This bubble is already slipping loose. Nothing holds it now",
   "voidheart.trawl_anchor.busy": "An anchor is already set here",
   "voidheart.trawl_anchor.elsewhere": "The needle points away from here",
   "voidheart.trawl_anchor.charging": "Trawl Anchor",

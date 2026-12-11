@@ -220,6 +220,16 @@ public final class SecondHeart
     }
 
     /**
+     * Carries a dissolve or reform already under way to where the player now stands, such as the rift a haul threw them out of, without firing again.
+     */
+    public static void carrySequence(ServerPlayer player)
+    {
+        var sequence = sequence(player);
+        if (sequence != null)
+            player.setAttached(SEQUENCE, sequence.movedTo(player.position()));
+    }
+
+    /**
      * Fires the heart as the rite does: its first use, from the chest, whatever the charge.
      */
     public static void fireRite(ServerPlayer player)

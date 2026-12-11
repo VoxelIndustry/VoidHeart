@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart.common.content.trawler;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
@@ -34,21 +37,25 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonMob;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonMobSpawner;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonReinforcements;
+import net.voxelindustry.voidheart.common.world.dungeon.EliteAffix;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * A Trawl Anchor set at its site in a bubble. It is a living thing only so that mobs can go for it: it never moves, and it charges while a player
- * stays near, holding the bubble's connection still meanwhile. Four ribs arch over it, see {@link AnchorDefence}: while one stands the anchor is as wide
- * as they are, so mobs strike them from outside. It draws waves of the bubble's own mobs, see {@link AnchorWaves}, and keeps turning them back to
- * itself. Only mobs can harm it. Broken, it is lost, and the bubble carries on as before. Charged full, it locks and calls the trawler's grapple
- * down, see {@link TrawlHauls}, holding the connection until the grapple bites.
+ * stays near, holding the bubble's connection still meanwhile, until its opener severs it. Four ribs arch over it, see {@link AnchorDefence}: while
+ * one stands the anchor is as wide as they are, so mobs strike them from outside. It draws waves of the bubble's own mobs, see {@link AnchorWaves},
+ * and keeps turning them back to itself. Only mobs can harm it. Broken, it is lost, and the bubble carries on as before. Charged full, it locks and
+ * calls the trawler's grapple down, see {@link TrawlHauls}, holding the connection until the grapple bites.
  */
 public class TrawlAnchorEntity extends Mob
 {
@@ -68,6 +75,14 @@ public class TrawlAnchorEntity extends Mob
     private static final int PLACE_INTERVAL_TICKS = 10;
     private static final int SPOT_TRIES = 12;
     private static final int FLAKES = 14;
+
+    private static final Codec<DungeonMob> MOB_CODEC = Codec.STRING.comapFlatMap(name -> Arrays.stream(DungeonMob.values())
+            .filter(mob -> mob.name().equals(name)).findFirst().map(DataResult::success)
+            .orElseGet(() -> DataResult.error(() -> "No dungeon mob " + name)), DungeonMob::name);
+    private static final Codec<AnchorWaves.Arrival> ARRIVAL_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            MOB_CODEC.fieldOf("mob").forGetter(AnchorWaves.Arrival::mob),
+            EliteAffix.CODEC.optionalFieldOf("elite").forGetter(arrival -> Optional.ofNullable(arrival.elite()))
+    ).apply(instance, (mob, elite) -> new AnchorWaves.Arrival(mob, elite.orElse(null))));
 
     private static final EntityDataAccessor<Integer> DATA_CHARGE = SynchedEntityData.defineId(TrawlAnchorEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TOTAL = SynchedEntityData.defineId(TrawlAnchorEntity.class, EntityDataSerializers.INT);
@@ -300,9 +315,10 @@ public class TrawlAnchorEntity extends Mob
         if (haul == null || haul.phase() == TrawlHauls.Phase.GRAPPLE)
             connections.hold(address);
         bossEvent.setProgress(chargeProgress());
+        boolean severed = connections.isSevered(address);
         if (isLocked())
         {
-            if (haul == null && !connections.isHauled(address))
+            if (haul == null && !severed && !connections.isHauled(address))
                 startHaul(level, address);
             else if (haul != null)
                 syncGrapple(haul.grappleAge(ArmillaryConnections.now(level.getServer())));
@@ -314,7 +330,7 @@ public class TrawlAnchorEntity extends Mob
             syncDefence();
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.DRIPSTONE_BLOCK_PLACE, getSoundSource(), 1.2F, 0.6F);
         }
-        if (level.getNearestPlayer(this, TrawlBalance.SET_PLAYER_RANGE) == null)
+        if (severed || level.getNearestPlayer(this, TrawlBalance.SET_PLAYER_RANGE) == null)
             return;
         setCharge(charge() + 1);
         if (wavesSent < AnchorWaves.due(charge(), address.difficulty()))
@@ -448,7 +464,7 @@ public class TrawlAnchorEntity extends Mob
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.CHAIN_PLACE, getSoundSource(), 1.5F, 0.4F);
         tell(level, "voidheart.trawl_anchor.locked");
         var address = address();
-        if (address != null)
+        if (address != null && !ArmillaryConnections.get(level.getServer()).isSevered(address))
             startHaul(level, address);
     }
 
@@ -572,6 +588,7 @@ public class TrawlAnchorEntity extends Mob
         output.putInt("Lull", defence.lull());
         output.putInt("Waves", wavesSent);
         output.store("Breakers", UUIDUtil.CODEC.listOf(), breakers);
+        output.store("Pending", ARRIVAL_CODEC.listOf(), pending);
     }
 
     @Override
@@ -591,6 +608,8 @@ public class TrawlAnchorEntity extends Mob
         wavesSent = input.getIntOr("Waves", 0);
         breakers.clear();
         breakers.addAll(input.read("Breakers", UUIDUtil.CODEC.listOf()).orElse(List.of()));
+        pending.clear();
+        pending.addAll(input.read("Pending", ARRIVAL_CODEC.listOf()).orElse(List.of()));
     }
 
     @Override

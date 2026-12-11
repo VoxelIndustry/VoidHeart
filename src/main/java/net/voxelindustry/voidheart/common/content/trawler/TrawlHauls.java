@@ -2,6 +2,8 @@ package net.voxelindustry.voidheart.common.content.trawler;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -21,6 +23,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LevelEvent;
@@ -156,6 +159,7 @@ public final class TrawlHauls extends SavedData
         final HaulTear              tear;
         int                         next;
         final TreeMap<Long, LongArrayList> removals = new TreeMap<>();
+        final Long2ObjectOpenHashMap<IntArrayList> unloaded = new Long2ObjectOpenHashMap<>();
 
         Tearing(HaulTear tear)
         {
@@ -213,7 +217,10 @@ public final class TrawlHauls extends SavedData
         if (haul == null || haul.phase() != Phase.HAUL)
             return false;
         long now = ArmillaryConnections.now(server);
-        long since = now - (long) haul.ticks() * percent / 100;
+        long through = (long) haul.ticks() * percent / 100;
+        if (through < now - haul.since())
+            return false;
+        long since = now - through;
         hauls.put(address, new Haul(address, haul.anchor(), haul.trawler(), Phase.HAUL, since, haul.ticks(), haul.spoils()));
         ArmillaryConnections.get(server).decayIn(address, since + haul.ticks());
         setDirty();
@@ -274,9 +281,14 @@ public final class TrawlHauls extends SavedData
         // The tines close: the bubble is hooked
         var plan = VoidDungeons.plan(level.getSeed(), haul.address());
         var tear = HaulTear.of(plan, AnchorSite.of(plan));
+        if (!ArmillaryConnections.get(level.getServer()).haul(haul.address(), now + tear.haulTicks()))
+        {
+            hauls.remove(haul.address());
+            setDirty();
+            return;
+        }
         tearing.put(haul.address(), new Tearing(tear));
         hauls.put(haul.address(), new Haul(haul.address(), haul.anchor(), haul.trawler(), Phase.HAUL, now, tear.haulTicks(), haul.spoils()));
-        ArmillaryConnections.get(level.getServer()).haul(haul.address(), now + tear.haulTicks());
         setDirty();
         level.playSound(null, haul.anchor(), SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 3F, 0.4F);
         for (var player : inside)
@@ -346,35 +358,24 @@ public final class TrawlHauls extends SavedData
         while (tearing.next < tear.orderedCount())
         {
             int cell = tear.ordered(tearing.next);
-            int time = tear.timeOf(cell);
-            if (time - TrawlBalance.SEAM_TICKS > elapsed)
+            if (tear.timeOf(cell) - TrawlBalance.SEAM_TICKS > elapsed)
                 break;
             tearing.next++;
-            int cx = cell % tear.cells(), cy = cell / tear.cells() % tear.cells(), cz = cell / (tear.cells() * tear.cells());
-            int x0 = cx * HaulTear.CELL, y0 = cy * HaulTear.CELL, z0 = cz * HaulTear.CELL;
-            if (!level.isLoaded(pos.set(origin.getX() + x0, origin.getY() + y0, origin.getZ() + z0)))
+            long chunk = ChunkPos.pack(origin.offset(cellX(tear, cell) * HaulTear.CELL, 0, cellZ(tear, cell) * HaulTear.CELL));
+            if (level.hasChunk(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)))
+                loosen(level, haul, tearing, cell, elapsed, cells, delays);
+            else
+                tearing.unloaded.computeIfAbsent(chunk, key -> new IntArrayList()).add(cell);
+        }
+        for (var waiting = tearing.unloaded.long2ObjectEntrySet().fastIterator(); waiting.hasNext(); )
+        {
+            var entry = waiting.next();
+            if (!level.hasChunk(ChunkPos.getX(entry.getLongKey()), ChunkPos.getZ(entry.getLongKey())))
                 continue;
-            boolean any = false;
-            for (int x = x0; x < x0 + HaulTear.CELL; x++)
-            {
-                for (int y = y0; y < y0 + HaulTear.CELL; y++)
-                {
-                    for (int z = z0; z < z0 + HaulTear.CELL; z++)
-                    {
-                        pos.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
-                        if (level.getBlockState(pos).isAir())
-                            continue;
-                        any = true;
-                        long at = haul.since() + time + HaulTear.jitter(x, y, z, tear.jitterTicks());
-                        tearing.removals.computeIfAbsent(at, tick -> new LongArrayList()).add(pos.asLong());
-                    }
-                }
-            }
-            if (any)
-            {
-                cells.add(TrawlPayloads.Loosen.pack(cx, cy, cz));
-                delays.add(Math.max(0, time - elapsed));
-            }
+            var waitingCells = entry.getValue();
+            for (int index = 0; index < waitingCells.size(); index++)
+                loosen(level, haul, tearing, waitingCells.getInt(index), elapsed, cells, delays);
+            waiting.remove();
         }
         if (!cells.isEmpty())
         {
@@ -398,6 +399,47 @@ public final class TrawlHauls extends SavedData
             }
             if (positions.isEmpty())
                 tearing.removals.pollFirstEntry();
+        }
+    }
+
+    private static int cellX(HaulTear tear, int cell)
+    {
+        return cell % tear.cells();
+    }
+
+    private static int cellZ(HaulTear tear, int cell)
+    {
+        return cell / (tear.cells() * tear.cells());
+    }
+
+    private static void loosen(ServerLevel level, Haul haul, Tearing tearing, int cell, int elapsed, List<Integer> cells, List<Integer> delays)
+    {
+        var tear = tearing.tear;
+        var origin = haul.address().origin();
+        int time = tear.timeOf(cell);
+        int cx = cellX(tear, cell), cy = cell / tear.cells() % tear.cells(), cz = cellZ(tear, cell);
+        int x0 = cx * HaulTear.CELL, y0 = cy * HaulTear.CELL, z0 = cz * HaulTear.CELL;
+        var pos = new BlockPos.MutableBlockPos();
+        boolean any = false;
+        for (int x = x0; x < x0 + HaulTear.CELL; x++)
+        {
+            for (int y = y0; y < y0 + HaulTear.CELL; y++)
+            {
+                for (int z = z0; z < z0 + HaulTear.CELL; z++)
+                {
+                    pos.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
+                    if (level.getBlockState(pos).isAir())
+                        continue;
+                    any = true;
+                    long at = haul.since() + time + HaulTear.jitter(x, y, z, tear.jitterTicks());
+                    tearing.removals.computeIfAbsent(at, tick -> new LongArrayList()).add(pos.asLong());
+                }
+            }
+        }
+        if (any)
+        {
+            cells.add(TrawlPayloads.Loosen.pack(cx, cy, cz));
+            delays.add(Math.max(0, time - elapsed));
         }
     }
 
@@ -437,10 +479,14 @@ public final class TrawlHauls extends SavedData
                 sendBack.accept(player);
                 continue;
             }
-            if (SecondHeart.isReady(player))
+            boolean reforming = SecondHeart.sequence(player) != null;
+            if (reforming || SecondHeart.isReady(player))
             {
                 sendBack.accept(player);
-                SecondHeart.fireRite(player);
+                if (reforming)
+                    SecondHeart.carrySequence(player);
+                else
+                    SecondHeart.fireRite(player);
                 VoidVoice.sendUrgent(player, Component.translatable("voidheart.haul.heart_saved"));
                 continue;
             }

@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -191,6 +192,32 @@ class AnchorSiteTest
                 assertThat(holding.stream().anyMatch(room -> RoomWalk.reaches(grid, room, spot[0], spot[1], spot[2])))
                         .as("a mob at %s %s %s can walk out of its room", spot[0], spot[1], spot[2]).isTrue();
         }
+    }
+
+    @Test
+    void spread_keepsAtMostSixToARoom_evenlyOverIt()
+    {
+        assertThat(AnchorSite.spread(IntStream.range(0, 11).boxed().toList(), AnchorSite.WAVE_SPOTS_PER_ROOM)).containsExactly(0, 1, 3, 5, 7, 9);
+        assertThat(AnchorSite.spread(IntStream.range(0, 12).boxed().toList(), AnchorSite.WAVE_SPOTS_PER_ROOM)).containsExactly(0, 2, 4, 6, 8, 10);
+        assertThat(AnchorSite.spread(IntStream.range(0, 100).boxed().toList(), AnchorSite.WAVE_SPOTS_PER_ROOM)).containsExactly(0, 16, 33, 50, 66, 83);
+        assertThat(AnchorSite.spread(List.of(4, 5, 6, 7, 8, 9), AnchorSite.WAVE_SPOTS_PER_ROOM)).containsExactly(4, 5, 6, 7, 8, 9);
+        assertThat(AnchorSite.spread(List.of(4, 5), AnchorSite.WAVE_SPOTS_PER_ROOM)).containsExactly(4, 5);
+        assertThat(AnchorSite.spread(List.<Integer>of(), AnchorSite.WAVE_SPOTS_PER_ROOM)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @MethodSource("dungeons")
+    void waves_takeShapeAtMostSixToARoom(DungeonBlueprint blueprint)
+    {
+        var plan = plan(blueprint);
+        if (plan.rooms().size() < 2)
+            return;
+        var site = AnchorSite.of(plan);
+        var graph = DungeonRoomGraph.of(plan);
+        var walks = graph.walksFrom(site.room());
+        long near = IntStream.range(0, walks.length).filter(room -> walks[room] <= TrawlBalance.WAVE_WALK).count();
+        int corridors = graph.corridorsWithin(site.room(), TrawlBalance.WAVE_WALK).size();
+        assertThat(AnchorSite.waveSpots(plan, site)).hasSizeLessThanOrEqualTo((int) near * AnchorSite.WAVE_SPOTS_PER_ROOM + corridors);
     }
 
     @Test

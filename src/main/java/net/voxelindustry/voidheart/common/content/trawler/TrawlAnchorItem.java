@@ -108,17 +108,16 @@ public class TrawlAnchorItem extends Item
     }
 
     /**
-     * Sets an anchor at a bubble's site and holds its connection still, past every check, for the item and for commands.
+     * Sets an anchor at a bubble's site and holds its connection still, past every check but the hold's own, for the item and for commands.
      */
     public static @Nullable TrawlAnchorEntity set(ServerLevel level, AnchorCharge charge, DungeonAddress address, BlockPos site)
     {
         var anchor = TrawlerContent.SET_ANCHOR.create(level, EntitySpawnReason.TRIGGERED);
-        if (anchor == null)
+        if (anchor == null || !ArmillaryConnections.get(level.getServer()).hold(address))
             return null;
         anchor.snapTo(site.getX() + 0.5, site.getY(), site.getZ() + 0.5, 0, 0);
         anchor.setUp(charge, address.difficulty());
         level.addFreshEntity(anchor);
-        ArmillaryConnections.get(level.getServer()).hold(address);
         level.playSound(null, site, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.8F, 0.5F);
         level.playSound(null, site, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1, 0.5F);
         return anchor;
@@ -135,10 +134,13 @@ public class TrawlAnchorItem extends Item
             return "dead";
         if (address.difficulty() > charge.depth())
             return "shallow";
-        var connection = ArmillaryConnections.get(level.getServer()).get(address);
+        var connections = ArmillaryConnections.get(level.getServer());
+        var connection = connections.get(address);
         if (connection == null || connection.dimension() != charge.trawler().dimension()
             || !connection.armillary().equals(TrawlerLayout.coreUnder(charge.trawler().pos())))
             return "unbound";
+        if (connections.isSevered(address) || connections.isHauled(address))
+            return "slipping";
         if (!level.getEntitiesOfClass(TrawlAnchorEntity.class, new AABB(site).inflate(BUSY_REACH)).isEmpty())
             return "busy";
         if (Math.abs(placed.getX() - site.getX()) > SITE_REACH || Math.abs(placed.getZ() - site.getZ()) > SITE_REACH
