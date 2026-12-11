@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.shores;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
@@ -7,11 +8,13 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The Shores' weather and watch: the tide, the Weeping and throne sight, each run from {@link ShoresClocks}, and the musters' waves that answer it.
+ * The Shores' weather and watch: the tide, the Weeping and throne sight, each run from {@link ShoresClocks}, the musters' waves that answer it, and the
+ * Gleaners' watch over the wrecks.
  */
 public final class ShoresEnvironment
 {
@@ -25,11 +28,14 @@ public final class ShoresEnvironment
     public static void register()
     {
         ShoresClocks.register();
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> ShoresPlan.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ShoresPlan.clear());
         ServerTickEvents.END_SERVER_TICK.register(ShoresTideEffects::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ShoresWeepingEffects::tickServer);
         ThroneWatch.register();
         ServerTickEvents.END_SERVER_TICK.register(ThroneWatch::tickServer);
         net.voxelindustry.voidheart.common.content.shores.army.MusterWaves.register();
+        net.voxelindustry.voidheart.common.content.shores.natives.Gleaner.register();
         WEEPING_SPLASH = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "weeping_splash"), FabricParticleTypes.simple(false));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ShoresClocks.sendTo(handler.getPlayer()));
     }

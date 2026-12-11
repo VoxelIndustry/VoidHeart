@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.shores.natives;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -8,8 +10,10 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -20,6 +24,7 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -34,7 +39,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A native of the coast that picks over the wrecks: stooped under a bundle of salvage, wrapped in sailcloth and net, a pale mask for a face, long arms ending
@@ -54,6 +61,7 @@ public class Gleaner extends VoidMonster
 
     /** How near a looted container, or a struck Gleaner, every Gleaner turns on whoever did it. */
     public static final double ALARM_REACH = 16;
+    private static final Map<ServerPlayer, Use> USED = new HashMap<>();
     /** How far from where it was placed it wanders. */
     private static final int    KEEP       = 8;
     /** The share of its hooks that snatch a stack, how many it carries at most, and how long it scuttles home after one. */
@@ -93,8 +101,33 @@ public class Gleaner extends VoidMonster
             gleaner.turnOn(looter);
     }
 
-    /** Opening anything that holds things in the Shores wakes the Gleaners near it, once its menu is open. */
-    public static void opened(ServerLevel level, Player player, BlockPos pos)
+    /** Opening anything that holds things in the Shores wakes the Gleaners near it, once its menu is open at the end of the tick it was used. */
+    public static void register()
+    {
+        UseBlockCallback.EVENT.register((player, level, hand, hit) ->
+        {
+            if (player instanceof ServerPlayer user && level.dimension() == VoidShores.WORLD_KEY)
+                USED.put(user, new Use(hit.getBlockPos(), user.containerMenu));
+            return InteractionResult.PASS;
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server ->
+        {
+            if (USED.isEmpty())
+                return;
+            USED.forEach((player, use) ->
+            {
+                if (player.containerMenu != use.before() && player.containerMenu != player.inventoryMenu && player.level() instanceof ServerLevel level)
+                    opened(level, player, use.pos());
+            });
+            USED.clear();
+        });
+    }
+
+    private record Use(BlockPos pos, AbstractContainerMenu before)
+    {
+    }
+
+    private static void opened(ServerLevel level, Player player, BlockPos pos)
     {
         if (level.dimension() == VoidShores.WORLD_KEY && level.getBlockEntity(pos) instanceof Container)
             alarm(level, player, Vec3.atCenterOf(pos));

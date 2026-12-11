@@ -94,9 +94,9 @@ public class ShoresGleanerClientTest implements FabricClientGameTest
                 server.runCommand(in + (chest[0] + 0.5) + " " + (chest[1] + 1) + " " + (chest[2] + 0.5));
                 context.waitTicks(2);
                 server.runOnServer(minecraft -> useOn(player(minecraft), new BlockPos(chest[0], chest[1], chest[2])));
-                server.runOnServer(minecraft -> player(minecraft).closeContainer());
                 waitFor(context, server, SETTLE_TICKS * 2, "Opening the wreck's chest should turn the Gleaner on the looter",
                         minecraft -> gleanerAt(minecraft, stand, NEAR).getTarget() == player(minecraft));
+                server.runOnServer(minecraft -> player(minecraft).closeContainer());
                 // Out on the open ring by its wreck, where it can reach them
                 server.runCommand(in + aimedPose(gx + 2, stand.y(), gz + 2, gx, stand.y() + 0.8, gz));
                 waitFor(context, server, SNATCH_WAIT_TICKS, "The Gleaner should snatch a stack from the looter's pack", minecraft ->

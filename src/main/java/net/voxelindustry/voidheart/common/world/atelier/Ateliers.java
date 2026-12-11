@@ -6,7 +6,6 @@ import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.world.OldRegions;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPlans;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
-import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayNetwork;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayPlans;
 
@@ -88,7 +87,6 @@ public final class Ateliers
         noneBuilt = none;
         UnderwayPlans.clear();
         DistrictPlans.clear();
-        ShoresPlan.clear();
     }
 
     static Set<Long> list(Path folder) throws IOException
