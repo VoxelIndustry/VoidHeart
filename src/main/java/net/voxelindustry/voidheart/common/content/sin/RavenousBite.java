@@ -105,7 +105,8 @@ public final class RavenousBite
         var rings = plan(level, player, tool, origin, broken, face);
         if (rings.isEmpty())
             return;
-        var unfinished = BITES.put(player.getUUID(), new Bite(level, origin.immutable(), edibility(level, tool, broken), tool, rings));
+        var bite = new Bite(level, origin.immutable(), edibility(level, tool, broken), tool, rings, isOre(broken) ? null : face);
+        var unfinished = BITES.put(player.getUUID(), bite);
         if (unfinished != null)
             DiggingProficiency.gain(player, unfinished.learned);
         Appetites.chew(level, player, tool);
@@ -210,7 +211,11 @@ public final class RavenousBite
             if (player == null || !bite.step(player))
             {
                 if (player != null)
+                {
                     DiggingProficiency.gain(player, bite.learned);
+                    if (bite.square != null && bite.eatenBox != null && bite.ring >= bite.rings.size())
+                        Appetites.scent(bite.level, player, bite.tool, bite.eatenBox, bite.square);
+                }
                 iterator.remove();
             }
         }
@@ -247,9 +252,16 @@ public final class RavenousBite
         private int                         ring;
         private float                       learned;
         private int                         eaten;
+        /** The face struck for a square bite, toward the wielder, or null for a vein. */
+        private final @org.jspecify.annotations.Nullable Direction square;
+        /** The box around everything the bite took, the struck block included. */
+        private net.minecraft.world.level.levelgen.structure.@org.jspecify.annotations.Nullable BoundingBox eatenBox;
 
-        private Bite(ServerLevel level, BlockPos origin, Predicate<BlockPos> edible, ItemStack tool, List<List<BlockPos>> rings)
+        private Bite(ServerLevel level, BlockPos origin, Predicate<BlockPos> edible, ItemStack tool, List<List<BlockPos>> rings,
+                     @org.jspecify.annotations.Nullable Direction square)
         {
+            this.square = square;
+            this.eatenBox = new net.minecraft.world.level.levelgen.structure.BoundingBox(origin);
             this.level = level;
             this.origin = origin;
             this.edible = edible;
@@ -268,6 +280,11 @@ public final class RavenousBite
                 return false;
 
             var drops = new AABB(origin);
+            // The struck block counts as bitten for sealing, so what pours in through it is stopped with the first ring
+            var bitten = new java.util.ArrayList<BlockPos>();
+            if (ring == 0)
+                bitten.add(origin);
+            boolean deepslate = false;
             for (var pos : rings.get(ring))
             {
                 if (isStarved(player) || player.getMainHandItem() != tool)
@@ -289,8 +306,12 @@ public final class RavenousBite
                 Appetites.ate(player, tool, state, hardness);
                 learned += hardness;
                 drops = drops.minmax(new AABB(pos));
+                bitten.add(pos.immutable());
+                eatenBox.encapsulate(pos);
+                deepslate |= state.is(net.minecraft.tags.BlockTags.DEEPSLATE_ORE_REPLACEABLES);
             }
             gather(drops);
+            Appetites.seal(level, player, tool, bitten, deepslate);
             ring++;
             return ring < rings.size();
         }

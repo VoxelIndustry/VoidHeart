@@ -522,6 +522,7 @@ public class VoidHeartClient implements ClientModInitializer
             net.voxelindustry.voidheart.client.render.carving.CarvingRender.clear();
             LeyDebugRender.clear();
             LeyDiviningRender.clear();
+            net.voxelindustry.voidheart.client.render.sin.OreScentRender.clear();
             AnchorWaypointRender.clear();
             AnchorGlintRender.clear();
             RiftGlintRender.clear();
@@ -581,6 +582,8 @@ public class VoidHeartClient implements ClientModInitializer
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.theatre.TheatreMusic::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDebugRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDiviningRender::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.sin.OreScentRender::collectSubmits);
+        net.voxelindustry.voidheart.client.render.sin.OreScentRender.register();
         LevelRenderEvents.COLLECT_SUBMITS.register(AnchorWaypointRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(AnchorGlintRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(RiftGlintRender::collectSubmits);

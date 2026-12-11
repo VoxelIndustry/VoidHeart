@@ -19,8 +19,8 @@ public enum AppetiteUpgrade implements StringRepresentable
     LEAN_APPETITE(1, "ravenous_digging", true),
     TEMPERED(1, "ravenous_digging", true),
     GOLD_HUNGER(1, "ravenous_digging", true),
-    SEALING_MAW(2, "loyal_tools", false),
-    ORE_SCENT(2, "loyal_tools", false),
+    SEALING_MAW(2, "loyal_tools", true),
+    ORE_SCENT(2, "loyal_tools", true),
     SECOND_MOUTH(3, "loyal_tools", false);
 
     public static final Codec<AppetiteUpgrade> CODEC = StringRepresentable.fromEnum(AppetiteUpgrade::values);

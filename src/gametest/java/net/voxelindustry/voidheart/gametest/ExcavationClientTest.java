@@ -58,6 +58,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.resize;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.spawn;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.useOn;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.waitForClient;
 
 /**
  * A Ravenous pickaxe bites into a mixed stone wall for hunger and half the durability, gathers the drops, and leaves dirt, sneaking and starving alone. A Gnawer
@@ -130,6 +131,7 @@ public class ExcavationClientTest implements FabricClientGameTest
             toolTooltipAndInlay(context, server);
             appetiteGrows(context, server);
             appetiteScreen(context, server);
+            appetiteOuterRing(context, server);
 
             gnawerKeeps(context, server);
             gnawerErases(context, server);
@@ -649,6 +651,128 @@ public class ExcavationClientTest implements FabricClientGameTest
         expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof InventoryScreen), "Expected escape to go back to the inventory");
         context.setScreen(() -> null);
         appetite(server, "clear");
+    }
+
+    /** A wall of one block around the bitten one, wider and deeper than a stage 3 square, so what lies behind its walls is buried. */
+    private static void solidWall(TestServerContext server, String block)
+    {
+        server.runCommand("fill " + (TX - 3) + " " + FLAT_FEET + " " + WALL_Z + " " + (TX + 9) + " " + (FLAT_FEET + 6) + " " + (WALL_Z + 8) + " " + block);
+    }
+
+    private static void setBlock(TestServerContext server, BlockPos pos, String block)
+    {
+        server.runCommand("setblock " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " " + block);
+    }
+
+    private static String blockAt(MinecraftServer minecraft, BlockPos pos)
+    {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(minecraft.overworld().getBlockState(pos).getBlock()).getPath();
+    }
+
+    /** Bites the solid wall at stage 3, as the first scene does, and waits for the bite to finish. */
+    private static void biteSolid(ClientGameTestContext context, TestServerContext server)
+    {
+        aimFrom(context, server, TX + 3.5, FLAT_FEET, 0.5, BITTEN.getX() + 0.5, BITTEN.getY() + 0.5, BITTEN.getZ());
+        server.runOnServer(minecraft ->
+        {
+            DiggingProficiency.set(player(minecraft), SinBalance.STAGE_STARTS[2] * SinBalance.DIGGING_DEVOTED_POINTS);
+            resetFood(minecraft);
+            player(minecraft).gameMode.destroyBlock(BITTEN);
+        });
+        waitFor(context, server, 100, "The bite never finished", minecraft -> isAir(minecraft, BITTEN.south(DiggingProficiency.squareDepth(3) - 1)));
+        context.waitTicks(4);
+    }
+
+    private static int eat(TestServerContext server, net.minecraft.world.item.Item food)
+    {
+        return server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getFoodData().setFoodLevel(4);
+            player.getFoodData().setSaturation(0);
+            new ItemStack(food).finishUsingItem(player.level(), player);
+            return player.getFoodData().getFoodLevel() - 4;
+        });
+    }
+
+    /**
+     * Ring 2, opened by two of ring 1 with Loyal Tools known: Sealing maw stops water and lava around a bite with cobblestone, or cobbled deepslate where
+     * it took deepslate; Ore scent shows the buried ores behind a square bite's walls; and Picky eater, its price, halves plain food.
+     */
+    private static void appetiteOuterRing(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("tp @a " + (TX + 3.5) + " " + FLAT_FEET + " 0.5 0 20");
+        server.runOnServer(minecraft -> holdAndFeed(minecraft, gluttonous(Items.NETHERITE_PICKAXE), 20, 20));
+        appetite(server, "feed " + AppetiteBalance.UPGRADE_HARDNESS[3]);
+        appetite(server, "take sealing_maw");
+        expect(server.computeOnServer(minecraft -> !held(minecraft, AppetiteUpgrade.SEALING_MAW)), "Expected ring 2 shut before two of ring 1");
+        appetite(server, "take lean_appetite");
+        appetite(server, "take tempered");
+        appetite(server, "take sealing_maw");
+        expect(server.computeOnServer(minecraft -> held(minecraft, AppetiteUpgrade.SEALING_MAW)), "Expected Sealing maw taken once ring 2 opened");
+
+        // Water behind the back face and lava beside a wall, in plain stone, then in deepslate
+        int depth = DiggingProficiency.squareDepth(3);
+        var behind = BITTEN.south(depth);
+        var beside = BITTEN.east(DiggingProficiency.squareRadius(3) + 1).south(1);
+        for (var kind : new String[]{"stone", "deepslate"})
+        {
+            solidWall(server, kind);
+            setBlock(server, behind, "water");
+            setBlock(server, beside, "lava");
+            biteSolid(context, server);
+            var expected = kind.equals("stone") ? "cobblestone" : "cobbled_deepslate";
+            var sealed = server.computeOnServer(minecraft -> new String[]{blockAt(minecraft, behind), blockAt(minecraft, beside)});
+            expect(sealed[0].equals(expected) && sealed[1].equals(expected), "Expected the water and lava around a bite in " + kind + " sealed with " + expected
+                    + ", got " + sealed[0] + " and " + sealed[1]);
+        }
+
+        // Without it, the same water pours in
+        appetite(server, "clear");
+        appetite(server, "feed " + AppetiteBalance.UPGRADE_HARDNESS[3]);
+        appetite(server, "take lean_appetite");
+        appetite(server, "take tempered");
+        solidWall(server, "stone");
+        setBlock(server, behind, "water");
+        biteSolid(context, server);
+        expect(server.computeOnServer(minecraft -> blockAt(minecraft, behind).equals("water")), "Expected the water left alone without Sealing maw");
+
+        // Ore scent: the buried ore behind and beside the bite, not the one the bite lays bare nor one past reach
+        appetite(server, "take ore_scent");
+        expect(server.computeOnServer(minecraft -> held(minecraft, AppetiteUpgrade.ORE_SCENT)), "Expected Ore scent taken");
+        solidWall(server, "stone");
+        setBlock(server, BITTEN.south(depth + 1), "diamond_ore");
+        setBlock(server, BITTEN.east(3).below().south(1), "gold_ore");
+        setBlock(server, BITTEN.west(2), "iron_ore");
+        setBlock(server, BITTEN.south(depth + AppetiteBalance.SCENT_REACH + 1), "emerald_ore");
+        context.runOnClient(minecraft -> net.voxelindustry.voidheart.client.render.sin.OreScentRender.clear());
+        biteSolid(context, server);
+        waitForClient(context, 20, "Expected the scent to reach the client", minecraft -> net.voxelindustry.voidheart.client.render.sin.OreScentRender.shown() > 0);
+        var shown = context.computeOnClient(minecraft -> net.voxelindustry.voidheart.client.render.sin.OreScentRender.shown());
+        var shownAt = context.computeOnClient(minecraft -> net.voxelindustry.voidheart.client.render.sin.OreScentRender.shownAt());
+        expect(shownAt.contains(BITTEN.south(depth + 1)) && shownAt.contains(BITTEN.east(3).below().south(1)) && shown == 2,
+                "Expected the two buried ores in reach scented, " + BITTEN.south(depth + 1) + " and " + BITTEN.east(3).below().south(1) + ", got " + shownAt);
+        context.waitTicks(10);
+        context.takeScreenshot("appetite-ore-scent");
+        aimFrom(context, server, TX + 3.5, FLAT_FEET, WALL_Z + 1.5, TX + 6.5, FLAT_FEET + 1.5, WALL_Z + 4);
+        context.takeScreenshot("appetite-ore-scent-inside");
+        context.waitTicks(AppetiteBalance.SCENT_TICKS);
+        expect(context.computeOnClient(minecraft -> net.voxelindustry.voidheart.client.render.sin.OreScentRender.shown() == 0), "Expected the scent to fade");
+
+        // Picky eater, paid with ring 2: bread feeds half from the hotbar, a golden carrot in full, and bread in full once the tool leaves the hotbar
+        int bread = eat(server, Items.BREAD);
+        int carrot = eat(server, Items.GOLDEN_CARROT);
+        server.runOnServer(minecraft ->
+        {
+            var inventory = player(minecraft).getInventory();
+            inventory.setItem(9, inventory.getItem(0));
+            inventory.setItem(0, ItemStack.EMPTY);
+        });
+        int unhindered = eat(server, Items.BREAD);
+        expect(bread == 2 && carrot == 6 && unhindered == 5, "Expected bread to feed 2, a golden carrot 6 and bread away from the tool 5, got " + bread + ", "
+                + carrot + " and " + unhindered);
+        server.runOnServer(minecraft -> player(minecraft).getInventory().clearContent());
+        clearScene(server);
     }
 
     private static float[] progress(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level, BlockPos obsidian)

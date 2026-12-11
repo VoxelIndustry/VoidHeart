@@ -184,6 +184,8 @@ public class Knowledge
                 Discoveries.visit(player, place);
                 if (place.equals(DiscoveryPlaces.TEMPLE_BAY))
                     Milestone.TEMPLE_FOUND.reach(player);
+                if (place.equals(DiscoveryPlaces.UNDERWAY))
+                    net.voxelindustry.voidheart.common.content.sin.appetite.LoyalTools.find(player);
             });
             if (player.containerMenu instanceof KnowledgeRepositoryMenu)
             {

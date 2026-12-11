@@ -27,4 +27,11 @@ public final class AppetiteBalance
     private AppetiteBalance()
     {
     }
+
+    /** How far behind a square bite's walls and back face Ore scent smells ore. */
+    public static final int SCENT_REACH = 3;
+    /** The most ores one bite shows, the nearest. */
+    public static final int SCENT_MOST = 96;
+    /** How long the scented ores show, in ticks. */
+    public static final int SCENT_TICKS = 160;
 }

@@ -43,6 +43,8 @@ public class VoidHeartTags
      * Metal armor a gallery's arc jumps to from beyond its aisle.
      */
     public static final TagKey<Item> CONDUCTS_ARCS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "conducts_arcs"));
+    /** Food a Ravenous tool that is a picky eater still lets feed its wielder in full. */
+    public static final TagKey<Item> GILDED_FOOD = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "gilded_food"));
     /** The Writhing's living stone, which swallows whatever stays against it in the Daedalus. */
     public static final TagKey<Block> ENGULFING = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "engulfing"));
 

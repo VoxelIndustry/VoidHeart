@@ -1,7 +1,12 @@
 package net.voxelindustry.voidheart.common.content.sin.appetite;
 
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,10 +14,15 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -20,6 +30,10 @@ import net.voxelindustry.voidheart.common.content.sin.RavenousBite;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.function.IntConsumer;
 import java.util.function.Predicate;
 
@@ -129,6 +143,118 @@ public final class Appetites
     {
         return mob instanceof Enemy && mob.isAlive() && !mob.isNoAi() && !mob.getType().builtInRegistryHolder().is(VoidHeartTags.DEAF_TO_CHEWING)
                && mob.getTarget() != player && mob.distanceToSqr(player) <= radius * radius;
+    }
+
+    /**
+     * Sealing maw: water and lava, source or flowing, in the blocks a ring of the bite took and in any block touching them by a face, turn to cobblestone, or
+     * to cobbled deepslate where the ring took deepslate. Only free fluid: a waterlogged block keeps its water.
+     */
+    public static void seal(ServerLevel level, ServerPlayer player, ItemStack tool, List<BlockPos> bitten, boolean deepslate)
+    {
+        if (bitten.isEmpty() || !has(tool, AppetiteUpgrade.SEALING_MAW))
+            return;
+        var stone = (deepslate ? Blocks.COBBLED_DEEPSLATE : Blocks.COBBLESTONE).defaultBlockState();
+        var sealed = new HashSet<BlockPos>();
+        for (var pos : bitten)
+        {
+            sealIfFluid(level, player, pos, stone, sealed);
+            for (var side : Direction.values())
+                sealIfFluid(level, player, pos.relative(side), stone, sealed);
+        }
+        if (!sealed.isEmpty())
+            level.playSound(null, bitten.getFirst(), SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 1.4F);
+    }
+
+    private static void sealIfFluid(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState stone, Set<BlockPos> sealed)
+    {
+        if (sealed.contains(pos))
+            return;
+        var state = level.getBlockState(pos);
+        if (!isFreeFluid(state) || !level.mayInteract(player, pos))
+            return;
+        level.setBlockAndUpdate(pos, stone);
+        sealed.add(pos.immutable());
+    }
+
+    /** Water or lava standing in a block of its own, or a bubble column, not held by a waterlogged block. */
+    public static boolean isFreeFluid(BlockState state)
+    {
+        return (state.getBlock() instanceof LiquidBlock || state.is(Blocks.BUBBLE_COLUMN))
+               && (state.getFluidState().is(FluidTags.WATER) || state.getFluidState().is(FluidTags.LAVA));
+    }
+
+    /**
+     * Ore scent: after a square bite, the ores within reach behind its walls and back face, none of their faces open to air, are sent to the wielder to show
+     * through the stone. The side the bite was struck from is left out, since the wielder stands there.
+     *
+     * @param face the face struck, toward the wielder
+     */
+    public static void scent(ServerLevel level, ServerPlayer player, ItemStack tool, BoundingBox eaten, Direction face)
+    {
+        if (!has(tool, AppetiteUpgrade.ORE_SCENT))
+            return;
+        int reach = AppetiteBalance.SCENT_REACH;
+        int minX = eaten.minX() - reach, minY = eaten.minY() - reach, minZ = eaten.minZ() - reach;
+        int maxX = eaten.maxX() + reach, maxY = eaten.maxY() + reach, maxZ = eaten.maxZ() + reach;
+        // Nothing in front of the struck face
+        switch (face)
+        {
+            case DOWN -> minY = eaten.minY();
+            case UP -> maxY = eaten.maxY();
+            case NORTH -> minZ = eaten.minZ();
+            case SOUTH -> maxZ = eaten.maxZ();
+            case WEST -> minX = eaten.minX();
+            case EAST -> maxX = eaten.maxX();
+        }
+
+        var found = new ArrayList<BlockPos>();
+        for (var pos : BlockPos.betweenClosed(minX, minY, minZ, maxX, maxY, maxZ))
+        {
+            if (eaten.isInside(pos))
+                continue;
+            var state = level.getBlockState(pos);
+            if (RavenousBite.isOre(state) && buried(level, pos))
+                found.add(pos.immutable());
+        }
+        if (found.isEmpty())
+            return;
+        var center = eaten.getCenter();
+        found.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(center)));
+        var shown = found.subList(0, Math.min(found.size(), AppetiteBalance.SCENT_MOST));
+        var states = shown.stream().map(pos -> Block.getId(level.getBlockState(pos))).toList();
+        ServerPlayNetworking.send(player, new OreScentPayload(List.copyOf(shown), states));
+    }
+
+    private static boolean buried(ServerLevel level, BlockPos pos)
+    {
+        for (var side : Direction.values())
+        {
+            if (level.getBlockState(pos.relative(side)).isAir())
+                return false;
+        }
+        return true;
+    }
+
+    /**
+     * Picky eater: while a tool paying it rides in the hotbar, food feeds half its hunger and saturation, rounded down, unless it is gilded.
+     */
+    public static FoodProperties fed(Player player, ItemStack food, FoodProperties properties)
+    {
+        if (food.is(VoidHeartTags.GILDED_FOOD) || !picky(player))
+            return properties;
+        return new FoodProperties(properties.nutrition() / 2, properties.saturation() / 2, properties.canAlwaysEat());
+    }
+
+    /** Whether a tool in the hotbar pays Picky eater. */
+    public static boolean picky(Player player)
+    {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < Inventory.getSelectionSize(); slot++)
+        {
+            if (pays(inventory.getItem(slot), AppetitePrice.PICKY_EATER))
+                return true;
+        }
+        return false;
     }
 
     /**
