@@ -45,9 +45,15 @@ public final class AnchorSerials extends SavedData
         setDirty();
     }
 
-    /** Whether its crown has made no anchor since; one no crown made, from a command, answers to nothing and is never stale. */
+    public void forget(UUID crown)
+    {
+        if (last.remove(crown) != null)
+            setDirty();
+    }
+
+    /** Whether its crown still stands and has made no anchor since; one no crown made, from a command, answers to nothing and is never stale. */
     public boolean isCurrent(AnchorCharge charge)
     {
-        return charge.crown().map(crown -> last.getOrDefault(crown, charge.serial()) == charge.serial()).orElse(true);
+        return charge.crown().map(crown -> Integer.valueOf(charge.serial()).equals(last.get(crown))).orElse(true);
     }
 }

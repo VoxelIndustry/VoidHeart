@@ -664,15 +664,17 @@ public class TrawlerCrownTile extends TileBase implements WorldlyContainer, IEss
 
     // Lifecycle
 
-    /** The cage falls loose, and the hold and bay fall like a chest's. */
+    /** The cage falls loose, the hold and bay fall like a chest's, and every anchor it made is dead. */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state)
     {
-        if (level instanceof ServerLevel)
+        if (level instanceof ServerLevel serverLevel)
         {
             if (formed)
                 setParts(false);
             Containers.dropContents(level, pos, items);
+            if (identity != null)
+                AnchorSerials.get(serverLevel.getServer()).forget(identity);
         }
         super.preRemoveSideEffects(pos, state);
     }

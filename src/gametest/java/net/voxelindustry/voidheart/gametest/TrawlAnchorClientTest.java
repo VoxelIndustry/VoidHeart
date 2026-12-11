@@ -305,8 +305,26 @@ public class TrawlAnchorClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> !ArmillaryConnections.get(minecraft).isHeld(address(minecraft))), "a lost anchor should let go of the connection");
     }
 
-    /** A set anchor whose crown makes another, unloaded far away, is dead and shatters. */
+    /** A set anchor is dead and shatters once its crown, unloaded far away, makes another or is broken. */
     private static void checkStale(ClientGameTestContext context, TestServerContext server)
+    {
+        holdNewAnchor(server);
+        server.runCommand("execute as @p at @p run voidheart trawler set");
+        waitFor(context, server, 20, "the command should set the crown's anchor", minecraft -> anchor(minecraft) != null);
+        context.waitTicks(5);
+        expect(server.computeOnServer(minecraft -> anchor(minecraft) != null), "the crown's last anchor should stay set");
+        holdNewAnchor(server);
+        waitFor(context, server, 20, "an anchor its crown made another after should shatter", minecraft -> anchor(minecraft) == null);
+        waitForClient(context, 40, "the bubble should say the trawler no longer answers to it",
+                minecraft -> overlay(minecraft).equals(Component.translatable("voidheart.trawl_anchor.dead").getString()));
+
+        server.runCommand("execute as @p at @p run voidheart trawler set");
+        waitFor(context, server, 20, "the command should set the crown's newer anchor", minecraft -> anchor(minecraft) != null);
+        server.runOnServer(minecraft -> minecraft.overworld().removeBlock(CROWN, false));
+        waitFor(context, server, 20, "an anchor whose crown was broken should shatter", minecraft -> anchor(minecraft) == null);
+    }
+
+    private static void holdNewAnchor(TestServerContext server)
     {
         server.runOnServer(minecraft ->
         {
@@ -314,14 +332,6 @@ public class TrawlAnchorClientTest implements FabricClientGameTest
             made.set(TrawlerContent.ANCHOR_CHARGE, made.get(TrawlerContent.ANCHOR_CHARGE).charged(TrawlBalance.MAX_CONTRAVOID));
             player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, made);
         });
-        server.runCommand("execute as @p at @p run voidheart trawler set");
-        waitFor(context, server, 20, "the command should set the crown's anchor", minecraft -> anchor(minecraft) != null);
-        context.waitTicks(5);
-        expect(server.computeOnServer(minecraft -> anchor(minecraft) != null), "the crown's last anchor should stay set");
-        server.runOnServer(minecraft -> crown(minecraft).newAnchor());
-        waitFor(context, server, 20, "an anchor its crown made another after should shatter", minecraft -> anchor(minecraft) == null);
-        waitForClient(context, 40, "the bubble should say the trawler no longer answers to it",
-                minecraft -> overlay(minecraft).equals(Component.translatable("voidheart.trawl_anchor.dead").getString()));
     }
 
     /** Set again and charged, its filament climbs toward the roof, reaches it full, and the anchor locks. */
