@@ -50,6 +50,7 @@ final class FortBuilder
     private static final long TEMPLE_SALT = 0x54454D504C45L;
     private static final long ARMED_SALT = 0x41524D4544L;
     private static final long REFIT_SALT = 0x5245464954L;
+    private static final long WAVE_SALT = 0x5741564553L;
     /** Where the dais starts, a step up from the aisle, across the back of a temple. */
     static final int DAIS_FROM = 8;
     /** Patches of a temple's mosaic that fell in any fort, and how many more where the region shook. */
@@ -142,12 +143,7 @@ final class FortBuilder
         var props = furnisher.furnish();
         units.addAll(furnisher.units());
         // A bulkhead, a lamp or rubble drawn over a room afterwards takes the place of what the furnisher put there
-        units.removeIf(unit ->
-        {
-            var stands = after(unit.along(), unit.y(), unit.across());
-            return (unit.kind() == UnderwayUnitKind.RAM_CART ? !stands.isRail() : stands != UnderwayMaterial.AIR)
-                    || unit.kind().isTall() && after(unit.along(), unit.y() + 1, unit.across()) != UnderwayMaterial.AIR;
-        });
+        units.removeIf(this::isCovered);
         // The void burnt out what guarded the fort it broke into, and water shorted what stood on a drowned rail level
         if (ruin == UnderwayRuin.BREACHED)
             units.clear();
@@ -157,8 +153,41 @@ final class FortBuilder
         caches.removeIf(cache -> after(cache.along(), cache.y(), cache.across()) != UnderwayMaterial.AIR);
         if (armed)
             UnderwayRefits.assign(units, UnderwayBalance.REFIT_SHARE, new java.util.SplittableRandom(DaedalusHash.mix(seed, pos.x(), pos.z(), REFIT_SALT)));
+        var waves = waves(furnisher.waves());
         return new UnderwayFort(pos, node, frame, ruin, hatch.a0(), hatch.c0(), hatch.landingAlong(), hatch.landingAcross(),
-                List.copyOf(rooms), List.copyOf(openings), List.copyOf(shafts), List.copyOf(strokes), List.copyOf(props), List.copyOf(units), temple, List.copyOf(caches));
+                List.copyOf(rooms), List.copyOf(openings), List.copyOf(shafts), List.copyOf(strokes), List.copyOf(props), List.copyOf(units), temple, List.copyOf(caches),
+                waves);
+    }
+
+    /** @return whether something drawn over a unit's post afterwards, a bulkhead, a lamp or rubble, took its place */
+    private boolean isCovered(UnderwayUnit unit)
+    {
+        var stands = after(unit.along(), unit.y(), unit.across());
+        return (unit.kind() == UnderwayUnitKind.RAM_CART ? !stands.isRail() : stands != UnderwayMaterial.AIR)
+                || unit.kind().isTall() && after(unit.along(), unit.y() + 1, unit.across()) != UnderwayMaterial.AIR;
+    }
+
+    /**
+     * Keeps what can still come of each section's waves: none for a section left with nothing to guard it, nor where its posts were drawn over. Their
+     * refits are drawn apart from the fort's, so waves never change what the fort itself holds.
+     */
+    private List<UnderwayWave> waves(List<UnderwayWave> planned)
+    {
+        var random = new java.util.SplittableRandom(DaedalusHash.mix(seed, pos.x(), pos.z(), WAVE_SALT));
+        var kept = new ArrayList<UnderwayWave>();
+        var numbers = new int[UnderwaySection.values().length];
+        for (var wave : planned)
+        {
+            if (units.stream().noneMatch(unit -> unit.section() == wave.section()))
+                continue;
+            var stood = new ArrayList<>(wave.units());
+            stood.removeIf(this::isCovered);
+            if (stood.isEmpty())
+                continue;
+            UnderwayRefits.assign(stood, UnderwayBalance.REFIT_SHARE, random);
+            kept.add(new UnderwayWave(wave.section(), numbers[wave.section().ordinal()]++, List.copyOf(stood)));
+        }
+        return List.copyOf(kept);
     }
 
     /** @return what a block of a room's air is once every stroke is drawn */

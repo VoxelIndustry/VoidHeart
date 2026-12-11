@@ -41,6 +41,7 @@ public final class SectionState
     private final Set<Integer> destroyed = new TreeSet<>();
     // The wrecks already stripped for their rubrum, once the section was secured
     private final Set<Integer> stripped = new TreeSet<>();
+    private UnderwayParty party = UnderwayParty.NONE;
 
     public SectionState()
     {
@@ -58,6 +59,13 @@ public final class SectionState
 
     public SectionState(boolean cell, long charge, CrystalHabit cellHabit, Wake wake, int alarm, Collection<Integer> destroyed, Collection<Integer> stripped)
     {
+        this(cell, charge, cellHabit, wake, alarm, destroyed, stripped, UnderwayParty.NONE);
+    }
+
+    public SectionState(boolean cell, long charge, CrystalHabit cellHabit, Wake wake, int alarm, Collection<Integer> destroyed, Collection<Integer> stripped,
+                        UnderwayParty party)
+    {
+        this.party = party;
         this.cell = cell;
         this.charge = cell ? Math.max(0, charge) : 0;
         this.cellHabit = cell ? cellHabit : CrystalHabit.NONE;
@@ -200,10 +208,36 @@ public final class SectionState
         return isLive() && isAlarmed();
     }
 
-    /** @return whether nothing of its security is left, given how many units it was built with */
+    public UnderwayParty party()
+    {
+        return party;
+    }
+
+    public void party(UnderwayParty party)
+    {
+        this.party = party;
+    }
+
+    /**
+     * @return whether nothing of its security is left, given how many units it was built with: those, and every unit its party's waves stood up,
+     * are wrecks, and no wave is still owed
+     */
     public boolean isSecured(int unitCount)
     {
-        return destroyed.size() >= unitCount;
+        return destroyed.size() >= unitCount + party.stood().size() && party.owed().isEmpty();
+    }
+
+    /**
+     * Once everything that stood in the section is a wreck, what its waves still owed will never come: it was too late to stand with the rest.
+     *
+     * @return whether it withdrew anything
+     */
+    public boolean withdrawIfCleared(int unitCount)
+    {
+        if (party.owed().isEmpty() || destroyed.size() < unitCount + party.stood().size())
+            return false;
+        party = party.withdrawnAll();
+        return true;
     }
 
     /** Stops the klaxon once nothing is left to sound it for. */
@@ -215,6 +249,6 @@ public final class SectionState
     /** @return whether it holds nothing worth saving */
     public boolean isBlank()
     {
-        return !cell && wake == Wake.NONE && alarm == 0 && destroyed.isEmpty();
+        return !cell && wake == Wake.NONE && alarm == 0 && destroyed.isEmpty() && party.isBlank();
     }
 }

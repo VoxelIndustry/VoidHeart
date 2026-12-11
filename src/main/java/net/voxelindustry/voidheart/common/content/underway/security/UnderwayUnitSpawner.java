@@ -53,20 +53,25 @@ public final class UnderwayUnitSpawner
         }
     }
 
-    /** Stands a unit of a fort where it was posted, in a world that already holds the fort. */
-    public static void post(ServerLevel level, DistrictPos district, int index)
+    /**
+     * Stands a unit of a fort, or of one of its waves, where it was posted, in a world that already holds the fort.
+     *
+     * @return what stood, or null when nothing could
+     */
+    public static @Nullable Mob post(ServerLevel level, DistrictPos district, int index)
     {
         var fort = UnderwayPlans.fort(level.getSeed(), district);
-        if (index < 0 || index >= fort.units().size())
-            return;
+        if (fort.unit(index) == null)
+            return null;
         var mob = create(level, level, district, fort, index);
         if (mob != null)
             level.addFreshEntityWithPassengers(mob);
+        return mob;
     }
 
     private static @Nullable Mob create(ServerLevelAccessor world, ServerLevel level, DistrictPos district, UnderwayFort fort, int index)
     {
-        var unit = fort.units().get(index);
+        var unit = fort.unit(index);
         var frame = fort.frame();
         int x = frame.x(unit.along(), unit.across());
         int z = frame.z(unit.along(), unit.across());

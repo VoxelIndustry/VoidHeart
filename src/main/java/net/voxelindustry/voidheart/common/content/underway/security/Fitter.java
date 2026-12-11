@@ -157,9 +157,9 @@ public class Fitter extends SecurityMob
             for (int index : security.wrecks(key))
             {
                 // A wreck it could not get to is left alone for a while, so that one behind a wall does not keep it from the others
-                if (index < 0 || index >= fort.units().size() || unreached.getOrDefault(index, 0) > tickCount)
+                var unit = fort.unit(index);
+                if (unit == null || unreached.getOrDefault(index, 0) > tickCount)
                     continue;
-                var unit = fort.units().get(index);
                 if (!canRebuild(unit.kind()))
                     continue;
                 var place = new Vec3(fort.frame().x(unit.along(), unit.across()) + 0.5, unit.y() + 0.5, fort.frame().z(unit.along(), unit.across()) + 0.5);

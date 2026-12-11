@@ -38,6 +38,12 @@ public final class UnitLink
         return posted;
     }
 
+    /** @return its place in its fort's list of units, its waves' after the fort's own */
+    public int unit()
+    {
+        return unit;
+    }
+
     public UnderwaySecurity.@Nullable Key key()
     {
         return posted ? new UnderwaySecurity.Key(districtX, districtZ, section) : null;

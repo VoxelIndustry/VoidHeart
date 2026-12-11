@@ -213,6 +213,7 @@
       "net.voxelindustry.voidheart.gametest.UnderwayKeyResearchClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwaySecurityClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayLootClientTest",
+      "net.voxelindustry.voidheart.gametest.UnderwayPartyClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayMachinesClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayDetailsClientTest",
       "net.voxelindustry.voidheart.gametest.UnderwayTempleClientTest",

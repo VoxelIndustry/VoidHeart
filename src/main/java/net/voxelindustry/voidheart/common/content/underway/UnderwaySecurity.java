@@ -30,9 +30,11 @@ import net.voxelindustry.voidheart.common.world.underway.UnderwayRoomKind;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayRuin;
 import net.voxelindustry.voidheart.common.world.underway.UnderwaySection;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayStroke;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayUnitKind;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,7 +78,8 @@ public class UnderwaySecurity extends SavedData
         }
     }
 
-    private record Entry(int x, int z, int section, boolean cell, long charge, CrystalHabit cellHabit, int wake, int alarm, List<Integer> destroyed, List<Integer> stripped)
+    private record Entry(int x, int z, int section, boolean cell, long charge, CrystalHabit cellHabit, int wake, int alarm, List<Integer> destroyed, List<Integer> stripped,
+                         UnderwayParty party)
     {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.fieldOf("x").forGetter(Entry::x),
@@ -88,7 +91,8 @@ public class UnderwaySecurity extends SavedData
                 Codec.INT.fieldOf("wake").forGetter(Entry::wake),
                 Codec.INT.fieldOf("alarm").forGetter(Entry::alarm),
                 Codec.INT.listOf().fieldOf("destroyed").forGetter(Entry::destroyed),
-                Codec.INT.listOf().optionalFieldOf("stripped", List.of()).forGetter(Entry::stripped)
+                Codec.INT.listOf().optionalFieldOf("stripped", List.of()).forGetter(Entry::stripped),
+                UnderwayParty.CODEC.optionalFieldOf("party", UnderwayParty.NONE).forGetter(Entry::party)
         ).apply(instance, Entry::new));
     }
 
@@ -124,7 +128,8 @@ public class UnderwaySecurity extends SavedData
             if (entry.section() < 0 || entry.section() >= SECTIONS)
                 continue;
             sections.put(new Key(entry.x(), entry.z(), UnderwaySection.of(entry.section())),
-                    new SectionState(entry.cell(), entry.charge(), entry.cellHabit(), SectionState.Wake.of(entry.wake()), entry.alarm(), entry.destroyed(), entry.stripped()));
+                    new SectionState(entry.cell(), entry.charge(), entry.cellHabit(), SectionState.Wake.of(entry.wake()), entry.alarm(), entry.destroyed(), entry.stripped(),
+                            entry.party()));
         }
     }
 
@@ -134,7 +139,8 @@ public class UnderwaySecurity extends SavedData
         {
             var key = entry.getKey();
             var state = entry.getValue();
-            return new Entry(key.x(), key.z(), key.section().ordinal(), state.hasCell(), state.charge(), state.cellHabit(), state.wake().ordinal(), state.alarm(), state.destroyed(), state.stripped());
+            return new Entry(key.x(), key.z(), key.section().ordinal(), state.hasCell(), state.charge(), state.cellHabit(), state.wake().ordinal(), state.alarm(), state.destroyed(),
+                    state.stripped(), state.party());
         }).toList();
     }
 
@@ -360,8 +366,77 @@ public class UnderwaySecurity extends SavedData
     /** Records a unit as a wreck, for good unless a fitter rebuilds it. */
     public void destroyed(ServerLevel level, Key key, int unit)
     {
+        var fort = fort(level, key);
+        // A wave's machine left standing from before the section was reset no longer counts toward it
+        if (fort.isWaveUnit(unit) && !peek(key).party().stood().contains(unit))
+            return;
         var state = touch(key);
-        if (!state.destroy(unit) || !state.isSecured(fort(level, key).unitCount(key.section())))
+        if (!state.destroy(unit))
+            return;
+        state.withdrawIfCleared(fort.unitCount(key.section()));
+        secureIfCleared(level, key, state);
+    }
+
+    /** @return who has come into a section and what of its reserve they brought */
+    public UnderwayParty party(Key key)
+    {
+        return peek(key).party();
+    }
+
+    /**
+     * Someone comes into a section. The first finds it as it was built; each newcomer after, while it is not secured, calls its next wave, a Fitter
+     * among it only when there are wrecks for it to rebuild.
+     *
+     * @return the units of the wave called, by their index, still to stand up
+     */
+    public List<Integer> arrive(ServerLevel level, Key key, UUID player)
+    {
+        var fort = fort(level, key);
+        var party = peek(key).party();
+        if (!party.bringsWave(player, isSecured(level, key), fort.waveCount(key.section())))
+        {
+            if (!party.arrivals().contains(player))
+                touch(key).party(party.arrive(player));
+            return List.of();
+        }
+        var wave = new ArrayList<>(fort.wave(key.section(), party.waves()));
+        if (peek(key).destroyed().isEmpty())
+            wave.removeIf(index -> fort.unit(index).kind() == UnderwayUnitKind.FITTER);
+        touch(key).party(party.arrive(player).called(wave));
+        return wave;
+    }
+
+    /** @return the sections whose called waves still owe units, with those units */
+    public Map<Key, java.util.Set<Integer>> owed()
+    {
+        var owed = new HashMap<Key, java.util.Set<Integer>>();
+        sections.forEach((key, state) ->
+        {
+            if (!state.party().owed().isEmpty())
+                owed.put(key, state.party().owed());
+        });
+        return owed;
+    }
+
+    /** An owed unit of a wave stood up at its post. */
+    public void stoodUp(Key key, int unit)
+    {
+        var state = touch(key);
+        state.party(state.party().stoodUp(unit));
+    }
+
+    /** An owed unit of a wave will never come, its post taken. */
+    public void withdraw(ServerLevel level, Key key, int unit)
+    {
+        var state = touch(key);
+        state.party(state.party().withdrawn(unit));
+        secureIfCleared(level, key, state);
+    }
+
+    private void secureIfCleared(ServerLevel level, Key key, SectionState state)
+    {
+        int units = fort(level, key).unitCount(key.section());
+        if (units == 0 || !state.isSecured(units))
             return;
         state.standDown();
         refresh(level, key, null);

@@ -14,10 +14,11 @@ import java.util.List;
  * @param units       its security that still works, each named for good by its place in this list
  * @param temple      the bay its cult took, or null when it has none
  * @param caches      its lockers and supply crates, none in a fort that isn't armed
+ * @param waves       what each section holds in reserve against a party, its units named after the fort's own in this order
  */
 public record UnderwayFort(DistrictPos pos, UnderwayNode node, UnderwayFrame frame, UnderwayRuin ruin, int hatchAlong, int hatchAcross, int footAlong, int footAcross,
                            List<UnderwayRoom> rooms, List<UnderwayOpening> openings, List<UnderwayShaft> shafts, List<UnderwayStroke> strokes, List<UnderwayPropSpot> props,
-                           List<UnderwayUnit> units, UnderwayTemple temple, List<UnderwayCache> caches)
+                           List<UnderwayUnit> units, UnderwayTemple temple, List<UnderwayCache> caches, List<UnderwayWave> waves)
 {
     /** @return where the breaker cabinet of a section hangs, or null when it has none */
     public UnderwayPropSpot cabinet(UnderwaySection section)
@@ -40,6 +41,57 @@ public record UnderwayFort(DistrictPos pos, UnderwayNode node, UnderwayFrame fra
                 count++;
         }
         return count;
+    }
+
+    /** @return the unit of the fort or of one of its waves named by that index, or null when there is none */
+    public UnderwayUnit unit(int index)
+    {
+        if (index < 0)
+            return null;
+        if (index < units.size())
+            return units.get(index);
+        int first = units.size();
+        for (var wave : waves)
+        {
+            if (index < first + wave.units().size())
+                return wave.units().get(index - first);
+            first += wave.units().size();
+        }
+        return null;
+    }
+
+    /** @return the indices of the units of that wave of a section, empty when the section holds no such wave */
+    public List<Integer> wave(UnderwaySection section, int number)
+    {
+        int first = units.size();
+        for (var wave : waves)
+        {
+            if (wave.section() == section && wave.number() == number)
+            {
+                int start = first;
+                return java.util.stream.IntStream.range(start, start + wave.units().size()).boxed().toList();
+            }
+            first += wave.units().size();
+        }
+        return List.of();
+    }
+
+    /** @return how many waves a section holds in reserve */
+    public int waveCount(UnderwaySection section)
+    {
+        int count = 0;
+        for (var wave : waves)
+        {
+            if (wave.section() == section)
+                count++;
+        }
+        return count;
+    }
+
+    /** @return whether a unit index names one of the waves' units rather than one the fort was built with */
+    public boolean isWaveUnit(int index)
+    {
+        return index >= units.size() && unit(index) != null;
     }
 
     /** @return the lowest x of the 8 x 8 hatch in the floor of the district above */

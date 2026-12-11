@@ -54,6 +54,10 @@ final class FortFurnisher
     private static final EnumSet<UnderwayRoomKind> WITH_CARTS = EnumSet.of(UnderwayRoomKind.GALLERY, UnderwayRoomKind.MAGAZINE_GALLERY, UnderwayRoomKind.FREIGHT_HALL);
     private static final UnderwayUnitKind[] NOBODY = {};
     /** Where a section's locker stands, the first of these rooms its level has. */
+    /** The rooms a section's waves are posted to first, the emptiest first: where machines stand guard, or would. */
+    private static final EnumSet<UnderwayRoomKind> GARRISONS = EnumSet.of(UnderwayRoomKind.GUARD_ROOM, UnderwayRoomKind.BARRACKS, UnderwayRoomKind.PLATFORM,
+            UnderwayRoomKind.DEPOT, UnderwayRoomKind.WORKSHOP, UnderwayRoomKind.FREIGHT_HALL, UnderwayRoomKind.COMMAND_POST, UnderwayRoomKind.ARMOURY,
+            UnderwayRoomKind.SIGNAL_CABIN, UnderwayRoomKind.VESTIBULE);
     private static final UnderwayRoomKind[] LOCKER_ROOMS = { UnderwayRoomKind.STORES, UnderwayRoomKind.ARMOURY, UnderwayRoomKind.COMMAND_POST };
     private static final EnumSet<UnderwayRoomKind> CRATE_ROOMS = EnumSet.of(UnderwayRoomKind.STORES, UnderwayRoomKind.ARMOURY, UnderwayRoomKind.MAGAZINE);
     /** How far along its wall from a breaker cabinet a locker may stand. */
@@ -76,6 +80,7 @@ final class FortFurnisher
     private final List<UnderwayPropSpot> spots = new ArrayList<>();
     private final List<UnderwayUnit> units = new ArrayList<>();
     private final List<UnderwayCache> caches = new ArrayList<>();
+    private final List<UnderwayWave> waves = new ArrayList<>();
     private final List<UnderwayShaft> shafts;
     private final int skipPercent;
     private final int wornPercent;
@@ -273,8 +278,18 @@ final class FortFurnisher
     /** Stands machines in a room, on the free floor nearest its middle. Only a guard room's stand on the emergency circuit. */
     private void post(UnderwayRoom room, UnderwayUnitKind[] posted)
     {
+        stand(room, posted, room.kind() == UnderwayRoomKind.GUARD_ROOM, units);
+    }
+
+    /**
+     * Stands machines in a room, on the free floor nearest its middle, as many as there is room for.
+     *
+     * @return how many stood
+     */
+    private int stand(UnderwayRoom room, UnderwayUnitKind[] posted, boolean emergency, List<UnderwayUnit> into)
+    {
         if (posted.length == 0)
-            return;
+            return 0;
         int level = level(room.floorY());
         boolean longAlong = room.a1() - room.a0() >= room.c1() - room.c0();
         var free = new ArrayList<int[]>();
@@ -287,13 +302,99 @@ final class FortFurnisher
             }
         }
         free.sort(Comparator.<int[]>comparingInt(cell -> cell[2]).thenComparingInt(cell -> cell[0]).thenComparingInt(cell -> cell[1]));
-        for (int guard = 0; guard < Math.min(posted.length, free.size()); guard++)
+        int stood = Math.min(posted.length, free.size());
+        for (int guard = 0; guard < stood; guard++)
         {
             int[] cell = free.get(guard);
             taken.add(key(cell[0], room.floorY() + 1, cell[1]));
             taken.add(key(cell[0], room.floorY() + 2, cell[1]));
-            units.add(new UnderwayUnit(posted[guard], cell[0], room.floorY() + 1, cell[1], longAlong ? 1 : 0, longAlong ? 0 : 1, room.kind() == UnderwayRoomKind.GUARD_ROOM));
+            into.add(new UnderwayUnit(posted[guard], cell[0], room.floorY() + 1, cell[1], longAlong ? 1 : 0, longAlong ? 0 : 1, emergency));
         }
+        return stood;
+    }
+
+    /** @return what each section holds in reserve against a party, see {@link UnderwayWave} */
+    List<UnderwayWave> waves()
+    {
+        return waves;
+    }
+
+    /**
+     * Plans the waves each guarded section holds in reserve: about half the walking machines it was built with, Automatons with now and then a
+     * Mantlet, and a Fitter, posted over its emptiest garrisons. Planned last, so their posts take no one else's place, and on the emergency circuit,
+     * so a wave that comes into a dark section stands asleep at post and one that comes into an alarmed or live section hunts.
+     */
+    private void reserve()
+    {
+        for (int level = 0; level < LEVELS; level++)
+        {
+            var section = UnderwaySection.of(level);
+            int floor = section.floorY();
+            if (units.stream().noneMatch(unit -> unit.section() == section))
+                continue;
+            int walkers = (int) units.stream().filter(unit -> unit.section() == section && !unit.kind().isMounted()).count();
+            int size = Math.max(UnderwayBalance.WAVE_MIN, (int) Math.round(walkers * UnderwayBalance.WAVE_SHARE));
+            int number = 0;
+            for (int wave = 0; wave < UnderwayBalance.WAVES; wave++)
+            {
+                var left = new ArrayList<UnderwayUnitKind>();
+                for (int machine = 0; machine < size; machine++)
+                    left.add(machine % UnderwayBalance.WAVE_MANTLET_EVERY == UnderwayBalance.WAVE_MANTLET_EVERY - 1 ? UnderwayUnitKind.MANTLET : UnderwayUnitKind.AUTOMATON);
+                left.add(UnderwayUnitKind.FITTER);
+                var posted = new ArrayList<UnderwayUnit>();
+                // Each room takes a few of the wave at most, so it spreads over the section rather than crowding one room
+                var used = new HashSet<UnderwayRoom>();
+                while (!left.isEmpty())
+                {
+                    var room = emptiest(floor, used, posted, true);
+                    if (room == null)
+                        room = emptiest(floor, used, posted, false);
+                    if (room == null)
+                        break;
+                    used.add(room);
+                    var share = left.subList(0, Math.min(UnderwayBalance.WAVE_PER_ROOM, left.size()));
+                    int stood = stand(room, share.toArray(UnderwayUnitKind[]::new), true, posted);
+                    share.subList(0, stood).clear();
+                }
+                if (!posted.isEmpty())
+                    waves.add(new UnderwayWave(section, number++, List.copyOf(posted)));
+            }
+        }
+    }
+
+    /** @return the room of a floor holding the fewest walking machines, planned or in reserve, that a wave may still be posted to, or null */
+    private UnderwayRoom emptiest(int floor, Set<UnderwayRoom> used, List<UnderwayUnit> posting, boolean garrisons)
+    {
+        UnderwayRoom best = null;
+        int fewest = Integer.MAX_VALUE;
+        var temple = builder.temple();
+        for (var room : rooms)
+        {
+            if (room.floorY() != floor || used.contains(room) || room.kind().isCutOff() || PASSAGES.contains(room.kind()) || GARRISONS.contains(room.kind()) != garrisons
+                    || temple != null && temple.room().equals(room))
+                continue;
+            int held = walkersIn(room, units) + walkersIn(room, posting);
+            for (var wave : waves)
+                held += walkersIn(room, wave.units());
+            if (held < fewest)
+            {
+                best = room;
+                fewest = held;
+            }
+        }
+        return best;
+    }
+
+    private static int walkersIn(UnderwayRoom room, List<UnderwayUnit> units)
+    {
+        int count = 0;
+        for (var unit : units)
+        {
+            if (!unit.kind().isMounted() && unit.y() == room.floorY() + 1 && unit.along() >= room.a0() && unit.along() <= room.a1() && unit.across() >= room.c0()
+                    && unit.across() <= room.c1())
+                count++;
+        }
+        return count;
     }
 
     /**
@@ -524,6 +625,7 @@ final class FortFurnisher
             reinforce();
             stock();
         }
+        reserve();
         return spots;
     }
 

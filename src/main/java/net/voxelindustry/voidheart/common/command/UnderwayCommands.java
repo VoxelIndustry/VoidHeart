@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
@@ -76,6 +77,9 @@ final class UnderwayCommands
                         .then(literal("dark").executes(context -> section(context, "dark")))
                         .then(literal("alarm").executes(context -> section(context, "alarm")))
                         .then(literal("reset").executes(context -> section(context, "reset"))))
+                .then(literal("party")
+                        .executes(context -> party(context, false))
+                        .then(literal("newcomer").executes(context -> party(context, true))))
                 .then(literal("temple")
                         .executes(context -> temple(context, null))
                         .then(argument("ruin", StringArgumentType.word())
@@ -260,6 +264,36 @@ final class UnderwayCommands
                 + (security.isLive(level, key) ? "live" : "dormant") + (security.hasCell(key) ? ", cell at " + security.charge(key) * 100 / RubrumBalance.CELL_CAPACITY + "%" : ", no cell")
                 + (security.isAlarmed(key) ? ", alarm sounding" : "") + ", " + security.destroyedCount(key) + " of " + units + " units destroyed"
                 + (security.isSecured(level, key) ? ", secured" : "");
+        context.getSource().sendSuccess(() -> Component.literal(text), false);
+        return 1;
+    }
+
+    /** Shows who has come into the player's section and what of its reserve they brought, and with a newcomer, calls its next wave as one would. */
+    private static int party(CommandContext<CommandSourceStack> context, boolean newcomer) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        // The player's own level, whatever the command was run from
+        var level = player.level();
+        var security = UnderwaySecurity.of(level);
+        var key = UnderwaySecurity.Key.at(player.blockPosition());
+        if (security == null || key == null)
+        {
+            context.getSource().sendFailure(Component.literal("Not inside a fort of the Underway"));
+            return 0;
+        }
+        int called = 0;
+        if (newcomer)
+        {
+            // The caller counts as the first in, so the made-up newcomer is never the one who finds the section as it was built
+            security.arrive(level, key, player.getUUID());
+            called = security.arrive(level, key, UUID.randomUUID()).size();
+        }
+        var fort = UnderwayPlans.fort(level.getSeed(), key.district());
+        var party = security.party(key);
+        int calledUnits = called;
+        var text = key.section().name().toLowerCase(Locale.ROOT) + " section under district " + key.x() + ", " + key.z() + ": " + party.arrivals().size() + " came in, "
+                + party.waves() + " of " + fort.waveCount(key.section()) + " waves called, " + party.owed().size() + " machines still to come, " + party.stood().size()
+                + " stood up" + (newcomer ? ", this newcomer called " + calledUnits : "") + (security.isSecured(level, key) ? ", secured" : "");
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
     }

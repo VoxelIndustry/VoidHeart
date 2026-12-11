@@ -31,6 +31,16 @@ public final class UnderwayBalance
     public static final int SALVAGE_SHARDS_MIN = 1;
     public static final int SALVAGE_SHARDS_MAX = 2;
 
+    /** How many waves each section holds in reserve: enough for a party of four, the first finding it as it was built. */
+    public static final int WAVES = 3;
+    /** A wave's size against the walking units the section was built with, but never fewer than {@link #WAVE_MIN}. */
+    public static final double WAVE_SHARE = 0.5;
+    public static final int WAVE_MIN = 2;
+    /** Every this many of a wave's machines, one is a Mantlet; the rest are Automatons. */
+    public static final int WAVE_MANTLET_EVERY = 3;
+    /** The most of one wave posted in a single room, so a wave spreads over the section's emptiest garrisons. */
+    public static final int WAVE_PER_ROOM = 3;
+
     private UnderwayBalance()
     {
     }
