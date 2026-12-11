@@ -7,13 +7,25 @@ public enum ReactorEssence
 {
     STILLNESS(ReactorBalance.STILLNESS_FACTOR),
     FIERY(ReactorBalance.FIERY_FACTOR),
-    SUFFERING(ReactorBalance.SUFFERING_FACTOR);
+    SUFFERING(ReactorBalance.SUFFERING_FACTOR),
+    /**
+     * Not an essence but a crystal fed as shards: once its fusion is lit, it burns alone and Contravoid isn't taken.
+     */
+    ALLICIUM(ReactorBalance.ALLICIUM_FACTOR);
 
     private final double factor;
 
     ReactorEssence(double factor)
     {
         this.factor = factor;
+    }
+
+    /**
+     * Whether each pair burned takes a Contravoid as well: all but allicium's fusion.
+     */
+    public boolean consumesContravoid()
+    {
+        return this != ALLICIUM;
     }
 
     /**

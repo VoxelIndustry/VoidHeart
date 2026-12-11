@@ -122,6 +122,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropMycosis();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
+        net.voxelindustry.voidheart.common.content.allicium.AlliciumDatagen.loot(this);
 
         dropBundles();
     }
