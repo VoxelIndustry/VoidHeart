@@ -44,15 +44,20 @@ public class BackwashRender extends MobRenderer<Backwash, BackwashRenderState, B
         state.stateAge = backwash.stateAge(partialTicks);
     }
 
-    /** How much of it is under the sheet, from 0 standing whole to 1 gone. */
+    /** How much of it is under the sheet, from 0 standing whole to 1 gone; dying, from however far under it was when it died. */
     private static float sunk(BackwashRenderState state)
     {
         if (state.deathTime > 0)
-            return Mth.clamp(state.deathTime / DEATH_SINK, 0, 1);
-        return switch (state.state)
+            return Mth.lerp(Mth.clamp(state.deathTime / DEATH_SINK, 0, 1), sunk(state.state, state.stateAge - state.deathTime), 1);
+        return sunk(state.state, state.stateAge);
+    }
+
+    private static float sunk(byte phase, float age)
+    {
+        return switch (phase)
         {
-            case Backwash.RISING -> 1 - ease(state.stateAge / Backwash.RISE_TICKS);
-            case Backwash.SINKING -> ease(state.stateAge / Backwash.SINK_TICKS);
+            case Backwash.RISING -> 1 - ease(age / Backwash.RISE_TICKS);
+            case Backwash.SINKING -> ease(age / Backwash.SINK_TICKS);
             default -> 0;
         };
     }

@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.shores.army;
 
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
+
 import java.util.Locale;
 
 /**
@@ -78,7 +80,27 @@ public enum TakenOrigin
         {
             case OVERWORLD -> OVERWORLD;
             case DAEDALUS -> DAEDALUS;
-            case DUNGEON -> VALUES[Math.clamp(CATHEDRAL.ordinal() + wreck.theme(), CATHEDRAL.ordinal(), VALUES.length - 1)];
+            case DUNGEON -> ofTheme(DungeonTheme.values()[wreck.theme()]);
+        };
+    }
+
+    private static TakenOrigin ofTheme(DungeonTheme theme)
+    {
+        return switch (theme)
+        {
+            case CATHEDRAL -> CATHEDRAL;
+            case FOUNDRY -> FOUNDRY;
+            case PALACE -> PALACE;
+            case TEMPLE -> TEMPLE;
+            case FOREST -> FOREST;
+            case MYCOSIS -> MYCOSIS;
+            case DEPTHS -> DEPTHS;
+            case RIME -> RIME;
+            case GLASSED -> GLASSED;
+            case SALT_PITS -> SALT_PITS;
+            case GEODE -> GEODE;
+            case THEATRE -> THEATRE;
+            case MONASTERY -> MONASTERY;
         };
     }
 

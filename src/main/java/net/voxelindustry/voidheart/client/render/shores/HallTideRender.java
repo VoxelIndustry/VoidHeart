@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.client.render.shores;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -63,16 +64,27 @@ public final class HallTideRender
     public static void register()
     {
         LevelRenderEvents.COLLECT_SUBMITS.register(HallTideRender::collectSubmits);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(HallTideRender::forget));
+    }
+
+    private static void forget()
+    {
+        FLOORS.clear();
+        floorsOf = null;
     }
 
     private static void collectSubmits(LevelRenderContext context)
     {
         var level = Minecraft.getInstance().level;
         if (level == null || level.dimension() != VoidShores.WORLD_KEY)
+        {
+            if (floorsOf != null)
+                forget();
             return;
+        }
         if (level != floorsOf)
         {
-            FLOORS.clear();
+            forget();
             floorsOf = level;
         }
         var levelState = context.levelState();

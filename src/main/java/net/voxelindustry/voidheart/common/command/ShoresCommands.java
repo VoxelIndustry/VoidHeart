@@ -259,6 +259,11 @@ final class ShoresCommands
             return null;
         }
         int dominion = VoidShores.dominionAt(player.getBlockX());
+        if (dominion < 0)
+        {
+            context.getSource().sendFailure(Component.literal("Past the ends of the coast"));
+            return null;
+        }
         var pilgrim = PilgrimHalls.raise(level, dominion, true);
         if (pilgrim == null)
             context.getSource().sendFailure(Component.literal("Dominion " + dominion + "'s pilgrim can't stand here yet: it has none built, its hall isn't loaded or it has fallen"));
@@ -272,7 +277,7 @@ final class ShoresCommands
         {
             // A fallen pilgrim re-forms at once; one standing lays its fight out again
             int dominion = VoidShores.dominionAt(player.getBlockX());
-            if (!PilgrimState.get(context.getSource().getServer()).stands(dominion))
+            if (dominion >= 0 && !PilgrimState.get(context.getSource().getServer()).stands(dominion))
             {
                 PilgrimHalls.reform(level, dominion);
                 context.getSource().sendSuccess(() -> Component.literal("Dominion " + dominion + "'s pilgrim re-forms"), true);

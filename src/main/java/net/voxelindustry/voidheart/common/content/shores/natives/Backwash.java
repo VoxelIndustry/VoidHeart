@@ -36,6 +36,7 @@ import java.util.function.BooleanSupplier;
 public class Backwash extends VoidMonster
 {
     private static final EntityDataAccessor<Byte> DATA_STATE = SynchedEntityData.defineId(Backwash.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Long> DATA_SINCE = SynchedEntityData.defineId(Backwash.class, EntityDataSerializers.LONG);
 
     public static final byte RISING = 0, WAITING = 1, REARING = 2, HOLDING = 3, SINKING = 4;
 
@@ -49,9 +50,10 @@ public class Backwash extends VoidMonster
     public static final int HOLD_TICKS = 60;
     public static final int SINK_TICKS = 20;
     public static final int WAIT_MOST  = 10 * 20;
-    /** How far from where it rose it reaches, across and up. */
-    public static final double REACH    = 4;
-    public static final double REACH_UP = 3;
+    /** How far from where it rose it reaches, across, up and down. */
+    public static final double REACH      = 4;
+    public static final double REACH_UP   = 3;
+    public static final double REACH_DOWN = 3;
     /** How fast it drags whoever it holds, how much of that is straight out to sea, and how much they must strike it for before it lets go. */
     public static final double PULL     = 0.14;
     private static final double SEAWARD = 0.6;
@@ -61,6 +63,8 @@ public class Backwash extends VoidMonster
 
     private int     stateTicks;
     private int     stateSince;
+    /** How old its state already was when this side first saw it, for one only now come into sight. */
+    private long    ageWhenSeen;
     private @Nullable Player held;
     private float   struckWhileHolding;
     /** The tide it rose from when not the coast's, and which way that tide's sea lies; the coast's lies south. */
@@ -72,6 +76,8 @@ public class Backwash extends VoidMonster
         super(type, level);
         xpReward = EXPERIENCE;
         setNoGravity(true);
+        if (!level.isClientSide())
+            entityData.set(DATA_SINCE, level.getGameTime());
     }
 
     public static AttributeSupplier.Builder createAttributes()
@@ -84,6 +90,7 @@ public class Backwash extends VoidMonster
     {
         super.defineSynchedData(builder);
         builder.define(DATA_STATE, RISING);
+        builder.define(DATA_SINCE, 0L);
     }
 
     @Override
@@ -100,21 +107,25 @@ public class Backwash extends VoidMonster
     private void state(byte state)
     {
         entityData.set(DATA_STATE, state);
+        entityData.set(DATA_SINCE, level().getGameTime());
         stateTicks = 0;
     }
 
-    /** Ticks since its state last changed, as this side saw it. */
+    /** Ticks since its state last changed, as this side saw it, or since the server changed it for one this side has only now seen. */
     public float stateAge(float partialTicks)
     {
-        return tickCount - stateSince + partialTicks;
+        return ageWhenSeen + tickCount - stateSince + partialTicks;
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key)
     {
         super.onSyncedDataUpdated(key);
-        if (DATA_STATE.equals(key))
+        if (DATA_STATE.equals(key) || DATA_SINCE.equals(key))
+        {
             stateSince = tickCount;
+            ageWhenSeen = tickCount == 0 ? Math.max(0, level().getGameTime() - entityData.get(DATA_SINCE)) : 0;
+        }
     }
 
     /** Who it holds, if anyone. */
@@ -140,7 +151,8 @@ public class Backwash extends VoidMonster
     private boolean inReach(Player player, double slack)
     {
         double dx = player.getX() - getX(), dz = player.getZ() - getZ();
-        return dx * dx + dz * dz <= (REACH + slack) * (REACH + slack) && player.getY() - getY() <= REACH_UP + getBbHeight();
+        double dy = player.getY() - getY();
+        return dx * dx + dz * dz <= (REACH + slack) * (REACH + slack) && dy <= REACH_UP + getBbHeight() && dy >= -REACH_DOWN - slack;
     }
 
     private static boolean prey(Player player)
@@ -176,8 +188,9 @@ public class Backwash extends VoidMonster
             }
             case WAITING ->
             {
-                var near = level.getNearestPlayer(getX(), getY(), getZ(), REACH + REACH_UP, player -> player instanceof Player one && prey(one));
-                if (near != null && inReach(near, 0) && hasLineOfSight(near))
+                var near = level.getNearestPlayer(getX(), getY(), getZ(), REACH + REACH_UP,
+                        player -> player instanceof Player one && prey(one) && inReach(one, 0) && hasLineOfSight(one));
+                if (near != null)
                 {
                     held = near;
                     face(near.position());
@@ -197,9 +210,9 @@ public class Backwash extends VoidMonster
                 face(held.position());
                 if (stateTicks < REAR_TICKS)
                     return;
-                if (!inReach(held, 0.5))
+                if (!inReach(held, 0.5) || !hasLineOfSight(held))
                 {
-                    // Missed: they stepped out of its reach while it reared
+                    // Missed: they stepped out of its reach or sight while it reared
                     held = null;
                     state(WAITING);
                     return;

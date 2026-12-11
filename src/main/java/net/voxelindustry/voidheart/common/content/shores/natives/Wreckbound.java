@@ -12,6 +12,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -55,6 +56,7 @@ public class Wreckbound extends VoidMonster
     /** How far past its wreck's box it may step, and how far past it it still sees someone to turn on. */
     public static final int    SLACK = 1;
     public static final int    SIGHT = 4;
+    private static final double EDGE = 1.0E-3;
     /** How long its blow binds, how much rope it gives before it hauls them in, how hard, and how far a binding stretches before it snaps. */
     public static final int    BIND_TICKS = 4 * 20;
     public static final double BIND_SLACK = 3;
@@ -243,6 +245,31 @@ public class Wreckbound extends VoidMonster
         }
         home = input.read("home", BlockPos.CODEC).orElse(null);
         bounds = input.getIntArray("bounds").filter(read -> read.length == 4).orElse(null);
+    }
+
+    @Override
+    public boolean isResting()
+    {
+        return getHealth() >= getMaxHealth() && super.isResting();
+    }
+
+    /** Nothing carries it out of its wreck, though it may always step back in. */
+    @Override
+    public void move(MoverType type, Vec3 delta)
+    {
+        if (bounds != null && type == MoverType.SELF)
+            delta = new Vec3(keptIn(getX(), delta.x, bounds[0] - SLACK, bounds[2] + 1 + SLACK), delta.y,
+                    keptIn(getZ(), delta.z, bounds[1] - SLACK, bounds[3] + 1 + SLACK));
+        super.move(type, delta);
+    }
+
+    private static double keptIn(double at, double step, double low, double high)
+    {
+        if (step < 0 && at + step < low)
+            return Math.min(0, low - at);
+        if (step > 0 && at + step >= high)
+            return Math.max(0, high - EDGE - at);
+        return step;
     }
 
     /** Back to where it stood in its wreck once it has nobody to fight. */

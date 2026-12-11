@@ -18,6 +18,8 @@ public abstract class MixinPlayerBloodWading
     private void voidheart$wadeBlood(CallbackInfoReturnable<Float> info)
     {
         var player = (Player) (Object) this;
+        if (player.getAbilities().flying || player.isFallFlying())
+            return;
         var level = player.level();
         var at = player.blockPosition();
         if (WeepersVeil.wades(player, level.getBlockState(at)))

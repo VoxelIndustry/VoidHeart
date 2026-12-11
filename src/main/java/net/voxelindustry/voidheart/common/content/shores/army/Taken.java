@@ -207,6 +207,8 @@ public class Taken extends ArmyMob
         super.addAdditionalSaveData(output);
         output.putByte("origin", entityData.get(DATA_ORIGIN));
         output.putBoolean("second_weapon", entityData.get(DATA_SECOND));
+        output.putByte("emerge", entityData.get(DATA_EMERGE));
+        output.putInt("emerge_age", emergeAge);
     }
 
     @Override
@@ -215,6 +217,8 @@ public class Taken extends ArmyMob
         super.readAdditionalSaveData(input);
         entityData.set(DATA_ORIGIN, input.getByteOr("origin", (byte) 0));
         entityData.set(DATA_SECOND, input.getBooleanOr("second_weapon", false));
+        entityData.set(DATA_EMERGE, input.getByteOr("emerge", STANDING));
+        emergeAge = input.getIntOr("emerge_age", 0);
     }
 
     @Override
