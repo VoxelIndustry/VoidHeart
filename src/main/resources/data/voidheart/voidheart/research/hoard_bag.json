@@ -1,0 +1,18 @@
+{
+  "tier": 3,
+  "constellation": "travel",
+  "icon": "voidheart:hoard_bag",
+  "insight_cost": 30,
+  "knowledge_cost": 4000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:pocket_hoard"
+  ],
+  "blueprint": "voidheart:hoard_bag",
+  "unlocks": [
+    "voidheart:hoard_bag"
+  ],
+  "recipes": [
+    "voidheart:altar/hoard_bag"
+  ]
+}
