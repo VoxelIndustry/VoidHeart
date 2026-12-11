@@ -146,7 +146,7 @@ public final class AbominationScenes
         var bled = new ArrayList<Bout>();
         for (int tick = 0; tick < HYMN_TICKS; tick++)
         {
-            for (var note : OrganHymn.at(tick, HYMN_TICKS, MADE.seed(), 1))
+            for (var note : OrganHymn.at(tick, HYMN_TICKS, MADE.seed(), 1, MADE.form()))
             {
                 var mouth = OrganLayout.mouth(ORIGIN, FACING, OrganLayout.voiceRank(note.voice(), 1), OrganLayout.pipeFor(note.semitone()));
                 scene.puff(tick, SceneFx.breath(mouth, out));

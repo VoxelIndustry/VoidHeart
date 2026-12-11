@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart.common.content.abomination.organ;
 
+import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -7,7 +10,7 @@ import java.util.Random;
 /**
  * The hymn an organ plays while it makes, written out note by note from the making's seed: a slow chorale in a minor mode that keeps leaning on the
  * flattened second and the tritone, a pedal under every bar, and a melody that wanders the chord. It closes on its tonic. Pure, so it is unit tested and
- * sounds the same on every replay of a seed.
+ * sounds the same on every replay of a seed. A Flesh frame's hymn is a written piece instead, {@link AdamsFall}.
  */
 public final class OrganHymn
 {
@@ -35,11 +38,23 @@ public final class OrganHymn
     public enum Voice
     {
         /** The pedal, held under each bar. */
-        PEDAL,
+        PEDAL(30),
         /** The bass, striking the chord. */
-        BASS,
+        BASS(54),
         /** The melody over them. */
-        FLUTE
+        FLUTE(66);
+
+        private final int lowest;
+
+        Voice(int lowest)
+        {
+            this.lowest = lowest;
+        }
+
+        public int lowestMidi()
+        {
+            return lowest;
+        }
     }
 
     /**
@@ -56,6 +71,11 @@ public final class OrganHymn
 
     private OrganHymn()
     {
+    }
+
+    public static List<Note> at(int tick, int total, long seed, int ranks, @Nullable FrameForm form)
+    {
+        return form == FrameForm.FLESH ? AdamsFall.SCORE.at(tick, total, ranks) : at(tick, total, seed, ranks);
     }
 
     /**

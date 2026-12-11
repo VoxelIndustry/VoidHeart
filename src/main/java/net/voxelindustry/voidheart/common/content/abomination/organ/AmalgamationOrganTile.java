@@ -352,7 +352,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
                 pour(level, fontCenter, blood);
             else if (draws)
                 bleed(level, player, fontCenter);
-            for (var note : OrganHymn.at(tick, total, seed, ranks))
+            for (var note : notesAt(tick))
                 sound(level, note);
             holding = false;
             held = 0;
@@ -843,6 +843,12 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public @Nullable AbominationDesign making()
     {
         return making;
+    }
+
+    /** The notes the making under way strikes on this tick of its hymn: its form's piece, or the hymn its seed writes. */
+    public List<OrganHymn.Note> notesAt(int tick)
+    {
+        return OrganHymn.at(tick, total, seed, ranks, making == null ? null : making.form());
     }
 
     public int tick()

@@ -186,12 +186,12 @@ public class AbominationOrganLooksClientTest implements FabricClientGameTest
 
         // The pipes breathing on a pedal beat and on a melody beat, and the font shivering under the pedal
         aimFrom(context, server, 3.4, FLAT_FEET + 0.1, 1.6, 0.5, FLAT_FEET + 1.4, CONSOLE.getZ() - 2, 2);
-        onBeat(context, server, 3);
+        afterNote(context, server, OrganHymn.Voice.PEDAL, 3);
         context.takeScreenshot("organ-breath-pedal");
-        onBeat(context, server, OrganHymn.BEAT + 3);
+        afterNote(context, server, OrganHymn.Voice.FLUTE, 3);
         context.takeScreenshot("organ-breath-melody");
         aimFrom(context, server, 0.5, FLAT_FEET + 0.1, 0.4, 0.5, FLAT_FEET + 0.85, FONT.getZ() + 0.5, 2);
-        onBeat(context, server, 4);
+        afterNote(context, server, OrganHymn.Voice.PEDAL, 4);
         context.takeScreenshot("organ-font-shiver");
 
         // The close, from the side so both the font and the console show
@@ -254,6 +254,20 @@ public class AbominationOrganLooksClientTest implements FabricClientGameTest
         {
             var organ = organ(minecraft);
             return !organ.isHolding() && organ.tick() % BAR == intoBar;
+        });
+    }
+
+    /** Waits until the hymn struck a note of this voice this many ticks ago, a melody note with no pedal note under it. */
+    private static void afterNote(ClientGameTestContext context, TestServerContext server, OrganHymn.Voice voice, int ago)
+    {
+        waitFor(context, server, BAR * 4, "Expected the hymn to strike a " + voice + " note", minecraft ->
+        {
+            var organ = organ(minecraft);
+            if (organ.isHolding())
+                return false;
+            var struck = organ.notesAt(organ.tick() - ago);
+            return struck.stream().anyMatch(note -> note.voice() == voice)
+                    && (voice == OrganHymn.Voice.PEDAL || struck.stream().noneMatch(note -> note.voice() == OrganHymn.Voice.PEDAL));
         });
     }
 
