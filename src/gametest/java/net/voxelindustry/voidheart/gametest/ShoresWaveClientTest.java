@@ -7,9 +7,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.army.Captive;
@@ -45,6 +46,7 @@ public class ShoresWaveClientTest implements FabricClientGameTest
     private static final int    TIDE_WATCH_TICKS    = 600;
     private static final int    TIDE_SAMPLE_TICKS   = 10;
     private static final double PEN_SEARCH          = 6;
+    private static final double OVER_CAPTIVE        = 2.1;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -56,28 +58,35 @@ public class ShoresWaveClientTest implements FabricClientGameTest
             server.runCommand("voidheart shores tide low");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            server.runCommand("execute as @a run voidheart shores pen " + DOMINION);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-wave-pen");
+                server.runCommand("execute as @a run voidheart shores pen " + DOMINION);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-wave-pen");
 
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-            var muster = plan.muster(DOMINION);
-            var army = plan.army(DOMINION);
-            var penned = army.captives().stream().filter(captive -> captive.pit() == 0).toList();
-            server.runOnServer(minecraft -> checkPen(minecraft, muster, penned));
-            closeUp(context, server, penned.getFirst(), army.captives().indexOf(penned.getFirst()));
-            freeOne(server, penned.getFirst(), army.captives().indexOf(penned.getFirst()));
-            breakAKiln(context, world, server, muster);
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+                var muster = plan.muster(DOMINION);
+                var army = plan.army(DOMINION);
+                var penned = army.captives().stream().filter(captive -> captive.pit() == 0).toList();
+                server.runOnServer(minecraft -> checkPen(minecraft, muster, penned));
+                closeUp(context, server, penned.getFirst(), army.captives().indexOf(penned.getFirst()));
+                freeOne(context, server, penned.getFirst(), army.captives().indexOf(penned.getFirst()));
+                breakAKiln(context, world, server, muster);
 
-            waveOutOfTheGate(context, world, server, muster, army.captives().size());
-            waveToTheTide(context, world, server, muster);
-            hideGui(context, false);
+                waveOutOfTheGate(context, world, server, muster, army.captives().size());
+                waveToTheTide(context, world, server, muster);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -121,20 +130,38 @@ public class ShoresWaveClientTest implements FabricClientGameTest
     }
 
     /** A hand laid on a captive frees it: it is gone from its pen and from its muster's count. */
-    private static void freeOne(TestServerContext server, ShoresArmy.Captive held, int number)
+    private static void freeOne(ClientGameTestContext context, TestServerContext server, ShoresArmy.Captive held, int number)
     {
         server.runCommand("gamemode creative @a");
+        // Held still and looked down on from just over its head, where nothing else stands between
+        var captive = server.computeOnServer(minecraft ->
+        {
+            var one = VoidShores.level(minecraft).getEntitiesOfClass(Captive.class, new AABB(new BlockPos(held.x(), held.y(), held.z())).inflate(PEN_SEARCH),
+                    each -> each.captive() == number).stream().findFirst().orElseThrow(() -> new AssertionError("Captive " + number + " should be in its pen"));
+            one.setNoAi(true);
+            return new Object[] { one.getId(), one.position() };
+        });
+        int id = (int) captive[0];
+        var at = (Vec3) captive[1];
+        server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + aimedPose(at.x, at.y + OVER_CAPTIVE, at.z, at.x, at.y + 1, at.z));
+        fly(server);
+        waitForClient(context, SETTLE_TICKS * 2, "The crosshair should rest on captive " + number,
+                minecraft -> minecraft.hitResult instanceof EntityHitResult hit && hit.getEntity().getId() == id);
+        rightClick(context);
+        waitFor(context, server, SETTLE_TICKS, "A freed captive should come apart and be gone", minecraft -> VoidShores.level(minecraft).getEntity(id) == null);
+        server.runOnServer(minecraft -> expect(MusterState.get(minecraft).gone(DOMINION, number), "A freed captive should be gone from its muster's count"));
+        server.runCommand("gamemode spectator @a");
+    }
+
+    /** Keeps a creative player up where they were put, since landing ends creative flight. */
+    private static void fly(TestServerContext server)
+    {
         server.runOnServer(minecraft ->
         {
-            var level = VoidShores.level(minecraft);
-            var captive = level.getEntitiesOfClass(Captive.class, new AABB(new BlockPos(held.x(), held.y(), held.z())).inflate(PEN_SEARCH),
-                    one -> one.captive() == number).stream().findFirst().orElseThrow(() -> new AssertionError("Captive " + number + " should be in its pen"));
             var player = player(minecraft);
-            player.interactOn(captive, InteractionHand.MAIN_HAND, captive.position());
-            expect(captive.isRemoved(), "A freed captive should come apart and be gone");
-            expect(MusterState.get(minecraft).gone(DOMINION, number), "A freed captive should be gone from its muster's count");
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
         });
-        server.runCommand("gamemode spectator @a");
     }
 
     /** The first kiln's crucible stands on its hearth; broken, it leaves its muster two kilns. */
@@ -219,6 +246,7 @@ public class ShoresWaveClientTest implements FabricClientGameTest
         int ground = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getHeight(Heightmap.Types.WORLD_SURFACE, (int) Math.floor(feetX),
                 (int) Math.floor(feetZ)));
         server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + aimedPose(feetX, ground + 4, feetZ, axis + 6.5, strand, -40));
+        fly(server);
 
         waitFor(context, server, TO_THE_TIDE_TICKS, () -> "The wave should near the road's end, " + describe(server), minecraft ->
         {

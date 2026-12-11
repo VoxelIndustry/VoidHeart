@@ -40,70 +40,77 @@ public class ShoresTideClientTest implements FabricClientGameTest
             // The Weeping's clock would bring rain and fog into the pictures on the sped-up clock
             server.runCommand("voidheart shores weep calm 600");
             world.getConnection().waitForChunksRender();
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            var landing = VoidShores.landing(DOMINION);
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-
-            server.runCommand("voidheart shores tide high");
-            server.runCommand("gamemode survival @a");
-            server.runCommand("voidheart curse stop @a");
-            server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + landing.getX() + ".5 " + landing.getY() + " -20.5 180 0");
-            context.waitTicks(SETTLE_TICKS);
-            // Too hungry to heal, so what the tide takes shows whole
-            server.runOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                player(minecraft).getFoodData().setFoodLevel(HUNGRY);
-                player(minecraft).getFoodData().setSaturation(0);
-            });
-            double startZ = server.computeOnServer(minecraft -> player(minecraft).getZ());
-            float startHealth = server.computeOnServer(minecraft -> player(minecraft).getHealth());
-            server.runOnServer(minecraft ->
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                var landing = VoidShores.landing(DOMINION);
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+
+                server.runCommand("voidheart shores tide high");
+                server.runCommand("gamemode survival @a");
+                server.runCommand("voidheart curse stop @a");
+                server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + landing.getX() + ".5 " + landing.getY() + " -20.5 180 0");
+                context.waitTicks(SETTLE_TICKS);
+                // Too hungry to heal, so what the tide takes shows whole
+                server.runOnServer(minecraft ->
+                {
+                    player(minecraft).getFoodData().setFoodLevel(HUNGRY);
+                    player(minecraft).getFoodData().setSaturation(0);
+                });
+                double startZ = server.computeOnServer(minecraft -> player(minecraft).getZ());
+                float startHealth = server.computeOnServer(minecraft -> player(minecraft).getHealth());
+                server.runOnServer(minecraft ->
+                {
+                    var item = new ItemEntity(VoidShores.level(minecraft), landing.getX() - 3.5, landing.getY() + 0.2, -20.5, new ItemStack(Items.BONE));
+                    item.setPickUpDelay(32767);
+                    item.addTag("shores_tide_test");
+                    VoidShores.level(minecraft).addFreshEntity(item);
+                });
+                context.waitTicks(STAND_TICKS);
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    expect(player.getHealth() <= startHealth - 2 * 2, "The tide should hurt a player standing in it, from " + startHealth + " to "
+                            + player.getHealth());
+                    expect(player.getZ() > startZ + 0.5, "The tide should draw a player seaward, from z " + startZ + " to " + player.getZ());
+                    var items = VoidShores.level(minecraft).getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(64),
+                            item -> item.entityTags().contains("shores_tide_test"));
+                    expect(items.isEmpty() || items.getFirst().getZ() > -20.5 + 1, "The tide should draw a loose item seaward, not leave it at "
+                            + (items.isEmpty() ? "" : items.getFirst().position()));
+                });
+                server.runCommand("gamemode spectator @a");
+                server.runCommand("effect clear @a");
+                server.runCommand("voidheart corruption set 0 @a");
+                hideGui(context, true);
+
+                // From the sand at the landing, over the flood toward the sea
+                shoot(context, world, server, "high", "shores-tide-high", landing.getX() + 0.5, landing.getY() + 0.1, -36.5,
+                        landing.getX() + 0.5, ShoresTide.SURFACE, 20);
+                // From above its front, the foam along it and the flood behind
+                shoot(context, world, server, "high", "shores-tide-front", landing.getX() + 0.5, ShoresTide.SURFACE + 7, -(ShoresTerrain.TIDE + 8),
+                        landing.getX() + 0.5, ShoresTide.SURFACE, -(ShoresTerrain.TIDE - 6));
+                // A tide wreck standing out of the flood
+                var wreck = plan.wrecks(DOMINION).wrecks().stream().filter(ShoresWreck::tide).findFirst().orElseThrow();
+                int wreckX = (wreck.minX() + wreck.maxX()) / 2;
+                shoot(context, world, server, "high", "shores-tide-wreck", wreckX + 10.5, ShoresTide.SURFACE + 8, wreck.maxZ() + 6.5,
+                        wreckX + 0.5, ShoresTide.SURFACE, (wreck.minZ() + wreck.maxZ()) / 2D);
+
+                // Mid-rise, the front halfway up the tide zone
+                shoot(context, world, server, "rising", "shores-tide-rising", landing.getX() + 0.5, ShoresTide.SURFACE + 10, -(ShoresTerrain.TIDE + 6),
+                        landing.getX() + 0.5, ShoresTide.SURFACE, -10);
+
+                shoot(context, world, server, "low", "shores-tide-low", landing.getX() + 0.5, landing.getY() + 0.1, -36.5,
+                        landing.getX() + 0.5, ShoresTide.SURFACE, 20);
+            }
+            finally
             {
-                var item = new ItemEntity(VoidShores.level(minecraft), landing.getX() - 3.5, landing.getY() + 0.2, -20.5, new ItemStack(Items.BONE));
-                item.setPickUpDelay(32767);
-                item.addTag("shores_tide_test");
-                VoidShores.level(minecraft).addFreshEntity(item);
-            });
-            context.waitTicks(STAND_TICKS);
-            server.runOnServer(minecraft ->
-            {
-                var player = player(minecraft);
-                expect(player.getHealth() <= startHealth - 2 * 2, "The tide should hurt a player standing in it, from " + startHealth + " to "
-                        + player.getHealth());
-                expect(player.getZ() > startZ + 0.5, "The tide should draw a player seaward, from z " + startZ + " to " + player.getZ());
-                var items = VoidShores.level(minecraft).getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(64),
-                        item -> item.entityTags().contains("shores_tide_test"));
-                expect(items.isEmpty() || items.getFirst().getZ() > -20.5 + 1, "The tide should draw a loose item seaward, not leave it at "
-                        + (items.isEmpty() ? "" : items.getFirst().position()));
-            });
-            server.runCommand("gamemode spectator @a");
-            server.runCommand("effect clear @a");
-            server.runCommand("voidheart corruption set 0 @a");
-            hideGui(context, true);
-
-            // From the sand at the landing, over the flood toward the sea
-            shoot(context, world, server, "high", "shores-tide-high", landing.getX() + 0.5, landing.getY() + 0.1, -36.5,
-                    landing.getX() + 0.5, ShoresTide.SURFACE, 20);
-            // From above its front, the foam along it and the flood behind
-            shoot(context, world, server, "high", "shores-tide-front", landing.getX() + 0.5, ShoresTide.SURFACE + 7, -(ShoresTerrain.TIDE + 8),
-                    landing.getX() + 0.5, ShoresTide.SURFACE, -(ShoresTerrain.TIDE - 6));
-            // A tide wreck standing out of the flood
-            var wreck = plan.wrecks(DOMINION).wrecks().stream().filter(ShoresWreck::tide).findFirst().orElseThrow();
-            int wreckX = (wreck.minX() + wreck.maxX()) / 2;
-            shoot(context, world, server, "high", "shores-tide-wreck", wreckX + 10.5, ShoresTide.SURFACE + 8, wreck.maxZ() + 6.5,
-                    wreckX + 0.5, ShoresTide.SURFACE, (wreck.minZ() + wreck.maxZ()) / 2D);
-
-            // Mid-rise, the front halfway up the tide zone
-            shoot(context, world, server, "rising", "shores-tide-rising", landing.getX() + 0.5, ShoresTide.SURFACE + 10, -(ShoresTerrain.TIDE + 6),
-                    landing.getX() + 0.5, ShoresTide.SURFACE, -10);
-
-            shoot(context, world, server, "low", "shores-tide-low", landing.getX() + 0.5, landing.getY() + 0.1, -36.5,
-                    landing.getX() + 0.5, ShoresTide.SURFACE, 20);
-            hideGui(context, false);
+                restoreClient(context, server, saved);
+            }
         }
     }
 

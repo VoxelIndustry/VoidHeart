@@ -44,67 +44,74 @@ public class ShoresWeepingClientTest implements FabricClientGameTest
             // Only the rain this test calls falls, so the dominion beside it stays dry
             server.runCommand("voidheart shores weep calm 600");
             world.getConnection().waitForChunksRender();
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            var landing = VoidShores.landing(DOMINION);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                var landing = VoidShores.landing(DOMINION);
 
-            server.runCommand("voidheart shores tide low");
-            server.runCommand("gamemode survival @a");
-            server.runCommand("voidheart curse stop @a");
-            server.runCommand("voidheart corruption set 0 @a");
-            server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + landing.getX() + ".5 " + landing.getY() + " "
-                              + landing.getZ() + ".5 0 10");
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            server.runCommand("voidheart shores weep " + DOMINION);
-            context.waitTicks(ShoresWeeping.EASE + SETTLE_TICKS);
+                server.runCommand("voidheart shores tide low");
+                server.runCommand("gamemode survival @a");
+                server.runCommand("voidheart curse stop @a");
+                server.runCommand("voidheart corruption set 0 @a");
+                server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + landing.getX() + ".5 " + landing.getY() + " "
+                                  + landing.getZ() + ".5 0 10");
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                server.runCommand("voidheart shores weep " + DOMINION);
+                context.waitTicks(ShoresWeeping.EASE + SETTLE_TICKS);
 
-            expectClient(context, "The Weeping should rain over the dominion it falls on",
-                    minecraft -> minecraft.level.getRainLevel(1) > 0.9F
-                                 && minecraft.level.getPrecipitationAt(minecraft.player.blockPosition()) == Biome.Precipitation.RAIN);
+                expectClient(context, "The Weeping should rain over the dominion it falls on",
+                        minecraft -> minecraft.level.getRainLevel(1) > 0.9F
+                                     && minecraft.level.getPrecipitationAt(minecraft.player.blockPosition()) == Biome.Precipitation.RAIN);
 
-            // Under the open sky a hurt player heals nothing however well fed
-            float outdoors = healAfter(context, server);
-            expect(outdoors <= HURT_HEALTH + 0.01F, "The Weeping should keep a player under the open sky from healing, yet they reached " + outdoors);
-            // Under a roof they heal as ever
-            server.runCommand("execute at @a run fill ~-1 ~3 ~-1 ~1 ~3 ~1 voidheart:pale_ashlar");
-            float roofed = healAfter(context, server);
-            expect(roofed > HURT_HEALTH + 2, "A roof should let a player heal under the Weeping, yet they stayed at " + roofed);
-            server.runCommand("execute at @a run fill ~-1 ~3 ~-1 ~1 ~3 ~1 air");
+                // Under the open sky a hurt player heals nothing however well fed
+                float outdoors = healAfter(context, server);
+                expect(outdoors <= HURT_HEALTH + 0.01F, "The Weeping should keep a player under the open sky from healing, yet they reached " + outdoors);
+                // Under a roof they heal as ever
+                server.runCommand("execute at @a run fill ~-1 ~3 ~-1 ~1 ~3 ~1 voidheart:pale_ashlar");
+                float roofed = healAfter(context, server);
+                expect(roofed > HURT_HEALTH + 2, "A roof should let a player heal under the Weeping, yet they stayed at " + roofed);
+                server.runCommand("execute at @a run fill ~-1 ~3 ~-1 ~1 ~3 ~1 air");
 
-            context.waitTicks(GATHER_TICKS);
-            int gathered = server.computeOnServer(minecraft -> pools(minecraft).size());
-            expect(gathered >= LEAST_POOLS, "The Weeping should gather pools of black blood on the strand, yet only " + gathered + " lie near the player");
+                context.waitTicks(GATHER_TICKS);
+                int gathered = server.computeOnServer(minecraft -> pools(minecraft).size());
+                expect(gathered >= LEAST_POOLS, "The Weeping should gather pools of black blood on the strand, yet only " + gathered + " lie near the player");
 
-            server.runCommand("gamemode spectator @a");
-            server.runCommand("effect clear @a");
-            server.runCommand("voidheart corruption set 0 @a");
-            hideGui(context, true);
+                server.runCommand("gamemode spectator @a");
+                server.runCommand("effect clear @a");
+                server.runCommand("voidheart corruption set 0 @a");
+                hideGui(context, true);
 
-            // Along the strand inland, the rain falling over the pools
-            shoot(context, world, server, "shores-weeping-strand", landing.getX() + 0.5, landing.getY() + 0.1, landing.getZ() + 0.5,
-                    landing.getX() + 0.5, landing.getY() + 1, landing.getZ() - 30);
-            // A pool from close over it
-            var pool = server.computeOnServer(minecraft -> pools(minecraft).getFirst());
-            shoot(context, world, server, "shores-weeping-pool", pool.getX() + 2.5, pool.getY() + 1.6, pool.getZ() + 2.5,
-                    pool.getX() + 0.5, pool.getY(), pool.getZ() + 0.5);
-            // From the dry dominion beside it, across the border into the rain
-            int border = VoidShores.dominionWest(DOMINION);
-            shoot(context, world, server, "shores-weeping-border", border - BORDER_BACK + 0.5, landing.getY() + 3, landing.getZ() + 0.5,
-                    border + 20.5, landing.getY() + 2, landing.getZ() - 8.5);
-            expectClient(context, "The Weeping should not rain over the dominion beside it",
-                    minecraft -> minecraft.level.getPrecipitationAt(minecraft.player.blockPosition()) == Biome.Precipitation.NONE);
+                // Along the strand inland, the rain falling over the pools
+                shoot(context, world, server, "shores-weeping-strand", landing.getX() + 0.5, landing.getY() + 0.1, landing.getZ() + 0.5,
+                        landing.getX() + 0.5, landing.getY() + 1, landing.getZ() - 30);
+                // A pool from close over it
+                var pool = server.computeOnServer(minecraft -> pools(minecraft).getFirst());
+                shoot(context, world, server, "shores-weeping-pool", pool.getX() + 2.5, pool.getY() + 1.6, pool.getZ() + 2.5,
+                        pool.getX() + 0.5, pool.getY(), pool.getZ() + 0.5);
+                // From the dry dominion beside it, across the border into the rain
+                int border = VoidShores.dominionWest(DOMINION);
+                shoot(context, world, server, "shores-weeping-border", border - BORDER_BACK + 0.5, landing.getY() + 3, landing.getZ() + 0.5,
+                        border + 20.5, landing.getY() + 2, landing.getZ() - 8.5);
+                expectClient(context, "The Weeping should not rain over the dominion beside it",
+                        minecraft -> minecraft.level.getPrecipitationAt(minecraft.player.blockPosition()) == Biome.Precipitation.NONE);
 
-            // Stopped, it eases out and its pools dry
-            server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + landing.getX() + ".5 " + (landing.getY() + 4) + " "
-                              + landing.getZ() + ".5");
-            context.waitTicks(SETTLE_TICKS);
-            server.runCommand("voidheart shores weep stop " + DOMINION);
-            waitFor(context, server, DRY_TIMEOUT_TICKS, () -> "The pools should dry once the Weeping stops", minecraft -> pools(minecraft).isEmpty());
-            expectClient(context, "The rain should stop with the Weeping", minecraft -> minecraft.level.getRainLevel(1) == 0);
-            hideGui(context, false);
+                // Stopped, it eases out and its pools dry
+                server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + landing.getX() + ".5 " + (landing.getY() + 4) + " "
+                                  + landing.getZ() + ".5");
+                context.waitTicks(SETTLE_TICKS);
+                server.runCommand("voidheart shores weep stop " + DOMINION);
+                waitFor(context, server, DRY_TIMEOUT_TICKS, () -> "The pools should dry once the Weeping stops", minecraft -> pools(minecraft).isEmpty());
+                expectClient(context, "The rain should stop with the Weeping", minecraft -> minecraft.level.getRainLevel(1) == 0);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

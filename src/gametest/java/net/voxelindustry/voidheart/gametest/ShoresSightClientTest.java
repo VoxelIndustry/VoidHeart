@@ -6,8 +6,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.voxelindustry.voidheart.client.shores.ShoresClient;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ThroneWatch;
+import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ThroneSight;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
@@ -45,62 +47,69 @@ public class ShoresSightClientTest implements FabricClientGameTest
             var server = world.getServer();
             server.runCommand("voidheart shores weep calm 600");
             world.getConnection().waitForChunksRender();
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            var landing = VoidShores.landing(DOMINION);
-            var eye = server.computeOnServer(minecraft -> ShoresClocks.get(minecraft).times(minecraft).eye(DOMINION));
-            expect(eye != null, "Dominion " + DOMINION + "'s throne should keep watch");
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                var landing = VoidShores.landing(DOMINION);
+                var eye = server.computeOnServer(minecraft -> ShoresClocks.get(minecraft).times(minecraft).eye(DOMINION));
+                expect(eye != null, "Dominion " + DOMINION + "'s throne should keep watch");
 
-            server.runCommand("voidheart shores tide low");
-            server.runCommand("gamemode survival @a");
-            server.runCommand("voidheart curse stop @a");
-            server.runCommand("voidheart corruption set 0 @a");
-            stand(context, world, server, landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5, eye);
+                server.runCommand("voidheart shores tide low");
+                server.runCommand("gamemode survival @a");
+                server.runCommand("voidheart curse stop @a");
+                server.runCommand("voidheart corruption set 0 @a");
+                stand(context, world, server, landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5, eye);
 
-            // Swept toward from a little way off, the light catches them and halts
-            int percent = towardPlayer(landing, eye);
-            long set = setSight(server, percent);
-            waitFor(context, server, ThroneSight.SWEEP, () -> "The light should catch a player standing in the open on the strand",
-                    minecraft -> seenSince(set));
-            expect(server.computeOnServer(minecraft -> ShoresClocks.get(minecraft).times(minecraft).sightHalted(DOMINION, VoidShores.level(minecraft).getGameTime())),
-                    "The light should halt on the first it catches");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            hideGui(context, true);
-            context.waitTicks(FLARE_SETTLE);
-            context.takeScreenshot("shores-sight-caught");
-            hideGui(context, false);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                // Swept toward from a little way off, the light catches them and halts
+                int percent = towardPlayer(landing, eye);
+                long set = setSight(server, percent);
+                waitFor(context, server, ThroneSight.SWEEP, () -> "The light should catch a player standing in the open on the strand",
+                        minecraft -> seenSince(set));
+                expect(server.computeOnServer(minecraft -> ShoresClocks.get(minecraft).times(minecraft).sightHalted(DOMINION, VoidShores.level(minecraft).getGameTime())),
+                        "The light should halt on the first it catches");
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+                hideGui(context, true);
+                context.waitTicks(FLARE_SETTLE);
+                context.takeScreenshot("shores-sight-caught");
+                hideGui(context, false);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
-            // Under a roof it passes them by
-            server.runCommand("execute at @a run fill ~-1 ~3 ~-1 ~1 ~3 ~1 voidheart:pale_ashlar");
-            long roofed = setSight(server, percent);
-            context.waitTicks(ThroneSight.SWEEP);
-            expect(!server.computeOnServer(minecraft -> seenSince(roofed)), "The light should not catch a player under a roof");
-            server.runCommand("execute at @a run fill ~-1 ~3 ~-1 ~1 ~3 ~1 air");
+                // Under a roof it passes them by
+                server.runCommand("execute at @a run fill ~-1 ~3 ~-1 ~1 ~3 ~1 voidheart:pale_ashlar");
+                long roofed = setSight(server, percent);
+                context.waitTicks(ThroneSight.SWEEP);
+                expect(!server.computeOnServer(minecraft -> seenSince(roofed)), "The light should not catch a player under a roof");
+                server.runCommand("execute at @a run fill ~-1 ~3 ~-1 ~1 ~3 ~1 air");
 
-            // In the air they are seen even while it lies dark
-            setSight(server, DARK_PERCENT);
-            server.runCommand("effect give @a slow_falling 30 0 true");
-            long lifted = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getGameTime());
-            server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + landing.getX() + ".5 " + (landing.getY() + AIR_LIFT) + " "
-                              + landing.getZ() + ".5");
-            waitFor(context, server, SETTLE_TICKS * 2, () -> "A player in the air should be seen between sweeps", minecraft -> seenSince(lifted));
+                // In the air they are seen even while it lies dark
+                setSight(server, DARK_PERCENT);
+                server.runCommand("effect give @a slow_falling 30 0 true");
+                long lifted = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getGameTime());
+                server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + landing.getX() + ".5 " + (landing.getY() + AIR_LIFT) + " "
+                                  + landing.getZ() + ".5");
+                waitFor(context, server, SETTLE_TICKS * 2, () -> "A player in the air should be seen between sweeps", minecraft -> seenSince(lifted));
 
-            server.runCommand("gamemode spectator @a");
-            server.runCommand("effect clear @a");
-            hideGui(context, true);
-            // From the strand up toward the spire, the light halfway through its sweep
-            shoot(context, world, server, "shores-sight-beam", landing.getX() + 0.5, landing.getY() + 1, landing.getZ() + 0.5,
-                    eye.getX() + 0.5, eye.getY() - 20, eye.getZ() + 0.5, 45);
-            // From over the strand down onto the light's band lying across it
-            shoot(context, world, server, "shores-sight-band", landing.getX() - 24.5, landing.getY() + 18, landing.getZ() - 30.5,
-                    landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5, percent + (int) Math.round(LEAD * 100));
-            // From over the spire's shoulder, the light sweeping out across the land below toward the sea
-            shoot(context, world, server, "shores-sight-sweep", eye.getX() + SWEEP_SIDE + 0.5, eye.getY() + SWEEP_LIFT, eye.getZ() - SWEEP_BACK + 0.5,
-                    eye.getX() + 0.5, landing.getY(), eye.getZ() + SWEEP_AHEAD + 0.5, SWEEP_PERCENT);
-            hideGui(context, false);
+                server.runCommand("gamemode spectator @a");
+                server.runCommand("effect clear @a");
+                hideGui(context, true);
+                // From the strand up toward the spire, the light halfway through its sweep
+                shoot(context, world, server, "shores-sight-beam", landing.getX() + 0.5, landing.getY() + 1, landing.getZ() + 0.5,
+                        eye.getX() + 0.5, eye.getY() - 20, eye.getZ() + 0.5, 45);
+                // From over the strand down onto the light's band lying across it
+                shoot(context, world, server, "shores-sight-band", landing.getX() - 24.5, landing.getY() + 18, landing.getZ() - 30.5,
+                        landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5, percent + (int) Math.round(LEAD * 100));
+                // From over the spire's shoulder, the light sweeping out across the land below toward the sea
+                shoot(context, world, server, "shores-sight-sweep", eye.getX() + SWEEP_SIDE + 0.5, eye.getY() + SWEEP_LIFT, eye.getZ() - SWEEP_BACK + 0.5,
+                        eye.getX() + 0.5, landing.getY(), eye.getZ() + SWEEP_AHEAD + 0.5, SWEEP_PERCENT);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -149,7 +158,18 @@ public class ShoresSightClientTest implements FabricClientGameTest
         context.waitTicks(SETTLE_TICKS);
         world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
         server.runCommand("execute as @a run voidheart shores sight " + percent);
-        context.waitTicks(2);
+        long[] set = server.computeOnServer(minecraft ->
+        {
+            int dominion = ShoresTerrain.dominionNear(player(minecraft).getBlockX());
+            var times = ShoresClocks.get(minecraft).times(minecraft);
+            return new long[] { dominion, times.sightShift(dominion), times.sightHeld().get(dominion) };
+        });
+        int dominion = (int) set[0];
+        waitForClient(context, SETTLE_TICKS, "The client should hold the sight the command set", minecraft ->
+        {
+            var times = ShoresClient.times();
+            return times.sightShift(dominion) == set[1] && times.sightHeld().get(dominion) == set[2];
+        });
         context.takeScreenshot(name);
     }
 }

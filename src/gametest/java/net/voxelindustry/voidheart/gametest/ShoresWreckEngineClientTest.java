@@ -49,97 +49,104 @@ public class ShoresWreckEngineClientTest implements FabricClientGameTest
             server.runCommand("voidheart shores tide low");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
-
-            server.runCommand("execute as @a run voidheart shores army " + DOMINION);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-            var muster = plan.muster(DOMINION);
-            var post = plan.army(DOMINION).posts().stream()
-                    .filter(at -> at.kind() == ShoresArmy.Kind.ENGINE && at.x() > muster.axis())
-                    .findFirst().orElseThrow();
-            double ex = post.x() + 0.5, ez = post.z() + 0.5;
-            String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
-
-            // From before it and a little aside, looking up at its bulk
-            server.runCommand(in + aimedPose(ex + 3, post.y() + 1.5, ez + 9, ex, post.y() + 1.6, ez));
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            context.takeScreenshot("shores-wreck-engine-post");
-            server.runOnServer(minecraft -> expect(engineAt(minecraft, post, POST_SEARCH) != null, "A Wreck-engine should stand at its post at " + post));
-
-            // The rest of the army held still, a survival player just before it is heaved over and slammed
-            server.runOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                var level = VoidShores.level(minecraft);
-                MusterWaves.recall(level, DOMINION);
-                var engine = engineAt(minecraft, post, POST_SEARCH);
-                for (var mob : level.getEntitiesOfClass(ArmyMob.class, engine.getBoundingBox().inflate(NEAR * 2)))
-                    mob.setNoAi(mob != engine);
-            });
-            server.runCommand("effect give @a minecraft:resistance 1000 3 true");
-            server.runCommand("gamemode survival @a");
-            server.runCommand(in + aimedPose(ex, post.y(), ez + SLAM_FROM, ex, post.y() + 2.2, ez));
-            waitFor(context, server, SLAM_WAIT_TICKS, "The engine should heave its fists over a player before it",
-                    minecraft -> engineAt(minecraft, post, NEAR).act() == WreckEngine.HEAVING);
-            context.waitTicks(WreckEngine.HEAVE * 2 / 3);
-            context.takeScreenshot("shores-wreck-engine-heave");
-            waitFor(context, server, WreckEngine.HEAVE + SETTLE_TICKS, "The engine's slam should strike the player before it",
-                    minecraft -> player(minecraft).getLastHurtByMob() instanceof WreckEngine);
-            // Once the client has seen the fists come down
-            context.waitTicks(SWING_TICKS);
-            context.takeScreenshot("shores-wreck-engine-slam");
-            server.runOnServer(GameTestKit::heal);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            // Far behind it, inland: it turns round and hurls a piece of itself, which strikes the player
-            int hurlInland = -post.z() + HURL_FROM;
-            double hz = -hurlInland + 0.5;
-            server.runCommand(in + aimedPose(ex, muster.floorAt(hurlInland), hz, ex, post.y() + 2, ez));
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-            waitFor(context, server, HURL_WAIT_TICKS, "The engine should turn and hurl a piece of itself at a player far behind it",
-                    minecraft -> !VoidShores.level(minecraft).getEntitiesOfClass(WreckDebris.class, new AABB(BlockPos.containing(ex, post.y(), ez)).inflate(NEAR))
-                            .isEmpty());
-            context.waitTicks(FLIGHT_TICKS);
-            context.takeScreenshot("shores-wreck-engine-hurl");
-            waitFor(context, server, HURL_WAIT_TICKS, "The hurled piece should strike the player", minecraft ->
-            {
-                var source = player(minecraft).getLastDamageSource();
-                return source != null && source.getDirectEntity() instanceof WreckDebris;
-            });
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                server.runCommand("execute as @a run voidheart shores army " + DOMINION);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
 
-            // Held still and facing the sea, it takes a blow from before it and the same blow from behind, on its rune
-            float[] dealt = new float[2];
-            server.runOnServer(minecraft ->
-            {
-                var engine = engineAt(minecraft, post, NEAR);
-                engine.setNoAi(true);
-                engine.setYRot(ShoresArmy.FACING_SEAWARD);
-                engine.setYBodyRot(ShoresArmy.FACING_SEAWARD);
-                engine.setYHeadRot(ShoresArmy.FACING_SEAWARD);
-            });
-            dealt[0] = blow(context, server, in, post, ex, post.y(), engine -> engine.getZ() + BLOW_FROM);
-            dealt[1] = blow(context, server, in, post, ex, post.y(), engine -> engine.getZ() - BLOW_FROM);
-            expect(dealt[1] > dealt[0] * 1.8F, "A blow from behind should land far harder than one from before, not " + dealt[1] + " against " + dealt[0]);
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+                var muster = plan.muster(DOMINION);
+                var post = plan.army(DOMINION).posts().stream()
+                        .filter(at -> at.kind() == ShoresArmy.Kind.ENGINE && at.x() > muster.axis())
+                        .findFirst().orElseThrow();
+                double ex = post.x() + 0.5, ez = post.z() + 0.5;
+                String in = "execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a ";
 
-            // Its back, the rune lit in the hollow
-            server.runCommand("gamemode spectator @a");
-            double[] at = new double[3];
-            server.runOnServer(minecraft ->
+                // From before it and a little aside, looking up at its bulk
+                server.runCommand(in + aimedPose(ex + 3, post.y() + 1.5, ez + 9, ex, post.y() + 1.6, ez));
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                context.takeScreenshot("shores-wreck-engine-post");
+                server.runOnServer(minecraft -> expect(engineAt(minecraft, post, POST_SEARCH) != null, "A Wreck-engine should stand at its post at " + post));
+
+                // The rest of the army held still, a survival player just before it is heaved over and slammed
+                server.runOnServer(minecraft ->
+                {
+                    var level = VoidShores.level(minecraft);
+                    MusterWaves.recall(level, DOMINION);
+                    var engine = engineAt(minecraft, post, POST_SEARCH);
+                    for (var mob : level.getEntitiesOfClass(ArmyMob.class, engine.getBoundingBox().inflate(NEAR * 2)))
+                        mob.setNoAi(mob != engine);
+                });
+                server.runCommand("effect give @a minecraft:resistance 1000 3 true");
+                server.runCommand("gamemode survival @a");
+                server.runCommand(in + aimedPose(ex, post.y(), ez + SLAM_FROM, ex, post.y() + 2.2, ez));
+                waitFor(context, server, SLAM_WAIT_TICKS, "The engine should heave its fists over a player before it",
+                        minecraft -> engineAt(minecraft, post, NEAR).act() == WreckEngine.HEAVING);
+                context.waitTicks(WreckEngine.HEAVE * 2 / 3);
+                context.takeScreenshot("shores-wreck-engine-heave");
+                waitFor(context, server, WreckEngine.HEAVE + SETTLE_TICKS, "The engine's slam should strike the player before it",
+                        minecraft -> player(minecraft).getLastHurtByMob() instanceof WreckEngine);
+                // Once the client has seen the fists come down
+                context.waitTicks(SWING_TICKS);
+                context.takeScreenshot("shores-wreck-engine-slam");
+                server.runOnServer(GameTestKit::heal);
+
+                // Far behind it, inland: it turns round and hurls a piece of itself, which strikes the player
+                int hurlInland = -post.z() + HURL_FROM;
+                double hz = -hurlInland + 0.5;
+                server.runCommand(in + aimedPose(ex, muster.floorAt(hurlInland), hz, ex, post.y() + 2, ez));
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+                waitFor(context, server, HURL_WAIT_TICKS, "The engine should turn and hurl a piece of itself at a player far behind it",
+                        minecraft -> !VoidShores.level(minecraft).getEntitiesOfClass(WreckDebris.class, new AABB(BlockPos.containing(ex, post.y(), ez)).inflate(NEAR))
+                                .isEmpty());
+                context.waitTicks(FLIGHT_TICKS);
+                context.takeScreenshot("shores-wreck-engine-hurl");
+                waitFor(context, server, HURL_WAIT_TICKS, "The hurled piece should strike the player", minecraft ->
+                {
+                    var source = player(minecraft).getLastDamageSource();
+                    return source != null && source.getDirectEntity() instanceof WreckDebris;
+                });
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+
+                // Held still and facing the sea, it takes a blow from before it and the same blow from behind, on its rune
+                float[] dealt = new float[2];
+                server.runOnServer(minecraft ->
+                {
+                    var engine = engineAt(minecraft, post, NEAR);
+                    engine.setNoAi(true);
+                    engine.setYRot(ShoresArmy.FACING_SEAWARD);
+                    engine.setYBodyRot(ShoresArmy.FACING_SEAWARD);
+                    engine.setYHeadRot(ShoresArmy.FACING_SEAWARD);
+                });
+                dealt[0] = blow(context, server, in, post, ex, post.y(), engine -> engine.getZ() + BLOW_FROM);
+                dealt[1] = blow(context, server, in, post, ex, post.y(), engine -> engine.getZ() - BLOW_FROM);
+                expect(dealt[1] > dealt[0] * 1.8F, "A blow from behind should land far harder than one from before, not " + dealt[1] + " against " + dealt[0]);
+
+                // Its back, the rune lit in the hollow
+                server.runCommand("gamemode spectator @a");
+                double[] at = new double[3];
+                server.runOnServer(minecraft ->
+                {
+                    var engine = engineAt(minecraft, post, NEAR);
+                    at[0] = engine.getX();
+                    at[1] = engine.getY();
+                    at[2] = engine.getZ();
+                });
+                server.runCommand(in + aimedPose(at[0] - 2, at[1] + 1.2, at[2] - 5, at[0], at[1] + 1.6, at[2]));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-wreck-engine-rune");
+            }
+            finally
             {
-                var engine = engineAt(minecraft, post, NEAR);
-                at[0] = engine.getX();
-                at[1] = engine.getY();
-                at[2] = engine.getZ();
-            });
-            server.runCommand(in + aimedPose(at[0] - 2, at[1] + 1.2, at[2] - 5, at[0], at[1] + 1.6, at[2]));
-            context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("shores-wreck-engine-rune");
-            hideGui(context, false);
+                restoreClient(context, server, saved);
+            }
         }
     }
 

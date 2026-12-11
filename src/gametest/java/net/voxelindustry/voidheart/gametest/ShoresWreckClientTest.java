@@ -46,41 +46,48 @@ public class ShoresWreckClientTest implements FabricClientGameTest
             server.runCommand("voidheart shores weep calm 600");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
-
-            server.runCommand("execute as @a run voidheart shores wreck dungeon " + DOMINION);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-            var wrecks = plan.wrecks(DOMINION).wrecks();
-            // Off the Shores, the command takes a dominion's first wreck of the kind
-            var hall = wrecks.stream().filter(wreck -> wreck.kind() == ShoresWreck.Kind.DUNGEON).findFirst().orElseThrow();
-            server.runOnServer(minecraft -> checkStand(minecraft, plan, hall));
-            server.runOnServer(minecraft -> checkWritten(minecraft, hall));
-            shootWreck(context, world, server, plan, "shores-wreck-hall", hall);
-            shootChest(context, world, server, "shores-wreck-hall-chest", hall, hall.chests().getFirst());
-
-            for (var kind : List.of(ShoresWreck.Kind.DAEDALUS, ShoresWreck.Kind.OVERWORLD))
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                var wreck = wrecks.stream().filter(each -> each.kind() == kind && !each.tide()).findFirst()
-                        .orElseGet(() -> wrecks.stream().filter(each -> each.kind() == kind).findFirst().orElseThrow());
-                shootWreck(context, world, server, plan, "shores-wreck-" + kind.name().toLowerCase(), wreck);
-                server.runOnServer(minecraft -> checkWritten(minecraft, wreck));
-                if (kind == ShoresWreck.Kind.OVERWORLD)
-                    shootChest(context, world, server, "shores-wreck-overworld-chest", wreck, wreck.chests().getFirst());
-            }
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            var tide = wrecks.stream().filter(wreck -> wreck.tide() && wreck != hall).findFirst()
-                    .orElseGet(() -> wrecks.stream().filter(ShoresWreck::tide).findFirst().orElseThrow());
-            if (tide != hall)
-            {
-                shootWreck(context, world, server, plan, "shores-wreck-tide", tide);
-                server.runOnServer(minecraft -> checkWritten(minecraft, tide));
+                server.runCommand("execute as @a run voidheart shores wreck dungeon " + DOMINION);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+                var wrecks = plan.wrecks(DOMINION).wrecks();
+                // Off the Shores, the command takes a dominion's first wreck of the kind
+                var hall = wrecks.stream().filter(wreck -> wreck.kind() == ShoresWreck.Kind.DUNGEON).findFirst().orElseThrow();
+                server.runOnServer(minecraft -> checkStand(minecraft, plan, hall));
+                server.runOnServer(minecraft -> checkWritten(minecraft, hall));
+                shootWreck(context, world, server, plan, "shores-wreck-hall", hall);
+                shootChest(context, world, server, "shores-wreck-hall-chest", hall, hall.chests().getFirst());
+
+                for (var kind : List.of(ShoresWreck.Kind.DAEDALUS, ShoresWreck.Kind.OVERWORLD))
+                {
+                    var wreck = wrecks.stream().filter(each -> each.kind() == kind && !each.tide()).findFirst()
+                            .orElseGet(() -> wrecks.stream().filter(each -> each.kind() == kind).findFirst().orElseThrow());
+                    shootWreck(context, world, server, plan, "shores-wreck-" + kind.name().toLowerCase(), wreck);
+                    server.runOnServer(minecraft -> checkWritten(minecraft, wreck));
+                    if (kind == ShoresWreck.Kind.OVERWORLD)
+                        shootChest(context, world, server, "shores-wreck-overworld-chest", wreck, wreck.chests().getFirst());
+                }
+
+                var tide = wrecks.stream().filter(wreck -> wreck.tide() && wreck != hall).findFirst()
+                        .orElseGet(() -> wrecks.stream().filter(ShoresWreck::tide).findFirst().orElseThrow());
+                if (tide != hall)
+                {
+                    shootWreck(context, world, server, plan, "shores-wreck-tide", tide);
+                    server.runOnServer(minecraft -> checkWritten(minecraft, tide));
+                }
+                server.runOnServer(minecraft -> checkTideLoot(minecraft, tide));
             }
-            server.runOnServer(minecraft -> checkTideLoot(minecraft, tide));
-            hideGui(context, false);
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

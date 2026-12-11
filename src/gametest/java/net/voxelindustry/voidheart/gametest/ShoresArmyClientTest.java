@@ -5,11 +5,13 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.shores.army.Taken;
 import net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
@@ -17,6 +19,7 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresArmy;
 import net.voxelindustry.voidheart.common.world.shores.ShoresMuster;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -49,44 +52,51 @@ public class ShoresArmyClientTest implements FabricClientGameTest
             server.runCommand("voidheart shores weep calm 600");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            server.runCommand("execute as @a run voidheart shores muster " + DOMINION);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-            var muster = plan.muster(DOMINION);
-            var army = plan.army(DOMINION);
-            int axis = muster.axis();
+                server.runCommand("execute as @a run voidheart shores muster " + DOMINION);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+                var muster = plan.muster(DOMINION);
+                var army = plan.army(DOMINION);
+                int axis = muster.axis();
 
-            // A hall past the first terrace with Taken in it, from its street end
-            var hallPost = army.posts().stream()
-                    .filter(post -> post.kind() == ShoresArmy.Kind.BARRACK && -post.z() > ShoresMuster.CAMP_START + 40)
-                    .findFirst().orElseThrow();
-            int side = Integer.signum(hallPost.x() - axis);
-            double hallX = axis + side * (ShoresMuster.KERB + 7) + 0.5;
-            shoot(context, world, server, "shores-army-barrack", hallX, hallPost.y(), hallPost.z() + (hallPost.yaw() == ShoresArmy.FACING_INLAND ? -3.5 : 4.5),
-                    hallPost.x() + side * 6 + 0.5, hallPost.y() + 1.5, hallPost.z() + 0.5);
-            server.runOnServer(minecraft -> checkStanding(minecraft, army.posts(), hallPost));
+                // A hall past the first terrace with Taken in it, from its street end
+                var hallPost = army.posts().stream()
+                        .filter(post -> post.kind() == ShoresArmy.Kind.BARRACK && -post.z() > ShoresMuster.CAMP_START + 40)
+                        .findFirst().orElseThrow();
+                int side = Integer.signum(hallPost.x() - axis);
+                double hallX = axis + side * (ShoresMuster.KERB + 7) + 0.5;
+                shoot(context, world, server, "shores-army-barrack", hallX, hallPost.y(), hallPost.z() + (hallPost.yaw() == ShoresArmy.FACING_INLAND ? -3.5 : 4.5),
+                        hallPost.x() + side * 6 + 0.5, hallPost.y() + 1.5, hallPost.z() + 0.5);
+                server.runOnServer(minecraft -> checkStanding(minecraft, army.posts(), hallPost));
 
-            // The ranks on the drill yard, from in front of the east company, facing them
-            var yard = muster.terraces().getLast();
-            var company = army.posts().stream().filter(post -> post.kind() == ShoresArmy.Kind.YARD && post.x() > axis).toList();
-            int companyMiddleZ = (company.stream().mapToInt(ShoresArmy.Post::z).min().orElseThrow() + company.stream().mapToInt(ShoresArmy.Post::z).max().orElseThrow()) / 2;
-            int companyMiddleX = (company.stream().mapToInt(ShoresArmy.Post::x).min().orElseThrow() + company.stream().mapToInt(ShoresArmy.Post::x).max().orElseThrow()) / 2;
-            shoot(context, world, server, "shores-army-yard", companyMiddleX - 3.5, yard.level() + 2.5, companyMiddleZ - 12.5,
-                    companyMiddleX + 0.5, yard.level() + 1.2, companyMiddleZ + 0.5);
-            server.runOnServer(minecraft -> checkStanding(minecraft, army.posts(), company.getFirst()));
-            server.runCommand("execute as @a run voidheart shores army " + DOMINION);
-            server.runOnServer(minecraft -> expect(player(minecraft).blockPosition().equals(new BlockPos(axis, yard.level(), -(yard.north() - 6))),
-                    "The army command should stand the player on the drill yard's road before the companies, not at " + player(minecraft).blockPosition()));
+                // The ranks on the drill yard, from in front of the east company, facing them
+                var yard = muster.terraces().getLast();
+                var company = army.posts().stream().filter(post -> post.kind() == ShoresArmy.Kind.YARD && post.x() > axis).toList();
+                int companyMiddleZ = (company.stream().mapToInt(ShoresArmy.Post::z).min().orElseThrow() + company.stream().mapToInt(ShoresArmy.Post::z).max().orElseThrow()) / 2;
+                int companyMiddleX = (company.stream().mapToInt(ShoresArmy.Post::x).min().orElseThrow() + company.stream().mapToInt(ShoresArmy.Post::x).max().orElseThrow()) / 2;
+                shoot(context, world, server, "shores-army-yard", companyMiddleX - 3.5, yard.level() + 2.5, companyMiddleZ - 12.5,
+                        companyMiddleX + 0.5, yard.level() + 1.2, companyMiddleZ + 0.5);
+                server.runOnServer(minecraft -> checkStanding(minecraft, army.posts(), company.getFirst()));
+                server.runCommand("execute as @a run voidheart shores army " + DOMINION);
+                server.runOnServer(minecraft -> expect(player(minecraft).blockPosition().equals(new BlockPos(axis, yard.level(), -(yard.north() - 6))),
+                        "The army command should stand the player on the drill yard's road before the companies, not at " + player(minecraft).blockPosition()));
 
-            fightAndReturn(context, world, server, hallPost, hallX);
+                fightAndReturn(context, world, server, hallPost, hallX);
 
-            lineUp(context, world, server);
-            hideGui(context, false);
+                lineUp(context, world, server);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -155,8 +165,9 @@ public class ShoresArmyClientTest implements FabricClientGameTest
             return false;
         });
         // Turned toward whoever struck, without moving
-        var eye = server.computeOnServer(minecraft -> player(minecraft).position());
-        var at = striker[0].position();
+        var both = server.computeOnServer(minecraft -> new Vec3[] { player(minecraft).position(), striker[0].position() });
+        var eye = both[0];
+        var at = both[1];
         server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + aimedPose(eye.x, eye.y, eye.z, at.x, at.y + 1.4, at.z));
         context.waitTicks(2);
         context.takeScreenshot("shores-army-fight");
@@ -165,8 +176,9 @@ public class ShoresArmyClientTest implements FabricClientGameTest
         // Out in the street, clear of every post in the hall
         double streetX = hallX - Math.signum(post.x() - hallX) * 5;
         server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + streetX + " " + post.y() + " " + (post.z() + 0.5));
-        waitFor(context, server, RETURN_TICKS, () -> "The Taken should walk back to its post " + striker[0].post() + ", it stands at " + striker[0].position()
-                                                     + " with target " + striker[0].getTarget() + ", resting " + striker[0].isResting(),
+        waitFor(context, server, RETURN_TICKS, () -> server.computeOnServer(minecraft -> "The Taken should walk back to its post " + striker[0].post()
+                                                     + ", it stands at " + striker[0].position() + " with target " + striker[0].getTarget()
+                                                     + ", resting " + striker[0].isResting()),
                 minecraft -> striker[0].isAtPost());
         server.runCommand("gamemode spectator @a");
     }
@@ -216,16 +228,60 @@ public class ShoresArmyClientTest implements FabricClientGameTest
             }
         });
         int y = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getHeight(Heightmap.Types.WORLD_SURFACE, middleX, z));
-        shoot(context, world, server, name, middleX + 0.5, y + 0.6, z + LINEUP_DISTANCE + 0.5, middleX + 0.5, y + 1.1, z + 0.5);
+        frame(context, world, server, middleX + 0.5, y + 0.6, z + LINEUP_DISTANCE + 0.5, middleX + 0.5, y + 1.1, z + 0.5);
+        expectLineup(context, x0, z, row, other);
+        context.takeScreenshot(name);
+    }
+
+    /** Waits for the client to see a Taken at every place of a row, then checks each wears its origin and carries its weapon there. */
+    private static void expectLineup(ClientGameTestContext context, int x0, int z, TakenOrigin[] row, boolean other)
+    {
+        waitForClient(context, CHUNK_TIMEOUT_TICKS, "The client should see a Taken at every place of the lineup", minecraft ->
+        {
+            for (int index = 0; index < row.length; index++)
+            {
+                if (lineupAt(minecraft, x0 + index * LINEUP_SPACING, z) == null)
+                    return false;
+            }
+            return true;
+        });
+        String wrong = context.computeOnClient(minecraft ->
+        {
+            var found = new StringBuilder();
+            for (int index = 0; index < row.length; index++)
+            {
+                var taken = lineupAt(minecraft, x0 + index * LINEUP_SPACING, z);
+                var weapon = row[index].weapon(other);
+                if (taken.origin() != row[index] || taken.weapon() != weapon)
+                    found.append(" place ").append(index).append(" shows ").append(taken.origin()).append(" with ").append(taken.weapon())
+                            .append(" for ").append(row[index]).append(" with ").append(weapon).append(';');
+            }
+            return found.toString();
+        });
+        expect(wrong.isEmpty(), "Every Taken of the lineup should wear its origin and carry its weapon on the client:" + wrong);
+    }
+
+    /** The Taken the client sees nearest a lineup place, or null. */
+    private static @Nullable Taken lineupAt(Minecraft minecraft, int x, int z)
+    {
+        var spot = new Vec3(x + 0.5, 0, z + 0.5);
+        return minecraft.level.getEntitiesOfClass(Taken.class, new AABB(x, 0, z, x + 1, 320, z + 1), Taken::isAlive).stream()
+                .min(java.util.Comparator.comparingDouble(taken -> Math.hypot(taken.getX() - spot.x, taken.getZ() - spot.z))).orElse(null);
     }
 
     private static void shoot(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server, String name,
+                              double feetX, double feetY, double feetZ, double x, double y, double z)
+    {
+        frame(context, world, server, feetX, feetY, feetZ, x, y, z);
+        context.takeScreenshot(name);
+    }
+
+    private static void frame(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server,
                               double feetX, double feetY, double feetZ, double x, double y, double z)
     {
         server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + aimedPose(feetX, feetY, feetZ, x, y, z));
         context.waitTicks(SETTLE_TICKS);
         world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
         context.waitTicks(SETTLE_TICKS);
-        context.takeScreenshot(name);
     }
 }

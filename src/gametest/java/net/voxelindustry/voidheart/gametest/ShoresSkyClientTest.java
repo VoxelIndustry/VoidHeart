@@ -35,34 +35,41 @@ public class ShoresSkyClientTest implements FabricClientGameTest
             var server = world.getServer();
             server.runCommand("voidheart shores weep calm 600");
             world.getConnection().waitForChunksRender();
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            server.runCommand("voidheart shores tide low");
-            server.runCommand("gamemode spectator @a");
-            server.runCommand("voidheart curse stop @a");
-            server.runCommand("voidheart corruption set 0 @a");
-            var landing = VoidShores.landing(DOMINION);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                server.runCommand("voidheart shores tide low");
+                server.runCommand("gamemode spectator @a");
+                server.runCommand("voidheart curse stop @a");
+                server.runCommand("voidheart corruption set 0 @a");
+                var landing = VoidShores.landing(DOMINION);
 
-            expectClient(context, "The Shores should draw an overworld sky", minecraft -> minecraft.level.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD);
-            for (var sound : List.of(VoidHeartSounds.SHORES_WIND, VoidHeartSounds.SHORES_GUST, VoidHeartSounds.SHORES_BELLS, VoidHeartSounds.SHORES_DRUMS))
-                expectClient(context, "The sound " + sound.location() + " should be known", minecraft -> minecraft.getSoundManager().getSoundEvent(sound.location()) != null);
-            expectClient(context, "The Shores' air should loop the wind", minecraft -> minecraft.level.environmentAttributes()
-                    .getValue(EnvironmentAttributes.AMBIENT_SOUNDS, minecraft.player.position()).loop()
-                    .map(loop -> loop.value().location().equals(VoidHeartSounds.SHORES_WIND.location())).orElse(false));
+                expectClient(context, "The Shores should draw an overworld sky", minecraft -> minecraft.level.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD);
+                for (var sound : List.of(VoidHeartSounds.SHORES_WIND, VoidHeartSounds.SHORES_GUST, VoidHeartSounds.SHORES_BELLS, VoidHeartSounds.SHORES_DRUMS))
+                    expectClient(context, "The sound " + sound.location() + " should be known", minecraft -> minecraft.getSoundManager().getSoundEvent(sound.location()) != null);
+                expectClient(context, "The Shores' air should loop the wind", minecraft -> minecraft.level.environmentAttributes()
+                        .getValue(EnvironmentAttributes.AMBIENT_SOUNDS, minecraft.player.position()).loop()
+                        .map(loop -> loop.value().location().equals(VoidHeartSounds.SHORES_WIND.location())).orElse(false));
 
-            hideGui(context, true);
-            double x = landing.getX() + 0.5;
-            double y = landing.getY() + 1;
-            double z = landing.getZ() + 0.5;
-            // Out over the southern sea at the sun, the shape in the haze beside it
-            shoot(context, world, server, "shores-sky-south", x, y, z, x + FAR * 0.12, y + OVER_HORIZON, z + FAR);
-            // Overhead, where the few stars show
-            shoot(context, world, server, "shores-sky-up", x, y, z, x + 10, y + FAR, z + 40);
-            // North over the strand to the escarpment, the sky away from the sun
-            shoot(context, world, server, "shores-sky-north", x, y + 6, z, x, y + OVER_HORIZON, z - FAR);
-            hideGui(context, false);
+                hideGui(context, true);
+                double x = landing.getX() + 0.5;
+                double y = landing.getY() + 1;
+                double z = landing.getZ() + 0.5;
+                // Out over the southern sea at the sun, the shape in the haze beside it
+                shoot(context, world, server, "shores-sky-south", x, y, z, x + FAR * 0.12, y + OVER_HORIZON, z + FAR);
+                // Overhead, where the few stars show
+                shoot(context, world, server, "shores-sky-up", x, y, z, x + 10, y + FAR, z + 40);
+                // North over the strand to the escarpment, the sky away from the sun
+                shoot(context, world, server, "shores-sky-north", x, y + 6, z, x, y + OVER_HORIZON, z - FAR);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 
