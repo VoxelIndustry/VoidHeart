@@ -64,6 +64,7 @@ public final class RuneBalance
     /** Charge a face rune holds of its element, and what it holds as it is graved. */
     public static final int    FACE_CHARGE           = 400;
     public static final int    FACE_START_CHARGE     = 100;
+    public static final int    BLOOD_INK             = 800;
     /** Graving Ink a face takes on top of its glyphs' own price. */
     public static final int    FACE_INK              = 1;
     public static final int    FACE_REST_TICKS       = 40;
