@@ -14,8 +14,9 @@ import static net.voxelindustry.voidheart.common.content.abomination.organ.Organ
  * the 1893 Bach-Gesellschaft edition prints it, read from the Mutopia Project's engraving. The chorale sings over alto and tenor lines that writhe
  * chromatically, and the pedal falls by diminished sevenths, Adam's fall. Written in A minor, it plays in D sharp minor, the only key that fits the
  * pedal's two octaves into its voice, the pedal an octave under the hands as a 16' stop would sound. One rank plays the chorale and the pedal, a second
- * adds the tenor and a third the alto. A Small frame plays its Abgesang, the lines after the repeated first part, a Medium the whole with that part
- * repeated, and a Large the whole and then the Abgesang again, all at about 66 quarters a minute.
+ * adds the tenor and a third the alto. A Small frame plays it once through without repeating its first part, a Medium with that part repeated and then
+ * its Abgesang, the lines after it, again, and a Large with the repeat, once more without, and then the Abgesang a third time, all at about 96
+ * quarters a minute.
  */
 final class AdamsFall
 {
@@ -25,7 +26,7 @@ final class AdamsFall
     private static final int ABGESANG      = 160;
     private static final int CLOSE_HOLD    = 8;
     private static final int LENGTH        = 424;
-    private static final double TICKS_A_QUARTER = 18;
+    private static final double TICKS_A_QUARTER = 12.5;
 
     private static final String SOPRANO = """
             r4 a'4 |
@@ -105,9 +106,10 @@ final class AdamsFall
     static final OrganScore SCORE = new OrganScore(PICKUP, OrganScore.WHOLE, LENGTH, TICKS_A_QUARTER / (OrganScore.WHOLE / 4),
             List.of(new Part(FLUTE, 1, 6, SOPRANO), new Part(FLUTE, 1, 6, SOPRANO_INNER), new Part(BASS, 3, 6, ALTO), new Part(BASS, 2, 6, TENOR),
                     new Part(PEDAL, 1, -6, PEDAL_LINE)),
-            List.of(List.of(new Span(ABGESANG, LENGTH)),
-                    List.of(new Span(0, SECOND_ENDING), new Span(PICKUP, FIRST_PART), new Span(SECOND_ENDING, LENGTH)),
-                    List.of(new Span(0, SECOND_ENDING), new Span(PICKUP, FIRST_PART), new Span(SECOND_ENDING, LENGTH, CLOSE_HOLD), new Span(ABGESANG, LENGTH))));
+            List.of(List.of(new Span(0, FIRST_PART), new Span(SECOND_ENDING, LENGTH)),
+                    List.of(new Span(0, SECOND_ENDING), new Span(PICKUP, FIRST_PART), new Span(SECOND_ENDING, LENGTH, CLOSE_HOLD), new Span(ABGESANG, LENGTH)),
+                    List.of(new Span(0, SECOND_ENDING), new Span(PICKUP, FIRST_PART), new Span(SECOND_ENDING, LENGTH, CLOSE_HOLD),
+                            new Span(0, FIRST_PART), new Span(SECOND_ENDING, LENGTH, CLOSE_HOLD), new Span(ABGESANG, LENGTH))));
 
     private AdamsFall()
     {

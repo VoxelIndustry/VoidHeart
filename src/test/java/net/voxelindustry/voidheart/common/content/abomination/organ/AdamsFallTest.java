@@ -37,15 +37,16 @@ class AdamsFallTest
     }
 
     @Test
-    void wayFor_givenEachFrameSize_thenTheAbgesangOrTheWholeOrTheWholeAndTheAbgesang()
+    void wayFor_givenEachFrameSize_thenTheWholeOnceOrRepeatedAndThenTheAbgesangOrTwiceAndThenTheAbgesang()
     {
-        assertThat(AdamsFall.SCORE.wayFor(SMALL)).containsExactly(new Span(160, 424));
-        assertThat(AdamsFall.SCORE.wayFor(MEDIUM)).containsExactly(new Span(0, 144), new Span(16, 112), new Span(144, 424));
-        assertThat(AdamsFall.SCORE.wayFor(LARGE)).containsExactly(new Span(0, 144), new Span(16, 112), new Span(144, 424, 8), new Span(160, 424));
+        assertThat(AdamsFall.SCORE.wayFor(SMALL)).containsExactly(new Span(0, 112), new Span(144, 424));
+        assertThat(AdamsFall.SCORE.wayFor(MEDIUM)).containsExactly(new Span(0, 144), new Span(16, 112), new Span(144, 424, 8), new Span(160, 424));
+        assertThat(AdamsFall.SCORE.wayFor(LARGE)).containsExactly(new Span(0, 144), new Span(16, 112), new Span(144, 424, 8), new Span(0, 112),
+                new Span(144, 424, 8), new Span(160, 424));
         for (int total : new int[] { SMALL, MEDIUM, LARGE })
         {
             double quarter = (double) total / OrganScore.length(AdamsFall.SCORE.wayFor(total)) * 8 / 20;
-            assertThat(quarter).as("seconds a quarter note lasts over %d ticks", total).isBetween(0.85, 1.0);
+            assertThat(quarter).as("seconds a quarter note lasts over %d ticks", total).isBetween(0.55, 0.7);
         }
     }
 
@@ -73,7 +74,7 @@ class AdamsFallTest
         var notes = whole(MEDIUM, 3);
         var chorale = of(notes, Voice.FLUTE).getFirst();
         assertThat(chorale.note().semitone()).as("A, raised a tritone into the flute").isEqualTo(69 + 6 - Voice.FLUTE.lowestMidi());
-        assertThat(chorale.tick()).isEqualTo(8 * MEDIUM / 520);
+        assertThat(chorale.tick()).isEqualTo(8 * MEDIUM / 792);
 
         var pedal = of(notes, Voice.PEDAL);
         assertThat(pedal.get(0).note().semitone()).isEqualTo(60 - 6 - Voice.PEDAL.lowestMidi());
@@ -104,7 +105,7 @@ class AdamsFallTest
     }
 
     @Test
-    void at_givenALargeHymn_thenTheAbgesangPlaysAgainAfterTheWhole()
+    void at_givenALargeHymn_thenItPlaysTheMediumsAndTheSmallsNotes()
     {
         assertThat(of(whole(LARGE, 1), Voice.FLUTE)).hasSize(of(whole(MEDIUM, 1), Voice.FLUTE).size() + of(whole(SMALL, 1), Voice.FLUTE).size());
     }

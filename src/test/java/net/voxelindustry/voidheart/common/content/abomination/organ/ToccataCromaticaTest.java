@@ -43,15 +43,15 @@ class ToccataCromaticaTest
     }
 
     @Test
-    void wayFor_givenEachFrameSize_thenTheOpeningAloneOrJoinedToTheCloseOrTheWholeClose()
+    void wayFor_givenEachFrameSize_thenTheOpeningJoinedToEverMoreOfTheClose()
     {
-        assertThat(ToccataCromatica.SCORE.wayFor(SMALL)).containsExactly(new Span(0, 6 * BAR, BAR / 2));
-        assertThat(ToccataCromatica.SCORE.wayFor(MEDIUM)).containsExactly(new Span(0, 6 * BAR), new Span(14 * BAR, 19 * BAR));
-        assertThat(ToccataCromatica.SCORE.wayFor(LARGE)).containsExactly(new Span(0, 19 * BAR));
+        assertThat(ToccataCromatica.SCORE.wayFor(SMALL)).containsExactly(new Span(0, 6 * BAR), new Span(24 * BAR, 26 * BAR, BAR / 2));
+        assertThat(ToccataCromatica.SCORE.wayFor(MEDIUM)).containsExactly(new Span(0, 10 * BAR), new Span(20 * BAR, 26 * BAR, BAR / 2));
+        assertThat(ToccataCromatica.SCORE.wayFor(LARGE)).containsExactly(new Span(0, 26 * BAR, BAR / 2));
         for (int total : new int[] { SMALL, MEDIUM, LARGE })
         {
             double bar = (double) total / OrganScore.length(ToccataCromatica.SCORE.wayFor(total)) * BAR / 20;
-            assertThat(bar).as("seconds a bar lasts over %d ticks", total).isBetween(4.5, 5.5);
+            assertThat(bar).as("seconds a bar lasts over %d ticks", total).isBetween(3.3, 3.8);
         }
     }
 
@@ -98,9 +98,11 @@ class ToccataCromaticaTest
     }
 
     @Test
-    void at_givenTheMediumHymn_thenTheOpeningLeadsIntoTheLastFiveBars()
+    void at_givenASmallOrMediumHymn_thenItsCutLeadsOnToAC()
     {
-        int joined = 6 * BAR * MEDIUM / (11 * BAR);
-        assertThat(ToccataCromatica.SCORE.at(joined, MEDIUM, 1)).extracting(ToccataCromaticaTest::midi).contains(73 + 7);
+        assertThat(ToccataCromatica.SCORE.at(6 * BAR * SMALL / (8 * BAR + BAR / 2), SMALL, 1)).extracting(ToccataCromaticaTest::midi)
+                .as("the soprano's C sharp").contains(73 + 7);
+        assertThat(ToccataCromatica.SCORE.at(10 * BAR * MEDIUM / (16 * BAR + BAR / 2), MEDIUM, 1)).extracting(ToccataCromaticaTest::midi)
+                .as("the bass's C sharp").contains(49 - 5);
     }
 }
