@@ -89,7 +89,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int DATA_STOPS           = 9;
     /** Why the laid making can't be played, as bits: {@link MakingRules.Refusal} ordinals, then the organ's own from {@link #REFUSE_NO_FRAME}. */
     public static final int DATA_REFUSALS        = 10;
-    /** 0 while idle, 1 while the hymn plays on, 2 while it holds its note. */
+    /** 0 while idle, 1 while the hymn plays on, 2 while it holds its note; the blood over that, then {@link #STATE_VIEWER_MAKES} for each viewer. */
     public static final int DATA_STATE           = 11;
     public static final int DATA_HELD            = 12;
     public static final int DATA_CALLING         = 13;
@@ -110,6 +110,9 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int BUTTON_RECAST = 10;
     public static final int BUTTON_CALLING = 20;
     public static final int BUTTON_PLAY   = 30;
+    public static final int BUTTON_BREAK  = 40;
+
+    public static final int STATE_VIEWER_MAKES = 1 << 4;
 
     /** Sent to clients as the hymn closes, so they draw the body into the jar. */
     public static final int EVENT_CLOSE = 1;
@@ -217,6 +220,11 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public boolean isPlaying()
     {
         return maker != null;
+    }
+
+    public boolean makes(Player player)
+    {
+        return player.getUUID().equals(maker);
     }
 
     public int ranks()
@@ -550,6 +558,12 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     /** Acts on a button pressed on a viewer's screen. */
     public void press(ServerPlayer player, int button)
     {
+        if (button == BUTTON_BREAK)
+        {
+            if (makes(player) && level instanceof ServerLevel server)
+                spoil(server, player);
+            return;
+        }
         if (isPlaying() || level == null)
             return;
         if (button >= BUTTON_STOP && button < BUTTON_STOP + OrganStop.values().length)

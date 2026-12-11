@@ -36,15 +36,15 @@ import static net.voxelindustry.voidheart.common.content.abomination.organ.Amalg
  */
 public class AmalgamationOrganMenu extends AbstractContainerMenu
 {
-    public static final int FRAME_X     = 16;
-    public static final int FRAME_Y     = 28;
-    public static final int REAGENT_X   = 16;
-    public static final int REAGENT_Y   = 54;
+    public static final int FRAME_X     = 14;
+    public static final int FRAME_Y     = 38;
+    public static final int REAGENT_X   = 50;
+    public static final int REAGENT_Y   = 38;
     /** Reagent slots per row: four, then three under them. */
     public static final int REAGENT_ROW = 4;
-    public static final int JAR_X       = 100;
-    public static final int JAR_Y       = 76;
-    public static final int INVENTORY_X = 36;
+    public static final int JAR_X       = 128;
+    public static final int JAR_Y       = 38;
+    public static final int INVENTORY_X = 43;
     public static final int INVENTORY_Y = 150;
     public static final int HOTBAR_GAP  = 4;
     public static final int SLOT        = 18;
@@ -82,7 +82,11 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
                 @Override
                 public int get(int index)
                 {
-                    return index == DATA_REFUSALS ? tile.refusalsFor(viewer) : shared.get(index);
+                    if (index == DATA_REFUSALS)
+                        return tile.refusalsFor(viewer);
+                    if (index == DATA_STATE && tile.makes(viewer))
+                        return shared.get(index) | STATE_VIEWER_MAKES;
+                    return shared.get(index);
                 }
 
                 @Override
@@ -207,6 +211,11 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         return (data.get(DATA_STATE) & 3) == 2;
     }
 
+    public boolean viewerMakes()
+    {
+        return (data.get(DATA_STATE) & STATE_VIEWER_MAKES) != 0;
+    }
+
     /** The blood the making under way is made with. */
     public net.voxelindustry.voidheart.common.content.abomination.BloodTier playingBlood()
     {
@@ -223,6 +232,11 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     {
         int total = data.get(DATA_TOTAL);
         return total <= 0 ? 0 : Math.clamp(data.get(DATA_TICK) / (float) total, 0, 1);
+    }
+
+    public int hymnTicks()
+    {
+        return data.get(DATA_TOTAL);
     }
 
     public int draughts()

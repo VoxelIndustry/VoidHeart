@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -25,6 +26,7 @@ import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
+import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
@@ -73,6 +75,11 @@ public class AbominationClientTest implements FabricClientGameTest
         }
     }
 
+    private static final int PANEL_W = 248;
+    // The middle of the Play plate on the organ's panel
+    private static final int PLAY_X  = 188 + 26;
+    private static final int PLAY_Y  = 119 + 8;
+
     private static void run(ClientGameTestContext context, TestServerContext server)
     {
         freezeTime(server, "noon");
@@ -120,6 +127,7 @@ public class AbominationClientTest implements FabricClientGameTest
         context.takeScreenshot("abomination-organ-jade");
         hideGui(context, true);
 
+        screenStates(context, server);
         smallMaking(context, server);
         roster(context, server);
         lesson(context, server);
@@ -128,6 +136,90 @@ public class AbominationClientTest implements FabricClientGameTest
         guarding(context, server);
         lostJar(context, server);
         breaking(context, server);
+    }
+
+    /**
+     * The screen before anything is laid, with a making it refuses and with one it would play; Enter plays it, and Break off, pressed twice, spoils it
+     * and leaves what was laid in the organ.
+     */
+    private static void screenStates(ClientGameTestContext context, TestServerContext server)
+    {
+        aimFrom(context, server, 0.5, FLAT_FEET, STAND_Z, 0.5, FLAT_FEET + 0.5, CONSOLE.getZ() + 0.5, 3);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+        });
+        context.waitTicks(5);
+        rightClick(context);
+        waitForClient(context, 40, "Expected the organ's screen to open", minecraft -> minecraft.gui.screen() instanceof AmalgamationOrganScreen);
+        hover(context, null);
+        context.takeScreenshot("abomination-screen-empty");
+
+        lay(server, FrameSize.MEDIUM, FrameForm.EARTH, new ItemStack(AbominationContent.SEVERED_CHELA));
+        int ownBlood = 1 << MakingRules.Refusal.MAKER_BLOOD_SMALL_ONLY.ordinal();
+        int ranks = 1 << MakingRules.Refusal.TOO_FEW_RANKS.ordinal();
+        waitForClient(context, 20, "Expected a Medium frame on the maker's own blood and one rank to be refused for both", minecraft ->
+                minecraft.gui.screen() instanceof AmalgamationOrganScreen screen && (screen.getMenu().refusals() & (ownBlood | ranks)) == (ownBlood | ranks));
+        hover(context, new int[] {PANEL_W / 2, 144});
+        context.takeScreenshot("abomination-screen-refused");
+
+        lay(server, FrameSize.SMALL, FrameForm.FLESH, new ItemStack(AbominationContent.SEVERED_CHELA), new ItemStack(Items.DIRT));
+        waitForClient(context, 20, "Expected a stray item among the reagents to be refused", minecraft ->
+                minecraft.gui.screen() instanceof AmalgamationOrganScreen screen
+                && (screen.getMenu().refusals() & AmalgamationOrganTile.REFUSE_STRAY_REAGENT) != 0);
+        hover(context, null);
+        context.takeScreenshot("abomination-screen-stray");
+
+        lay(server, FrameSize.SMALL, FrameForm.FLESH, new ItemStack(AbominationContent.SEVERED_CHELA));
+        waitForClient(context, 20, "Expected nothing to refuse a Small flesh making with claws", minecraft ->
+                minecraft.gui.screen() instanceof AmalgamationOrganScreen screen && screen.getMenu().refusals() == 0);
+        hover(context, new int[] {8 + 20, 128});
+        context.takeScreenshot("abomination-screen-ready");
+        hover(context, new int[] {68 + 33, 128});
+        context.takeScreenshot("abomination-screen-essence");
+
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        waitFor(context, server, 20, "Expected Enter to play the hymn", minecraft -> organ(minecraft).isPlaying());
+        var play = panelPoint(context, PLAY_X, PLAY_Y);
+        click(context, play[0], play[1], 4);
+        expect(server.computeOnServer(minecraft -> organ(minecraft).isPlaying()), "Expected a single press of Break off to leave the hymn playing");
+        context.takeScreenshot("abomination-screen-break-armed");
+        click(context, play[0], play[1], 4);
+        waitFor(context, server, 20, "Expected a second press of Break off to spoil the making", minecraft -> !organ(minecraft).isPlaying());
+        server.runOnServer(minecraft -> expect(!organ(minecraft).getItem(AmalgamationOrganTile.FRAME).isEmpty(),
+                "Expected the frame to stay in the organ when the hymn is broken off"));
+
+        lay(server, null, FrameForm.FLESH);
+        context.setScreen(() -> null);
+        context.waitTicks(2);
+    }
+
+    /** Empties the organ, then lays a frame, reagents and an empty jar in it, or only the reagents without a frame. */
+    private static void lay(TestServerContext server, FrameSize size, FrameForm form, ItemStack... reagents)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var organ = organ(minecraft);
+            for (int slot = 0; slot < AmalgamationOrganTile.SLOTS; slot++)
+                organ.setItem(slot, ItemStack.EMPTY);
+            if (size == null)
+                return;
+            organ.setItem(AmalgamationOrganTile.FRAME, new ItemStack(AbominationContent.frameItem(size, form)));
+            for (int index = 0; index < reagents.length; index++)
+                organ.setItem(AmalgamationOrganTile.REAGENT + index, reagents[index].copy());
+            organ.setItem(AmalgamationOrganTile.JAR, new ItemStack(AbominationContent.GLASS_JAR));
+        });
+    }
+
+    /** Rests the cursor on a point of the panel, or in the screen's corner, clear of every tooltip. */
+    private static void hover(ClientGameTestContext context, int[] panel)
+    {
+        double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
+        var point = panel == null ? new int[] {2, 2} : panelPoint(context, panel[0], panel[1]);
+        context.getInput().setCursorPos(point[0] * scale, point[1] * scale);
+        context.waitTicks(4);
     }
 
     /** The Kept plate lays the roster over the organ's slots, showing the Small creature let out loose by the font. */
@@ -145,7 +237,7 @@ public class AbominationClientTest implements FabricClientGameTest
         aimFrom(context, server, 0.5, FLAT_FEET, STAND_Z, 0.5, FLAT_FEET + 0.5, CONSOLE.getZ() + 0.5, 3);
         rightClick(context);
         waitForClient(context, 40, "Expected the organ's screen to open", minecraft -> minecraft.gui.screen() instanceof AmalgamationOrganScreen);
-        var kept = panelPoint(context, 190 + 17, 5 + 6);
+        var kept = panelPoint(context, 206 + 17, 5 + 6);
         click(context, kept[0], kept[1], 4);
         waitForClient(context, 20, "Expected the Kept plate to show the Small creature loose", minecraft ->
                 minecraft.gui.screen() instanceof AmalgamationOrganScreen screen && screen.getMenu().rosterShown()
@@ -190,7 +282,7 @@ public class AbominationClientTest implements FabricClientGameTest
                 minecraft -> minecraft.gui.screen() instanceof AmalgamationOrganScreen screen && screen.getMenu().refusals() == 0 && screen.getMenu().ranks() == 1);
         context.takeScreenshot("abomination-screen-laid");
 
-        var play = panelPoint(context, 176 + 24, 119 + 8);
+        var play = panelPoint(context, PLAY_X, PLAY_Y);
         click(context, play[0], play[1], 4);
         waitFor(context, server, 20, "Expected the Play button to start the hymn", minecraft -> organ(minecraft).isPlaying());
         server.runOnServer(minecraft ->
@@ -203,6 +295,7 @@ public class AbominationClientTest implements FabricClientGameTest
             expect(organ.receive(EssenceRegistry.STILLNESS, 100) == 0, "Expected the organ to refuse an essence its making does not draw");
         });
         context.waitTicks(200);
+        hover(context, null);
         context.takeScreenshot("abomination-screen-playing");
         float midHealth = server.computeOnServer(minecraft -> player(minecraft).getHealth());
         expect(midHealth < 20, "Expected the hymn to have bled its maker by a third of the way, health " + midHealth);
@@ -591,11 +684,11 @@ public class AbominationClientTest implements FabricClientGameTest
         return minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(near).inflate(3), entity -> entity.getItem().is(item));
     }
 
-    /** A point on the organ's panel, in GUI units, from its place on the 232 square panel centred on the screen. */
+    /** A point on the organ's panel, in GUI units, from its place on the 248 by 232 panel centred on the screen. */
     private static int[] panelPoint(ClientGameTestContext context, int x, int y)
     {
         return context.computeOnClient(minecraft -> new int[] {
-                (minecraft.getWindow().getGuiScaledWidth() - 232) / 2 + x,
+                (minecraft.getWindow().getGuiScaledWidth() - 248) / 2 + x,
                 (minecraft.getWindow().getGuiScaledHeight() - 232) / 2 + y });
     }
 }

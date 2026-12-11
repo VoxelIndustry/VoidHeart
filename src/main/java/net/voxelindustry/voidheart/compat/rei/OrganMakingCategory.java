@@ -98,7 +98,7 @@ public class OrganMakingCategory implements DisplayCategory<OrganMakingDisplay>
         return List.of(
                 line("organ.ranks", size.ranks(), size.slots()),
                 line("organ.blood", AbominationBalance.baseBlood(size)),
-                Component.translatable(MODID + ".organ.essence", AbominationBalance.essence(size), essence.named()).withColor(ReiAspects.color(essence)),
+                Component.translatable(MODID + ".rei.organ.essence", AbominationBalance.essence(size), essence.named()).withColor(ReiAspects.color(essence)),
                 line("organ.hymn", AbominationBalance.hymnTicks(size) / 20),
                 line(size == FrameSize.SMALL ? "organ.bloods.any" : "organ.bloods.bottled"));
     }
