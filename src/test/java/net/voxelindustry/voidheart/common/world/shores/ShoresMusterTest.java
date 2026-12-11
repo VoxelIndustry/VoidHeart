@@ -38,6 +38,23 @@ class ShoresMusterTest
     }
 
     @Test
+    void whoeverReadsTheLandmarksCannotMoveThem()
+    {
+        var muster = ShoresPlan.of(42).muster(0);
+        int kiln = muster.kilns().getFirst()[0];
+        int pit = muster.pits().getFirst()[0];
+        int barrack = muster.barracks().getFirst()[0];
+
+        muster.kilns().getFirst()[0] += 100;
+        muster.pits().getFirst()[0] += 100;
+        muster.barracks().getFirst()[0] += 100;
+
+        assertThat(muster.kilns().getFirst()[0]).isEqualTo(kiln);
+        assertThat(muster.pits().getFirst()[0]).isEqualTo(pit);
+        assertThat(muster.barracks().getFirst()[0]).isEqualTo(barrack);
+    }
+
+    @Test
     void theCampStepsUpByTerracesToTheWay()
     {
         forEachMuster((seed, plan, muster) ->

@@ -157,19 +157,24 @@ public final class ShoresMuster implements ShoresStructure
     /** Where each kiln stands, in world coordinates: x, feet y, z on its hearth's middle. */
     public List<int[]> kilns()
     {
-        return Collections.unmodifiableList(kilns);
+        return copies(kilns);
     }
 
     /** The middle of each pen's floor, in world coordinates: x, feet y, z. */
     public List<int[]> pits()
     {
-        return Collections.unmodifiableList(pits);
+        return copies(pits);
     }
 
     /** The middle of each barrack's floor, in world coordinates: x, feet y, z. */
     public List<int[]> barracks()
     {
-        return Collections.unmodifiableList(barracks);
+        return copies(barracks);
+    }
+
+    private static List<int[]> copies(List<int[]> places)
+    {
+        return places.stream().map(int[]::clone).toList();
     }
 
     /** Where a player stands on the road before the camp's gate, in world coordinates: x, feet y, z. */

@@ -64,23 +64,31 @@ public class ShoresAccessClientTest implements FabricClientGameTest
             server.runCommand("gamerule spawn_monsters false");
             server.runCommand("gamemode creative @a");
             context.waitTicks(10);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            server.runOnServer(ShoresAccessClientTest::build);
-            context.waitTicks(FORMED_TICKS);
-            expect(onServer(server, minecraft -> armillary(minecraft).isFormed()), "The armillary should form");
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                server.runOnServer(ShoresAccessClientTest::build);
+                context.waitTicks(FORMED_TICKS);
+                expect(onServer(server, minecraft -> armillary(minecraft).isFormed()), "The armillary should form");
 
-            server.runCommand("execute as @a at @a run voidheart research grant voidheart:armillary");
-            server.runCommand("execute as @a at @a run voidheart research grant voidheart:daedalus");
-            server.runCommand("execute as @a at @a run voidheart daedalus carving read");
-            server.runCommand("execute as @a at @a run voidheart armillary reach " + ArmillaryDepths.STRATA_REACH);
+                server.runCommand("execute as @a at @a run voidheart research grant voidheart:armillary");
+                server.runCommand("execute as @a at @a run voidheart research grant voidheart:daedalus");
+                server.runCommand("execute as @a at @a run voidheart daedalus carving read");
+                server.runCommand("execute as @a at @a run voidheart armillary reach " + ArmillaryDepths.STRATA_REACH);
 
-            checkCracks(context, server);
-            checkCoast(context, server);
-            checkPortolan(context, server);
-            checkSearch(context, server);
-            checkCrossing(context, server);
-            checkSevering(context, server);
-            checkBreakingDropsPortolan(context, server);
+                checkCracks(context, server);
+                checkCoast(context, server);
+                checkPortolan(context, server);
+                checkSearch(context, server);
+                checkCrossing(context, server);
+                checkSevering(context, server);
+                checkBreakingDropsPortolan(context, server);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

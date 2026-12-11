@@ -128,9 +128,15 @@ final class ArmillaryCommands
         var armillary = nearest(context);
         if (armillary == null)
             return noArmillary(context);
-        if (!armillary.setPortolan(context.getSource().getPlayerOrException(), new ItemStack(VoidHeartItems.PORTOLAN)))
+        var portolan = new ItemStack(VoidHeartItems.PORTOLAN);
+        if (!armillary.takesPortolan(portolan))
         {
             context.getSource().sendFailure(Component.literal("A Portolan already lies in its core"));
+            return 0;
+        }
+        if (!armillary.setPortolan(context.getSource().getPlayerOrException(), portolan))
+        {
+            context.getSource().sendFailure(Component.literal("Only its owner's covenant may set a Portolan in its core"));
             return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal("Set a Portolan in the core"), false);

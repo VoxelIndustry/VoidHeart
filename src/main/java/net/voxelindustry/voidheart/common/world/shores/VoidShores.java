@@ -28,8 +28,9 @@ public final class VoidShores
     public static final int STRAND_Y       = 64;
     /** How far inland of the surf, at z 0, an opening lands. */
     static final int        LANDING_INLAND = 24;
-    /** The way back stands this far east of where the opener lands. */
+    /** The first way back stands this far east of where the opener lands, and the others in columns as far again along the strand, east then west. */
     static final int        RIFT_BESIDE    = 2;
+    public static final int RIFT_COLUMNS   = 12;
     /** North, away from the sea. */
     private static final float FACING_INLAND = 180;
 
@@ -54,9 +55,10 @@ public final class VoidShores
         return new BlockPos(dominionWest(dominion) + DOMINION_WIDTH / 2, STRAND_Y, -LANDING_INLAND);
     }
 
-    public static BlockPos riftBeside(int dominion)
+    public static BlockPos riftBeside(int dominion, int column)
     {
-        return landing(dominion).east(RIFT_BESIDE);
+        int reach = RIFT_BESIDE * (column / 2 + 1);
+        return landing(dominion).east(column % 2 == 0 ? reach : -reach);
     }
 
     /**

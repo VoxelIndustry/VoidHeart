@@ -56,6 +56,24 @@ class OfferingTest
     }
 
     @Test
+    void research_refusesAnItemOfferedTwice()
+    {
+        var json = JsonParser.parseString("""
+                {
+                  "tier": 4,
+                  "constellation": "travel",
+                  "icon": "minecraft:stone",
+                  "insight_cost": 80,
+                  "knowledge_cost": 40000,
+                  "knowledge_per_second": 5,
+                  "offerings": [ { "item": "voidheart:kernel", "count": 3 }, { "item": "voidheart:cloth" }, { "item": "voidheart:kernel", "count": 3 } ]
+                }
+                """);
+
+        assertThat(Research.CODEC.parse(JsonOps.INSTANCE, json).error()).isPresent();
+    }
+
+    @Test
     void research_asksNoOfferingByDefault()
     {
         var json = JsonParser.parseString("""

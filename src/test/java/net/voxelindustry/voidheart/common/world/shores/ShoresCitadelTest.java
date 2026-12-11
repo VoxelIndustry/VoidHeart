@@ -157,7 +157,8 @@ class ShoresCitadelTest
 
     private static boolean solid(ShoresPlan plan, ShoresCitadel citadel, int x, int y, int inland)
     {
-        var build = citadel.at(x, y, -inland, land(plan, x, inland));
+        var span = citadel.builtSpan(x, -inland);
+        var build = span == null || y < span[0] || y > span[1] ? ShoresBuild.EMPTY : citadel.at(x, y, -inland, land(plan, x, inland));
         if (build != ShoresBuild.EMPTY)
             return build.solid();
         return y <= ShoresTerrain.surface(plan, x, -inland);

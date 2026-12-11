@@ -297,12 +297,13 @@ final class ArmillaryMapView
     }
 
     /**
-     * The gap between districts the root comes down through: the nearest to where the landing lies, kept on the strand.
+     * The gap between districts the root comes down through: the nearest to where the landing lies, or to the strand's middle until a search picks one, kept on the strand.
      */
     int shoresDistrict(View view)
     {
         var coast = coast(view);
-        int district = ArmillaryChartBackground.nearestDistrict(screenX(view.shores().x()), left, scale);
+        float landing = view.targetsShores() ? view.shores().x() : (ArmillaryChart.SHORES_STRAND_WEST + ArmillaryChart.SHORES_STRAND_EAST) / 2;
+        int district = ArmillaryChartBackground.nearestDistrict(screenX(landing), left, scale);
         int west = coast.seaX() + STRAND_CLEARANCE * scale;
         int east = coast.cliffX() - STRAND_CLEARANCE * scale;
         for (int tries = 0; tries < 8 && exitX(view, district) < west; tries++)

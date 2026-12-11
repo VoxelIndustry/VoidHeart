@@ -41,16 +41,22 @@ class ShoresTerrainTest
     }
 
     @Test
-    void everyLanding_andTheRiftBesideIt_standOnTheStrand()
+    void everyLanding_andTheRiftsBesideIt_standOnTheStrand()
     {
         for (long seed : SEEDS)
         {
             for (int dominion = 0; dominion < ShoresLanding.SEALED; dominion++)
             {
                 var landing = VoidShores.landing(dominion);
-                var rift = VoidShores.riftBeside(dominion);
                 assertThat(top(seed, landing.getX(), landing.getZ())).as("landing %d", dominion).isEqualTo(landing.getY() - 1);
-                assertThat(top(seed, rift.getX(), rift.getZ())).as("rift %d", dominion).isEqualTo(rift.getY() - 1);
+                var columns = new java.util.HashSet<Integer>();
+                for (int column = 0; column < VoidShores.RIFT_COLUMNS; column++)
+                {
+                    var rift = VoidShores.riftBeside(dominion, column);
+                    assertThat(top(seed, rift.getX(), rift.getZ())).as("rift %d column %d", dominion, column).isEqualTo(rift.getY() - 1);
+                    assertThat(rift.getX()).as("rift %d column %d", dominion, column).isNotEqualTo(landing.getX());
+                    assertThat(columns.add(rift.getX())).as("rift %d column %d stands apart", dominion, column).isTrue();
+                }
             }
         }
     }

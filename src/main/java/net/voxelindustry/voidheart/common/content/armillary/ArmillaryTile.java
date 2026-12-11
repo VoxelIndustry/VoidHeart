@@ -788,10 +788,9 @@ public class ArmillaryTile extends TileBase
         if (deep != ArmillaryRiftTile.NONE)
         {
             var ways = deepPlace.ways(server);
-            if (ways.way(deep) == null)
+            if (ways.way(deep) == null || !ways.enterBy(player, deep))
                 return;
             play(VoidHeartSounds.CONNECTION_TRAVEL);
-            ways.enterBy(player, deep);
         }
         else
         {
@@ -1036,6 +1035,8 @@ public class ArmillaryTile extends TileBase
             player.sendOverlayMessage(Component.translatable("voidheart.armillary.screen.covenant_only"));
             return false;
         }
+        if (owner == null)
+            setOwner(player.getUUID());
         portolan = held.copyWithCount(1);
         held.consume(1, player);
         level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, PORTOLAN_VOLUME, PORTOLAN_SET_PITCH);

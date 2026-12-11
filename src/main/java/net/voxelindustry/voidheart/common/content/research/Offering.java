@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.research;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -8,6 +9,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.ToIntFunction;
 
@@ -24,6 +26,18 @@ public record Offering(Identifier item, int count)
             Identifier.CODEC.fieldOf("item").forGetter(Offering::item),
             Codec.intRange(1, 64).optionalFieldOf("count", 1).forGetter(Offering::count)
     ).apply(instance, Offering::new));
+    public static final Codec<List<Offering>> LIST_CODEC = CODEC.listOf().validate(Offering::distinct);
+
+    private static DataResult<List<Offering>> distinct(List<Offering> offerings)
+    {
+        var items = new HashSet<Identifier>();
+        for (var offering : offerings)
+        {
+            if (!items.add(offering.item()))
+                return DataResult.error(() -> "Offering " + offering.item() + " is listed more than once, give it one entry with the whole count");
+        }
+        return DataResult.success(offerings);
+    }
 
     /** The offerings not yet covered by what is held, each with how many are still missing. */
     public static List<Offering> lacking(List<Offering> offerings, ToIntFunction<Identifier> held)

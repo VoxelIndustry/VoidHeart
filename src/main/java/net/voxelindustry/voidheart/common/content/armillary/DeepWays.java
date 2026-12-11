@@ -50,8 +50,8 @@ public interface DeepWays
     /** How long a severed way still lets its players out. */
     int severTicks();
 
-    /** Through the rings onto the far side, with the way back beside where they land. */
-    void enterBy(ServerPlayer player, int id);
+    /** Through the rings onto the far side, with the way back beside where they land. False if they stay, with nowhere left there for it. */
+    boolean enterBy(ServerPlayer player, int id);
 
     /** Back through a rift to the armillary it was opened by. False once nothing answers from there. */
     boolean leaveBy(ServerPlayer player, int id);

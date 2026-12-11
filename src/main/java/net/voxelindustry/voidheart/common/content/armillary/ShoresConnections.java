@@ -5,9 +5,11 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -148,9 +150,9 @@ public final class ShoresConnections extends SavedData implements DeepWays
     }
 
     @Override
-    public void enterBy(ServerPlayer player, int id)
+    public boolean enterBy(ServerPlayer player, int id)
     {
-        enter(player, id);
+        return enter(player, id);
     }
 
     @Override
@@ -161,50 +163,67 @@ public final class ShoresConnections extends SavedData implements DeepWays
 
     /**
      * Onto the strand of the dominion the way opened on, facing inland, with the way back beside.
+     *
+     * @return false if every spot for a way back on that strand already holds another way's, and the player stays where they are
      */
-    public static void enter(ServerPlayer player, int id)
+    public static boolean enter(ServerPlayer player, int id)
     {
         var server = player.level().getServer();
         var connections = get(server);
         var connection = connections.get(id);
         var level = VoidShores.level(server);
         if (connection == null || level == null)
-            return;
+            return false;
+
+        var rift = connections.riftSpot(level, connection);
+        if (rift == null)
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".armillary.shores.strand_crowded"));
+            return false;
+        }
 
         VoidShores.arrive(player, connection.dominion());
         connections.entries.put(player.getUUID(), id);
         connections.setDirty();
 
-        var wanted = VoidShores.riftBeside(connection.dominion());
-        for (int rise : RIFT_RISES)
-        {
-            if (level.getBlockEntity(wanted.above(rise)) instanceof ArmillaryRiftTile tile && tile.getConnection() == id)
-                return;
-        }
-
-        // Something left on the strand must not leave the player without a way back, but every way onto a dominion shares its spot: another way's
-        // rift is only replaced when nothing else is left
-        BlockPos rift = null;
-        for (int rise : RIFT_RISES)
-        {
-            if (level.getBlockState(wanted.above(rise)).isAir())
-            {
-                rift = wanted.above(rise);
-                break;
-            }
-        }
-        for (int rise : RIFT_RISES)
-        {
-            if (rift != null)
-                break;
-            if (!(level.getBlockEntity(wanted.above(rise)) instanceof ArmillaryRiftTile other && connections.get(other.getConnection()) != null))
-                rift = wanted.above(rise);
-        }
-        if (rift == null)
-            rift = wanted;
+        if (level.getBlockEntity(rift) instanceof ArmillaryRiftTile tile && tile.getConnection() == id)
+            return true;
         level.setBlockAndUpdate(rift, VoidHeartBlocks.ARMILLARY_RIFT.defaultBlockState());
         if (level.getBlockEntity(rift) instanceof ArmillaryRiftTile tile)
             tile.setConnection(id);
+        return true;
+    }
+
+    /**
+     * Where a way's rift stands on its dominion's strand: where it already stands, else the nearest free spot along the strand from the landing. Another
+     * open way's rift is never taken, since whoever came in by it goes back by whichever way it names.
+     */
+    private @Nullable BlockPos riftSpot(ServerLevel level, Connection connection)
+    {
+        var spots = new ArrayList<BlockPos>();
+        for (int rise : RIFT_RISES)
+        {
+            for (int column = 0; column < VoidShores.RIFT_COLUMNS; column++)
+                spots.add(VoidShores.riftBeside(connection.dominion(), column).above(rise));
+        }
+
+        for (var spot : spots)
+        {
+            if (level.getBlockEntity(spot) instanceof ArmillaryRiftTile tile && tile.getConnection() == connection.id())
+                return spot;
+        }
+        for (var spot : spots)
+        {
+            if (level.getBlockState(spot).isAir())
+                return spot;
+        }
+        // Something left on the strand must not leave the player without a way back
+        for (var spot : spots)
+        {
+            if (!(level.getBlockEntity(spot) instanceof ArmillaryRiftTile other && get(other.getConnection()) != null))
+                return spot;
+        }
+        return null;
     }
 
     public static boolean leave(ServerPlayer player, int id)

@@ -35,66 +35,73 @@ public class ShoresMusterClientTest implements FabricClientGameTest
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            server.runCommand("execute as @a run voidheart shores muster " + DOMINION);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var muster = ShoresPlan.of(seed).muster(DOMINION);
-            server.runOnServer(minecraft -> checkGate(minecraft, muster));
+                server.runCommand("execute as @a run voidheart shores muster " + DOMINION);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var muster = ShoresPlan.of(seed).muster(DOMINION);
+                server.runOnServer(minecraft -> checkGate(minecraft, muster));
 
-            int axis = muster.axis();
-            var gate = muster.beforeGate();
-            int first = muster.terraces().getFirst().level();
-            var yard = muster.terraces().getLast();
+                int axis = muster.axis();
+                var gate = muster.beforeGate();
+                int first = muster.terraces().getFirst().level();
+                var yard = muster.terraces().getLast();
 
-            // Up the road from the tide's edge toward the camp's gate
-            shoot(context, world, server, "shores-muster-road", axis + 0.5, muster.floorAt(ShoresMuster.ROAD_START + 4) + 1, -(ShoresMuster.ROAD_START + 4),
-                    axis + 0.5, first + 4, -ShoresMuster.CAMP_START);
-            // The gatehouse from the road before it
-            shoot(context, world, server, "shores-muster-gate", axis + 6.5, gate[1] + 2, gate[2] + 6,
-                    axis + 0.5, first + 5, -ShoresMuster.CAMP_START);
-            // Over the camp from high above its gate, its terraces stepping up toward the way
-            shoot(context, world, server, "shores-muster-camp", axis + 0.5, first + 36, -(ShoresMuster.CAMP_START - 24),
-                    axis + 0.5, first, -(ShoresMuster.CAMP_START + 70));
-            // Up the road through the camp from its second terrace's flight
-            var second = muster.terraces().get(1);
-            shoot(context, world, server, "shores-muster-terraces", axis + 0.5, muster.floorAt(second.south() - 6) + 1, -(second.south() - 6),
-                    axis + 0.5, second.level() + 3, -(second.south() + 20));
+                // Up the road from the tide's edge toward the camp's gate
+                shoot(context, world, server, "shores-muster-road", axis + 0.5, muster.floorAt(ShoresMuster.ROAD_START + 4) + 1, -(ShoresMuster.ROAD_START + 4),
+                        axis + 0.5, first + 4, -ShoresMuster.CAMP_START);
+                // The gatehouse from the road before it
+                shoot(context, world, server, "shores-muster-gate", axis + 6.5, gate[1] + 2, gate[2] + 6,
+                        axis + 0.5, first + 5, -ShoresMuster.CAMP_START);
+                // Over the camp from high above its gate, its terraces stepping up toward the way
+                shoot(context, world, server, "shores-muster-camp", axis + 0.5, first + 36, -(ShoresMuster.CAMP_START - 24),
+                        axis + 0.5, first, -(ShoresMuster.CAMP_START + 70));
+                // Up the road through the camp from its second terrace's flight
+                var second = muster.terraces().get(1);
+                shoot(context, world, server, "shores-muster-terraces", axis + 0.5, muster.floorAt(second.south() - 6) + 1, -(second.south() - 6),
+                        axis + 0.5, second.level() + 3, -(second.south() + 20));
 
-            // Past the first terrace, so the gatehouse is out of the way
-            var barrack = muster.barracks().stream().filter(place -> -place[2] > ShoresMuster.CAMP_START + 40).findFirst().orElseThrow();
-            int side = Integer.signum(barrack[0] - axis);
-            // A barrack from the street beside it, and down the hall inside
-            shoot(context, world, server, "shores-muster-barracks", axis - side * 2 + 0.5, barrack[1] + 5, barrack[2] + 8.5,
-                    axis + side * (ShoresMuster.KERB + 10) + 0.5, barrack[1] + 2, barrack[2] + 0.5);
-            shoot(context, world, server, "shores-muster-barrack-hall", axis + side * (ShoresMuster.KERB + 7) + 0.5, barrack[1], barrack[2] + 0.5,
-                    barrack[0] + side * 20 + 0.5, barrack[1] + 2, barrack[2] + 0.5);
+                // Past the first terrace, so the gatehouse is out of the way
+                var barrack = muster.barracks().stream().filter(place -> -place[2] > ShoresMuster.CAMP_START + 40).findFirst().orElseThrow();
+                int side = Integer.signum(barrack[0] - axis);
+                // A barrack from the street beside it, and down the hall inside
+                shoot(context, world, server, "shores-muster-barracks", axis - side * 2 + 0.5, barrack[1] + 5, barrack[2] + 8.5,
+                        axis + side * (ShoresMuster.KERB + 10) + 0.5, barrack[1] + 2, barrack[2] + 0.5);
+                shoot(context, world, server, "shores-muster-barrack-hall", axis + side * (ShoresMuster.KERB + 7) + 0.5, barrack[1], barrack[2] + 0.5,
+                        barrack[0] + side * 20 + 0.5, barrack[1] + 2, barrack[2] + 0.5);
 
-            var pit = muster.pits().getFirst();
-            // Over a row of pens
-            int pitSide = Integer.signum(pit[0] - axis);
-            shoot(context, world, server, "shores-muster-pens", pit[0] + 0.5, pit[1] + 18, pit[2] + 6.5,
-                    pit[0] + pitSide * 10 + 0.5, pit[1] + 2, pit[2] - 8.5);
+                var pit = muster.pits().getFirst();
+                // Over a row of pens
+                int pitSide = Integer.signum(pit[0] - axis);
+                shoot(context, world, server, "shores-muster-pens", pit[0] + 0.5, pit[1] + 18, pit[2] + 6.5,
+                        pit[0] + pitSide * 10 + 0.5, pit[1] + 2, pit[2] - 8.5);
 
-            // A kiln and its yard from over the street, and up its chimney from its hearth
-            var before = muster.beforeKiln(0);
-            var kiln = muster.kilns().getFirst();
-            shoot(context, world, server, "shores-muster-kiln", axis + before[3] * (ShoresMuster.KERB + 2) + 0.5, kiln[1] + 9, kiln[2] + 16.5,
-                    kiln[0] + 0.5, kiln[1] + 6, kiln[2] + 0.5);
-            shoot(context, world, server, "shores-muster-kiln-inside", kiln[0] - before[3] * 2 + 0.5, kiln[1], kiln[2] + 0.5,
-                    kiln[0] + 0.5, kiln[1] + 9, kiln[2] + 0.2);
+                // A kiln and its yard from over the street, and up its chimney from its hearth
+                var before = muster.beforeKiln(0);
+                var kiln = muster.kilns().getFirst();
+                shoot(context, world, server, "shores-muster-kiln", axis + before[3] * (ShoresMuster.KERB + 2) + 0.5, kiln[1] + 9, kiln[2] + 16.5,
+                        kiln[0] + 0.5, kiln[1] + 6, kiln[2] + 0.5);
+                shoot(context, world, server, "shores-muster-kiln-inside", kiln[0] - before[3] * 2 + 0.5, kiln[1], kiln[2] + 0.5,
+                        kiln[0] + 0.5, kiln[1] + 9, kiln[2] + 0.2);
 
-            // The drill yard from its south edge, toward the way's first gate
-            shoot(context, world, server, "shores-muster-yard", axis + 0.5, yard.level() + 2, -(yard.south() + 3),
-                    axis + 0.5, yard.level() + 6, -(ShoresCitadel.WAY_START + 2));
-            // The camp's west wall from outside it
-            int along = (second.south() + second.north()) / 2;
-            shoot(context, world, server, "shores-muster-wall", axis - ShoresMuster.CAMP_HALF - 16.5, second.level() + 6, -(along - 10),
-                    axis - ShoresMuster.CAMP_HALF + 0.5, second.level() + 2, -(along + 6));
-            hideGui(context, false);
+                // The drill yard from its south edge, toward the way's first gate
+                shoot(context, world, server, "shores-muster-yard", axis + 0.5, yard.level() + 2, -(yard.south() + 3),
+                        axis + 0.5, yard.level() + 6, -(ShoresCitadel.WAY_START + 2));
+                // The camp's west wall from outside it
+                int along = (second.south() + second.north()) / 2;
+                shoot(context, world, server, "shores-muster-wall", axis - ShoresMuster.CAMP_HALF - 16.5, second.level() + 6, -(along - 10),
+                        axis - ShoresMuster.CAMP_HALF + 0.5, second.level() + 2, -(along + 6));
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

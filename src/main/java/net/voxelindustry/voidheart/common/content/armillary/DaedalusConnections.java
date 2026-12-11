@@ -158,9 +158,9 @@ public final class DaedalusConnections extends SavedData implements DeepWays
     }
 
     @Override
-    public void enterBy(ServerPlayer player, int id)
+    public boolean enterBy(ServerPlayer player, int id)
     {
-        enter(player, id);
+        return enter(player, id);
     }
 
     @Override
@@ -217,14 +217,14 @@ public final class DaedalusConnections extends SavedData implements DeepWays
     /**
      * Onto the bridge the connection opened on, facing into the district it named, with the way back just behind.
      */
-    public static void enter(ServerPlayer player, int id)
+    public static boolean enter(ServerPlayer player, int id)
     {
         var server = player.level().getServer();
         var connections = get(server);
         var connection = connections.get(id);
         var level = VoidDaedalus.level(server);
         if (connection == null || level == null)
-            return;
+            return false;
 
         var bridge = connection.bridgeIn(level.getSeed());
         VoidDaedalus.arriveOn(player, bridge, ARRIVAL_SPAN, true);
@@ -236,7 +236,7 @@ public final class DaedalusConnections extends SavedData implements DeepWays
         {
             var rift = wanted.above(rise);
             if (level.getBlockEntity(rift) instanceof ArmillaryRiftTile tile && tile.getConnection() == id)
-                return;
+                return true;
         }
 
         // Something built on the bridge must not leave the player without a way back
@@ -252,6 +252,7 @@ public final class DaedalusConnections extends SavedData implements DeepWays
         level.setBlockAndUpdate(rift, VoidHeartBlocks.ARMILLARY_RIFT.defaultBlockState());
         if (level.getBlockEntity(rift) instanceof ArmillaryRiftTile tile)
             tile.setConnection(id);
+        return true;
     }
 
     /**

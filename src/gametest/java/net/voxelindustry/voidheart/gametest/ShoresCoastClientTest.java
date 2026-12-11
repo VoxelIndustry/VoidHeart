@@ -43,52 +43,59 @@ public class ShoresCoastClientTest implements FabricClientGameTest
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
-
-            server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var plan = ShoresPlan.of(seed);
-            var landing = VoidShores.landing(DOMINION);
-
-            server.runOnServer(minecraft -> checkWorldMatchesPlan(minecraft, seed, landing));
-            server.runOnServer(minecraft -> checkGround(minecraft, seed, landing));
-            server.runOnServer(minecraft -> checkBiome(minecraft, plan, landing));
-
-            // Arrived, looking inland over the strand toward the rising land
-            shoot(context, world, server, "shores-coast-arrival", landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5,
-                    landing.getX() + 0.5, landing.getY() + 6, landing.getZ() - 120);
-            // From over the sea back at the strand's edge, its black glass and the underside's lip
-            shoot(context, world, server, "shores-coast-surf", landing.getX() + 18, VoidShores.STRAND_Y + 6, 22,
-                    landing.getX() - 4, ShoresTerrain.STRAND_TOP, -6);
-            // From under the surf up at the underside hanging over the void
-            shoot(context, world, server, "shores-coast-underside", landing.getX() + 0.5, 24, 36,
-                    landing.getX() + 0.5, 50, -30);
-            // From over the sea, high, the strand and the land rising behind it, as far as the fog lets through
-            shoot(context, world, server, "shores-coast-wide", landing.getX() + 0.5, 96, 12,
-                    landing.getX() + 0.5, 68, -90);
-            // From the way, up at the escarpment
-            int x = landing.getX();
-            int wayTop = ShoresTerrain.top(seed, x, -440);
-            shoot(context, world, server, "shores-coast-escarpment", x + 0.5, wayTop + 2, -440,
-                    x + 0.5, ShoresTerrain.top(seed, x, -560) + 4, -560);
-
-            for (var border : ShoresPlan.Border.values())
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                int dominion = nearestBorder(plan, border);
-                int borderX = VoidShores.dominionWest(dominion);
-                int z = -260;
-                int groundTop = ShoresTerrain.top(seed, borderX - 50, z);
-                shoot(context, world, server, "shores-coast-" + border.name().toLowerCase() + "-border", borderX - 50, groundTop + 14, z + 30,
-                        borderX, ShoresTerrain.top(seed, borderX, z) + 4, z);
-            }
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            // The west end, from above: the coast breaking into islets and then nothing
-            shoot(context, world, server, "shores-coast-fray", ShoresTerrain.WEST - 40, 110, 30,
-                    ShoresTerrain.WEST - 100, ShoresTerrain.STRAND_TOP, -50);
-            hideGui(context, false);
+                server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var plan = ShoresPlan.of(seed);
+                var landing = VoidShores.landing(DOMINION);
+
+                server.runOnServer(minecraft -> checkWorldMatchesPlan(minecraft, seed, landing));
+                server.runOnServer(minecraft -> checkGround(minecraft, seed, landing));
+                server.runOnServer(minecraft -> checkBiome(minecraft, plan, landing));
+
+                // Arrived, looking inland over the strand toward the rising land
+                shoot(context, world, server, "shores-coast-arrival", landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5,
+                        landing.getX() + 0.5, landing.getY() + 6, landing.getZ() - 120);
+                // From over the sea back at the strand's edge, its black glass and the underside's lip
+                shoot(context, world, server, "shores-coast-surf", landing.getX() + 18, VoidShores.STRAND_Y + 6, 22,
+                        landing.getX() - 4, ShoresTerrain.STRAND_TOP, -6);
+                // From under the surf up at the underside hanging over the void
+                shoot(context, world, server, "shores-coast-underside", landing.getX() + 0.5, 24, 36,
+                        landing.getX() + 0.5, 50, -30);
+                // From over the sea, high, the strand and the land rising behind it, as far as the fog lets through
+                shoot(context, world, server, "shores-coast-wide", landing.getX() + 0.5, 96, 12,
+                        landing.getX() + 0.5, 68, -90);
+                // From the way, up at the escarpment
+                int x = landing.getX();
+                int wayTop = ShoresTerrain.top(seed, x, -440);
+                shoot(context, world, server, "shores-coast-escarpment", x + 0.5, wayTop + 2, -440,
+                        x + 0.5, ShoresTerrain.top(seed, x, -560) + 4, -560);
+
+                for (var border : ShoresPlan.Border.values())
+                {
+                    int dominion = nearestBorder(plan, border);
+                    int borderX = VoidShores.dominionWest(dominion);
+                    int z = -260;
+                    int groundTop = ShoresTerrain.top(seed, borderX - 50, z);
+                    shoot(context, world, server, "shores-coast-" + border.name().toLowerCase() + "-border", borderX - 50, groundTop + 14, z + 30,
+                            borderX, ShoresTerrain.top(seed, borderX, z) + 4, z);
+                }
+
+                // The west end, from above: the coast breaking into islets and then nothing
+                shoot(context, world, server, "shores-coast-fray", ShoresTerrain.WEST - 40, 110, 30,
+                        ShoresTerrain.WEST - 100, ShoresTerrain.STRAND_TOP, -50);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

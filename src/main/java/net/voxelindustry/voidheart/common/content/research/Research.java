@@ -119,7 +119,7 @@ public record Research(int tier, Constellation constellation, Identifier icon, i
             Identifier.CODEC.listOf().optionalFieldOf("pages", List.of())
                     .forGetter(research -> research.pages().stream().filter(page -> !research.grants().contains(page)).toList()),
             Identifier.CODEC.listOf().optionalFieldOf("grants", List.of()).forGetter(Research::grants),
-            Offering.CODEC.listOf().optionalFieldOf("offerings", List.of()).forGetter(Research::offerings)
+            Offering.LIST_CODEC.optionalFieldOf("offerings", List.of()).forGetter(Research::offerings)
     ).apply(instance, (research, glyphs, beacon, golden, clues, columnLimit, pages, grants, offerings) -> research.teaching(glyphs)
             .guided(new Guide(beacon, golden, List.copyOf(clues))).limitingColumns(columnLimit)
             .describing(java.util.stream.Stream.concat(pages.stream(), grants.stream()).toList()).granting(grants).offering(offerings)));

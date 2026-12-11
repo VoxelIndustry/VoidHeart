@@ -789,6 +789,8 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         var phase = view.phaseValue();
         boolean known = strata.known();
         boolean isTarget = view.targetsStrata();
+        // A mate may hold the Shores open for someone who has not read their mosaic: the way goes down through the strata, so it is severed from here
+        boolean holdsUnreadShores = view.targetsShores() && !view.shores().known();
         boolean connected = phase == Phase.CONNECTED;
         int nameColor = ARGB.opaque(known ? ArmillaryMapView.strataStateRgb(view) : ResearchScreen.MUTED_COLOR);
 
@@ -860,9 +862,9 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         Component quietText = null;
         if (known && isTarget && !connected)
             quietText = Component.translatable(phase == Phase.REACHED ? "voidheart.armillary.screen.abandon_path" : "voidheart.armillary.screen.abandon_search");
-        else if (isTarget && connected && view.isStable() && view.mayCommand())
+        else if ((isTarget || holdsUnreadShores) && connected && view.isStable() && view.mayCommand())
             quietText = severText();
-        else if (isTarget && connected && view.isStable())
+        else if ((isTarget || holdsUnreadShores) && connected && view.isStable())
             split(status, Component.translatable("voidheart.armillary.strata.sever_refused"), inner, ResearchScreen.MUTED_COLOR);
 
         if (!view.mayCommand() && (primaryText != null || quietText != null))

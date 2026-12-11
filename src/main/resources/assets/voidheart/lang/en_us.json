@@ -473,6 +473,7 @@
   "voidheart.armillary.shores.size": "A long strand under terraced cliffs",
   "voidheart.armillary.shores.no_portolan": "The rings need a Portolan set in their core to steer for the Shores.",
   "voidheart.armillary.shores.portolan_held": "The Portolan holds the way open. Sever it before taking the Portolan out.",
+  "voidheart.armillary.shores.strand_crowded": "Too many ways crowd that strand to leave room for another way back",
   "voidheart.connection.warning.fading": "The connection strains against the void",
   "voidheart.connection.warning.fraying": "The connection is fraying",
   "voidheart.connection.warning.failing": "The walls tremble, the way back is closing",

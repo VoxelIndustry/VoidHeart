@@ -35,45 +35,52 @@ public class ShoresCitadelClientTest implements FabricClientGameTest
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, true);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            server.runCommand("execute as @a run voidheart shores throne " + DOMINION);
-            context.waitTicks(SETTLE_TICKS);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
-            var citadel = ShoresPlan.of(seed).citadel(DOMINION);
-            server.runOnServer(minecraft -> checkThrone(minecraft, citadel));
+                server.runCommand("execute as @a run voidheart shores throne " + DOMINION);
+                context.waitTicks(SETTLE_TICKS);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                var citadel = ShoresPlan.of(seed).citadel(DOMINION);
+                server.runOnServer(minecraft -> checkThrone(minecraft, citadel));
 
-            int axis = citadel.axis();
-            int level = citadel.level();
-            int forecourt = citadel.forecourt();
-            int start = ShoresCitadel.WAY_START;
-            int gate = citadel.gates().get(Math.min(1, citadel.gates().size() - 1));
+                int axis = citadel.axis();
+                int level = citadel.level();
+                int forecourt = citadel.forecourt();
+                int start = ShoresCitadel.WAY_START;
+                int gate = citadel.gates().get(Math.min(1, citadel.gates().size() - 1));
 
-            // Up the way from a gate, over its terraces toward the escarpment
-            shoot(context, world, server, "shores-citadel-way", axis + 0.5, citadel.floorAt(gate) + 3, -(gate - 6),
-                    axis + 0.5, citadel.floorAt(gate + 40) + 6, -(gate + 40));
-            // From beside the way, a gate and its stelae
-            shoot(context, world, server, "shores-citadel-gate", axis - 14.5, citadel.floorAt(gate) + 5, -(gate - 8),
-                    axis + 0.5, citadel.floorAt(gate) + 6, -(gate + 1));
-            // The stair up the escarpment from its foot
-            int climb = forecourt - 46;
-            shoot(context, world, server, "shores-citadel-climb", axis + 0.5, citadel.floorAt(climb) + 2, -climb,
-                    axis + 0.5, level + 8, -(forecourt + 6));
-            // The gatehouse and its towers from the forecourt
-            shoot(context, world, server, "shores-citadel-gatehouse", axis + 0.5, level + 1, -(forecourt + 1),
-                    axis + 0.5, level + 16, -(forecourt + 16));
-            // The citadel from off its west side, high
-            shoot(context, world, server, "shores-citadel-side", axis - 70.5, level + 30, -(forecourt + 30),
-                    axis + 0.5, level + 20, -(forecourt + 52));
-            // The hall from inside its gate, down to the throne
-            shoot(context, world, server, "shores-citadel-hall", axis + 0.5, level, -(forecourt + 25),
-                    axis + 0.5, level + 8, -(forecourt + ShoresCitadel.THRONE_V));
-            // The dais and the throne from the hall's floor before them
-            shoot(context, world, server, "shores-citadel-throne", axis + 0.5, level + 2, -(forecourt + ShoresCitadel.THRONE_V - 18),
-                    axis + 0.5, level + 10, -(forecourt + ShoresCitadel.THRONE_V + 2));
-            hideGui(context, false);
+                // Up the way from a gate, over its terraces toward the escarpment
+                shoot(context, world, server, "shores-citadel-way", axis + 0.5, citadel.floorAt(gate) + 3, -(gate - 6),
+                        axis + 0.5, citadel.floorAt(gate + 40) + 6, -(gate + 40));
+                // From beside the way, a gate and its stelae
+                shoot(context, world, server, "shores-citadel-gate", axis - 14.5, citadel.floorAt(gate) + 5, -(gate - 8),
+                        axis + 0.5, citadel.floorAt(gate) + 6, -(gate + 1));
+                // The stair up the escarpment from its foot
+                int climb = forecourt - 46;
+                shoot(context, world, server, "shores-citadel-climb", axis + 0.5, citadel.floorAt(climb) + 2, -climb,
+                        axis + 0.5, level + 8, -(forecourt + 6));
+                // The gatehouse and its towers from the forecourt
+                shoot(context, world, server, "shores-citadel-gatehouse", axis + 0.5, level + 1, -(forecourt + 1),
+                        axis + 0.5, level + 16, -(forecourt + 16));
+                // The citadel from off its west side, high
+                shoot(context, world, server, "shores-citadel-side", axis - 70.5, level + 30, -(forecourt + 30),
+                        axis + 0.5, level + 20, -(forecourt + 52));
+                // The hall from inside its gate, down to the throne
+                shoot(context, world, server, "shores-citadel-hall", axis + 0.5, level, -(forecourt + 25),
+                        axis + 0.5, level + 8, -(forecourt + ShoresCitadel.THRONE_V));
+                // The dais and the throne from the hall's floor before them
+                shoot(context, world, server, "shores-citadel-throne", axis + 0.5, level + 2, -(forecourt + ShoresCitadel.THRONE_V - 18),
+                        axis + 0.5, level + 10, -(forecourt + ShoresCitadel.THRONE_V + 2));
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 
