@@ -1,0 +1,267 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar_0"
+        },
+        "east": {
+          "texture": "#ashlar_0"
+        },
+        "north": {
+          "texture": "#ashlar_0"
+        },
+        "south": {
+          "texture": "#ashlar_0"
+        },
+        "up": {
+          "texture": "#ashlar_0"
+        },
+        "west": {
+          "texture": "#ashlar_0"
+        }
+      },
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        2,
+        12
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar_1"
+        },
+        "east": {
+          "texture": "#ashlar_1"
+        },
+        "north": {
+          "texture": "#ashlar_1"
+        },
+        "south": {
+          "texture": "#ashlar_1"
+        },
+        "up": {
+          "texture": "#ashlar_1"
+        },
+        "west": {
+          "texture": "#ashlar_1"
+        }
+      },
+      "from": [
+        6,
+        2,
+        6
+      ],
+      "to": [
+        10,
+        8,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar_0"
+        },
+        "east": {
+          "texture": "#ashlar_0"
+        },
+        "north": {
+          "texture": "#ashlar_0"
+        },
+        "south": {
+          "texture": "#ashlar_0"
+        },
+        "up": {
+          "texture": "#ashlar_0"
+        },
+        "west": {
+          "texture": "#ashlar_0"
+        }
+      },
+      "from": [
+        2,
+        8,
+        2
+      ],
+      "to": [
+        14,
+        9,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#water_dark"
+        },
+        "east": {
+          "texture": "#water_dark"
+        },
+        "north": {
+          "texture": "#water_dark"
+        },
+        "south": {
+          "texture": "#water_dark"
+        },
+        "up": {
+          "texture": "#water_dark"
+        },
+        "west": {
+          "texture": "#water_dark"
+        }
+      },
+      "from": [
+        2,
+        9,
+        2
+      ],
+      "to": [
+        14,
+        11,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar_0"
+        },
+        "east": {
+          "texture": "#ashlar_0"
+        },
+        "north": {
+          "texture": "#ashlar_0"
+        },
+        "south": {
+          "texture": "#ashlar_0"
+        },
+        "up": {
+          "texture": "#ashlar_0"
+        },
+        "west": {
+          "texture": "#ashlar_0"
+        }
+      },
+      "from": [
+        1,
+        9,
+        1
+      ],
+      "to": [
+        15,
+        12,
+        2
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar_0"
+        },
+        "east": {
+          "texture": "#ashlar_0"
+        },
+        "north": {
+          "texture": "#ashlar_0"
+        },
+        "south": {
+          "texture": "#ashlar_0"
+        },
+        "up": {
+          "texture": "#ashlar_0"
+        },
+        "west": {
+          "texture": "#ashlar_0"
+        }
+      },
+      "from": [
+        1,
+        9,
+        14
+      ],
+      "to": [
+        15,
+        12,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar_0"
+        },
+        "east": {
+          "texture": "#ashlar_0"
+        },
+        "north": {
+          "texture": "#ashlar_0"
+        },
+        "south": {
+          "texture": "#ashlar_0"
+        },
+        "up": {
+          "texture": "#ashlar_0"
+        },
+        "west": {
+          "texture": "#ashlar_0"
+        }
+      },
+      "from": [
+        1,
+        9,
+        2
+      ],
+      "to": [
+        2,
+        12,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ashlar_0"
+        },
+        "east": {
+          "texture": "#ashlar_0"
+        },
+        "north": {
+          "texture": "#ashlar_0"
+        },
+        "south": {
+          "texture": "#ashlar_0"
+        },
+        "up": {
+          "texture": "#ashlar_0"
+        },
+        "west": {
+          "texture": "#ashlar_0"
+        }
+      },
+      "from": [
+        14,
+        9,
+        2
+      ],
+      "to": [
+        15,
+        12,
+        14
+      ]
+    }
+  ],
+  "textures": {
+    "ashlar_0": "voidheart:block/atelier/ashlar_0",
+    "ashlar_1": "voidheart:block/atelier/ashlar_1",
+    "particle": "voidheart:block/atelier/ashlar_0",
+    "water_dark": "voidheart:block/atelier/prop/water_dark"
+  }
+}

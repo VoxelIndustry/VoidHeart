@@ -17,7 +17,7 @@ public final class ReactorBurn
     }
 
     /**
-     * @param pairs  whole pairs taken from the intakes: that much Contravoid and that much essence
+     * @param pairs  whole pairs taken from the intakes: that much essence, and that much Contravoid unless the fuel doesn't consume it
      * @param energy void energy the network took
      * @param burned pairs cancelled this tick
      * @param credit part of a pair taken and not yet burned, always below one
@@ -28,14 +28,14 @@ public final class ReactorBurn
     }
 
     /**
-     * @param contravoid Contravoid held
-     * @param essence    essence held
+     * @param contravoid Contravoid held, never taken when the fuel doesn't consume it
+     * @param essence    essence held, or allicium in pairs
      * @param credit     part of a pair taken before and not yet burned
      * @param offer      pushes energy into the network and returns what it accepted, between 0 and the amount
      */
     public static Step step(ReactorEssence fuel, int contravoid, int essence, double credit, LongUnaryOperator offer)
     {
-        var held = Math.max(0, Math.min(contravoid, essence));
+        var held = Math.max(0, fuel.consumesContravoid() ? Math.min(contravoid, essence) : essence);
         var possible = Math.min(ReactorBalance.MAX_PAIRS, credit + held);
         if (possible <= EPSILON)
             return new Step(0, 0, 0, credit);

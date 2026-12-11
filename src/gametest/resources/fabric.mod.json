@@ -196,6 +196,7 @@
       "net.voxelindustry.voidheart.gametest.TempleClientTest",
       "net.voxelindustry.voidheart.gametest.ForestClientTest",
       "net.voxelindustry.voidheart.gametest.MycosisClientTest",
+      "net.voxelindustry.voidheart.gametest.AlliciumClientTest",
       "net.voxelindustry.voidheart.gametest.ArmillaryClientTest",
       "net.voxelindustry.voidheart.gametest.VoidOfferingEssenceClientTest",
       "net.voxelindustry.voidheart.gametest.CreativeTabClientTest",

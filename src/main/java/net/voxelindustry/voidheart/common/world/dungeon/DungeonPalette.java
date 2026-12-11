@@ -310,9 +310,10 @@ public final class DungeonPalette
         return new Block[] { VoidHeartBlocks.RAVENOUS_GOLD_BLOCK, VoidHeartBlocks.CUT_RAVENOUS_GOLD, VoidHeartBlocks.CUT_RAVENOUS_GOLD_STAIRS, VoidHeartBlocks.CUT_RAVENOUS_GOLD_SLAB, VoidHeartBlocks.CUT_RAVENOUS_GOLD_WALL };
     }
 
-    private static Block[] seethingSteel()
+    /** Wrath's colour where its steel would be too rich to leave standing. */
+    private static Block[] redNetherBrick()
     {
-        return new Block[] { VoidHeartBlocks.SEETHING_STEEL_BLOCK, VoidHeartBlocks.CUT_SEETHING_STEEL, VoidHeartBlocks.CUT_SEETHING_STEEL_STAIRS, VoidHeartBlocks.CUT_SEETHING_STEEL_SLAB, VoidHeartBlocks.CUT_SEETHING_STEEL_WALL };
+        return new Block[] { Blocks.RED_NETHER_BRICKS, Blocks.RED_NETHER_BRICKS, Blocks.RED_NETHER_BRICK_STAIRS, Blocks.RED_NETHER_BRICK_SLAB, Blocks.RED_NETHER_BRICK_WALL };
     }
 
     private static Block[] covetousCopper()
@@ -475,7 +476,7 @@ public final class DungeonPalette
 
     private void foundry()
     {
-        metals(seethingSteel(), covetousCopper());
+        metals(covetousCopper());
         set(ROCK_NATIVE, Blocks.TUFF, Blocks.TUFF, Blocks.DEEPSLATE, Blocks.COBBLED_DEEPSLATE);
         set(WALL, Blocks.TUFF_BRICKS, Blocks.TUFF_BRICKS, Blocks.POLISHED_TUFF, Blocks.BRICKS);
         set(WALL_TRIM, vanilla("waxed_exposed_cut_copper"), vanilla("waxed_cut_copper"));
@@ -871,11 +872,11 @@ public final class DungeonPalette
 
     /**
      * Pale limestone and green bronze, leaded glass and floral mosaic, split by geodes of azurium and rubrum. Wrath tore it open, and its gates are
-     * Seething Steel.
+     * red nether brick.
      */
     private void geode()
     {
-        metals(seethingSteel());
+        metals(redNetherBrick());
         setStates(FILL_LIGHT, List.of(Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, GEODE_FILL_LIGHT_LEVEL)));
         // The ground the crystal grew in keeps the layers of an overworld geode: tuff, then calcite and basalt toward the crystal
         set(ROCK, Blocks.TUFF);
@@ -1000,7 +1001,7 @@ public final class DungeonPalette
 
     private void mycosis()
     {
-        metals(seethingSteel());
+        metals(redNetherBrick());
         set(ROCK_NATIVE, Blocks.NETHERRACK, Blocks.NETHERRACK, Blocks.BLACKSTONE);
         set(WALL, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.STONE_BRICKS);
         set(WALL_TRIM, Blocks.STRIPPED_DARK_OAK_WOOD, Blocks.STONE_BRICKS);

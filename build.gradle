@@ -138,6 +138,42 @@ test {
     maxParallelForks = Runtime.runtime.availableProcessors()
     // Dungeon plan tests keep the plans they share in memory while their class runs
     maxHeapSize = "2g"
+
+    // Gradle prints nothing while tests pass, so report each class as it finishes
+    def classFiles = testClassesDirs.asFileTree.matching { include "**/*Test.class", "**/*Preview.class" }
+    def total = 0
+    def done = 0
+    doFirst {
+        total = 0
+        // With --tests only some classes run, and how many isn't known up front
+        if (!filter.includePatterns && !filter.commandLineIncludePatterns)
+            total = classFiles.files.size()
+        done = 0
+    }
+    def log = logger
+    addTestListener(new TestListener() {
+        void afterSuite(TestDescriptor suite, TestResult result) {
+            // A top level class sits under its worker's suite, which has no class name
+            if (suite.className == null || suite.parent?.className != null)
+                return
+
+            def seconds = (result.endTime - result.startTime) / 1000
+            def failed = result.failedTestCount ? ", ${result.failedTestCount} FAILED" : ""
+            def progress = total ? "${++done}/${total}" : "${++done}"
+            log.lifecycle(String.format("[%s] %s: %d tests%s, %.1fs",
+                    progress, suite.className.tokenize('.').last(), result.testCount, failed, seconds as double))
+        }
+
+        void beforeSuite(TestDescriptor suite) {}
+
+        void beforeTest(TestDescriptor test) {}
+
+        void afterTest(TestDescriptor test, TestResult result) {}
+    })
+    testLogging {
+        events "failed"
+        exceptionFormat = "full"
+    }
 }
 
 loom {

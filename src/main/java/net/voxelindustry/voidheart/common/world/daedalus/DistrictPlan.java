@@ -42,6 +42,7 @@ public final class DistrictPlan
     private volatile List<DaedalusStacks.Bay> stacks;
     private volatile List<DaedalusFlights.Flight> flights;
     private volatile List<DaedalusDrawers.Drawer> drawers;
+    private volatile List<DaedalusAllicium.Bundle> allicium;
     private volatile Optional<Room> pendulumAtrium;
     private final ShroudGate shroudGate;
 
@@ -291,6 +292,22 @@ public final class DistrictPlan
             if (drawers == null)
                 drawers = DaedalusDrawers.of(this);
             return drawers;
+        }
+    }
+
+    /**
+     * The allicium grown in its rooms, picked on first use, once every hazard and fixed mob it keeps clear of is known.
+     */
+    public List<DaedalusAllicium.Bundle> allicium()
+    {
+        var picked = allicium;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (allicium == null)
+                allicium = DaedalusAllicium.of(this);
+            return allicium;
         }
     }
 

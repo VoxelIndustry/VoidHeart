@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.voxelindustry.voidheart.common.item.LoreBlockItem;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
@@ -34,6 +35,8 @@ public final class AtelierContent
     public static Block ATELIER_TUBE_GATE;
     public static Block ATELIER_LOCK;
     public static Block ATELIER_ORRERY;
+    /** The pale flower Kernacien grew in the garden beside his study, which grows on soil anywhere. */
+    public static Block ASPHODEL;
 
     public static BlockEntityType<TubeLatticeTile> TUBE_LATTICE_TILE;
     public static BlockEntityType<AtelierLockTile> ATELIER_LOCK_TILE;
@@ -66,6 +69,13 @@ public final class AtelierContent
                 .noLootTable()
                 .sound(SoundType.COPPER)
                 .pushReaction(PushReaction.IMMOVEABLE));
+        ASPHODEL = VoidHeartBlocks.registerBlock("asphodel", AsphodelBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.PLANT)
+                .noCollision()
+                .instabreak()
+                .sound(SoundType.GRASS)
+                .offsetType(BlockBehaviour.OffsetType.XZ)
+                .pushReaction(PushReaction.POPPED), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".asphodel.lore"), true);
         registerProps();
 
         VoidHeartTiles.registerTile(TUBE_LATTICE_TILE = FabricBlockEntityTypeBuilder.create(TubeLatticeTile::new, ATELIER_DOOR, ATELIER_TUBE_GATE).build(), "tube_lattice");

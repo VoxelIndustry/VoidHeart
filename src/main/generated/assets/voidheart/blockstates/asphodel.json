@@ -1,0 +1,14 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/asphodel_0",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/asphodel_1",
+        "weight": 2
+      }
+    ]
+  }
+}
