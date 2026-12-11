@@ -6213,5 +6213,102 @@
         "pitch": 1.2
       }
     ]
+  },
+  "block.underway_main.hiss": {
+    "subtitle": "subtitles.voidheart.block.underway_main.hiss",
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 1.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.underway_main.tick": {
+    "subtitle": "subtitles.voidheart.block.underway_main.tick",
+    "sounds": [
+      {
+        "name": "minecraft:random/click",
+        "pitch": 1.8,
+        "volume": 0.4
+      }
+    ]
+  },
+  "block.underway_main.strain": {
+    "subtitle": "subtitles.voidheart.block.underway_main.strain",
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 0.75
+      }
+    ]
+  },
+  "block.underway_main.shudder": {
+    "subtitle": "subtitles.voidheart.block.underway_main.shudder",
+    "sounds": [
+      {
+        "name": "minecraft:block/chain/step1",
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:block/chain/step2",
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:block/chain/step3",
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:block/chain/step4",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "block.underway_main.burst": {
+    "subtitle": "subtitles.voidheart.block.underway_main.burst",
+    "sounds": [
+      {
+        "name": "minecraft:mob/breeze/wind_burst1",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:mob/breeze/wind_burst2",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:mob/breeze/wind_burst3",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.underway_main.valve": {
+    "subtitle": "subtitles.voidheart.block.underway_main.valve",
+    "sounds": [
+      {
+        "name": "minecraft:block/grindstone/grindstone1",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block/grindstone/grindstone2",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block/grindstone/grindstone3",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.underway_main.steam": {
+    "subtitle": "subtitles.voidheart.block.underway_main.steam",
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 0.55,
+        "volume": 0.8
+      }
+    ]
   }
 }

@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.underway.SteamClouds;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -83,6 +85,15 @@ public abstract class MountedUnit extends Mob
             if (awake)
                 MachineRefits.watchFrom(level, this, link, getEyePosition());
         }
+    }
+
+    @Override
+    public boolean hasLineOfSight(Entity target)
+    {
+        // Steam blinds its lens, and hides whoever stands in it or behind it
+        if (level() instanceof ServerLevel level && (SteamClouds.isBlind(this) || SteamClouds.hides(level, getEyePosition(), target.getEyePosition())))
+            return false;
+        return super.hasLineOfSight(target);
     }
 
     /** Does its duty for a tick, given whether its section has woken it. */

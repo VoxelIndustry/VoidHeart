@@ -353,6 +353,8 @@ public class UnderwayClientTest implements FabricClientGameTest
                             expect(state.getFluidState().is(Fluids.WATER), "Planned water at " + pos + ", found " + state);
                         else if (material == UnderwayMaterial.VOID)
                             expect(state.is(VoidHeartBlocks.VOIDSTONE_WRITHING), "Planned void matter at " + pos + ", found " + state);
+                        else if (material.isCache())
+                            expect(state.is(material == UnderwayMaterial.LOCKER ? VoidHeartBlocks.UNDERWAY_LOCKER : VoidHeartBlocks.UNDERWAY_CRATE), "Planned a " + material + " at " + pos + ", found " + state);
                         else
                             expect(false, "Nothing checks " + material + ", planned at " + pos);
                     }

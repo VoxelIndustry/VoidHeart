@@ -329,6 +329,7 @@ public class VoidHeart implements ModInitializer
         Ateliers.register();
         net.voxelindustry.voidheart.common.world.underway.ArmedForts.register();
         net.voxelindustry.voidheart.common.content.underway.security.MachineRefits.register();
+        net.voxelindustry.voidheart.common.content.underway.SteamClouds.register();
         Mausoleums.register();
         net.voxelindustry.voidheart.common.content.fight.FightParties.register();
         ServerTickEvents.END_SERVER_TICK.register(Curses::tickServer);

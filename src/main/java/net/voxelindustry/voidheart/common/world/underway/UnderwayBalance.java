@@ -53,6 +53,20 @@ public final class UnderwayBalance
     public static final int COOK_STAGES = 3;
     public static final int COOK_STAGE_TICKS = 10;
 
+    /** The most lengths of pipe in one run of the steam mains, its ends included, and the fewest worth laying. */
+    public static final int MAIN_RUN = 10;
+    public static final int MAIN_RUN_MIN = 4;
+    /** How long a struck main shudders, its gauge spinning, before it bursts. */
+    public static final int STEAM_TELL_TICKS = 20;
+    /** How long its steam fills the gallery, and how deep a slab of it, along the main. */
+    public static final int STEAM_TICKS = 100;
+    public static final int STEAM_DEPTH = 3;
+    /** What the steam scalds a body in it for, every so many ticks: 2 a second, which armour does not stop. */
+    public static final float STEAM_SCALD = 1;
+    public static final int STEAM_SCALD_EVERY = 10;
+    /** How long a lens in the steam, or looking through it, sees nothing. */
+    public static final int STEAM_BLIND_TICKS = 80;
+
     private UnderwayBalance()
     {
     }

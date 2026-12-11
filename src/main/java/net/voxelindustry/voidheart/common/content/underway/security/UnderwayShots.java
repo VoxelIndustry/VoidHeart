@@ -14,6 +14,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.underway.SteamClouds;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayBlasts;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
@@ -47,6 +48,9 @@ public final class UnderwayShots
     public static boolean isClear(ServerLevel level, LivingEntity watcher, Vec3 from, LivingEntity body)
     {
         var to = body.getBoundingBox().getCenter();
+        // Steam blinds a lens in it, and hides whoever stands in it or behind it
+        if (SteamClouds.isBlind(watcher) || SteamClouds.hides(level, from, to))
+            return false;
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, watcher)).getType() == HitResult.Type.MISS;
     }
 

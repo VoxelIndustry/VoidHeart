@@ -536,6 +536,7 @@ public class UnderwaySecurity extends SavedData
     private void refresh(ServerLevel level, Key key, @Nullable ChunkPos only)
     {
         var fort = fort(level, key);
+        pressurise(level, key, fort, only);
         if (fort.ruin() == UnderwayRuin.SEALED)
             return;
         var state = peek(key);
@@ -565,6 +566,21 @@ public class UnderwaySecurity extends SavedData
                 for (int across = stroke.c0(); across <= stroke.c1(); across++)
                     turn(level, new BlockPos(frame.x(along, across), stroke.y0(), frame.z(along, across)), CEILING_LAMPS, ceiling, only);
             }
+        }
+    }
+
+    /** Brings the section's steam mains under pressure while it has power, a sealed fort's from the start, and lets them go cold when it goes dark. */
+    private void pressurise(ServerLevel level, Key key, UnderwayFort fort, @Nullable ChunkPos only)
+    {
+        boolean live = isLive(level, key);
+        var frame = fort.frame();
+        for (var spot : fort.props())
+        {
+            if (!UnderwayMainBlock.isMain(spot.prop()) || UnderwaySection.at(spot.y()) != key.section())
+                continue;
+            var pos = new BlockPos(frame.x(spot.along(), spot.across()), spot.y(), frame.z(spot.along(), spot.across()));
+            if ((only == null || pos.getX() >> 4 == only.x() && pos.getZ() >> 4 == only.z()) && level.isLoaded(pos))
+                UnderwayMainBlock.pressurise(level, pos, live);
         }
     }
 

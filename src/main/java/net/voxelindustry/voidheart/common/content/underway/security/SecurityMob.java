@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.Monster;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.underway.SecurityBalance;
+import net.voxelindustry.voidheart.common.content.underway.SteamClouds;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
@@ -214,7 +216,7 @@ public abstract class SecurityMob extends Monster
             // It does not follow further than its leash: whoever outruns it is left alone
             if (post != null && getTarget() != null && !getTarget().blockPosition().closerThan(post, SecurityBalance.AUTOMATON_LEASH))
                 setTarget(null);
-            if (hunts() && getTarget() == null && tickCount % SPOTTED_EVERY == 0)
+            if (hunts() && getTarget() == null && tickCount % SPOTTED_EVERY == 0 && !SteamClouds.isBlind(this))
                 setTarget(link.spotted(level, position()));
             if (getTarget() instanceof Player && tickCount % REPORT_EVERY == 0)
                 link.raiseAlarm(level);
@@ -225,6 +227,15 @@ public abstract class SecurityMob extends Monster
 
     protected void serverTick(ServerLevel level)
     {
+    }
+
+    @Override
+    public boolean hasLineOfSight(Entity target)
+    {
+        // Steam blinds its lens, and hides whoever stands in it or behind it
+        if (level() instanceof ServerLevel level && (SteamClouds.isBlind(this) || SteamClouds.hides(level, getEyePosition(), target.getEyePosition())))
+            return false;
+        return super.hasLineOfSight(target);
     }
 
     protected void clientTick()

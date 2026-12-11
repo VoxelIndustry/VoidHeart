@@ -21,6 +21,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.underway.HatchBalance;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayKeyEntity;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
@@ -90,6 +91,9 @@ final class UnderwayCommands
                         .executes(context -> party(context, false))
                         .then(literal("newcomer").executes(context -> party(context, true))))
                 .then(literal("hazard")
+                        .then(literal("steam")
+                                .executes(context -> steam(context, false))
+                                .then(literal("burst").executes(context -> steam(context, true))))
                         .then(literal("cook")
                                 .executes(context -> cook(context, false))
                                 .then(literal("light").executes(context -> cook(context, true)))))
@@ -316,7 +320,7 @@ final class UnderwayCommands
     {
         var player = context.getSource().getPlayerOrException();
         var level = player.level();
-        var found = nearestCase(level, player.blockPosition());
+        var found = nearest(level, player.blockPosition(), UnderwayCommands::isArmedCase);
         if (found == null)
         {
             context.getSource().sendFailure(Component.literal("No armed cell case within " + CASE_SEARCH_CHUNKS * 16 + " blocks"));
@@ -333,22 +337,60 @@ final class UnderwayCommands
             context.getSource().sendSuccess(() -> Component.literal("Cell case at " + at + " cooking"), false);
             return 1;
         }
-        var stand = standBefore(level, found);
-        if (stand == null)
+        if (!lookAt(player, level, found))
         {
             context.getSource().sendFailure(Component.literal("Nowhere to stand before the cell case at " + at));
             return 0;
         }
-        var look = Vec3.atCenterOf(found).subtract(stand.add(0, player.getEyeHeight(), 0));
-        float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
-        float pitch = (float) Math.toDegrees(-Math.atan2(look.y, Math.hypot(look.x, look.z)));
-        TeleportUtil.teleport(player, level, stand, yaw, pitch);
         context.getSource().sendSuccess(() -> Component.literal("Before the cell case at " + at), false);
         return 1;
     }
 
-    /** @return the nearest armed, cold cell case among the loaded chunks around a place, or null */
-    private static BlockPos nearestCase(ServerLevel level, BlockPos from)
+    /** Stands the player before the nearest steam main, or with burst, ruptures the nearest one under pressure as a blow would. */
+    private static int steam(CommandContext<CommandSourceStack> context, boolean burst) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        var found = nearest(level, player.blockPosition(), state -> state.getBlock() instanceof UnderwayMainBlock && state.getValue(UnderwayMainBlock.PRESSURE) == UnderwayMainBlock.Pressure.LIVE);
+        if (found == null && !burst)
+            found = nearest(level, player.blockPosition(), state -> state.getBlock() instanceof UnderwayMainBlock);
+        if (found == null)
+        {
+            context.getSource().sendFailure(Component.literal("No steam main " + (burst ? "under pressure " : "") + "within " + CASE_SEARCH_CHUNKS * 16 + " blocks"));
+            return 0;
+        }
+        var at = found.toShortString();
+        var pressure = level.getBlockState(found).getValue(UnderwayMainBlock.PRESSURE).getSerializedName();
+        if (burst)
+        {
+            UnderwayMainBlock.rupture(level, found);
+            context.getSource().sendSuccess(() -> Component.literal("Steam main at " + at + " ruptured"), false);
+            return 1;
+        }
+        if (!lookAt(player, level, found))
+        {
+            context.getSource().sendFailure(Component.literal("Nowhere to stand before the steam main at " + at));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("Before the steam main at " + at + ", " + pressure), false);
+        return 1;
+    }
+
+    /** Stands the player on the floor before a block, looking at it. */
+    private static boolean lookAt(ServerPlayer player, ServerLevel level, BlockPos target)
+    {
+        var stand = standBefore(level, target);
+        if (stand == null)
+            return false;
+        var look = Vec3.atCenterOf(target).subtract(stand.add(0, player.getEyeHeight(), 0));
+        float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        float pitch = (float) Math.toDegrees(-Math.atan2(look.y, Math.hypot(look.x, look.z)));
+        TeleportUtil.teleport(player, level, stand, yaw, pitch);
+        return true;
+    }
+
+    /** @return the nearest block that matches among the loaded chunks of the Underway around a place, or null */
+    private static BlockPos nearest(ServerLevel level, BlockPos from, java.util.function.Predicate<BlockState> wanted)
     {
         BlockPos nearest = null;
         double best = Double.MAX_VALUE;
@@ -365,7 +407,7 @@ final class UnderwayCommands
                 for (int sectionY = UnderwayLevels.MIN_Y >> 4; sectionY <= UnderwayLevels.TOP_Y >> 4; sectionY++)
                 {
                     var section = chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY));
-                    if (!section.maybeHas(UnderwayCommands::isArmedCase))
+                    if (!section.maybeHas(wanted))
                         continue;
                     for (int y = 0; y < 16; y++)
                     {
@@ -373,7 +415,7 @@ final class UnderwayCommands
                         {
                             for (int x = 0; x < 16; x++)
                             {
-                                if (!isArmedCase(section.getBlockState(x, y, z)))
+                                if (!wanted.test(section.getBlockState(x, y, z)))
                                     continue;
                                 pos.set((cx << 4) + x, (sectionY << 4) + y, (cz << 4) + z);
                                 double distance = pos.distSqr(from);
@@ -396,27 +438,36 @@ final class UnderwayCommands
         return state.getBlock() instanceof UnderwayCellBlock && state.getValue(UnderwayCellBlock.ARMED) && state.getValue(UnderwayCellBlock.COOK) == 0;
     }
 
-    /** @return a free place on the floor two to four blocks from a case that sees it, the nearest first, or null */
+    /** @return a free place on the floor two to four blocks from a block and as high as it or below, that sees it, the nearest first, or null */
     private static Vec3 standBefore(ServerLevel level, BlockPos target)
     {
         for (int away = 2; away <= 4; away++)
-        {
-            for (int dz = -away; dz <= away; dz++)
+            for (int below = 0; below <= 4; below++)
             {
-                for (int dx = -away; dx <= away; dx++)
-                {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != away)
-                        continue;
-                    var feet = target.offset(dx, 0, dz);
-                    if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() || !level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
-                            || !level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP))
-                        continue;
-                    var eye = Vec3.atBottomCenterOf(feet).add(0, 1.6, 0);
-                    var hit = level.clip(new ClipContext(eye, Vec3.atCenterOf(target), ClipContext.Block.COLLIDER,
-                            ClipContext.Fluid.NONE, CollisionContext.empty()));
-                    if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(target))
-                        return Vec3.atBottomCenterOf(feet);
-                }
+                var stand = standBefore(level, target, away, below);
+                if (stand != null)
+                    return stand;
+            }
+        return null;
+    }
+
+    private static Vec3 standBefore(ServerLevel level, BlockPos target, int away, int below)
+    {
+        for (int dz = -away; dz <= away; dz++)
+        {
+            for (int dx = -away; dx <= away; dx++)
+            {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != away)
+                    continue;
+                var feet = target.offset(dx, -below, dz);
+                if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() || !level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
+                        || !level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP))
+                    continue;
+                var eye = Vec3.atBottomCenterOf(feet).add(0, 1.6, 0);
+                var hit = level.clip(new ClipContext(eye, Vec3.atCenterOf(target), ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE, CollisionContext.empty()));
+                if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(target))
+                    return Vec3.atBottomCenterOf(feet);
             }
         }
         return null;

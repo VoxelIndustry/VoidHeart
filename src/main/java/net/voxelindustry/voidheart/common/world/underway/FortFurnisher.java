@@ -66,6 +66,12 @@ final class FortFurnisher
     private static final int SAPPER_PERCENT = 60;
     /** How much clear track a ram cart needs on each side of where it is parked. */
     private static final int CART_RUN = 3;
+    /** The rooms that made and used the steam, whose longest wall carries a main as well as the living level's galleries. */
+    private static final EnumSet<UnderwayRoomKind> STEAM_ROOMS = EnumSet.of(UnderwayRoomKind.POWER_PLANT, UnderwayRoomKind.PUMP_ROOM, UnderwayRoomKind.FILTERS,
+            UnderwayRoomKind.WORKSHOP);
+    /** How high over its floor a main runs at most, so its valve wheel stays in reach. */
+    private static final int MAIN_TOP = UnderwayLevels.LIVING_HEIGHT;
+    private static final long MAINS_SALT = 0x4D41494E53L;
     private static final EnumSet<UnderwayProp> TABLES = EnumSet.of(TABLE, DESK);
     private static final EnumSet<UnderwayProp> HUNG_LOW = EnumSet.of(WASH_BASIN, SHOWER, WARD_PLATE, TRIPWIRE_EMITTER);
     private static final EnumSet<UnderwayProp> HUNG_HIGH = EnumSet.of(CONDUIT_RUN, FAN, KLAXON, PIPES, SENTINEL_EYE, EMERGENCY_WALL_LAMP);
@@ -77,6 +83,10 @@ final class FortFurnisher
     private final byte[][] rails = new byte[LEVELS][SIZE * SIZE];
     private final boolean[][] feeder = new boolean[LEVELS][SIZE * SIZE];
     private final Set<Long> taken = new HashSet<>();
+    // Air the fort fills in afterwards, such as a gallery's haunches, which a main keeps under
+    private final Set<Long> roofed = new HashSet<>();
+    // What the fort draws solid over its rooms afterwards, such as the steel round a door, where no main can run
+    private final List<UnderwayStroke> solids = new ArrayList<>();
     private final List<UnderwayPropSpot> spots = new ArrayList<>();
     private final List<UnderwayUnit> units = new ArrayList<>();
     private final List<UnderwayCache> caches = new ArrayList<>();
@@ -137,6 +147,15 @@ final class FortFurnisher
 
         for (var stroke : strokes)
         {
+            if ((stroke.over() == null || stroke.over() == UnderwayMaterial.AIR) && !stroke.material().isOpen())
+                solids.add(stroke);
+            if (stroke.over() == UnderwayMaterial.AIR && stroke.material() == UnderwayMaterial.SHELL)
+            {
+                for (int along = stroke.a0(); along <= stroke.a1(); along++)
+                    for (int y = stroke.y0(); y <= stroke.y1(); y++)
+                        for (int across = stroke.c0(); across <= stroke.c1(); across++)
+                            roofed.add(key(along, y, across));
+            }
             if (stroke.material() == UnderwayMaterial.DOOR || stroke.material() == UnderwayMaterial.EMBRASURE)
                 mark(kept[level(stroke.y0() - 1)], stroke.a0() - DOOR_CLEARANCE, stroke.c0() - DOOR_CLEARANCE, stroke.a1() + DOOR_CLEARANCE, stroke.c1() + DOOR_CLEARANCE);
             // Nothing hangs where a lamp already does
@@ -626,7 +645,153 @@ final class FortFurnisher
             stock();
         }
         reserve();
+        mains();
         return spots;
+    }
+
+    /**
+     * Runs the steam mains under the vault of one long wall of each gallery on the living level, and along the longest wall of each room that made or used the steam. Each stretch of wall is cut
+     * into runs with a length of bare wall between them, each ending in a flange at both ends, with a valve wheel beside one and a gauge in its middle. Laid last, so it takes no place from anything else.
+     */
+    private void mains()
+    {
+        var random = new java.util.SplittableRandom(net.voxelindustry.voidheart.common.world.daedalus.DaedalusHash.mix(builder.seed, builder.pos.x(), builder.pos.z(), MAINS_SALT));
+        for (var room : rooms)
+        {
+            boolean gallery = room.kind() == UnderwayRoomKind.GALLERY;
+            if (!gallery && !STEAM_ROOMS.contains(room.kind()))
+                continue;
+            int level = level(room.floorY());
+            int side = -1;
+            if (gallery)
+            {
+                boolean longAlong = room.a1() - room.a0() >= room.c1() - room.c0();
+                side = (longAlong ? 0 : 1) + (random.nextBoolean() ? 2 : 0);
+            }
+            else
+            {
+                int most = 0;
+                for (int wall = 0; wall < SIDES.length; wall++)
+                {
+                    int count = mainCells(room, level, wall);
+                    if (count > most)
+                    {
+                        most = count;
+                        side = wall;
+                    }
+                }
+            }
+            if (side < 0)
+                continue;
+            boolean runsAlong = SIDES[side][0] == 0;
+            int from = (runsAlong ? room.a0() : room.c0()) + 1;
+            int to = (runsAlong ? room.a1() : room.c1()) - 1;
+            int start = -1;
+            for (int run = from; run <= to + 1; run++)
+            {
+                boolean fits = run <= to && fitsMain(room, level, side, run);
+                if (fits && start < 0)
+                    start = run;
+                else if (!fits && start >= 0)
+                {
+                    stretch(room, side, start, run - 1, random);
+                    start = -1;
+                }
+            }
+        }
+    }
+
+    private int mainCells(UnderwayRoom room, int level, int side)
+    {
+        boolean runsAlong = SIDES[side][0] == 0;
+        int count = 0;
+        for (int run = (runsAlong ? room.a0() : room.c0()) + 1; run < (runsAlong ? room.a1() : room.c1()); run++)
+        {
+            if (fitsMain(room, level, side, run))
+                count++;
+        }
+        return count;
+    }
+
+    /** @return whether a length of main fits at this place along a room's wall: a wall behind it, out of any stair shaft and nothing hung there already */
+    private boolean fitsMain(UnderwayRoom room, int level, int side, int run)
+    {
+        int along = mainAlong(room, side, run);
+        int across = mainAcross(room, side, run);
+        int y = mainY(room, along, across);
+        if (!isWall(level, along + SIDES[side][0], across + SIDES[side][1]) || taken.contains(key(along, y, across)))
+            return false;
+        for (var stroke : solids)
+        {
+            if (along >= stroke.a0() && along <= stroke.a1() && y >= stroke.y0() && y <= stroke.y1() && across >= stroke.c0() && across <= stroke.c1())
+                return false;
+        }
+        for (var shaft : shafts)
+        {
+            if (along >= shaft.a0() && along < shaft.a0() + StairShaft.SIZE && across >= shaft.c0() && across < shaft.c0() + StairShaft.SIZE)
+                return false;
+        }
+        return true;
+    }
+
+    private static int mainAlong(UnderwayRoom room, int side, int run)
+    {
+        return SIDES[side][0] == 0 ? run : (SIDES[side][0] < 0 ? room.a0() : room.a1());
+    }
+
+    private static int mainAcross(UnderwayRoom room, int side, int run)
+    {
+        return SIDES[side][0] == 0 ? (SIDES[side][1] < 0 ? room.c0() : room.c1()) : run;
+    }
+
+    /** @return the height a main runs at: as high as its wall goes, under what the fort fills in over it */
+    private int mainY(UnderwayRoom room, int along, int across)
+    {
+        int y = room.floorY() + Math.min(room.height(), MAIN_TOP);
+        while (y > room.floorY() + 1 && roofed.contains(key(along, y, across)))
+            y--;
+        return y;
+    }
+
+    /** Cuts a stretch of wall into runs as even as they can be, none longer than {@link UnderwayBalance#MAIN_RUN}, with a length of bare wall between each. */
+    private void stretch(UnderwayRoom room, int side, int first, int last, java.util.SplittableRandom random)
+    {
+        int length = last - first + 1;
+        int runs = (length + 1 + UnderwayBalance.MAIN_RUN) / (UnderwayBalance.MAIN_RUN + 1);
+        int pipe = length - (runs - 1);
+        int at = first;
+        for (int index = 0; index < runs; index++)
+        {
+            int run = pipe / runs + (index < pipe % runs ? 1 : 0);
+            if (run >= UnderwayBalance.MAIN_RUN_MIN)
+                run(room, side, at, run, random);
+            at += run + 1;
+        }
+    }
+
+    /** Lays one run: a flange at each end, the valve wheel beside one of them and the gauge in the middle. Its ends are told apart by the way the main faces, as its model is. */
+    private void run(UnderwayRoom room, int side, int first, int length, java.util.SplittableRandom random)
+    {
+        int faceAlong = -SIDES[side][0];
+        int faceAcross = -SIDES[side][1];
+        boolean runsAlong = faceAlong == 0;
+        int facing = builder.frame.compass(faceAlong, faceAcross);
+        // A model's west is a quarter turn back from where it faces: the first length is its west end when the run steps east from it
+        boolean firstIsWest = builder.frame.compass(runsAlong ? 1 : 0, runsAlong ? 0 : 1) == (facing + 1) % 4;
+        int valve = random.nextBoolean() ? 1 : length - 2;
+        int gauge = length / 2;
+        if (gauge == valve)
+            gauge += valve == 1 ? 1 : -1;
+        for (int index = 0; index < length; index++)
+        {
+            var prop = index == 0 ? (firstIsWest ? MAIN_END_WEST : MAIN_END_EAST)
+                    : index == length - 1 ? (firstIsWest ? MAIN_END_EAST : MAIN_END_WEST)
+                    : index == valve ? MAIN_VALVE
+                    : index == gauge ? MAIN_GAUGE : MAIN;
+            int along = mainAlong(room, side, first + index);
+            int across = mainAcross(room, side, first + index);
+            place(prop, along, mainY(room, along, across), across, faceAlong, faceAcross);
+        }
     }
 
     /**

@@ -118,6 +118,15 @@ public abstract class UnderwayGun extends MountedUnit
         return true;
     }
 
+    /** Its lens is blinded: whatever it aimed at or fired on, it stands idle until it sees again. */
+    public void loseAim(ServerLevel level)
+    {
+        if (phase() != Phase.AIMING && phase() != Phase.FIRING)
+            return;
+        setPhase(Phase.IDLE, 0);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.CROSSBOW_LOADING_START.value(), getSoundSource(), 0.8F, 0.6F);
+    }
+
     private @Nullable Player findTarget(ServerLevel level)
     {
         // The nearest it can be brought to bear on, not the nearest of all: someone out of its arc must not hide someone in it

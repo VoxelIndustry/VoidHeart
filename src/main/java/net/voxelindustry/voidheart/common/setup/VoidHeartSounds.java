@@ -353,6 +353,13 @@ public final class VoidHeartSounds
     // A cell case of the Underway cooking off: the rising whine of its tell, then its burst
     public static final SoundEvent UNDERWAY_CELL_WHINE   = register("block.underway_cell.whine");
     public static final SoundEvent UNDERWAY_CELL_BURST   = register("block.underway_cell.burst");
+    public static final SoundEvent UNDERWAY_MAIN_HISS    = register("block.underway_main.hiss");
+    public static final SoundEvent UNDERWAY_MAIN_TICK    = register("block.underway_main.tick");
+    public static final SoundEvent UNDERWAY_MAIN_STRAIN  = register("block.underway_main.strain");
+    public static final SoundEvent UNDERWAY_MAIN_SHUDDER = register("block.underway_main.shudder");
+    public static final SoundEvent UNDERWAY_MAIN_BURST   = register("block.underway_main.burst");
+    public static final SoundEvent UNDERWAY_MAIN_VALVE   = register("block.underway_main.valve");
+    public static final SoundEvent UNDERWAY_STEAM        = register("block.underway_main.steam");
 
     private VoidHeartSounds()
     {

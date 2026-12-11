@@ -1267,6 +1267,10 @@ public class VoidHeartBlocks
                 UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new UnderwayCabinetBlock(blockProperties, prop), properties.strength(-1.0F, 3600000.0F), true));
             else if (UnderwayCellBlock.isCell(prop))
                 UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new UnderwayCellBlock(blockProperties, prop), properties, true));
+            // A main is the fort's as much as its shell, so it cannot be carried off; a blast still reaches it, to rupture it
+            else if (net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock.isMain(prop))
+                UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock(blockProperties, prop),
+                        properties.strength(-1.0F, 6.0F), true));
             else
                 UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new UnderwayPropBlock(blockProperties, prop), properties, true));
         }

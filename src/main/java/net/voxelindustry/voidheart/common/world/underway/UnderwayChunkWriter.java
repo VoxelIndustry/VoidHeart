@@ -20,6 +20,7 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayEmbrasureBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayPropBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayTrackBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -162,7 +163,10 @@ public final class UnderwayChunkWriter
                 {
                     var written = props[prop.ordinal() * FACING.length + canvas.propFacing(x, y, z)];
                     // A fort's cell cases are armed, but not those the flood has reached
-                    yield UnderwayCellBlock.isCell(prop) && isFlooded(canvas, x, y, z) ? written.setValue(UnderwayCellBlock.ARMED, false) : written;
+                    if (UnderwayCellBlock.isCell(prop) && isFlooded(canvas, x, y, z))
+                        yield written.setValue(UnderwayCellBlock.ARMED, false);
+                    // A drowned main holds no steam, whether its section has power or not
+                    yield UnderwayMainBlock.isMain(prop) && isFlooded(canvas, x, y, z) ? written.setValue(UnderwayMainBlock.PRESSURE, UnderwayMainBlock.Pressure.SPENT) : written;
                 }
                 yield tie(canvas, x, y, z);
             }

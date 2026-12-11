@@ -29,7 +29,7 @@ public final class UnderwayBlasts
     {
     }
 
-    /** A blast: every armed case in its reach with nothing solid between starts its whole tell. */
+    /** A blast: every armed case in its reach with nothing solid between starts its whole tell, and every main under pressure ruptures. */
     public static void blast(ServerLevel level, Vec3 at, double radius)
     {
         reach(level, at, radius, false);
@@ -41,10 +41,11 @@ public final class UnderwayBlasts
         reach(level, at, UnderwayBalance.COOK_REACH, true);
     }
 
-    /** A bullet stopped against a block. */
+    /** A bullet stopped against a block: a case cooks, a main under pressure ruptures. */
     public static void shot(ServerLevel level, BlockPos pos)
     {
-        UnderwayCellBlock.cook(level, pos, 1);
+        if (!UnderwayCellBlock.cook(level, pos, 1))
+            UnderwayMainBlock.rupture(level, pos);
     }
 
     /** @return whether a burst may hurt a body: anyone living but a player in creative or watching */
@@ -67,18 +68,25 @@ public final class UnderwayBlasts
                     pos.setWithOffset(middle, dx, dy, dz);
                     var centre = Vec3.atCenterOf(pos);
                     double distance = centre.distanceTo(at);
-                    if (distance > radius || !level.isLoaded(pos) || !(level.getBlockState(pos).getBlock() instanceof UnderwayCellBlock) || !isReached(level, at, pos))
+                    if (distance > radius || !level.isLoaded(pos))
                         continue;
-                    UnderwayCellBlock.cook(level, pos.immutable(), chain ? CookOff.chainStage(distance) : 1);
+                    var block = level.getBlockState(pos).getBlock();
+                    if (!(block instanceof UnderwayCellBlock) && !(block instanceof UnderwayMainBlock) || !isReached(level, at, pos))
+                        continue;
+                    if (block instanceof UnderwayMainBlock)
+                        UnderwayMainBlock.rupture(level, pos.immutable());
+                    else
+                        UnderwayCellBlock.cook(level, pos.immutable(), chain ? CookOff.chainStage(distance) : 1);
                 }
             }
         }
     }
 
-    /** @return whether nothing but the case itself or another case stands between a blast and a case */
+    /** @return whether nothing but the target itself, a case or a main stands between a blast and it */
     private static boolean isReached(ServerLevel level, Vec3 at, BlockPos target)
     {
         var hit = level.clip(new ClipContext(at, Vec3.atCenterOf(target), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
-        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(target) || level.getBlockState(hit.getBlockPos()).getBlock() instanceof UnderwayCellBlock;
+        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(target) || level.getBlockState(hit.getBlockPos()).getBlock() instanceof UnderwayCellBlock
+                || level.getBlockState(hit.getBlockPos()).getBlock() instanceof UnderwayMainBlock;
     }
 }

@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayEmbrasureBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayHatchBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayTrackBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -23,6 +24,8 @@ import net.voxelindustry.voidheart.common.world.underway.UnderwayBalance;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayPropBox;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
@@ -107,10 +110,66 @@ final class UnderwayPropModels
                     cook.select(stage, plainVariant(hot));
                 generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(cook).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
             }
+            else if (UnderwayMainBlock.isMain(prop))
+                main(generator, prop, block, model);
             else
                 generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(model)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
             generator.registerSimpleItemModel(block, model);
         }
+    }
+
+    /**
+     * A length of steam main: the same at rest, under pressure, spent or shut. Struck, it jolts a pixel along its run and back, its gauge spinning; burst, its pipe is torn open with its lips
+     * peeled back.
+     */
+    private static void main(BlockModelGenerators generator, UnderwayProp prop, Block block, Identifier model)
+    {
+        var spinning = prop == UnderwayProp.MAIN_GAUGE ? Map.of("dials", new Glow("main_dial_spin", 0)) : Map.<String, Glow>of();
+        var tell = model;
+        if (prop == UnderwayProp.MAIN_GAUGE)
+        {
+            tell = ModelLocationUtils.getModelLocation(block, "_tell");
+            generator.modelOutput.accept(tell, () -> model(prop.boxes(), spinning, 0));
+        }
+        var shake = ModelLocationUtils.getModelLocation(block, "_shake");
+        generator.modelOutput.accept(shake, () -> model(prop.boxes(), spinning, 1));
+        var burst = ModelLocationUtils.getModelLocation(block, "_burst");
+        generator.modelOutput.accept(burst, () -> model(torn(prop), Map.of(), 0));
+        var pressure = PropertyDispatch.initial(UnderwayMainBlock.PRESSURE);
+        for (var state : UnderwayMainBlock.Pressure.values())
+        {
+            pressure.select(state, plainVariant(switch (state)
+            {
+                case TELL -> tell;
+                case SHAKE -> shake;
+                case BURST -> burst;
+                default -> model;
+            }));
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(pressure).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+    }
+
+    /** @return a main's boxes with its pipe torn open, a rent four pixels wide off its clamps and fittings, its lips bent back and a flap of it hanging */
+    private static List<UnderwayPropBox> torn(UnderwayProp prop)
+    {
+        int rent = UnderwayMainBlock.rent(prop);
+        var boxes = new ArrayList<UnderwayPropBox>();
+        for (var box : prop.boxes())
+        {
+            if (!box.texture().equals("copper") || box.y0() != 9 || box.x1() <= rent || box.x0() >= rent + UnderwayMainBlock.RENT)
+            {
+                boxes.add(box);
+                continue;
+            }
+            if (box.x0() < rent)
+                boxes.add(new UnderwayPropBox(box.x0(), box.y0(), box.z0(), rent, box.y1(), box.z1(), box.texture(), List.of()));
+            if (box.x1() > rent + UnderwayMainBlock.RENT)
+                boxes.add(new UnderwayPropBox(rent + UnderwayMainBlock.RENT, box.y0(), box.z0(), box.x1(), box.y1(), box.z1(), box.texture(), List.of()));
+        }
+        boxes.add(new UnderwayPropBox(rent, 9, 10, rent + 1, 12, 16, "copper_dark", List.of()));
+        boxes.add(new UnderwayPropBox(rent + UnderwayMainBlock.RENT - 1, 12, 10, rent + UnderwayMainBlock.RENT, 15, 16, "copper_dark", List.of()));
+        boxes.add(new UnderwayPropBox(rent + 1, 7, 9, rent + 3, 9, 12, "copper_dark", List.of()));
+        return boxes;
     }
 
     /** Every tile of a temple's mosaic, whole and chipped, each a cube showing its own piece of the picture, and the bed left where tiles fell. Its item shows the tile at the picture's heart. */
@@ -198,9 +257,15 @@ final class UnderwayPropModels
      */
     private static JsonObject model(UnderwayProp prop, Map<String, Glow> swaps)
     {
+        return model(prop.boxes(), swaps, 0);
+    }
+
+    /** @param shift how far along its run, east in its model, every box is moved */
+    private static JsonObject model(List<UnderwayPropBox> boxes, Map<String, Glow> swaps, int shift)
+    {
         var used = new TreeSet<String>();
         var elements = new JsonArray();
-        for (var box : prop.boxes())
+        for (var box : boxes)
         {
             var glow = swaps.get(box.texture());
             var texture = glow != null ? glow.texture() : box.texture();
@@ -222,16 +287,16 @@ final class UnderwayPropModels
                 faces.add(SIDES.get(face.side()), json);
             }
             var element = new JsonObject();
-            element.add("from", vector(box.x0(), box.y0(), box.z0()));
-            element.add("to", vector(box.x1(), box.y1(), box.z1()));
+            element.add("from", vector(box.x0() + shift, box.y0(), box.z0()));
+            element.add("to", vector(box.x1() + shift, box.y1(), box.z1()));
             element.add("faces", faces);
-            if (glow != null)
+            if (glow != null && glow.light() > 0)
                 element.addProperty("light_emission", glow.light());
             elements.add(element);
         }
 
         var textures = new JsonObject();
-        textures.addProperty("particle", TEXTURES + prop.boxes().getFirst().texture());
+        textures.addProperty("particle", TEXTURES + boxes.getFirst().texture());
         for (var name : used)
             textures.addProperty(name, TEXTURES + name);
         var model = new JsonObject();

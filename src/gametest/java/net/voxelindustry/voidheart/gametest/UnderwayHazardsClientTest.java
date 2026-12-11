@@ -11,8 +11,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -25,19 +30,28 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.voxelindustry.voidheart.common.content.underway.CookOff;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayBlasts;
+import net.voxelindustry.voidheart.common.content.underway.SteamClouds;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
+import net.voxelindustry.voidheart.common.content.underway.security.MountedUnit;
+import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
 import net.voxelindustry.voidheart.common.content.underway.security.UnderwayShots;
+import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayBalance;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayCanvas;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayFort;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayNode;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayPlans;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayRoomKind;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayRuin;
+import net.voxelindustry.voidheart.common.world.underway.UnderwaySection;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -49,7 +63,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The Underway's hazards on real blocks of a real fort. A magazine's cell cases are written armed; an arrow, a blast, TNT or a bolt that misses cooks one, which glows and whines for 1.5 s, then
  * goes up, hurting and setting alight what stands near and cooking the cases around it, so a chain runs along the racks. Broken while cooking it is defused and drops nothing, water keeps it from
- * cooking and quenches it, and a case set down by a player never cooks and is carried off.
+ * cooking and quenches it, and a case set down by a player never cooks and is carried off. The steam mains of the living level burst into scalding steam that blinds the fort's lenses, unless
+ * their valve is turned.
  */
 public class UnderwayHazardsClientTest implements FabricClientGameTest
 {
@@ -57,6 +72,8 @@ public class UnderwayHazardsClientTest implements FabricClientGameTest
     private static final int SEARCH = 12;
     private static final int CHAIN_TIMEOUT_TICKS = 240;
     private static final String TAG = "underway_hazards_staged";
+    /** How long after a burst the lenses are checked: past the first of the steam's blinding passes. */
+    private static final int BLIND_CHECK_TICKS = 8;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -101,6 +118,7 @@ public class UnderwayHazardsClientTest implements FabricClientGameTest
             defuse(context, server, magazines.get(2));
             water(context, server, magazines.get(3));
             causes(context, server, magazines.get(4), magazines.get(5));
+            steam(context, server, fort);
 
             server.runCommand("tick unfreeze");
             server.runCommand("execute in voidheart:daedalus run forceload remove all");
@@ -404,6 +422,356 @@ public class UnderwayHazardsClientTest implements FabricClientGameTest
         });
         server.runCommand("gamemode creative @a");
         context.waitTicks(UnderwayBalance.COOK_STAGES * UnderwayBalance.COOK_STAGE_TICKS + 40);
+    }
+
+    /**
+     * The steam mains of the living level: cold while it is dark, under pressure once it has power. An arrow ruptures a run, which shudders with its gauge spinning, then bursts where it was struck:
+     * the steam scalds through netherite, blinds the lenses in it and those watching through it, and hides what stands behind it; afterwards the run is spent. A valve wheel turned shuts a run even
+     * while it shudders, and opens it again; a blow and a blast rupture one too, and the mains go cold again with the power.
+     */
+    private static void steam(ClientGameTestContext context, TestServerContext server, UnderwayFort fort)
+    {
+        var runs = server.computeOnServer(minecraft -> mainRuns(VoidDaedalus.level(minecraft), fort));
+        expect(runs.size() >= 4, "Only " + runs.size() + " runs of main far enough apart in the galleries of the station under " + fort.pos());
+        var arrowed = runs.get(0);
+        var valved = runs.get(1);
+        var struck = runs.get(2);
+        var blasted = runs.get(3);
+        var key = UnderwaySecurity.Key.at(arrowed.getFirst());
+        System.out.println("[UnderwayHazards] runs of main at " + runs.stream().map(run -> run.getFirst().toShortString() + " (" + run.size() + ")").toList());
+
+        // Dark, the mains are cold and nothing ruptures them
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expect(!UnderwaySecurity.of(level).isLive(level, key), "The living level of the station already had power");
+            for (var pos : arrowed)
+                expect(pressure(level, pos) == UnderwayMainBlock.Pressure.COLD, "A main of a dark section, at " + pos.toShortString() + ", was " + pressure(level, pos));
+            expect(!UnderwayMainBlock.rupture(level, arrowed.get(1)), "A cold main ruptured");
+            // The fort's own units would wake with the power and fire on the player
+            var district = new AABB(fort.pos().originX(), UnderwayLevels.MIN_Y, fort.pos().originZ(), fort.pos().originX() + DistrictPos.SIZE, UnderwayLevels.TOP_Y,
+                    fort.pos().originZ() + DistrictPos.SIZE);
+            level.getEntitiesOfClass(Mob.class, district, mob -> mob instanceof SecurityMob || mob instanceof MountedUnit).forEach(Entity::discard);
+            UnderwaySecurity.of(level).insertCell(level, key, RubrumBalance.CELL_CAPACITY);
+        });
+        waitFor(context, server, 20, "The mains did not come under pressure with the power", minecraft ->
+                runs.stream().allMatch(run -> run.stream().allMatch(pos -> pressure(VoidDaedalus.level(minecraft), pos) == UnderwayMainBlock.Pressure.LIVE)));
+
+        // An arrow at the gauge of a run under pressure
+        var target = arrowed.stream().filter(pos -> server.computeOnServer(minecraft -> prop(VoidDaedalus.level(minecraft), pos)) == UnderwayProp.MAIN_GAUGE).findFirst().orElse(arrowed.get(arrowed.size() / 2));
+        var facing = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getBlockState(target).getValue(UnderwayMainBlock.FACING));
+        var stand = server.computeOnServer(minecraft -> standUnder(VoidDaedalus.level(minecraft), target, facing));
+        expect(stand != null, "Nowhere to stand under the main at " + target.toShortString());
+        var middle = Vec3.atCenterOf(target).add(0, 0.25, 0).relative(facing.getOpposite(), 0.3);
+        aim(context, server, stand.x, stand.y, stand.z, middle.x, middle.y, middle.z);
+        // A zombie in netherite in the slab the burst will fill, a unit in it and two outside, one watching a zombie through it and one away from it
+        var along = facing.getClockWise();
+        var staged = server.computeOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var scalded = floorNear(level, target.relative(facing, 2).relative(along, -1), 4);
+            var inside = floorNear(level, target.relative(facing, 3).relative(along, 1), 4);
+            var watcher = floorNear(level, target.relative(facing, 3).relative(along, 7), 4);
+            var beyond = floorNear(level, target.relative(facing, 3).relative(along, -7), 4);
+            var aside = floorNear(level, target.relative(facing, 3).relative(along, 12), 4);
+            expect(scalded != null && inside != null && watcher != null && beyond != null && aside != null, "No floor to stage the steam's victims around " + target.toShortString());
+            var zombie = stage(level, scalded);
+            for (var slot : new EquipmentSlot[] { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET })
+                zombie.setItemSlot(slot, new ItemStack(switch (slot)
+                {
+                    case HEAD -> Items.NETHERITE_HELMET;
+                    case CHEST -> Items.NETHERITE_CHESTPLATE;
+                    case LEGS -> Items.NETHERITE_LEGGINGS;
+                    default -> Items.NETHERITE_BOOTS;
+                }));
+            // Only watched: the units come up to pressure and go for what they watch, which must stay something they can go for
+            var far = stage(level, beyond);
+            far.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, MobEffectInstance.INFINITE_DURATION, 4));
+            var near = stage(level, Vec3.atBottomCenterOf(BlockPos.containing(watcher)).relative(along, 2));
+            near.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, MobEffectInstance.INFINITE_DURATION, 4));
+            var lensIn = unit(level, inside);
+            var lensThrough = unit(level, watcher);
+            lensThrough.setTarget(far);
+            var lensAside = unit(level, aside);
+            lensAside.setTarget(near);
+            return List.of(zombie.getId(), far.getId(), near.getId(), lensIn.getId(), lensThrough.getId(), lensAside.getId());
+        });
+        // Seen from along the gallery, the run under pressure
+        var view = server.computeOnServer(minecraft -> floorNear(VoidDaedalus.level(minecraft), target.relative(facing, 3).relative(along, 5), 4));
+        expect(view != null, "No floor along the gallery from the main at " + target.toShortString());
+        aim(context, server, view.x, view.y, view.z, middle.x, middle.y - 0.5, middle.z);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-steam-live").withSize(1280, 720));
+        aim(context, server, stand.x, stand.y, stand.z, middle.x, middle.y, middle.z);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var player = player(minecraft);
+            var arrow = EntityTypes.ARROW.create(level, EntitySpawnReason.COMMAND);
+            var eye = player.getEyePosition();
+            arrow.setPos(eye.x, eye.y, eye.z);
+            arrow.setOwner(player);
+            var way = middle.subtract(eye);
+            arrow.shoot(way.x, way.y, way.z, 2.0F, 0);
+            level.addFreshEntity(arrow);
+        });
+        waitFor(context, server, 40, "The arrow did not rupture the main", minecraft -> arrowed.stream().anyMatch(pos -> UnderwayMainBlock.isTelling(VoidDaedalus.level(minecraft).getBlockState(pos))));
+        long started = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getGameTime());
+        aim(context, server, view.x, view.y, view.z, middle.x, middle.y - 0.5, middle.z);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            for (var pos : arrowed)
+                expect(UnderwayMainBlock.isTelling(level.getBlockState(pos)), "A length of the struck run, at " + pos.toShortString() + ", did not shudder with it");
+        });
+        context.takeScreenshot(TestScreenshotOptions.of("underway-steam-tell").withSize(1280, 720));
+        waitFor(context, server, UnderwayBalance.STEAM_TELL_TICKS + 20, "The struck main never burst",
+                minecraft -> arrowed.stream().anyMatch(pos -> pressure(VoidDaedalus.level(minecraft), pos) == UnderwayMainBlock.Pressure.BURST));
+        long tell = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getGameTime()) - started;
+        expect(Math.abs(tell - UnderwayBalance.STEAM_TELL_TICKS) <= 4, "The main shuddered " + tell + " ticks, not about " + UnderwayBalance.STEAM_TELL_TICKS);
+        var burst = server.computeOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            BlockPos torn = null;
+            for (var pos : arrowed)
+            {
+                var pressure = pressure(level, pos);
+                if (pressure == UnderwayMainBlock.Pressure.BURST)
+                    torn = pos;
+                else
+                    expect(pressure == UnderwayMainBlock.Pressure.SPENT, "A length of the burst run, at " + pos.toShortString() + ", was left " + pressure);
+            }
+            expect(SteamClouds.count(level) == 1, SteamClouds.count(level) + " clouds of steam, not one");
+            return torn;
+        });
+        System.out.println("[UnderwayHazards] the arrow at " + target.toShortString() + " burst the main at " + burst.toShortString() + " after " + tell + " ticks");
+        float before = server.computeOnServer(minecraft -> ((LivingEntity) VoidDaedalus.level(minecraft).getEntity(staged.get(0))).getHealth());
+        context.waitTicks(BLIND_CHECK_TICKS);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-steam-cloud").withSize(1280, 720));
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var lensIn = (Mob) level.getEntity(staged.get(3));
+            var lensThrough = (Mob) level.getEntity(staged.get(4));
+            var lensAside = (Mob) level.getEntity(staged.get(5));
+            System.out.println("[UnderwayHazards] steam " + SteamClouds.bounds(level) + ", unit in it at " + lensIn.position() + " eye " + lensIn.getEyePosition() + ", watching through at "
+                    + lensThrough.position() + ", aside at " + lensAside.position());
+            expect(SteamClouds.isBlind(lensIn), "A unit in the steam can still see");
+            expect(SteamClouds.isBlind(lensThrough) && lensThrough.getTarget() == null, "A unit watching a zombie through the steam can still see it: blind " + SteamClouds.isBlind(lensThrough)
+                    + ", watching " + lensThrough.getTarget());
+            expect(!SteamClouds.isBlind(lensAside) && lensAside.getTarget() != null, "A unit watching a zombie away from the steam was blinded");
+            var near = (LivingEntity) level.getEntity(staged.get(2));
+            var far = (LivingEntity) level.getEntity(staged.get(1));
+            expect(!UnderwayShots.isClear(level, near, near.getEyePosition(), far), "A lens saw through the steam");
+            expect(SteamClouds.hides(level, near.getEyePosition(), far.getEyePosition()), "The steam did not stand between the two zombies");
+        });
+        context.waitTicks(40 - BLIND_CHECK_TICKS);
+        float after = server.computeOnServer(minecraft -> ((LivingEntity) VoidDaedalus.level(minecraft).getEntity(staged.get(0))).getHealth());
+        System.out.println("[UnderwayHazards] the zombie in netherite went from " + before + " to " + after + " health in 2 s of steam");
+        expect(before - after >= 3 && before - after <= 5, "Two seconds of steam took " + (before - after) + " health through netherite, not about 4");
+
+        // Once it clears the run only hisses, and the lenses see again
+        waitFor(context, server, UnderwayBalance.STEAM_TICKS + 10, "The steam never cleared", minecraft -> SteamClouds.count(VoidDaedalus.level(minecraft)) == 0);
+        context.waitTicks(10);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-steam-spent").withSize(1280, 720));
+        var torn = Vec3.atCenterOf(burst);
+        aim(context, server, stand.x, stand.y, stand.z, torn.x, torn.y, torn.z);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-steam-torn").withSize(1280, 720));
+        context.waitTicks(UnderwayBalance.STEAM_BLIND_TICKS);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var near = (LivingEntity) level.getEntity(staged.get(2));
+            var far = (LivingEntity) level.getEntity(staged.get(1));
+            expect(!SteamClouds.hides(level, near.getEyePosition(), far.getEyePosition()), "The way through the cleared steam stayed hidden");
+            expect(!SteamClouds.isBlind(level.getEntity(staged.get(4))), "A unit stayed blind long after the steam cleared");
+            expect(!UnderwayMainBlock.rupture(level, burst), "A burst main ruptured again");
+            for (int id : staged)
+                level.getEntity(id).discard();
+        });
+
+        // The valve wheel, turned by hand while the run shudders, shuts it before it bursts; turned again, it opens
+        var valve = valved.stream().filter(pos -> server.computeOnServer(minecraft -> prop(VoidDaedalus.level(minecraft), pos)) == UnderwayProp.MAIN_VALVE).findFirst().orElseThrow();
+        var valveFacing = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getBlockState(valve).getValue(UnderwayMainBlock.FACING));
+        var under = server.computeOnServer(minecraft -> standUnder(VoidDaedalus.level(minecraft), valve, valveFacing));
+        expect(under != null, "Nowhere to stand under the valve at " + valve.toShortString());
+        var wheel = Vec3.atCenterOf(valve).add(0, -0.32, 0).relative(valveFacing.getOpposite(), 0.15);
+        aim(context, server, under.x, under.y, under.z, wheel.x, wheel.y, wheel.z);
+        server.runOnServer(minecraft -> expect(UnderwayMainBlock.rupture(VoidDaedalus.level(minecraft), valved.getFirst()), "The run with the valve did not rupture"));
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(UnderwayBalance.STEAM_TELL_TICKS + 10);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            for (var pos : valved)
+                expect(pressure(level, pos) == UnderwayMainBlock.Pressure.SHUT, "The valve turned while it shuddered left the run's length at " + pos.toShortString() + " " + pressure(level, pos));
+            expect(SteamClouds.count(level) == 0, "A shut run burst anyway");
+            expect(!UnderwayMainBlock.rupture(level, valve), "A shut run ruptured");
+        });
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(4);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            for (var pos : valved)
+                expect(pressure(level, pos) == UnderwayMainBlock.Pressure.LIVE, "The valve turned again left the run's length at " + pos.toShortString() + " " + pressure(level, pos));
+        });
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(4);
+        server.runOnServer(minecraft -> expect(pressure(VoidDaedalus.level(minecraft), valve) == UnderwayMainBlock.Pressure.SHUT, "The valve turned a third time did not shut its run"));
+
+        // A blow from a player in survival ruptures a main, whose steam scalds that player too
+        var blow = struck.get(struck.size() / 2);
+        var blowFacing = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getBlockState(blow).getValue(UnderwayMainBlock.FACING));
+        var beneath = server.computeOnServer(minecraft -> standUnder(VoidDaedalus.level(minecraft), blow, blowFacing));
+        expect(beneath != null, "Nowhere to stand under the main at " + blow.toShortString());
+        var pipe = Vec3.atCenterOf(blow).add(0, 0.25, 0).relative(blowFacing.getOpposite(), 0.3);
+        aim(context, server, beneath.x, beneath.y, beneath.z, pipe.x, pipe.y, pipe.z);
+        server.runCommand("gamemode survival @a");
+        server.runCommand("effect clear @a");
+        // Hungry enough not to heal back what the steam takes
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).getFoodData().setFoodLevel(16);
+            player(minecraft).getFoodData().setSaturation(0);
+        });
+        context.waitTicks(2);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        waitFor(context, server, 10, "A blow did not rupture the main", minecraft -> UnderwayMainBlock.isTelling(VoidDaedalus.level(minecraft).getBlockState(blow)));
+        waitFor(context, server, UnderwayBalance.STEAM_TELL_TICKS + 10, "The main struck by a blow never burst", minecraft -> SteamClouds.count(VoidDaedalus.level(minecraft)) == 1);
+        float whole = server.computeOnServer(minecraft -> player(minecraft).getHealth());
+        var placed = server.computeOnServer(minecraft -> player(minecraft).position());
+        server.runOnServer(minecraft -> expect(SteamClouds.isIn(VoidDaedalus.level(minecraft), placed), "The player under the main struck by the blow is not in its steam"));
+        context.waitTicks(40);
+        // The steam scalds without shoving, so standing still keeps one in it
+        server.runOnServer(minecraft -> expect(player(minecraft).position().distanceTo(placed) < 0.1, "The steam moved the player from " + placed + " to " + player(minecraft).position()));
+        float scalded = server.computeOnServer(minecraft -> player(minecraft).getHealth());
+        System.out.println("[UnderwayHazards] the player went from " + whole + " to " + scalded + " health in 2 s of steam");
+        expect(whole - scalded >= 3 && whole - scalded <= 5, "Two seconds of steam took " + (whole - scalded) + " health from the player, not about 4");
+        server.runCommand("gamemode creative @a");
+        server.runCommand("effect give @a minecraft:instant_health 1 5 true");
+        server.runOnServer(minecraft -> player(minecraft).getFoodData().setFoodLevel(20));
+        server.runOnServer(minecraft -> SteamClouds.clear(VoidDaedalus.level(minecraft)));
+
+        // A blast ruptures a main as it cooks a case
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var at = blasted.get(blasted.size() / 2);
+            var from = Vec3.atCenterOf(at).relative(level.getBlockState(at).getValue(UnderwayMainBlock.FACING), 2).add(0, -1, 0);
+            UnderwayBlasts.blast(level, from, 3);
+            expect(blasted.stream().anyMatch(pos -> UnderwayMainBlock.isTelling(level.getBlockState(pos))), "A blast beside a main did not rupture it");
+        });
+        context.waitTicks(UnderwayBalance.STEAM_TELL_TICKS + 4);
+
+        // With the power gone the mains go cold, but for what burst and what was shut
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            SteamClouds.clear(level);
+            UnderwaySecurity.of(level).removeCell(level, key);
+            for (var run : runs.subList(4, runs.size()))
+                for (var pos : run)
+                    expect(pressure(level, pos) == UnderwayMainBlock.Pressure.COLD, "A main at " + pos.toShortString() + " stayed " + pressure(level, pos) + " once the power was gone");
+            expect(pressure(level, burst) == UnderwayMainBlock.Pressure.BURST, "The burst main healed with the power gone");
+            for (var pos : valved)
+                expect(pressure(level, pos) == UnderwayMainBlock.Pressure.SHUT, "A shut main changed with the power gone");
+        });
+    }
+
+    /** @return the runs of main in the station's galleries, each from its west end, none within 16 blocks of another chosen, the longest first */
+    private static List<List<BlockPos>> mainRuns(ServerLevel level, UnderwayFort fort)
+    {
+        var frame = fort.frame();
+        var all = new ArrayList<List<BlockPos>>();
+        for (var spot : fort.props())
+        {
+            if (spot.prop() != UnderwayProp.MAIN_VALVE || UnderwaySection.at(spot.y()) != UnderwaySection.LIVING)
+                continue;
+            var pos = new BlockPos(frame.x(spot.along(), spot.across()), spot.y(), frame.z(spot.along(), spot.across()));
+            var run = UnderwayMainBlock.run(level, pos);
+            if (run.size() >= UnderwayBalance.MAIN_RUN_MIN)
+                all.add(run);
+        }
+        all.sort(Comparator.comparingInt(List<BlockPos>::size).reversed());
+        var chosen = new ArrayList<List<BlockPos>>();
+        for (var run : all)
+        {
+            if (chosen.stream().allMatch(other -> other.getFirst().distSqr(run.getFirst()) >= 16 * 16))
+                chosen.add(run);
+        }
+        // The rest of the level's runs follow, to see them go cold with the power
+        for (var run : all)
+            if (!chosen.contains(run))
+                chosen.add(run);
+        return chosen;
+    }
+
+    private static UnderwayMainBlock.Pressure pressure(ServerLevel level, BlockPos pos)
+    {
+        var state = level.getBlockState(pos);
+        return state.getBlock() instanceof UnderwayMainBlock ? state.getValue(UnderwayMainBlock.PRESSURE) : null;
+    }
+
+    private static UnderwayProp prop(ServerLevel level, BlockPos pos)
+    {
+        return level.getBlockState(pos).getBlock() instanceof UnderwayMainBlock main ? main.prop() : null;
+    }
+
+    /** @return the feet of free floor two or three blocks out from a main on the wall, that sees it, or null */
+    private static Vec3 standUnder(ServerLevel level, BlockPos main, Direction facing)
+    {
+        for (int out = 2; out <= 3; out++)
+        {
+            for (int side = 0; side <= 2; side++)
+            {
+                int along = side == 2 ? -1 : side;
+                var column = main.relative(facing, out).relative(facing.getClockWise(), along);
+                for (int down = 1; down <= 6; down++)
+                {
+                    var feet = column.below(down);
+                    if (!isFloor(level, feet))
+                        continue;
+                    var eye = Vec3.atBottomCenterOf(feet).add(0, 1.62, 0);
+                    var hit = level.clip(new ClipContext(eye, Vec3.atCenterOf(main).add(0, 0.25, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                    if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(main))
+                        return Vec3.atBottomCenterOf(feet);
+                    break;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** @return the feet of free floor in the column at a place or below it, or in one beside it, or null */
+    private static Vec3 floorNear(ServerLevel level, BlockPos at, int down)
+    {
+        for (int ring = 0; ring <= 1; ring++)
+        {
+            for (int dz = -ring; dz <= ring; dz++)
+            {
+                for (int dx = -ring; dx <= ring; dx++)
+                {
+                    for (int below = 0; below <= down; below++)
+                    {
+                        var feet = at.offset(dx, -below, dz);
+                        if (isFloor(level, feet))
+                            return Vec3.atBottomCenterOf(feet);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** A unit no section posted, so it stands awake: a lens to blind. */
+    private static Mob unit(ServerLevel level, Vec3 at)
+    {
+        var automaton = VoidHeartEntities.AUTOMATON.create(level, EntitySpawnReason.COMMAND);
+        automaton.snapTo(at.x, at.y, at.z, 0, 0);
+        automaton.addTag(TAG);
+        level.addFreshEntity(automaton);
+        return automaton;
     }
 
     /** @return each magazine's cases, the most first */
