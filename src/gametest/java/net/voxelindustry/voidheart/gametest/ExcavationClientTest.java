@@ -109,6 +109,7 @@ public class ExcavationClientTest implements FabricClientGameTest
 
             ravenousBite(context, server);
             biteSparesWhatItShould(context, server);
+            hardestBlockSetsTheSwing(context, server);
             toolTooltipAndInlay(context, server);
 
             gnawerKeeps(context, server);
@@ -200,9 +201,9 @@ public class ExcavationClientTest implements FabricClientGameTest
         previewSweep(context, server, "ravenous-preview-square", TX + 3.5, BITTEN);
         aimFrom(context, server, TX + 3.5, FLAT_FEET, 0.5, BITTEN.getX() + 0.5, BITTEN.getY() + 0.5, BITTEN.getZ());
         setHudHidden(context, true);
-        // Mined with a held click, so the face reaches the server the way it does in play
+        // Mined with a held click, so the face reaches the server the way it does in play. The deepslate in the bite sets the swing's pace
         context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
-        waitFor(context, server, 60, "The held click never broke the aimed block", minecraft -> isAir(minecraft, BITTEN));
+        waitFor(context, server, 200, "The held click never broke the aimed block", minecraft -> isAir(minecraft, BITTEN));
         context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitTicks(2);
         context.takeScreenshot("ravenous-bite-crumbling");
@@ -345,6 +346,46 @@ public class ExcavationClientTest implements FabricClientGameTest
 
         server.runOnServer(minecraft -> player(minecraft).setShiftKeyDown(false));
         clearScene(server);
+    }
+
+    /**
+     * Stone struck beside obsidian breaks no faster than the obsidian would, on the client that mines and on the server that checks the break, and the bite
+     * then eats the obsidian with it. A plain pickaxe still breaks the stone at the stone's pace.
+     */
+    private static void hardestBlockSetsTheSwing(ClientGameTestContext context, TestServerContext server)
+    {
+        clearArea(server, TX);
+        buildWall(server);
+        var obsidian = BITTEN.east();
+        server.runCommand("setblock " + obsidian.getX() + " " + obsidian.getY() + " " + obsidian.getZ() + " obsidian");
+        server.runOnServer(minecraft -> holdAndFeed(minecraft, new ItemStack(Items.DIAMOND_PICKAXE), 20, 5));
+        aimFrom(context, server, TX + 3.5, FLAT_FEET, 0.5, BITTEN.getX() + 0.5, BITTEN.getY() + 0.5, BITTEN.getZ());
+
+        // Per tick of mining: the stone, then the obsidian
+        var plain = context.computeOnClient(minecraft -> progress(minecraft.player, minecraft.level, obsidian));
+        expect(plain[0] > plain[1] * 5, "Expected a plain pickaxe to break stone far faster than obsidian, got " + plain[0] + " and " + plain[1]);
+
+        server.runOnServer(minecraft -> holdAndFeed(minecraft, gluttonous(Items.DIAMOND_PICKAXE), 20, 5));
+        context.waitTicks(3);
+        var client = context.computeOnClient(minecraft -> progress(minecraft.player, minecraft.level, obsidian));
+        var checked = server.computeOnServer(minecraft -> progress(player(minecraft), minecraft.overworld(), obsidian));
+        expect(Math.abs(client[0] - client[1]) < 1e-6, "Expected the client to mine the stone at the obsidian's pace, got " + client[0] + " and " + client[1]);
+        expect(Math.abs(checked[0] - checked[1]) < 1e-6, "Expected the server to check the stone at the obsidian's pace, got " + checked[0] + " and " + checked[1]);
+
+        var ticks = (int) Math.ceil(1 / client[1]);
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(ticks / 2);
+        expect(server.computeOnServer(minecraft -> !isAir(minecraft, BITTEN)), "Expected the stone to hold out half the obsidian's time, " + ticks + " ticks");
+        waitFor(context, server, ticks + 60, "The held click never broke the stone beside the obsidian", minecraft -> isAir(minecraft, BITTEN));
+        context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(10);
+        expect(server.computeOnServer(minecraft -> isAir(minecraft, obsidian)), "Expected the bite to eat the obsidian it waited on");
+        clearScene(server);
+    }
+
+    private static float[] progress(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level, BlockPos obsidian)
+    {
+        return new float[] { level.getBlockState(BITTEN).getDestroyProgress(player, level, BITTEN), level.getBlockState(obsidian).getDestroyProgress(player, level, obsidian) };
     }
 
     private static void toolTooltipAndInlay(ClientGameTestContext context, TestServerContext server)

@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -33,7 +34,8 @@ import java.util.UUID;
  * A pickaxe or shovel infused with Ravenous Gold keeps eating, one ring per tick, nearest first. Breaking an ore takes the vein of the same ore around it.
  * Breaking anything else takes a square on the face hit, going straight in, and never lower than the wielder's feet or the broken block, so walls and
  * floors come out flat. The bitten blocks cost the wielder's hunger and none of the tool's durability, and their drops gather where the first block broke.
- * Sneaking breaks a single block. A starved wielder's tool stops biting until they eat.
+ * Sneaking breaks a single block. A starved wielder's tool stops biting until they eat. The swing is as slow as the slowest block the bite would take, so
+ * striking cobblestone beside obsidian takes as long as striking the obsidian.
  * <p>
  * The client plans with the same rules to outline what a swing would take.
  */
@@ -49,6 +51,12 @@ public final class RavenousBite
      * Set while the bite breaks a block, so that break doesn't bite in turn.
      */
     private static boolean biting;
+
+    /**
+     * Set on a thread while it weighs the blocks a bite would take, so weighing one doesn't plan a bite of its own. The client and an integrated server
+     * weigh on threads of their own.
+     */
+    private static final ThreadLocal<Boolean> WEIGHING = ThreadLocal.withInitial(() -> false);
 
     private RavenousBite()
     {
@@ -117,6 +125,32 @@ public final class RavenousBite
         // A swing at a wall never digs lower than the wielder's feet or the broken block, whichever is lower
         var lowestY = face.getAxis().isHorizontal() ? Math.min(Mth.floor(player.getY()), origin.getY()) : level.getMinY();
         return BitePlan.square(origin, face, DiggingProficiency.squareRadius(stage), DiggingProficiency.squareDepth(stage), lowestY, edible);
+    }
+
+    /**
+     * How far one tick of mining takes the struck block: no further than it would take the slowest block the bite would eat with it.
+     *
+     * @param progress how far it takes the struck block alone
+     */
+    public static float slowedProgress(Player player, BlockGetter getter, BlockPos pos, BlockState struck, float progress)
+    {
+        if (WEIGHING.get() || !(getter instanceof Level level) || !canBite(player, player.getMainHandItem(), struck))
+            return progress;
+
+        WEIGHING.set(true);
+        try
+        {
+            var slowest = progress;
+            for (var ring : plan(level, player, player.getMainHandItem(), pos, struck, faceHit(player, pos)))
+            {
+                for (var bitten : ring)
+                    slowest = Math.min(slowest, level.getBlockState(bitten).getDestroyProgress(player, level, bitten));
+            }
+            return slowest;
+        } finally
+        {
+            WEIGHING.set(false);
+        }
     }
 
     public static boolean isOre(BlockState state)
