@@ -9,36 +9,52 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
  */
 final class BrainBoxes
 {
-    private static final float TOP_U0  = 3 / 32F;
-    private static final float TOP_U1  = 13 / 32F;
-    private static final float SIDE_U0 = 19 / 32F;
-    private static final float SIDE_U1 = 29 / 32F;
-    private static final float BAND_V0 = 3;
-    private static final float BAND_V1 = 13;
-    private static final float BAND    = 16;
+    private static final float TOP_U  = 8;
+    private static final float SIDE_U = 24;
+    private static final float BAND   = 16;
+    private static final float WIDTH  = 32;
+    /** Texels clear of the rim, centred in each half of a band. */
+    private static final float CLEAR  = 10;
 
     private BrainBoxes()
     {
     }
 
     /**
+     * Each face takes one texel per model pixel from the middle of its half of the band, so no face is stretched; a face wider than the clear
+     * middle shrinks the texture evenly on both axes.
+     *
      * @param band  which 16 pixel band of the texture to use
      * @param bands how many bands the texture holds
      */
     static void box(PoseStack.Pose pose, VertexConsumer buffer, int light, float x0, float y0, float z0, float x1, float y1, float z1, int band, int bands)
     {
-        float v0 = (band * BAND + BAND_V0) / (bands * BAND);
-        float v1 = (band * BAND + BAND_V1) / (bands * BAND);
+        float height = bands * BAND;
+        float midV = band * BAND + BAND / 2;
+        float dx = (x1 - x0) * 16;
+        float dy = (y1 - y0) * 16;
+        float dz = (z1 - z0) * 16;
 
-        SolidQuads.quad(pose, buffer, light, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, TOP_U0, v0, TOP_U1, v1, 0, 1, 0);
-        SolidQuads.quad(pose, buffer, light, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, TOP_U0, v0, TOP_U1, v1, 0, -1, 0);
-        SolidQuads.quad(pose, buffer, light, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, SIDE_U0, v0, SIDE_U1, v1, 0, 0, -1);
-        SolidQuads.quad(pose, buffer, light, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, SIDE_U0, v0, SIDE_U1, v1, 0, 0, 1);
-        SolidQuads.quad(pose, buffer, light, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, SIDE_U0, v0, SIDE_U1, v1, -1, 0, 0);
-        SolidQuads.quad(pose, buffer, light, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, SIDE_U0, v0, SIDE_U1, v1, 1, 0, 0);
+        float[] top = window(TOP_U, midV, dx, dz, height);
+        float[] ns = window(SIDE_U, midV, dx, dy, height);
+        float[] we = window(SIDE_U, midV, dz, dy, height);
+
+        SolidQuads.quad(pose, buffer, light, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, top[0], top[1], top[2], top[3], 0, 1, 0);
+        SolidQuads.quad(pose, buffer, light, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, top[0], top[1], top[2], top[3], 0, -1, 0);
+        SolidQuads.quad(pose, buffer, light, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, ns[0], ns[1], ns[2], ns[3], 0, 0, -1);
+        SolidQuads.quad(pose, buffer, light, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, ns[0], ns[1], ns[2], ns[3], 0, 0, 1);
+        SolidQuads.quad(pose, buffer, light, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, we[0], we[1], we[2], we[3], -1, 0, 0);
+        SolidQuads.quad(pose, buffer, light, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, we[0], we[1], we[2], we[3], 1, 0, 0);
     }
 
-    /** Corners from the top left, counterclockwise as seen from outside. */
+    /** u0, v0, u1, v1 of a face {@code across} by {@code down} pixels, centred on the given texel. */
+    static float[] window(float midU, float midV, float across, float down, float height)
+    {
+        float scale = Math.min(1, CLEAR / Math.max(across, down));
+        float halfU = across * scale / 2;
+        float halfV = down * scale / 2;
+        return new float[] { (midU - halfU) / WIDTH, (midV - halfV) / height, (midU + halfU) / WIDTH, (midV + halfV) / height };
+    }
 
     /** Swells and shrinks around 1, the brain thinking. */
     static float pulse(float time, float periodTicks, float amplitude, int seed)
