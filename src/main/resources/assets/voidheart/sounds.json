@@ -8205,6 +8205,28 @@
       }
     ]
   },
+  "block.precentor_grille.move": {
+    "subtitle": "subtitles.voidheart.block.precentor_grille.move",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.precentor_grille.shut": {
+    "subtitle": "subtitles.voidheart.block.precentor_grille.shut",
+    "sounds": [
+      {
+        "name": "minecraft:block.deepslate_bricks.place",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
   "entity.weeper.weep": {
     "subtitle": "subtitles.voidheart.entity.weeper.weep",
     "sounds": [
@@ -8488,6 +8510,60 @@
       }
     ]
   },
+  "entity.thurifer.hymn": {
+    "subtitle": "subtitles.voidheart.entity.thurifer.hymn",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.chime",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.precentor.cue": {
+    "subtitle": "subtitles.voidheart.entity.precentor.cue",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.basedrum",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "item.precentors_baton.beat": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.hat",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 1.0
+      }
+    ]
+  },
+  "item.precentors_baton.chime": {
+    "subtitle": "subtitles.voidheart.item.precentors_baton.chime",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.hymn_ring.burn": {
+    "subtitle": "subtitles.voidheart.entity.hymn_ring.burn",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.burn",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 1.0
+      }
+    ]
+  },
   "entity.almoner.drift": {
     "subtitle": "subtitles.voidheart.entity.almoner.drift",
     "sounds": [
@@ -8528,6 +8604,28 @@
         "name": "minecraft:entity.evoker_fangs.attack",
         "type": "event",
         "pitch": 1.3,
+        "volume": 1.0
+      }
+    ]
+  },
+  "ambient.shores.vision": {
+    "subtitle": "subtitles.voidheart.ambient.shores.vision",
+    "sounds": [
+      {
+        "name": "minecraft:block.end_portal.spawn",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.7
+      }
+    ]
+  },
+  "ambient.shores.vision_close": {
+    "subtitle": "subtitles.voidheart.ambient.shores.vision_close",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event",
+        "pitch": 0.5,
         "volume": 1.0
       }
     ]

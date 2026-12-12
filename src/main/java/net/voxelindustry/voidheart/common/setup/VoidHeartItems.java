@@ -25,6 +25,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Item.Properties;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.door.RiftKeyItem;
@@ -111,9 +112,16 @@ public class VoidHeartItems
     public static Item LAMPLIGHTERS_SNUFFER;
     public static Item TALLYMANS_LEDGER;
     public static Item ALMONERS_PURSE;
+    public static Item THURIFERS_CENSER;
+    public static Item PRECENTORS_BATON;
     public static Item DAEDALUS_CARVING_FRAGMENT;
     public static Item SHORES_MOSAIC_FRAGMENT;
     public static Item STUDY_LEAF;
+    public static Item FOLIO;
+    public static Item BLACK_BLOOD;
+    public static Item PILGRIM_CLOTH;
+    public static Item COVENANT_BANNER;
+    public static Item TIDE_LENS;
     public static Item SALT;
     public static Item QUICKSILVER;
     public static Item SEARING_OIL;
@@ -206,11 +214,20 @@ public class VoidHeartItems
         LAMPLIGHTERS_SNUFFER = registerItem("lamplighters_snuffer", net.voxelindustry.voidheart.common.content.shores.pilgrim.LamplightersSnufferItem::new);
         TALLYMANS_LEDGER = registerItem("tallymans_ledger", net.voxelindustry.voidheart.common.content.shores.pilgrim.TallymansLedgerItem::new);
         ALMONERS_PURSE = registerItem("almoners_purse", net.voxelindustry.voidheart.common.content.shores.pilgrim.AlmonersPurseItem::new);
+        THURIFERS_CENSER = registerItem("thurifers_censer", net.voxelindustry.voidheart.common.content.shores.pilgrim.ThurifersCenserItem::new);
+        PRECENTORS_BATON = registerItem("precentors_baton", net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorsBatonItem::new);
         DAEDALUS_CARVING_FRAGMENT = registerItem("daedalus_carving_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.DAEDALUS));
         SHORES_MOSAIC_FRAGMENT = registerItem("shores_mosaic_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.SHORES));
         STUDY_LEAF = registerItem("study_leaf", net.voxelindustry.voidheart.common.content.atelier.StudyLeafItem::new);
+        FOLIO = registerItem("folio", net.voxelindustry.voidheart.common.content.shores.FolioItem::new);
+        BLACK_BLOOD = registerItem("black_blood", properties -> new Item(properties.stacksTo(16).craftRemainder(Items.GLASS_BOTTLE)));
+        PILGRIM_CLOTH = registerItem("pilgrim_cloth", Item::new);
+        COVENANT_BANNER = registerItem("covenant_banner", properties -> new net.voxelindustry.voidheart.common.content.shores.banner.CovenantBannerItem(properties.stacksTo(1)
+                .rarity(net.minecraft.world.item.Rarity.RARE)));
+        TIDE_LENS = registerItem("tide_lens", properties -> new LoreItem(properties.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE),
+                "voidheart.tide_lens.lore", "voidheart.tide_lens.use"));
 
         SALT = registerItem("salt", properties -> new SaltItem(properties, "voidheart.salt.lore", "voidheart.salt.use"));
         QUICKSILVER = registerItem("quicksilver", Item::new);

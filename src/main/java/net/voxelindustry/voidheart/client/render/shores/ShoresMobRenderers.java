@@ -39,6 +39,17 @@ public final class ShoresMobRenderers
         ModelLayerRegistry.registerModelLayer(AlmonersPurseWornRender.LAYER, AlmonersPurseWornRender::createLayer);
         eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.ALMONERS_PURSE,
                 AlmonersPurseWornRender::new);
+        ModelLayerRegistry.registerModelLayer(ThurifersCenserWornRender.LAYER, ThurifersCenserWornRender::createLayer);
+        eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.THURIFERS_CENSER,
+                ThurifersCenserWornRender::new);
+        ModelLayerRegistry.registerModelLayer(PrecentorsBatonWornRender.LAYER, PrecentorsBatonWornRender::createLayer);
+        eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.PRECENTORS_BATON,
+                PrecentorsBatonWornRender::new);
+        ModelLayerRegistry.registerModelLayer(SealedApparatusModel.LAYER, SealedApparatusModel::createLayer);
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.shores.ShoresContent.SEALED_APPARATUS_TILE,
+                SealedApparatusRender::new);
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.shores.ShoresContent.TIDE_WINDOW_TILE,
+                TideWindowRender::new);
         for (var weapon : TakenOrigin.Weapon.values())
             ModelLayerRegistry.registerModelLayer(TakenModel.LAYERS[weapon.ordinal()], () -> TakenModel.createLayer(weapon));
         EntityRenderers.register(VoidHeartEntities.TAKEN, TakenRender::new);
@@ -50,6 +61,7 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.STANDARD, StandardRender::new);
         ModelLayerRegistry.registerModelLayer(RuneBannerModel.LAYER, RuneBannerModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.RUNE_BANNER, RuneBannerRender::new);
+        EntityRenderers.register(VoidHeartEntities.COVENANT_BANNER, CovenantBannerRender::new);
         ModelLayerRegistry.registerModelLayer(NoviceModel.LAYER, NoviceModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.NOVICE, NoviceRender::new);
         EntityRenderers.register(VoidHeartEntities.NOVICE_RUNE, NoviceRuneRender::new);
@@ -72,7 +84,11 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.TALLYMAN, PilgrimRender::new);
         EntityRenderers.register(VoidHeartEntities.TALLY_MARK, TallyMarkRender::new);
         EntityRenderers.register(VoidHeartEntities.ALMONER, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.THURIFER, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.PRECENTOR, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.HYMN_RING, HymnRingRender::new);
         EntityRenderers.register(VoidHeartEntities.BITING_COIN, BitingCoinRender::new);
         EntityRenderers.register(VoidHeartEntities.PURSE_COIN, BitingCoinRender::new);
+        EntityRenderers.register(VoidHeartEntities.CENSER_RING, HymnRingRender::new);
     }
 }

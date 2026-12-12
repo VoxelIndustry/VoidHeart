@@ -377,6 +377,79 @@ public class VoidHeartRenderTypes
                 RenderSetup.builder(TINT_PIPELINE).setOitPipelines(OIT_TINT).withTexture("Sampler0", key).sortOnUpload().createRenderSetup()));
     }
 
+    /**
+     * The vision over the Shores' sea, see {@code throne_vision.fsh}: a sheet drawn far past the land that no fog thins, shown texel by texel as its
+     * mask says the haze parts, the vertex alpha carrying how far it has. The body is blended over the sky, haze still clinging at the parting's front,
+     * and its light added over it.
+     */
+    private static final Identifier THRONE_VISION_SHADER = Identifier.fromNamespaceAndPath(MODID, "core/throne_vision");
+
+    private enum VisionLayer
+    {
+        BODY,
+        LIGHT,
+        HAZE
+    }
+
+    private static RenderPipeline throneVisionPipeline(String name, VisionLayer layer)
+    {
+        var builder = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+                .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/" + name))
+                .withFragmentShader(THRONE_VISION_SHADER)
+                .withColorTargetState(new ColorTargetState(layer == VisionLayer.LIGHT ? BlendFunction.LIGHTNING : BlendFunction.TRANSLUCENT))
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+                .withCull(false);
+        visionLayer(builder, layer);
+        return builder.build();
+    }
+
+    private static OitPipelineSet throneVisionOit(String name, VisionLayer layer)
+    {
+        var base = RenderPipeline.builder(OIT_ENTITY_SOFT_SNIPPET, RenderPipelines.EYES_SNIPPET)
+                .withFragmentShader(THRONE_VISION_SHADER)
+                .withCull(false);
+        visionLayer(base, layer);
+        if (layer == VisionLayer.LIGHT)
+            base.withShaderDefine("OIT_ADDITIVE");
+        return OitPipelineSet.builder(MODID + "_" + name, base).build();
+    }
+
+    private static void visionLayer(RenderPipeline.Builder builder, VisionLayer layer)
+    {
+        if (layer == VisionLayer.HAZE)
+            builder.withShaderDefine("NO_MASK");
+        else
+            builder.withBindGroupLayout(BindGroupLayouts.DISSOLVE_MASK_SAMPLER);
+        if (layer == VisionLayer.BODY)
+            builder.withShaderDefine("HAZE_FRINGE");
+    }
+
+    private static final RenderPipeline THRONE_VISION_PIPELINE       = throneVisionPipeline("throne_vision", VisionLayer.BODY);
+    private static final RenderPipeline THRONE_VISION_LIGHT_PIPELINE = throneVisionPipeline("throne_vision_light", VisionLayer.LIGHT);
+    private static final RenderPipeline THRONE_VISION_HAZE_PIPELINE  = throneVisionPipeline("throne_vision_haze", VisionLayer.HAZE);
+    private static final OitPipelineSet OIT_THRONE_VISION            = throneVisionOit("throne_vision", VisionLayer.BODY);
+    private static final OitPipelineSet OIT_THRONE_VISION_LIGHT      = throneVisionOit("throne_vision_light", VisionLayer.LIGHT);
+    private static final OitPipelineSet OIT_THRONE_VISION_HAZE       = throneVisionOit("throne_vision_haze", VisionLayer.HAZE);
+
+    /** The haze's banks over the vision, blended over it and faded by their vertex alpha. */
+    public static RenderType throneVisionHaze(Identifier texture)
+    {
+        return RenderType.create(MODID + "_throne_vision_haze", RenderSetup.builder(THRONE_VISION_HAZE_PIPELINE).setOitPipelines(OIT_THRONE_VISION_HAZE)
+                .withTexture("Sampler0", texture).sortOnUpload().createRenderSetup());
+    }
+
+    public static RenderType throneVision(Identifier texture, Identifier mask)
+    {
+        return RenderType.create(MODID + "_throne_vision", RenderSetup.builder(THRONE_VISION_PIPELINE).setOitPipelines(OIT_THRONE_VISION)
+                .withTexture("Sampler0", texture).withTexture("DissolveMaskSampler", mask).createRenderSetup());
+    }
+
+    public static RenderType throneVisionLight(Identifier texture, Identifier mask)
+    {
+        return RenderType.create(MODID + "_throne_vision_light", RenderSetup.builder(THRONE_VISION_LIGHT_PIPELINE).setOitPipelines(OIT_THRONE_VISION_LIGHT)
+                .withTexture("Sampler0", texture).withTexture("DissolveMaskSampler", mask).createRenderSetup());
+    }
+
     private static final Identifier SHIELD_RUNES_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shield_runes.png");
 
     public static final RenderType SHIELD_RUNES = RenderType.create(MODID + "_shield_runes",

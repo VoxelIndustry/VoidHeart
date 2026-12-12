@@ -76,6 +76,12 @@ class ShoresPreview
             }
         }
 
+        var camp = plan.camp(ShoresLanding.SEALED);
+        ImageIO.write(planView(camp.west() - ShoresCamp.BLEND - 4, camp.west() + ShoresCamp.WIDTH + ShoresCamp.BLEND + 4, ShoresCamp.SOUTH - ShoresCamp.BLEND - 4,
+                ShoresCamp.SOUTH + ShoresCamp.DEPTH + ShoresCamp.BLEND + 4, camp.level()), "png", new File(FOLDER, "camp_plan.png"));
+        ImageIO.write(cutAlong(-(ShoresCamp.SOUTH + 27), camp.west() - 24, camp.west() + ShoresCamp.WIDTH + 24, MUSTER_CUT_HEIGHT), "png",
+                new File(FOLDER, "camp_cut_pavilion.png"));
+
         int west = VoidShores.dominionWest(dominion);
         ImageIO.write(planView(west, west + VoidShores.DOMINION_WIDTH, 0, STRAND, STRAND_TOP), "png", new File(FOLDER, "wrecks_dominion_" + dominion + ".png"));
         var drawn = new HashSet<String>();
@@ -215,6 +221,8 @@ class ShoresPreview
                             if (build == ShoresBuild.WRECK)
                                 color = scale(wreckColor(((ShoresWrecks) structure).wreckAt(x, -inland), ((ShoresWrecks) structure).wreckAt(x, -inland)
                                         .code(x, y, -inland)), 0.55F + (y - base) / 20F);
+                            else if (build == ShoresBuild.CAMP)
+                                color = scale(campColor(((ShoresCamp) structure).code(x, y, -inland)), 0.8F + (y - base) / 20F);
                             else if (build.solid())
                                 color = scale(color(build), 0.55F + (y - base) / 90F);
                             break search;
@@ -244,7 +252,26 @@ class ShoresPreview
             case WRECK -> 0x8E78B0;
             case LAMP -> 0xE8F2C8;
             case TALLY -> 0x9CF6B5;
+            case GRILLE -> 0x8E8A7E;
+            case APPARATUS -> 0x6B5530;
+            case LECTERN -> 0x5A3E2A;
+            case RELIEF -> 0xE8DFC4;
+            case CAMP -> 0x8A7C64;
             case EMPTY, AIR -> VOID;
+        };
+    }
+
+    private static int campColor(int code)
+    {
+        return switch (CampBlock.of(code))
+        {
+            case DECK -> 0x4A3424;
+            case POLE, LOG -> 0x2E2016;
+            case CANVAS, CANVAS_STAIRS, CANVAS_SLAB -> 0xB8AE98;
+            case CAMPFIRE -> 0xC0502A;
+            case ATELIER_PROP -> 0xC9A040;
+            case UNDERWAY_PROP -> 0x6E8A6A;
+            case NONE -> VOID;
         };
     }
 

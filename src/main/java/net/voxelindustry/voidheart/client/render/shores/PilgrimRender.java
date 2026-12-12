@@ -21,6 +21,11 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanPattern;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Precentor;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorPattern;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorPattern.Echo;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.ThuriferPattern;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 
 import java.util.Arrays;
@@ -37,14 +42,15 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
 {
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil.png");
-    private static final Identifier GLOW    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil_glow.png");
+    static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil.png");
+    static final Identifier GLOW    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil_glow.png");
     private static final Identifier MASK    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/curse_vigil_mask.png");
     private static final Identifier VEIL    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/weeper_veil.png");
     private static final Identifier OAR     = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/ferryman_oar.png");
     private static final Identifier LANTERN = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/lamplighter_lantern.png");
     private static final Identifier LEDGER  = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/tallyman_ledger.png");
     private static final Identifier PURSE   = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/almoner_purse.png");
+    private static final Identifier CENSER  = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/thurifer_censer.png");
 
     private static final RenderType BODY_TYPE      = RenderTypes.entityCutoutDissolve(TEXTURE, MASK);
     private static final RenderType GLOW_TYPE      = RenderTypes.eyes(GLOW);
@@ -62,6 +68,13 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     /** The purse is solid like the oar; the sigil stitched on it is only ever drawn glowing. */
     private static final RenderType PURSE_TYPE         = RenderTypes.entityCutoutDissolve(PURSE, MASK);
     private static final RenderType PURSE_LIGHT_TYPE   = RenderTypes.eyes(PURSE);
+    private static final RenderType CENSER_TYPE        = RenderTypes.entityCutoutDissolve(CENSER, MASK);
+    private static final RenderType CENSER_LIGHT_TYPE  = RenderTypes.eyes(CENSER);
+    /** The Precentor's echoes of the others' gifts, from pale copies of their sheets: see-through and lit whatever the hall's light. */
+    private static final RenderType VEIL_ECHO_TYPE     = RenderTypes.entityTranslucentEmissive(echo("veil"));
+    private static final RenderType OAR_ECHO_TYPE      = RenderTypes.entityTranslucentEmissive(echo("oar"));
+    private static final RenderType PURSE_ECHO_TYPE    = RenderTypes.entityTranslucentEmissive(echo("purse"));
+    private static final RenderType CENSER_ECHO_TYPE   = RenderTypes.entityTranslucentEmissive(echo("censer"));
 
     /** How much taller than the figure's own size it stands: 3.5 blocks from hem to the point of its hood. */
     public static final float SCALE       = 1.26F;
@@ -80,7 +93,7 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
             { 1.6F, 15.5F, strand(15.5F) }, { -1.6F, 17.8F, strand(17.8F) }, { 1.6F, 20.2F, strand(20.2F) }, { -1.6F, 22.5F, strand(22.5F) },
             { 1.6F, 24.8F, strand(24.8F) }, { -1.6F, 27, strand(27) }
     };
-    private static final float     RUNE_SIZE  = 0.42F;
+    static final float     RUNE_SIZE  = 0.42F;
     /** Half a rune's height on the figure. */
     public static final float      RUNE_HALF  = 8 * RUNE_SIZE;
     /** Which rune breaks at each break, so they don't go out down the robe in a row. */
@@ -95,8 +108,8 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     private static final float FLARE_TICKS   = 3;
     private static final float GUTTER_TICKS  = 14;
     private static final float FLICKER_RATE  = 2.3F;
-    private static final int   SOOT          = 0x0B0709;
-    private static final float SOOT_ALPHA    = 0.9F;
+    static final int   SOOT          = 0x0B0709;
+    static final float SOOT_ALPHA    = 0.9F;
 
     // The hood: dark while it sleeps, a faint glow awake and lit full while it acts, flickering
     private static final float HOOD_AWAKE        = 0.3F;
@@ -120,6 +133,12 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     /** How far its oar may reach out of its box, in blocks. */
     private static final float OAR_CULL    = 5;
 
+    // The Precentor's cue: its staff lifted through the telegraph and struck down at the cue, then the echo of a gift pale in its hand in the staff's place
+    private static final float LIFT_FROM    = 2;
+    private static final float STRIKE_TICKS = 2;
+    private static final float LIFT_HIGH    = 6;
+    private static final float ECHO_ALPHA   = 0.6F;
+
     public static class State extends EntityRenderState
     {
         final VigilFigureModel.Pose  pose       = new VigilFigureModel.Pose();
@@ -129,7 +148,14 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
         final VigilFigureModel.State hoodState  = new VigilFigureModel.State(pose, VigilFigureModel.Pass.HOOD);
         final VigilFigureModel.State emblemState = new VigilFigureModel.State(pose, VigilFigureModel.Pass.EMBLEM);
         final VigilFigureModel.State emblemLightState = new VigilFigureModel.State(pose, VigilFigureModel.Pass.EMBLEM_LIGHT);
+        /** The Precentor's echo of the Weeper's veil, over its hood while it may hold another's gift in its hand. */
+        final VigilFigureModel.Pose  veilPose       = new VigilFigureModel.Pose();
+        final VigilFigureModel.State echoVeilState  = new VigilFigureModel.State(veilPose, VigilFigureModel.Pass.EMBLEM);
         final float[] oar = new float[2];
+        boolean precentor;
+        /** How fully the Precentor's echo shows, 0 to 1, and whether it wears the veil's. */
+        float   echo;
+        boolean echoVeil;
         float   yaw;
         float   hood;
         float   lantern;
@@ -171,8 +197,8 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
     @Override
     protected AABB getBoundingBoxForCulling(Pilgrim pilgrim, float partialTicks)
     {
-        // Its raised arm reaches well out of its box, and an oar further, high over it and round it as it sweeps
-        if (pilgrim.kind() == ShoresPilgrim.FERRYMAN)
+        // Its raised arm reaches well out of its box, and an oar further, high over it and round it as it sweeps; the Precentor's echo of it too
+        if (pilgrim.kind() == ShoresPilgrim.FERRYMAN || pilgrim.kind() == ShoresPilgrim.PRECENTOR)
             return super.getBoundingBoxForCulling(pilgrim, partialTicks).inflate(OAR_CULL, OAR_CULL, OAR_CULL);
         return super.getBoundingBoxForCulling(pilgrim, partialTicks).inflate(1.5, 0.5, 1.5);
     }
@@ -194,6 +220,7 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
             case LAMPLIGHTER -> VigilFigureModel.Emblem.LANTERN;
             case TALLYMAN -> VigilFigureModel.Emblem.LEDGER;
             case ALMONER -> VigilFigureModel.Emblem.PURSE;
+            case THURIFER -> VigilFigureModel.Emblem.CENSER;
             default -> VigilFigureModel.Emblem.NONE;
         };
 
@@ -234,7 +261,15 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
         pose.raise = move != Pilgrim.RESTING && pilgrim.pointsWhile(move) ? acting : 0;
         state.hood = pilgrim.isAwake() ? HOOD_AWAKE + (1 - HOOD_AWAKE) * acting : 0;
         state.lantern = LANTERN_REST + (1 - LANTERN_REST) * acting;
-        if (pose.emblem == VigilFigureModel.Emblem.OAR)
+        state.precentor = pilgrim instanceof Precentor;
+        state.echo = 0;
+        state.echoVeil = false;
+        pose.batonLift = 0;
+        pose.batonAway = false;
+        pose.swing = 0;
+        if (pilgrim instanceof Precentor precentor)
+            extractEcho(precentor, state, move, age, partialTicks);
+        else if (pose.emblem == VigilFigureModel.Emblem.OAR)
         {
             if (move == Ferryman.SWEEP)
                 FerrymanPattern.oarAt(age, Ferryman.swings(pilgrim.broken()), state.oar);
@@ -246,11 +281,89 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
             pose.oarBearing = state.oar[0];
             pose.oarLean = state.oar[1];
         }
+        int hymn = Thurifer.hymnStep(move);
+        if (pilgrim.kind() == ShoresPilgrim.THURIFER && hymn >= 0)
+            pose.swing = ThuriferPattern.swing(age - Pilgrim.TELEGRAPH, hymn);
 
         for (int order = 0; order < PilgrimRunes.RUNES; order++)
             state.sinceBroke[order] = pilgrim.sinceBroke(order, partialTicks);
         state.dissolve = pilgrim.deathTime > 0 ? Math.min(1, (pilgrim.deathTime + partialTicks) / Pilgrim.DEATH_TICKS) : 0;
         state.hurt = pilgrim.hurtTime > 0 && pilgrim.deathTime == 0;
+    }
+
+    /**
+     * The Precentor lifts its staff through a move's telegraph and strikes it down at its cue; then, unless it echoes the Weeper alone, it puts its staff
+     * away and holds the gift of the one it echoes pale in its hand, swung as that one swings it, and wears the veil's echo if it echoes the Weeper.
+     */
+    private static void extractEcho(Precentor precentor, State state, byte move, float age, float partialTicks)
+    {
+        var pose = state.pose;
+        if (move != Pilgrim.RESTING)
+            pose.batonLift = batonLift(age);
+        float shown = precentor.echoShown(partialTicks);
+        byte echoed = precentor.shownMove();
+        var first = PrecentorPattern.first(echoed);
+        if (shown <= 0 || first == null)
+            return;
+        var second = PrecentorPattern.second(echoed);
+        state.echo = shown;
+        state.echoVeil = first.whose() == ShoresPilgrim.WEEPER || second != null && second.whose() == ShoresPilgrim.WEEPER;
+        var hand = handEmblem(first);
+        if (hand == VigilFigureModel.Emblem.NONE && second != null)
+            hand = handEmblem(second);
+        pose.emblem = hand;
+        pose.batonAway = hand != VigilFigureModel.Emblem.NONE;
+        if (state.echoVeil)
+        {
+            var veil = state.veilPose;
+            veil.emblem = VigilFigureModel.Emblem.VEIL;
+            veil.time = pose.time;
+            veil.phase = pose.phase;
+            veil.headYaw = pose.headYaw;
+            veil.headPitch = pose.headPitch;
+            veil.headTilt = pose.headTilt;
+        }
+
+        // Its echoed oar and censer swing as their own pilgrims swing them while the move lasts, and hang at rest as they fade
+        int step = PrecentorPattern.echoStep(echoed, PilgrimRunes.step(precentor.broken()));
+        boolean live = move == echoed;
+        if (hand == VigilFigureModel.Emblem.OAR)
+        {
+            if (live && PrecentorPattern.does(echoed, Echo.OAR))
+                FerrymanPattern.oarAt(age, Ferryman.swingsAt(step), state.oar);
+            else
+            {
+                state.oar[0] = FerrymanPattern.REST_BEARING;
+                state.oar[1] = FerrymanPattern.REST_LEAN;
+            }
+            pose.oarBearing = state.oar[0];
+            pose.oarLean = state.oar[1];
+        }
+        if (hand == VigilFigureModel.Emblem.CENSER && live)
+            pose.swing = ThuriferPattern.swing(age - Pilgrim.TELEGRAPH, step);
+    }
+
+    /** What it holds in its hand echoing that move, or nothing for the Weeper's, which it wears. */
+    private static VigilFigureModel.Emblem handEmblem(Echo echo)
+    {
+        return switch (echo)
+        {
+            case OAR, CURRENT -> VigilFigureModel.Emblem.OAR;
+            case FLING -> VigilFigureModel.Emblem.PURSE;
+            case HYMN -> VigilFigureModel.Emblem.CENSER;
+            case WEEP, VEIL -> VigilFigureModel.Emblem.NONE;
+        };
+    }
+
+    /** How high its staff is lifted that far into a move: up through the telegraph, then struck down at the cue. */
+    private static float batonLift(float age)
+    {
+        float cue = Precentor.CUE;
+        if (age >= cue)
+            return 0;
+        float rise = smooth((age - LIFT_FROM) / (cue - STRIKE_TICKS - LIFT_FROM));
+        float fall = Mth.clamp((cue - age) / STRIKE_TICKS, 0, 1);
+        return LIFT_HIGH * rise * fall;
     }
 
     @Override
@@ -270,7 +383,9 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
         poseStack.translate(0, -VigilFigureModel.HEM_Y / MODEL_UNITS, 0);
 
         collector.submitModel(model, state.bodyState, poseStack, BODY_TYPE, state.lightCoords, overlay, ARGB.white(alive), null, 0);
-        if (pose.emblem != VigilFigureModel.Emblem.NONE && alive > 0)
+        if (state.precentor)
+            submitEcho(state, collector, poseStack, alive);
+        else if (pose.emblem != VigilFigureModel.Emblem.NONE && alive > 0)
         {
             var type = switch (pose.emblem)
             {
@@ -278,6 +393,7 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
                 case LANTERN -> LANTERN_TYPE;
                 case LEDGER -> LEDGER_TYPE;
                 case PURSE -> PURSE_TYPE;
+                case CENSER -> CENSER_TYPE;
                 default -> VEIL_TYPE;
             };
             collector.submitModel(model, state.emblemState, poseStack, type, state.lightCoords, overlay, ARGB.white(alive), null, 0);
@@ -285,15 +401,17 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
 
         var glowing = collector.order(1);
         submitRunes(state, glowing, collector, poseStack, alive);
-        if (pose.emblem == VigilFigureModel.Emblem.LANTERN && alive > 0)
+        // The lantern's flame and the censer's embers flicker, brighter while it acts; the Precentor's echoes have no light of their own
+        if ((pose.emblem == VigilFigureModel.Emblem.LANTERN || pose.emblem == VigilFigureModel.Emblem.CENSER) && !state.precentor && alive > 0)
         {
             float flicker = Mth.sin(time * LANTERN_FLICKER_FAST + pose.phase) * Mth.sin(time * LANTERN_FLICKER_SLOW + 1);
             float light = Mth.clamp(state.lantern * (1 - LANTERN_FLICKER / 2 + flicker * LANTERN_FLICKER), 0, 1) * alive;
-            glowing.submitModel(model, state.emblemLightState, poseStack, LANTERN_LIGHT_TYPE, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+            glowing.submitModel(model, state.emblemLightState, poseStack,
+                    pose.emblem == VigilFigureModel.Emblem.CENSER ? CENSER_LIGHT_TYPE : LANTERN_LIGHT_TYPE, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     ARGB.white(light), null, 0);
         }
         // The ledger's tallies and the purse's sigil glow as the hood does: faint awake, full while it acts
-        if ((pose.emblem == VigilFigureModel.Emblem.LEDGER || pose.emblem == VigilFigureModel.Emblem.PURSE) && state.hood > 0 && alive > 0)
+        if ((pose.emblem == VigilFigureModel.Emblem.LEDGER || pose.emblem == VigilFigureModel.Emblem.PURSE) && !state.precentor && state.hood > 0 && alive > 0)
             glowing.submitModel(model, state.emblemLightState, poseStack, pose.emblem == VigilFigureModel.Emblem.PURSE ? PURSE_LIGHT_TYPE : LEDGER_LIGHT_TYPE,
                     LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ARGB.white(Math.min(1, state.hood * LEDGER_GLOW) * alive), null, 0);
         if (state.hood > 0 && alive > 0)
@@ -303,6 +421,26 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
             glowing.submitModel(model, state.hoodState, poseStack, GLOW_TYPE, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ARGB.white(hood), null, 0);
         }
         poseStack.popPose();
+    }
+
+    /** The Precentor's echo of a gift, pale in its hand, and of the veil over its hood. */
+    private void submitEcho(State state, SubmitNodeCollector collector, PoseStack poseStack, float alive)
+    {
+        float echo = state.echo * alive;
+        if (echo <= 0)
+            return;
+        int tint = ARGB.white(ECHO_ALPHA * echo);
+        var type = switch (state.pose.emblem)
+        {
+            case OAR -> OAR_ECHO_TYPE;
+            case PURSE -> PURSE_ECHO_TYPE;
+            case CENSER -> CENSER_ECHO_TYPE;
+            default -> null;
+        };
+        if (type != null)
+            collector.submitModel(model, state.emblemState, poseStack, type, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, tint, null, 0);
+        if (state.echoVeil)
+            collector.submitModel(model, state.echoVeilState, poseStack, VEIL_ECHO_TYPE, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, tint, null, 0);
     }
 
     private void submitRunes(State state, OrderedSubmitNodeCollector glowing, SubmitNodeCollector collector, PoseStack poseStack, float alive)
@@ -337,6 +475,11 @@ public class PilgrimRender extends EntityRenderer<Pilgrim, PilgrimRender.State>
                 glowing.submitModel(model, runeState, poseStack, GLOW_TYPE, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                         ARGB.white(Mth.clamp(glow, 0, 1) * alive), null, 0);
         }
+    }
+
+    private static Identifier echo(String gift)
+    {
+        return Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/precentor_echo_" + gift + ".png");
     }
 
     /** Where a rune sits on the figure, x, y and z in its model's units. */

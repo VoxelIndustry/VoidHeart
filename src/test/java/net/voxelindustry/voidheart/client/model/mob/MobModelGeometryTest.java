@@ -119,6 +119,7 @@ class MobModelGeometryTest
             new Model("gleaner", GleanerModel::createLayer, "shores/gleaner"),
             new Model("backwash", BackwashModel::createLayer, "shores/backwash"),
             new Model("wreckbound", WreckboundModel::createLayer, "shores/wreckbound/overworld"),
+            new Model("sealed_apparatus", net.voxelindustry.voidheart.client.render.shores.SealedApparatusModel::createLayer, "shores/sealed_apparatus"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
             new Model("wraith", WraithModel::createBodyLayer, "wraith"),

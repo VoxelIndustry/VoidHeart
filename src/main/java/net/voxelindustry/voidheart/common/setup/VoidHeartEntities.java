@@ -163,6 +163,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Herald> HERALD;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Standard> STANDARD;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.RuneBanner> RUNE_BANNER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner> COVENANT_BANNER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Novice> NOVICE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.NoviceRune> NOVICE_RUNE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckEngine> WRECK_ENGINE;
@@ -180,6 +181,10 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Tallyman> TALLYMAN;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark> TALLY_MARK;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Almoner> ALMONER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer> THURIFER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Precentor> PRECENTOR;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing> HYMN_RING;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.CenserRing> CENSER_RING;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin> BITING_COIN;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.PurseCoin>  PURSE_COIN;
 
@@ -302,6 +307,12 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .noLootTable());
         FabricDefaultAttributeRegistry.register(RUNE_BANNER, net.voxelindustry.voidheart.common.content.shores.army.RuneBanner.createAttributes());
+        COVENANT_BANNER = register("covenant_banner", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner::new, MobCategory.MISC)
+                .sized(0.5F, 2.6F)
+                .eyeHeight(2.2F)
+                .clientTrackingRange(10)
+                .noLootTable());
+        FabricDefaultAttributeRegistry.register(COVENANT_BANNER, net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner.createAttributes());
         NOVICE = register("novice", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.Novice::new, MobCategory.MONSTER)
                 .sized(0.5F, 1.6F)
                 .eyeHeight(1.3F)
@@ -397,6 +408,34 @@ public class VoidHeartEntities
                 .fireImmune()
                 .clientTrackingRange(12));
         FabricDefaultAttributeRegistry.register(ALMONER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        THURIFER = register("thurifer", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer::new,
+                        MobCategory.MONSTER)
+                .sized(1.2F, 3.5F)
+                .eyeHeight(3.0F)
+                .fireImmune()
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(THURIFER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        PRECENTOR = register("precentor", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Precentor::new,
+                        MobCategory.MONSTER)
+                .sized(1.2F, 3.5F)
+                .eyeHeight(3.0F)
+                .fireImmune()
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(PRECENTOR, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        HYMN_RING = register("hymn_ring", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.HymnRing::new, MobCategory.MISC)
+                .sized(0.5F, 0.5F)
+                .clientTrackingRange(12)
+                .updateInterval(20)
+                .noSave()
+                .noSummon());
+        CENSER_RING = register("censer_ring", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.CenserRing>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.CenserRing::new, MobCategory.MISC)
+                .sized(0.5F, 0.5F)
+                .clientTrackingRange(12)
+                .updateInterval(20)
+                .noSave()
+                .noSummon());
         BITING_COIN = register("biting_coin", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin>of(
                         net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin::new, MobCategory.MISC)
                 .sized(0.75F, 0.15F)

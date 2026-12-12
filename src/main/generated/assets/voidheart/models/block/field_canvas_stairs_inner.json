@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "voidheart:block/shores/field_canvas_0",
+    "side": "voidheart:block/shores/field_canvas_0",
+    "top": "voidheart:block/shores/field_canvas_0"
+  }
+}

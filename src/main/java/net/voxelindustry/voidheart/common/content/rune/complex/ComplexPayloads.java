@@ -82,15 +82,16 @@ public final class ComplexPayloads
     }
 
     /**
-     * The ids of the complexes in the player's level too spent to answer, replacing what was sent before.
+     * The ids of the complexes in the player's level too spent to answer, and of those graved in black blood, replacing what was sent before.
      */
-    public record Dark(List<Integer> complexes) implements CustomPacketPayload
+    public record Look(List<Integer> dark, List<Integer> inked) implements CustomPacketPayload
     {
-        public static final Type<Dark> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "rune_complex_dark"));
+        public static final Type<Look> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "rune_complex_look"));
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, Dark> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Dark::complexes,
-                Dark::new);
+        public static final StreamCodec<RegistryFriendlyByteBuf, Look> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Look::dark,
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Look::inked,
+                Look::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type()
@@ -108,6 +109,6 @@ public final class ComplexPayloads
         PayloadTypeRegistry.clientboundPlay().register(Laid.TYPE, Laid.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Ghost.TYPE, Ghost.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Fire.TYPE, Fire.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(Dark.TYPE, Dark.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Look.TYPE, Look.STREAM_CODEC);
     }
 }

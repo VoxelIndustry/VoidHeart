@@ -303,6 +303,8 @@ public final class VoidHeartSounds
     public static final SoundEvent PILGRIM_RELIC         = register("entity.pilgrim.relic");
     public static final SoundEvent BLOOD_VEIL_FALL       = register("block.blood_veil.fall");
     public static final SoundEvent BLOOD_VEIL_LIFT       = register("block.blood_veil.lift");
+    public static final SoundEvent PRECENTOR_GRILLE_MOVE = register("block.precentor_grille.move");
+    public static final SoundEvent PRECENTOR_GRILLE_SHUT = register("block.precentor_grille.shut");
     public static final SoundEvent WEEPER_WEEP           = register("entity.weeper.weep");
     public static final SoundEvent WEEPER_TEAR           = register("entity.weeper.tear");
     public static final SoundEvent WEEPERS_VEIL_SPILL    = register("item.weepers_veil.spill");
@@ -329,6 +331,11 @@ public final class VoidHeartSounds
     public static final SoundEvent BITING_COIN_LAND      = register("entity.biting_coin.land");
     public static final SoundEvent BITING_COIN_OPEN      = register("entity.biting_coin.open");
     public static final SoundEvent BITING_COIN_SNAP      = register("entity.biting_coin.snap");
+    public static final SoundEvent THURIFER_HYMN         = register("entity.thurifer.hymn");
+    public static final SoundEvent PRECENTOR_CUE         = register("entity.precentor.cue");
+    public static final SoundEvent PRECENTORS_BATON_BEAT  = register("item.precentors_baton.beat");
+    public static final SoundEvent PRECENTORS_BATON_CHIME = register("item.precentors_baton.chime");
+    public static final SoundEvent HYMN_RING_BURN        = register("entity.hymn_ring.burn");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");
@@ -470,6 +477,9 @@ public final class VoidHeartSounds
     public static final SoundEvent SHORES_GUST           = register("ambient.shores.gust");
     public static final SoundEvent SHORES_BELLS          = register("ambient.shores.bells");
     public static final SoundEvent SHORES_DRUMS          = register("ambient.shores.drums");
+    // The haze over the sea parting on the vision at the Precentor's fall, and closing again
+    public static final SoundEvent SHORES_VISION         = register("ambient.shores.vision");
+    public static final SoundEvent SHORES_VISION_CLOSE   = register("ambient.shores.vision_close");
 
     private VoidHeartSounds()
     {

@@ -6,6 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -14,7 +15,9 @@ import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
 import net.voxelindustry.voidheart.common.content.fight.FightParties;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
+import net.voxelindustry.voidheart.common.content.shores.BlackGlassBlock;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
+import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.shores.ThroneWatch;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterMending;
 import net.voxelindustry.voidheart.common.content.shores.army.MusterWaves;
@@ -25,17 +28,24 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimRunes;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Precentor;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorPattern;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Tallyman;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Thurifer;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
+import net.voxelindustry.voidheart.common.world.shores.ShoresFolio;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import net.voxelindustry.voidheart.common.world.shores.ShoresMuster;
+import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
+import net.voxelindustry.voidheart.common.world.shores.ShoresRelief;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWeeping;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWreck;
 import net.voxelindustry.voidheart.common.world.shores.ThroneSight;
+import net.voxelindustry.voidheart.common.world.shores.ThroneVision;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
 import org.jspecify.annotations.Nullable;
@@ -59,6 +69,7 @@ final class ShoresCommands
     private static final float FACING_SEAWARD = 0;
     private static final float FACING_EAST   = -90;
     private static final float FACING_WEST   = 90;
+    private static final double EYE          = 1.62;
     /** How long a Weeping called by review falls. */
     private static final int   REVIEW_WEEP   = 3 * ShoresWeeping.MINUTE;
 
@@ -88,6 +99,11 @@ final class ShoresCommands
                 .then(place("way", Place.WAY))
                 .then(place("citadel", Place.CITADEL))
                 .then(place("throne", Place.THRONE))
+                .then(literal("camp").executes(ShoresCommands::camp))
+                .then(folio())
+                .then(soak())
+                .then(relief("came", false))
+                .then(relief("brought", true))
                 .then(wreck())
                 .then(tide())
                 .then(literal("sight").executes(context -> sight(context, -1))
@@ -101,6 +117,8 @@ final class ShoresCommands
                         .then(literal("stop").executes(context -> weep(context, false, -1))
                                 .then(argument("dominion", IntegerArgumentType.integer(0, VoidShores.DOMINIONS - 1))
                                         .executes(context -> weep(context, false, IntegerArgumentType.getInteger(context, "dominion"))))))
+                .then(literal("vision").executes(context -> vision(context, true))
+                        .then(literal("stop").executes(context -> vision(context, false))))
                 .then(pilgrim())
                 .then(literal("mosaic")
                         .then(literal("read").executes(ShoresCommands::read))
@@ -143,6 +161,21 @@ final class ShoresCommands
         context.getSource().sendSuccess(() -> Component.literal(size == 0 ? "Dominion " + dominion + "'s muster has nothing left to send"
                 : "Dominion " + dominion + "'s muster sends a wave of " + size), true);
         return size;
+    }
+
+    /** Opens the vision over the sea now, as the Precentor's fall does, or closes it at once. */
+    private static int vision(CommandContext<CommandSourceStack> context, boolean open)
+    {
+        var server = context.getSource().getServer();
+        var level = VoidShores.level(server);
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        ShoresClocks.get(server).showVision(server, open ? level.getGameTime() : ThroneVision.NONE);
+        context.getSource().sendSuccess(() -> Component.literal(open ? "The haze over the sea parts" : "The haze over the sea closes"), true);
+        return 1;
     }
 
     private static int dominionOf(ServerPlayer player, ServerLevel level)
@@ -221,6 +254,20 @@ final class ShoresCommands
         node.then(literal("kindle").executes(context -> tendLamps(context, false)));
         node.then(literal("mark").executes(ShoresCommands::markHere));
         node.then(literal("fling").executes(ShoresCommands::flingHere));
+        node.then(literal("hymn").executes(ShoresCommands::hymnHere));
+        var echo = literal("echo");
+        for (var first : PrecentorPattern.Echo.values())
+        {
+            var one = literal(first.name().toLowerCase(Locale.ROOT)).executes(context -> echoHere(context, first, null));
+            for (var second : PrecentorPattern.Echo.values())
+                if (second != first)
+                    one.then(literal(second.name().toLowerCase(Locale.ROOT)).executes(context -> echoHere(context, first, second)));
+            echo.then(one);
+        }
+        node.then(echo);
+        node.then(literal("seen").executes(context -> sightings(context, true, false))
+                .then(literal("precentor").executes(context -> sightings(context, true, true))));
+        node.then(literal("unseen").executes(context -> sightings(context, false, false)));
         for (var act : PilgrimAct.values())
             node.then(literal(act.name().toLowerCase(Locale.ROOT)).executes(context -> actOnPilgrim(context, act)));
         return node;
@@ -311,6 +358,22 @@ final class ShoresCommands
                 context.getSource().sendSuccess(() -> Component.literal("The " + pilgrim.kind().getSerializedName() + "'s fight is laid out again"), true);
             }
         }
+        return 1;
+    }
+
+    /** Marks the player as having seen the six pilgrims fall, which lifts the Precentor's grille for them, or forgets every fall and relic they saw. */
+    private static int sightings(CommandContext<CommandSourceStack> context, boolean seen, boolean precentor) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var state = PilgrimState.get(context.getSource().getServer());
+        if (seen)
+            ShoresPilgrim.SIX.forEach(kind -> state.see(player.getUUID(), kind));
+        else
+            state.forget(player.getUUID());
+        if (precentor)
+            state.see(player.getUUID(), ShoresPilgrim.PRECENTOR);
+        var told = !seen ? "You forget every pilgrim's fall" : precentor ? "You have seen the six and the Precentor fall" : "You have seen the six fall";
+        context.getSource().sendSuccess(() -> Component.literal(told), true);
         return 1;
     }
 
@@ -406,6 +469,52 @@ final class ShoresCommands
         }
         almoner.fling((ServerLevel) pilgrim.level(), player.getX(), player.getZ(), PilgrimRunes.step(almoner.broken()));
         context.getSource().sendSuccess(() -> Component.literal("The Almoner flings its coins round you"), true);
+        return 1;
+    }
+
+    /** Has the Thurifer sing a hymn now, at the step its pattern has grown to. */
+    private static int hymnHere(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var pilgrim = pilgrimHere(context);
+        if (pilgrim == null)
+            return 0;
+        if (!(pilgrim instanceof Thurifer thurifer))
+        {
+            context.getSource().sendFailure(Component.literal("Only the Thurifer sings"));
+            return 0;
+        }
+        if (!thurifer.isAwake())
+        {
+            context.getSource().sendFailure(Component.literal("The Thurifer sleeps: wake it first"));
+            return 0;
+        }
+        thurifer.startMove((byte) (Thurifer.HYMN + PilgrimRunes.step(thurifer.broken())), player);
+        context.getSource().sendSuccess(() -> Component.literal("The Thurifer sings"), true);
+        return 1;
+    }
+
+    /** Has the Precentor cue one of the others' moves now, or two at once, on the player. */
+    private static int echoHere(CommandContext<CommandSourceStack> context, PrecentorPattern.Echo first, PrecentorPattern.@Nullable Echo second)
+            throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var pilgrim = pilgrimHere(context);
+        if (pilgrim == null)
+            return 0;
+        if (!(pilgrim instanceof Precentor precentor))
+        {
+            context.getSource().sendFailure(Component.literal("Only the Precentor echoes the others"));
+            return 0;
+        }
+        if (!precentor.isAwake())
+        {
+            context.getSource().sendFailure(Component.literal("The Precentor sleeps: wake it first"));
+            return 0;
+        }
+        precentor.echo(first, second, player);
+        context.getSource().sendSuccess(() -> Component.literal("The Precentor cues " + first.name().toLowerCase(Locale.ROOT)
+                + (second == null ? "" : " and " + second.name().toLowerCase(Locale.ROOT))), true);
         return 1;
     }
 
@@ -655,6 +764,155 @@ final class ShoresCommands
                 : FACING_INLAND;
         float pitch = place == Place.PEN ? PEN_PITCH : place == Place.HERALD ? HERALD_PITCH : 0;
         TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yaw, pitch);
+        ShoresConnections.forget(player);
+        return 1;
+    }
+
+    /** How far south of a gate's face the relief command stands the player, looking up at its frieze. */
+    private static final int RELIEF_BACK = 16;
+
+    private static LiteralArgumentBuilder<CommandSourceStack> relief(String name, boolean fromLast)
+    {
+        return literal("relief").then(literal(name).executes(context -> relief(context, fromLast, -1))
+                .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                        .executes(context -> relief(context, fromLast, IntegerArgumentType.getInteger(context, "dominion")))));
+    }
+
+    /** Stands the player on the way south of a gate, looking up at the frieze over it. */
+    private static int relief(CommandContext<CommandSourceStack> context, boolean fromLast, int asked) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        int here = player.level().dimension() == VoidShores.WORLD_KEY ? VoidShores.dominionAt(player.getBlockX()) : -1;
+        int dominion = asked >= 0 ? asked : Math.max(here, 0);
+        var plan = ShoresPlan.of(level.getSeed());
+        var frieze = plan.citadel(dominion).friezes().stream().filter(each -> each.fromLast() == fromLast).findFirst().orElse(null);
+        if (frieze == null)
+        {
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + "'s way has a single gate"));
+            return 0;
+        }
+        double atX = frieze.x() + ShoresRelief.COLUMNS / 2D;
+        double atY = frieze.y() + 1;
+        double atZ = frieze.z() + 1;
+        int x = (int) Math.floor(atX);
+        int z = frieze.z() + RELIEF_BACK;
+        int top = ShoresTerrain.writtenTop(plan, x, z);
+        double feet = (top == ShoresTerrain.NONE ? frieze.y() - ShoresRelief.ROWS : top) + 1;
+        double dx = atX - (x + 0.5);
+        double dy = atY - (feet + EYE);
+        double dz = atZ - (z + 0.5);
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        TeleportUtil.teleport(player, level, new Vec3(x + 0.5, feet, z + 0.5), yaw, pitch);
+        ShoresConnections.forget(player);
+        return 1;
+    }
+
+    private static final int SOAK_REACH = 16;
+
+    private static LiteralArgumentBuilder<CommandSourceStack> soak()
+    {
+        return literal("soak").executes(context -> soak(context, SOAK_REACH))
+                .then(argument("radius", IntegerArgumentType.integer(1, 64)).executes(context -> soak(context, IntegerArgumentType.getInteger(context, "radius"))));
+    }
+
+    /** Soaks at once the black glass round the player that the tide would soak now, skipping the random ticks it waits on. */
+    private static int soak(CommandContext<CommandSourceStack> context, int radius) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (!(player.level() instanceof ServerLevel level) || level.dimension() != VoidShores.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Only the Shores' tide soaks black glass"));
+            return 0;
+        }
+        int soaked = 0;
+        for (var pos : BlockPos.betweenClosed(player.blockPosition().offset(-radius, -radius, -radius), player.blockPosition().offset(radius, radius, radius)))
+        {
+            if (BlackGlassBlock.soaks(level, pos))
+            {
+                level.setBlockAndUpdate(pos, ShoresContent.TIDE_GLASS.defaultBlockState());
+                soaked++;
+            }
+        }
+        int total = soaked;
+        context.getSource().sendSuccess(() -> Component.literal("The tide soaked " + total + " black glass into tide glass"), false);
+        return total;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> folio()
+    {
+        var node = literal("folio");
+        for (var folio : ShoresFolio.values())
+            node.then(literal(folio.getSerializedName()).executes(context -> folio(context, folio)));
+        return node;
+    }
+
+    /** Stands the player on open ground beside where a folio lies, facing it, and says where it is. */
+    private static int folio(CommandContext<CommandSourceStack> context, ShoresFolio folio) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        int[] site = folio.site(ShoresPlan.of(level.getSeed()));
+        if (site == null)
+        {
+            context.getSource().sendFailure(Component.literal("No chest on that strand holds the " + folio.getSerializedName() + " folio"));
+            return 0;
+        }
+        var stand = beside(level, new BlockPos(site[0], site[1], site[2]));
+        double dx = site[0] - stand.getX();
+        double dz = site[2] - stand.getZ();
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        TeleportUtil.teleport(player, level, new Vec3(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5), yaw, 20);
+        ShoresConnections.forget(player);
+        context.getSource().sendSuccess(() -> Component.literal("The " + folio.getSerializedName() + " folio lies at " + site[0] + " " + site[1] + " " + site[2]),
+                false);
+        return 1;
+    }
+
+    /** The nearest place beside a block where a player can stand, feet and head clear over solid ground, or over it if there is none. */
+    private static BlockPos beside(ServerLevel level, BlockPos site)
+    {
+        for (int reach = 1; reach <= 3; reach++)
+        {
+            for (var offset : BlockPos.betweenClosed(-reach, -1, -reach, reach, 1, reach))
+            {
+                var feet = site.offset(offset);
+                if (Math.max(Math.abs(offset.getX()), Math.abs(offset.getZ())) == reach && clear(level, feet) && clear(level, feet.above())
+                        && !clear(level, feet.below()))
+                    return feet.immutable();
+            }
+        }
+        return site.above();
+    }
+
+    private static boolean clear(ServerLevel level, BlockPos pos)
+    {
+        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+    }
+
+    /** Stands the player at the sealed dominion's camp's west edge, facing into it. */
+    private static int camp(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        var at = ShoresPlan.of(level.getSeed()).camp(ShoresLanding.SEALED).entrance();
+        TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), FACING_EAST, 0);
         ShoresConnections.forget(player);
         return 1;
     }

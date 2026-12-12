@@ -84,6 +84,14 @@ public class OculusTableTile extends TileBase
             net.minecraft.world.Containers.dropItemStack(server, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,
                     new net.minecraft.world.item.ItemStack(net.voxelindustry.voidheart.common.content.works.WorksContent.MEMORIAM_LENS));
         }
+        if (level instanceof net.minecraft.server.level.ServerLevel server && view.windows())
+        {
+            OculusTableStructure.updateView(server, pos, current -> current.withWindows(false));
+            for (var direction : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                OculusTableStructure.updateView(server, pos.relative(direction), current -> current.withWindows(false));
+            net.minecraft.world.Containers.dropItemStack(server, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,
+                    new net.minecraft.world.item.ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.TIDE_LENS));
+        }
         super.preRemoveSideEffects(pos, state);
     }
 

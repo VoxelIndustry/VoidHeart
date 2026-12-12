@@ -1,0 +1,27 @@
+{
+  "tier": 4,
+  "constellation": "runes",
+  "icon": "voidheart:covenant_banner",
+  "insight_cost": 74,
+  "knowledge_cost": 34000,
+  "knowledge_per_second": 5,
+  "strain": 95,
+  "requires": [
+    "voidheart:ley_glyphs"
+  ],
+  "hidden_until": [
+    "voidheart:the_shores"
+  ],
+  "offerings": [
+    {
+      "item": "voidheart:pilgrim_cloth",
+      "count": 4
+    }
+  ],
+  "unlocks": [
+    "voidheart:covenant_banner"
+  ],
+  "recipes": [
+    "voidheart:covenant_banner"
+  ]
+}

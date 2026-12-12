@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.world.shores;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -59,6 +60,8 @@ public final class ShoresCitadel implements ShoresStructure
     // The citadel's parts, along v
     static final int FORECOURT_END = 13;
     static final int GATEHOUSE_V0  = 14, GATEHOUSE_V1 = 21, GATEHOUSE_HALF = 10, GATEHOUSE_TOP = 24;
+    /** Where the Precentor's grille hangs across its gatehouse's passage, a block in from the arch's face. */
+    static final int GRILLE_V      = GATEHOUSE_V0 + 1;
     static final int TOWER_V0      = 12, TOWER_V1 = 20, TOWER_U0 = 11, TOWER_U1 = 17, TOWER_TOP = 40;
     static final int HALL_V0       = 22, HALL_V1 = 85, HALL_HALF = 13, HALL_INNER = 11, WALL_TOP = 33;
     static final int FIRST_BAY     = 26, BAY = 8, LAST_BAY = 82;
@@ -68,6 +71,11 @@ public final class ShoresCitadel implements ShoresStructure
     /** How high the dais stands over the hall's floor. */
     public static final int DAIS_RISE = 3;
     public static final int THRONE_V = 78;
+    /** Over the hall's floor, on the throne's seat. */
+    static final int        APPARATUS_H = DAIS_RISE + 3;
+    static final int        LECTERN_U   = 5, LECTERN_V = THRONE_V - 2;
+    /** How many blocks in from its hall's north end the throne's station stands, so a client that knows only the hall's corners finds it. */
+    public static final int THRONE_IN = HALL_V1 - 2 - (THRONE_V - 3);
     static final int SPIRE_V0      = 86, SPIRE_V1 = 96, SPIRE_HALF = 6, SPIRE_TOP = 62;
     /** How far under the spire's cap throne sight looks out from. */
     static final int EYE_UNDER_TOP = 4;
@@ -106,6 +114,7 @@ public final class ShoresCitadel implements ShoresStructure
     private final int        dominion;
     private final int        axis;
     private final boolean    grand;
+    private final boolean    bound;
     /** Inland of the forecourt's south edge. */
     private final int        forecourt;
     /** The height feet stand at on the forecourt and the hall's floor. */
@@ -114,6 +123,7 @@ public final class ShoresCitadel implements ShoresStructure
     private final int[]      floor;
     private final List<Integer> gates   = new ArrayList<>();
     private final List<Integer> stelae  = new ArrayList<>();
+    private final List<ShoresRelief> friezes = new ArrayList<>();
     private final boolean[]  steleAt;
     private final byte[]     grid;
 
@@ -123,11 +133,15 @@ public final class ShoresCitadel implements ShoresStructure
         this.dominion = dominion;
         this.axis = plan.citadelX(dominion);
         this.grand = plan.pilgrim(dominion) == ShoresPilgrim.PRECENTOR;
+        this.bound = plan.pilgrim(dominion) == ShoresPilgrim.SEALED;
 
         forecourt = findForecourt();
         level = findLevel();
         floor = new int[forecourt - WAY_START];
         layWay();
+        friezes.add(frieze(gates.getFirst(), false));
+        if (gates.size() > 1)
+            friezes.add(frieze(gates.getLast(), true));
         steleAt = new boolean[floor.length];
         for (int stele : stelae)
             steleAt[stele - WAY_START] = true;
@@ -161,6 +175,30 @@ public final class ShoresCitadel implements ShoresStructure
         return grand;
     }
 
+    /** Whether its throne is the sealed one, barred by a grille and its pilgrim bound in the apparatus on its seat. */
+    public boolean bound()
+    {
+        return bound;
+    }
+
+    /** Where the foot of the sealed pilgrim's apparatus stands on its throne's seat, in world coordinates x, y, z; null on any other throne. */
+    public int[] apparatus()
+    {
+        if (!bound)
+            return null;
+        return new int[] { axis, level + APPARATUS_H, -(forecourt + THRONE_V) };
+    }
+
+    /** Where the sealed throne's lecterns stand, west then east, in world coordinates x, y, z; none on any other throne. */
+    public List<int[]> folios()
+    {
+        if (!bound)
+            return List.of();
+        int y = level + DAIS_RISE;
+        int z = -(forecourt + LECTERN_V);
+        return List.of(new int[] { axis - LECTERN_U, y, z }, new int[] { axis + LECTERN_U, y, z });
+    }
+
     /** The height feet stand at on the way's axis at a depth inland, from {@link #WAY_START} to the forecourt, and the forecourt's past it. */
     public int floorAt(int inland)
     {
@@ -173,6 +211,26 @@ public final class ShoresCitadel implements ShoresStructure
     public boolean rises(int inland)
     {
         return inland > WAY_START && inland <= forecourt && floorAt(inland) > floorAt(inland - 1);
+    }
+
+    public List<ShoresRelief> friezes()
+    {
+        return Collections.unmodifiableList(friezes);
+    }
+
+    public ShoresRelief reliefAt(int x, int y, int z)
+    {
+        for (var frieze : friezes)
+        {
+            if (frieze.tile(x, y, z) >= 0)
+                return frieze;
+        }
+        return null;
+    }
+
+    private ShoresRelief frieze(int gate, boolean fromLast)
+    {
+        return new ShoresRelief(axis - KERB - 1, floorAt(gate) + GATE_TOP - ShoresRelief.ROWS + 1, -gate, plan.pilgrim(dominion), fromLast);
     }
 
     /** The depths inland where gates stand over the way, each {@link #GATE_DEPTH} deep from there. */
@@ -287,8 +345,26 @@ public final class ShoresCitadel implements ShoresStructure
     /** The blocks of the hall's way in, in world coordinates x, y, z: the passage through its south wall at its inner face, which a veil closes. */
     public List<int[]> wayIn()
     {
+        return passageAt(HALL_V0 + 1);
+    }
+
+    /**
+     * The blocks of the grille barring the Precentor's gatehouse or the sealed throne's, in world coordinates x, y, z, across the passage a block in from
+     * the arch's face, bottom course first; none for the other citadels.
+     */
+    public List<int[]> grille()
+    {
+        if (!grand && !bound)
+            return List.of();
+        var cells = passageAt(GRILLE_V);
+        cells.sort(Comparator.comparingInt(cell -> cell[1]));
+        return cells;
+    }
+
+    /** The blocks of the pointed passage through the gatehouse and the hall's south wall, across it at a depth into the citadel. */
+    private List<int[]> passageAt(int v)
+    {
         var cells = new ArrayList<int[]>();
-        int v = HALL_V0 + 1;
         for (int u = -PAVED_HALF; u <= PAVED_HALF; u++)
             for (int h = 0; h < GATE_SPRING + PAVED_HALF - Math.abs(u); h++)
                 cells.add(new int[] { axis + u, level + h, -(forecourt + v) });
@@ -484,7 +560,7 @@ public final class ShoresCitadel implements ShoresStructure
         for (int gate : gates)
         {
             if (inland >= gate && inland < gate + GATE_DEPTH)
-                return gateAt(across, inland, y, h, top, land);
+                return reliefAt(axis + u, y, -inland) != null ? RELIEF : gateAt(across, inland, y, h, top, land);
         }
         if (across <= PAVED_HALF)
             return y == top ? (rises(inland) ? STAIR : FLAGSTONE) : EMPTY;
@@ -679,7 +755,12 @@ public final class ShoresCitadel implements ShoresStructure
         for (int h = 0; h <= GATE_TOP; h++)
             for (int u = -PAVED_HALF; u <= PAVED_HALF; u++)
                 if (h < GATE_SPRING + PAVED_HALF - Math.abs(u))
+                {
                     box(u, u, GATEHOUSE_V0, HALL_V0 + 1, h, h, AIR);
+                    // The Precentor's and the sealed throne's are barred by a grille, down until someone who may pass comes to it
+                    if (grand || bound)
+                        set(u, GRILLE_V, h, GRILLE);
+                }
 
         // Raised slabs in the nave, a stair up at each end
         for (int[] slab : SLABS)
@@ -729,8 +810,13 @@ public final class ShoresCitadel implements ShoresStructure
         box(-1, 1, THRONE_V + 2, THRONE_V + 2, seat + 5, seat + 10, RUNE);
         box(0, 0, THRONE_V + 2, THRONE_V + 2, seat + 4, seat + 4, BLED);
         box(0, 0, THRONE_V + 2, THRONE_V + 2, seat + 3, seat + 3, BLED_END);
+        if (bound)
+        {
+            set(0, THRONE_V, APPARATUS_H, APPARATUS);
+            set(-LECTERN_U, LECTERN_V, DAIS_RISE, LECTERN);
+            set(LECTERN_U, LECTERN_V, DAIS_RISE, LECTERN);
+        }
 
-        // The spire behind
         int spireTop = SPIRE_TOP + 2 * lift;
         box(-SPIRE_HALF, SPIRE_HALF, SPIRE_V0, SPIRE_V1, 0, spireTop, ASHLAR);
         cap(-SPIRE_HALF, SPIRE_HALF, SPIRE_V0, SPIRE_V1, spireTop + 1);

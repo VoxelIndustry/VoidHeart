@@ -1,15 +1,21 @@
 package net.voxelindustry.voidheart.common.world.shores;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
+import net.voxelindustry.voidheart.common.content.atelier.AtelierPropBlock;
 import net.voxelindustry.voidheart.common.content.shores.BledAshlarBlock;
 import net.voxelindustry.voidheart.common.content.shores.CoursedBlock;
 import net.voxelindustry.voidheart.common.content.shores.PaleNicheBlock;
+import net.voxelindustry.voidheart.common.content.shores.PaleReliefBlock;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
 
 import java.util.EnumSet;
 
@@ -135,7 +141,26 @@ final class ShoresChunkWriter
                             ShoresWreckBlocks.write(chunk, ((ShoresWrecks) structure).wreckAt(x, z), x, y, z, plan.seed());
                             continue;
                         }
-                        sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state(build, y, sealed), false);
+                        if (build == ShoresBuild.RELIEF)
+                        {
+                            var relief = ((ShoresCitadel) structure).reliefAt(x, y, z);
+                            sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, PaleReliefBlock.of(relief, x, y, z), false);
+                            continue;
+                        }
+                        if (build == ShoresBuild.CAMP)
+                        {
+                            ShoresCampBlocks.write(chunk, (ShoresCamp) structure, x, y, z);
+                            continue;
+                        }
+                        var state = state(build, y, sealed);
+                        sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state, false);
+                        if (state.getBlock() instanceof EntityBlock block)
+                        {
+                            var pos = new BlockPos(x, y, z);
+                            var entity = block.newBlockEntity(pos, state);
+                            if (entity != null)
+                                chunk.setBlockEntity(entity);
+                        }
                     }
                 }
             }
@@ -152,7 +177,7 @@ final class ShoresChunkWriter
         var niche = sealed ? ShoresContent.CITADEL_NICHE : ShoresContent.PALE_NICHE;
         return switch (build)
         {
-            case EMPTY, AIR, WRECK -> Blocks.AIR.defaultBlockState();
+            case EMPTY, AIR, WRECK, CAMP, RELIEF -> Blocks.AIR.defaultBlockState();
             case FILL -> ShoresContent.SHORE_ROCK.defaultBlockState();
             case ASHLAR -> CoursedBlock.at(ashlar.defaultBlockState(), y);
             case BLED -> CoursedBlock.at(bled.defaultBlockState(), y);
@@ -169,6 +194,9 @@ final class ShoresChunkWriter
             case KILN -> ShoresContent.KILN_CRUCIBLE.defaultBlockState();
             case LAMP -> ShoresContent.NAVE_LAMP.defaultBlockState();
             case TALLY -> ShoresContent.TALLY_STONE.defaultBlockState();
+            case GRILLE -> ShoresContent.PRECENTOR_GRILLE.defaultBlockState();
+            case APPARATUS -> ShoresContent.SEALED_APPARATUS.defaultBlockState();
+            case LECTERN -> AtelierContent.prop(AtelierProp.CHAINED_LECTERN).defaultBlockState().setValue(AtelierPropBlock.FACING, Direction.SOUTH);
         };
     }
 }

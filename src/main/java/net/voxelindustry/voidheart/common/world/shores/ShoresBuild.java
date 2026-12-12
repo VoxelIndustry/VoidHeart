@@ -31,7 +31,15 @@ public enum ShoresBuild
     /** One of the Lamplighter's lamps, lit, on the stand its hall raises for it. */
     LAMP,
     /** One of the Tallyman's tally stones, lit, on the stand its hall raises for it. */
-    TALLY;
+    TALLY,
+    /** The grille across the Precentor's gatehouse and the sealed throne's, down until someone who may pass comes to it. */
+    GRILLE,
+    /** The foot of the apparatus the sealed pilgrim hangs bound in, set on its throne's seat, which draws the rest. */
+    APPARATUS,
+    LECTERN,
+    RELIEF,
+    /** A block of the sealed dominion's camp, which the camp itself says the block of. */
+    CAMP;
 
     private static final ShoresBuild[] VALUES = values();
 

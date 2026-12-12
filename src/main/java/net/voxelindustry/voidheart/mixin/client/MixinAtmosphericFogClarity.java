@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.environment.AtmosphericFogEnvironment;
 import net.voxelindustry.voidheart.client.ClarityFog;
 import net.voxelindustry.voidheart.client.MonasteryFog;
+import net.voxelindustry.voidheart.client.render.shores.IncenseRender;
 import net.voxelindustry.voidheart.client.render.shores.ShoresSkyRender;
 import net.voxelindustry.voidheart.client.shores.WeepingWeather;
 import org.joml.Vector3fc;
@@ -19,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * The Windward Monastery's cloud drifts thick and thin and the Shores' Weeping closes in dark and red, then Clarity thins the air's fog once every other
+ * The Windward Monastery's cloud drifts thick and thin, the Shores' Weeping closes in dark and red and the Thurifer's incense pale, then Clarity thins the air's fog once every other
  * rule has set it. On the Shores, whose sky is turned so the low sun stands in the south, the fog warms looking south rather than west.
  */
 @Mixin(AtmosphericFogEnvironment.class)
@@ -31,13 +32,14 @@ public class MixinAtmosphericFogClarity
         float partialTicks = deltaTracker.getGameTimeDeltaPartialTick(false);
         MonasteryFog.apply(fog, camera, level, partialTicks);
         WeepingWeather.fog(fog, level, partialTicks);
+        IncenseRender.fog(fog, camera, level);
         ClarityFog.apply(fog, renderDistance, partialTicks);
     }
 
     @Inject(method = "getBaseColor", at = @At("RETURN"), cancellable = true)
     private void voidheart$weepingTint(ClientLevel level, Camera camera, int renderDistance, float partialTicks, CallbackInfoReturnable<Vector3fc> callback)
     {
-        callback.setReturnValue(WeepingWeather.tint(callback.getReturnValue(), level, partialTicks));
+        callback.setReturnValue(IncenseRender.tint(WeepingWeather.tint(callback.getReturnValue(), level, partialTicks), camera, level));
     }
 
     @WrapOperation(method = "getBaseColor", at = @At(value = "INVOKE", target = "Lorg/joml/Vector3fc;dot(FFF)F"))

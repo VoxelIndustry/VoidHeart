@@ -12,6 +12,7 @@ import net.voxelindustry.voidheart.client.render.shores.ShoresMobRenderers;
 import net.voxelindustry.voidheart.client.render.shores.ShoresSkyRender;
 import net.voxelindustry.voidheart.client.render.shores.ThroneSightRender;
 import net.voxelindustry.voidheart.client.render.shores.HallTideRender;
+import net.voxelindustry.voidheart.client.render.shores.IncenseRender;
 import net.voxelindustry.voidheart.client.render.shores.LampDarkRender;
 import net.voxelindustry.voidheart.client.render.shores.TideRender;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
@@ -22,12 +23,13 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymansOar;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
+import net.voxelindustry.voidheart.common.world.shores.ThroneVision;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
 /**
  * The client's side of the Shores' weather: the clocks as the server last sent them, the tide drawing the player seaward, a Ferryman's current toward
- * it and its hall's tide toward the side walls, the tide's sounds, a swell growing through the minute before it rises and its surf breaking near the front while it is in, and the Weeping's rain
- * ({@link WeepingWeather}).
+ * it and its hall's tide toward the side walls, the tide's sounds, a swell growing through the minute before it rises and its surf breaking near the front while it is in, the Weeping's rain
+ * ({@link WeepingWeather}) and the haze heard parting and closing on the vision over the sea.
  */
 public final class ShoresClient
 {
@@ -44,9 +46,15 @@ public final class ShoresClient
     /** How far off a Ferryman's current may start and still reach the player: down the whole of its hall. */
     private static final double CURRENT_REACH = 64;
 
+    /** How far south of the player the vision's sounds come from, over the sea. */
+    private static final int    VISION_SOUND_SOUTH = 12;
+
     private static ShoresClocks.Times times = ShoresClocks.Times.NONE;
     private static boolean            synced;
     private static int                surfIn;
+    /** The last vision whose opening and closing were heard, so each sounds once. */
+    private static long               visionOpened = ThroneVision.NONE;
+    private static long               visionClosed = ThroneVision.NONE;
 
     private ShoresClient()
     {
@@ -65,11 +73,14 @@ public final class ShoresClient
         TideRender.register();
         HallTideRender.register();
         LampDarkRender.register();
+        IncenseRender.register();
         WeepingWeather.register();
         ThroneSightRender.register();
         ShoresSkyRender.register();
         ShoresMobRenderers.register();
         TallyHud.register();
+        BatonHud.register();
+        ReliefReading.register();
     }
 
     public static ShoresClocks.Times times()
@@ -110,6 +121,27 @@ public final class ShoresClient
         }
     }
 
+    /** The haze parting on the vision over the sea, heard as it opens, and its closing. */
+    private static void visionSounds(Minecraft minecraft, LocalPlayer player, long gameTime)
+    {
+        long from = times.visionFrom();
+        double age = ThroneVision.age(from, gameTime);
+        if (age < 0 || age >= ThroneVision.LENGTH)
+            return;
+        if (from != visionOpened && age < ThroneVision.PART)
+        {
+            visionOpened = from;
+            minecraft.getSoundManager().play(new SimpleSoundInstance(VoidHeartSounds.SHORES_VISION, SoundSource.AMBIENT, 1, 1, player.getRandom(),
+                    player.getX(), player.getY() + VISION_SOUND_SOUTH, player.getZ() + VISION_SOUND_SOUTH));
+        }
+        if (from != visionClosed && age >= ThroneVision.LENGTH - ThroneVision.CLOSE)
+        {
+            visionClosed = from;
+            minecraft.getSoundManager().play(new SimpleSoundInstance(VoidHeartSounds.SHORES_VISION_CLOSE, SoundSource.AMBIENT, 1, 1, player.getRandom(),
+                    player.getX(), player.getY() + VISION_SOUND_SOUTH, player.getZ() + VISION_SOUND_SOUTH));
+        }
+    }
+
     private static void tick(Minecraft minecraft)
     {
         var player = minecraft.player;
@@ -135,6 +167,8 @@ public final class ShoresClient
             minecraft.getSoundManager().play(new SimpleSoundInstance(VoidHeartSounds.SHORES_SWELL, SoundSource.AMBIENT, volume, 1,
                     player.getRandom(), player.getX(), player.getY(), player.getZ() + 24));
         }
+
+        visionSounds(minecraft, player, gameTime);
 
         double front = TideRender.front(time, player.getX());
         if (ShoresTide.line(time) > 0 && Math.abs(inland - front) < SURF_REACH && --surfIn <= 0)

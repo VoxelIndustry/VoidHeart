@@ -11,6 +11,9 @@
 -- The Almoner's purse hangs from a gold cord, coins heaped in its mouth and a sigil stitched on its belly that glows green; its biting coin is a
 -- gold coin struck with a hood, hiding a red mouth ringed with teeth; its hall's drifts are heaps of the same coins.
 -- The Almoner's Purse, its relic, is a small purse of the same leather hung at the hip, its icon the purse hanging from its cord.
+-- The Thurifer's censer is tarnished gold on a chain, its lid pierced over glowing embers; its rings of false light are rays of pale gold over a band.
+-- The Precentor's Baton, its relic, is a short black rod like its staff, banded in iron inlaid with glowing green, thrust through the belt; its beat is
+-- a ring of four arcs closing on the crosshair.
 -- The Lamplighter's lantern is a cage of verdigrised bronze round a pale green-white flame, on a sheet of its own, and its nave lamps the same bronze over a
 -- wick, their flames tongues of the same fire in four heights, the least guttering; the dark of its hall is a smoky near-black sheet that tiles.
 -- The Weeper's Veil, its relic, is the same lace worn over a player's face with a track of blood under each eye, its icon the veil hanging from its band,
@@ -1155,6 +1158,301 @@ local function purseIcon()
   seed = saved
   return img
 end
+-- The Thurifer's censer, on a sheet of its own the figure's censer part takes its faces from: a chain of tarnished gold links, a finial, a lid lit along
+-- its top row and pierced round its band with a row of holes, a bowl beaded round its middle over a darker foot; and for the glowing pass only the
+-- embers showing through the lid's holes, everything else clear. Its own seed
+local CENSER_BOXES = {
+  chain = { 0, 0, 1, 7, 1 }, finial = { 4, 0, 2, 1, 2 }, lidTop = { 0, 8, 4, 1, 4 }, lid = { 0, 16, 6, 2, 6 }, bowl = { 0, 26, 7, 3, 7 },
+  foot = { 28, 8, 4, 1, 4 }, embers = { 0, 40, 6, 2, 6 },
+}
+local CENSER_HOLE = "#140D06"
+local EMBER = { "#E8892E", "#FFC05A", "#FFE9A6" }
+local function censerMetal(face, x, y, w, h)
+  if face ~= "up" and face ~= "down" and h > 1 then
+    if y == 0 then return GOLD[5] end
+    if y == h - 1 then return GOLD[2] end
+  end
+  local r = rand()
+  if r < 0.2 then return GOLD[4] elseif r < 0.32 then return GOLD[2] end
+  return GOLD[3]
+end
+local function censerHole(face, x, y)
+  return face ~= "up" and face ~= "down" and y == 1 and x % 2 == 1
+end
+local function thuriferCenser()
+  local saved = seed
+  seed = 2140
+  local img = Image(64, 64, ColorMode.RGBA)
+  paintBox(img, CENSER_BOXES.chain, function(face, x, y) return (y % 2 == 0) and GOLD[4] or GOLD[2] end)
+  paintBox(img, CENSER_BOXES.finial, function(face) return face == "up" and GOLD[3] or GOLD[5] end)
+  paintBox(img, CENSER_BOXES.lidTop, censerMetal)
+  paintBox(img, CENSER_BOXES.lid, function(face, x, y, w, h)
+    if censerHole(face, x, y) then return CENSER_HOLE end
+    if face == "down" then return (x == 0 or y == 0 or x == w - 1 or y == h - 1) and GOLD[4] or GOLD[2] end
+    return censerMetal(face, x, y, w, h)
+  end)
+  paintBox(img, CENSER_BOXES.bowl, function(face, x, y, w, h)
+    if face == "down" then return (x == 0 or y == 0 or x == w - 1 or y == h - 1) and GOLD[4] or CENSER_HOLE end
+    if face ~= "up" and y == 1 then return (x % 2 == 0) and GOLD[6] or GOLD[2] end
+    return censerMetal(face, x, y, w, h)
+  end)
+  paintBox(img, CENSER_BOXES.foot, function(face, x, y, w, h)
+    return (rand() < 0.3) and GOLD[1] or GOLD[2]
+  end)
+  -- The embers: only where the lid is pierced, the rest clear
+  paintBox(img, CENSER_BOXES.embers, function(face, x, y)
+    if censerHole(face, x, y) then return EMBER[randInt(1, 3)] end
+    return nil
+  end)
+  seed = saved
+  return img
+end
+-- A ring of the Thurifer's false light, a sheet its renderer wraps round the ring: in its top twelve rows rays of pale gold rising from a bright foot to
+-- their own heights, each fading in a few flat steps; in its bottom four the band it lays on the floor, brightest down its middle. Light and alpha both
+-- carry it, as the light is added over a tint of the same sheet. Its own seed
+local RAY = { "#C99A3E", "#F6D88A", "#FFF6DA" }
+local function hymnRing()
+  local saved = seed
+  seed = 2150
+  local img = Image(32, 16, ColorMode.RGBA)
+  local function put(x, y, color, alpha)
+    img:drawPixel(x, y, hex(color, alpha))
+  end
+  -- A low glow along the foot of the wall, thinning upward
+  for x = 0, 31 do
+    put(x, 11, RAY[3], 230)
+    put(x, 10, RAY[2], 140)
+    put(x, 9, RAY[2], 70)
+  end
+  -- Thin straight rays rising from it, a few pixels apart, in a few flat steps of alpha
+  local x = randInt(0, 2)
+  while x < 32 do
+    local height = randInt(4, 8)
+    if rand() < 0.3 then height = randInt(9, 12) end
+    for up = 0, height - 1 do
+      local y = 11 - up
+      local through = up / height
+      if through < 0.4 then put(x, y, RAY[3], 235)
+      elseif through < 0.75 then put(x, y, RAY[3], 160)
+      else put(x, y, RAY[2], 95) end
+    end
+    x = x + randInt(3, 5)
+  end
+  for x = 0, 31 do
+    put(x, 12, RAY[2], 110)
+    put(x, 13, RAY[3], (rand() < 0.2) and 200 or 240)
+    put(x, 14, RAY[3], (rand() < 0.2) and 200 or 240)
+    put(x, 15, RAY[2], 110)
+  end
+  seed = saved
+  return img
+end
+-- Puffs of the Thurifer's incense, four in a sheet, each a lumpy bank of a few overlapping rounds, lighter on top, in flat steps of alpha
+local SMOKE = { "#A8A49C", "#CDCAC2", "#EAE7E0" }
+local function incensePuff()
+  local saved = seed
+  seed = 2160
+  local img = Image(64, 64, ColorMode.RGBA)
+  for puff = 0, 3 do
+    local ox, oy = (puff % 2) * 32, (puff // 2) * 32
+    local rounds = {}
+    for round = 1, randInt(3, 5) do
+      rounds[round] = { x = randInt(9, 22), y = randInt(11, 21), r = randInt(6, 9) }
+    end
+    for y = 0, 31 do
+      for x = 0, 31 do
+        local deepest = 0
+        for _, round in ipairs(rounds) do
+          local d = math.sqrt((x + 0.5 - round.x) ^ 2 + (y + 0.5 - round.y) ^ 2)
+          deepest = math.max(deepest, 1 - d / round.r)
+        end
+        if deepest > 0 then
+          local alpha = deepest > 0.55 and 120 or deepest > 0.25 and 80 or 40
+          local shade = y < 13 and 3 or y < 21 and 2 or 1
+          if rand() < 0.2 then shade = math.max(1, math.min(3, shade + (rand() < 0.5 and 1 or -1))) end
+          img:drawPixel(ox + x, oy + y, hex(SMOKE[shade], alpha))
+        end
+      end
+    end
+  end
+  seed = saved
+  return img
+end
+-- The Thurifer's Censer as carried, on a sheet of its own: a short chain of gold links, a cap, a lid pierced with a hole on each side and a wider bowl
+-- beaded round its middle, lit along its top rows and dark along its bottom ones; and, on a sheet of the same layout for the glowing pass, only the
+-- lid's holes, lit with embers. Its own seed
+local CENSER_WORN_BOXES = { chain = { 0, 0, 1, 3, 1 }, cap = { 6, 0, 2, 1, 2 }, lid = { 0, 6, 3, 1, 3 }, bowl = { 0, 12, 4, 2, 4 } }
+local function censerWorn(glow)
+  local saved = seed
+  seed = glow and 2171 or 2170
+  local img = Image(32, 32, ColorMode.RGBA)
+  local function holed(face, x) return face ~= "up" and face ~= "down" and x == 1 end
+  if glow then
+    paintBox(img, CENSER_WORN_BOXES.lid, function(face, x) return holed(face, x) and EMBER[randInt(2, 3)] or nil end)
+    seed = saved
+    return img
+  end
+  paintBox(img, CENSER_WORN_BOXES.chain, function(face, x, y) return (y % 2 == 0) and GOLD[5] or GOLD[3] end)
+  paintBox(img, CENSER_WORN_BOXES.cap, function(face) return face == "up" and GOLD[3] or GOLD[6] end)
+  paintBox(img, CENSER_WORN_BOXES.lid, function(face, x, y, w, h)
+    if holed(face, x) then return CENSER_HOLE end
+    if face == "down" then return (x == 1 and y == 1) and GOLD[4] or GOLD[5] end
+    return (rand() < 0.3) and GOLD[4] or GOLD[5]
+  end)
+  paintBox(img, CENSER_WORN_BOXES.bowl, function(face, x, y, w, h)
+    if face == "down" then return (x == 0 or y == 0 or x == w - 1 or y == h - 1) and GOLD[5] or CENSER_HOLE end
+    if face == "up" then return (rand() < 0.3) and GOLD[1] or GOLD[2] end
+    if y == 0 then return (x % 2 == 0) and GOLD[6] or GOLD[4] end
+    return (rand() < 0.25) and GOLD[2] or GOLD[3]
+  end)
+  seed = saved
+  return img
+end
+-- Its icon: the censer hanging from a loop of chain, its domed lid pierced with embers showing through, a wisp of smoke rising beside the chain, its
+-- bowl round and lit along its upper left over a narrow foot. Lighter than the worn one, so it reads on a slot
+local function censerIcon()
+  local saved = seed
+  seed = 2172
+  local img = Image(16, 16, ColorMode.RGBA)
+  local function put(x, y, color) img:drawPixel(x, y, hex(color)) end
+  -- The chain, a loop at its top
+  for _, p in ipairs({ { 7, 0, 5 }, { 8, 0, 5 }, { 6, 1, 4 }, { 9, 1, 4 }, { 7, 2, 6 }, { 8, 3, 4 }, { 7, 4, 6 } }) do put(p[1], p[2], GOLD[p[3]]) end
+  -- A wisp of smoke
+  for _, p in ipairs({ { 10, 2 }, { 11, 3 }, { 11, 4 }, { 10, 5 } }) do put(p[1], p[2], SMOKE[(p[2] % 2 == 0) and 3 or 2]) end
+  -- The finial and the domed lid, pierced
+  put(7, 5, GOLD[6]); put(8, 5, GOLD[4])
+  for x = 6, 9 do put(x, 6, (x == 6) and GOLD[6] or GOLD[5]) end
+  for x = 5, 10 do
+    if x == 6 or x == 9 then put(x, 7, CENSER_HOLE) elseif x == 7 or x == 8 then put(x, 7, EMBER[x - 6]) else put(x, 7, (x == 5) and GOLD[6] or GOLD[4]) end
+  end
+  for x = 5, 10 do put(x, 8, (x == 5) and GOLD[5] or (x == 10) and GOLD[2] or GOLD[4]) end
+  -- The bowl, round, beaded round its middle
+  local rows = { { 4, 11 }, { 4, 11 }, { 5, 10 }, { 6, 9 } }
+  for i, row in ipairs(rows) do
+    local y = 8 + i
+    for x = row[1], row[2] do
+      local color
+      if i == 2 then color = (x % 2 == 0) and GOLD[7] or GOLD[3]
+      elseif x == row[1] or i == 1 then color = GOLD[6]
+      elseif x == row[2] or i == #rows then color = GOLD[2]
+      else color = (rand() < 0.25) and GOLD[3] or GOLD[4] end
+      put(x, y, color)
+    end
+  end
+  -- The foot
+  for x = 6, 9 do put(x, 13, (x == 6) and GOLD[4] or GOLD[2]) end
+  for x = 5, 10 do put(x, 14, (x == 5) and GOLD[4] or (x == 10) and GOLD[1] or GOLD[3]) end
+  seed = saved
+  return img
+end
+-- The Precentor's echo of another pilgrim's gift: the same sheet, each texel of it laid on four flat steps of pale green by how light it is against the
+-- rest of the gift, its clear texels kept clear, so a dark gift still reads pale over the dark figure. No randomness, so it leaves the others' textures be
+local ECHO = { hex("#6FC79E"), hex("#96DDB8"), hex("#BDEFD3"), hex("#E4FFF0") }
+local function echoOf(src)
+  local out = Image(src.width, src.height, ColorMode.RGB)
+  local low, high = 1, 0
+  local function light(v) return (0.3 * pc.rgbaR(v) + 0.59 * pc.rgbaG(v) + 0.11 * pc.rgbaB(v)) / 255 end
+  for px in src:pixels() do
+    if pc.rgbaA(px()) > 0 then
+      low = math.min(low, light(px()))
+      high = math.max(high, light(px()))
+    end
+  end
+  for px in src:pixels() do
+    local v = px()
+    if pc.rgbaA(v) > 0 then
+      local into = high > low and (light(v) - low) / (high - low) or 0.5
+      local c = ECHO[math.min(4, 1 + math.floor(into * 4))]
+      out:drawPixel(px.x, px.y, pc.rgba(pc.rgbaR(c), pc.rgbaG(c), pc.rgbaB(c), pc.rgbaA(v)))
+    end
+  end
+  return out
+end
+-- The Precentor's Baton as worn, on a sheet of its own its model's boxes take their faces from: a short rod as black as the Precentor's staff with a dark
+-- green sheen down one side, a knob of the same tarnished iron as its two bands and its ferrule, each upright face lit along its top and darkened along its
+-- bottom; and, on a sheet of the same layout for the glowing pass, only the bands' green inlay. Its own seed
+local BATON = { "#090B0A", "#101412", "#171D1A", "#1F2A24" }
+local BATON_SHEEN = "#24402F"
+local BATON_BOXES = { rod = { 0, 0, 1, 8, 1 }, knob = { 6, 0, 2, 2, 2 }, band = { 6, 6, 2, 1, 2 }, ferrule = { 16, 0, 2, 2, 2 } }
+local function batonWorn(glow)
+  local saved = seed
+  seed = glow and 2181 or 2180
+  local img = Image(32, 32, ColorMode.RGBA)
+  local upright = { west = true, north = true, east = true, south = true }
+  if glow then
+    paintBox(img, BATON_BOXES.band, function(face, x) return upright[face] and TALLY_GLOW[(x % 2 == 0) and 2 or 1] or nil end)
+    seed = saved
+    return img
+  end
+  paintBox(img, BATON_BOXES.rod, function(face, x, y, w, h)
+    if not upright[face] then return BATON[2] end
+    if y == 0 then return BATON[4] end
+    if y == h - 1 then return BATON[1] end
+    if face == "west" and y % 3 ~= 2 then return BATON_SHEEN end
+    local r = rand()
+    return (r < 0.25) and BATON[3] or (r < 0.4) and BATON[1] or BATON[2]
+  end)
+  paintBox(img, BATON_BOXES.knob, function(face, x, y, w, h)
+    if face == "up" then return (x + y == 0) and IRON[3] or IRON[2] end
+    if face == "down" then return IRON[1] end
+    if y == 0 then return IRON[3] end
+    return (rand() < 0.3) and IRON[2] or IRON[1]
+  end)
+  paintBox(img, BATON_BOXES.band, function(face, x)
+    if upright[face] then return (x % 2 == 0) and IRON[3] or IRON[2] end
+    return IRON[1]
+  end)
+  paintBox(img, BATON_BOXES.ferrule, function(face, x, y, w, h)
+    if not upright[face] then return IRON[1] end
+    return (y == 0) and IRON[2] or IRON[1]
+  end)
+  seed = saved
+  return img
+end
+-- Its icon: the baton slanting up to the right, two pixels wide, lit along its upper left, its round knob at the top, two bands of green inlay across it
+-- and its ferrule at the foot. Lighter than the worn one, so it reads on a slot
+local BATON_ICON = { "#1E2622", "#2C3832", "#3E4E45", "#56695F" }
+local BATON_ICON_IRON = { "#4F5E57", "#6E8078", "#93A39B", "#B9C6BF" }
+local function batonIcon()
+  local img = Image(16, 16, ColorMode.RGBA)
+  local function put(x, y, color) img:drawPixel(x, y, hex(color)) end
+  for t = 0, 7 do
+    put(11 - t, 4 + t, BATON_ICON[(t % 3 == 1) and 4 or 3])
+    put(12 - t, 4 + t, BATON_ICON[(t % 2 == 0) and 1 or 2])
+  end
+  for _, t in ipairs({ 2, 5 }) do
+    put(10 - t, 3 + t, TALLY_GLOW[2]); put(11 - t, 4 + t, TALLY_GLOW[3]); put(12 - t, 4 + t, TALLY_GLOW[2]); put(13 - t, 5 + t, TALLY_GLOW[1])
+  end
+  -- The knob, round, lit to its upper left
+  for _, p in ipairs({ { 12, 1, 3 }, { 13, 1, 2 }, { 11, 2, 3 }, { 12, 2, 4 }, { 13, 2, 2 }, { 14, 2, 1 }, { 11, 3, 2 }, { 12, 3, 2 }, { 13, 3, 1 },
+    { 14, 3, 1 }, { 13, 4, 1 } }) do
+    put(p[1], p[2], BATON_ICON_IRON[p[3]])
+  end
+  -- The ferrule
+  for _, p in ipairs({ { 3, 12, 3 }, { 4, 12, 2 }, { 2, 13, 2 }, { 3, 13, 1 } }) do put(p[1], p[2], BATON_ICON_IRON[p[3]]) end
+  return img
+end
+-- The beat the baton keeps, closing on the crosshair: a row of square cells, in each four arcs of a ring between the crosshair's arms, a pixel wide and
+-- each cell's a pixel wider than the last from four across its middle to nine; then the flash on the beat, the nearest ring paler with a tick out from
+-- each arc's middle. Alpha carries how faint it is when drawn
+local BEAT_CELL = 20
+local function batonBeat()
+  local img = Image(BEAT_CELL * 7, BEAT_CELL, ColorMode.RGBA)
+  local function ring(cell, radius, color, ticks)
+    for y = 0, BEAT_CELL - 1 do
+      for x = 0, BEAT_CELL - 1 do
+        local dx, dy = x + 0.5 - BEAT_CELL / 2, y + 0.5 - BEAT_CELL / 2
+        local d = math.sqrt(dx * dx + dy * dy)
+        local arc = math.abs(d - radius) < 0.5 and math.min(math.abs(dx), math.abs(dy)) >= radius * 0.38
+        local tick = ticks and math.abs(math.abs(dx) - math.abs(dy)) < 0.6 and d > radius + 1 and d < radius + 3
+        if arc or tick then img:drawPixel(cell * BEAT_CELL + x, y, hex(color)) end
+      end
+    end
+  end
+  for cell = 0, 5 do ring(cell, 4 + cell, TALLY_GLOW[2], false) end
+  ring(6, 4, TALLY_GLOW[3], true)
+  return img
+end
 local veil = bloodVeil()
 if blocks then
   veil:saveAs(blocks .. "/blood_veil.png")
@@ -1166,27 +1464,45 @@ if blocks then
   for flame = 1, 4 do naveLampFlame(heights[flame], flame == 1):saveAs(blocks .. "/nave_lamp_flame_" .. flame .. ".png") end
 end
 if entity then
-  lace():saveAs(entity .. "/weeper_veil.png")
+  local laced = lace()
+  laced:saveAs(entity .. "/weeper_veil.png")
   stain():saveAs(entity .. "/weeper_tear.png")
   slug():saveAs(entity .. "/weeper_tear_fall.png")
   worn():saveAs(entity .. "/weepers_veil_worn.png")
-  oar():saveAs(entity .. "/ferryman_oar.png")
+  local oared = oar()
+  oared:saveAs(entity .. "/ferryman_oar.png")
   lantern():saveAs(entity .. "/lamplighter_lantern.png")
   dark():saveAs(entity .. "/lamplighter_dark.png")
   snuffer():saveAs(entity .. "/lamplighters_snuffer.png")
   ledger():saveAs(entity .. "/tallyman_ledger.png")
   tallyMark():saveAs(entity .. "/tally_mark.png")
   ledgerWorn():saveAs(entity .. "/tallymans_ledger.png")
-  almonerPurse():saveAs(entity .. "/almoner_purse.png")
+  local pursed = almonerPurse()
+  pursed:saveAs(entity .. "/almoner_purse.png")
   purseWorn():saveAs(entity .. "/almoners_purse.png")
+  local censed = thuriferCenser()
+  censed:saveAs(entity .. "/thurifer_censer.png")
+  hymnRing():saveAs(entity .. "/hymn_ring.png")
+  incensePuff():saveAs(entity .. "/incense_puff.png")
+  censerWorn(false):saveAs(entity .. "/thurifers_censer.png")
+  censerWorn(true):saveAs(entity .. "/thurifers_censer_glow.png")
+  batonWorn(false):saveAs(entity .. "/precentors_baton.png")
+  batonWorn(true):saveAs(entity .. "/precentors_baton_glow.png")
+  batonBeat():saveAs(entity .. "/baton_beat.png")
   bitingCoin():saveAs(entity .. "/biting_coin.png")
+  echoOf(laced):saveAs(entity .. "/precentor_echo_veil.png")
+  echoOf(oared):saveAs(entity .. "/precentor_echo_oar.png")
+  echoOf(pursed):saveAs(entity .. "/precentor_echo_purse.png")
+  echoOf(censed):saveAs(entity .. "/precentor_echo_censer.png")
 end
 if items then
   icon():saveAs(items .. "/weepers_veil.png")
   oarIcon():saveAs(items .. "/ferrymans_oar.png")
+  censerIcon():saveAs(items .. "/thurifers_censer.png")
   snufferIcon():saveAs(items .. "/lamplighters_snuffer.png")
   ledgerIcon():saveAs(items .. "/tallymans_ledger.png")
   purseIcon():saveAs(items .. "/almoners_purse.png")
+  batonIcon():saveAs(items .. "/precentors_baton.png")
 end
 if slots then slotIcon():saveAs(slots .. "/relic.png") end
 if sample then

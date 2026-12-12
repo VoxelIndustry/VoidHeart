@@ -39,6 +39,7 @@ public final class ShoresPlan
     private final ShoresWrecks[] wrecks = new ShoresWrecks[DOMINIONS];
     private final ShoresArmy[] armies = new ShoresArmy[DOMINIONS];
     private final ShoresNatives[] natives = new ShoresNatives[DOMINIONS];
+    private volatile ShoresCamp camp;
     @SuppressWarnings("unchecked")
     private final List<ShoresStructure>[] levelling = new List[DOMINIONS];
     @SuppressWarnings("unchecked")
@@ -212,6 +213,27 @@ public final class ShoresPlan
         return army;
     }
 
+    /** The camp in the sealed dominion, laid out on first use, or null for any other dominion. */
+    public ShoresCamp camp(int dominion)
+    {
+        if (dominion != ShoresLanding.SEALED)
+            return null;
+        var laid = camp;
+        if (laid == null)
+        {
+            synchronized (this)
+            {
+                laid = camp;
+                if (laid == null)
+                {
+                    laid = new ShoresCamp(this);
+                    camp = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
     /** Where the natives of a dominion's strand stand at generation, worked out on first use. */
     public ShoresNatives natives(int dominion)
     {
@@ -232,22 +254,22 @@ public final class ShoresPlan
         return laid;
     }
 
-    /** What levels a dominion's land, in order: its muster, then its way and citadel. */
+    /** What levels a dominion's land, in order: its muster or the sealed dominion's camp, then its way and citadel. */
     public List<ShoresStructure> levelling(int dominion)
     {
         var levels = levelling[dominion];
         if (levels == null)
         {
-            var muster = muster(dominion);
-            levels = muster == null ? List.of(citadel(dominion)) : List.of(muster, citadel(dominion));
+            ShoresStructure first = dominion == ShoresLanding.SEALED ? camp(dominion) : muster(dominion);
+            levels = first == null ? List.of(citadel(dominion)) : List.of(first, citadel(dominion));
             levelling[dominion] = levels;
         }
         return levels;
     }
 
     /**
-     * What stands on a dominion, in the order it levels the land: its muster, then its way and citadel, then the wrecks on its strand, which level
-     * nothing.
+     * What stands on a dominion, in the order it levels the land: its muster or the sealed dominion's camp, then its way and citadel, then the wrecks on
+     * its strand, which level nothing.
      */
     public List<ShoresStructure> structures(int dominion)
     {

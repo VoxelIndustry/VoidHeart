@@ -65,6 +65,8 @@ public final class PilgrimHalls
             case LAMPLIGHTER -> VoidHeartEntities.LAMPLIGHTER;
             case TALLYMAN -> VoidHeartEntities.TALLYMAN;
             case ALMONER -> VoidHeartEntities.ALMONER;
+            case THURIFER -> VoidHeartEntities.THURIFER;
+            case PRECENTOR -> VoidHeartEntities.PRECENTOR;
             default -> null;
         };
     }
@@ -79,6 +81,8 @@ public final class PilgrimHalls
             case LAMPLIGHTER -> new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.LAMPLIGHTERS_SNUFFER);
             case TALLYMAN -> new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.TALLYMANS_LEDGER);
             case ALMONER -> new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.ALMONERS_PURSE);
+            case THURIFER -> new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.THURIFERS_CENSER);
+            case PRECENTOR -> new ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.PRECENTORS_BATON);
             default -> ItemStack.EMPTY;
         };
     }

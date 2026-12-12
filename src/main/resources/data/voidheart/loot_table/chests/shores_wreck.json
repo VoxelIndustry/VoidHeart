@@ -166,6 +166,30 @@
           "weight": 1
         }
       ]
+    },
+    {
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:pilgrim_cloth",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:black_blood",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:tide_glass",
+          "weight": 2
+        }
+      ],
+      "rolls": 1
     }
   ]
 }

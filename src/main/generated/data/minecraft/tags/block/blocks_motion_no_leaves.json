@@ -13,6 +13,8 @@
     "voidheart:ley_veined_stone",
     "voidheart:bone_sand",
     "voidheart:black_glass",
+    "voidheart:tide_glass",
+    "voidheart:tide_glass_pane",
     "voidheart:ash_soil",
     "voidheart:shore_rock",
     "voidheart:pale_ashlar",
@@ -21,11 +23,15 @@
     "voidheart:rune_cut_ashlar",
     "voidheart:pale_flagstone",
     "voidheart:pale_niche",
+    "voidheart:pale_relief",
     "voidheart:citadel_ashlar",
     "voidheart:citadel_ashlar_stairs",
     "voidheart:citadel_bled_ashlar",
     "voidheart:citadel_rune_ashlar",
     "voidheart:citadel_flagstone",
-    "voidheart:citadel_niche"
+    "voidheart:citadel_niche",
+    "voidheart:field_canvas",
+    "voidheart:field_canvas_stairs",
+    "voidheart:field_canvas_slab"
   ]
 }

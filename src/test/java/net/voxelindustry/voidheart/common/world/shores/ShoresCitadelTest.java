@@ -92,8 +92,75 @@ class ShoresCitadelTest
     }
 
     /**
+     * Only the Precentor's gatehouse and the sealed throne's are barred by a grille, which fills the passage from wall to wall and floor to arch, so nothing
+     * slips past it, and is listed bottom course first.
+     */
+    @Test
+    void onlyThePrecentorsAndTheSealedGatehousesAreBarred()
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            for (int dominion = 0; dominion < ShoresPlan.DOMINIONS; dominion++)
+            {
+                var citadel = plan.citadel(dominion);
+                var where = "seed " + seed + " dominion " + dominion;
+                if (!citadel.grand() && !citadel.bound())
+                {
+                    assertThat(citadel.grille()).as(where).isEmpty();
+                    continue;
+                }
+                var grille = citadel.grille();
+                assertThat(grille).as(where).isNotEmpty();
+                for (int i = 1; i < grille.size(); i++)
+                    assertThat(grille.get(i)[1]).as(where + " bottom course first").isGreaterThanOrEqualTo(grille.get(i - 1)[1]);
+                int z = grille.getFirst()[2];
+                for (int[] cell : grille)
+                {
+                    assertThat(cell[2]).as(where).isEqualTo(z);
+                    assertThat(citadel.at(cell[0], cell[1], cell[2], 0)).as(where + " grille at " + cell[0] + " " + cell[1]).isEqualTo(ShoresBuild.GRILLE);
+                }
+                // Round it, the gatehouse's stone, the floor under it and nothing open
+                for (int x = citadel.axis() - ShoresCitadel.PAVED_HALF - 1; x <= citadel.axis() + ShoresCitadel.PAVED_HALF + 1; x++)
+                {
+                    for (int y = citadel.level() - 1; y <= citadel.level() + ShoresCitadel.GATE_TOP + 1; y++)
+                    {
+                        var build = citadel.at(x, y, z, 0);
+                        assertThat(build.solid()).as(where + " closed at " + x + " " + y).isTrue();
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void theSealedPilgrimsApparatusStandsOnItsThronesSeat()
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = ShoresPlan.of(seed);
+            for (int dominion = 0; dominion < ShoresPlan.DOMINIONS; dominion++)
+            {
+                var citadel = plan.citadel(dominion);
+                var where = "seed " + seed + " dominion " + dominion;
+                assertThat(citadel.bound()).as(where).isEqualTo(dominion == ShoresLanding.SEALED);
+                if (!citadel.bound())
+                {
+                    assertThat(citadel.apparatus()).as(where).isNull();
+                    continue;
+                }
+                int[] foot = citadel.apparatus();
+                assertThat(citadel.at(foot[0], foot[1], foot[2], 0)).as(where).isEqualTo(ShoresBuild.APPARATUS);
+                assertThat(citadel.at(foot[0], foot[1] - 1, foot[2], 0)).as(where + " on the seat").isEqualTo(ShoresBuild.ASHLAR);
+                assertThat(foot[0]).as(where).isEqualTo(citadel.axis());
+                assertThat(foot[2]).as(where + " behind where a player stands before the throne").isLessThan(citadel.beforeThrone()[2]);
+            }
+        }
+    }
+
+    /**
      * Walks every paved lane from the way's start, over the forecourt and through the gate, up the hall and the dais to stand before the throne: a block
-     * up only by a stair, never a drop, never a wall, and always room overhead.
+     * up only by a stair, never a drop, never a wall, and always room overhead. The Precentor's grille lifts for whoever may pass, so it walks through it.
      */
     @Test
     void theWayCanBeWalkedToTheThrone()
@@ -162,7 +229,7 @@ class ShoresCitadelTest
         var span = citadel.builtSpan(x, -inland);
         var build = span == null || y < span[0] || y > span[1] ? ShoresBuild.EMPTY : citadel.at(x, y, -inland, land(plan, x, inland));
         if (build != ShoresBuild.EMPTY)
-            return build.solid();
+            return build.solid() && build != ShoresBuild.GRILLE;
         return y <= ShoresTerrain.surface(plan, x, -inland);
     }
 

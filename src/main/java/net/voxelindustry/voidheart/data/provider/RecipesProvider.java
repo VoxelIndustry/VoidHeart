@@ -33,6 +33,7 @@ import net.voxelindustry.steamlayer.recipe.data.RecipeBaseBuilder;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
+import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.steamlayer.recipe.ingredient.ItemStackRecipeIngredient;
@@ -223,6 +224,21 @@ public class RecipesProvider extends FabricRecipeProvider
             for (var block : List.of(TheatreContent.PLASTER_PANEL, TheatreContent.GILT_CORNICE, TheatreContent.PLASTER_PILASTER, TheatreContent.PAINTED_CEILING))
                 offerReversibleStoneCuttingRecipe(block, TheatreContent.THEATRE_PLASTER);
             offerRavenousGoldNuggets();
+            shaped(RecipeCategory.COMBAT, VoidHeartItems.COVENANT_BANNER)
+                    .pattern("CCC").pattern("CIC").pattern(" S ")
+                    .define('C', VoidHeartItems.PILGRIM_CLOTH)
+                    .define('I', RuneContent.GRAVING_INK)
+                    .define('S', Items.STICK)
+                    .unlockedBy(getHasName(VoidHeartItems.PILGRIM_CLOTH), has(VoidHeartItems.PILGRIM_CLOTH))
+                    .save(output);
+            shaped(RecipeCategory.DECORATIONS, ShoresContent.TIDE_GLASS_PANE, 16)
+                    .pattern("GGG").pattern("GGG")
+                    .define('G', ShoresContent.TIDE_GLASS)
+                    .unlockedBy(getHasName(ShoresContent.TIDE_GLASS), has(ShoresContent.TIDE_GLASS))
+                    .save(output);
+            offerAltarRecipe("tide_lens", VoidHeartItems.TIDE_LENS, ShoresContent.TIDE_GLASS_PANE,
+                    ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS, VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT,
+                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
             // One way only: a slab is half a pillar, cutting it back would double it
             stonecutterResultFromBase(RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.VOIDSTONE_PILLAR_SLAB, VoidHeartBlocks.VOIDSTONE_PILLAR, 2);
             offerReversibleStoneCuttingRecipe(VoidHeartBlocks.VOIDSTONE_PILLAR, VoidHeartBlocks.VOIDSTONE_PILLAR_STAIRS);
