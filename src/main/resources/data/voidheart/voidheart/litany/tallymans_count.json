@@ -1,0 +1,13 @@
+{
+  "glyphs": [
+    "stillness",
+    "touch",
+    "still",
+    "searing"
+  ],
+  "touches": [
+    ["stillness", "searing"],
+    ["stillness", "touch"],
+    ["touch", "still"]
+  ]
+}

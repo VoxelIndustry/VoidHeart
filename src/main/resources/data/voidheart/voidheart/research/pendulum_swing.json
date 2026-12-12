@@ -1,0 +1,16 @@
+{
+  "tier": 3,
+  "constellation": "runes",
+  "icon": "minecraft:lead",
+  "insight_cost": 48,
+  "knowledge_cost": 9000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:supreme_glyphs"
+  ],
+  "strain": 30,
+  "blueprint": "voidheart:pendulum_swing",
+  "litanies": [
+    "voidheart:pendulum_swing"
+  ]
+}

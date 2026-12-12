@@ -81,12 +81,23 @@ final class ResearchMapMeasure
     /** How long the branches between two researches are, middle to middle. */
     static Spread branches(ResearchMapPlan plan)
     {
+        return lengths(plan, false);
+    }
+
+    /** How long the branches are against a branch's usual length, each measured against its own: a grape hung further out is meant to be longer. */
+    static Spread stretches(ResearchMapPlan plan)
+    {
+        return lengths(plan, true);
+    }
+
+    private static Spread lengths(ResearchMapPlan plan, boolean ownLength)
+    {
         var lengths = new ArrayList<Double>();
         plan.nodes().forEach((id, node) ->
         {
             var parent = plan.parentOf(id);
             if (parent != null)
-                lengths.add(Math.hypot(node.x() - plan.nodes().get(parent).x(), node.y() - plan.nodes().get(parent).y()));
+                lengths.add(Math.hypot(node.x() - plan.nodes().get(parent).x(), node.y() - plan.nodes().get(parent).y()) * (ownLength ? ResearchMapPlan.REACH / plan.restOf(id) : 1));
         });
         return Spread.of(lengths);
     }
@@ -120,7 +131,7 @@ final class ResearchMapMeasure
     static String report(ResearchMapPlan plan, Map<Identifier, Research> tree)
     {
         var bounds = plan.bounds();
-        return String.format("%d researches, %dx%d, %d crossings, branches %s, nearest neighbour %s", tree.size(), bounds.width(), bounds.height(),
-                crossings(plan, tree).size(), branches(plan), neighbours(plan));
+        return String.format("%d researches, %dx%d, %d crossings, branches %s, stretched %s, nearest neighbour %s", tree.size(), bounds.width(), bounds.height(),
+                crossings(plan, tree).size(), branches(plan), stretches(plan), neighbours(plan));
     }
 }

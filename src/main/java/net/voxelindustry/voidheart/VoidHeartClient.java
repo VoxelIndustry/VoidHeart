@@ -296,6 +296,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN_TILE,
                 net.voxelindustry.voidheart.client.render.abomination.KnittingRender::new);
         net.voxelindustry.voidheart.client.abomination.SensedFoes.register();
+        net.voxelindustry.voidheart.client.abomination.IndwellingClient.register();
         net.voxelindustry.voidheart.client.abomination.organ.OrganVoices.register();
         BlockEntityRenderers.register(VoidHeartTiles.SANDFALL_SOURCE, net.voxelindustry.voidheart.client.render.glassed.SandfallRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.CRAB_MOUND, net.voxelindustry.voidheart.client.render.glassed.CrabMoundRender::new);
@@ -393,6 +394,7 @@ public class VoidHeartClient implements ClientModInitializer
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
         net.voxelindustry.voidheart.client.shores.ShoresClient.register();
+        net.voxelindustry.voidheart.client.rune.SwingChainClient.register();
         net.voxelindustry.voidheart.client.underway.ConvoyClient.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
         net.voxelindustry.voidheart.client.SingingSway.register();

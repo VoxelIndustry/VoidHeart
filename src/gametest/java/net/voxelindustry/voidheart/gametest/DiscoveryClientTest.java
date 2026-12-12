@@ -11,6 +11,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.sin.appetite.LoyalTools;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.Discovery;
@@ -115,9 +116,14 @@ public class DiscoveryClientTest implements FabricClientGameTest
         expect(line.contains("Remembered") && line.contains("dungeon"), "Reaching the dungeon should say what was remembered, the overlay says: " + line);
         context.takeScreenshot("discovery-place-dungeon");
 
+        expect(server.computeOnServer(minecraft -> !KnowledgeState.get(minecraft).of(player(minecraft).getUUID()).knowsBlueprint(Blueprints.HUNGER_BENEATH)),
+                "The Deities should stay hidden before the Daedalus");
         // The visit lands on a bridge in the chasm, so the player steps into the district from there
         server.runCommand("execute as @a run voidheart daedalus visit archive");
         expectRemembered(context, server, "daedalus");
+        // First setting foot in the Daedalus opens the Deities
+        expect(server.computeOnServer(minecraft -> KnowledgeState.get(minecraft).of(player(minecraft).getUUID()).knowsBlueprint(Blueprints.HUNGER_BENEATH)),
+                "Entering the Daedalus should open the Deities");
         var district = server.computeOnServer(minecraft -> DistrictPos.at(player(minecraft).getBlockX(), player(minecraft).getBlockZ()));
         server.runCommand("execute in voidheart:daedalus run tp @a " + (district.originX() + DistrictPos.SIZE / 2) + " 64 " + (district.originZ() + DistrictPos.SIZE / 2));
         expectRemembered(context, server, "daedalus_theme_" + server.computeOnServer(minecraft -> DaedalusTheme.at(district).getSerializedName()));

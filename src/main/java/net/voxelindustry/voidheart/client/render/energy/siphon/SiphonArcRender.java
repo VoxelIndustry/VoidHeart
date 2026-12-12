@@ -13,6 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.render.energy.FacingStrips;
 import net.voxelindustry.voidheart.client.render.energy.grid.PylonArc;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
 import net.voxelindustry.voidheart.common.energy.grid.AzuriumPylonTile;
@@ -27,7 +28,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static net.voxelindustry.voidheart.client.render.energy.FacingStrips.perpendicular;
-import static net.voxelindustry.voidheart.client.render.energy.FacingStrips.ribbon;
 
 /**
  * At an armillary in the overworld: whenever a deep siphon delivers through it, small azurium leaping arcs run from its rings to the pylons whose fields
@@ -59,7 +59,6 @@ public final class SiphonArcRender
     private static final float FLOW_LOAD       = 2 / 3F;
     private static final int   FADE_IN_TICKS   = 6;
     private static final int   FADE_OUT_TICKS  = 12;
-    private static final int   LEAP_SLICES     = 6;
     private static final int   LEAP_CORE_ALPHA = 255;
     private static final int   LEAP_HALO_ALPHA = 140;
 
@@ -247,21 +246,17 @@ public final class SiphonArcRender
     private static void drawArc(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, PylonArc arc, Vector3f from, Vector3f to, float fade, float partialTicks)
     {
         var points = jagged(from, to, arc);
-        for (int i = 0; i + 1 < points.length; i++)
-        {
-            ribbon(pose, buffer, eye, points[i], points[i + 1], HALO_HALF, ARGB.color((int) (HALO_ALPHA * fade), AZURIUM_MID));
-            ribbon(pose, buffer, eye, points[i], points[i + 1], CORE_HALF, ARGB.color((int) (CORE_ALPHA * fade), AZURIUM_LIGHT));
-        }
+        FacingStrips.strip(pose, buffer, eye, points, HALO_HALF, ARGB.color((int) (HALO_ALPHA * fade), AZURIUM_MID));
+        FacingStrips.strip(pose, buffer, eye, points, CORE_HALF, ARGB.color((int) (CORE_ALPHA * fade), AZURIUM_LIGHT));
 
-        float length = 0;
-        var lengths = new float[points.length];
-        for (int i = 1; i < points.length; i++)
-            lengths[i] = length += points[i].distance(points[i - 1]);
+        var lengths = FacingStrips.lengths(points);
+        float length = lengths[lengths.length - 1];
         // Leaps run outward, from the rings to the pylon
         for (var leap : arc.leaps())
         {
             float head = leap.progress(partialTicks) * (length + LEAP_LENGTH);
-            stretch(pose, buffer, eye, points, lengths, head - LEAP_LENGTH, head, length, fade);
+            FacingStrips.stretch(pose, buffer, eye, points, lengths, head - LEAP_LENGTH, head, HALO_HALF * LEAP_WIDEN, AZURIUM_MID, LEAP_HALO_ALPHA * fade);
+            FacingStrips.stretch(pose, buffer, eye, points, lengths, head - LEAP_LENGTH, head, CORE_HALF * LEAP_WIDEN, AZURIUM_LIGHT, LEAP_CORE_ALPHA * fade);
         }
     }
 
@@ -284,35 +279,6 @@ public final class SiphonArcRender
             points[i] = point;
         }
         return points;
-    }
-
-    /**
-     * The brighter part of the polyline between two distances along it, brightest in its middle and fading to nothing at both ends.
-     */
-    private static void stretch(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, Vector3f[] points, float[] lengths, float start, float end, float length,
-                                float fade)
-    {
-        float slice = (end - start) / LEAP_SLICES;
-        for (int s = 0; s < LEAP_SLICES; s++)
-        {
-            float sliceStart = Math.max(0, start + s * slice);
-            float sliceEnd = Math.min(length, start + (s + 1) * slice);
-            if (sliceEnd <= sliceStart)
-                continue;
-            float strength = (float) Math.sin(Math.PI * (s + 0.5F) / LEAP_SLICES) * fade;
-            for (int i = 0; i + 1 < points.length; i++)
-            {
-                float a = Math.max(sliceStart, lengths[i]);
-                float b = Math.min(sliceEnd, lengths[i + 1]);
-                if (b <= a)
-                    continue;
-                float span = lengths[i + 1] - lengths[i];
-                var from = new Vector3f(points[i]).lerp(points[i + 1], (a - lengths[i]) / span);
-                var to = new Vector3f(points[i]).lerp(points[i + 1], (b - lengths[i]) / span);
-                ribbon(pose, buffer, eye, from, to, HALO_HALF * LEAP_WIDEN, ARGB.color((int) (LEAP_HALO_ALPHA * strength), AZURIUM_MID));
-                ribbon(pose, buffer, eye, from, to, CORE_HALF * LEAP_WIDEN, ARGB.color((int) (LEAP_CORE_ALPHA * strength), AZURIUM_LIGHT));
-            }
-        }
     }
 
     /**

@@ -1058,6 +1058,16 @@ public class RecipesProvider extends FabricRecipeProvider
                     .unlockedBy(getHasName(AbominationContent.LISTLESS_LEAD_NUGGET), has(AbominationContent.LISTLESS_LEAD_NUGGET))
                     .save(output);
 
+            // A knot of nerve round an eye cut from the dead, bound in threads and lead
+            shaped(RecipeCategory.TOOLS, AbominationContent.INDWELLING_GANGLION)
+                    .pattern("SNS").pattern("FEF").pattern("SNS")
+                    .define('S', Items.STRING)
+                    .define('N', AbominationContent.LISTLESS_LEAD_NUGGET)
+                    .define('F', Items.ROTTEN_FLESH)
+                    .define('E', AbominationContent.UNLIDDED_EYE)
+                    .unlockedBy(getHasName(AbominationContent.UNLIDDED_EYE), has(AbominationContent.UNLIDDED_EYE))
+                    .save(output);
+
             var nugget = AbominationContent.LISTLESS_LEAD_NUGGET;
             var ingot = VoidHeartItems.LISTLESS_LEAD_INGOT;
             shapeless(RecipeCategory.MISC, ingot)

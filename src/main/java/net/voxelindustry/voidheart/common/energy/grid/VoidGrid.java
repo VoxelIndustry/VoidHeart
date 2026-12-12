@@ -21,7 +21,7 @@ import java.util.Optional;
 import java.util.WeakHashMap;
 
 /**
- * The void grid of one level: its loaded pylons, the arcs between them and the holders in their fields. It rebuilds its layout when a pylon or bundle
+ * The void grid of one level: its loaded pylons and lanterns, the arcs between them and the holders in the pylons' fields. It rebuilds its layout when a pylon or bundle
  * changes and every few seconds for line of sight, and settles its ledger before anything else in the level ticks.
  */
 public final class VoidGrid
@@ -209,6 +209,11 @@ public final class VoidGrid
             var bundle = PylonBundle.held(level, pos);
             if (bundle == PylonBundle.NONE)
                 continue;
+            if (bundle == PylonBundle.LANTERN)
+            {
+                found.add(GridLayout.Pylon.lantern(pos, bundle.cap()));
+                continue;
+            }
             var bundlePos = AzuriumPylonBlock.bundlePos(level.getBlockState(pos), pos);
             boolean clear = PylonBundle.isClear(level, bundlePos);
             if (clear && PylonBundle.isDarkInSeep(level, bundlePos))
@@ -241,6 +246,8 @@ public final class VoidGrid
     {
         var center = pylon.bundle();
         int radius = pylon.radius();
+        if (radius <= 0)
+            return;
         for (int chunkX = (center.getX() - radius) >> 4; chunkX <= (center.getX() + radius) >> 4; chunkX++)
         {
             for (int chunkZ = (center.getZ() - radius) >> 4; chunkZ <= (center.getZ() + radius) >> 4; chunkZ++)

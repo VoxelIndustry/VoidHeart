@@ -1,0 +1,16 @@
+{
+  "tier": 3,
+  "constellation": "runes",
+  "icon": "minecraft:feather",
+  "insight_cost": 48,
+  "knowledge_cost": 9000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:supreme_glyphs"
+  ],
+  "strain": 25,
+  "blueprint": "voidheart:lammergeier_lift",
+  "litanies": [
+    "voidheart:lammergeier_lift"
+  ]
+}

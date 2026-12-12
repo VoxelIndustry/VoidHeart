@@ -162,6 +162,12 @@ public class ColonyBell extends FloatingEye
         return id >= 0 && level().getEntity(id) instanceof ColonyBell bell ? bell : null;
     }
 
+    /** Sets how far its threads reach down, for a bell that keeps its own. */
+    protected void setThreads(float length)
+    {
+        entityData.set(DATA_THREADS, length);
+    }
+
     public float threadLength()
     {
         return entityData.get(DATA_THREADS);
@@ -467,7 +473,7 @@ public class ColonyBell extends FloatingEye
     }
 
     /** The top of the floor under it, or NaN when there is none within reach. */
-    private double floorUnder()
+    protected double floorUnder()
     {
         var pos = BlockPos.containing(getX(), getY() + 0.5, getZ()).mutable();
         for (int down = 0; down < FLOOR_SCAN; down++)

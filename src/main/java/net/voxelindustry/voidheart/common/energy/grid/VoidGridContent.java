@@ -23,13 +23,15 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
 /**
- * Startup registrar for W1 Void grid, called once by EnergySetup: the azurium pylon, the grid's tick, and the real void network.
+ * Startup registrar for W1 Void grid, called once by EnergySetup: the azurium pylon and lantern, the grid's tick, and the real void network.
  */
 public final class VoidGridContent
 {
     public static Block AZURIUM_PYLON;
+    public static Block AZURIUM_LANTERN;
 
-    public static BlockEntityType<AzuriumPylonTile> AZURIUM_PYLON_TILE;
+    public static BlockEntityType<AzuriumPylonTile>   AZURIUM_PYLON_TILE;
+    public static BlockEntityType<AzuriumLanternTile> AZURIUM_LANTERN_TILE;
 
     private VoidGridContent()
     {
@@ -46,6 +48,16 @@ public final class VoidGridContent
                 .pushReaction(PushReaction.IMMOVEABLE)
                 .sound(SoundType.STONE), (block, properties) -> new LoreBlockItem(block, properties, "voidheart.azurium_pylon.lore"));
         VoidHeartTiles.registerTile(AZURIUM_PYLON_TILE = FabricBlockEntityTypeBuilder.create(AzuriumPylonTile::new, AZURIUM_PYLON).build(), "azurium_pylon");
+
+        AZURIUM_LANTERN = VoidHeartBlocks.registerBlock("azurium_lantern", AzuriumLanternBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_LIGHT_BLUE)
+                .forceSolidOn()
+                .strength(3.5F)
+                .requiresCorrectToolForDrops()
+                .lightLevel(state -> 12)
+                .noOcclusion()
+                .sound(SoundType.LANTERN), (block, properties) -> new LoreBlockItem(block, properties, "voidheart.azurium_lantern.lore"));
+        VoidHeartTiles.registerTile(AZURIUM_LANTERN_TILE = FabricBlockEntityTypeBuilder.create(AzuriumLanternTile::new, AZURIUM_LANTERN).build(), "azurium_lantern");
 
         VoidEnergy.install(VoidGrid.PROVIDER);
         ServerTickEvents.START_LEVEL_TICK.register(VoidGrid::tick);

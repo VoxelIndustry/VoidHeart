@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.blight;
 
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.research.Research;
+import net.voxelindustry.voidheart.common.content.rune.FoughtLitanies;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -38,7 +39,12 @@ public final class Blueprints
     public static final Identifier WORLD_TRAWLER = Identifier.fromNamespaceAndPath(MODID, "world_trawler");
     /** Learned on first meeting the Armored Convoy, never from a contraption. */
     public static final Identifier CONTRAVOID_PYLON = Identifier.fromNamespaceAndPath(MODID, "contravoid_pylon");
-    public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS, CONTRAVOID_PYLON);
+    /** Learned on first setting foot in the Daedalus, never from a contraption. */
+    public static final Identifier HUNGER_BENEATH = Identifier.fromNamespaceAndPath(MODID, "hunger_beneath");
+    /** Learned on first setting foot in the Underway, never from a contraption. */
+    public static final Identifier IMPURE_REINCARNATION = Identifier.fromNamespaceAndPath(MODID, "impure_reincarnation");
+    public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS, CONTRAVOID_PYLON, HUNGER_BENEATH,
+            IMPURE_REINCARNATION);
 
     /** The litany a mausoleum's sarcophagus favours. */
     public static final Identifier FUNERARY_FLAME = Identifier.fromNamespaceAndPath(MODID, "funerary_flame");
@@ -61,10 +67,10 @@ public final class Blueprints
                 .toList();
     }
 
-    /** The blueprints a contraption can teach. */
+    /** The blueprints a contraption can teach: none learned by study, nor the litanies learned by fighting their creatures. */
     public static List<Identifier> pool(Map<Identifier, Research> tree)
     {
-        return all(tree).stream().filter(blueprint -> !STUDIED.contains(blueprint)).toList();
+        return all(tree).stream().filter(blueprint -> !STUDIED.contains(blueprint) && !FoughtLitanies.ALL.contains(blueprint)).toList();
     }
 
     public static List<Identifier> unknown(List<Identifier> pool, Collection<Identifier> known)

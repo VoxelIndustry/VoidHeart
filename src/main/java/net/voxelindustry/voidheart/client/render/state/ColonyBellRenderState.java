@@ -20,4 +20,6 @@ public class ColonyBellRenderState extends LivingEntityRenderState
     public Vector3f stem;
     /** A turn of its own, so its threads don't sway in step with every other bell's. */
     public float phase;
+    /** Whether it is a bell a litany budded: smaller, and tinted toward Suffering's red so it is never taken for a wild one. */
+    public boolean budded;
 }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "voidheart:block/azurium_lantern"
+    },
+    "hanging=true": {
+      "model": "voidheart:block/azurium_lantern_hanging"
+    }
+  }
+}
