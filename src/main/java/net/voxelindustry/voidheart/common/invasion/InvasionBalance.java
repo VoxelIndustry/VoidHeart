@@ -203,6 +203,10 @@ public final class InvasionBalance
     // Contravoid to suture the tear, by the ribs it grew, at least one rib's worth; and how long it draws shut once paid with every rib down
     public static final int    SUTURE_PER_RIB      = 2000;
     public static final int    SUTURE_CLOSE_TICKS  = 60;
+    // While left alone and before any Contravoid goes into its suture, each rib standing breathes this much Contravoid a second out of the tear into
+    // Contravoid collectors this far from its core. About an hour of it pays the suture of the ribs it had
+    public static final float  LEAK_PER_RIB        = 0.5F;
+    public static final int    LEAK_RANGE          = 12;
     // Once sutured, the flesh dies back from the core outward this many columns a tick, this far past the breach's reach or a nexus's radius
     public static final int    WITHER_COLUMNS_PER_TICK = 2;
     public static final int    WITHER_MARGIN       = 8;

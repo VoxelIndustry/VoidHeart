@@ -57,6 +57,15 @@ public interface IEssenceReceiver
     }
 
     /**
+     * @return whether relays link to it only once a player has bound them to it by hand, as a fissure or a breach: both leak Contravoid into the
+     * collectors around them, and a relay merely passing by would pour it straight back in, closing what the player meant to keep open
+     */
+    default boolean bindsDeliberately()
+    {
+        return false;
+    }
+
+    /**
      * @return whether collectors and stores that see it feed it straight, with no relay between; false where taking essence is a deliberate act,
      * such as Contravoid closing a fissure, so it only takes what a relay brings
      */

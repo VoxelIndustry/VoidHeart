@@ -13,12 +13,15 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Links every collector, storage and relay in range and line of sight. Linked relays form a network routing essence
- * from collectors into storages, each relay carrying a single aspect at a time.
+ * from collectors into storages, each relay carrying a single aspect at a time. A fissure or a breach it links only once a player has bound it to them,
+ * sneaking with an empty hand.
  */
 public class RavenousRelayTile extends TileBase
 {
@@ -29,6 +32,8 @@ public class RavenousRelayTile extends TileBase
     private final List<BlockPos> linkedRelays     = new ArrayList<>();
     private final List<BlockPos> linkedCollectors = new ArrayList<>();
     private final List<BlockPos> linkedReceivers  = new ArrayList<>();
+    // Saved and synced: the fissures and breaches a player bound it to
+    private final Set<BlockPos> bound = new LinkedHashSet<>();
     private long lastScan = -SCAN_INTERVAL_TICKS;
     // Not saved, only told to Jade: how many blocks it would link but for something in the way, at the last scan
     private int blockedLinks;
@@ -80,6 +85,12 @@ public class RavenousRelayTile extends TileBase
     private void scan()
     {
         lastScan = level.getGameTime();
+        // A fissure closed or a breach sutured lets go of the relay, so a new one torn where it stood isn't bound unasked
+        if (bound.removeIf(pos -> level.isLoaded(pos) && !(level.getBlockEntity(pos) instanceof IEssenceReceiver receiver && receiver.bindsDeliberately())))
+        {
+            setChanged();
+            sync();
+        }
         var links = scanLinks(level, worldPosition);
         linkedRelays.clear();
         linkedRelays.addAll(links.relays());
@@ -119,7 +130,12 @@ public class RavenousRelayTile extends TileBase
             else if (tile instanceof RavenousCollectorTile)
                 kind = links.collectors();
             else if (tile instanceof IEssenceReceiver receiver && receiver.linkable())
+            {
+                // A fissure or breach only once bound to it by hand
+                if (receiver.bindsDeliberately() && !(level.getBlockEntity(origin) instanceof RavenousRelayTile relay && relay.bound.contains(tile.getBlockPos())))
+                    return;
                 kind = links.receivers();
+            }
             else
                 return;
 
@@ -132,6 +148,35 @@ public class RavenousRelayTile extends TileBase
                     && !(EssenceReceivers.at(level, pos) instanceof IEssenceReceiver receiver && !receiver.linkable()))
                 (hasLineOfSight(level, origin, pos) ? links.receivers() : links.blocked()).add(pos);
         return links;
+    }
+
+    /**
+     * Binds it to every fissure and breach it sees in range, or, if it was bound to any, lets go of them all.
+     *
+     * @return how many it is bound to now, 0 when it let go or saw none
+     */
+    public int toggleBound()
+    {
+        if (!bound.isEmpty())
+            bound.clear();
+        else
+        {
+            RelayNetwork.forEachTileInRange(level, worldPosition, RANGE, tile ->
+            {
+                if (tile instanceof IEssenceReceiver receiver && receiver.linkable() && receiver.bindsDeliberately()
+                        && hasLineOfSight(level, worldPosition, tile.getBlockPos()))
+                    bound.add(tile.getBlockPos().immutable());
+            });
+        }
+        lastScan = -SCAN_INTERVAL_TICKS;
+        setChanged();
+        sync();
+        return bound.size();
+    }
+
+    public Set<BlockPos> bound()
+    {
+        return bound;
     }
 
     /**
@@ -311,6 +356,8 @@ public class RavenousRelayTile extends TileBase
         transmitted = nbt.read("transmitted", EssenceRegistry.TYPE_CODEC).map(EssenceRegistry.ESSENCE_REGISTRY::getValue).orElse(EssenceRegistry.EMPTY);
         flowSources = nbt.read("flowSources", BlockPos.CODEC.listOf()).orElse(List.of());
         flowTargets = nbt.read("flowTargets", BlockPos.CODEC.listOf()).orElse(List.of());
+        bound.clear();
+        bound.addAll(nbt.read("bound", BlockPos.CODEC.listOf()).orElse(List.of()));
     }
 
     @Override
@@ -321,5 +368,7 @@ public class RavenousRelayTile extends TileBase
         nbt.store("transmitted", EssenceRegistry.TYPE_CODEC, EssenceRegistry.ESSENCE_REGISTRY.getResourceKey(transmitted).get());
         nbt.store("flowSources", BlockPos.CODEC.listOf(), flowSources);
         nbt.store("flowTargets", BlockPos.CODEC.listOf(), flowTargets);
+        if (!bound.isEmpty())
+            nbt.store("bound", BlockPos.CODEC.listOf(), List.copyOf(bound));
     }
 }

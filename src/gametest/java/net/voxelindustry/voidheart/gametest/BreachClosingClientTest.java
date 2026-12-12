@@ -88,6 +88,7 @@ public class BreachClosingClientTest implements FabricClientGameTest
 
             strikeRib(context, server, node, breach);
             checkRegrowth(context, server, node);
+            checkLeak(context, server, node);
             suture(context, server, node);
             checkWithered(context, server, node, x, z);
             checkScar(context, server, node, mass);
@@ -227,6 +228,43 @@ public class BreachClosingClientTest implements FabricClientGameTest
     }
 
     /**
+     * Left alone, its standing ribs breathe Contravoid into a collector attuned to it nearby, with no relay; every rib down, it breathes no more.
+     */
+    private static void checkLeak(ClientGameTestContext context, TestServerContext server, LeyNode node)
+    {
+        var breach = breach(server, node);
+        var core = breach.core();
+        double yaw = Math.toRadians(breach.yaw());
+        var collectorPos = BlockPos.containing(core.getX() + 0.5 - Math.sin(yaw) * 8, core.getY() + 2, core.getZ() + 0.5 + Math.cos(yaw) * 8);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(collectorPos, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
+            if (!(level.getBlockEntity(collectorPos) instanceof RavenousCollectorTile collector))
+                throw new AssertionError("No collector");
+            collector.storage().attune(EssenceRegistry.CONTRAVOID);
+        });
+        context.waitTicks(100);
+        int leaked = server.computeOnServer(minecraft -> held(minecraft.overworld(), collectorPos));
+        System.out.println("[Breach] Contravoid breathed out by " + breach(server, node).ribs() + " standing ribs in 100 ticks: " + leaked);
+        expect(leaked >= 3, "The breach left alone should breathe Contravoid into the collector by it, it holds " + leaked);
+        expect(breach(server, node).siege().paid() == 0, "The breach should take none of its own leak with no relay");
+
+        server.runCommand("execute as @a run voidheart invasion ribs break all");
+        context.waitTicks(5);
+        int before = server.computeOnServer(minecraft -> held(minecraft.overworld(), collectorPos));
+        context.waitTicks(60);
+        int after = server.computeOnServer(minecraft -> held(minecraft.overworld(), collectorPos));
+        expect(after == before, "With every rib down the breach should breathe no more, the collector went from " + before + " to " + after);
+        server.runOnServer(minecraft -> minecraft.overworld().removeBlock(collectorPos, false));
+    }
+
+    private static int held(ServerLevel level, BlockPos pos)
+    {
+        return level.getBlockEntity(pos) instanceof RavenousCollectorTile collector ? collector.storage().amount() : -1;
+    }
+
+    /**
      * Every rib down, a relay of Contravoid pours into the suture until it is paid; the tear narrows, draws shut and is gone.
      */
     private static void suture(ClientGameTestContext context, TestServerContext server, LeyNode node)
@@ -248,6 +286,15 @@ public class BreachClosingClientTest implements FabricClientGameTest
             collector.storage().attune(EssenceRegistry.CONTRAVOID);
             collector.storage().fill(EssenceRegistry.CONTRAVOID, breach.sutureCost() + 500);
             level.setBlockAndUpdate(relay, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
+        });
+        // It feeds the suture only once bound to the breach by hand
+        context.waitTicks(50);
+        server.runOnServer(minecraft ->
+        {
+            expect(minecraft.overworld().getBlockEntity(relay) instanceof RavenousRelayTile tile && !tile.linkedReceivers().contains(core),
+                    "A relay not bound to the breach should not link to its core");
+            expect(BreachState.get(minecraft.overworld()).breach(node.id()).siege().paid() == 0, "A relay not bound to the breach paid its suture");
+            expect(((RavenousRelayTile) minecraft.overworld().getBlockEntity(relay)).toggleBound() == 1, "The relay should bind to the breach it sees");
         });
         context.waitTicks(30);
         server.runOnServer(minecraft -> expect(minecraft.overworld().getBlockEntity(relay) instanceof RavenousRelayTile tile && tile.linkedReceivers().contains(core),
