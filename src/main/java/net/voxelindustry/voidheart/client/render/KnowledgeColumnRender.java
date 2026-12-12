@@ -42,6 +42,9 @@ public class KnowledgeColumnRender implements BlockEntityRenderer<KnowledgeColum
     /** Half widths of the rune layer and of the far wall, against the frame's {@link #HALF_WIDTH}. */
     private static final float BOUNDLESS_RUNES_HALF = 2.75F / 16;
     private static final float BOUNDLESS_CORE_HALF  = 1.5F / 16;
+    // The frame draws its back faces, seen through its windows, which would lie on the very planes of the faces of the columns beside, above and
+    // below it and fight them. Pulled in this far on every side, its inner walls stay in front of what is beyond them
+    private static final float BOUNDLESS_INSET = 1 / 200F;
 
     private static final float HALF_WIDTH        = 4 / 16F;
     // Resting heights are in KnowledgeColumnBlock, which selects each column where it floats. Its height step is larger than the most the wave can
@@ -125,10 +128,10 @@ public class KnowledgeColumnRender implements BlockEntityRenderer<KnowledgeColum
     {
         int plain = state.mask & ~state.boundlessMask;
         if (plain != 0)
-            collector.submitCustomGeometry(poseStack, state.linked ? ACTIVE_TYPE : INACTIVE_TYPE, (pose, buffer) -> columns(state, plain, pose, buffer));
+            collector.submitCustomGeometry(poseStack, state.linked ? ACTIVE_TYPE : INACTIVE_TYPE, (pose, buffer) -> columns(state, plain, 0, pose, buffer));
         if (state.boundlessMask != 0)
         {
-            collector.submitCustomGeometry(poseStack, BOUNDLESS_FRAME_TYPE, (pose, buffer) -> columns(state, state.boundlessMask, pose, buffer));
+            collector.submitCustomGeometry(poseStack, BOUNDLESS_FRAME_TYPE, (pose, buffer) -> columns(state, state.boundlessMask, BOUNDLESS_INSET, pose, buffer));
             collector.submitCustomGeometry(poseStack, BOUNDLESS_CORE_TYPE, (pose, buffer) -> insides(state, BOUNDLESS_CORE_HALF, pose, buffer));
             // An unlinked column's runes are dark, as a plain one's are
             if (state.linked)
@@ -138,7 +141,7 @@ public class KnowledgeColumnRender implements BlockEntityRenderer<KnowledgeColum
         var breaking = state.breakProgress;
         if (breaking != null)
             collector.submitCustomGeometry(poseStack, ModelBakery.DESTROY_TYPES.get(breaking.progress()),
-                    (pose, buffer) -> columns(state, state.crackedMask, pose, new SheetedDecalTextureGenerator(buffer, breaking.cameraPose(), 1)));
+                    (pose, buffer) -> columns(state, state.crackedMask, 0, pose, new SheetedDecalTextureGenerator(buffer, breaking.cameraPose(), 1)));
     }
 
     /** The sides of a layer set inside each boundless column, as wide as half on each side of its middle. */
@@ -160,7 +163,7 @@ public class KnowledgeColumnRender implements BlockEntityRenderer<KnowledgeColum
         }
     }
 
-    private static void columns(State state, int mask, PoseStack.Pose pose, VertexConsumer buffer)
+    private static void columns(State state, int mask, float inset, PoseStack.Pose pose, VertexConsumer buffer)
     {
         for (int quarter = 0; quarter < state.rises.length; quarter++)
         {
@@ -170,7 +173,8 @@ public class KnowledgeColumnRender implements BlockEntityRenderer<KnowledgeColum
             float x = (float) KnowledgeMath.columnCenterX(quarter);
             float z = (float) KnowledgeMath.columnCenterZ(quarter);
             float y = state.rises[quarter];
-            column(pose, buffer, state.lightCoords, x - HALF_WIDTH, y, z - HALF_WIDTH, x + HALF_WIDTH, y + 1, z + HALF_WIDTH, state.variety + quarter);
+            float half = HALF_WIDTH - inset;
+            column(pose, buffer, state.lightCoords, x - half, y + inset, z - half, x + half, y + 1 - inset, z + half, state.variety + quarter);
         }
     }
 
