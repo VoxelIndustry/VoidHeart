@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.common.invasion.BreachRefit;
 import net.voxelindustry.voidheart.common.invasion.BreachState;
 import net.voxelindustry.voidheart.common.invasion.BreachWaters;
 import net.voxelindustry.voidheart.common.invasion.InvasionBalance;
+import net.voxelindustry.voidheart.common.invasion.FleshBlocks;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.voxelindustry.voidheart.common.invasion.RaftFront;
 import net.voxelindustry.voidheart.common.invasion.RibPlan;
@@ -392,10 +393,36 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
                 "A second refit should change nothing, did " + again);
     }
 
-    /** Deleted, everything it laid under the water's top gives way to water, not air. */
+    /** Deleted, everything it laid under the water's top gives way to water, not air, and its sea floor rots to sand, gravel or clay. */
     private static void checkPurgeGivesWater(TestServerContext server, LeyNode node)
     {
         var core = server.computeOnServer(minecraft -> breach(minecraft, node).core());
+        // The columns whose sea floor the flesh took, to see what they rot to
+        var fleshFloor = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var taken = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            int reach = InvasionBalance.REACH_LAST;
+            for (int dx = -reach; dx <= reach; dx += 2)
+                for (int dz = -reach; dz <= reach; dz += 2)
+                {
+                    int x = core.getX() + dx, z = core.getZ() + dz;
+                    int water = waterTop(level, x, z);
+                    if (water != core.getY() - 1)
+                        continue;
+                    for (int y = water - 1; y > water - 40; y--)
+                    {
+                        var state = level.getBlockState(new BlockPos(x, y, z));
+                        if (state.getFluidState().is(FluidTags.WATER) || state.is(InvasionContent.RIB_SINEW))
+                            continue;
+                        if (state.is(InvasionContent.BREACH_FLESH) || state.is(InvasionContent.BREACH_GRISTLE))
+                            taken.add(BlockPos.asLong(x, 0, z));
+                        break;
+                    }
+                }
+            return taken;
+        });
+        expect(!fleshFloor.isEmpty(), "The breach should have taken some of the sea floor");
         server.runCommand("execute as @a run voidheart invasion delete");
         var failure = server.computeOnServer(minecraft ->
         {
@@ -418,7 +445,13 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
                             break;
                         }
                         if (!state.getFluidState().is(FluidTags.WATER))
+                        {
+                            // The sea floor the flesh took rotted to sand, gravel or clay, never to land's grass or dirt, and nothing of the flesh is left
+                            if (fleshFloor.contains(BlockPos.asLong(x, 0, z)) && (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.COARSE_DIRT))
+                                    || FleshBlocks.isFlesh(state))
+                                wrong.add("sea floor of " + state + " at " + x + " " + y + " " + z);
                             break;
+                        }
                     }
                 }
             return wrong.isEmpty() ? null : String.join(", ", wrong);

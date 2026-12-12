@@ -245,6 +245,36 @@ class BreachAtSeaTest
         assertThat(CystPlan.plan(heights, wet, SIZE, 15, 15, InvasionBalance.CYST_RADIUS, SEED, c -> c != cell(15, 15))).isNull();
     }
 
+    // ---- What the sea floor rots back to
+
+    @Test
+    void theSeaFloorRotsToItsBiomesFloorNeverToDirt()
+    {
+        int sand = 0, gravel = 0, clay = 0;
+        for (int x = 0; x < 60; x++)
+            for (int z = 0; z < 60; z++)
+            {
+                var warm = SeaFloor.floor("warm_ocean", x, z);
+                var cold = SeaFloor.floor("deep_cold_ocean", x, z);
+                assertThat(warm).isIn("sand", "clay");
+                assertThat(cold).isIn("gravel", "clay");
+                if (warm.equals("sand"))
+                    sand++;
+                if (cold.equals("gravel"))
+                    gravel++;
+                if (warm.equals("clay"))
+                    clay++;
+            }
+        // Clay now and then, the biome's own floor mostly
+        assertThat(clay).isBetween(150, 700);
+        assertThat(sand).isGreaterThan(2500);
+        assertThat(gravel).isGreaterThan(2500);
+        assertThat(SeaFloor.floor("river", 1, 1)).isIn("sand", "clay");
+        assertThat(SeaFloor.floor("frozen_ocean", 1, 1)).isIn("gravel", "clay");
+        // The same column always rots the same
+        assertThat(SeaFloor.floor("ocean", 7, 13)).isEqualTo(SeaFloor.floor("ocean", 7, 13));
+    }
+
     private static CystPlan.Cyst openSea()
     {
         var heights = new int[SIZE * SIZE];

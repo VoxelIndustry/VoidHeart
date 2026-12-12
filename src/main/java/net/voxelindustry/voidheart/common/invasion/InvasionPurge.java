@@ -166,7 +166,8 @@ public final class InvasionPurge
 
     /**
      * Clears one column from its top down: flesh in the ground to grass where it lies open, or coarse dirt where it died back and leaves the land barren,
-     * and dirt under; everything else of the invasion to air.
+     * and dirt under; under the sea, flesh in the sea floor to the floor its biome lays ({@link SeaFloor}); everything else of the invasion to air, or to
+     * water under the water's top.
      */
     static int column(ServerLevel level, int x, int z, boolean barren)
     {
@@ -193,7 +194,10 @@ public final class InvasionPurge
                 continue;
             }
             BlockState with;
-            if (y <= land && ground(state))
+            if (y <= land && ground(state) && waterTop != Integer.MIN_VALUE)
+                // The sea floor rots back to the floor its biome lays, never to grass or dirt
+                with = seaFloor(level, pos);
+            else if (y <= land && ground(state))
             {
                 with = covered ? Blocks.DIRT.defaultBlockState() : barren ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState();
                 covered = true;
@@ -205,6 +209,14 @@ public final class InvasionPurge
             changed++;
         }
         return changed;
+    }
+
+    private static BlockState seaFloor(ServerLevel level, BlockPos pos)
+    {
+        String biome = level.getBiome(pos).unwrapKey().map(key -> key.identifier().getPath()).orElse("ocean");
+        var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(
+                net.minecraft.resources.Identifier.withDefaultNamespace(SeaFloor.floor(biome, pos.getX(), pos.getZ())));
+        return block == Blocks.AIR ? Blocks.SAND.defaultBlockState() : block.defaultBlockState();
     }
 
     private static boolean invasion(BlockState state)
