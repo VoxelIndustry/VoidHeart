@@ -21,6 +21,20 @@ public final class VoidGridBalance
         return radiusA + radiusB;
     }
 
+    /**
+     * An azurium lantern holds no field but carries an arc 50% farther than a pylon would: it counts as a small bundle, and any arc to or from it reaches
+     * half as far again.
+     */
+    public static final int  LANTERN_LINK_RADIUS = SMALL_RADIUS;
+    // GUESS: a lantern passes as much as a small bundle
+    public static final long LANTERN_CAP         = SMALL_CAP;
+
+    public static int linkReach(int radiusA, int radiusB, boolean lantern)
+    {
+        int reach = linkReach(radiusA, radiusB);
+        return lantern ? reach * 3 / 2 : reach;
+    }
+
     // GUESS: how often links, line of sight and the holders inside fields are looked at again, as relays do
     public static final int REBUILD_TICKS = 40;
     // GUESS: a consumer that asks again within this many ticks keeps its place in line

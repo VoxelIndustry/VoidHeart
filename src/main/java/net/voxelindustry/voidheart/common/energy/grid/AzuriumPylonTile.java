@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -20,7 +21,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Joins its level's {@link VoidGrid} while loaded. The grid hands it what it passed, averaged, which it syncs so clients can draw its glow, arcs and threads.
+ * Joins its level's {@link VoidGrid} while loaded, as does {@link AzuriumLanternTile}. The grid hands it what it passed, averaged, which it syncs so clients can draw its glow, arcs and threads.
  */
 public class AzuriumPylonTile extends TileBase
 {
@@ -54,7 +55,12 @@ public class AzuriumPylonTile extends TileBase
 
     public AzuriumPylonTile(BlockPos pos, BlockState state)
     {
-        super(VoidGridContent.AZURIUM_PYLON_TILE, pos, state);
+        this(VoidGridContent.AZURIUM_PYLON_TILE, pos, state);
+    }
+
+    protected AzuriumPylonTile(BlockEntityType<?> type, BlockPos pos, BlockState state)
+    {
+        super(type, pos, state);
     }
 
     @Override

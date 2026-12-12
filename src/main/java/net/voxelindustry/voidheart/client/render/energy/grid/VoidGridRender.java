@@ -31,7 +31,10 @@ import java.util.Map;
 
 import static net.voxelindustry.voidheart.client.render.energy.FacingStrips.disc;
 import static net.voxelindustry.voidheart.client.render.energy.FacingStrips.perpendicular;
+import static net.voxelindustry.voidheart.client.render.energy.FacingStrips.lengths;
 import static net.voxelindustry.voidheart.client.render.energy.FacingStrips.ribbon;
+import static net.voxelindustry.voidheart.client.render.energy.FacingStrips.stretch;
+import static net.voxelindustry.voidheart.client.render.energy.FacingStrips.strip;
 
 /**
  * Draws the void grid: each bundle's glow as its pylon loads, the leaping arcs between pylons, and, on demand, a pylon's field as a dashed ring on the
@@ -60,13 +63,15 @@ public final class VoidGridRender
     private static final int   CORE_ALPHA       = 200;
     private static final int   HALO_ALPHA       = 70;
     private static final float LEAP_WIDEN       = 1.4F;
-    private static final int   LEAP_SLICES      = 6;
     private static final int   LEAP_CORE_ALPHA  = 255;
     private static final int   LEAP_HALO_ALPHA  = 150;
     private static final float IDLE_HALF_WIDTH  = 0.02F;
     private static final int   IDLE_ALPHA       = 64;
     private static final float FORK_HALF_WIDTH  = 0.025F;
     private static final int   FORK_ALPHA       = 190;
+    // An arc to or from an azurium lantern, which holds no bundle: a thinner, dimmer thread, its width and alphas scaled by these
+    private static final float LANTERN_WIDTH    = 0.55F;
+    private static final float LANTERN_ALPHA    = 0.5F;
 
     private static final double SOUND_DISTANCE        = 16;
     private static final float  SOUND_VOLUME          = 0.05F;
@@ -166,7 +171,8 @@ public final class VoidGridRender
         {
             var pos = pylon.getBlockPos();
             var bundle = pylon.bundle();
-            boolean shown = bundle != PylonBundle.NONE
+            // A lantern holds no field to show
+            boolean shown = bundle.radius() > 0
                     && (pos.equals(looked) || holding && player.position().distanceToSqr(Vec3.atCenterOf(pos)) < FIELD_SHOW_DISTANCE * FIELD_SHOW_DISTANCE);
             var field = shown ? FIELDS.computeIfAbsent(pos, key -> new FieldState()) : FIELDS.get(pos);
             if (field != null)
@@ -348,6 +354,7 @@ public final class VoidGridRender
                                  Vec3 camera, float partialTicks)
     {
         var pos = pylon.getBlockPos();
+        var eye = new Vector3f();
         for (var flow : pylon.arcs())
         {
             if (flow.pos().asLong() <= pos.asLong())
@@ -359,38 +366,41 @@ public final class VoidGridRender
             if (arc == null || arc.joints() == 0)
                 continue;
 
+            // An arc to or from a lantern is a thinner, dimmer thread than one between two bundles
+            boolean lantern = bundle == PylonBundle.LANTERN || other.bundle() == PylonBundle.LANTERN;
+            float thin = lantern ? LANTERN_WIDTH : 1;
+            float dim = lantern ? LANTERN_ALPHA : 1;
+
             var from = relative(pylon.tip(), camera);
             var to = relative(other.tip(), camera);
             float load = arcLoad(flow.rate(), bundle, other.bundle());
             if (load <= 0)
             {
-                ribbon(pose, buffer, from, to, IDLE_HALF_WIDTH, ARGB.color(IDLE_ALPHA, AZURIUM_LIGHT));
+                ribbon(pose, buffer, from, to, IDLE_HALF_WIDTH * thin, ARGB.color((int) (IDLE_ALPHA * dim), AZURIUM_LIGHT));
                 continue;
             }
 
             var points = jagged(from, to, arc);
-            float widen = load >= PylonArc.AT_CAP ? CAP_WIDEN : 1;
-            for (int i = 0; i + 1 < points.length; i++)
-            {
-                ribbon(pose, buffer, points[i], points[i + 1], HALO_HALF_WIDTH * widen, ARGB.color(HALO_ALPHA, AZURIUM_MID));
-                ribbon(pose, buffer, points[i], points[i + 1], CORE_HALF_WIDTH * widen, ARGB.color(CORE_ALPHA, AZURIUM_LIGHT));
-            }
+            float widen = (load >= PylonArc.AT_CAP ? CAP_WIDEN : 1) * thin;
+            strip(pose, buffer, eye, points, HALO_HALF_WIDTH * widen, ARGB.color((int) (HALO_ALPHA * dim), AZURIUM_MID));
+            strip(pose, buffer, eye, points, CORE_HALF_WIDTH * widen, ARGB.color((int) (CORE_ALPHA * dim), AZURIUM_LIGHT));
 
             // Leaps run from the giving pylon: this one when the flow toward the other is positive
             boolean forward = flow.rate() > 0;
-            float length = 0;
-            var lengths = new float[points.length];
-            for (int i = 1; i < points.length; i++)
-                lengths[i] = length += points[i].distance(points[i - 1]);
+            var lengths = lengths(points);
+            float length = lengths[lengths.length - 1];
             for (var leap : arc.leaps)
             {
                 float head = leap.progress(partialTicks) * (length + PylonArc.LEAP_LENGTH);
                 float start = forward ? head - PylonArc.LEAP_LENGTH : length - head;
-                stretch(pose, buffer, points, lengths, start, start + PylonArc.LEAP_LENGTH, length, widen);
+                stretch(pose, buffer, eye, points, lengths, start, start + PylonArc.LEAP_LENGTH,
+                        HALO_HALF_WIDTH * widen * LEAP_WIDEN, AZURIUM_MID, LEAP_HALO_ALPHA * dim);
+                stretch(pose, buffer, eye, points, lengths, start, start + PylonArc.LEAP_LENGTH,
+                        CORE_HALF_WIDTH * widen * LEAP_WIDEN, AZURIUM_LIGHT, LEAP_CORE_ALPHA * dim);
             }
 
             for (var fork : arc.forks)
-                drawFork(pose, buffer, points, fork);
+                drawFork(pose, buffer, points, fork, thin, dim);
         }
     }
 
@@ -414,37 +424,7 @@ public final class VoidGridRender
         return points;
     }
 
-    /**
-     * The brighter part of the polyline between two distances along it, brightest in its middle and fading to nothing at both ends, so it reads as light
-     * running along the arc rather than a solid piece of it.
-     */
-    private static void stretch(PoseStack.Pose pose, VertexConsumer buffer, Vector3f[] points, float[] lengths, float start, float end, float length,
-                                float widen)
-    {
-        float slice = (end - start) / LEAP_SLICES;
-        for (int s = 0; s < LEAP_SLICES; s++)
-        {
-            float sliceStart = Math.max(0, start + s * slice);
-            float sliceEnd = Math.min(length, start + (s + 1) * slice);
-            if (sliceEnd <= sliceStart)
-                continue;
-            float strength = (float) Math.sin(Math.PI * (s + 0.5F) / LEAP_SLICES);
-            for (int i = 0; i + 1 < points.length; i++)
-            {
-                float a = Math.max(sliceStart, lengths[i]);
-                float b = Math.min(sliceEnd, lengths[i + 1]);
-                if (b <= a)
-                    continue;
-                float span = lengths[i + 1] - lengths[i];
-                var from = new Vector3f(points[i]).lerp(points[i + 1], (a - lengths[i]) / span);
-                var to = new Vector3f(points[i]).lerp(points[i + 1], (b - lengths[i]) / span);
-                ribbon(pose, buffer, from, to, HALO_HALF_WIDTH * widen * LEAP_WIDEN, ARGB.color((int) (LEAP_HALO_ALPHA * strength), AZURIUM_MID));
-                ribbon(pose, buffer, from, to, CORE_HALF_WIDTH * widen * LEAP_WIDEN, ARGB.color((int) (LEAP_CORE_ALPHA * strength), AZURIUM_LIGHT));
-            }
-        }
-    }
-
-    private static void drawFork(PoseStack.Pose pose, VertexConsumer buffer, Vector3f[] points, PylonArc.Fork fork)
+    private static void drawFork(PoseStack.Pose pose, VertexConsumer buffer, Vector3f[] points, PylonArc.Fork fork, float thin, float dim)
     {
         int joint = Math.min(fork.joint(), points.length - 2);
         var origin = points[joint];
@@ -458,16 +438,20 @@ public final class VoidGridRender
         var crossSide = perpendicular(direction);
 
         int joints = fork.jag().length / 2;
-        var previous = origin;
+        var branch = new Vector3f[joints + 1];
+        var colors = new int[joints + 1];
+        branch[0] = origin;
+        colors[0] = ARGB.color((int) (FORK_ALPHA * dim), AZURIUM_LIGHT);
         for (int i = 1; i <= joints; i++)
         {
             float t = i / (float) joints;
             var next = new Vector3f(origin).add(new Vector3f(direction).mul(fork.length() * t));
             if (i < joints)
                 next.add(new Vector3f(crossSide).mul(fork.jag()[i * 2])).add(new Vector3f(up).mul(fork.jag()[i * 2 + 1]));
-            ribbon(pose, buffer, previous, next, FORK_HALF_WIDTH, ARGB.color((int) (FORK_ALPHA * (1 - t * 0.6F)), AZURIUM_LIGHT));
-            previous = next;
+            branch[i] = next;
+            colors[i] = ARGB.color((int) (FORK_ALPHA * dim * (1 - t * 0.6F)), AZURIUM_LIGHT);
         }
+        strip(pose, buffer, new Vector3f(), branch, branch.length, FORK_HALF_WIDTH * thin, colors);
     }
 
     /**
