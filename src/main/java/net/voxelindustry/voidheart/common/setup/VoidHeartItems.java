@@ -277,6 +277,13 @@ public class VoidHeartItems
         registerSpawnEgg("cap_mother", VoidHeartEntities.CAP_MOTHER);
         registerSpawnEgg("colony_bell", VoidHeartEntities.COLONY_BELL);
         registerSpawnEgg("lammergeier", VoidHeartEntities.LAMMERGEIER);
+        registerSpawnEgg("taken", VoidHeartEntities.TAKEN);
+        registerSpawnEgg("captive", VoidHeartEntities.CAPTIVE);
+        registerSpawnEgg("herald", VoidHeartEntities.HERALD);
+        registerSpawnEgg("standard", VoidHeartEntities.STANDARD);
+        registerSpawnEgg("novice", VoidHeartEntities.NOVICE);
+        registerSpawnEgg("wreck_engine", VoidHeartEntities.WRECK_ENGINE);
+        registerSpawnEgg("gleaner", VoidHeartEntities.GLEANER);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)

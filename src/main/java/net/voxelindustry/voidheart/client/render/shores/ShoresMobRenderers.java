@@ -1,0 +1,45 @@
+package net.voxelindustry.voidheart.client.render.shores;
+
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.voxelindustry.voidheart.client.model.mob.CaptiveModel;
+import net.voxelindustry.voidheart.client.model.mob.GleanerModel;
+import net.voxelindustry.voidheart.client.model.mob.HeraldModel;
+import net.voxelindustry.voidheart.client.model.mob.NoviceModel;
+import net.voxelindustry.voidheart.client.model.mob.RuneBannerModel;
+import net.voxelindustry.voidheart.client.model.mob.StandardModel;
+import net.voxelindustry.voidheart.client.model.mob.TakenModel;
+import net.voxelindustry.voidheart.client.model.mob.WreckEngineModel;
+import net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
+
+/** The models and renderers of the Shores' creatures. */
+public final class ShoresMobRenderers
+{
+    private ShoresMobRenderers()
+    {
+    }
+
+    public static void register()
+    {
+        for (var weapon : TakenOrigin.Weapon.values())
+            ModelLayerRegistry.registerModelLayer(TakenModel.LAYERS[weapon.ordinal()], () -> TakenModel.createLayer(weapon));
+        EntityRenderers.register(VoidHeartEntities.TAKEN, TakenRender::new);
+        ModelLayerRegistry.registerModelLayer(CaptiveModel.LAYER, CaptiveModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.CAPTIVE, CaptiveRender::new);
+        ModelLayerRegistry.registerModelLayer(HeraldModel.LAYER, HeraldModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.HERALD, HeraldRender::new);
+        ModelLayerRegistry.registerModelLayer(StandardModel.LAYER, StandardModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.STANDARD, StandardRender::new);
+        ModelLayerRegistry.registerModelLayer(RuneBannerModel.LAYER, RuneBannerModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.RUNE_BANNER, RuneBannerRender::new);
+        ModelLayerRegistry.registerModelLayer(NoviceModel.LAYER, NoviceModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.NOVICE, NoviceRender::new);
+        EntityRenderers.register(VoidHeartEntities.NOVICE_RUNE, NoviceRuneRender::new);
+        ModelLayerRegistry.registerModelLayer(WreckEngineModel.LAYER, WreckEngineModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.WRECK_ENGINE, WreckEngineRender::new);
+        EntityRenderers.register(VoidHeartEntities.WRECK_DEBRIS, WreckDebrisRender::new);
+        ModelLayerRegistry.registerModelLayer(GleanerModel.LAYER, GleanerModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.GLEANER, GleanerRender::new);
+    }
+}

@@ -1,0 +1,112 @@
+package net.voxelindustry.voidheart.client.shores;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.voxelindustry.voidheart.client.render.shores.ShoresMobRenderers;
+import net.voxelindustry.voidheart.client.render.shores.ShoresSkyRender;
+import net.voxelindustry.voidheart.client.render.shores.ThroneSightRender;
+import net.voxelindustry.voidheart.client.render.shores.TideRender;
+import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
+import net.voxelindustry.voidheart.common.content.shores.ShoresTideEffects;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
+import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
+import net.voxelindustry.voidheart.common.world.shores.VoidShores;
+
+/**
+ * The client's side of the Shores' weather: the clocks as the server last sent them, the tide drawing the player seaward, the tide's sounds, a swell
+ * growing through the minute before it rises and its surf breaking near the front while it is in, and the Weeping's rain ({@link WeepingWeather}).
+ */
+public final class ShoresClient
+{
+    /** How often the swell sounds through its minute, growing louder each time. */
+    private static final int   SWELL_EVERY   = 8 * 20;
+    private static final float SWELL_QUIET   = 0.25F;
+    private static final float SWELL_LOUD    = 1F;
+    /** How far inland the swell is still heard, fading to nothing there. */
+    private static final int   SWELL_REACH   = ShoresTerrain.WAY;
+    /** How near the front a player must be to hear its surf, and how often it breaks. */
+    private static final int   SURF_REACH    = 40;
+    private static final int   SURF_LEAST    = 50;
+    private static final int   SURF_MOST     = 110;
+
+    private static ShoresClocks.Times times = ShoresClocks.Times.NONE;
+    private static boolean            synced;
+    private static int                surfIn;
+
+    private ShoresClient()
+    {
+    }
+
+    public static void register()
+    {
+        ClientPlayNetworking.registerGlobalReceiver(ShoresClocks.Sync.TYPE, (payload, context) ->
+        {
+            times = payload.times();
+            synced = true;
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ShoresClient::forget));
+        ClientTickEvents.END_CLIENT_TICK.register(ShoresClient::tick);
+        TideRender.register();
+        WeepingWeather.register();
+        ThroneSightRender.register();
+        ShoresSkyRender.register();
+        ShoresMobRenderers.register();
+    }
+
+    public static ShoresClocks.Times times()
+    {
+        return times;
+    }
+
+    /** Whether the server has sent its clocks since this connection began, so the tide and rain read from them are its own. */
+    public static boolean synced()
+    {
+        return synced;
+    }
+
+    private static void forget()
+    {
+        times = ShoresClocks.Times.NONE;
+        synced = false;
+        WeepingWeather.forget();
+    }
+
+    private static void tick(Minecraft minecraft)
+    {
+        var player = minecraft.player;
+        if (!synced || player == null || minecraft.level == null || minecraft.isPaused() || minecraft.level.dimension() != VoidShores.WORLD_KEY)
+            return;
+        WeepingWeather.tick(minecraft.level, player.getX());
+        long gameTime = minecraft.level.getGameTime();
+        double time = times.tide(gameTime);
+
+        if (ShoresTide.inTide(time, player.getY(), player.getZ()) && !player.isSpectator() && !player.getAbilities().flying)
+            player.setDeltaMovement(player.getDeltaMovement().add(0, 0, ShoresTideEffects.PULL));
+
+        double inland = -player.getZ();
+        long tideTime = (long) time;
+        if (ShoresTide.swelling(tideTime) && Math.floorMod(ShoresTide.inCycle(tideTime) - (ShoresTide.LOW - ShoresTide.SWELL_LEAD), (long) SWELL_EVERY) == 0
+            && inland < SWELL_REACH)
+        {
+            float into = (float) (ShoresTide.inCycle(tideTime) - (ShoresTide.LOW - ShoresTide.SWELL_LEAD)) / ShoresTide.SWELL_LEAD;
+            float volume = Mth.lerp(into, SWELL_QUIET, SWELL_LOUD) * (float) Math.clamp(1 - inland / SWELL_REACH, 0, 1);
+            minecraft.getSoundManager().play(new SimpleSoundInstance(VoidHeartSounds.SHORES_SWELL, SoundSource.AMBIENT, volume, 1,
+                    player.getRandom(), player.getX(), player.getY(), player.getZ() + 24));
+        }
+
+        double front = TideRender.front(time, player.getX());
+        if (ShoresTide.line(time) > 0 && Math.abs(inland - front) < SURF_REACH && --surfIn <= 0)
+        {
+            surfIn = Mth.nextInt(player.getRandom(), SURF_LEAST, SURF_MOST);
+            double x = player.getX() + player.getRandom().nextGaussian() * 6;
+            minecraft.getSoundManager().play(new SimpleSoundInstance(VoidHeartSounds.SHORES_SURF, SoundSource.AMBIENT, 0.8F,
+                    0.9F + player.getRandom().nextFloat() * 0.2F, player.getRandom(), x, TideRender.SURFACE, -TideRender.front(time, x)));
+        }
+    }
+}

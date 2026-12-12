@@ -158,6 +158,16 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapSpore> CAP_SPORE;
     public static EntityType<net.voxelindustry.voidheart.common.content.depths.ColonyBell> COLONY_BELL;
     public static EntityType<net.voxelindustry.voidheart.common.content.monastery.Lammergeier> LAMMERGEIER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Taken> TAKEN;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Captive> CAPTIVE;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Herald> HERALD;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Standard> STANDARD;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.RuneBanner> RUNE_BANNER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Novice> NOVICE;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.NoviceRune> NOVICE_RUNE;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckEngine> WRECK_ENGINE;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris> WRECK_DEBRIS;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Gleaner> GLEANER;
 
     public static void registerEntities()
     {
@@ -249,6 +259,67 @@ public class VoidHeartEntities
                 .eyeHeight(0.7F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(LAMMERGEIER, net.voxelindustry.voidheart.common.content.monastery.Lammergeier.createAttributes());
+        // Seen across a muster's drill yard, where it stands in ranks
+        TAKEN = register("taken", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.Taken::new, MobCategory.MONSTER)
+                .sized(0.6F, 2.1F)
+                .eyeHeight(1.8F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(TAKEN, net.voxelindustry.voidheart.common.content.shores.army.Taken.createAttributes());
+        // Held in a muster's pens, never counted toward any spawning
+        CAPTIVE = register("captive", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.Captive::new, MobCategory.MISC)
+                .sized(0.6F, 1.8F)
+                .eyeHeight(1.55F)
+                .clientTrackingRange(8));
+        FabricDefaultAttributeRegistry.register(CAPTIVE, net.voxelindustry.voidheart.common.content.shores.army.Captive.createAttributes());
+        HERALD = register("herald", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.Herald::new, MobCategory.MONSTER)
+                .sized(0.6F, 2.1F)
+                .eyeHeight(1.8F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(HERALD, net.voxelindustry.voidheart.common.content.shores.army.Herald.createAttributes());
+        STANDARD = register("standard", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.Standard::new, MobCategory.MONSTER)
+                .sized(0.6F, 2.1F)
+                .eyeHeight(1.8F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(STANDARD, net.voxelindustry.voidheart.common.content.shores.army.Standard.createAttributes());
+        // Planted by a Standard in a fight, never counted toward any spawning
+        RUNE_BANNER = register("rune_banner", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.RuneBanner::new, MobCategory.MISC)
+                .sized(0.5F, 2.6F)
+                .eyeHeight(2.2F)
+                .clientTrackingRange(10)
+                .noLootTable());
+        FabricDefaultAttributeRegistry.register(RUNE_BANNER, net.voxelindustry.voidheart.common.content.shores.army.RuneBanner.createAttributes());
+        NOVICE = register("novice", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.Novice::new, MobCategory.MONSTER)
+                .sized(0.5F, 1.6F)
+                .eyeHeight(1.3F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(NOVICE, net.voxelindustry.voidheart.common.content.shores.army.Novice.createAttributes());
+        NOVICE_RUNE = register("novice_rune", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.army.NoviceRune>of(
+                        net.voxelindustry.voidheart.common.content.shores.army.NoviceRune::new, MobCategory.MISC)
+                .sized(0.5F, 0.1F)
+                .clientTrackingRange(8)
+                .updateInterval(20)
+                .fireImmune()
+                .noSave()
+                .noSummon()
+                .noLootTable());
+        WRECK_ENGINE = register("wreck_engine", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.WreckEngine::new, MobCategory.MONSTER)
+                .sized(2.4F, 2.9F)
+                .eyeHeight(2.3F)
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(WRECK_ENGINE, net.voxelindustry.voidheart.common.content.shores.army.WreckEngine.createAttributes());
+        GLEANER = register("gleaner", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.natives.Gleaner::new, MobCategory.MONSTER)
+                .sized(0.7F, 1.5F)
+                .eyeHeight(1.15F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(GLEANER, net.voxelindustry.voidheart.common.content.shores.natives.Gleaner.createAttributes());
+        WRECK_DEBRIS = register("wreck_debris", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris>of(
+                        net.voxelindustry.voidheart.common.content.shores.army.WreckDebris::new, MobCategory.MISC)
+                .sized(0.9F, 0.9F)
+                .clientTrackingRange(10)
+                .updateInterval(2)
+                .noSave()
+                .noSummon()
+                .noLootTable());
 
         // Sized as the mob it was raised from, once it knows which
         HARVEST_WRAITH = register("harvest_wraith", EntityType.Builder.of(HarvestWraith::new, MobCategory.MISC)

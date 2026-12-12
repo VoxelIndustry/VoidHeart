@@ -264,6 +264,30 @@ public final class VoidHeartSounds
     public static final SoundEvent LAMMERGEIER_DIVE      = register("entity.lammergeier.dive");
     public static final SoundEvent LAMMERGEIER_SEIZE     = register("entity.lammergeier.seize");
     public static final SoundEvent LAMMERGEIER_PECK      = register("entity.lammergeier.peck");
+    public static final MobSounds  TAKEN                 = mob("taken");
+    public static final MobSounds  CAPTIVE               = mob("captive");
+    public static final MobSounds  HERALD                = mob("herald");
+    public static final SoundEvent HERALD_WIND           = register("entity.herald.wind");
+    public static final SoundEvent HERALD_CALL           = register("entity.herald.call");
+    public static final MobSounds  STANDARD              = mob("standard");
+    public static final SoundEvent STANDARD_PLANT        = register("entity.standard.plant");
+    public static final SoundEvent STANDARD_TAKE_UP      = register("entity.standard.take_up");
+    public static final SoundEvent RUNE_BANNER_HURT      = register("entity.rune_banner.hurt");
+    public static final SoundEvent RUNE_BANNER_BREAK     = register("entity.rune_banner.break");
+    public static final SoundEvent RUNE_BANNER_WARD      = register("entity.rune_banner.ward");
+    public static final MobSounds  NOVICE                = mob("novice");
+    public static final SoundEvent NOVICE_MEND           = register("entity.novice.mend");
+    public static final SoundEvent NOVICE_RUNE           = register("entity.novice.rune");
+    public static final SoundEvent NOVICE_RUNE_ERUPT     = register("entity.novice.rune_erupt");
+    public static final MobSounds  WRECK_ENGINE          = mob("wreck_engine");
+    public static final SoundEvent WRECK_ENGINE_HEAVE    = register("entity.wreck_engine.heave");
+    public static final SoundEvent WRECK_ENGINE_SLAM     = register("entity.wreck_engine.slam");
+    public static final SoundEvent WRECK_ENGINE_HURL     = register("entity.wreck_engine.hurl");
+    public static final SoundEvent WRECK_ENGINE_RUNE     = register("entity.wreck_engine.rune");
+    public static final SoundEvent WRECK_DEBRIS_BURST    = register("entity.wreck_debris.burst");
+    public static final MobSounds  GLEANER               = mob("gleaner");
+    public static final SoundEvent GLEANER_SNATCH        = register("entity.gleaner.snatch");
+    public static final SoundEvent GLEANER_RUMMAGE       = register("entity.gleaner.rummage");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");
@@ -397,6 +421,14 @@ public final class VoidHeartSounds
     public static final SoundEvent GUNLAYER_GLANCE = register("entity.gunlayer.glance");
     public static final SoundEvent GUNLAYER_CLUB   = register("entity.gunlayer.club");
     public static final SoundEvent GUNLAYER_TROPHY_TURN = register("block.gunlayer_rangefinder.turn");
+    // The Shores' tide of nothing: the swell heard before it rises, and its surf breaking along its front
+    public static final SoundEvent SHORES_SWELL          = register("ambient.shores.swell");
+    public static final SoundEvent SHORES_SURF           = register("ambient.shores.surf");
+    // The Shores' air: wind always, gusts, and the musters' far bells and drums now and then
+    public static final SoundEvent SHORES_WIND           = register("ambient.shores.wind");
+    public static final SoundEvent SHORES_GUST           = register("ambient.shores.gust");
+    public static final SoundEvent SHORES_BELLS          = register("ambient.shores.bells");
+    public static final SoundEvent SHORES_DRUMS          = register("ambient.shores.drums");
 
     private VoidHeartSounds()
     {

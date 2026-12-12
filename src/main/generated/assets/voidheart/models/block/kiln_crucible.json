@@ -1,0 +1,144 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#bottom",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            1,
+            5,
+            15,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#side",
+          "uv": [
+            1,
+            5,
+            15,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            1,
+            5,
+            15,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#top",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            1,
+            5,
+            15,
+            16
+          ]
+        }
+      },
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        11,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#side_glow",
+          "uv": [
+            1,
+            5,
+            15,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#side_glow",
+          "uv": [
+            1,
+            5,
+            15,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#side_glow",
+          "uv": [
+            1,
+            5,
+            15,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#top_glow",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#side_glow",
+          "uv": [
+            1,
+            5,
+            15,
+            16
+          ]
+        }
+      },
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        15,
+        11,
+        15
+      ]
+    }
+  ],
+  "textures": {
+    "bottom": "voidheart:block/shores/kiln_crucible_bottom",
+    "particle": "voidheart:block/shores/kiln_crucible_side",
+    "side": "voidheart:block/shores/kiln_crucible_side",
+    "side_glow": "voidheart:block/shores/kiln_crucible_side_glow",
+    "top": "voidheart:block/shores/kiln_crucible_top",
+    "top_glow": "voidheart:block/shores/kiln_crucible_top_glow"
+  }
+}

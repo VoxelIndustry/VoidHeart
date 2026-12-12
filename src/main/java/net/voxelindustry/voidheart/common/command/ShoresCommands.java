@@ -6,30 +6,49 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ShoresConnections;
 import net.voxelindustry.voidheart.common.content.carving.CarvingKind;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
+import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
+import net.voxelindustry.voidheart.common.content.shores.ThroneWatch;
+import net.voxelindustry.voidheart.common.content.shores.army.MusterMending;
+import net.voxelindustry.voidheart.common.content.shores.army.MusterWaves;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.shores.ShoresCitadel;
 import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
+import net.voxelindustry.voidheart.common.world.shores.ShoresMuster;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
+import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
+import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
+import net.voxelindustry.voidheart.common.world.shores.ShoresWeeping;
+import net.voxelindustry.voidheart.common.world.shores.ShoresWreck;
+import net.voxelindustry.voidheart.common.world.shores.ThroneSight;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
+
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * A way onto the Shores and off them for review, leading back through no armillary, to a dominion's muster and its first kiln, processional way, citadel or
- * throne, and their mosaic read or forgotten without laying it.
+ * A way onto the Shores and off them for review, leading back through no armillary, to a dominion's muster and its first kiln, processional way, citadel,
+ * throne or wrecks, their tide turned, the Weeping called or stopped, and their mosaic read or forgotten without laying it.
  */
 final class ShoresCommands
 {
     /** North, inland, up the way. */
     private static final float FACING_INLAND = 180;
+    private static final float FACING_SEAWARD = 0;
     private static final float FACING_EAST   = -90;
     private static final float FACING_WEST   = 90;
+    /** How long a Weeping called by review falls. */
+    private static final int   REVIEW_WEEP   = 3 * ShoresWeeping.MINUTE;
 
     private ShoresCommands()
     {
@@ -43,21 +62,114 @@ final class ShoresCommands
                                 .executes(context -> enter(context, IntegerArgumentType.getInteger(context, "dominion")))))
                 .then(literal("leave").executes(ShoresCommands::leave))
                 .then(literal("where").executes(ShoresCommands::where))
-                .then(place("muster", Place.MUSTER))
+                .then(place("muster", Place.MUSTER)
+                        .then(literal("mend").executes(context -> mend(context, -1))
+                                .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                                        .executes(context -> mend(context, IntegerArgumentType.getInteger(context, "dominion"))))))
                 .then(place("kiln", Place.KILN))
+                .then(place("army", Place.ARMY))
+                .then(place("pen", Place.PEN))
+                .then(place("herald", Place.HERALD))
+                .then(literal("wave").executes(context -> wave(context, -1))
+                        .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                                .executes(context -> wave(context, IntegerArgumentType.getInteger(context, "dominion")))))
                 .then(place("way", Place.WAY))
                 .then(place("citadel", Place.CITADEL))
                 .then(place("throne", Place.THRONE))
+                .then(wreck())
+                .then(tide())
+                .then(literal("sight").executes(context -> sight(context, -1))
+                        .then(argument("percent", IntegerArgumentType.integer(0, 300))
+                                .executes(context -> sight(context, IntegerArgumentType.getInteger(context, "percent")))))
+                .then(literal("weep").executes(context -> weep(context, true, -1))
+                        .then(argument("dominion", IntegerArgumentType.integer(0, VoidShores.DOMINIONS - 1))
+                                .executes(context -> weep(context, true, IntegerArgumentType.getInteger(context, "dominion"))))
+                        .then(literal("calm").then(argument("minutes", IntegerArgumentType.integer(0))
+                                .executes(context -> calm(context, IntegerArgumentType.getInteger(context, "minutes")))))
+                        .then(literal("stop").executes(context -> weep(context, false, -1))
+                                .then(argument("dominion", IntegerArgumentType.integer(0, VoidShores.DOMINIONS - 1))
+                                        .executes(context -> weep(context, false, IntegerArgumentType.getInteger(context, "dominion"))))))
                 .then(literal("mosaic")
                         .then(literal("read").executes(ShoresCommands::read))
                         .then(literal("forget").executes(ShoresCommands::forget))));
     }
 
     /** Where in a dominion's muster, processional way and citadel a review command stands the player, facing inland or a kiln. */
+    /** How far seaward of the drill yard's north end the army command stands the player, between the companies and the way's gate. */
+    private static final int ARMY_BEFORE = 6;
+    /** How far seaward of a pen's middle the pen command stands the player, on its rim's parapet, and how far down they look into it. */
+    private static final int   PEN_BEFORE = 4;
+    /** How far inside the gate the herald's place stands, and the look from there up to the herald east of it on the wall. */
+    private static final int   HERALD_BEFORE = 6;
+    private static final float HERALD_YAW    = -62;
+    private static final float HERALD_PITCH  = -14;
+    private static final float PEN_PITCH  = 55;
+
+    /** Sends a dominion's muster's wave toward the player now, rested or not. */
+    private static int wave(CommandContext<CommandSourceStack> context, int asked) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null || player.level() != level)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return 0;
+        }
+        int dominion = asked >= 0 ? asked : VoidShores.dominionAt(player.getBlockX());
+        if (dominion < 0)
+        {
+            context.getSource().sendFailure(Component.literal("Past the ends of the coast"));
+            return 0;
+        }
+        int size = MusterWaves.send(level, dominion, player.position(), level.getGameTime());
+        if (size < 0)
+        {
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + " has no muster, or its wave is out"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal(size == 0 ? "Dominion " + dominion + "'s muster has nothing left to send"
+                : "Dominion " + dominion + "'s muster sends a wave of " + size), true);
+        return size;
+    }
+
+    private static int dominionOf(ServerPlayer player, ServerLevel level)
+    {
+        return player.level() == level ? VoidShores.dominionAt(player.getBlockX()) : 0;
+    }
+
+    /** Mends a dominion's muster for review: its kilns stand again, its pens fill and its wave is called back in. */
+    private static int mend(CommandContext<CommandSourceStack> context, int asked) throws CommandSyntaxException
+    {
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        int dominion = asked >= 0 ? asked : dominionOf(context.getSource().getPlayerOrException(), level);
+        if (dominion < 0)
+        {
+            context.getSource().sendFailure(Component.literal("Past the ends of the coast"));
+            return 0;
+        }
+        int placed = MusterMending.mend(level, dominion);
+        if (placed < 0)
+        {
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + " has no muster"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("Dominion " + dominion + "'s muster is mended, " + placed + " captives and crucibles put back"),
+                true);
+        return 1;
+    }
+
     private enum Place
     {
         MUSTER,
         KILN,
+        ARMY,
+        PEN,
+        HERALD,
         WAY,
         CITADEL,
         THRONE
@@ -68,6 +180,215 @@ final class ShoresCommands
         return literal(name).executes(context -> goTo(context, place, -1))
                 .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
                         .executes(context -> goTo(context, place, IntegerArgumentType.getInteger(context, "dominion"))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> tide()
+    {
+        var node = literal("tide").executes(ShoresCommands::tellTide);
+        for (var phase : ShoresTide.Phase.values())
+            node.then(literal(phase.name().toLowerCase(Locale.ROOT)).executes(context -> turnTide(context, phase)));
+        return node;
+    }
+
+    private static int tellTide(CommandContext<CommandSourceStack> context)
+    {
+        var server = context.getSource().getServer();
+        var level = VoidShores.level(server);
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        long time = level.getGameTime() + ShoresClocks.get(server).tideShift();
+        var phase = ShoresTide.phase(time);
+        long left = ShoresTide.start(phase) + switch (phase)
+        {
+            case LOW -> ShoresTide.LOW;
+            case RISING -> ShoresTide.RISE;
+            case HIGH -> ShoresTide.HIGH;
+            case FALLING -> ShoresTide.FALL;
+        } - ShoresTide.inCycle(time);
+        context.getSource().sendSuccess(() -> Component.literal("The tide is " + phase.name().toLowerCase(Locale.ROOT) + ", " + Math.round(ShoresTide.line(time))
+                + " blocks in, for " + left / 20 + " more seconds"), false);
+        return 1;
+    }
+
+    /** Turns the coast's tide to the start of a phase now, for every player. */
+    private static int turnTide(CommandContext<CommandSourceStack> context, ShoresTide.Phase phase)
+    {
+        var server = context.getSource().getServer();
+        var level = VoidShores.level(server);
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        ShoresClocks.get(server).setTide(server, level.getGameTime(), phase);
+        context.getSource().sendSuccess(() -> Component.literal("The tide turns " + phase.name().toLowerCase(Locale.ROOT)), true);
+        return 1;
+    }
+
+    /**
+     * Calls the Weeping down over a dominion, or the player's, now for {@link #REVIEW_WEEP}, or stops it there, easing it out from where it stands.
+     */
+    private static int weep(CommandContext<CommandSourceStack> context, boolean start, int chosen) throws CommandSyntaxException
+    {
+        var server = context.getSource().getServer();
+        var level = VoidShores.level(server);
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        int dominion = chosen;
+        if (dominion < 0)
+        {
+            var player = context.getSource().getPlayerOrException();
+            if (player.level().dimension() != VoidShores.WORLD_KEY)
+            {
+                context.getSource().sendFailure(Component.literal("Not on the Shores"));
+                return 0;
+            }
+            dominion = ShoresTerrain.dominionNear(player.getBlockX());
+        }
+        long now = level.getGameTime();
+        var clocks = ShoresClocks.get(server);
+        if (start)
+            clocks.setWeep(server, dominion, now, now + REVIEW_WEEP);
+        else
+        {
+            var stop = ShoresWeeping.stop(now, clocks.times(server).weeping(dominion, now));
+            clocks.setWeep(server, dominion, stop[0], stop[1]);
+        }
+        int called = dominion;
+        context.getSource().sendSuccess(() -> Component.literal((start ? "The Weeping falls over dominion " : "The Weeping stops over dominion ") + called),
+                true);
+        return 1;
+    }
+
+    /**
+     * Tells where the player's dominion's throne sight stands, or sets it a share of the way through a sweep from the west now; past 100 it is dark
+     * between sweeps.
+     */
+    private static int sight(CommandContext<CommandSourceStack> context, int percent) throws CommandSyntaxException
+    {
+        var server = context.getSource().getServer();
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(server);
+        if (level == null || player.level().dimension() != VoidShores.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return 0;
+        }
+        int dominion = ShoresTerrain.dominionNear(player.getBlockX());
+        var clocks = ShoresClocks.get(server);
+        long now = level.getGameTime();
+        if (clocks.times(server).eye(dominion) == null || !ThroneWatch.stands(dominion))
+        {
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + " keeps no watch"));
+            return 0;
+        }
+        if (percent >= 0)
+        {
+            clocks.setSight(server, dominion, ThroneSight.startingAt(now, percent / 100.0));
+            ThroneWatch.reset(dominion);
+        }
+        var times = clocks.times(server);
+        double at = times.sight(dominion, now);
+        double progress = ThroneSight.progress(at);
+        String state = times.sightHalted(dominion, now) ? "halted"
+                : progress < 0 ? "dark between sweeps"
+                : Math.round(progress * 100) + "% through a sweep " + (ThroneSight.eastward(at) ? "eastward" : "westward");
+        context.getSource().sendSuccess(() -> Component.literal("Dominion " + dominion + "'s throne sight is " + state), true);
+        return 1;
+    }
+
+    /** Holds the Weeping's clock off the whole coast for a while, so review sees the Shores dry unless it calls a rain; 0 lets it fall again. */
+    private static int calm(CommandContext<CommandSourceStack> context, int minutes)
+    {
+        var server = context.getSource().getServer();
+        var level = VoidShores.level(server);
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        ShoresClocks.get(server).setCalm(server, minutes == 0 ? 0 : level.getGameTime() + (long) minutes * ShoresWeeping.MINUTE);
+        context.getSource().sendSuccess(() -> Component.literal(minutes == 0 ? "The Weeping keeps its clock again"
+                : "The Weeping holds off for " + minutes + " minutes"), true);
+        return 1;
+    }
+
+    /** Which wrecks a review command may stand the player before: any, one kind, or those of the tide zone. */
+    private enum WreckChoice
+    {
+        ANY,
+        DUNGEON,
+        DAEDALUS,
+        OVERWORLD,
+        TIDE;
+
+        boolean takes(ShoresWreck wreck)
+        {
+            return switch (this)
+            {
+                case ANY -> true;
+                case TIDE -> wreck.tide();
+                default -> wreck.kind().name().equals(name());
+            };
+        }
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> wreck()
+    {
+        var node = literal("wreck").executes(context -> goToWreck(context, WreckChoice.ANY, -1))
+                .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                        .executes(context -> goToWreck(context, WreckChoice.ANY, IntegerArgumentType.getInteger(context, "dominion"))));
+        for (var choice : WreckChoice.values())
+        {
+            if (choice == WreckChoice.ANY)
+                continue;
+            node.then(literal(choice.name().toLowerCase(Locale.ROOT)).executes(context -> goToWreck(context, choice, -1))
+                    .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                            .executes(context -> goToWreck(context, choice, IntegerArgumentType.getInteger(context, "dominion")))));
+        }
+        return node;
+    }
+
+    /** Stands the player on the sand seaward of the nearest wreck of a kind, facing inland onto it, and names where its chests lie. */
+    private static int goToWreck(CommandContext<CommandSourceStack> context, WreckChoice choice, int asked) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        boolean onShores = player.level().dimension() == VoidShores.WORLD_KEY;
+        int here = onShores ? VoidShores.dominionAt(player.getBlockX()) : -1;
+        int dominion = asked >= 0 ? asked : Math.max(here, 0);
+        var plan = ShoresPlan.of(level.getSeed());
+        boolean near = onShores && dominion == here;
+        var wreck = plan.wrecks(dominion).wrecks().stream()
+                .filter(choice::takes)
+                .min(Comparator.comparingDouble(each -> near ? player.distanceToSqr((each.minX() + each.maxX()) / 2D, player.getY(),
+                        (each.minZ() + each.maxZ()) / 2D) : 0))
+                .orElse(null);
+        if (wreck == null)
+        {
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + " has no " + choice.name().toLowerCase(Locale.ROOT) + " wreck"));
+            return 0;
+        }
+        int x = (wreck.minX() + wreck.maxX()) / 2;
+        int z = wreck.maxZ() + 1;
+        int top = ShoresTerrain.writtenTop(plan, x, z);
+        TeleportUtil.teleport(player, level, new Vec3(x + 0.5, (top == ShoresTerrain.NONE ? wreck.maxY() : top) + 1, z + 0.5), FACING_INLAND, 0);
+        ShoresConnections.forget(player);
+        var chests = wreck.chests().stream().map(chest -> chest[0] + " " + chest[1] + " " + chest[2]).collect(Collectors.joining(", "));
+        context.getSource().sendSuccess(() -> Component.literal((wreck.tide() ? "Tide " : "") + wreck.kind().name().toLowerCase(Locale.ROOT)
+                + " wreck, chests at " + chests), false);
+        return 1;
     }
 
     private static int goTo(CommandContext<CommandSourceStack> context, Place place, int asked) throws CommandSyntaxException
@@ -84,7 +405,7 @@ final class ShoresCommands
         var plan = ShoresPlan.of(level.getSeed());
         var citadel = plan.citadel(dominion);
         var muster = plan.muster(dominion);
-        if (muster == null && (place == Place.MUSTER || place == Place.KILN))
+        if (muster == null && (place == Place.MUSTER || place == Place.KILN || place == Place.ARMY || place == Place.PEN || place == Place.HERALD))
         {
             context.getSource().sendFailure(Component.literal("Dominion " + dominion + " has no muster"));
             return 0;
@@ -93,12 +414,20 @@ final class ShoresCommands
         {
             case MUSTER -> muster.beforeGate();
             case KILN -> muster.beforeKiln(0);
+            // On the drill yard's road north of the companies, facing their ranks
+            case ARMY -> new int[] { muster.axis(), muster.terraces().getLast().level(), -(muster.terraces().getLast().north() - ARMY_BEFORE) };
+            // On the parapet along the first pen's seaward rim, looking down into it
+            case PEN -> new int[] { muster.pits().getFirst()[0], muster.pits().getFirst()[1] + ShoresMuster.PIT_DEEP + 1, muster.pits().getFirst()[2] + PEN_BEFORE };
+            // On the road just inside the gatehouse, looking up at the nearest herald east of it on the seaward wall
+            case HERALD -> new int[] { muster.axis(), muster.floorAt(ShoresMuster.CAMP_START + HERALD_BEFORE), -(ShoresMuster.CAMP_START + HERALD_BEFORE) };
             case WAY -> new int[] { citadel.axis(), citadel.floorAt(ShoresCitadel.WAY_START), -ShoresCitadel.WAY_START + 2 };
             case CITADEL -> new int[] { citadel.axis(), citadel.level(), -(citadel.forecourt() + 2) };
             case THRONE -> citadel.beforeThrone();
         };
-        float yaw = place == Place.KILN ? (at[3] > 0 ? FACING_EAST : FACING_WEST) : FACING_INLAND;
-        TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yaw, 0);
+        float yaw = place == Place.KILN ? (at[3] > 0 ? FACING_EAST : FACING_WEST) : place == Place.ARMY ? FACING_SEAWARD : place == Place.HERALD ? HERALD_YAW
+                : FACING_INLAND;
+        float pitch = place == Place.PEN ? PEN_PITCH : place == Place.HERALD ? HERALD_PITCH : 0;
+        TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yaw, pitch);
         ShoresConnections.forget(player);
         return 1;
     }

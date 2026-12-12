@@ -23,7 +23,11 @@ public enum ShoresBuild
     STAIR_SOUTH,
     NICHE_BASE,
     NICHE_SHAFT,
-    NICHE_ARCH;
+    NICHE_ARCH,
+    /** The crucible on a kiln's hearth, where captives are made Taken. */
+    KILN,
+    /** A block of a wreck, which the wreck itself says the block of. */
+    WRECK;
 
     private static final ShoresBuild[] VALUES = values();
 

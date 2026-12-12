@@ -4598,6 +4598,469 @@
       }
     ]
   },
+  "entity.taken.ambient": {
+    "subtitle": "subtitles.voidheart.entity.taken.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.ambient",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.taken.hurt": {
+    "subtitle": "subtitles.voidheart.entity.taken.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.pillager.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.taken.death": {
+    "subtitle": "subtitles.voidheart.entity.taken.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.death",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.taken.step": {
+    "subtitle": "subtitles.voidheart.entity.taken.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.step",
+        "type": "event",
+        "pitch": 0.75
+      }
+    ]
+  },
+  "entity.captive.ambient": {
+    "subtitle": "subtitles.voidheart.entity.captive.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.captive.hurt": {
+    "subtitle": "subtitles.voidheart.entity.captive.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.hurt",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.captive.death": {
+    "subtitle": "subtitles.voidheart.entity.captive.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.death",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.captive.step": {
+    "subtitle": "subtitles.voidheart.entity.captive.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.step",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.4
+      }
+    ]
+  },
+  "entity.herald.ambient": {
+    "subtitle": "subtitles.voidheart.entity.herald.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.ambient",
+        "type": "event",
+        "pitch": 0.75,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.herald.hurt": {
+    "subtitle": "subtitles.voidheart.entity.herald.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.pillager.hurt",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.herald.death": {
+    "subtitle": "subtitles.voidheart.entity.herald.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.death",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.herald.step": {
+    "subtitle": "subtitles.voidheart.entity.herald.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.step",
+        "type": "event",
+        "pitch": 0.85
+      }
+    ]
+  },
+  "entity.herald.wind": {
+    "subtitle": "subtitles.voidheart.entity.herald.wind",
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.inhale",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.herald.call": {
+    "subtitle": "subtitles.voidheart.entity.herald.call",
+    "sounds": [
+      {
+        "name": "minecraft:item.goat_horn.sound.5",
+        "type": "event",
+        "pitch": 0.75
+      }
+    ]
+  },
+  "entity.standard.ambient": {
+    "subtitle": "subtitles.voidheart.entity.standard.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.ambient",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.standard.hurt": {
+    "subtitle": "subtitles.voidheart.entity.standard.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.pillager.hurt",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.standard.death": {
+    "subtitle": "subtitles.voidheart.entity.standard.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.death",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "entity.standard.step": {
+    "subtitle": "subtitles.voidheart.entity.standard.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.standard.plant": {
+    "subtitle": "subtitles.voidheart.entity.standard.plant",
+    "sounds": [
+      {
+        "name": "minecraft:entity.armor_stand.place",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.standard.take_up": {
+    "subtitle": "subtitles.voidheart.entity.standard.take_up",
+    "sounds": [
+      {
+        "name": "minecraft:entity.armor_stand.hit",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "entity.rune_banner.hurt": {
+    "subtitle": "subtitles.voidheart.entity.rune_banner.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.armor_stand.hit",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.rune_banner.break": {
+    "subtitle": "subtitles.voidheart.entity.rune_banner.break",
+    "sounds": [
+      {
+        "name": "minecraft:entity.armor_stand.break",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.rune_banner.ward": {
+    "subtitle": "subtitles.voidheart.entity.rune_banner.ward",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.novice.ambient": {
+    "subtitle": "subtitles.voidheart.entity.novice.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.novice.hurt": {
+    "subtitle": "subtitles.voidheart.entity.novice.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.novice.death": {
+    "subtitle": "subtitles.voidheart.entity.novice.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.death",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.novice.step": {
+    "subtitle": "subtitles.voidheart.entity.novice.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.wool.step",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.3
+      }
+    ]
+  },
+  "entity.novice.mend": {
+    "subtitle": "subtitles.voidheart.entity.novice.mend",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish_small",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.novice.rune": {
+    "subtitle": "subtitles.voidheart.entity.novice.rune",
+    "sounds": [
+      {
+        "name": "minecraft:block.enchantment_table.use",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.novice.rune_erupt": {
+    "subtitle": "subtitles.voidheart.entity.novice.rune_erupt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker_fangs.attack",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.wreck_engine.ambient": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.wreck_engine.hurt": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.wreck_engine.death": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.wreck_engine.step": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.step",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.wreck_engine.heave": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.heave",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.extend",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.wreck_engine.slam": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.slam",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.attack_impact",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.wreck_engine.hurl": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.hurl",
+    "sounds": [
+      {
+        "name": "minecraft:entity.witch.throw",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.wreck_engine.rune": {
+    "subtitle": "subtitles.voidheart.entity.wreck_engine.rune",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.wreck_debris.burst": {
+    "subtitle": "subtitles.voidheart.entity.wreck_debris.burst",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.4
+      }
+    ]
+  },
+  "entity.gleaner.ambient": {
+    "subtitle": "subtitles.voidheart.entity.gleaner.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.sniff",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.gleaner.hurt": {
+    "subtitle": "subtitles.voidheart.entity.gleaner.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.hurt",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.gleaner.death": {
+    "subtitle": "subtitles.voidheart.entity.gleaner.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.death",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.gleaner.step": {
+    "subtitle": "subtitles.voidheart.entity.gleaner.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.step",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.3
+      }
+    ]
+  },
+  "entity.gleaner.snatch": {
+    "subtitle": "subtitles.voidheart.entity.gleaner.snatch",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.bite",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.gleaner.rummage": {
+    "subtitle": "subtitles.voidheart.entity.gleaner.rummage",
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.hit",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
   "block.void_altar.ignite": {
     "subtitle": "subtitles.voidheart.block.void_altar.ignite",
     "sounds": [
@@ -7338,6 +7801,147 @@
         "type": "event",
         "volume": 0.4,
         "pitch": 1.6
+      }
+    ]
+  },
+  "ambient.shores.swell": {
+    "subtitle": "subtitles.voidheart.ambient.shores.swell",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/basalt_deltas/long_debris1",
+        "pitch": 0.35,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:ambient/nether/basalt_deltas/long_debris2",
+        "pitch": 0.35,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:ambient/underwater/enter1",
+        "pitch": 0.4,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:ambient/underwater/enter2",
+        "pitch": 0.4,
+        "volume": 0.9
+      }
+    ]
+  },
+  "ambient.shores.surf": {
+    "subtitle": "subtitles.voidheart.ambient.shores.surf",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/underwater/exit1",
+        "pitch": 0.7,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/underwater/exit2",
+        "pitch": 0.7,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/underwater/exit3",
+        "pitch": 0.65,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/sand1",
+        "pitch": 0.5,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.shores.wind": {
+    "subtitle": "subtitles.voidheart.ambient.shores.wind",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/ambience",
+        "pitch": 0.75,
+        "volume": 0.5,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.shores.gust": {
+    "subtitle": "subtitles.voidheart.ambient.shores.gust",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind1",
+        "pitch": 0.7,
+        "volume": 0.45
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind2",
+        "pitch": 0.7,
+        "volume": 0.45
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind3",
+        "pitch": 0.7,
+        "volume": 0.45
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind4",
+        "pitch": 0.7,
+        "volume": 0.45
+      },
+      {
+        "name": "minecraft:block/deadbush/sandblock_version/howlingwind1",
+        "pitch": 0.6,
+        "volume": 0.35
+      }
+    ]
+  },
+  "ambient.shores.bells": {
+    "subtitle": "subtitles.voidheart.ambient.shores.bells",
+    "sounds": [
+      {
+        "name": "minecraft:block/bell/resonate",
+        "pitch": 0.5,
+        "volume": 0.2
+      },
+      {
+        "name": "minecraft:block/bell/bell_use01",
+        "pitch": 0.42,
+        "volume": 0.14
+      },
+      {
+        "name": "minecraft:block/bell/bell_use02",
+        "pitch": 0.46,
+        "volume": 0.14
+      }
+    ]
+  },
+  "ambient.shores.drums": {
+    "subtitle": "subtitles.voidheart.ambient.shores.drums",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/heartbeat_1",
+        "pitch": 0.55,
+        "volume": 0.3
+      },
+      {
+        "name": "minecraft:mob/warden/heartbeat_2",
+        "pitch": 0.55,
+        "volume": 0.3
+      },
+      {
+        "name": "minecraft:mob/warden/heartbeat_3",
+        "pitch": 0.55,
+        "volume": 0.3
+      },
+      {
+        "name": "minecraft:mob/warden/heartbeat_4",
+        "pitch": 0.55,
+        "volume": 0.3
+      },
+      {
+        "name": "minecraft:note/bd",
+        "pitch": 0.5,
+        "volume": 0.3
       }
     ]
   }

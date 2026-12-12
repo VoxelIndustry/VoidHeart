@@ -391,6 +391,7 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.screen.HoardBagKey.register();
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
+        net.voxelindustry.voidheart.client.shores.ShoresClient.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
         net.voxelindustry.voidheart.client.SingingSway.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.SingingSway::tick);

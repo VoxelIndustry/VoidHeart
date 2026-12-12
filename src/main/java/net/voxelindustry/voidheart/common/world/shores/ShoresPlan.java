@@ -36,6 +36,11 @@ public final class ShoresPlan
     private final int[] citadelX = new int[DOMINIONS];
     private final ShoresCitadel[] citadels = new ShoresCitadel[DOMINIONS];
     private final ShoresMuster[] musters = new ShoresMuster[DOMINIONS];
+    private final ShoresWrecks[] wrecks = new ShoresWrecks[DOMINIONS];
+    private final ShoresArmy[] armies = new ShoresArmy[DOMINIONS];
+    private final ShoresNatives[] natives = new ShoresNatives[DOMINIONS];
+    @SuppressWarnings("unchecked")
+    private final List<ShoresStructure>[] levelling = new List[DOMINIONS];
     @SuppressWarnings("unchecked")
     private final List<ShoresStructure>[] structures = new List[DOMINIONS];
 
@@ -81,6 +86,12 @@ public final class ShoresPlan
         if (CACHE.size() >= CACHE_LIMIT)
             CACHE.clear();
         return CACHE.computeIfAbsent(seed, ShoresPlan::new);
+    }
+
+    /** Forgets every plan, for when what the wrecks are drafted from changes, such as which ateliers the Daedalus has. */
+    public static void clear()
+    {
+        CACHE.clear();
     }
 
     public long seed()
@@ -158,14 +169,94 @@ public final class ShoresPlan
         return muster;
     }
 
-    /** What the pilgrims built in a dominion, in the order it levels the land: its muster, then its way and citadel. */
+    /** The wrecks on a dominion's strand, laid out on first use. */
+    public ShoresWrecks wrecks(int dominion)
+    {
+        var laid = wrecks[dominion];
+        if (laid == null)
+        {
+            muster(dominion);
+            citadel(dominion);
+            synchronized (wrecks)
+            {
+                laid = wrecks[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresWrecks(this, dominion);
+                    wrecks[dominion] = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
+    /** Where a dominion's muster stands its army at generation, worked out on first use, or null for the sealed dominion, which has none. */
+    public ShoresArmy army(int dominion)
+    {
+        var muster = muster(dominion);
+        if (muster == null)
+            return null;
+        var army = armies[dominion];
+        if (army == null)
+        {
+            synchronized (armies)
+            {
+                army = armies[dominion];
+                if (army == null)
+                {
+                    army = new ShoresArmy(this, muster);
+                    armies[dominion] = army;
+                }
+            }
+        }
+        return army;
+    }
+
+    /** Where the natives of a dominion's strand stand at generation, worked out on first use. */
+    public ShoresNatives natives(int dominion)
+    {
+        var laid = natives[dominion];
+        if (laid == null)
+        {
+            wrecks(dominion);
+            synchronized (natives)
+            {
+                laid = natives[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresNatives(this, dominion);
+                    natives[dominion] = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
+    /** What levels a dominion's land, in order: its muster, then its way and citadel. */
+    public List<ShoresStructure> levelling(int dominion)
+    {
+        var levels = levelling[dominion];
+        if (levels == null)
+        {
+            var muster = muster(dominion);
+            levels = muster == null ? List.of(citadel(dominion)) : List.of(muster, citadel(dominion));
+            levelling[dominion] = levels;
+        }
+        return levels;
+    }
+
+    /**
+     * What stands on a dominion, in the order it levels the land: its muster, then its way and citadel, then the wrecks on its strand, which level
+     * nothing.
+     */
     public List<ShoresStructure> structures(int dominion)
     {
         var built = structures[dominion];
         if (built == null)
         {
-            var muster = muster(dominion);
-            built = muster == null ? List.of(citadel(dominion)) : List.of(muster, citadel(dominion));
+            var all = new ArrayList<>(levelling(dominion));
+            all.add(wrecks(dominion));
+            built = List.copyOf(all);
             structures[dominion] = built;
         }
         return built;

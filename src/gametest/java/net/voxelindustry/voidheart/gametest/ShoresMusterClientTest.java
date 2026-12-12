@@ -33,6 +33,8 @@ public class ShoresMusterClientTest implements FabricClientGameTest
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
+            // The Weeping's clock would bring rain and fog into the pictures on the sped-up clock
+            server.runCommand("voidheart shores weep calm 600");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
             var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
@@ -135,8 +137,9 @@ public class ShoresMusterClientTest implements FabricClientGameTest
         var kiln = muster.kilns().getFirst();
         var hearth = new BlockPos(kiln[0], kiln[1], kiln[2]);
         expect(level.getBlockState(hearth.below()).is(ShoresContent.SHORE_ROCK), "A kiln's hearth should be bare rock, not " + level.getBlockState(hearth.below()));
-        for (int up = 0; up < ShoresMuster.KILN_HEIGHT + 2; up++)
-            expect(level.getBlockState(hearth.above(up)).isAir(), "A kiln should be open over its hearth up its chimney, not at " + hearth.above(up));
+        expect(level.getBlockState(hearth).is(ShoresContent.KILN_CRUCIBLE), "A kiln's hearth should hold its crucible, not " + level.getBlockState(hearth));
+        for (int up = 1; up < ShoresMuster.KILN_HEIGHT + 2; up++)
+            expect(level.getBlockState(hearth.above(up)).isAir(), "A kiln should be open over its crucible up its chimney, not at " + hearth.above(up));
 
         var wall = new BlockPos(muster.axis() + ShoresMuster.CAMP_HALF, muster.levelAt(200) + 1, -200);
         var stone = level.getBlockState(wall);

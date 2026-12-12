@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.client.model.mob;
 
 import net.voxelindustry.voidheart.client.model.armor.VoidArmorModel;
+import net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
@@ -9,6 +10,7 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
+
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -104,6 +106,17 @@ class MobModelGeometryTest
             // Its bell is drawn see-through over this heart, so only the heart is a cutout
             new Model("colony_bell", ColonyBellModel::createBodyLayer, "colony_bell"),
             new Model("lammergeier", LammergeierModel::createBodyLayer, "lammergeier"),
+            new Model("taken_axe", () -> TakenModel.createLayer(TakenOrigin.Weapon.AXE), "taken/overworld"),
+            new Model("taken_pitchfork", () -> TakenModel.createLayer(TakenOrigin.Weapon.PITCHFORK), "taken/overworld"),
+            new Model("taken_blade", () -> TakenModel.createLayer(TakenOrigin.Weapon.BLADE), "taken/overworld"),
+            new Model("taken_glaive", () -> TakenModel.createLayer(TakenOrigin.Weapon.GLAIVE), "taken/overworld"),
+            new Model("captive", CaptiveModel::createLayer, "taken/overworld"),
+            new Model("herald", HeraldModel::createLayer, "shores/herald"),
+            new Model("standard", StandardModel::createLayer, "shores/standard"),
+            new Model("rune_banner", RuneBannerModel::createLayer, "shores/standard"),
+            new Model("novice", NoviceModel::createLayer, "shores/novice"),
+            new Model("wreck_engine", WreckEngineModel::createLayer, "shores/wreck_engine"),
+            new Model("gleaner", GleanerModel::createLayer, "shores/gleaner"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
             new Model("wraith", WraithModel::createBodyLayer, "wraith"),

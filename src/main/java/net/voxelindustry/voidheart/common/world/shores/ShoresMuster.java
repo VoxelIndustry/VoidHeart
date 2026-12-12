@@ -90,6 +90,11 @@ public final class ShoresMuster implements ShoresStructure
     {
     }
 
+    /** Where one of the army stands in a barrack, before a niche, in world coordinates: feet on the floor, facing across the hall, inland or seaward. */
+    public record Stand(int x, int y, int z, boolean facingInland)
+    {
+    }
+
     /** What stands on a lot either side of the road. */
     public enum Lot
     {
@@ -110,6 +115,7 @@ public final class ShoresMuster implements ShoresStructure
     private final List<int[]>    kilns     = new ArrayList<>();
     private final List<int[]>    pits      = new ArrayList<>();
     private final List<int[]>    barracks  = new ArrayList<>();
+    private final List<Stand>    niches    = new ArrayList<>();
     private final List<Lot>      lots      = new ArrayList<>();
     private final byte[]         grid;
 
@@ -175,6 +181,12 @@ public final class ShoresMuster implements ShoresStructure
     private static List<int[]> copies(List<int[]> places)
     {
         return places.stream().map(int[]::clone).toList();
+    }
+
+    /** Where the army stands before each niche of every barrack. */
+    public List<Stand> niches()
+    {
+        return Collections.unmodifiableList(niches);
     }
 
     /** Where a player stands on the road before the camp's gate, in world coordinates: x, feet y, z. */
@@ -678,6 +690,7 @@ public final class ShoresMuster implements ShoresStructure
                     set(sign * a, wall, 0, NICHE_BASE);
                     set(sign * a, wall, 1, NICHE_SHAFT);
                     set(sign * a, wall, 2, NICHE_ARCH);
+                    niches.add(new Stand(axis + sign * a, level, -(wall == b0 ? b0 + 1 : b1 - 1), wall == b0));
                     if (bay % 4 == 0)
                         set(sign * a, wall, 4, RUNE);
                 }
@@ -751,7 +764,7 @@ public final class ShoresMuster implements ShoresStructure
 
     /**
      * A walled yard with its gate on the street, and in it a kiln: a bottle of ashlar narrowing to a chimney over a hearth of bare rock, its mouth toward the
-     * gate and a band of runes round it. What it makes is made in it later; its place is kept in {@link #kilns()}.
+     * gate and a band of runes round it, and on the hearth's middle the crucible the Taken are made in, whose place is kept in {@link #kilns()}.
      */
     private void paintKiln(int sign, int mid, int level)
     {
@@ -798,6 +811,7 @@ public final class ShoresMuster implements ShoresStructure
                 if (get(sign * (centre + da), mid + db, DOME_RUNES) == RUNE)
                     bleed(sign * (centre + da), mid + db, DOME_RUNES);
         side(sign, centre - 1, centre + 1, mid - 1, mid + 1, -1, -1, FILL);
+        set(sign * centre, mid, 0, KILN);
         kilns.add(new int[] { axis + sign * centre, level, -mid });
     }
 

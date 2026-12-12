@@ -9,14 +9,15 @@ import java.awt.Font;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.Locale;
 
 import static net.voxelindustry.voidheart.common.world.shores.ShoresTerrain.*;
 
 /**
  * Draws the coast to review it without starting a game: the whole coast from above, one dominion at a block a pixel, cuts from the sea to the headlands
- * and along a border, a citadel from above, along its way and across its hall, and a muster from above, along its road and across each kiln. Run with
- * {@code DUNGEON_PREVIEW=true}, images go to build/shores-preview.
+ * and along a border, a citadel from above, along its way and across its hall, a muster from above, along its road and across each kiln, and a strand's
+ * wrecks from above with each kind cut both ways. Run with {@code DUNGEON_PREVIEW=true}, images go to build/shores-preview.
  */
 @EnabledIfEnvironmentVariable(named = "DUNGEON_PREVIEW", matches = "true")
 class ShoresPreview
@@ -30,6 +31,7 @@ class ShoresPreview
     private static final int  CUT_HEIGHT = 200;
     private static final int  CITADEL_CUT_HEIGHT = 240;
     private static final int  MUSTER_CUT_HEIGHT = 110;
+    private static final int  WRECK_SCALE = 8;
     private static final ShoresPlan PLAN = ShoresPlan.of(SEED);
 
     @Test
@@ -73,6 +75,105 @@ class ShoresPreview
                         "png", new File(FOLDER, "muster_" + name + "_kiln_" + index + ".png"));
             }
         }
+
+        int west = VoidShores.dominionWest(dominion);
+        ImageIO.write(planView(west, west + VoidShores.DOMINION_WIDTH, 0, STRAND, STRAND_TOP), "png", new File(FOLDER, "wrecks_dominion_" + dominion + ".png"));
+        var drawn = new HashSet<String>();
+        for (int shown = 0; shown < ShoresPlan.DOMINIONS; shown++)
+        {
+            for (var wreck : plan.wrecks(shown).wrecks())
+            {
+                String name = wreck.kind().name().toLowerCase(Locale.ROOT) + (wreck.tide() ? "_tide" : "");
+                if (!drawn.add(name))
+                    continue;
+                ImageIO.write(wreckPlan(wreck), "png", new File(FOLDER, "wreck_" + name + "_plan.png"));
+                ImageIO.write(wreckCut(wreck, true), "png", new File(FOLDER, "wreck_" + name + "_cut_x.png"));
+                ImageIO.write(wreckCut(wreck, false), "png", new File(FOLDER, "wreck_" + name + "_cut_z.png"));
+            }
+        }
+    }
+
+    /** A wreck's box from above, its highest block in each column shaded by its height over the land, chests red and stairs blue. */
+    private static BufferedImage wreckPlan(ShoresWreck wreck)
+    {
+        int width = wreck.maxX() - wreck.minX() + 1;
+        int depth = wreck.maxZ() - wreck.minZ() + 1;
+        var image = new BufferedImage(width * WRECK_SCALE, depth * WRECK_SCALE, BufferedImage.TYPE_INT_RGB);
+        for (int z = wreck.minZ(); z <= wreck.maxZ(); z++)
+        {
+            for (int x = wreck.minX(); x <= wreck.maxX(); x++)
+            {
+                int land = wreck.land(x, z);
+                int color = scale(0xCFC3A4, 0.8F);
+                var span = wreck.span(x, z);
+                if (span != null)
+                {
+                    for (int y = span[1]; y >= span[0]; y--)
+                    {
+                        int code = wreck.code(x, y, z);
+                        if (code != 0 || y <= land)
+                        {
+                            if (code != 0)
+                                color = scale(wreckColor(wreck, code), 0.6F + (y - land) / 20F);
+                            break;
+                        }
+                    }
+                }
+                fill(image, (x - wreck.minX()) * WRECK_SCALE, (z - wreck.minZ()) * WRECK_SCALE, color);
+            }
+        }
+        return image;
+    }
+
+    /** A cut through a wreck's middle, along x or along z, with the land under it. */
+    private static BufferedImage wreckCut(ShoresWreck wreck, boolean alongX)
+    {
+        int[] foot = wreck.footprint();
+        int across = alongX ? (foot[1] + foot[3]) / 2 : (foot[0] + foot[2]) / 2;
+        int from = alongX ? wreck.minX() : wreck.minZ();
+        int to = alongX ? wreck.maxX() : wreck.maxZ();
+        int low = wreck.minY();
+        int high = wreck.maxY();
+        var image = new BufferedImage((to - from + 1) * WRECK_SCALE, (high - low + 1) * WRECK_SCALE, BufferedImage.TYPE_INT_RGB);
+        for (int at = from; at <= to; at++)
+        {
+            int x = alongX ? at : across;
+            int z = alongX ? across : at;
+            int land = wreck.land(x, z);
+            for (int y = low; y <= high; y++)
+            {
+                int code = wreck.code(x, y, z);
+                int color = code != 0 ? wreckColor(wreck, code) : y <= land ? 0x8A8070 : VOID;
+                fill(image, (at - from) * WRECK_SCALE, (high - y) * WRECK_SCALE, color);
+            }
+        }
+        return image;
+    }
+
+    private static void fill(BufferedImage image, int px, int py, int color)
+    {
+        for (int dx = 0; dx < WRECK_SCALE; dx++)
+            for (int dy = 0; dy < WRECK_SCALE; dy++)
+                image.setRGB(px + dx, py + dy, color);
+    }
+
+    /** A wreck's block by its kind, each code a shade of its own so the wreck's parts read, chests red, stairs blue and drifts sand. */
+    private static int wreckColor(ShoresWreck wreck, int code)
+    {
+        if ((code & ShoresWreck.CHEST) != 0)
+            return 0xE04040;
+        if ((code & ShoresWreck.DRIFT) != 0)
+            return 0xE8DCB8;
+        if (wreck.isStair(code))
+            return 0x40B0E0;
+        int base = switch (wreck.kind())
+        {
+            case DUNGEON -> 0x8E78B0;
+            case DAEDALUS -> 0xC9A36A;
+            case OVERWORLD -> 0x6FA04A;
+        };
+        int raw = code & 0xFF;
+        return scale(base, 0.6F + raw * 37 % 17 / 30F);
     }
 
     /** A citadel and the way's top from above, each block four pixels, the highest thing in each column shaded by its height. */
@@ -111,7 +212,10 @@ class ShoresPreview
                         var build = structure.at(x, y, -inland, land);
                         if (build.solid() || build == ShoresBuild.EMPTY && y <= top)
                         {
-                            if (build.solid())
+                            if (build == ShoresBuild.WRECK)
+                                color = scale(wreckColor(((ShoresWrecks) structure).wreckAt(x, -inland), ((ShoresWrecks) structure).wreckAt(x, -inland)
+                                        .code(x, y, -inland)), 0.55F + (y - base) / 20F);
+                            else if (build.solid())
                                 color = scale(color(build), 0.55F + (y - base) / 90F);
                             break search;
                         }
@@ -136,6 +240,8 @@ class ShoresPreview
             case STAIR, STAIR_SOUTH -> 0xB0A996;
             case NICHE_BASE, NICHE_SHAFT, NICHE_ARCH -> 0x4A443C;
             case FILL -> 0x3A2F44;
+            case KILN -> 0x5FD889;
+            case WRECK -> 0x8E78B0;
             case EMPTY, AIR -> VOID;
         };
     }
