@@ -14,14 +14,16 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The azurium bundle standing upright in the block above a pylon, or hanging below one that hangs, which sets its field and cap.
+ * The azurium bundle standing upright in the block above a pylon, or hanging below one that hangs, which sets its field and cap. An azurium lantern is
+ * its own bundle, {@link #LANTERN}, with no field.
  */
 public enum PylonBundle
 {
     NONE(0, 0, 0),
     SMALL(VoidGridBalance.SMALL_RADIUS, VoidGridBalance.SMALL_CAP, 6),
     MEDIUM(VoidGridBalance.MEDIUM_RADIUS, VoidGridBalance.MEDIUM_CAP, 10),
-    LARGE(VoidGridBalance.LARGE_RADIUS, VoidGridBalance.LARGE_CAP, 15);
+    LARGE(VoidGridBalance.LARGE_RADIUS, VoidGridBalance.LARGE_CAP, 15),
+    LANTERN(0, VoidGridBalance.LANTERN_CAP, 4);
 
     private final int  radius;
     private final long cap;
@@ -58,6 +60,8 @@ public enum PylonBundle
     public static PylonBundle held(BlockGetter level, BlockPos pylon)
     {
         var state = level.getBlockState(pylon);
+        if (state.is(VoidGridContent.AZURIUM_LANTERN))
+            return LANTERN;
         if (!state.is(VoidGridContent.AZURIUM_PYLON))
             return NONE;
         var claws = AzuriumPylonBlock.claws(state);
