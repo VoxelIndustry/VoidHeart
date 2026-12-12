@@ -326,6 +326,78 @@
           }
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "voidheart:dungeon_depth",
+        "depth": 2
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:contravoid_ampoule",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 1,
+            "add": false
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "voidheart:dungeon_depth",
+        "depth": 3
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:contravoid_ampoule",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 1,
+            "add": false
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "voidheart:dungeon_depth",
+        "depth": 4
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:contravoid_ampoule",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 2,
+            "add": false
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "voidheart:dungeon_depth",
+        "depth": 5
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:contravoid_ampoule",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 2,
+            "add": false
+          }
+        }
+      ]
     }
   ]
 }

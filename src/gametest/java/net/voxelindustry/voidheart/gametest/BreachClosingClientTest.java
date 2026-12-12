@@ -88,6 +88,7 @@ public class BreachClosingClientTest implements FabricClientGameTest
 
             strikeRib(context, server, node, breach);
             checkRegrowth(context, server, node);
+            checkLeak(context, server, node);
             suture(context, server, node);
             checkWithered(context, server, node, x, z);
             checkScar(context, server, node, mass);
@@ -224,6 +225,43 @@ public class BreachClosingClientTest implements FabricClientGameTest
         int standing = server.computeOnServer(minecraft -> ribBlocksStanding(minecraft.overworld(), breach(server, node), 0));
         int planned = server.computeOnServer(minecraft -> (int) BreachShapes.rib(breach(server, node), 0).stream().filter(block -> block.part() != RibPlan.Part.MOUND).count());
         expect(standing >= planned * 9 / 10, "The regrown rib should stand whole, " + standing + " of " + planned + " blocks");
+    }
+
+    /**
+     * Left alone, its standing ribs breathe Contravoid into a collector attuned to it nearby, with no relay; every rib down, it breathes no more.
+     */
+    private static void checkLeak(ClientGameTestContext context, TestServerContext server, LeyNode node)
+    {
+        var breach = breach(server, node);
+        var core = breach.core();
+        double yaw = Math.toRadians(breach.yaw());
+        var collectorPos = BlockPos.containing(core.getX() + 0.5 - Math.sin(yaw) * 8, core.getY() + 2, core.getZ() + 0.5 + Math.cos(yaw) * 8);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(collectorPos, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
+            if (!(level.getBlockEntity(collectorPos) instanceof RavenousCollectorTile collector))
+                throw new AssertionError("No collector");
+            collector.storage().attune(EssenceRegistry.CONTRAVOID);
+        });
+        context.waitTicks(100);
+        int leaked = server.computeOnServer(minecraft -> held(minecraft.overworld(), collectorPos));
+        System.out.println("[Breach] Contravoid breathed out by " + breach(server, node).ribs() + " standing ribs in 100 ticks: " + leaked);
+        expect(leaked >= 3, "The breach left alone should breathe Contravoid into the collector by it, it holds " + leaked);
+        expect(breach(server, node).siege().paid() == 0, "The breach should take none of its own leak with no relay");
+
+        server.runCommand("execute as @a run voidheart invasion ribs break all");
+        context.waitTicks(5);
+        int before = server.computeOnServer(minecraft -> held(minecraft.overworld(), collectorPos));
+        context.waitTicks(60);
+        int after = server.computeOnServer(minecraft -> held(minecraft.overworld(), collectorPos));
+        expect(after == before, "With every rib down the breach should breathe no more, the collector went from " + before + " to " + after);
+        server.runOnServer(minecraft -> minecraft.overworld().removeBlock(collectorPos, false));
+    }
+
+    private static int held(ServerLevel level, BlockPos pos)
+    {
+        return level.getBlockEntity(pos) instanceof RavenousCollectorTile collector ? collector.storage().amount() : -1;
     }
 
     /**

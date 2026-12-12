@@ -153,4 +153,16 @@ class SeepMathTest
         assertThat(SeepMath.tearing(100, 110)).isEqualTo(0.5F);
         assertThat(SeepMath.tearing(Long.MIN_VALUE, 0)).isEqualTo(1);
     }
+
+    @Test
+    void anOpenFissureLeaksContravoidByWidthAndNeverPaysItsClosingFast()
+    {
+        assertThat(SeepMath.contravoidPerSecond(1, false, false)).isEqualTo(0.5F);
+        assertThat(SeepMath.contravoidPerSecond(5, false, false)).isEqualTo(2.5F);
+        assertThat(SeepMath.contravoidPerSecond(VoidFissureBalance.WOUND_SIZE, true, false)).isZero();
+        assertThat(SeepMath.contravoidPerSecond(3, false, true)).isZero();
+        // Its leak pays its own closing only after an hour or more, whatever its width
+        for (int width = 1; width <= VoidFissureBalance.MAX_WIDTH; width++)
+            assertThat(SeepMath.closeCost(width) / SeepMath.contravoidPerSecond(width, false, false)).isGreaterThanOrEqualTo(3600);
+    }
 }

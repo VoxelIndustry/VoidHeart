@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.content.essence.CollectorDraw;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
@@ -28,7 +29,8 @@ import java.util.WeakHashMap;
 /**
  * A Void Fissure or Void Wound. A fissure offers void energy through {@link VoidEnergy#offer} by its width, and only what the network takes; a wound
  * offers none. Both seep: the seep spreads from the crack a block a minute up to its width's radius, weakens wards and hastens corruption inside it,
- * lets weak void creatures through, and taints the node of a ley line close by. Both trickle Void essence into collectors attuned to it nearby.
+ * lets weak void creatures through, and taints the node of a ley line close by. Both trickle Void essence into collectors attuned to it nearby, and a
+ * fissure, not a wound, leaks Contravoid into those attuned to that.
  * <p>
  * Relays link to it as to any receiver and pour Contravoid in. Once its cost is paid it draws shut over {@link VoidFissureBalance#CLOSE_TICKS}, its seep
  * thinning with it, and is gone.
@@ -60,6 +62,8 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
 
     // Saved, server only
     private float spawnProgress;
+    // Contravoid leaked and not yet whole enough to hand out
+    private float contravoid;
 
     // Server only
     private long   lastOutput;
@@ -112,7 +116,10 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         if (Math.floorMod(now + worldPosition.hashCode(), TAINT_TICKS) == 0)
             taintNearbyLine(level);
         if (VoidHarvest.pours(now, worldPosition))
+        {
             VoidHarvest.emit(level, worldPosition, VoidHarvest.fromFissure(size()));
+            leakContravoid(level);
+        }
 
         // Progress toward the next creature, so a fissure that starts or stops being drawn on mid-wait keeps what it has gathered
         spawnProgress += 1F / SeepMath.spawnIntervalTicks(width, drawn);
@@ -181,6 +188,20 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         tornAt = now;
         setChanged();
         sync();
+    }
+
+    /**
+     * Once a second, what the fissure leaked hands out in whole units to the Contravoid collectors in reach; what none takes is lost, as a spike's is.
+     * It never pays its own closing: that takes a relay, and {@link #directlyFed} keeps collectors standing by from feeding it.
+     */
+    private void leakContravoid(ServerLevel level)
+    {
+        contravoid += SeepMath.contravoidPerSecond(width, isWound(), isClosing());
+        int whole = (int) Math.floor(contravoid);
+        if (whole <= 0)
+            return;
+        CollectorDraw.emit(level, worldPosition, VoidFissureBalance.CONTRAVOID_RANGE, EssenceRegistry.CONTRAVOID, whole);
+        contravoid -= whole;
     }
 
     private void taintNearbyLine(ServerLevel level)
@@ -443,6 +464,8 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         paid = Math.clamp(nbt.getIntOr("paid", 0), 0, cost());
         var progress = nbt.getFloatOr("spawnProgress", 0);
         spawnProgress = Float.isFinite(progress) ? Math.clamp(progress, 0, 1) : 0;
+        var leaked = nbt.getFloatOr("contravoid", 0);
+        contravoid = Float.isFinite(leaked) ? Math.clamp(leaked, 0, 1) : 0;
         outputTarget = nbt.read("outputTarget", BlockPos.CODEC).orElse(null);
         activity = Math.clamp(nbt.getIntOr("activity", 0), 0, ACTIVITY_STEPS);
         confined = nbt.getBooleanOr("confined", false);
@@ -459,6 +482,7 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         nbt.putLong("closingSince", closingSince);
         nbt.putInt("paid", paid);
         nbt.putFloat("spawnProgress", spawnProgress);
+        nbt.putFloat("contravoid", contravoid);
         if (outputTarget != null)
             nbt.store("outputTarget", BlockPos.CODEC, outputTarget);
         nbt.putInt("activity", activity);

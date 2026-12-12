@@ -88,6 +88,7 @@ public class VoidHeartItems
     public static Item SPARK_OF_UNDERSTANDING;
     public static Item EPIPHANY;
     public static Item TAINTED_BREAKTHROUGH;
+    public static Item CONTRAVOID_AMPOULE;
 
     public static Item OBSIDIAN_SHARD;
     public static Item ENDER_SHARD;
@@ -186,6 +187,7 @@ public class VoidHeartItems
         IDEA_ABOUT_THE_VOID = registerItem("idea_about_the_void", properties -> new InsightItem(properties.rarity(net.minecraft.world.item.Rarity.UNCOMMON), 1, 2));
         SPARK_OF_UNDERSTANDING = registerItem("spark_of_understanding", properties -> new InsightItem(properties.rarity(net.minecraft.world.item.Rarity.RARE), 4, 6));
         EPIPHANY = registerItem("epiphany", properties -> new InsightItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC), 10, 14));
+        CONTRAVOID_AMPOULE = registerItem("contravoid_ampoule", properties -> new net.voxelindustry.voidheart.common.content.essence.ContravoidAmpouleItem(properties.stacksTo(16)));
         TAINTED_BREAKTHROUGH = registerItem("tainted_breakthrough", properties -> new InsightItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC), 10, 15));
         AZURIUM_SHARD = registerItem("azurium_shard", properties -> new LoreItem(properties, "voidheart.azurium_shard.lore"));
         RUBRUM_SHARD = registerItem("rubrum_shard", properties -> new LoreItem(properties, "voidheart.rubrum_shard.lore"));

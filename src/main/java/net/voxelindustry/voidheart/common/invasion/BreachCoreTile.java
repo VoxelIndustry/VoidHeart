@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.content.essence.CollectorDraw;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
@@ -26,6 +27,8 @@ import java.util.WeakHashMap;
  * <p>
  * Relays link to it and pour Contravoid into its suture. While its ribs are being broken or the suture fed it grows no more; left alone a while, it
  * mends its ribs and regrows the broken ones. With every rib down and the suture paid it draws shut, and {@link Breaches#close} closes it.
+ * <p>
+ * Left alone, before its suture is fed, its standing ribs breathe Contravoid out into the collectors attuned to it around the core.
  */
 public class BreachCoreTile extends TileBase implements IEssenceReceiver
 {
@@ -53,6 +56,8 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
 
     // Server only
     private boolean hurry;
+    // Contravoid breathed out and not yet whole enough to hand out
+    private float   leaked;
 
     public BreachCoreTile(BlockPos pos, BlockState state)
     {
@@ -103,6 +108,8 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
         boolean changed = BreachClosing.quiet(level.getGameTime(), siege.stirredAt()) && siege.mend();
         changed |= held(breach, level.getGameTime()) ? regrowRibs(level, breach) : growRibs(level, breach);
         changed |= spreadFlesh(level, breach);
+        if (Math.floorMod(level.getGameTime() + worldPosition.hashCode(), 20) == 0)
+            leak(level, breach);
         if (level.getGameTime() % RETAKE_TICKS == 0)
             retake(level, breach);
         changed |= BreachTentacles.tick(level, worldPosition, breach, hurry);
@@ -167,6 +174,20 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             siege.setRegrowBlocks(siege.regrowBlocks() + 1);
         }
         return true;
+    }
+
+    /**
+     * Once a second, hands out in whole units what the standing ribs breathed out to the Contravoid collectors in reach. What none takes is lost.
+     */
+    private void leak(ServerLevel level, Breach breach)
+    {
+        var siege = breach.siege();
+        leaked += BreachClosing.leakPerSecond(breach.ribs(), siege.brokenMask(), siege.paid(), BreachClosing.quiet(level.getGameTime(), siege.stirredAt()));
+        int whole = (int) Math.floor(leaked);
+        if (whole <= 0)
+            return;
+        CollectorDraw.emit(level, worldPosition, InvasionBalance.LEAK_RANGE, EssenceRegistry.CONTRAVOID, whole);
+        leaked -= whole;
     }
 
     private void startClosing(ServerLevel level, Breach breach)

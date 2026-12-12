@@ -559,11 +559,15 @@ public class VoidFissureClientTest implements FabricClientGameTest
             collector.storage().fill(EssenceRegistry.CONTRAVOID, 6000 - PREPAID + 500);
             expect(RavenousRelayTile.scanLinks(level, scene.collector()).receivers().contains(scene.fissure()), "The collector should see the fissure");
         });
-        // A collector that sees the fissure, with no relay between, pours nothing in: closing it is left to a relay
+        // A collector that sees the fissure, with no relay between, pours nothing in: closing it is left to a relay. The open fissure leaks Contravoid
+        // into it all the while
         context.waitTicks(100);
         server.runOnServer(minecraft ->
         {
             expect(fissure(minecraft, scene).paid() == PREPAID, "A collector standing by paid the fissure with no relay: " + fissure(minecraft, scene).paid());
+            int held = minecraft.overworld().getBlockEntity(scene.collector()) instanceof RavenousCollectorTile collector ? collector.storage().amount() : -1;
+            System.out.println("[Fissure] Contravoid leaked into the collector in 100 ticks: " + (held - (6000 - PREPAID + 500)));
+            expect(held >= 6000 - PREPAID + 500 + 5, "The open fissure should leak Contravoid into the collector by it, it holds " + held);
             minecraft.overworld().setBlockAndUpdate(scene.relay(), VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
         });
         context.waitTicks(30);
@@ -582,7 +586,7 @@ public class VoidFissureClientTest implements FabricClientGameTest
             float atWard = VoidSeep.strengthAt(level, scene.ward());
             expect(atWard < 0.4F, "The seep should thin out while the fissure closes, " + atWard + " at the ward");
             int left = level.getBlockEntity(scene.collector()) instanceof RavenousCollectorTile collector ? collector.storage().amount() : -1;
-            expect(left >= 400 && left <= 600, "The fissure should take only what its cost needs, the collector kept " + left);
+            expect(left >= 400 && left <= 650, "The fissure should take only what its cost needs, the collector kept " + left);
         });
 
         waitFor(context, server, 80, "The fissure did not close", minecraft -> minecraft.overworld().getBlockState(scene.fissure()).isAir());
