@@ -28,7 +28,9 @@ public final class Blueprints
     public static final Identifier VOID_ARMOR = Identifier.fromNamespaceAndPath(MODID, "void_armor");
     /** Learned on first holding a Kernacian Core, never from a contraption. */
     public static final Identifier UNDERWAY_KEY = Identifier.fromNamespaceAndPath(MODID, "underway_key");
-    public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY);
+    /** Learned on first setting foot in the Underway, never from a contraption. */
+    public static final Identifier WIDE_COFFERS = Identifier.fromNamespaceAndPath(MODID, "wide_coffers");
+    public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, WIDE_COFFERS);
 
     /** The litany a mausoleum's sarcophagus favours. */
     public static final Identifier FUNERARY_FLAME = Identifier.fromNamespaceAndPath(MODID, "funerary_flame");

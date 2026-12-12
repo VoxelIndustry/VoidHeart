@@ -1,6 +1,8 @@
 package net.voxelindustry.voidheart.common.content.research;
 
 import net.voxelindustry.voidheart.common.advancement.Milestone;
+import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -184,6 +186,8 @@ public class Knowledge
                 Discoveries.visit(player, place);
                 if (place.equals(DiscoveryPlaces.TEMPLE_BAY))
                     Milestone.TEMPLE_FOUND.reach(player);
+                if (place.equals(DiscoveryPlaces.UNDERWAY))
+                    BlessedContraptionItem.learn(player, Blueprints.WIDE_COFFERS);
             });
             if (player.containerMenu instanceof KnowledgeRepositoryMenu)
             {

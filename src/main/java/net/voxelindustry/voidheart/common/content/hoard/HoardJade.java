@@ -178,8 +178,12 @@ public final class HoardJade
         @Override
         public void appendServerData(CompoundTag tag, BlockAccessor accessor)
         {
-            if (accessor.getBlockEntity() instanceof HoardCofferTile coffer && coffer.addsRoom() && accessor.getLevel().getServer() != null)
+            if (!(accessor.getBlockEntity() instanceof HoardCofferTile coffer) || accessor.getLevel().getServer() == null)
+                return;
+            if (coffer.addsRoom())
                 coffer.registeredTo().ifPresent(key -> tag.putBoolean("full", PocketHoard.get(accessor.getLevel().getServer()).of(key).room() <= 0));
+            else if (!coffer.getBundle().isEmpty() && coffer.getWidenedTo() == null)
+                coffer.pocketOwner().ifPresent(owner -> tag.putInt("limit", HoardCofferTile.limitOf(accessor.getLevel().getServer(), owner)));
         }
 
         @Override
@@ -205,9 +209,13 @@ public final class HoardJade
             }
             if (!coffer.addsRoom())
             {
-                // Widened to a covenant its owner has left, or standing outside any pocket
-                tooltip.add(Component.translatable(MODID + (coffer.getWidenedTo() != null ? ".widening.lapsed" : ".jade.hoard_coffer.outside"))
-                        .withStyle(ChatFormatting.RED));
+                // Widened to a covenant its owner has left, standing outside any pocket, or past the coffers its pocket may use
+                var limit = accessor.getServerData().getIntOr("limit", 0);
+                if (limit > 0)
+                    tooltip.add(Component.translatable(MODID + ".jade.hoard_coffer.past_limit", limit).withStyle(ChatFormatting.RED));
+                else
+                    tooltip.add(Component.translatable(MODID + (coffer.getWidenedTo() != null ? ".widening.lapsed" : ".jade.hoard_coffer.outside"))
+                            .withStyle(ChatFormatting.RED));
                 return;
             }
             widened(tooltip, coffer.getWidenedTo());

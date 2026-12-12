@@ -4,6 +4,8 @@ import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
@@ -16,6 +18,7 @@ import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,6 +35,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 public class HoardCofferTile extends TileBase
 {
     private static final int FILL_SYNC_PERIOD = 20;
+    /** The research that lets a pocket use more coffers. */
+    private static final Identifier WIDE_COFFERS = Identifier.fromNamespaceAndPath(MODID, "wide_coffers");
 
     @Getter
     private ItemStack bundle = ItemStack.EMPTY;
@@ -119,7 +124,30 @@ public class HoardCofferTile extends TileBase
     {
         if (bundle.isEmpty() || !(level instanceof ServerLevel serverLevel))
             return Optional.empty();
-        return Widening.keyOf(serverLevel.getServer(), pocketOwner().orElse(null), widenedTo);
+        var owner = pocketOwner().orElse(null);
+        return Widening.keyOf(serverLevel.getServer(), owner, widenedTo).filter(key -> owner != null && withinLimit(serverLevel, key, owner));
+    }
+
+    /**
+     * @return the most coffers that add room in a pocket of that owner, more once they have studied wider ones
+     */
+    public static int limitOf(MinecraftServer server, UUID owner)
+    {
+        return HoardBalance.cofferLimit(Knowledge.hasCompleted(server, owner, WIDE_COFFERS));
+    }
+
+    /**
+     * @return whether the coffer may add room to that hoard: it already does, or its pocket has fewer coffers adding room than its owner may use. A
+     * coffer set before the limit stays counted, so only the ones placed past it add nothing.
+     */
+    private boolean withinLimit(ServerLevel serverLevel, HoardKey key, UUID owner)
+    {
+        var server = serverLevel.getServer();
+        var hoards = PocketHoard.get(server);
+        if (hoards.of(key).cofferAt(worldPosition) > 0 || registered != null && hoards.of(registered).cofferAt(worldPosition) > 0)
+            return true;
+        var pockets = VoidPocketState.getVoidPocketState(serverLevel);
+        return hoards.cofferCountIn(pos -> pockets.ownerAt(pos).filter(owner::equals).isPresent(), worldPosition) < limitOf(server, owner);
     }
 
     /**
