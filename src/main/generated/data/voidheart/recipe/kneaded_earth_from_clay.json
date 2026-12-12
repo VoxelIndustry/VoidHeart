@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:clay_ball",
+    "minecraft:clay_ball",
+    "minecraft:gravel",
+    "voidheart:abyssal_silt"
+  ],
+  "result": {
+    "count": 2,
+    "id": "voidheart:kneaded_earth"
+  }
+}

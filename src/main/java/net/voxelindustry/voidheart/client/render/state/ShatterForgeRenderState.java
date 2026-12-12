@@ -32,7 +32,9 @@ public class ShatterForgeRenderState extends FloatingItemRenderState
     {
         MISSING,
         CONFLICT,
-        OPTIONAL
+        OPTIONAL,
+        /** The block standing in the way, its own model drawn red over it. */
+        BLOCKED
     }
 
     /**

@@ -1,0 +1,32 @@
+{
+  "tier": 3,
+  "constellation": "abominations",
+  "icon": "voidheart:sinewed_organ_pipe",
+  "insight_cost": 24,
+  "knowledge_cost": 6000,
+  "knowledge_per_second": 2,
+  "strain": 25,
+  "requires": [
+    "voidheart:sinew_and_joint",
+    "voidheart:tooth_and_talon"
+  ],
+  "unlocks": [
+    "voidheart:sinewed_organ_pipe",
+    "voidheart:knitted_flesh",
+    "voidheart:kneaded_earth",
+    "voidheart:medium_flesh_frame",
+    "voidheart:medium_earth_frame",
+    "voidheart:medium_metal_frame"
+  ],
+  "recipes": [
+    "voidheart:sinewed_organ_pipe",
+    "voidheart:knitted_flesh_from_rotten_flesh",
+    "voidheart:kneaded_earth_from_clay",
+    "voidheart:altar/medium_flesh_frame",
+    "voidheart:altar/medium_earth_frame",
+    "voidheart:altar/medium_metal_frame"
+  ],
+  "grants": [
+    "voidheart:wraith_withers"
+  ]
+}

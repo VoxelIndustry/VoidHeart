@@ -127,6 +127,9 @@ public class VoidHeartDataComponents
     public static DataComponentType<Integer>         CONTRAVOID_CHARGE;
     /** The game time a Rune Staff answers again after its last cast, kept on the staff itself so no other staff waits with it. */
     public static DataComponentType<Long>            RUNE_REST;
+    /** A creature kept in a glass jar. */
+    public static DataComponentType<net.voxelindustry.voidheart.common.content.abomination.jar.JarredAbomination> JARRED;
+    public static DataComponentType<net.voxelindustry.voidheart.common.content.abomination.bell.BellNote> BELL_NOTE;
 
     public static void registerComponents()
     {
@@ -164,6 +167,8 @@ public class VoidHeartDataComponents
         RUNE_COMPLEX = register("rune_complex", ComplexDesign.CODEC);
         RUNE_REST = register("rune_rest", Codec.LONG);
         CONTRAVOID_CHARGE = register("contravoid_charge", Codec.INT);
+        JARRED = register("jarred", net.voxelindustry.voidheart.common.content.abomination.jar.JarredAbomination.CODEC);
+        BELL_NOTE = register("bell_note", net.voxelindustry.voidheart.common.content.abomination.bell.BellNote.CODEC);
     }
 
     private static <T> DataComponentType<T> register(String name, Codec<T> codec)

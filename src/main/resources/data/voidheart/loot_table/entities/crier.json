@@ -32,6 +32,19 @@
         }
       ],
       "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "voidheart:knows_research",
+        "research": "voidheart:watchful_flesh"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:whorled_cochlea"
+        }
+      ],
+      "rolls": 1
     }
   ],
   "random_sequence": "voidheart:entities/crier"

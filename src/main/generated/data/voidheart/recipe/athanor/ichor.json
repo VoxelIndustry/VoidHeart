@@ -1,33 +1,26 @@
 {
-  "type": "voidheart:altar",
+  "type": "voidheart:athanor",
   "aspects": {
-    "voidheart:stillness": 3000
+    "voidheart:offering": 400,
+    "voidheart:suffering": 600
   },
   "inputs": {
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:spider_eye"
+        "item": "voidheart:quickened_blood"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:ender_eye"
+        "item": "voidheart:gilded_clot"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:void_pearl"
+        "item": "minecraft:ghast_tear"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "minecraft:slime_ball"
-      },
-      {
-        "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:ender_shard"
-      },
-      {
-        "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:ender_shard"
+        "item": "minecraft:gold_ingot"
       }
     ]
   },
@@ -35,9 +28,10 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:shoulder_eye"
+        "item": "voidheart:ichor",
+        "quantity": 6
       }
     ]
   },
-  "time": 40
+  "time": 400
 }

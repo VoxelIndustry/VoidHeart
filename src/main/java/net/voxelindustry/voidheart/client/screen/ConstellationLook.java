@@ -18,6 +18,7 @@ record ConstellationLook(int rgb, int lightRgb, int sigilU)
     private static final ConstellationLook TRAVEL    = new ConstellationLook(0x7FB2EA, 0x1E4060, 30);
     private static final ConstellationLook DEITIES   = new ConstellationLook(0xD8586A, 0x4A0E16, 40);
     private static final ConstellationLook RUNES     = new ConstellationLook(0x6FD6C4, 0x17463F, 50);
+    private static final ConstellationLook ABOMINATIONS = new ConstellationLook(0xA6C25A, 0x2E3A12, 60);
 
     static ConstellationLook of(Constellation constellation)
     {
@@ -29,6 +30,7 @@ record ConstellationLook(int rgb, int lightRgb, int sigilU)
             case TRAVEL -> TRAVEL;
             case DEITIES -> DEITIES;
             case RUNES -> RUNES;
+            case ABOMINATIONS -> ABOMINATIONS;
         };
     }
 }

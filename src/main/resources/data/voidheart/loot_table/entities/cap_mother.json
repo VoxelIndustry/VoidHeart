@@ -55,6 +55,19 @@
         }
       ],
       "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "voidheart:knows_research",
+        "research": "voidheart:tooth_and_talon"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:acrid_gland"
+        }
+      ],
+      "rolls": 1
     }
   ],
   "random_sequence": "voidheart:entities/cap_mother"

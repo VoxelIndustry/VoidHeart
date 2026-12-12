@@ -18,6 +18,7 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -29,6 +30,9 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.item.BlockItem;
 import net.voxelindustry.steamlayer.recipe.data.RecipeBaseBuilder;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
+import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.steamlayer.recipe.ingredient.ItemStackRecipeIngredient;
@@ -443,9 +447,7 @@ public class RecipesProvider extends FabricRecipeProvider
             offerAltarRecipe("voidstone", new ItemStack(VoidHeartBlocks.VOIDSTONE, 8), Blocks.OBSIDIAN,
                     VoidHeartItems.ENDER_SHARD,
                     Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.COBBLESTONE);
-            offerAltarRecipe("shoulder_eye", 40, new ItemStack(VoidHeartItems.SHOULDER_EYE), Items.SPIDER_EYE,
-                    Items.ENDER_EYE, VoidHeartItems.VOID_PEARL, Items.SLIME_BALL,
-                    VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
+            // The Shoulder Eye is no longer bound at the altar: it is the first small making played at the Amalgamation Organ
 
             // Leather strapped around a membrane that remembers flight, with azurium to drink from a pylon's field
             offerAltarRecipe("levitation_belt", new ItemStack(VoidHeartItems.LEVITATION_BELT), Items.FEATHER,
@@ -525,6 +527,7 @@ public class RecipesProvider extends FabricRecipeProvider
             saveAltarRecipe(new AltarRecipe(altarRecipeId("voidheart"), ingredient(VoidHeartItems.VOID_HEART), ALTAR_TIME), VoidHeartItems.VOID_HEART);
 
             runeRecipes();
+            abominationRecipes();
 
             EnergyDatagen.recipes(energyRecipes());
             draughts.checkAllUsed();
@@ -978,6 +981,141 @@ public class RecipesProvider extends FabricRecipeProvider
                     .requires(shape, count)
                     .unlockedBy(getHasName(shape), has(shape))
                     .save(output, MODID + ":" + getConversionRecipeName(block, shape));
+        }
+
+        /**
+         * The organ is a lectern of Covetous Copper and Arrogant Iron over a hymnal, footed in Listless Lead, its pipes Covetous Copper and its font
+         * polished voidstone round a basin of Ravenous Gold on feet of Seething Steel. Every frame is bound around its form's material at its size's
+         * grade, with more of it, bone and the sin metal of its form on the pillars: Ravenous Gold for Flesh, Arrogant Iron for Earth, Seething Steel
+         * for Metal. The void that holds it together grows with it, from an obsidian shard to a void pearl to pearls and Void-Hardened Plates.
+         */
+        private void abominationRecipes()
+        {
+            shaped(RecipeCategory.MISC, AbominationContent.AMALGAMATION_ORGAN)
+                    .pattern("CBC").pattern("ANA").pattern("LVL")
+                    .define('C', VoidHeartItems.COVETOUS_COPPER_INGOT)
+                    .define('B', Items.BOOK)
+                    .define('N', Items.NOTE_BLOCK)
+                    .define('A', VoidHeartItems.ARROGANT_IRON_INGOT)
+                    .define('L', VoidHeartItems.LISTLESS_LEAD_INGOT)
+                    .define('V', VoidHeartItems.VOID_PEARL)
+                    .unlockedBy(getHasName(Items.NOTE_BLOCK), has(Items.NOTE_BLOCK))
+                    .save(output);
+            shaped(RecipeCategory.MISC, AbominationContent.ORGAN_PIPE, 2)
+                    .pattern("C C").pattern("C C").pattern("C C")
+                    .define('C', VoidHeartItems.COVETOUS_COPPER_INGOT)
+                    .unlockedBy(getHasName(VoidHeartItems.COVETOUS_COPPER_INGOT), has(VoidHeartItems.COVETOUS_COPPER_INGOT))
+                    .save(output);
+            shaped(RecipeCategory.MISC, AbominationContent.ORGAN_FONT)
+                    .pattern("V V").pattern("VGV").pattern("SVS")
+                    .define('V', VoidHeartBlocks.VOIDSTONE_POLISHED)
+                    .define('G', VoidHeartItems.RAVENOUS_GOLD_INGOT)
+                    .define('S', VoidHeartItems.SEETHING_STEEL_INGOT)
+                    .unlockedBy(getHasName(VoidHeartBlocks.VOIDSTONE_POLISHED), has(VoidHeartBlocks.VOIDSTONE_POLISHED))
+                    .save(output);
+
+            // A jar to carry a creature in, corked with wood; a chime of a dark wood post, a copper crook and tubes of Listless Lead
+            shaped(RecipeCategory.MISC, AbominationContent.GLASS_JAR)
+                    .pattern(" P ").pattern("G G").pattern("GGG")
+                    .define('P', ItemTags.PLANKS)
+                    .define('G', Items.GLASS)
+                    .unlockedBy(getHasName(Items.GLASS), has(Items.GLASS))
+                    .save(output);
+            shaped(RecipeCategory.MISC, AbominationContent.WIND_CHIME)
+                    .pattern("CCN").pattern("L N").pattern("L  ")
+                    .define('C', Items.COPPER_INGOT)
+                    .define('N', AbominationContent.LISTLESS_LEAD_NUGGET)
+                    .define('L', Items.STRIPPED_DARK_OAK_LOG)
+                    .unlockedBy(getHasName(AbominationContent.LISTLESS_LEAD_NUGGET), has(AbominationContent.LISTLESS_LEAD_NUGGET))
+                    .save(output);
+
+            // A hand bell of the organ's metal on a wooden handle, its clapper a nugget
+            shaped(RecipeCategory.TOOLS, AbominationContent.TENDING_BELL)
+                    .pattern(" S ").pattern("LLL").pattern(" N ")
+                    .define('S', Items.STICK)
+                    .define('L', VoidHeartItems.LISTLESS_LEAD_INGOT)
+                    .define('N', AbominationContent.LISTLESS_LEAD_NUGGET)
+                    .unlockedBy(getHasName(AbominationContent.LISTLESS_LEAD_NUGGET), has(AbominationContent.LISTLESS_LEAD_NUGGET))
+                    .save(output);
+
+            var nugget = AbominationContent.LISTLESS_LEAD_NUGGET;
+            var ingot = VoidHeartItems.LISTLESS_LEAD_INGOT;
+            shapeless(RecipeCategory.MISC, ingot)
+                    .requires(nugget, 9)
+                    .unlockedBy(getHasName(nugget), has(nugget))
+                    .save(output, MODID + ":listless_lead_ingot_from_nuggets");
+            shapeless(RecipeCategory.MISC, nugget, 9)
+                    .requires(ingot)
+                    .unlockedBy(getHasName(ingot), has(ingot))
+                    .save(output);
+
+            var flesh = AbominationContent.frameItem(FrameSize.SMALL, FrameForm.FLESH);
+            var earth = AbominationContent.frameItem(FrameSize.SMALL, FrameForm.EARTH);
+            var metal = AbominationContent.frameItem(FrameSize.SMALL, FrameForm.METAL);
+            var gluttony = VoidHeartItems.RAVENOUS_GOLD_INGOT;
+            var pride = VoidHeartItems.ARROGANT_IRON_INGOT;
+            var wrath = VoidHeartItems.SEETHING_STEEL_INGOT;
+            var pearl = VoidHeartItems.VOID_PEARL;
+            var plate = VoidHeartItems.VOID_HARDENED_PLATE;
+            offerAltarRecipe("small_flesh_frame", flesh, Items.ROTTEN_FLESH,
+                    Items.ROTTEN_FLESH, Items.ROTTEN_FLESH, Items.BONE, Items.STRING, Items.LEATHER, gluttony, gluttony, VoidHeartItems.OBSIDIAN_SHARD);
+            offerAltarRecipe("small_earth_frame", earth, Items.CLAY_BALL,
+                    Items.CLAY_BALL, Items.CLAY_BALL, Items.BONE, Items.FLINT, VoidHeartBlocks.VOIDSTONE_POLISHED, pride, pride, VoidHeartItems.OBSIDIAN_SHARD);
+            offerAltarRecipe("small_metal_frame", metal, nugget,
+                    nugget, nugget, Items.BONE, Items.IRON_CHAIN, VoidHeartItems.COVETOUS_COPPER_INGOT, wrath, wrath, VoidHeartItems.OBSIDIAN_SHARD);
+
+            // The second and third ranks: pipes bound in more flesh, the frames' finer grades and their blocks, and the larger frames
+            var knitted = AbominationContent.KNITTED_FLESH;
+            var kneaded = AbominationContent.KNEADED_EARTH;
+            shapeless(RecipeCategory.MISC, knitted)
+                    .requires(Items.ROTTEN_FLESH, 3)
+                    .requires(Items.STRING)
+                    .unlockedBy(getHasName(Items.ROTTEN_FLESH), has(Items.ROTTEN_FLESH))
+                    .save(output, MODID + ":knitted_flesh_from_rotten_flesh");
+            shapeless(RecipeCategory.MISC, kneaded, 2)
+                    .requires(Items.CLAY_BALL, 2)
+                    .requires(Items.GRAVEL)
+                    .requires(VoidHeartBlocks.ABYSSAL_SILT)
+                    .unlockedBy(getHasName(VoidHeartBlocks.ABYSSAL_SILT), has(VoidHeartBlocks.ABYSSAL_SILT))
+                    .save(output, MODID + ":kneaded_earth_from_clay");
+            nineBlockStorageRecipes(RecipeCategory.MISC, knitted, RecipeCategory.BUILDING_BLOCKS, AbominationContent.KNITTED_FLESH_BLOCK);
+            nineBlockStorageRecipes(RecipeCategory.MISC, kneaded, RecipeCategory.BUILDING_BLOCKS, AbominationContent.KNEADED_EARTH_BLOCK);
+            shaped(RecipeCategory.MISC, AbominationContent.SINEWED_ORGAN_PIPE, 4)
+                    .pattern("PKP").pattern("GKG").pattern("PKP")
+                    .define('P', AbominationContent.ORGAN_PIPE)
+                    .define('K', knitted)
+                    .define('G', VoidHeartItems.RAVENOUS_GOLD_INGOT)
+                    .unlockedBy(getHasName(knitted), has(knitted))
+                    .save(output);
+            shaped(RecipeCategory.MISC, AbominationContent.MARROWED_ORGAN_PIPE, 4)
+                    .pattern("PBP").pattern("LHL").pattern("PBP")
+                    .define('P', AbominationContent.SINEWED_ORGAN_PIPE)
+                    .define('B', Items.BONE_BLOCK)
+                    .define('L', ingot)
+                    .define('H', VoidHeartItems.VOID_HARDENED_PLATE)
+                    .unlockedBy(getHasName(AbominationContent.SINEWED_ORGAN_PIPE), has(AbominationContent.SINEWED_ORGAN_PIPE))
+                    .save(output);
+
+            offerAltarRecipe("medium_flesh_frame", AbominationContent.frameItem(FrameSize.MEDIUM, FrameForm.FLESH), knitted,
+                    knitted, knitted, Items.BONE, Items.SPIDER_EYE, Items.LEATHER, gluttony, gluttony, pearl);
+            offerAltarRecipe("medium_earth_frame", AbominationContent.frameItem(FrameSize.MEDIUM, FrameForm.EARTH), kneaded,
+                    kneaded, kneaded, Items.BONE, Items.FLINT, VoidHeartBlocks.VOIDSTONE_POLISHED, pride, pride, pearl);
+            offerAltarRecipe("medium_metal_frame", AbominationContent.frameItem(FrameSize.MEDIUM, FrameForm.METAL), ingot,
+                    ingot, ingot, Items.BONE, Items.IRON_CHAIN, VoidHeartItems.COVETOUS_COPPER_INGOT, wrath, wrath, pearl);
+            offerAltarRecipe("large_flesh_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.FLESH), AbominationContent.KNITTED_FLESH_BLOCK,
+                    AbominationContent.KNITTED_FLESH_BLOCK, Items.BONE_BLOCK, gluttony, gluttony, plate, plate, pearl, pearl);
+            offerAltarRecipe("large_earth_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.EARTH), AbominationContent.KNEADED_EARTH_BLOCK,
+                    AbominationContent.KNEADED_EARTH_BLOCK, Items.BONE_BLOCK, pride, pride, plate, plate, pearl, pearl);
+            offerAltarRecipe("large_metal_frame", AbominationContent.frameItem(FrameSize.LARGE, FrameForm.METAL), VoidHeartBlocks.LISTLESS_LEAD_BLOCK,
+                    VoidHeartBlocks.LISTLESS_LEAD_BLOCK, Items.BONE_BLOCK, wrath, wrath, plate, plate, pearl, pearl);
+
+            // The bottled bloods, rendered at the athanor from what clots in the deep void's dead and in what falls at the end of its halls
+            offerAthanorRecipe("quickened_blood", new ItemStack(AbominationContent.QUICKENED_BLOOD, 2), Items.GLASS_BOTTLE, 300,
+                    Map.of(EssenceRegistry.SUFFERING, 400, EssenceRegistry.OFFERING, 200),
+                    AbominationContent.VOID_CLOT, Items.ROTTEN_FLESH, Items.SPIDER_EYE);
+            offerAthanorRecipe("ichor", new ItemStack(AbominationContent.ICHOR, 6), AbominationContent.QUICKENED_BLOOD, 400,
+                    Map.of(EssenceRegistry.SUFFERING, 600, EssenceRegistry.OFFERING, 400),
+                    AbominationContent.GILDED_CLOT, Items.GHAST_TEAR, Items.GOLD_INGOT);
         }
 
         /** The nuggets a fallen chandelier leaves, nine to an ingot and back. */

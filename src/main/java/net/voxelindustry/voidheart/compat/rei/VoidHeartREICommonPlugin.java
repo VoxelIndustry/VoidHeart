@@ -23,6 +23,7 @@ public class VoidHeartREICommonPlugin implements REICommonPlugin
         registry.register(Identifier.fromNamespaceAndPath(MODID, "shatter_forge"), ShatterForgeRecipeDisplay.SERIALIZER);
         registry.register(Identifier.fromNamespaceAndPath(MODID, "athanor"), AthanorRecipeDisplay.SERIALIZER);
         registry.register(Identifier.fromNamespaceAndPath(MODID, "apparatus_components"), ApparatusComponentsDisplay.SERIALIZER);
+        registry.register(Identifier.fromNamespaceAndPath(MODID, "amalgamation_organ"), OrganMakingDisplay.SERIALIZER);
     }
 
     @Override

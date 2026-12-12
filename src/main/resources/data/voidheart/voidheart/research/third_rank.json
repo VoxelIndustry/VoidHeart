@@ -1,0 +1,28 @@
+{
+  "tier": 3,
+  "constellation": "abominations",
+  "icon": "voidheart:marrowed_organ_pipe",
+  "insight_cost": 30,
+  "knowledge_cost": 8000,
+  "knowledge_per_second": 2,
+  "strain": 30,
+  "requires": [
+    "voidheart:second_rank"
+  ],
+  "unlocks": [
+    "voidheart:marrowed_organ_pipe",
+    "voidheart:knitted_flesh_block",
+    "voidheart:kneaded_earth_block",
+    "voidheart:large_flesh_frame",
+    "voidheart:large_earth_frame",
+    "voidheart:large_metal_frame"
+  ],
+  "recipes": [
+    "voidheart:marrowed_organ_pipe",
+    "voidheart:knitted_flesh_block",
+    "voidheart:kneaded_earth_block",
+    "voidheart:altar/large_flesh_frame",
+    "voidheart:altar/large_earth_frame",
+    "voidheart:altar/large_metal_frame"
+  ]
+}

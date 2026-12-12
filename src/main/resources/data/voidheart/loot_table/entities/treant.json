@@ -83,6 +83,19 @@
         }
       ],
       "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "voidheart:knows_research",
+        "research": "voidheart:burden_and_hand"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:clutching_hand"
+        }
+      ],
+      "rolls": 1
     }
   ],
   "random_sequence": "voidheart:entities/treant"

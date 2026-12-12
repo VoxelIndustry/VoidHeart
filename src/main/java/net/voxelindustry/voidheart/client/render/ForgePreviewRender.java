@@ -21,7 +21,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState;
 import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState.HintDraw;
 import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.content.beam.LevelBeamWorldView;
@@ -42,6 +41,8 @@ public class ForgePreviewRender
     private static final int OPTIONAL_COLOR = ARGB.color(110, 140, 200, 255);
     private static final int LABEL_COLOR    = 0xFFB8DCFF;
     private static final int FULL_BRIGHT    = 15728880;
+    private static final float BLOCKED_GROW = 0.04F;
+    private static final float LABEL_LIFT   = 1.25F;
 
     private static final StaticGeoGhostRender COLLECTOR_GHOST = new StaticGeoGhostRender(
             Identifier.fromNamespaceAndPath(VoidHeart.MODID, "ravenous_collector"),
@@ -132,9 +133,9 @@ public class ForgePreviewRender
         });
     }
 
-    static void submitHints(ShatterForgeRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
+    public static void submitHints(List<HintDraw> hints, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
     {
-        if (state.hints.isEmpty())
+        if (hints.isEmpty())
             return;
 
         var ghost = new QuadInstance();
@@ -147,7 +148,7 @@ public class ForgePreviewRender
         conflict.setLightCoords(FULL_BRIGHT);
         conflict.setOverlayCoords(OverlayTexture.NO_OVERLAY);
 
-        for (var hint : state.hints)
+        for (var hint : hints)
         {
             if (hint.kind() == HintKind.OPTIONAL)
             {
@@ -163,7 +164,7 @@ public class ForgePreviewRender
             }
 
             var quads = quadsOf(hint.ghostState());
-            var instance = hint.kind() == HintKind.CONFLICT ? conflict : ghost;
+            var instance = hint.kind() == HintKind.MISSING ? ghost : conflict;
 
             poseStack.pushPose();
             poseStack.translate(hint.offset().getX(), hint.offset().getY(), hint.offset().getZ());
@@ -172,6 +173,11 @@ public class ForgePreviewRender
             {
                 poseStack.translate(0.25F, 0.25F, 0.25F);
                 poseStack.scale(0.5F, 0.5F, 0.5F);
+            }
+            else if (hint.kind() == HintKind.BLOCKED)
+            {
+                poseStack.translate(-BLOCKED_GROW / 2, -BLOCKED_GROW / 2, -BLOCKED_GROW / 2);
+                poseStack.scale(1 + BLOCKED_GROW, 1 + BLOCKED_GROW, 1 + BLOCKED_GROW);
             }
             collector.submitCustomGeometry(poseStack, RenderTypes.translucentMovingBlock(), (pose, buffer) ->
             {
@@ -188,7 +194,7 @@ public class ForgePreviewRender
     private static void submitLabel(HintDraw hint, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
     {
         poseStack.pushPose();
-        poseStack.translate(hint.offset().getX() + 0.5F, hint.offset().getY() + 1.05F, hint.offset().getZ() + 0.5F);
+        poseStack.translate(hint.offset().getX() + 0.5F, hint.offset().getY() + LABEL_LIFT, hint.offset().getZ() + 0.5F);
         poseStack.rotate(camera.orientation);
         // Text runs down its y, so only y flips, as vanilla's name tags do: a half turn read it upside down on y, and on x it also sent the text
         // behind its own drop shadow, which the font lays toward +z

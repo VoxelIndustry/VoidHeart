@@ -15,16 +15,23 @@ import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import java.util.function.ToDoubleFunction;
 
 /**
- * Under Insight, the parts of a wall-crosser hidden behind blocks show as a faint violet glow.
+ * Under Insight, the parts of a wall-crosser hidden behind blocks show as a faint violet glow; what a creature senses for its player, in its own colour.
  */
 public class InsightSilhouetteLayer<S extends LivingEntityRenderState, M extends EntityModel<S>> extends RenderLayer<S, M>
 {
     private final ToDoubleFunction<S> alpha;
+    private final int                 color;
 
     public InsightSilhouetteLayer(RenderLayerParent<S, M> renderer, ToDoubleFunction<S> alpha)
     {
+        this(renderer, alpha, InsightSight.SILHOUETTE_COLOR);
+    }
+
+    public InsightSilhouetteLayer(RenderLayerParent<S, M> renderer, ToDoubleFunction<S> alpha, int color)
+    {
         super(renderer);
         this.alpha = alpha;
+        this.color = color;
     }
 
     @Override
@@ -34,7 +41,7 @@ public class InsightSilhouetteLayer<S extends LivingEntityRenderState, M extends
         if (value <= 0)
             return;
         // The lightning blend scales by alpha, so it carries the strength
-        int color = ARGB.color(Math.round(value * 255), InsightSight.SILHOUETTE_COLOR);
+        int color = ARGB.color(Math.round(value * 255), this.color);
         collector.order(2).submitModel(getParentModel(), state, poseStack, VoidHeartRenderTypes.SILHOUETTE, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, color, null, 0);
     }
 }

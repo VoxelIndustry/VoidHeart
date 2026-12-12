@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_kneaded_earth": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:kneaded_earth"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/medium_earth_frame"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_kneaded_earth"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/medium_earth_frame"
+    ]
+  }
+}

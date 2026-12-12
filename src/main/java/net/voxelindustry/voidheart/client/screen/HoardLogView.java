@@ -331,8 +331,7 @@ final class HoardLogView
         else
             what = Component.translatable(MODID + ".hoard.log.veiled");
         var kind = line.kind().name().toLowerCase(Locale.ROOT);
-        return List.of(what.getVisualOrderText(),
-                Component.translatable(MODID + ".hoard.log.line." + kind, line.count()).withColor(kindColor(line.kind())).getVisualOrderText());
+        return ResearchScreen.wrapped(font, List.of(what, Component.translatable(MODID + ".hoard.log.line." + kind, line.count()).withColor(kindColor(line.kind()))));
     }
 
     /**

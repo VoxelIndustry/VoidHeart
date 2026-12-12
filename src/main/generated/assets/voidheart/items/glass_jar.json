@@ -1,0 +1,27 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "component": "voidheart:jarred",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "voidheart:item/glass_jar"
+    },
+    "on_true": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:special",
+          "base": "voidheart:item/glass_jar",
+          "model": {
+            "type": "voidheart:jarred_abomination"
+          }
+        },
+        {
+          "type": "minecraft:model",
+          "model": "voidheart:item/glass_jar"
+        }
+      ]
+    },
+    "property": "minecraft:has_component"
+  }
+}

@@ -170,6 +170,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final int GROOVE        = 5;
     private static final int TOOLTIP_GAP   = 7;
     private static final int TOOLTIP_EDGE  = 4;
+    static final int         TOOLTIP_WRAP  = 200;
     private static final int UNLOCK_ROW    = 17;
     private static final int UNLOCK_PITCH  = 18;
     private static final int UNLOCK_HEAD   = 13;
@@ -223,7 +224,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
     }
 
-    private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, GivenKind kind, boolean taken)
+    private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, GivenKind kind, boolean taken, boolean unfound)
     {
     }
 
@@ -236,7 +237,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     }
 
     /** What a research gives that has a page: an item, a litany it teaches, or its rites at the altar. */
-    private record Given(Identifier id, ItemStack stack, Component name, GivenKind kind)
+    private record Given(Identifier id, ItemStack stack, Component name, GivenKind kind, boolean unfound)
     {
     }
 
@@ -1587,6 +1588,30 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return color == LACK_COLOR ? warned(text) : text;
     }
 
+    static List<FormattedCharSequence> wrapped(Font font, List<? extends Component> lines)
+    {
+        var wrapped = new ArrayList<FormattedCharSequence>();
+        for (var line : lines)
+        {
+            var pieces = font.split(line, TOOLTIP_WRAP);
+            if (pieces.isEmpty())
+                wrapped.add(FormattedCharSequence.EMPTY);
+            else
+                wrapped.addAll(pieces);
+        }
+        return wrapped;
+    }
+
+    static void wrappedTooltip(GuiGraphicsExtractor graphics, Font font, List<? extends Component> lines, int mouseX, int mouseY)
+    {
+        graphics.setTooltipForNextFrame(font, wrapped(font, lines), mouseX, mouseY);
+    }
+
+    static void wrappedTooltip(GuiGraphicsExtractor graphics, Font font, Component line, int mouseX, int mouseY)
+    {
+        wrappedTooltip(graphics, font, List.of(line), mouseX, mouseY);
+    }
+
     /** A warning line: the mark, then the text, all in LACK_COLOR. */
     static MutableComponent warned(Component text)
     {
@@ -2038,14 +2063,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         var given = new ArrayList<Given>();
         if (!RecipeSheet.ritesOf(recipeSheets, id, research.recipes()).isEmpty())
-            given.add(new Given(id, new ItemStack(BuiltInRegistries.ITEM.getValue(research.icon())), Component.translatable("voidheart.research.rites"), GivenKind.RITES));
-        research.unlocks().stream().filter(BuiltInRegistries.ITEM::containsKey).forEach(item ->
+            given.add(new Given(id, new ItemStack(BuiltInRegistries.ITEM.getValue(research.icon())), Component.translatable("voidheart.research.rites"), GivenKind.RITES, false));
+        Stream.concat(research.unlocks().stream(), research.grants().stream()).filter(BuiltInRegistries.ITEM::containsKey).forEach(item ->
         {
             var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(item));
-            given.add(new Given(item, stack, stack.getHoverName(), GivenKind.ITEM));
+            given.add(new Given(item, stack, stack.getHoverName(), GivenKind.ITEM, notYetFound(item)));
         });
         research.litanies().forEach(litany -> given.add(new Given(litany, new ItemStack(RuneContent.RUNE_STAFF),
-                Component.translatable("voidheart.rune.litany", Litanies.name(litany)), GivenKind.LITANY)));
+                Component.translatable("voidheart.rune.litany", Litanies.name(litany)), GivenKind.LITANY, false)));
         return given;
     }
 
@@ -2082,9 +2107,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             var name = taken ? given.name().copy().withStyle(style -> style.withStrikethrough(true)) : given.name();
             if (taken)
                 graphics.fill(itemX, itemY, itemX + GLYPH_SIZE, itemY + GLYPH_SIZE, SPENT_SHADE);
+            else if (given.unfound())
+                graphics.fill(itemX, itemY, itemX + GLYPH_SIZE, itemY + GLYPH_SIZE, ResearchItemPage.NOT_FOUND_SHADE);
             if (named)
-                graphics.text(font, name, itemX + GLYPH_SIZE + 4, itemY + 4, taken ? MUTED_COLOR : hovered ? TEXT_COLOR : FRONTIER_COLOR);
-            unlockSlots.add(new Unlock(given.id(), stack, name, bounds, named, given.kind(), taken));
+                graphics.text(font, name, itemX + GLYPH_SIZE + 4, itemY + 4, taken || given.unfound() ? MUTED_COLOR : hovered ? TEXT_COLOR : FRONTIER_COLOR);
+            unlockSlots.add(new Unlock(given.id(), stack, name, bounds, named, given.kind(), taken, given.unfound()));
         }
         return y + (named ? unlocks.size() * UNLOCK_ROW : (unlocks.size() + columns - 1) / columns * UNLOCK_PITCH);
     }
@@ -2277,7 +2304,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             var hint = sceneView.tooltip(mouseX, mouseY);
             if (hint != null)
-                graphics.setComponentTooltipForNextFrame(font, List.of(hint), mouseX, mouseY);
+                wrappedTooltip(graphics, font, List.of(hint), mouseX, mouseY);
             return;
         }
 
@@ -2285,7 +2312,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             var lines = pages.peek().tooltip(mouseX, mouseY);
             if (!lines.isEmpty())
-                graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+                wrappedTooltip(graphics, font, lines, mouseX, mouseY);
             return;
         }
 
@@ -2296,7 +2323,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         var mention = ResearchText.linkAt(font, detailLines, mouseX, mouseY);
         if (mention.isPresent())
         {
-            graphics.setComponentTooltipForNextFrame(font, List.of(mention.get().tooltip().copy().withColor(MUTED_COLOR)), mouseX, mouseY);
+            wrappedTooltip(graphics, font, List.of(mention.get().tooltip().copy().withColor(MUTED_COLOR)), mouseX, mouseY);
             return;
         }
 
@@ -2308,21 +2335,23 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                         lines.add(slot.name());
                     if (slot.taken())
                         lines.add(AvengingReachTooltip.taken());
+                    if (slot.unfound())
+                        lines.add(Component.translatable("voidheart.research.not_found").withColor(MUTED_COLOR));
                     lines.add(Component.translatable("voidheart.page.read").withColor(MUTED_COLOR));
-                    graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+                    wrappedTooltip(graphics, font, lines, mouseX, mouseY);
                 });
 
         var fed = fedOpen ? fedAt(mouseX, mouseY) : null;
         if (fed != null)
-            graphics.setComponentTooltipForNextFrame(font, fedTooltip(fed.getKey()), mouseX, mouseY);
+            wrappedTooltip(graphics, font, fedTooltip(fed.getKey()), mouseX, mouseY);
         else if (overTablet(mouseX, mouseY))
             return;
         else if (!snapshot.fed().isEmpty() && fedGlyph().contains(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.extracted")), mouseX, mouseY);
+            wrappedTooltip(graphics, font, List.of(Component.translatable("voidheart.research.extracted")), mouseX, mouseY);
         else if (!visiting() && !discoveriesOpen && discoveryGlyph().contains(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
+            wrappedTooltip(graphics, font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
         else if (pinnedShown() && pinnedGlyph().contains(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(new ItemStack(BuiltInRegistries.ITEM.getValue(PinnedPage.pinned())).getHoverName(),
+            wrappedTooltip(graphics, font, List.of(new ItemStack(BuiltInRegistries.ITEM.getValue(PinnedPage.pinned())).getHoverName(),
                     Component.translatable("voidheart.page.unpin").withColor(MUTED_COLOR)), mouseX, mouseY);
         else if (!reading && !covenantOpen && covenantGlyph().contains(mouseX, mouseY))
         {
@@ -2331,7 +2360,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             int waiting = covenant.received().size();
             if (waiting > 0)
                 lines.add(Component.translatable(waiting == 1 ? "voidheart.covenant.waiting_one" : "voidheart.covenant.waiting", waiting).withColor(FRONTIER_COLOR));
-            graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+            wrappedTooltip(graphics, font, lines, mouseX, mouseY);
         }
         else if (insightButton.visible && mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth() && mouseY >= insightButton.getY()
                  && mouseY < insightButton.getY() + insightButton.getHeight())
@@ -2345,7 +2374,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         int center = insightButton.getX() + insightButton.getWidth() / 2;
         int top = insightButton.getY();
-        graphics.setTooltipForNextFrame(font, insightTooltip().stream().map(Component::getVisualOrderText).toList(), Optional.empty(),
+        graphics.setTooltipForNextFrame(font, wrapped(font, insightTooltip()), Optional.empty(),
                 (screenWidth, screenHeight, x, y, tooltipWidth, tooltipHeight) -> new Vector2i(Math.clamp(center - tooltipWidth / 2, TOOLTIP_EDGE, Math.max(TOOLTIP_EDGE, screenWidth - tooltipWidth - TOOLTIP_EDGE)), top - tooltipHeight - TOOLTIP_GAP),
                 mouseX, mouseY, false, null);
     }

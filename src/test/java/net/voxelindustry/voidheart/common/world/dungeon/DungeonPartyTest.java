@@ -70,6 +70,48 @@ class DungeonPartyTest
     }
 
     @Test
+    void aCreature_bringsItsShareOnce_evenBesideTheFirstPlayer()
+    {
+        var creature = new UUID(1, 1);
+        var party = DungeonParty.fresh(30).arrive(FIRST);
+        assertThat(party.bringsShare(creature)).isTrue();
+        party = party.creatureArrives(creature).reinforced(5);
+        assertThat(party.bringsShare(creature)).isFalse();
+        assertThat(party.held()).isEqualTo(35);
+        assertThat(party.waves()).isEqualTo(1);
+    }
+
+    @Test
+    void aCreature_neverCountsAsAPlayerArriving()
+    {
+        var party = DungeonParty.fresh(30).creatureArrives(new UUID(1, 1));
+        assertThat(party.bringsWave(FIRST)).isFalse();
+        assertThat(party.arrivals()).isEmpty();
+    }
+
+    @Test
+    void aClearedDungeon_takesNoShare()
+    {
+        var party = DungeonParty.fresh(10).arrive(FIRST);
+        for (int i = 0; i < 8; i++)
+            party = party.kill();
+        assertThat(party.bringsShare(new UUID(1, 1))).isFalse();
+    }
+
+    @Test
+    void creatures_surviveTheCodec_andOldPartiesReadWithoutThem()
+    {
+        var party = DungeonParty.fresh(30).arrive(FIRST).creatureArrives(new UUID(1, 1)).reinforced(4);
+        var encoded = DungeonParty.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, party).getOrThrow();
+        assertThat(DungeonParty.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, encoded).getOrThrow()).isEqualTo(party);
+
+        encoded.getAsJsonObject().remove("creatures");
+        var old = DungeonParty.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, encoded).getOrThrow();
+        assertThat(old.creatures()).isEmpty();
+        assertThat(old.held()).isEqualTo(34);
+    }
+
+    @Test
     void anEmptyDungeon_isNeverClearedByNothing()
     {
         assertThat(DungeonParty.fresh(0).isCleared()).isFalse();

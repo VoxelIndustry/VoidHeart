@@ -54,6 +54,15 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     @Override
     public void generate()
     {
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.ORGAN_PIPE);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.SINEWED_ORGAN_PIPE);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.MARROWED_ORGAN_PIPE);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.KNITTED_FLESH_BLOCK);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.KNEADED_EARTH_BLOCK);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.ORGAN_FONT);
+        add(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.WIND_CHIME, block -> createSinglePropConditionTable(block,
+                net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock.HALF, DoubleBlockHalf.LOWER));
         this.dropSelf(VoidHeartBlocks.VOID_SKELETON_HEAD);
         this.dropSelf(VoidHeartBlocks.INGROWN_KNOT);
         this.dropSelf(VoidHeartBlocks.CONDUCTOR_COIL);

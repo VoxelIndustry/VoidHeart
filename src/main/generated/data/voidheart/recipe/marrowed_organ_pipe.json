@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:bone_block",
+    "H": "voidheart:void_hardened_plate",
+    "L": "voidheart:listless_lead_ingot",
+    "P": "voidheart:sinewed_organ_pipe"
+  },
+  "pattern": [
+    "PBP",
+    "LHL",
+    "PBP"
+  ],
+  "result": {
+    "count": 4,
+    "id": "voidheart:marrowed_organ_pipe"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "voidheart:block/organ_pipe_mouth",
+  "textures": {
+    "particle": "voidheart:block/marrowed_organ_pipe",
+    "front": "voidheart:block/marrowed_organ_pipe_mouth",
+    "side": "voidheart:block/marrowed_organ_pipe",
+    "end": "voidheart:block/marrowed_organ_pipe_end"
+  }
+}

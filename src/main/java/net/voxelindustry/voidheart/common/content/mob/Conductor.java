@@ -32,6 +32,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.daedalus.ArcCollarTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
@@ -41,6 +43,8 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
@@ -373,16 +377,21 @@ public class Conductor extends Automaton
                 playSound(VoidHeartSounds.CONDUCTOR_RING, 2, 1);
             }
             int ring = ticks - ConductorRing.TELL_TICKS;
-            if (ring >= 1 && ring <= ConductorRing.RUN_TICKS)
-                run(level, ring);
+            // Gone to ground through a Metal creature, the ring runs no farther
+            if (ring >= 1 && ring <= ConductorRing.RUN_TICKS && run(level, ring))
+                ticks = ConductorRing.TELL_TICKS + ConductorRing.RUN_TICKS + 1;
             boolean done = ticks > ConductorRing.TELL_TICKS + ConductorRing.RUN_TICKS + RECOVER_TICKS;
             entityData.set(DATA_PLANT, done ? 0 : ticks);
         }
 
-        private void run(ServerLevel level, int ring)
+        /**
+         * @return whether a Metal creature it reached took the whole ring to ground, ending it
+         */
+        private boolean run(ServerLevel level, int ring)
         {
             double reach = ConductorRing.radius(ring) + 2;
             var around = new AABB(centre.x - reach, centre.y - 1, centre.z - reach, centre.x + reach, centre.y + 2, centre.z + reach);
+            var reached = new ArrayList<LivingEntity>();
             for (var creature : level.getEntitiesOfClass(LivingEntity.class, around, Conductor::canBeStruck))
             {
                 if (creature == Conductor.this || struck.contains(creature.getId()))
@@ -392,6 +401,22 @@ public class Conductor extends Automaton
                 if (!ConductorRing.reaches(ring, across, wasAcross, creature.getBbWidth() / 2) || !ConductorRing.onFloor(creature.onGround(), creature.getY(), centre.y)
                     || !clearAlongFloor(level, creature))
                     continue;
+                reached.add(creature);
+            }
+            var rod = reached.stream().filter(Abomination::isLightningRod).min(Comparator.comparingDouble(creature -> creature.distanceToSqr(centre)));
+            if (rod.isPresent())
+            {
+                var body = (Abomination) rod.get();
+                body.hurtServer(level, damageSources().source(RING_DAMAGE, Conductor.this), ConductorRing.DAMAGE);
+                body.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ConductorRing.SLOW_TICKS, ConductorRing.SLOW_AMPLIFIER), Conductor.this);
+                body.stun(AbominationBalance.STUN_TICKS);
+                level.playSound(null, body.getX(), body.getY(), body.getZ(), VoidHeartSounds.ARC_COLLAR_STRIKE, SoundSource.HOSTILE, 1, 0.8F);
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, body.getX(), body.getY(0.3), body.getZ(), 20, body.getBbWidth() * 0.5,
+                        body.getBbHeight() * 0.3, body.getBbWidth() * 0.5, 0.15);
+                return true;
+            }
+            for (var creature : reached)
+            {
                 struck.add(creature.getId());
                 creature.hurtServer(level, damageSources().source(RING_DAMAGE, Conductor.this), ConductorRing.DAMAGE);
                 creature.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ConductorRing.SLOW_TICKS, ConductorRing.SLOW_AMPLIFIER), Conductor.this);
@@ -401,6 +426,7 @@ public class Conductor extends Automaton
                 level.sendParticles(ParticleTypes.ELECTRIC_SPARK, creature.getX(), creature.getY(0.3), creature.getZ(), 12, creature.getBbWidth() * 0.5,
                         creature.getBbHeight() * 0.3, creature.getBbWidth() * 0.5, 0.15);
             }
+            return false;
         }
 
         /** Whether the ring reaches it along the floor: walls and columns between them shelter it. */

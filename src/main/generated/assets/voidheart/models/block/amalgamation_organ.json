@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "voidheart:block/amalgamation_organ_front",
+    "side": "voidheart:block/amalgamation_organ_side",
+    "top": "voidheart:block/amalgamation_organ_top"
+  }
+}

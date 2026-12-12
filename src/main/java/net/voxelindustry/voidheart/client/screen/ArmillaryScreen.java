@@ -860,7 +860,7 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         super.extractTooltip(graphics, mouseX, mouseY);
 
         if (view.pearls() != View.FREE && readoutBounds().contains(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.armillary.screen.pearls_held").withColor(ResearchScreen.MUTED_COLOR)), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, List.of(Component.translatable("voidheart.armillary.screen.pearls_held").withColor(ResearchScreen.MUTED_COLOR)), mouseX, mouseY);
     }
 
     private void pressPrimary()
