@@ -8,6 +8,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
@@ -26,7 +27,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The grille across the Precentor's gatehouse in the Shores: down for a player who has seen none of the six pilgrims fall, so they walk into it and stop;
  * lifting course by course from the bottom once they have seen the six, so they walk through; staying up while they stand at it and coming down from the
- * top once they leave, stopping over a cow standing under it until the cow is gone; and lifting for a player who has seen none of the six themselves once
+ * top once they leave, stopping over a cow standing under it until the cow is gone, and over a wedged stone while crushing a cobweb; and lifting for a player who has seen none of the six themselves once
  * a covenant mate has, coming down again when they leave that covenant. Takes pictures of it shut, lifting, up and coming down.
  */
 public class ShoresGrilleClientTest implements FabricClientGameTest
@@ -130,6 +131,27 @@ public class ShoresGrilleClientTest implements FabricClientGameTest
                 context.takeScreenshot("shores-grille-held");
                 server.runOnServer(minecraft -> level(minecraft).getEntity(cow).discard());
                 waitFor(context, server, MOVE_TICKS, "The grille should shut once the cow is gone", minecraft -> down(minecraft, grille) == grille.size());
+
+                server.runCommand(in + aimedPose(middleX, floor, gz + BEFORE, middleX, lookY, gz + 0.5));
+                waitFor(context, server, MOVE_TICKS, "The grille should lift for the wedge", minecraft -> down(minecraft, grille) == 0);
+                var stone = new BlockPos(grille.getFirst()[0], floor + 1, gz);
+                var web = stone.above(2);
+                server.runOnServer(minecraft ->
+                {
+                    level(minecraft).setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+                    level(minecraft).setBlockAndUpdate(web, Blocks.COBWEB.defaultBlockState());
+                });
+                server.runCommand(in + aimedPose(middleX, floor, gz + AWAY, middleX, lookY, gz + 0.5));
+                waitFor(context, server, MOVE_TICKS, "The grille should come down onto the stone", minecraft -> courseDown(minecraft, grille, floor + 2));
+                context.waitTicks(SETTLE_TICKS * 2);
+                server.runOnServer(minecraft ->
+                {
+                    expect(level(minecraft).getBlockState(web).is(ShoresContent.PRECENTOR_GRILLE), "The grille should crush a cobweb in its way");
+                    expect(level(minecraft).getBlockState(stone).is(Blocks.STONE), "The grille should leave a wedged stone whole");
+                    expect(!courseDown(minecraft, grille, floor + 1) && !courseDown(minecraft, grille, floor), "The grille should stop over the stone");
+                });
+                server.runOnServer(minecraft -> level(minecraft).removeBlock(stone, false));
+                waitFor(context, server, MOVE_TICKS, "The grille should shut once the stone is out", minecraft -> down(minecraft, grille) == grille.size());
 
                 // A covenant mate's sightings lift it too, and leaving the covenant lets it down again
                 server.runCommand("execute as @a run voidheart shores pilgrim unseen");

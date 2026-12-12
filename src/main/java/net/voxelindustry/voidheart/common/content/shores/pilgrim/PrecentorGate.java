@@ -12,6 +12,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
@@ -29,7 +31,8 @@ import java.util.UUID;
 /**
  * The grilles across the Precentor's gatehouse and the sealed throne's. One lifts, course by course from the bottom, while anyone stands at it who may
  * pass: someone whose covenant has between them seen the falls it asks for, so a party carries a newcomer through. Once nobody who may pass is near it
- * lets itself down again from the top, stopping over anyone still under it. Whoever comes to it shut and may not pass is told so.
+ * lets itself down again from the top, stopping over anyone still under it or any block wedged in it that a piston wouldn't pop. Whoever comes to it
+ * shut and may not pass is told so.
  */
 public final class PrecentorGate
 {
@@ -218,7 +221,7 @@ public final class PrecentorGate
             sound(level, cells, VoidHeartSounds.PRECENTOR_GRILLE_MOVE, 0.9F);
     }
 
-    /** Lets the highest course of the grille not yet down come down, unless someone stands where it would come; sounding as it starts and shuts. */
+    /** Lets the highest course of the grille not yet down come down, unless someone stands or a block is wedged where it would come; sounding as it starts and shuts. */
     private static void lowerCourse(ServerLevel level, List<int[]> cells)
     {
         int top = cells.getLast()[1];
@@ -232,7 +235,8 @@ public final class PrecentorGate
             return;
         for (int[] cell : cells)
         {
-            if (cell[1] == highest && !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos(cell)), LivingEntity::isAlive).isEmpty())
+            if (cell[1] == highest && (wedged(level.getBlockState(pos(cell)))
+                                       || !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos(cell)), LivingEntity::isAlive).isEmpty()))
                 return;
         }
         var grille = ShoresContent.PRECENTOR_GRILLE.defaultBlockState();
@@ -250,6 +254,11 @@ public final class PrecentorGate
             sound(level, cells, VoidHeartSounds.PRECENTOR_GRILLE_MOVE, 0.8F);
         if (highest == cells.getFirst()[1])
             sound(level, cells, VoidHeartSounds.PRECENTOR_GRILLE_SHUT, 1);
+    }
+
+    static boolean wedged(BlockState state)
+    {
+        return !state.isAir() && !state.is(ShoresContent.PRECENTOR_GRILLE) && state.getPistonPushReaction() != PushReaction.POPPED;
     }
 
     private static void grit(ServerLevel level, BlockPos pos)
