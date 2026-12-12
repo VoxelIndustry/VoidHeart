@@ -281,6 +281,9 @@ public class ShoulderEyeEntity extends Mob
         // A player who joined the owner's covenant while the beam charged is spared
         if (target instanceof Player player && owner != null && net.voxelindustry.voidheart.common.content.covenant.Allies.allied(owner, player.getUUID()))
             return false;
+        // A neutral mob that stopped hunting the owner while the beam charged (daylight spiders, calmed wolves) is spared
+        if (target instanceof Mob mob && mob.getTarget() != owner)
+            return false;
         return target.isAlive() && !target.isRemoved() && target.level() == level()
                 && target.distanceToSqr(this) <= range * range && hasLineOfSight(target);
     }
