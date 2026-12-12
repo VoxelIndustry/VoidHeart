@@ -1,0 +1,18 @@
+{
+  "tier": 3,
+  "constellation": "abominations",
+  "icon": "voidheart:indwelling_ganglion",
+  "insight_cost": 26,
+  "knowledge_cost": 6000,
+  "knowledge_per_second": 2,
+  "strain": 25,
+  "requires": [
+    "voidheart:watchful_flesh"
+  ],
+  "unlocks": [
+    "voidheart:indwelling_ganglion"
+  ],
+  "recipes": [
+    "voidheart:indwelling_ganglion"
+  ]
+}

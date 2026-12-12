@@ -21,6 +21,8 @@ import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
+import net.voxelindustry.voidheart.common.content.abomination.indwelling.Indwelling;
+import net.voxelindustry.voidheart.common.content.abomination.indwelling.IndwellingGanglionItem;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
 import net.voxelindustry.voidheart.common.content.abomination.jar.LostJars;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
@@ -81,6 +83,7 @@ public final class AbominationContent
     public static Item ICHOR;
     public static GlassJarItem GLASS_JAR;
     public static net.voxelindustry.voidheart.common.content.abomination.bell.TendingBellItem TENDING_BELL;
+    public static IndwellingGanglionItem INDWELLING_GANGLION;
 
     /** Every frame, by size then form. */
     public static final Map<FrameSize, Map<FrameForm, FrameItem>> FRAMES = new EnumMap<>(FrameSize.class);
@@ -180,6 +183,7 @@ public final class AbominationContent
         ICHOR = VoidHeartItems.registerItem("ichor", properties -> new BloodBottleItem(properties.stacksTo(16), BloodTier.ICHOR));
         GLASS_JAR = VoidHeartItems.registerItem("glass_jar", GlassJarItem::new);
         TENDING_BELL = VoidHeartItems.registerItem("tending_bell", net.voxelindustry.voidheart.common.content.abomination.bell.TendingBellItem::new);
+        INDWELLING_GANGLION = VoidHeartItems.registerItem("indwelling_ganglion", IndwellingGanglionItem::new);
         for (var size : FrameSize.values())
             for (var form : FrameForm.values())
                 frame(size, form);
@@ -206,6 +210,7 @@ public final class AbominationContent
         BloodClots.register();
         AbominationTravel.register();
         ImpureReincarnation.register();
+        Indwelling.register();
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "knows_research"), KnowsResearchCondition.MAP_CODEC);
     }
 
