@@ -226,6 +226,15 @@ public class GravenTabletClientTest implements FabricClientGameTest
         context.waitTicks(2);
         context.takeScreenshot("graven-tablet-narrow-table");
 
+        // The rune's reading runs past the table: cut short under the slate, it is read whole by hovering it
+        expect(context.computeOnClient(minecraft -> screen(minecraft).whisperCut()), "A long reading should be cut short under the slate");
+        aim(context, scale, GravingScreen::whisperCenter);
+        context.takeScreenshot("graven-tablet-whisper-whole");
+        // A glyph the player can't pay for still names what is lacking
+        expect(context.computeOnClient(minecraft -> !screen(minecraft).getMenu().canAfford(Glyph.ITEM)), "The test player should lack the target's price");
+        aim(context, scale, screen -> screen.chipCenter(Glyph.ITEM));
+        context.takeScreenshot("graven-tablet-chip-lacking");
+
         click(context, scale, screen -> middle(screen.tab(true)));
         expect(context.computeOnClient(minecraft -> screen(minecraft).graphShown() && !screen(minecraft).tableShown()), "The graph's tab should show the graph alone");
         onScreen(context, gui, GravingScreen::graphSlab, "The graph's slab");

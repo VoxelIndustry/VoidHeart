@@ -291,9 +291,9 @@ public class RecipesProvider extends FabricRecipeProvider
             // Tier 2: mixed aspects, requires a Beam Focus
             offerShatterForgeRecipe(Items.DIAMOND, Items.ECHO_SHARD, 1, 100, 5, 3000, Map.of(EssenceRegistry.STILLNESS, 2, EssenceRegistry.FIERY, 2));
             offerShatterForgeRecipe(Blocks.OBSIDIAN, Blocks.CRYING_OBSIDIAN, 1, 100, 5, 2500, Map.of(EssenceRegistry.STILLNESS, 3, EssenceRegistry.FIERY, 2));
-            // Quenched between heat and stillness, a whole block of steel hammers down into one plate, for what must bear weight or hold a charge
+            // Quenched between heat and stillness and set by the void, a whole block of steel hammers down into one plate, for what must bear weight or hold a charge
             offerShatterForgeRecipe(VoidHeartBlocks.SEETHING_STEEL_BLOCK, VoidHeartItems.VOID_HARDENED_PLATE, 1, 100, 5, 3000,
-                    Map.of(EssenceRegistry.STILLNESS, 3, EssenceRegistry.FIERY, 3));
+                    Map.of(EssenceRegistry.STILLNESS, 3, EssenceRegistry.FIERY, 3, EssenceRegistry.VOID, 3));
 
             // Tier 3: prestige transmutations, large structures
             offerShatterForgeRecipe(Items.DIAMOND_BLOCK, Items.HEAVY_CORE, 1, 200, 7, 6000, Map.of(EssenceRegistry.STILLNESS, 6, EssenceRegistry.FIERY, 4));

@@ -330,4 +330,63 @@ class ReactorCycleTest
         collapsing.restore(Phase.COLLAPSING, 0, 0, 0, 0);
         assertThat(collapsing.tick(FINE, 0)).isEqualTo(Event.FAILED);
     }
+
+    // Fusion with allicium
+
+    private static final Situation FUSION          = new Situation(true, false, ReactorBalance.FUSION_KINDLING, 1_000, 0, true);
+    private static final Situation FUSION_UNKINDLED = new Situation(true, false, ReactorBalance.FUSION_KINDLING - 1, 1_000, 0, true);
+    private static final Situation FUSION_NO_CONTRA = new Situation(true, false, 0, 1_000, 0, true);
+    private static final Situation FUSION_DRY       = new Situation(true, false, 0, 0, 0, true);
+
+    @Test
+    void aFusionLightsOnlyWithItsWholeKindling()
+    {
+        var cycle = new ReactorCycle();
+        assertThat(cycle.light(FUSION_UNKINDLED)).isEqualTo(Refusal.NO_KINDLING);
+        assertThat(cycle.phase()).isEqualTo(Phase.COLD);
+        assertThat(cycle.light(FUSION)).isEqualTo(Refusal.NONE);
+        assertThat(cycle.phase()).isEqualTo(Phase.IGNITING);
+    }
+
+    @Test
+    void aChargedFusionWaitsForItsKindlingRatherThanLightingWithout()
+    {
+        var cycle = new ReactorCycle();
+        assertThat(cycle.light(FUSION)).isEqualTo(Refusal.NONE);
+        assertThat(cycle.tick(FUSION_UNKINDLED, ReactorBalance.IGNITION)).isEqualTo(Event.NONE);
+        assertThat(cycle.phase()).isEqualTo(Phase.IGNITING);
+        assertThat(cycle.tick(FUSION, 0)).isEqualTo(Event.LIT);
+    }
+
+    @Test
+    void aLitFusionRunsOnWithNoContravoidLeft()
+    {
+        var cycle = new ReactorCycle();
+        cycle.light(FUSION);
+        cycle.tick(FUSION, ReactorBalance.IGNITION);
+        for (int tick = 0; tick < ReactorBalance.COUNTDOWN * 2; tick++)
+            assertThat(cycle.tick(FUSION_NO_CONTRA, 0)).isEqualTo(Event.NONE);
+        assertThat(cycle.phase()).isEqualTo(Phase.LIT);
+        assertThat(cycle.burns()).isTrue();
+    }
+
+    @Test
+    void aFusionRunningOutOfAlliciumIsWarnedLikeAnyDryEssence()
+    {
+        var cycle = new ReactorCycle();
+        cycle.light(FUSION);
+        cycle.tick(FUSION, ReactorBalance.IGNITION);
+        assertThat(cycle.tick(FUSION_DRY, 0)).isEqualTo(Event.WARNING);
+        assertThat(Cause.ESSENCE_DRY.in(cycle.causes())).isTrue();
+        assertThat(Cause.CONTRAVOID_DRY.in(cycle.causes())).isFalse();
+        assertThat(cycle.tick(FUSION_NO_CONTRA, 0)).isEqualTo(Event.RECOVERED);
+    }
+
+    @Test
+    void anEssenceStillNeedsItsContravoid()
+    {
+        var cycle = lit();
+        assertThat(cycle.tick(NO_CONTRA, 0)).isEqualTo(Event.WARNING);
+        assertThat(Cause.CONTRAVOID_DRY.in(cycle.causes())).isTrue();
+    }
 }

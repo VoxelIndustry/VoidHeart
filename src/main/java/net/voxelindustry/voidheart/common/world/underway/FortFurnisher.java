@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.world.underway;
 
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -8,6 +9,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.common.world.underway.UnderwayLevels.ENTRY_FLOOR;
 import static net.voxelindustry.voidheart.common.world.underway.UnderwayLevels.LIVING_FLOOR;
@@ -53,23 +55,47 @@ final class FortFurnisher
             UnderwayRoomKind.DEPOT, UnderwayRoomKind.FREIGHT_HALL);
     private static final EnumSet<UnderwayRoomKind> WITH_CARTS = EnumSet.of(UnderwayRoomKind.GALLERY, UnderwayRoomKind.MAGAZINE_GALLERY, UnderwayRoomKind.FREIGHT_HALL);
     private static final UnderwayUnitKind[] NOBODY = {};
+    /** Where a section's locker stands, the first of these rooms its level has. */
+    /** The rooms a section's waves are posted to first, the emptiest first: where machines stand guard, or would. */
+    private static final EnumSet<UnderwayRoomKind> GARRISONS = EnumSet.of(UnderwayRoomKind.GUARD_ROOM, UnderwayRoomKind.BARRACKS, UnderwayRoomKind.PLATFORM,
+            UnderwayRoomKind.DEPOT, UnderwayRoomKind.WORKSHOP, UnderwayRoomKind.FREIGHT_HALL, UnderwayRoomKind.COMMAND_POST, UnderwayRoomKind.ARMOURY,
+            UnderwayRoomKind.SIGNAL_CABIN, UnderwayRoomKind.VESTIBULE);
+    private static final UnderwayRoomKind[] LOCKER_ROOMS = { UnderwayRoomKind.STORES, UnderwayRoomKind.ARMOURY, UnderwayRoomKind.COMMAND_POST };
+    private static final EnumSet<UnderwayRoomKind> CRATE_ROOMS = EnumSet.of(UnderwayRoomKind.STORES, UnderwayRoomKind.ARMOURY, UnderwayRoomKind.MAGAZINE);
+    /** How far along its wall from a breaker cabinet a locker may stand. */
+    private static final int CABINET_REACH = 4;
     /** How many ducts in a hundred still hold a sapper. */
     private static final int SAPPER_PERCENT = 60;
     /** How much clear track a ram cart needs on each side of where it is parked. */
     private static final int CART_RUN = 3;
+    /** The rooms that made and used the steam, whose longest wall carries a main as well as the living level's galleries. */
+    private static final EnumSet<UnderwayRoomKind> STEAM_ROOMS = EnumSet.of(UnderwayRoomKind.POWER_PLANT, UnderwayRoomKind.PUMP_ROOM, UnderwayRoomKind.FILTERS,
+            UnderwayRoomKind.WORKSHOP);
+    /** How high over its floor a main runs at most, so its valve wheel stays in reach. */
+    private static final int MAIN_TOP = UnderwayLevels.LIVING_HEIGHT;
+    private static final long MAINS_SALT = 0x4D41494E53L;
     private static final EnumSet<UnderwayProp> TABLES = EnumSet.of(TABLE, DESK);
     private static final EnumSet<UnderwayProp> HUNG_LOW = EnumSet.of(WASH_BASIN, SHOWER, WARD_PLATE, TRIPWIRE_EMITTER);
     private static final EnumSet<UnderwayProp> HUNG_HIGH = EnumSet.of(CONDUIT_RUN, FAN, KLAXON, PIPES, SENTINEL_EYE, EMERGENCY_WALL_LAMP);
 
     private final FortBuilder builder;
+    private final UnderwayNode node;
+    /** The fort's head unit, once stood, or null. */
+    private @Nullable UnderwayUnit head;
     private final List<UnderwayRoom> rooms;
     private final boolean[][] open = new boolean[LEVELS][SIZE * SIZE];
     private final boolean[][] kept = new boolean[LEVELS][SIZE * SIZE];
     private final byte[][] rails = new byte[LEVELS][SIZE * SIZE];
     private final boolean[][] feeder = new boolean[LEVELS][SIZE * SIZE];
     private final Set<Long> taken = new HashSet<>();
+    // Air the fort fills in afterwards, such as a gallery's haunches, which a main keeps under
+    private final Set<Long> roofed = new HashSet<>();
+    // What the fort draws solid over its rooms afterwards, such as the steel round a door, where no main can run
+    private final List<UnderwayStroke> solids = new ArrayList<>();
     private final List<UnderwayPropSpot> spots = new ArrayList<>();
     private final List<UnderwayUnit> units = new ArrayList<>();
+    private final List<UnderwayCache> caches = new ArrayList<>();
+    private final List<UnderwayWave> waves = new ArrayList<>();
     private final List<UnderwayShaft> shafts;
     private final int skipPercent;
     private final int wornPercent;
@@ -77,6 +103,7 @@ final class FortFurnisher
     FortFurnisher(FortBuilder builder, UnderwayNode node, List<UnderwayRoom> rooms, List<UnderwayOpening> openings, List<UnderwayShaft> shafts, List<UnderwayStroke> strokes)
     {
         this.builder = builder;
+        this.node = node;
         this.rooms = rooms;
         this.shafts = shafts;
         skipPercent = switch (builder.ruin)
@@ -126,6 +153,15 @@ final class FortFurnisher
 
         for (var stroke : strokes)
         {
+            if ((stroke.over() == null || stroke.over() == UnderwayMaterial.AIR) && !stroke.material().isOpen())
+                solids.add(stroke);
+            if (stroke.over() == UnderwayMaterial.AIR && stroke.material() == UnderwayMaterial.SHELL)
+            {
+                for (int along = stroke.a0(); along <= stroke.a1(); along++)
+                    for (int y = stroke.y0(); y <= stroke.y1(); y++)
+                        for (int across = stroke.c0(); across <= stroke.c1(); across++)
+                            roofed.add(key(along, y, across));
+            }
             if (stroke.material() == UnderwayMaterial.DOOR || stroke.material() == UnderwayMaterial.EMBRASURE)
                 mark(kept[level(stroke.y0() - 1)], stroke.a0() - DOOR_CLEARANCE, stroke.c0() - DOOR_CLEARANCE, stroke.a1() + DOOR_CLEARANCE, stroke.c1() + DOOR_CLEARANCE);
             // Nothing hangs where a lamp already does
@@ -258,32 +294,427 @@ final class FortFurnisher
         }
         for (var room : rooms)
         {
-            var posted = posted(room.kind());
-            int level = level(room.floorY());
-            boolean longAlong = room.a1() - room.a0() >= room.c1() - room.c0();
-            if (posted.length > 0)
+            post(room, posted(room.kind()));
+            if (WITH_CARTS.contains(room.kind()))
+                cart(room, level(room.floorY()));
+        }
+    }
+
+    /** Stands machines in a room, on the free floor nearest its middle. Only a guard room's stand on the emergency circuit. */
+    private void post(UnderwayRoom room, UnderwayUnitKind[] posted)
+    {
+        stand(room, posted, room.kind() == UnderwayRoomKind.GUARD_ROOM, units);
+    }
+
+    /**
+     * Stands machines in a room, on the free floor nearest its middle, as many as there is room for.
+     *
+     * @return how many stood
+     */
+    private int stand(UnderwayRoom room, UnderwayUnitKind[] posted, boolean emergency, List<UnderwayUnit> into)
+    {
+        if (posted.length == 0)
+            return 0;
+        int level = level(room.floorY());
+        boolean longAlong = room.a1() - room.a0() >= room.c1() - room.c0();
+        var free = new ArrayList<int[]>();
+        for (int along = room.a0(); along <= room.a1(); along++)
+        {
+            for (int across = room.c0(); across <= room.c1(); across++)
             {
-                var free = new ArrayList<int[]>();
-                for (int along = room.a0(); along <= room.a1(); along++)
+                if (isOpen(level, along, across) && isFree(level, along, across) && !taken.contains(key(along, room.floorY() + 1, across)) && !taken.contains(key(along, room.floorY() + 2, across)))
+                    free.add(new int[] { along, across, Math.abs(along - room.centreAlong()) + Math.abs(across - room.centreAcross()) });
+            }
+        }
+        free.sort(Comparator.<int[]>comparingInt(cell -> cell[2]).thenComparingInt(cell -> cell[0]).thenComparingInt(cell -> cell[1]));
+        int stood = Math.min(posted.length, free.size());
+        for (int guard = 0; guard < stood; guard++)
+        {
+            int[] cell = free.get(guard);
+            taken.add(key(cell[0], room.floorY() + 1, cell[1]));
+            taken.add(key(cell[0], room.floorY() + 2, cell[1]));
+            into.add(new UnderwayUnit(posted[guard], cell[0], room.floorY() + 1, cell[1], longAlong ? 1 : 0, longAlong ? 0 : 1, emergency));
+        }
+        return stood;
+    }
+
+    /** @return what each section holds in reserve against a party, see {@link UnderwayWave} */
+    List<UnderwayWave> waves()
+    {
+        return waves;
+    }
+
+    /**
+     * Plans the waves each guarded section holds in reserve: about half the walking machines it was built with, Automatons with now and then a
+     * Mantlet, and a Fitter, posted over its emptiest garrisons. Planned last, so their posts take no one else's place, and on the emergency circuit,
+     * so a wave that comes into a dark section stands asleep at post and one that comes into an alarmed or live section hunts.
+     */
+    private void reserve()
+    {
+        for (int level = 0; level < LEVELS; level++)
+        {
+            var section = UnderwaySection.of(level);
+            int floor = section.floorY();
+            if (units.stream().noneMatch(unit -> unit.section() == section))
+                continue;
+            int walkers = (int) units.stream().filter(unit -> unit.section() == section && !unit.kind().isMounted()).count();
+            int size = Math.max(UnderwayBalance.WAVE_MIN, (int) Math.round(walkers * UnderwayBalance.WAVE_SHARE));
+            int number = 0;
+            for (int wave = 0; wave < UnderwayBalance.WAVES; wave++)
+            {
+                var left = new ArrayList<UnderwayUnitKind>();
+                for (int machine = 0; machine < size; machine++)
+                    left.add(machine % UnderwayBalance.WAVE_MANTLET_EVERY == UnderwayBalance.WAVE_MANTLET_EVERY - 1 ? UnderwayUnitKind.MANTLET : UnderwayUnitKind.AUTOMATON);
+                left.add(UnderwayUnitKind.FITTER);
+                var posted = new ArrayList<UnderwayUnit>();
+                // Each room takes a few of the wave at most, so it spreads over the section rather than crowding one room
+                var used = new HashSet<UnderwayRoom>();
+                while (!left.isEmpty())
                 {
-                    for (int across = room.c0(); across <= room.c1(); across++)
-                    {
-                        if (isOpen(level, along, across) && isFree(level, along, across) && !taken.contains(key(along, room.floorY() + 1, across)) && !taken.contains(key(along, room.floorY() + 2, across)))
-                            free.add(new int[] { along, across, Math.abs(along - room.centreAlong()) + Math.abs(across - room.centreAcross()) });
-                    }
+                    var room = emptiest(floor, used, posted, true);
+                    if (room == null)
+                        room = emptiest(floor, used, posted, false);
+                    if (room == null)
+                        break;
+                    used.add(room);
+                    var share = left.subList(0, Math.min(UnderwayBalance.WAVE_PER_ROOM, left.size()));
+                    int stood = stand(room, share.toArray(UnderwayUnitKind[]::new), true, posted);
+                    share.subList(0, stood).clear();
                 }
-                free.sort(Comparator.<int[]>comparingInt(cell -> cell[2]).thenComparingInt(cell -> cell[0]).thenComparingInt(cell -> cell[1]));
-                for (int guard = 0; guard < Math.min(posted.length, free.size()); guard++)
+                if (!posted.isEmpty())
+                    waves.add(new UnderwayWave(section, number++, List.copyOf(posted)));
+            }
+        }
+    }
+
+    /** @return the room of a floor holding the fewest walking machines, planned or in reserve, that a wave may still be posted to, or null */
+    private UnderwayRoom emptiest(int floor, Set<UnderwayRoom> used, List<UnderwayUnit> posting, boolean garrisons)
+    {
+        UnderwayRoom best = null;
+        int fewest = Integer.MAX_VALUE;
+        var temple = builder.temple();
+        for (var room : rooms)
+        {
+            if (room.floorY() != floor || used.contains(room) || room.kind().isCutOff() || PASSAGES.contains(room.kind()) || GARRISONS.contains(room.kind()) != garrisons
+                    || temple != null && temple.room().equals(room))
+                continue;
+            int held = walkersIn(room, units) + walkersIn(room, posting);
+            for (var wave : waves)
+                held += walkersIn(room, wave.units());
+            if (held < fewest)
+            {
+                best = room;
+                fewest = held;
+            }
+        }
+        return best;
+    }
+
+    private static int walkersIn(UnderwayRoom room, List<UnderwayUnit> units)
+    {
+        int count = 0;
+        for (var unit : units)
+        {
+            if (!unit.kind().isMounted() && unit.y() == room.floorY() + 1 && unit.along() >= room.a0() && unit.along() <= room.a1() && unit.across() >= room.c0()
+                    && unit.across() <= room.c1())
+                count++;
+        }
+        return count;
+    }
+
+    /**
+     * What an armed fort posts on top of what every fort does: fuller garrisons where machines already stand, and machines in the rooms worth
+     * guarding that stood empty. They come after every other unit, so the units of a fort as it was keep their places in the list.
+     */
+    private UnderwayUnitKind[] reinforcements(UnderwayRoomKind kind)
+    {
+        boolean second = builder.armedRoll(PERCENT) < UnderwayBalance.SECOND_REINFORCEMENT_PERCENT;
+        return switch (kind)
+        {
+            case GUARD_ROOM, BARRACKS, DEPOT -> second ? new UnderwayUnitKind[] { UnderwayUnitKind.AUTOMATON, UnderwayUnitKind.MANTLET }
+                                                       : new UnderwayUnitKind[] { UnderwayUnitKind.AUTOMATON };
+            case PLATFORM -> new UnderwayUnitKind[] { UnderwayUnitKind.AUTOMATON };
+            case MAGAZINE_GALLERY -> new UnderwayUnitKind[] { UnderwayUnitKind.AUTOMATON, UnderwayUnitKind.MANTLET };
+            case COMMAND_POST -> new UnderwayUnitKind[] { UnderwayUnitKind.AUTOMATON, UnderwayUnitKind.AUTOMATON, UnderwayUnitKind.MANTLET };
+            case ARMOURY -> new UnderwayUnitKind[] { UnderwayUnitKind.AUTOMATON, UnderwayUnitKind.AUTOMATON };
+            case SIGNAL_CABIN -> new UnderwayUnitKind[] { UnderwayUnitKind.MANTLET };
+            default -> NOBODY;
+        };
+    }
+
+    /**
+     * Stands the fort's head unit in the room its kind is built around, on the clear floor nearest the room's middle with room all round it and over it: a
+     * station's Stoker in its power plant, a hub's Marshal in its control room and a post's Gunlayer in its vestibule, or where that room has no such floor
+     * the largest living bay that has.
+     * Planned after the rest of its guard, so it takes no one's place, and on the emergency circuit, so an alarm wakes it in the dark.
+     */
+    private void head()
+    {
+        head = standHead(room -> true, (along, y, across) -> true);
+        if (head != null)
+            units.add(head);
+    }
+
+    /** @return the head unit, as it was first stood, or null when the fort has none */
+    @Nullable UnderwayUnit headUnit()
+    {
+        return head;
+    }
+
+    /**
+     * Stands the head unit again, once the builder found its place held behind a surge door or drawn over: in the room it may stand in, on floor whose
+     * every block is clear. It frees its first place, which nothing else took.
+     *
+     * @return the head unit where it now stands, or null when it finds no place
+     */
+    @Nullable UnderwayUnit moveHead(Predicate<UnderwayRoom> allowed, Cell clear)
+    {
+        if (head == null)
+            return null;
+        int reach = head.kind().headReach();
+        for (int along = head.along() - reach; along <= head.along() + reach; along++)
+            for (int across = head.across() - reach; across <= head.across() + reach; across++)
+                for (int up = 0; up < UnderwayUnitKind.HEAD_CLEAR; up++)
+                    taken.remove(key(along, head.y() + up, across));
+        head = standHead(allowed, clear);
+        return head;
+    }
+
+    /** A block of the fort, told apart by whether it suits a head unit standing in it. */
+    interface Cell
+    {
+        boolean test(int along, int y, int across);
+    }
+
+    private @Nullable UnderwayUnit standHead(Predicate<UnderwayRoom> allowed, Cell clear)
+    {
+        var kind = UnderwayUnitKind.headOf(node);
+        if (kind == null)
+            return null;
+        for (var room : headRooms(kind, allowed))
+        {
+            var head = standHead(kind, room, clear);
+            if (head != null)
+                return head;
+        }
+        return null;
+    }
+
+    private @Nullable UnderwayUnit standHead(UnderwayUnitKind kind, UnderwayRoom room, Cell clear)
+    {
+        int level = level(room.floorY());
+        int reach = kind.headReach();
+        int[] best = null;
+        for (int along = room.a0() + reach; along <= room.a1() - reach; along++)
+        {
+            for (int across = room.c0() + reach; across <= room.c1() - reach; across++)
+            {
+                if (!isClearAround(level, room.floorY(), along, across, reach, clear))
+                    continue;
+                int distance = Math.abs(along - room.centreAlong()) + Math.abs(across - room.centreAcross());
+                if (best == null || distance < best[2])
+                    best = new int[] { along, across, distance };
+            }
+        }
+        if (best == null)
+            return null;
+        for (int along = best[0] - reach; along <= best[0] + reach; along++)
+            for (int across = best[1] - reach; across <= best[1] + reach; across++)
+                for (int up = 1; up <= UnderwayUnitKind.HEAD_CLEAR; up++)
+                    taken.add(key(along, room.floorY() + up, across));
+        boolean longAlong = room.a1() - room.a0() >= room.c1() - room.c0();
+        return new UnderwayUnit(kind, best[0], room.floorY() + 1, best[1], longAlong ? 1 : 0, longAlong ? 0 : 1, true);
+    }
+
+    /**
+     * @return the rooms a head unit may stand in, in the order it tries them: a station's Stoker its power plant, a hub's Marshal its control room and a
+     * post's Gunlayer its vestibule, then any of the fort's living bays from the largest down
+     */
+    private List<UnderwayRoom> headRooms(UnderwayUnitKind kind, Predicate<UnderwayRoom> allowed)
+    {
+        var home = switch (kind)
+        {
+            case MARSHAL -> UnderwayRoomKind.CONTROL_ROOM;
+            case GUNLAYER -> UnderwayRoomKind.VESTIBULE;
+            default -> UnderwayRoomKind.POWER_PLANT;
+        };
+        var homes = new ArrayList<UnderwayRoom>();
+        var bays = new ArrayList<UnderwayRoom>();
+        for (var room : rooms)
+        {
+            if (!allowed.test(room))
+                continue;
+            if (room.kind() == home)
+                homes.add(room);
+            else if (room.kind().bayWidth() > 0 && room.kind() != UnderwayRoomKind.TEMPLE && room.floorY() == UnderwayLevels.LIVING_FLOOR)
+                bays.add(room);
+        }
+        // The first of the largest, as the rooms are listed, when two are as large
+        bays.sort(Comparator.comparingInt(FortFurnisher::area).reversed());
+        homes.addAll(bays);
+        return homes;
+    }
+
+    private static int area(UnderwayRoom room)
+    {
+        return (room.a1() - room.a0() + 1) * (room.c1() - room.c0() + 1);
+    }
+
+    /** @return whether the floor round a place is open and free, and nothing stands over it as high as a head unit */
+    private boolean isClearAround(int level, int floorY, int along, int across, int reach, Cell clear)
+    {
+        for (int a = along - reach; a <= along + reach; a++)
+        {
+            for (int c = across - reach; c <= across + reach; c++)
+            {
+                if (!isOpen(level, a, c) || !isFree(level, a, c))
+                    return false;
+                for (int up = 1; up <= UnderwayUnitKind.HEAD_CLEAR; up++)
                 {
-                    int[] cell = free.get(guard);
-                    taken.add(key(cell[0], room.floorY() + 1, cell[1]));
-                    taken.add(key(cell[0], room.floorY() + 2, cell[1]));
-                    units.add(new UnderwayUnit(posted[guard], cell[0], room.floorY() + 1, cell[1], longAlong ? 1 : 0, longAlong ? 0 : 1, room.kind() == UnderwayRoomKind.GUARD_ROOM));
+                    if (taken.contains(key(a, floorY + up, c)) || !clear.test(a, floorY + up, c))
+                        return false;
                 }
             }
-            if (WITH_CARTS.contains(room.kind()))
-                cart(room, level);
         }
+        return true;
+    }
+
+    private void reinforce()
+    {
+        for (var room : rooms)
+            post(room, reinforcements(room.kind()));
+    }
+
+    /** @return what an armed fort holds worth opening: a locker for each section and supply crates, none in a fort that isn't armed */
+    List<UnderwayCache> caches()
+    {
+        return caches;
+    }
+
+    /**
+     * Stands a locker in each section, against a wall of its stores, its armoury or its command post, or failing those beside its breaker cabinet,
+     * then a supply crate in some of the rooms that hold supplies.
+     */
+    private void stock()
+    {
+        for (int level = 0; level < LEVELS; level++)
+        {
+            int floor = UnderwaySection.of(level).floorY();
+            int[] spot = null;
+            for (var kind : LOCKER_ROOMS)
+            {
+                for (var room : rooms)
+                {
+                    if (spot == null && room.kind() == kind && room.floorY() == floor)
+                        spot = wallSpot(room);
+                }
+            }
+            if (spot == null)
+                spot = besideCabinet(level, floor);
+            // A level crowded round its cabinet, as a post's entry is, puts it against the nearest free wall of any of its rooms
+            if (spot == null)
+                spot = nearestWall(floor);
+            if (spot != null)
+                stand(UnderwayCache.Kind.LOCKER, spot, floor);
+        }
+        for (var room : rooms)
+        {
+            if (!CRATE_ROOMS.contains(room.kind()) || builder.armedRoll(PERCENT) >= UnderwayBalance.CRATE_PERCENT)
+                continue;
+            int[] spot = wallSpot(room);
+            if (spot != null)
+                stand(UnderwayCache.Kind.CRATE, spot, room.floorY());
+        }
+    }
+
+    private void stand(UnderwayCache.Kind kind, int[] spot, int floor)
+    {
+        taken.add(key(spot[0], floor + 1, spot[1]));
+        caches.add(new UnderwayCache(kind, spot[0], floor + 1, spot[1], spot[2], spot[3]));
+    }
+
+    /** @return the free floor against a wall of the room nearest its middle, as along, across and the way it faces, or null when there is none */
+    private int[] wallSpot(UnderwayRoom room)
+    {
+        if (room.kind().isCutOff())
+            return null;
+        int level = level(room.floorY());
+        int[] best = null;
+        int reach = Integer.MAX_VALUE;
+        for (int[] side : SIDES)
+        {
+            boolean runsAlong = side[0] == 0;
+            for (int run = (runsAlong ? room.a0() : room.c0()) + 1; run < (runsAlong ? room.a1() : room.c1()); run++)
+            {
+                int along = runsAlong ? run : (side[0] < 0 ? room.a0() : room.a1());
+                int across = runsAlong ? (side[1] < 0 ? room.c0() : room.c1()) : run;
+                int distance = Math.abs(along - room.centreAlong()) + Math.abs(across - room.centreAcross());
+                if (distance < reach && isStandable(level, room.floorY(), along, across, side))
+                {
+                    reach = distance;
+                    best = new int[] { along, across, -side[0], -side[1] };
+                }
+            }
+        }
+        return best;
+    }
+
+    /** @return free floor along the wall the level's breaker cabinet hangs on, as near it as can be, but never under it */
+    private int[] besideCabinet(int level, int floor)
+    {
+        for (var spot : spots)
+        {
+            if (spot.prop() != BREAKER_CABINET || spot.y() != floor + CABINET_HEIGHT)
+                continue;
+            int[] side = { -spot.faceAlong(), -spot.faceAcross() };
+            for (int step = 1; step <= CABINET_REACH; step++)
+            {
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    int along = spot.along() + (side[0] == 0 ? sign * step : 0);
+                    int across = spot.across() + (side[0] == 0 ? 0 : sign * step);
+                    if (isStandable(level, floor, along, across, side))
+                        return new int[] { along, across, spot.faceAlong(), spot.faceAcross() };
+                }
+            }
+        }
+        return null;
+    }
+
+    /** @return free floor against a wall of a room on that floor, the nearest to the level's breaker cabinet, or null when there is none */
+    private int[] nearestWall(int floor)
+    {
+        UnderwayPropSpot cabinet = null;
+        for (var spot : spots)
+        {
+            if (spot.prop() == BREAKER_CABINET && spot.y() == floor + CABINET_HEIGHT)
+                cabinet = spot;
+        }
+        int[] best = null;
+        int reach = Integer.MAX_VALUE;
+        for (var room : rooms)
+        {
+            if (room.floorY() != floor)
+                continue;
+            int[] spot = wallSpot(room);
+            if (spot == null)
+                continue;
+            int distance = cabinet == null ? 0 : Math.abs(spot[0] - cabinet.along()) + Math.abs(spot[1] - cabinet.across());
+            if (distance < reach)
+            {
+                reach = distance;
+                best = spot;
+            }
+        }
+        return best;
+    }
+
+    /** @return whether something may stand there against the wall on that side, with its front clear to be opened */
+    private boolean isStandable(int level, int floor, int along, int across, int[] side)
+    {
+        return isOpen(level, along, across) && isWall(level, along + side[0], across + side[1]) && isFree(level, along, across)
+               && isOpen(level, along - side[0], across - side[1]) && !taken.contains(key(along, floor + 1, across))
+               && !taken.contains(key(along - side[0], floor + 1, across - side[1]));
     }
 
     private void mounted(UnderwayUnitKind kind, UnderwayPropSpot spot, boolean emergency)
@@ -351,7 +782,160 @@ final class FortFurnisher
         if (builder.temple() != null)
             temple(builder.temple());
         guards();
+        if (builder.armed)
+        {
+            reinforce();
+            stock();
+            head();
+        }
+        reserve();
+        mains();
         return spots;
+    }
+
+    /**
+     * Runs the steam mains under the vault of one long wall of each gallery on the living level, and along the longest wall of each room that made or used the steam. Each stretch of wall is cut
+     * into runs with a length of bare wall between them, each ending in a flange at both ends, with a valve wheel beside one and a gauge in its middle. Laid last, so it takes no place from anything else.
+     */
+    private void mains()
+    {
+        var random = new java.util.SplittableRandom(net.voxelindustry.voidheart.common.world.daedalus.DaedalusHash.mix(builder.seed, builder.pos.x(), builder.pos.z(), MAINS_SALT));
+        for (var room : rooms)
+        {
+            boolean gallery = room.kind() == UnderwayRoomKind.GALLERY;
+            if (!gallery && !STEAM_ROOMS.contains(room.kind()))
+                continue;
+            int level = level(room.floorY());
+            int side = -1;
+            if (gallery)
+            {
+                boolean longAlong = room.a1() - room.a0() >= room.c1() - room.c0();
+                side = (longAlong ? 0 : 1) + (random.nextBoolean() ? 2 : 0);
+            }
+            else
+            {
+                int most = 0;
+                for (int wall = 0; wall < SIDES.length; wall++)
+                {
+                    int count = mainCells(room, level, wall);
+                    if (count > most)
+                    {
+                        most = count;
+                        side = wall;
+                    }
+                }
+            }
+            if (side < 0)
+                continue;
+            boolean runsAlong = SIDES[side][0] == 0;
+            int from = (runsAlong ? room.a0() : room.c0()) + 1;
+            int to = (runsAlong ? room.a1() : room.c1()) - 1;
+            int start = -1;
+            for (int run = from; run <= to + 1; run++)
+            {
+                boolean fits = run <= to && fitsMain(room, level, side, run);
+                if (fits && start < 0)
+                    start = run;
+                else if (!fits && start >= 0)
+                {
+                    stretch(room, side, start, run - 1, random);
+                    start = -1;
+                }
+            }
+        }
+    }
+
+    private int mainCells(UnderwayRoom room, int level, int side)
+    {
+        boolean runsAlong = SIDES[side][0] == 0;
+        int count = 0;
+        for (int run = (runsAlong ? room.a0() : room.c0()) + 1; run < (runsAlong ? room.a1() : room.c1()); run++)
+        {
+            if (fitsMain(room, level, side, run))
+                count++;
+        }
+        return count;
+    }
+
+    /** @return whether a length of main fits at this place along a room's wall: a wall behind it, out of any stair shaft and nothing hung there already */
+    private boolean fitsMain(UnderwayRoom room, int level, int side, int run)
+    {
+        int along = mainAlong(room, side, run);
+        int across = mainAcross(room, side, run);
+        int y = mainY(room, along, across);
+        if (!isWall(level, along + SIDES[side][0], across + SIDES[side][1]) || taken.contains(key(along, y, across)))
+            return false;
+        for (var stroke : solids)
+        {
+            if (along >= stroke.a0() && along <= stroke.a1() && y >= stroke.y0() && y <= stroke.y1() && across >= stroke.c0() && across <= stroke.c1())
+                return false;
+        }
+        for (var shaft : shafts)
+        {
+            if (along >= shaft.a0() && along < shaft.a0() + StairShaft.SIZE && across >= shaft.c0() && across < shaft.c0() + StairShaft.SIZE)
+                return false;
+        }
+        return true;
+    }
+
+    private static int mainAlong(UnderwayRoom room, int side, int run)
+    {
+        return SIDES[side][0] == 0 ? run : (SIDES[side][0] < 0 ? room.a0() : room.a1());
+    }
+
+    private static int mainAcross(UnderwayRoom room, int side, int run)
+    {
+        return SIDES[side][0] == 0 ? (SIDES[side][1] < 0 ? room.c0() : room.c1()) : run;
+    }
+
+    /** @return the height a main runs at: as high as its wall goes, under what the fort fills in over it */
+    private int mainY(UnderwayRoom room, int along, int across)
+    {
+        int y = room.floorY() + Math.min(room.height(), MAIN_TOP);
+        while (y > room.floorY() + 1 && roofed.contains(key(along, y, across)))
+            y--;
+        return y;
+    }
+
+    /** Cuts a stretch of wall into runs as even as they can be, none longer than {@link UnderwayBalance#MAIN_RUN}, with a length of bare wall between each. */
+    private void stretch(UnderwayRoom room, int side, int first, int last, java.util.SplittableRandom random)
+    {
+        int length = last - first + 1;
+        int runs = (length + 1 + UnderwayBalance.MAIN_RUN) / (UnderwayBalance.MAIN_RUN + 1);
+        int pipe = length - (runs - 1);
+        int at = first;
+        for (int index = 0; index < runs; index++)
+        {
+            int run = pipe / runs + (index < pipe % runs ? 1 : 0);
+            if (run >= UnderwayBalance.MAIN_RUN_MIN)
+                run(room, side, at, run, random);
+            at += run + 1;
+        }
+    }
+
+    /** Lays one run: a flange at each end, the valve wheel beside one of them and the gauge in the middle. Its ends are told apart by the way the main faces, as its model is. */
+    private void run(UnderwayRoom room, int side, int first, int length, java.util.SplittableRandom random)
+    {
+        int faceAlong = -SIDES[side][0];
+        int faceAcross = -SIDES[side][1];
+        boolean runsAlong = faceAlong == 0;
+        int facing = builder.frame.compass(faceAlong, faceAcross);
+        // A model's west is a quarter turn back from where it faces: the first length is its west end when the run steps east from it
+        boolean firstIsWest = builder.frame.compass(runsAlong ? 1 : 0, runsAlong ? 0 : 1) == (facing + 1) % 4;
+        int valve = random.nextBoolean() ? 1 : length - 2;
+        int gauge = length / 2;
+        if (gauge == valve)
+            gauge += valve == 1 ? 1 : -1;
+        for (int index = 0; index < length; index++)
+        {
+            var prop = index == 0 ? (firstIsWest ? MAIN_END_WEST : MAIN_END_EAST)
+                    : index == length - 1 ? (firstIsWest ? MAIN_END_EAST : MAIN_END_WEST)
+                    : index == valve ? MAIN_VALVE
+                    : index == gauge ? MAIN_GAUGE : MAIN;
+            int along = mainAlong(room, side, first + index);
+            int across = mainAcross(room, side, first + index);
+            place(prop, along, mainY(room, along, across), across, faceAlong, faceAcross);
+        }
     }
 
     /**

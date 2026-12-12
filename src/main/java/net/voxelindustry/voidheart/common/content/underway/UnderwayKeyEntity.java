@@ -272,6 +272,7 @@ public class UnderwayKeyEntity extends Mob
         {
             entityData.set(DATA_OPENING, true);
             Milestone.HATCH_OPENED.reachNear(level, position(), HatchBalance.PLAYER_RANGE);
+            net.voxelindustry.voidheart.common.content.sin.appetite.LoyalTools.findNear(level, position(), HatchBalance.PLAYER_RANGE);
             level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.BEACON_POWER_SELECT, getSoundSource(), 1.5F, 0.6F);
         }
     }

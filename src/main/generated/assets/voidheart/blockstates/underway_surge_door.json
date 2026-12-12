@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "bursting=false,facing=east,leaf=0,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row0",
+      "y": 90
+    },
+    "bursting=false,facing=east,leaf=0,row=1": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row1",
+      "y": 90
+    },
+    "bursting=false,facing=east,leaf=0,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row2",
+      "y": 90
+    },
+    "bursting=false,facing=east,leaf=1,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row0",
+      "y": 90
+    },
+    "bursting=false,facing=east,leaf=1,row=1": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row1",
+      "y": 90
+    },
+    "bursting=false,facing=east,leaf=1,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row2",
+      "y": 90
+    },
+    "bursting=false,facing=north,leaf=0,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row0"
+    },
+    "bursting=false,facing=north,leaf=0,row=1": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row1"
+    },
+    "bursting=false,facing=north,leaf=0,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row2"
+    },
+    "bursting=false,facing=north,leaf=1,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row0"
+    },
+    "bursting=false,facing=north,leaf=1,row=1": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row1"
+    },
+    "bursting=false,facing=north,leaf=1,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row2"
+    },
+    "bursting=false,facing=south,leaf=0,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row0",
+      "y": 180
+    },
+    "bursting=false,facing=south,leaf=0,row=1": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row1",
+      "y": 180
+    },
+    "bursting=false,facing=south,leaf=0,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row2",
+      "y": 180
+    },
+    "bursting=false,facing=south,leaf=1,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row0",
+      "y": 180
+    },
+    "bursting=false,facing=south,leaf=1,row=1": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row1",
+      "y": 180
+    },
+    "bursting=false,facing=south,leaf=1,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row2",
+      "y": 180
+    },
+    "bursting=false,facing=west,leaf=0,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row0",
+      "y": 270
+    },
+    "bursting=false,facing=west,leaf=0,row=1": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row1",
+      "y": 270
+    },
+    "bursting=false,facing=west,leaf=0,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row2",
+      "y": 270
+    },
+    "bursting=false,facing=west,leaf=1,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row0",
+      "y": 270
+    },
+    "bursting=false,facing=west,leaf=1,row=1": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row1",
+      "y": 270
+    },
+    "bursting=false,facing=west,leaf=1,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row2",
+      "y": 270
+    },
+    "bursting=true,facing=east,leaf=0,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row0",
+      "y": 90
+    },
+    "bursting=true,facing=east,leaf=0,row=1": {
+      "model": "voidheart:block/underway_surge_door_gauge_spin",
+      "y": 90
+    },
+    "bursting=true,facing=east,leaf=0,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row2",
+      "y": 90
+    },
+    "bursting=true,facing=east,leaf=1,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row0",
+      "y": 90
+    },
+    "bursting=true,facing=east,leaf=1,row=1": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row1",
+      "y": 90
+    },
+    "bursting=true,facing=east,leaf=1,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row2",
+      "y": 90
+    },
+    "bursting=true,facing=north,leaf=0,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row0"
+    },
+    "bursting=true,facing=north,leaf=0,row=1": {
+      "model": "voidheart:block/underway_surge_door_gauge_spin"
+    },
+    "bursting=true,facing=north,leaf=0,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row2"
+    },
+    "bursting=true,facing=north,leaf=1,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row0"
+    },
+    "bursting=true,facing=north,leaf=1,row=1": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row1"
+    },
+    "bursting=true,facing=north,leaf=1,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row2"
+    },
+    "bursting=true,facing=south,leaf=0,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row0",
+      "y": 180
+    },
+    "bursting=true,facing=south,leaf=0,row=1": {
+      "model": "voidheart:block/underway_surge_door_gauge_spin",
+      "y": 180
+    },
+    "bursting=true,facing=south,leaf=0,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row2",
+      "y": 180
+    },
+    "bursting=true,facing=south,leaf=1,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row0",
+      "y": 180
+    },
+    "bursting=true,facing=south,leaf=1,row=1": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row1",
+      "y": 180
+    },
+    "bursting=true,facing=south,leaf=1,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row2",
+      "y": 180
+    },
+    "bursting=true,facing=west,leaf=0,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row0",
+      "y": 270
+    },
+    "bursting=true,facing=west,leaf=0,row=1": {
+      "model": "voidheart:block/underway_surge_door_gauge_spin",
+      "y": 270
+    },
+    "bursting=true,facing=west,leaf=0,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf0_row2",
+      "y": 270
+    },
+    "bursting=true,facing=west,leaf=1,row=0": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row0",
+      "y": 270
+    },
+    "bursting=true,facing=west,leaf=1,row=1": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row1",
+      "y": 270
+    },
+    "bursting=true,facing=west,leaf=1,row=2": {
+      "model": "voidheart:block/underway_surge_door_leaf1_row2",
+      "y": 270
+    }
+  }
+}

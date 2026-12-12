@@ -174,10 +174,11 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     protected void init()
     {
         super.init();
-        // A Reckoning keeps room on its left for the slab of orders, and the two are centred together
+        // The slab is centred alone. A Reckoning's slab of orders hangs on its left, so the slab is cut narrow enough to leave that room on both sides,
+        // and only moves right on a screen too small for that
         int besides = menu.isWorks() ? WorksView.SIDE_SLAB_W + WorksView.SIDE_GAP + 2 : 0;
-        frame.fit(width, height, besides);
-        panelLeft = Math.max(0, Math.min(width - panelW(), (width - besides - panelW()) / 2 + besides));
+        frame.fit(width, height, 2 * besides);
+        panelLeft = Math.max(0, Math.min(width - panelW(), Math.max(besides, (width - panelW()) / 2)));
         panelTop = Math.max(0, (height - panelH()) / 2);
         leftPos = panelLeft + frame.inventoryX() - HoardMenu.INVENTORY_X;
         topPos = panelTop + frame.inventoryY() - HoardMenu.INVENTORY_Y;

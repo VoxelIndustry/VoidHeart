@@ -59,7 +59,8 @@ public final class PortalPayloads
     {
         public static final Type<Sight> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "portal_sight"));
 
-        private static final StreamCodec<ByteBuf, int[]> CELLS = new StreamCodec<>()
+        /** A sight's cells, also sent for doors. */
+        public static final StreamCodec<ByteBuf, int[]> CELLS = new StreamCodec<>()
         {
             @Override
             public int[] decode(ByteBuf buffer)

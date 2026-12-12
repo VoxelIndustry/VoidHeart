@@ -190,6 +190,8 @@ public class Knowledge
                     && BlessedContraptionItem.learn(player, Blueprints.HOARD_BAG))
                     // In chat, since the Underway's own discovery notice takes the overlay on the same tick
                     player.sendSystemMessage(Component.translatable(MODID + ".hoard_bag.recalled"));
+                if (place.equals(DiscoveryPlaces.UNDERWAY))
+                    net.voxelindustry.voidheart.common.content.sin.appetite.LoyalTools.find(player);
             });
             if (player.containerMenu instanceof KnowledgeRepositoryMenu)
             {

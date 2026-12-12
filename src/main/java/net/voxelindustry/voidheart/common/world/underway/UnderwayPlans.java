@@ -32,16 +32,22 @@ public final class UnderwayPlans
     {
         try
         {
-            return FORTS.get(new Key(seed, pos), () -> switch (UnderwayNetwork.nodeAt(seed, pos))
-            {
-                case HUB -> HubPlanner.plan(seed, pos);
-                case STATION -> StationPlanner.plan(seed, pos);
-                case POST -> PostPlanner.plan(seed, pos);
-            });
+            return FORTS.get(new Key(seed, pos), () -> plan(seed, pos));
         } catch (ExecutionException e)
         {
             throw new IllegalStateException("Could not plan the Underway under " + pos, e);
         }
+    }
+
+    /** @return the fort under a district, planned afresh rather than taken from those kept */
+    static UnderwayFort plan(long seed, DistrictPos pos)
+    {
+        return switch (UnderwayNetwork.nodeAt(seed, pos))
+        {
+            case HUB -> HubPlanner.plan(seed, pos);
+            case STATION -> StationPlanner.plan(seed, pos);
+            case POST -> PostPlanner.plan(seed, pos);
+        };
     }
 
     public static void paint(long seed, UnderwayCanvas canvas)

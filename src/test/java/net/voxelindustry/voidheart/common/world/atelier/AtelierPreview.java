@@ -49,6 +49,7 @@ class AtelierPreview
         COLORS.put(AtelierMaterial.LOCK, 0xB060F0);
         COLORS.put(AtelierMaterial.PLINTH, 0xA88A50);
         COLORS.put(AtelierMaterial.ORRERY_ANCHOR, 0xF0F0F0);
+        COLORS.put(AtelierMaterial.SOIL, 0x4E6A3A);
         for (var material : AtelierMaterial.values())
             if (material.isStairs())
                 COLORS.put(material, 0x7C7488);

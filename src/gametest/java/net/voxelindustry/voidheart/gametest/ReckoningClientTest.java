@@ -482,8 +482,8 @@ public class ReckoningClientTest implements FabricClientGameTest
     }
 
     /**
-     * A Beam Focus asks for three Ravenous Gold, one per pillar. With none in the hoard, one block unpacked would give all three, but no block is held:
-     * none of the three is counted as from the hoard, and the view shows all three as lacking.
+     * A Beam Focus asks for three Ravenous Gold, one per pillar. With none in the hoard, one block unpacked would give all three, but no block is held,
+     * nor cut gold to make one: none of the three is counted as from the hoard, and the view shows all three as lacking.
      */
     private static void checkCraftLeftoversNotFromHoard(TestServerContext server)
     {

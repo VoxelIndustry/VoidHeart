@@ -157,20 +157,17 @@ public record WorksGraph(List<Node> nodes, List<Edge> edges, Map<String, Long> e
     }
 
     /**
-     * The graph as the works view shows it. A kind repacked from another the hoard holds none of is shown as the kind itself, wanted from the hoard,
-     * with what lay behind it left out: players bring ingots rather than blocks or nuggets, and the packed form only shows once the hoard holds some.
-     * The plan itself is unchanged, so packed forms brought later are still used.
+     * The graph as the works view shows it. A kind repacked from another, where nothing behind it comes from the hoard, is shown as the kind itself,
+     * wanted from the hoard, with what lay behind it left out: players bring ingots rather than blocks, nuggets or a block's cut forms, and the packed
+     * form only shows once the hoard holds some. The plan itself is unchanged, so packed forms brought later are still used.
      */
     public WorksGraph trimmed()
     {
         var collapsed = new java.util.HashSet<Integer>();
         for (int index = 1; index < nodes.size(); index++)
         {
-            if (!nodes.get(index).repack())
-                continue;
             int product = index;
-            var ingredients = edges.stream().filter(edge -> edge.product() == product).map(edge -> nodes.get(edge.ingredient())).toList();
-            if (!ingredients.isEmpty() && ingredients.stream().allMatch(ingredient -> !ingredient.isMade() && ingredient.fromStock() == 0))
+            if (nodes.get(index).repack() && edges.stream().anyMatch(edge -> edge.product() == product) && !takesFromHoardBehind(index))
                 collapsed.add(index);
         }
         if (collapsed.isEmpty())
@@ -209,6 +206,26 @@ public record WorksGraph(List<Node> nodes, List<Edge> edges, Map<String, Long> e
         var keptDrinks = drinks.stream().filter(drink -> kept.contains(drink.node()) && !collapsed.contains(drink.node()))
                 .map(drink -> new Drink(index.get(drink.node()), drink.aspect(), drink.amount())).toList();
         return new WorksGraph(keptNodes, keptEdges, essence, keptDrinks);
+    }
+
+    private boolean takesFromHoardBehind(int product)
+    {
+        var seen = new java.util.HashSet<Integer>();
+        var open = new java.util.ArrayDeque<Integer>();
+        open.add(product);
+        while (!open.isEmpty())
+        {
+            int node = open.poll();
+            for (var edge : edges)
+            {
+                if (edge.product() != node || !seen.add(edge.ingredient()))
+                    continue;
+                if (nodes.get(edge.ingredient()).fromStock() > 0)
+                    return true;
+                open.add(edge.ingredient());
+            }
+        }
+        return false;
     }
 
     /**

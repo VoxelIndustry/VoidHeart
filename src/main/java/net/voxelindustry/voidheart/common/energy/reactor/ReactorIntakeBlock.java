@@ -30,16 +30,56 @@ public class ReactorIntakeBlock extends Block implements EntityBlock
         super(properties);
     }
 
+    /**
+     * Allicium shards in hand go straight in; anything else passes, so blocks can still be placed against it.
+     */
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
     {
+        if (stack.is(net.voxelindustry.voidheart.common.content.allicium.AlliciumContent.ALLICIUM_SHARD)
+            && level.getBlockEntity(pos) instanceof ReactorIntakeTile intake)
+        {
+            if (!intake.canPlaceItem(0, stack))
+                return ReactorShellBlocks.useItemOn(stack);
+            if (!level.isClientSide() && intake.insertShards(player.hasInfiniteMaterials() ? stack.copy() : stack) > 0)
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 0.6F);
+            return InteractionResult.SUCCESS;
+        }
         return ReactorShellBlocks.useItemOn(stack);
     }
 
+    /**
+     * Sneaking opens its screen, where allicium is put in and taken back; otherwise it acts on the core like any block of the shell.
+     */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
     {
-        return ReactorShellBlocks.useWithoutItem(level, pos, player);
+        if (!player.isSecondaryUseActive())
+            return ReactorShellBlocks.useWithoutItem(level, pos, player);
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof ReactorIntakeTile)
+        {
+            serverPlayer.openMenu(new net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider<BlockPos>()
+            {
+                @Override
+                public BlockPos getScreenOpeningData(net.minecraft.server.level.ServerPlayer player)
+                {
+                    return pos;
+                }
+
+                @Override
+                public net.minecraft.network.chat.Component getDisplayName()
+                {
+                    return state.getBlock().getName();
+                }
+
+                @Override
+                public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int containerId, net.minecraft.world.entity.player.Inventory inventory, Player player)
+                {
+                    return new ReactorIntakeMenu(containerId, inventory, pos);
+                }
+            });
+        }
+        return InteractionResult.SUCCESS;
     }
 
     @Override

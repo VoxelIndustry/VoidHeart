@@ -48,6 +48,10 @@ final class FortBuilder
     /** How many forts in a hundred hold a temple. */
     private static final int TEMPLE_PERCENT = 33;
     private static final long TEMPLE_SALT = 0x54454D504C45L;
+    private static final long ARMED_SALT = 0x41524D4544L;
+    private static final long REFIT_SALT = 0x5245464954L;
+    private static final long WAVE_SALT = 0x5741564553L;
+    private static final long SURGE_SALT = 0x5355524745L;
     /** Where the dais starts, a step up from the aisle, across the back of a temple. */
     static final int DAIS_FROM = 8;
     /** Patches of a temple's mosaic that fell in any fort, and how many more where the region shook. */
@@ -65,6 +69,8 @@ final class FortBuilder
     final DistrictPos pos;
     final UnderwayFrame frame;
     final UnderwayRuin ruin;
+    /** Whether it gets what armed forts do, see {@link ArmedForts}. */
+    final boolean armed;
 
     private final boolean rubble;
     private final UnderwayRoomKind[] program;
@@ -75,7 +81,11 @@ final class FortBuilder
     private final List<UnderwayStroke> strokes = new ArrayList<>();
     private final List<UnderwayUnit> units = new ArrayList<>();
     private final List<UnderwayPropSpot> fixtures = new ArrayList<>();
+    /** Every bay's doorway the water could have risen behind, the way it would sweep left to work out. */
+    private final List<UnderwaySurge> doorways = new ArrayList<>();
     private long hash;
+    /** Rolls of an armed fort's own, apart from the fort's, so the fort as it was is laid out the same. */
+    private long armedHash;
     private int nextBay;
     private int bayCount;
     private UnderwayShaft hatch;
@@ -88,6 +98,8 @@ final class FortBuilder
         this.seed = seed;
         this.pos = pos;
         hash = DaedalusHash.mix(seed, pos.x(), pos.z(), salt);
+        armed = ArmedForts.isArmed(pos);
+        armedHash = DaedalusHash.mix(seed, pos.x(), pos.z(), ARMED_SALT);
         frame = new UnderwayFrame(pos.originX(), pos.originZ(), alongX, roll(2) == 0, roll(2) == 0);
         ruin = UnderwayNetwork.ruinAt(seed, pos);
         rubble = UnderwayNetwork.regionRuin(seed, pos) == UnderwayRuin.COLLAPSED;
@@ -121,25 +133,192 @@ final class FortBuilder
         return DaedalusHash.pick(hash, count);
     }
 
+    /** @return the next of the random numbers only an armed fort draws, below {@code count} */
+    int armedRoll(int count)
+    {
+        armedHash = DaedalusHash.mix(armedHash);
+        return DaedalusHash.pick(armedHash, count);
+    }
+
     UnderwayFort build(UnderwayNode node)
     {
         var furnisher = new FortFurnisher(this, node, rooms, openings, shafts, strokes);
         var props = furnisher.furnish();
         units.addAll(furnisher.units());
         // A bulkhead, a lamp or rubble drawn over a room afterwards takes the place of what the furnisher put there
-        units.removeIf(unit ->
+        units.removeIf(this::isCovered);
+        // In an armed flooded fort the water rose into some bays, still held behind their doors; nothing guards them. A fort a world made before
+        // armed forts keeps holds none, so the units its written chunks posted keep their places in the list
+        var surges = armed && ruin == UnderwayRuin.FLOODED ? held(props) : List.<UnderwaySurge>of();
+        units.removeIf(unit -> isHeld(surges, unit));
+        // A head unit whose place was held or drawn over stands elsewhere, and one on a drowned rail level on the living level
+        var head = furnisher.headUnit();
+        boolean drowned = ruin == UnderwayRuin.FLOODED;
+        if (head != null && (!units.contains(head) || !isClear(head) || drowned && head.section() == UnderwaySection.RAIL))
         {
-            var stands = after(unit.along(), unit.y(), unit.across());
-            return (unit.kind() == UnderwayUnitKind.RAM_CART ? !stands.isRail() : stands != UnderwayMaterial.AIR)
-                    || unit.kind().isTall() && after(unit.along(), unit.y() + 1, unit.across()) != UnderwayMaterial.AIR;
-        });
+            units.remove(head);
+            var moved = furnisher.moveHead(room -> surges.stream().noneMatch(surge -> surge.bay().equals(room)) && !(drowned && UnderwaySection.at(room.floorY() + 1) == UnderwaySection.RAIL),
+                    (along, y, across) -> after(along, y, across) == UnderwayMaterial.AIR);
+            if (moved != null)
+                units.add(moved);
+        }
         // The void burnt out what guarded the fort it broke into, and water shorted what stood on a drowned rail level
         if (ruin == UnderwayRuin.BREACHED)
             units.clear();
         else if (ruin == UnderwayRuin.FLOODED)
             units.removeIf(unit -> unit.section() == UnderwaySection.RAIL);
+        var caches = new ArrayList<>(furnisher.caches());
+        caches.removeIf(cache -> after(cache.along(), cache.y(), cache.across()) != UnderwayMaterial.AIR);
+        if (armed)
+            UnderwayRefits.assign(units, UnderwayBalance.REFIT_SHARE, new java.util.SplittableRandom(DaedalusHash.mix(seed, pos.x(), pos.z(), REFIT_SALT)));
+        var waves = waves(furnisher.waves(), surges);
         return new UnderwayFort(pos, node, frame, ruin, hatch.a0(), hatch.c0(), hatch.landingAlong(), hatch.landingAcross(),
-                List.copyOf(rooms), List.copyOf(openings), List.copyOf(shafts), List.copyOf(strokes), List.copyOf(props), List.copyOf(units), temple);
+                List.copyOf(rooms), List.copyOf(openings), List.copyOf(shafts), List.copyOf(strokes), List.copyOf(props), List.copyOf(units), temple, List.copyOf(caches),
+                waves, surges);
+    }
+
+    /**
+     * Picks the bays of a flooded fort the water still holds, about one in four of those it could, at least one, each sweeping toward the nearest shaft down along its
+     * gallery. Never the bay its level's breaker cabinet hangs in, nor one whose doorway something was drawn over.
+     */
+    private List<UnderwaySurge> held(List<UnderwayPropSpot> props)
+    {
+        var candidates = new ArrayList<UnderwaySurge>();
+        for (var doorway : doorways)
+        {
+            boolean cabinet = props.stream().anyMatch(spot -> spot.prop() == UnderwayProp.BREAKER_CABINET && doorway.holds(spot.along(), spot.y(), spot.across()));
+            boolean clear = true;
+            for (int leaf = 0; leaf < UnderwaySurge.LEAVES; leaf++)
+            {
+                for (int y = LIVING_FLOOR + 1; y <= LIVING_FLOOR + DOOR_HEIGHT; y++)
+                {
+                    int along = doorway.leafAlong(leaf);
+                    int across = doorway.leafAcross(leaf);
+                    clear &= after(along, y, across) == UnderwayMaterial.AIR && after(along + doorway.faceAlong(), y, across + doorway.faceAcross()) == UnderwayMaterial.AIR;
+                }
+            }
+            var gallery = gallery(doorway);
+            if (!cabinet && clear && gallery != null)
+                candidates.add(new UnderwaySurge(doorway.bay(), doorway.doorAlong(), doorway.doorAcross(), doorway.runsAlong(), doorway.faceAlong(), doorway.faceAcross(),
+                        sweep(doorway, gallery)));
+        }
+        if (candidates.isEmpty())
+            return List.of();
+        var random = new java.util.SplittableRandom(DaedalusHash.mix(seed, pos.x(), pos.z(), SURGE_SALT));
+        for (int last = candidates.size() - 1; last > 0; last--)
+            java.util.Collections.swap(candidates, last, random.nextInt(last + 1));
+        int count = Math.max(1, Math.round(candidates.size() * UnderwayBalance.SURGE_SHARE));
+        return List.copyOf(candidates.subList(0, count));
+    }
+
+    /** @return the gallery a bay's doorway opens onto, or null */
+    private UnderwayRoom gallery(UnderwaySurge doorway)
+    {
+        int along = doorway.doorAlong() + doorway.faceAlong();
+        int across = doorway.doorAcross() + doorway.faceAcross();
+        for (var room : rooms)
+        {
+            if (room.floorY() == LIVING_FLOOR && room.kind().bayWidth() == 0 && along >= room.a0() && along <= room.a1() && across >= room.c0() && across <= room.c1())
+                return room;
+        }
+        return null;
+    }
+
+    /** @return the way along its gallery a surge runs: toward the nearest shaft down from its level beside the gallery, or failing one, the longer way */
+    private int sweep(UnderwaySurge doorway, UnderwayRoom gallery)
+    {
+        boolean line = doorway.runsAlong();
+        int first = line ? gallery.a0() : gallery.c0();
+        int last = line ? gallery.a1() : gallery.c1();
+        int crossFirst = line ? gallery.c0() : gallery.a0();
+        int crossLast = line ? gallery.c1() : gallery.a1();
+        // Twice the door's middle, so a shaft's middle compares without fractions
+        int middle = 2 * (line ? doorway.doorAlong() : doorway.doorAcross()) + 1;
+        int nearest = Integer.MAX_VALUE;
+        int toward = 0;
+        for (var shaft : shafts)
+        {
+            if (shaft.bottomFloor() > LIVING_FLOOR || shaft.topFloor() < LIVING_FLOOR)
+                continue;
+            int at = line ? shaft.a0() : shaft.c0();
+            int beside = line ? shaft.c0() : shaft.a0();
+            if (at + StairShaft.SIZE <= first - StairShaft.SIZE || at > last + StairShaft.SIZE || beside + StairShaft.SIZE < crossFirst - 2 || beside > crossLast + 2)
+                continue;
+            int shaftMiddle = 2 * at + StairShaft.SIZE;
+            int distance = Math.abs(shaftMiddle - middle);
+            if (distance < nearest)
+            {
+                nearest = distance;
+                toward = shaftMiddle >= middle ? 1 : -1;
+            }
+        }
+        if (toward != 0)
+            return toward;
+        int door = line ? doorway.doorAlong() : doorway.doorAcross();
+        return last - (door + 1) >= door - first ? 1 : -1;
+    }
+
+    private static boolean isHeld(List<UnderwaySurge> surges, UnderwayUnit unit)
+    {
+        for (var surge : surges)
+        {
+            if (surge.holds(unit.along(), unit.y(), unit.across()))
+                return true;
+        }
+        return false;
+    }
+
+    /** @return whether nothing was drawn over the floor a head unit stands on, all round it and as high as it stands */
+    private boolean isClear(UnderwayUnit head)
+    {
+        int reach = head.kind().headReach();
+        for (int along = head.along() - reach; along <= head.along() + reach; along++)
+            for (int across = head.across() - reach; across <= head.across() + reach; across++)
+                for (int up = 0; up < UnderwayUnitKind.HEAD_CLEAR; up++)
+                    if (after(along, head.y() + up, across) != UnderwayMaterial.AIR)
+                        return false;
+        return true;
+    }
+
+    /** @return whether something drawn over a unit's post afterwards, a bulkhead, a lamp or rubble, took its place */
+    private boolean isCovered(UnderwayUnit unit)
+    {
+        var stands = after(unit.along(), unit.y(), unit.across());
+        return (unit.kind() == UnderwayUnitKind.RAM_CART ? !stands.isRail() : stands != UnderwayMaterial.AIR)
+                || unit.kind().isTall() && after(unit.along(), unit.y() + 1, unit.across()) != UnderwayMaterial.AIR;
+    }
+
+    /**
+     * Keeps what can still come of each section's waves: none for a section left with nothing to guard it, nor where its posts were drawn over. Their
+     * refits are drawn apart from the fort's, so waves never change what the fort itself holds.
+     */
+    private List<UnderwayWave> waves(List<UnderwayWave> planned, List<UnderwaySurge> surges)
+    {
+        var random = new java.util.SplittableRandom(DaedalusHash.mix(seed, pos.x(), pos.z(), WAVE_SALT));
+        var kept = new ArrayList<UnderwayWave>();
+        var numbers = new int[UnderwaySection.values().length];
+        for (var wave : planned)
+        {
+            if (units.stream().noneMatch(unit -> unit.section() == wave.section()))
+                continue;
+            var stood = new ArrayList<>(wave.units());
+            stood.removeIf(unit -> isCovered(unit) || isHeld(surges, unit));
+            // A section that lost some of its guard to the water calls smaller waves, as it was planned against what stands
+            long walkers = units.stream().filter(unit -> unit.section() == wave.section() && !unit.kind().isMounted() && !unit.kind().isHead()).count();
+            int size = Math.max(UnderwayBalance.WAVE_MIN, (int) Math.round(walkers * UnderwayBalance.WAVE_SHARE));
+            for (int machines = 0, at = 0; at < stood.size(); )
+            {
+                if (stood.get(at).kind() != UnderwayUnitKind.FITTER && ++machines > size)
+                    stood.remove(at);
+                else
+                    at++;
+            }
+            if (stood.isEmpty())
+                continue;
+            UnderwayRefits.assign(stood, UnderwayBalance.REFIT_SHARE, random);
+            kept.add(new UnderwayWave(wave.section(), numbers[wave.section().ordinal()]++, List.copyOf(stood)));
+        }
+        return List.copyOf(kept);
     }
 
     /** @return what a block of a room's air is once every stroke is drawn */
@@ -317,6 +496,8 @@ final class FortBuilder
                 opening(wall, door, wall, door + 1, LIVING_FLOOR, DOOR_HEIGHT);
             else
                 opening(door, wall, door + 1, wall, LIVING_FLOOR, DOOR_HEIGHT);
+            if (kind != UnderwayRoomKind.TEMPLE && kind != UnderwayRoomKind.CAVED_IN && kind != UnderwayRoomKind.BREACH && !SHUTTERED.contains(kind))
+                doorways.add(transposed ? new UnderwaySurge(bay, wall, door, false, -outward, 0, 0) : new UnderwaySurge(bay, door, wall, true, 0, -outward, 0));
             if (SHUTTERED.contains(kind))
                 turned(transposed, null, UnderwayMaterial.SHUTTER, door, LIVING_FLOOR + 1, wall, door + 1, LIVING_FLOOR + DOOR_HEIGHT, wall);
             if (kind == UnderwayRoomKind.BREACH)

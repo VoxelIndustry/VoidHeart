@@ -9,6 +9,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalPayloads;
 
+import java.util.function.Function;
+
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
@@ -18,33 +20,49 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 final class PortalSightTexture
 {
     private final Identifier id;
+    private final Function<Identifier, RenderType> types;
     private @org.jspecify.annotations.Nullable GridTexture texture;
     private @org.jspecify.annotations.Nullable RenderType renderType;
 
     PortalSightTexture(BlockPos core)
     {
-        id = Identifier.fromNamespaceAndPath(MODID, "portal_sight/" + core.getX() + "_" + core.getY() + "_" + core.getZ());
+        this("portal_sight/" + core.getX() + "_" + core.getY() + "_" + core.getZ(), PortalSurfaceRender::surfaceType);
+    }
+
+    /**
+     * @param path  unique among every sight shown at once
+     * @param types the render type drawing a surface with this sight
+     */
+    PortalSightTexture(String path, Function<Identifier, RenderType> types)
+    {
+        id = Identifier.fromNamespaceAndPath(MODID, path);
+        this.types = types;
     }
 
     void upload(PortalPayloads.Sight sight)
     {
-        int texWidth = sight.width() * sight.depth();
-        if (texWidth <= 0 || sight.height() <= 0 || sight.cells().length != texWidth * sight.height())
+        upload(sight.width(), sight.height(), sight.depth(), sight.cells());
+    }
+
+    void upload(int width, int height, int depth, int[] cells)
+    {
+        int texWidth = width * depth;
+        if (texWidth <= 0 || height <= 0 || cells.length != texWidth * height)
             return;
         var textures = Minecraft.getInstance().getTextureManager();
-        if (texture == null || texture.width != texWidth || texture.height != sight.height())
+        if (texture == null || texture.width != texWidth || texture.height != height)
         {
             if (texture != null)
                 textures.release(id);
-            texture = new GridTexture(id.toString(), texWidth, sight.height());
+            texture = new GridTexture(id.toString(), texWidth, height);
             textures.register(id, texture);
             renderType = null;
         }
         var pixels = texture.getPixels();
-        for (int z = 0; z < sight.depth(); z++)
-            for (int y = 0; y < sight.height(); y++)
-                for (int x = 0; x < sight.width(); x++)
-                    pixels.setPixel(z * sight.width() + x, y, sight.cells()[(z * sight.height() + y) * sight.width() + x]);
+        for (int z = 0; z < depth; z++)
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                    pixels.setPixel(z * width + x, y, cells[(z * height + y) * width + x]);
         texture.upload();
     }
 
@@ -56,7 +74,7 @@ final class PortalSightTexture
     RenderType renderType()
     {
         if (renderType == null)
-            renderType = PortalSurfaceRender.surfaceType(id);
+            renderType = types.apply(id);
         return renderType;
     }
 

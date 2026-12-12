@@ -1,22 +1,35 @@
 package net.voxelindustry.voidheart.common.world.underway;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayCrateBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayEmbrasureBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwaySurgeDoorBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayPropBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayTrackBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierWriter;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusHash;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Writes the Underway into the lowest sections of a Daedalus chunk at the terrain step, straight into the sections as the districts above are.
@@ -47,6 +60,15 @@ public final class UnderwayChunkWriter
     private static final int MARGIN = 1;
     private static final ThreadLocal<UnderwayCanvas> CANVAS = ThreadLocal.withInitial(() -> new UnderwayCanvas(SECTION + 2 * MARGIN, SECTION + 2 * MARGIN));
     private static BlockState[] props;
+    /** A sealed locker and a crate, each facing every compass direction. */
+    private static BlockState[] lockers;
+    private static BlockState[] crates;
+    private static BlockState[] surgeDoors;
+    /** What a locker holds by the level it stands on, the deeper the richer. */
+    private static final ResourceKey<LootTable>[] LOCKER_LOOT = lockerLoot();
+    /** What a locker holds in a fort that was never breached, whatever its level. */
+    private static final ResourceKey<LootTable> SEALED_LOCKER_LOOT = loot("chests/underway_locker/sealed");
+    private static final ResourceKey<LootTable> CRATE_LOOT = loot("chests/underway_crate");
     /** Each tile of a temple's mosaic, whole then chipped. */
     private static BlockState[] mosaic;
     /** Written last and volatile, so whoever sees it also sees the props. */
@@ -66,6 +88,8 @@ public final class UnderwayChunkWriter
         canvas.reset(minX - MARGIN, minZ - MARGIN);
         UnderwayPlans.paint(seed, canvas);
         boolean collapsed = UnderwayNetwork.regionRuin(seed, DistrictPos.at(minX, minZ)) == UnderwayRuin.COLLAPSED;
+        // A chunk lies in one district, or in a chasm where no fort stands
+        boolean sealed = DistrictPos.isInsideDistrict(minX, minZ) && UnderwayNetwork.ruinAt(seed, DistrictPos.at(minX, minZ)) == UnderwayRuin.SEALED;
 
         var sections = chunk.getSections();
         for (int index = 0; index < SECTIONS; index++)
@@ -82,8 +106,12 @@ public final class UnderwayChunkWriter
                         for (int x = 0; x < SECTION; x++)
                         {
                             var state = state(canvas, minX + x, baseY + y, minZ + z, collapsed);
-                            if (state != null)
-                                section.setBlockState(x, y, z, state, false);
+                            if (state == null)
+                                continue;
+                            section.setBlockState(x, y, z, state, false);
+                            var material = canvas.get(minX + x, baseY + y, minZ + z);
+                            if (material.isCache())
+                                stock(chunk, new BlockPos(minX + x, baseY + y, minZ + z), state, material, sealed, seed);
                         }
                     }
                 }
@@ -93,6 +121,35 @@ public final class UnderwayChunkWriter
             }
         }
         AtelierWriter.write(chunk, seed);
+    }
+
+    /** Gives a locker or a crate its block entity, holding the loot table it rolls on first opening. */
+    private static void stock(ChunkAccess chunk, BlockPos pos, BlockState state, UnderwayMaterial material, boolean sealed, long seed)
+    {
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock block) || !(block.newBlockEntity(pos, state) instanceof RandomizableContainerBlockEntity cache))
+            return;
+        chunk.setBlockEntity(cache);
+        ResourceKey<LootTable> loot;
+        if (material == UnderwayMaterial.CRATE)
+            loot = CRATE_LOOT;
+        else
+            loot = sealed ? SEALED_LOCKER_LOOT : LOCKER_LOOT[UnderwaySection.at(pos.getY()).ordinal()];
+        cache.setLootTable(loot, seed ^ pos.asLong());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ResourceKey<LootTable>[] lockerLoot()
+    {
+        var sections = UnderwaySection.values();
+        var tables = new ResourceKey[sections.length];
+        for (var section : sections)
+            tables[section.ordinal()] = loot("chests/underway_locker/" + section.name().toLowerCase(java.util.Locale.ROOT));
+        return tables;
+    }
+
+    private static ResourceKey<LootTable> loot(String path)
+    {
+        return ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MODID, path));
     }
 
     /** @return the block at a place of the canvas, or null for air */
@@ -105,7 +162,14 @@ public final class UnderwayChunkWriter
             {
                 var prop = canvas.propAt(x, y, z);
                 if (prop != null)
-                    yield props[prop.ordinal() * FACING.length + canvas.propFacing(x, y, z)];
+                {
+                    var written = props[prop.ordinal() * FACING.length + canvas.propFacing(x, y, z)];
+                    // A fort's cell cases are armed, but not those the flood has reached
+                    if (UnderwayCellBlock.isCell(prop) && isFlooded(canvas, x, y, z))
+                        yield written.setValue(UnderwayCellBlock.ARMED, false);
+                    // A drowned main holds no steam, whether its section has power or not
+                    yield UnderwayMainBlock.isMain(prop) && isFlooded(canvas, x, y, z) ? written.setValue(UnderwayMainBlock.PRESSURE, UnderwayMainBlock.Pressure.SPENT) : written;
+                }
                 yield tie(canvas, x, y, z);
             }
             case SHELL -> rib(canvas, x, y, z) ? materials[UnderwayMaterial.STEEL.ordinal()] : concrete(x, y, z, collapsed ? WALL_CRACKED_COLLAPSED : WALL_CRACKED, WALL_FORMED, WALL_STAINED);
@@ -122,6 +186,17 @@ public final class UnderwayChunkWriter
                 boolean hingeRight = canvas.get(alongX ? x : x + 1, y, alongX ? z - 1 : z) == UnderwayMaterial.DOOR;
                 yield materials[material.ordinal()].setValue(DoorBlock.FACING, alongX ? Direction.EAST : Direction.SOUTH).setValue(DoorBlock.HALF, upper ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER)
                         .setValue(DoorBlock.HINGE, hingeRight ? DoorHingeSide.RIGHT : DoorHingeSide.LEFT);
+            }
+            case LOCKER -> lockers[canvas.propFacing(x, y, z)];
+            case CRATE -> crates[canvas.propFacing(x, y, z)];
+            case SURGE_DOOR ->
+            {
+                int facing = canvas.propFacing(x, y, z);
+                // Seen from the gallery, the left leaf is the one clockwise of the way the door faces
+                var left = FACING[(facing + 1) % FACING.length];
+                boolean right = canvas.get(x + left.getStepX(), y, z + left.getStepZ()) == UnderwayMaterial.SURGE_DOOR;
+                int row = canvas.get(x, y - 1, z) != UnderwayMaterial.SURGE_DOOR ? 0 : canvas.get(x, y - 2, z) != UnderwayMaterial.SURGE_DOOR ? 1 : 2;
+                yield surgeDoors[facing * 2 + (canvas.surgeSweepsClockwise(x, y, z) ? 1 : 0)].setValue(UnderwaySurgeDoorBlock.LEAF, right ? 1 : 0).setValue(UnderwaySurgeDoorBlock.ROW, row);
             }
             case MOSAIC -> mosaic[canvas.mosaicTile(x, y, z) * 2 + (canvas.isMosaicChipped(x, y, z) ? 1 : 0)];
             case EMBRASURE ->
@@ -155,7 +230,7 @@ public final class UnderwayChunkWriter
     }
 
     /** @return whether an iron rib crosses the stone here: one stands in the middle of every lattice cell, up the walls and across the ceilings */
-    private static boolean rib(UnderwayCanvas canvas, int x, int y, int z)
+    static boolean rib(UnderwayCanvas canvas, int x, int y, int z)
     {
         boolean acrossX = (x & RIB_MASK) == RIB_AT;
         boolean acrossZ = (z & RIB_MASK) == RIB_AT;
@@ -183,9 +258,29 @@ public final class UnderwayChunkWriter
         for (var prop : all)
         {
             for (int facing = 0; facing < FACING.length; facing++)
-                propStates[prop.ordinal() * FACING.length + facing] = VoidHeartBlocks.underwayProp(prop).defaultBlockState().setValue(UnderwayPropBlock.FACING, FACING[facing]);
+            {
+                var state = VoidHeartBlocks.underwayProp(prop).defaultBlockState().setValue(UnderwayPropBlock.FACING, FACING[facing]);
+                propStates[prop.ordinal() * FACING.length + facing] = UnderwayCellBlock.isCell(prop) ? state.setValue(UnderwayCellBlock.ARMED, true) : state;
+            }
         }
         props = propStates;
+        var lockerStates = new BlockState[FACING.length];
+        var crateStates = new BlockState[FACING.length];
+        for (int facing = 0; facing < FACING.length; facing++)
+        {
+            lockerStates[facing] = VoidHeartBlocks.UNDERWAY_LOCKER.defaultBlockState().setValue(UnderwayLockerBlock.FACING, FACING[facing]).setValue(UnderwayLockerBlock.SEALED, true);
+            crateStates[facing] = VoidHeartBlocks.UNDERWAY_CRATE.defaultBlockState().setValue(UnderwayCrateBlock.FACING, FACING[facing]);
+        }
+        lockers = lockerStates;
+        crates = crateStates;
+        var surgeDoorStates = new BlockState[FACING.length * 2];
+        for (int facing = 0; facing < FACING.length; facing++)
+        {
+            for (int sweep = 0; sweep < 2; sweep++)
+                surgeDoorStates[facing * 2 + sweep] = VoidHeartBlocks.UNDERWAY_SURGE_DOOR.defaultBlockState().setValue(UnderwaySurgeDoorBlock.FACING, FACING[facing])
+                        .setValue(UnderwaySurgeDoorBlock.SWEEPS_CLOCKWISE, sweep == 1);
+        }
+        surgeDoors = surgeDoorStates;
         var tiles = new BlockState[UnderwayMosaicBlock.TILES * 2];
         for (int tile = 0; tile < UnderwayMosaicBlock.TILES; tile++)
         {

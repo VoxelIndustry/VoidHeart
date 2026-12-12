@@ -93,6 +93,8 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 KERNACIAN_DRAGOON, INGROWN, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM)
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addTag(VoidHeartTags.RUNE_BOSSES);
+        // A Ravenous tool's chewing never calls a boss or the warden down on its wielder
+        tag(VoidHeartTags.DEAF_TO_CHEWING).add(vanilla("warden")).add(vanilla("wither")).add(vanilla("ender_dragon")).addTag(VoidHeartTags.RUNE_BOSSES);
         // The same bosses stand fast against the spear blight's hole
         tag(ThrownBlightSpear.UNPULLABLE).addTag(HarvestWraith.UNHARVESTABLE);
     }

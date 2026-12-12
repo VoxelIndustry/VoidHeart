@@ -47,7 +47,8 @@ import java.util.function.Consumer;
 
 /**
  * The core of a Contravoid reactor. Lit with void energy, it cancels Contravoid from one intake against an essence from the other and offers the
- * energy through {@link VoidEnergy#offer}, burning what the network takes and never less than the minimum.
+ * energy through {@link VoidEnergy#offer}, burning what the network takes and never less than the minimum. Fed allicium instead of an essence, it
+ * burns {@link ReactorBalance#FUSION_KINDLING} Contravoid as it lights, then burns the allicium alone.
  * <p>
  * Its mistakes and their countdown are in {@link ReactorCycle}. It only moves on while every chunk of its shell ticks, so an unloaded reactor, or one
  * whose shell is half loaded, freezes where it was. A failure opens a void wound where the core stood, taints the nearest ley node and loses the fuel.
@@ -158,6 +159,9 @@ public class ContravoidReactorTile extends TileBase
             fail(level, fuel);
             return;
         }
+        // A fusion burns its kindling as it lights, the only Contravoid it takes
+        if (event == Event.LIT && situation.fusion() && fuel.contravoid() != null)
+            fuel.contravoid().burnContravoid(ReactorBalance.FUSION_KINDLING);
         onEvent(level, event);
 
         if (cycle.burns())
@@ -201,21 +205,23 @@ public class ContravoidReactorTile extends TileBase
     private Situation situation(Fuel fuel)
     {
         return new Situation(complete, powered, fuel.contravoid() == null ? 0 : fuel.contravoid().amount(),
-                fuel.essence() == null ? 0 : fuel.essence().amount(), credit);
+                fuel.essence() == null ? 0 : fuel.essence().fuel(), credit, fuel.essence() != null && fuel.essence().holdsAllicium());
     }
 
     private void burn(ServerLevel level, Fuel fuel)
     {
-        var essence = fuel.essence() != null ? ReactorIntakeTile.essenceOf(fuel.essence().held()) : burning;
+        var essence = fuel.essence() != null ? fuel.essence().burnable() : burning;
         if (essence == null)
             essence = ReactorEssence.FIERY;
 
-        var step = ReactorBurn.step(essence, fuel.contravoid() == null ? 0 : fuel.contravoid().amount(), fuel.essence() == null ? 0 : fuel.essence().amount(),
+        var step = ReactorBurn.step(essence, fuel.contravoid() == null ? 0 : fuel.contravoid().amount(), fuel.essence() == null ? 0 : fuel.essence().fuel(),
                 credit, amount -> VoidEnergy.offer(level, worldPosition, amount));
         if (step.pairs() > 0)
         {
-            fuel.contravoid().burn(step.pairs());
-            fuel.essence().burn(step.pairs());
+            if (essence.consumesContravoid() && fuel.contravoid() != null)
+                fuel.contravoid().burn(step.pairs());
+            if (fuel.essence() != null)
+                fuel.essence().burn(step.pairs());
         }
         if (step.pairs() > 0 || step.credit() != credit || essence != burning)
             setChanged();
@@ -484,13 +490,22 @@ public class ContravoidReactorTile extends TileBase
             return;
         }
 
-        var refusal = cycle.light(situation(fuel(serverLevel)));
+        var situation = situation(fuel(serverLevel));
+        // Only one who has studied it can light a fusion; once lit, it burns for anyone
+        if (situation.fusion() && !net.voxelindustry.voidheart.common.content.research.Knowledge.hasCompleted(serverLevel.getServer(), player.getUUID(),
+                net.voxelindustry.voidheart.common.content.allicium.AlliciumContent.RESEARCH))
+        {
+            player.sendOverlayMessage(Component.translatable("voidheart.reactor.refused.unknown_fusion"));
+            return;
+        }
+        var refusal = cycle.light(situation);
         player.sendOverlayMessage(switch (refusal)
         {
             case NONE -> Component.translatable("voidheart.reactor.igniting");
             case INCOMPLETE -> Component.translatable("voidheart.reactor.refused.incomplete", missing(serverLevel).size());
             case POWERED -> Component.translatable("voidheart.reactor.refused.powered");
             case NO_FUEL -> Component.translatable("voidheart.reactor.refused.fuel");
+            case NO_KINDLING -> Component.translatable("voidheart.reactor.refused.kindling", ReactorBalance.FUSION_KINDLING);
             case RUNNING -> statusLine();
         });
         if (refusal == Refusal.NONE)
@@ -718,9 +733,26 @@ public class ContravoidReactorTile extends TileBase
     }
 
     /**
-     * Fills an intake straight away, for the review command and tests. Contravoid goes to the intake holding it or an empty one, an essence likewise.
+     * Puts allicium shards straight into whichever intake takes them, for the review command and tests.
      *
      * @return what went in
+     */
+    public int fillAllicium(int shards)
+    {
+        var stack = new ItemStack(net.voxelindustry.voidheart.common.content.allicium.AlliciumContent.ALLICIUM_SHARD, Math.min(shards, ReactorBalance.INTAKE_SHARDS));
+        var before = stack.getCount();
+        for (var intake : intakes())
+        {
+            if (intake != null && !stack.isEmpty())
+                intake.insertShards(stack);
+        }
+        return before - stack.getCount();
+    }
+
+    /**
+     * Fills an intake straight away, for the review command and tests. Contravoid goes to the intake holding it or an empty one, an essence likewise.
+     *
+     * @return how many went in
      */
     public int fill(net.voxelindustry.voidheart.common.content.essence.EssenceType type, int amount)
     {

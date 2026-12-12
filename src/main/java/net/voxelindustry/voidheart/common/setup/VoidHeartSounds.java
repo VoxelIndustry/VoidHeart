@@ -321,6 +321,10 @@ public final class VoidHeartSounds
     public static final Ambience DAEDALUS_STAIRWELL      = ambience("daedalus.stairwell");
     public static final Ambience DAEDALUS_WRITHING       = ambience("daedalus.writhing");
     public static final Ambience DAEDALUS_CHASM          = ambience("daedalus.chasm");
+    // The Underway's air, and the hum of a section with power. None borrows a hazard's or a head unit's sound
+    public static final Ambience UNDERWAY                = ambience("underway");
+    public static final SoundEvent UNDERWAY_CABINET_HUM  = register("block.underway_cabinet.hum");
+    public static final SoundEvent UNDERWAY_MACHINE_THROB = register("block.underway_machine.throb");
 
     // A rite at the Void Altar, low and breathing; the second of a pair is layered under the first and has no subtitle of its own
     public static final SoundEvent ALTAR_IGNITE          = register("block.void_altar.ignite");
@@ -360,6 +364,39 @@ public final class VoidHeartSounds
 
     // The armillary's rings turning while it scans
     public static final SoundEvent ARMILLARY_HUM         = register("block.armillary.hum");
+
+    // A cell case of the Underway cooking off: the rising whine of its tell, then its burst
+    public static final SoundEvent UNDERWAY_CELL_WHINE   = register("block.underway_cell.whine");
+    public static final SoundEvent UNDERWAY_CELL_BURST   = register("block.underway_cell.burst");
+    public static final SoundEvent UNDERWAY_MAIN_HISS    = register("block.underway_main.hiss");
+    public static final SoundEvent UNDERWAY_MAIN_TICK    = register("block.underway_main.tick");
+    public static final SoundEvent UNDERWAY_MAIN_STRAIN  = register("block.underway_main.strain");
+    public static final SoundEvent UNDERWAY_MAIN_SHUDDER = register("block.underway_main.shudder");
+    public static final SoundEvent UNDERWAY_MAIN_BURST   = register("block.underway_main.burst");
+    public static final SoundEvent UNDERWAY_MAIN_VALVE   = register("block.underway_main.valve");
+    public static final SoundEvent UNDERWAY_STEAM        = register("block.underway_main.steam");
+    public static final SoundEvent UNDERWAY_SURGE_DOOR_WEEP  = register("block.underway_surge_door.weep");
+    public static final SoundEvent UNDERWAY_SURGE_DOOR_GROAN = register("block.underway_surge_door.groan");
+    public static final SoundEvent UNDERWAY_SURGE_DOOR_ROAR  = register("block.underway_surge_door.roar");
+    public static final SoundEvent UNDERWAY_SURGE            = register("block.underway_surge_door.surge");
+    public static final SoundEvent UNDERWAY_SURGE_CRASH      = register("block.underway_surge_door.crash");
+    public static final SoundEvent UNDERWAY_SURGE_DRAIN      = register("block.underway_surge_door.drain");
+    public static final SoundEvent STOKER_WHISTLE = register("entity.stoker.whistle");
+    public static final SoundEvent STOKER_ROAR    = register("entity.stoker.roar");
+    public static final SoundEvent STOKER_EMBERS  = register("entity.stoker.embers");
+    public static final SoundEvent STOKER_TROPHY_WHISTLE = register("block.stoker_whistle.shrill");
+    public static final SoundEvent MARSHAL_SHUTTER = register("entity.marshal.shutter");
+    public static final SoundEvent MARSHAL_ANSWER  = register("entity.marshal.answer");
+    public static final SoundEvent MARSHAL_MARK    = register("entity.marshal.mark");
+    public static final SoundEvent MARSHAL_CALL    = register("entity.marshal.call");
+    public static final SoundEvent MARSHAL_TROPHY_FLASH = register("block.marshal_lamp.flash");
+    public static final SoundEvent GUNLAYER_PING   = register("entity.gunlayer.ping");
+    public static final SoundEvent GUNLAYER_ECHO   = register("entity.gunlayer.echo");
+    public static final SoundEvent GUNLAYER_LAY    = register("entity.gunlayer.lay");
+    public static final SoundEvent GUNLAYER_SHOT   = register("entity.gunlayer.shot");
+    public static final SoundEvent GUNLAYER_GLANCE = register("entity.gunlayer.glance");
+    public static final SoundEvent GUNLAYER_CLUB   = register("entity.gunlayer.club");
+    public static final SoundEvent GUNLAYER_TROPHY_TURN = register("block.gunlayer_rangefinder.turn");
 
     private VoidHeartSounds()
     {

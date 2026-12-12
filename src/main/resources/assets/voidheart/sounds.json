@@ -6194,6 +6194,800 @@
       }
     ]
   },
+  "block.underway_cell.whine": {
+    "subtitle": "subtitles.voidheart.block.underway_cell.whine",
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/attack_loop",
+        "pitch": 1.33,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.underway_cell.burst": {
+    "subtitle": "subtitles.voidheart.block.underway_cell.burst",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "block.underway_main.hiss": {
+    "subtitle": "subtitles.voidheart.block.underway_main.hiss",
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 1.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.underway_main.tick": {
+    "subtitle": "subtitles.voidheart.block.underway_main.tick",
+    "sounds": [
+      {
+        "name": "minecraft:random/click",
+        "pitch": 1.8,
+        "volume": 0.4
+      }
+    ]
+  },
+  "block.underway_main.strain": {
+    "subtitle": "subtitles.voidheart.block.underway_main.strain",
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 0.75
+      }
+    ]
+  },
+  "block.underway_main.shudder": {
+    "subtitle": "subtitles.voidheart.block.underway_main.shudder",
+    "sounds": [
+      {
+        "name": "minecraft:block/chain/step1",
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:block/chain/step2",
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:block/chain/step3",
+        "pitch": 0.55
+      },
+      {
+        "name": "minecraft:block/chain/step4",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "block.underway_main.burst": {
+    "subtitle": "subtitles.voidheart.block.underway_main.burst",
+    "sounds": [
+      {
+        "name": "minecraft:mob/breeze/wind_burst1",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:mob/breeze/wind_burst2",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:mob/breeze/wind_burst3",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.underway_main.valve": {
+    "subtitle": "subtitles.voidheart.block.underway_main.valve",
+    "sounds": [
+      {
+        "name": "minecraft:block/grindstone/grindstone1",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block/grindstone/grindstone2",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block/grindstone/grindstone3",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.underway_main.steam": {
+    "subtitle": "subtitles.voidheart.block.underway_main.steam",
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 0.55,
+        "volume": 0.8
+      }
+    ]
+  },
+  "block.underway_surge_door.weep": {
+    "subtitle": "subtitles.voidheart.block.underway_surge_door.weep",
+    "sounds": [
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water1",
+        "pitch": 0.85,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water4",
+        "pitch": 0.85,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water7",
+        "pitch": 0.85,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water10",
+        "pitch": 0.85,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water13",
+        "pitch": 0.85,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.underway_surge_door.groan": {
+    "subtitle": "subtitles.voidheart.block.underway_surge_door.groan",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak1",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak2",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak3",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak4",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:ambient/nether/warped_forest/creak5",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "block.underway_surge_door.roar": {
+    "subtitle": "subtitles.voidheart.block.underway_surge_door.roar",
+    "sounds": [
+      {
+        "name": "minecraft:item/trident/riptide1",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:item/trident/riptide2",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:item/trident/riptide3",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "block.underway_surge_door.surge": {
+    "subtitle": "subtitles.voidheart.block.underway_surge_door.surge",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/underwater/enter1",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:ambient/underwater/enter2",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:ambient/underwater/enter3",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "block.underway_surge_door.crash": {
+    "subtitle": "subtitles.voidheart.block.underway_surge_door.crash",
+    "sounds": [
+      {
+        "name": "minecraft:liquid/heavy_splash",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "block.underway_surge_door.drain": {
+    "subtitle": "subtitles.voidheart.block.underway_surge_door.drain",
+    "sounds": [
+      {
+        "name": "minecraft:block/bubble_column/whirlpool_ambient1",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block/bubble_column/whirlpool_ambient2",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block/bubble_column/whirlpool_ambient3",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block/bubble_column/whirlpool_ambient4",
+        "pitch": 0.7,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block/bubble_column/whirlpool_ambient5",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.stoker.whistle": {
+    "subtitle": "subtitles.voidheart.entity.stoker.whistle",
+    "sounds": [
+      {
+        "name": "minecraft:event/raid/raidhorn_01",
+        "pitch": 1.7,
+        "volume": 0.7,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:event/raid/raidhorn_02",
+        "pitch": 1.7,
+        "volume": 0.7,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:event/raid/raidhorn_03",
+        "pitch": 1.7,
+        "volume": 0.7,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:event/raid/raidhorn_04",
+        "pitch": 1.7,
+        "volume": 0.7,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.stoker.roar": {
+    "subtitle": "subtitles.voidheart.entity.stoker.roar",
+    "sounds": [
+      {
+        "name": "minecraft:block/blastfurnace/blastfurnace1",
+        "pitch": 0.55,
+        "volume": 1.0,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:block/blastfurnace/blastfurnace2",
+        "pitch": 0.55,
+        "volume": 1.0,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:block/blastfurnace/blastfurnace3",
+        "pitch": 0.55,
+        "volume": 1.0,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:block/blastfurnace/blastfurnace4",
+        "pitch": 0.55,
+        "volume": 1.0,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:block/blastfurnace/blastfurnace5",
+        "pitch": 0.55,
+        "volume": 1.0,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.stoker.embers": {
+    "subtitle": "subtitles.voidheart.entity.stoker.embers",
+    "sounds": [
+      {
+        "name": "minecraft:block/campfire/crackle1",
+        "pitch": 0.7,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block/campfire/crackle2",
+        "pitch": 0.7,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block/campfire/crackle3",
+        "pitch": 0.7,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block/campfire/crackle4",
+        "pitch": 0.7,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block/campfire/crackle5",
+        "pitch": 0.7,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block/campfire/crackle6",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.stoker_whistle.shrill": {
+    "subtitle": "subtitles.voidheart.block.stoker_whistle.shrill",
+    "sounds": [
+      {
+        "name": "minecraft:event/raid/raidhorn_01",
+        "pitch": 1.9,
+        "volume": 0.5,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:event/raid/raidhorn_02",
+        "pitch": 1.9,
+        "volume": 0.5,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:event/raid/raidhorn_03",
+        "pitch": 1.9,
+        "volume": 0.5,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:event/raid/raidhorn_04",
+        "pitch": 1.9,
+        "volume": 0.5,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.marshal.shutter": {
+    "subtitle": "subtitles.voidheart.entity.marshal.shutter",
+    "sounds": [
+      {
+        "name": "minecraft:block/iron_trapdoor/close1",
+        "pitch": 1.6,
+        "volume": 0.6,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:block/iron_trapdoor/close2",
+        "pitch": 1.6,
+        "volume": 0.6,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:block/iron_trapdoor/close3",
+        "pitch": 1.6,
+        "volume": 0.6,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:block/iron_trapdoor/close4",
+        "pitch": 1.6,
+        "volume": 0.6,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:block/copper_trapdoor/toggle1",
+        "pitch": 1.5,
+        "volume": 0.5,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:block/copper_trapdoor/toggle2",
+        "pitch": 1.5,
+        "volume": 0.5,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.marshal.answer": {
+    "subtitle": "subtitles.voidheart.entity.marshal.answer",
+    "sounds": [
+      {
+        "name": "minecraft:random/click",
+        "pitch": 1.8,
+        "volume": 0.35,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "minecraft:block/copper_bulb/toggle",
+        "pitch": 1.6,
+        "volume": 0.3,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "entity.marshal.mark": {
+    "subtitle": "subtitles.voidheart.entity.marshal.mark",
+    "sounds": [
+      {
+        "name": "minecraft:block/trial_spawner/close_shutter",
+        "pitch": 1.3,
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:block/vault/open_shutter",
+        "pitch": 1.4,
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.marshal.call": {
+    "subtitle": "subtitles.voidheart.entity.marshal.call",
+    "sounds": [
+      {
+        "name": "minecraft:block/bell/bell_use01",
+        "pitch": 0.5,
+        "volume": 1.0,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:block/bell/bell_use02",
+        "pitch": 0.5,
+        "volume": 1.0,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "block.marshal_lamp.flash": {
+    "subtitle": "subtitles.voidheart.block.marshal_lamp.flash",
+    "sounds": [
+      {
+        "name": "minecraft:block/iron_trapdoor/close1",
+        "pitch": 1.8,
+        "volume": 0.25,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "minecraft:block/iron_trapdoor/close2",
+        "pitch": 1.8,
+        "volume": 0.25,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "entity.gunlayer.ping": {
+    "subtitle": "subtitles.voidheart.entity.gunlayer.ping",
+    "sounds": [
+      {
+        "name": "minecraft:note/iron_xylophone",
+        "pitch": 1.9,
+        "volume": 0.8,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:note/iron_xylophone",
+        "pitch": 2.0,
+        "volume": 0.8,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:random/anvil_land",
+        "pitch": 2.0,
+        "volume": 0.18,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.gunlayer.echo": {
+    "subtitle": "subtitles.voidheart.entity.gunlayer.echo",
+    "sounds": [
+      {
+        "name": "minecraft:note/iron_xylophone",
+        "pitch": 1.8,
+        "volume": 0.3,
+        "attenuation_distance": 40
+      },
+      {
+        "name": "minecraft:note/iron_xylophone",
+        "pitch": 1.85,
+        "volume": 0.3,
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "entity.gunlayer.lay": {
+    "subtitle": "subtitles.voidheart.entity.gunlayer.lay",
+    "sounds": [
+      {
+        "name": "minecraft:item/crossbow/loading_middle1",
+        "pitch": 0.6,
+        "volume": 0.7,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:item/crossbow/loading_middle2",
+        "pitch": 0.6,
+        "volume": 0.7,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:item/crossbow/loading_middle3",
+        "pitch": 0.6,
+        "volume": 0.7,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:item/crossbow/loading_middle4",
+        "pitch": 0.6,
+        "volume": 0.7,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "minecraft:item/spyglass/use",
+        "pitch": 0.7,
+        "volume": 0.9,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.gunlayer.shot": {
+    "subtitle": "subtitles.voidheart.entity.gunlayer.shot",
+    "sounds": [
+      {
+        "name": "minecraft:item/crossbow/shoot1",
+        "pitch": 0.5,
+        "volume": 1.0,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:item/crossbow/shoot2",
+        "pitch": 0.5,
+        "volume": 1.0,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:item/crossbow/shoot3",
+        "pitch": 0.5,
+        "volume": 1.0,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "entity.gunlayer.glance": {
+    "subtitle": "subtitles.voidheart.entity.gunlayer.glance",
+    "sounds": [
+      {
+        "name": "minecraft:item/trident/ground_impact1",
+        "pitch": 1.5,
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item/trident/ground_impact2",
+        "pitch": 1.5,
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item/trident/ground_impact3",
+        "pitch": 1.5,
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item/trident/ground_impact4",
+        "pitch": 1.5,
+        "volume": 0.9,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item/spear/hit1",
+        "pitch": 1.6,
+        "volume": 0.8,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item/spear/hit2",
+        "pitch": 1.6,
+        "volume": 0.8,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:item/spear/hit3",
+        "pitch": 1.6,
+        "volume": 0.8,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "entity.gunlayer.club": {
+    "subtitle": "subtitles.voidheart.entity.gunlayer.club",
+    "sounds": [
+      {
+        "name": "minecraft:item/mace/smash_ground1",
+        "pitch": 1.2,
+        "volume": 0.8,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:item/mace/smash_ground2",
+        "pitch": 1.2,
+        "volume": 0.8,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:item/mace/smash_ground3",
+        "pitch": 1.2,
+        "volume": 0.8,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:item/mace/smash_ground4",
+        "pitch": 1.2,
+        "volume": 0.8,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "block.gunlayer_rangefinder.turn": {
+    "subtitle": "subtitles.voidheart.block.gunlayer_rangefinder.turn",
+    "sounds": [
+      {
+        "name": "minecraft:item/spyglass/use",
+        "pitch": 1.6,
+        "volume": 0.2,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "minecraft:item/spyglass/stop",
+        "pitch": 1.6,
+        "volume": 0.2,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "ambient.underway.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/nether_wastes/ambience",
+        "pitch": 0.45,
+        "volume": 0.16,
+        "stream": true
+      }
+    ]
+  },
+  "ambient.underway.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/cave/cave16",
+        "pitch": 0.65,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave21",
+        "pitch": 0.6,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:ambient/cave/cave23",
+        "pitch": 0.7,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.underway.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water_cauldron5",
+        "pitch": 0.7,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water_cauldron6",
+        "pitch": 0.7,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water_cauldron7",
+        "pitch": 0.7,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/pointed_dripstone/drip_water_cauldron8",
+        "pitch": 0.7,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient/underwater/additions/bass_whale1",
+        "pitch": 0.45,
+        "volume": 0.18
+      },
+      {
+        "name": "minecraft:ambient/underwater/additions/bass_whale2",
+        "pitch": 0.45,
+        "volume": 0.18
+      },
+      {
+        "name": "minecraft:ambient/nether/basalt_deltas/long_debris1",
+        "pitch": 0.6,
+        "volume": 0.18
+      },
+      {
+        "name": "minecraft:ambient/nether/basalt_deltas/debris3",
+        "pitch": 0.55,
+        "volume": 0.15
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind1",
+        "pitch": 0.4,
+        "volume": 0.14
+      },
+      {
+        "name": "minecraft:ambient/nether/soulsand_valley/wind3",
+        "pitch": 0.4,
+        "volume": 0.14
+      }
+    ]
+  },
+  "block.underway_cabinet.hum": {
+    "subtitle": "subtitles.voidheart.block.underway_cabinet.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/ambient",
+        "pitch": 0.6,
+        "volume": 0.5,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "block.underway_machine.throb": {
+    "subtitle": "subtitles.voidheart.block.underway_machine.throb",
+    "sounds": [
+      {
+        "name": "minecraft:block/respawn_anchor/ambient1",
+        "pitch": 0.6,
+        "volume": 0.6,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:block/respawn_anchor/ambient2",
+        "pitch": 0.6,
+        "volume": 0.6,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "minecraft:block/respawn_anchor/ambient3",
+        "pitch": 0.6,
+        "volume": 0.6,
+        "attenuation_distance": 16
+      }
+    ]
+  },
   "block.wind_chime.tube": {
     "subtitle": "subtitles.voidheart.block.wind_chime.tube",
     "sounds": [

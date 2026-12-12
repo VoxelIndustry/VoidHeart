@@ -3,7 +3,6 @@ package net.voxelindustry.voidheart.common.world.daedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.EliteAffix;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -35,7 +34,7 @@ public final class DaedalusElites
      */
     public static List<EliteAffix> affixes(DaedalusMob mob)
     {
-        return Arrays.stream(EliteAffix.values())
+        return EliteAffix.GIFTS.stream()
                 .filter(affix -> mob != DaedalusMob.LEGIONARY || affix != EliteAffix.SPLITTING)
                 .filter(affix -> mob != DaedalusMob.WRAITH_BEAST || affix != EliteAffix.HASTENED)
                 .toList();

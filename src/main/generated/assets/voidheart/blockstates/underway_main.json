@@ -1,0 +1,109 @@
+{
+  "variants": {
+    "facing=east,pressure=burst": {
+      "model": "voidheart:block/underway_main_burst",
+      "y": 90
+    },
+    "facing=east,pressure=cold": {
+      "model": "voidheart:block/underway_main",
+      "y": 90
+    },
+    "facing=east,pressure=live": {
+      "model": "voidheart:block/underway_main",
+      "y": 90
+    },
+    "facing=east,pressure=shake": {
+      "model": "voidheart:block/underway_main_shake",
+      "y": 90
+    },
+    "facing=east,pressure=shut": {
+      "model": "voidheart:block/underway_main",
+      "y": 90
+    },
+    "facing=east,pressure=spent": {
+      "model": "voidheart:block/underway_main",
+      "y": 90
+    },
+    "facing=east,pressure=tell": {
+      "model": "voidheart:block/underway_main",
+      "y": 90
+    },
+    "facing=north,pressure=burst": {
+      "model": "voidheart:block/underway_main_burst"
+    },
+    "facing=north,pressure=cold": {
+      "model": "voidheart:block/underway_main"
+    },
+    "facing=north,pressure=live": {
+      "model": "voidheart:block/underway_main"
+    },
+    "facing=north,pressure=shake": {
+      "model": "voidheart:block/underway_main_shake"
+    },
+    "facing=north,pressure=shut": {
+      "model": "voidheart:block/underway_main"
+    },
+    "facing=north,pressure=spent": {
+      "model": "voidheart:block/underway_main"
+    },
+    "facing=north,pressure=tell": {
+      "model": "voidheart:block/underway_main"
+    },
+    "facing=south,pressure=burst": {
+      "model": "voidheart:block/underway_main_burst",
+      "y": 180
+    },
+    "facing=south,pressure=cold": {
+      "model": "voidheart:block/underway_main",
+      "y": 180
+    },
+    "facing=south,pressure=live": {
+      "model": "voidheart:block/underway_main",
+      "y": 180
+    },
+    "facing=south,pressure=shake": {
+      "model": "voidheart:block/underway_main_shake",
+      "y": 180
+    },
+    "facing=south,pressure=shut": {
+      "model": "voidheart:block/underway_main",
+      "y": 180
+    },
+    "facing=south,pressure=spent": {
+      "model": "voidheart:block/underway_main",
+      "y": 180
+    },
+    "facing=south,pressure=tell": {
+      "model": "voidheart:block/underway_main",
+      "y": 180
+    },
+    "facing=west,pressure=burst": {
+      "model": "voidheart:block/underway_main_burst",
+      "y": 270
+    },
+    "facing=west,pressure=cold": {
+      "model": "voidheart:block/underway_main",
+      "y": 270
+    },
+    "facing=west,pressure=live": {
+      "model": "voidheart:block/underway_main",
+      "y": 270
+    },
+    "facing=west,pressure=shake": {
+      "model": "voidheart:block/underway_main_shake",
+      "y": 270
+    },
+    "facing=west,pressure=shut": {
+      "model": "voidheart:block/underway_main",
+      "y": 270
+    },
+    "facing=west,pressure=spent": {
+      "model": "voidheart:block/underway_main",
+      "y": 270
+    },
+    "facing=west,pressure=tell": {
+      "model": "voidheart:block/underway_main",
+      "y": 270
+    }
+  }
+}

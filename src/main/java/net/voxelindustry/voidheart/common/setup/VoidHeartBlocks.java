@@ -134,6 +134,8 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwayShutterBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayHatchBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayPropBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
+import net.voxelindustry.voidheart.common.content.underway.CookOff;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayTrackBlock;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 import java.util.function.BiFunction;
@@ -213,6 +215,9 @@ public class VoidHeartBlocks
     public static Block CATALOGUE_DRAWER;
     public static Block REGISTRAR_LEDGER;
     public static Block PENDULUM_EYE;
+    public static Block STOKER_WHISTLE;
+    public static Block MARSHAL_LAMP;
+    public static Block GUNLAYER_RANGEFINDER;
     public static Block FUNERARY_ORB;
     public static Block SARCOPHAGUS;
     public static Block VOIDSTONE_GLYPHS;
@@ -404,6 +409,9 @@ public class VoidHeartBlocks
     public static Block UNDERWAY_BALLAST;
     public static Block UNDERWAY_RUBBLE;
     public static Block UNDERWAY_DOOR;
+    public static Block UNDERWAY_LOCKER;
+    public static Block UNDERWAY_SURGE_DOOR;
+    public static Block UNDERWAY_CRATE;
 
     public static Block ATELIER_ASHLAR;
     public static Block ATELIER_FLAGS;
@@ -681,6 +689,28 @@ public class VoidHeartBlocks
                         .lightLevel(net.voxelindustry.voidheart.common.content.daedalus.PendulumEyeBlock::light)
                         .noOcclusion(),
                 (block, properties) -> new LoreBlockItem(block, properties, MODID + ".pendulum_eye.lore"));
+        STOKER_WHISTLE = registerBlock("stoker_whistle", net.voxelindustry.voidheart.common.content.underway.StokerWhistleBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.GOLD)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.METAL)
+                        .strength(2.0F, 6.0F)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".stoker_whistle.lore"));
+        MARSHAL_LAMP = registerBlock("marshal_lamp", net.voxelindustry.voidheart.common.content.underway.MarshalLampBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.GOLD)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.METAL)
+                        .strength(2.0F, 6.0F)
+                        .lightLevel(state -> state.getValue(net.voxelindustry.voidheart.common.content.underway.MarshalLampBlock.LIT) ? net.voxelindustry.voidheart.common.content.underway.MarshalLampBlock.LIGHT : 0)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".marshal_lamp.lore"));
+        GUNLAYER_RANGEFINDER = registerBlock("gunlayer_rangefinder", net.voxelindustry.voidheart.common.content.underway.GunlayerRangefinderBlock::new, BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.GOLD)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.METAL)
+                        .strength(2.0F, 6.0F)
+                        .noOcclusion(),
+                (block, properties) -> new LoreBlockItem(block, properties, MODID + ".gunlayer_rangefinder.lore"));
         // An archive's catalogue drawer breaks like its wall while empty and can't be broken while it holds something; it only comes away whole under silk
         // touch, and no blast shifts it
         CATALOGUE_DRAWER = registerBlock("catalogue_drawer", net.voxelindustry.voidheart.common.content.daedalus.CatalogueDrawerBlock::new, BlockBehaviour.Properties.of()
@@ -1231,6 +1261,17 @@ public class VoidHeartBlocks
         // Armour like the shell around it: a door that could be mined out would make a lockdown mean nothing
         UNDERWAY_DOOR = registerBlock("underway_door", properties -> new UnderwayDoorBlock(BlockSetType.COPPER, properties), BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
                 .strength(-1.0F, 3600000.0F).noOcclusion().pushReaction(PushReaction.IMMOVEABLE), true);
+        // A section's locker can't be broken while sealed; once open it breaks to nothing but what it still holds
+        UNDERWAY_LOCKER = registerBlock("underway_section_locker", net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL).instrument(NoteBlockInstrument.IRON_XYLOPHONE).sound(SoundType.METAL)
+                .strength(-1.0F, 3600000.0F).noLootTable(), true);
+        // A supply crate breaks by hand to nothing but what it holds, so the Underway's stores can't be carried off as wood
+        UNDERWAY_CRATE = registerBlock("underway_supply_crate", net.voxelindustry.voidheart.common.content.underway.UnderwayCrateBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).sound(SoundType.WOOD)
+                .strength(2.0F, 3.0F).noLootTable(), true);
+        // Unbreakable, but a blast reaches it to burst it, so it isn't as blast proof as the shell round it
+        UNDERWAY_SURGE_DOOR = registerBlock("underway_surge_door", net.voxelindustry.voidheart.common.content.underway.UnderwaySurgeDoorBlock::new,
+                underwayShell(MapColor.METAL, SoundType.NETHERITE_BLOCK).strength(-1.0F, 6.0F).pushReaction(PushReaction.IMMOVEABLE), true);
         for (var prop : UnderwayProp.values())
         {
             var sound = switch (prop.sound())
@@ -1246,13 +1287,19 @@ public class VoidHeartBlocks
                     .strength(1.5F, 6.0F)
                     .sound(sound)
                     .noOcclusion()
-                    .lightLevel(state -> prop.light())
+                    .lightLevel(UnderwayCellBlock.isCell(prop) ? state -> CookOff.light(state.getValue(UnderwayCellBlock.COOK)) : state -> prop.light())
                     .pushReaction(PushReaction.POPPED);
             if (!handHarvested(sound))
                 properties.requiresCorrectToolForDrops();
             // A cabinet belongs to its section, so it cannot be carried off
             if (prop == UnderwayProp.BREAKER_CABINET || prop == UnderwayProp.BREAKER_CABINET_LIVE)
                 UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new UnderwayCabinetBlock(blockProperties, prop), properties.strength(-1.0F, 3600000.0F), true));
+            else if (UnderwayCellBlock.isCell(prop))
+                UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new UnderwayCellBlock(blockProperties, prop), properties, true));
+            // A main is the fort's as much as its shell, so it cannot be carried off; a blast still reaches it, to rupture it
+            else if (net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock.isMain(prop))
+                UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock(blockProperties, prop),
+                        properties.strength(-1.0F, 6.0F), true));
             else
                 UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new UnderwayPropBlock(blockProperties, prop), properties, true));
         }

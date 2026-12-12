@@ -123,6 +123,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new BeamFocusProvider(), BeamFocusBlock.class);
         registration.registerBlockComponent(new ShroudAltarProvider(), ShroudAltarBlock.class);
         registration.registerBlockComponent(new DaedalusStrongboxProvider(), DaedalusStrongboxBlock.class);
+        registration.registerBlockComponent(new UnderwayLockerProvider(), net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock.class);
         registration.registerBlockComponent(new WroughtAnchorProvider(), WroughtAnchorBlock.class);
         registration.registerBlockComponent(new AtelierLockProvider(), AtelierLockBlock.class);
         registration.registerBlockComponent(new KnowledgeRepositoryProvider(), KnowledgeRepositoryBlock.class);

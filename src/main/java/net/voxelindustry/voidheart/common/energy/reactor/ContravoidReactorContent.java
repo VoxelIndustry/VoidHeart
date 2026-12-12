@@ -39,8 +39,9 @@ public final class ContravoidReactorContent
 
     public static BlockEntityType<ContravoidReactorTile> CONTRAVOID_REACTOR_TILE;
     public static BlockEntityType<ReactorIntakeTile>     REACTOR_INTAKE_TILE;
+    public static net.fabricmc.fabric.api.menu.v1.ExtendedMenuType<ReactorIntakeMenu, net.minecraft.core.BlockPos> REACTOR_INTAKE_MENU;
 
-    private static final List<String> FUELS = List.of("contravoid", "stillness", "fiery", "suffering");
+    private static final List<String> FUELS = List.of("contravoid", "stillness", "fiery", "suffering", "allicium");
 
     private ContravoidReactorContent()
     {
@@ -71,11 +72,14 @@ public final class ContravoidReactorContent
         VoidHeartTiles.registerTile(CONTRAVOID_REACTOR_TILE = FabricBlockEntityTypeBuilder.create(ContravoidReactorTile::new, CONTRAVOID_REACTOR_CORE).build(),
                 "contravoid_reactor_core");
         VoidHeartTiles.registerTile(REACTOR_INTAKE_TILE = FabricBlockEntityTypeBuilder.create(ReactorIntakeTile::new, REACTOR_INTAKE).build(), "reactor_intake");
+        REACTOR_INTAKE_MENU = net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.MENU,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(net.voxelindustry.voidheart.VoidHeart.MODID, "reactor_intake"),
+                new net.fabricmc.fabric.api.menu.v1.ExtendedMenuType<>(ReactorIntakeMenu::new, net.minecraft.core.BlockPos.STREAM_CODEC));
     }
 
     /**
-     * /voidheart energy reactor fill &lt;pos&gt; &lt;contravoid|stillness|fiery|suffering&gt; &lt;amount&gt; puts fuel straight into the intakes of the
-     * reactor at pos (its core, or any block of its shell), for review.
+     * /voidheart energy reactor fill &lt;pos&gt; &lt;contravoid|stillness|fiery|suffering|allicium&gt; &lt;amount&gt; puts fuel straight into the intakes of
+     * the reactor at pos (its core, or any block of its shell), for review; allicium is counted in shards.
      */
     public static void registerCommands(LiteralArgumentBuilder<CommandSourceStack> energy)
     {
@@ -117,9 +121,9 @@ public final class ContravoidReactorContent
         var pos = BlockPosArgument.getLoadedBlockPos(context, "pos");
         var name = StringArgumentType.getString(context, "fuel");
         var type = typeNamed(name);
-        if (type == null)
+        if (type == null && !name.equals("allicium"))
         {
-            source.sendFailure(Component.literal("Reactors take contravoid, stillness, fiery or suffering"));
+            source.sendFailure(Component.literal("Reactors take contravoid, stillness, fiery, suffering or allicium"));
             return 0;
         }
 
@@ -129,6 +133,17 @@ public final class ContravoidReactorContent
         {
             source.sendFailure(Component.literal("No Contravoid Reactor at " + pos.toShortString()));
             return 0;
+        }
+        if (type == null)
+        {
+            var shards = core.fillAllicium(IntegerArgumentType.getInteger(context, "amount"));
+            if (shards == 0)
+            {
+                source.sendFailure(Component.literal("Neither intake takes allicium now: it goes across from the Contravoid, in place of an essence"));
+                return 0;
+            }
+            source.sendSuccess(() -> Component.literal("Filled " + shards + " allicium shards"), false);
+            return shards;
         }
 
         var filled = core.fill(type, IntegerArgumentType.getInteger(context, "amount"));

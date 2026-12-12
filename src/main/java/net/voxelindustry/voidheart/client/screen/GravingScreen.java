@@ -92,15 +92,39 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int BAR_H      = 5;
     private static final int NOTCH      = 5;
     private static final int VIALS_Y    = 21;
-    private static final int VIAL_W     = 8;
+    private static final int VIAL_W     = 10;
     private static final int VIAL_H     = 10;
-    private static final int VIAL_GAP   = 2;
+    /** One pixel, so the six wider vials leave the Lift button room for its word. */
+    private static final int VIAL_GAP   = 1;
+    /** A table vial is its essence's icon, shaded from the top by what its tank lacks. */
+    private static final int VIAL_ICON  = 8;
+    private static final int VIAL_SHADE = 0xB8080510;
     private static final int PALETTE_Y  = 35;
-    private static final int CHIP_W     = 16;
-    private static final int CHIP_H     = 10;
-    private static final int CHIP_GAP   = 1;
-    private static final int ROW_GAP    = 1;
-    private static final int CHIPS_ROW  = 7;
+    private static final int PALETTE_INSET = 6;
+    private static final int PALETTE_W  = TABLET_W - 2 * PALETTE_INSET;
+    /** Height the palette may fill, down to the tablet's foot. */
+    private static final int PALETTE_ROOM = TABLET_H - PALETTE_Y - 3;
+    private static final int ROLE_LABEL_H = 9;
+    private static final int ROLE_GAP     = 2;
+    private static final int ROLE_RULE_LEAST = 6;
+    /**
+     * The sizes the palette's chips come in, largest first: the first whose rows fit the tablet is used, so the few glyphs a newcomer knows show large and
+     * named by role, and a full palette falls back to the small chips.
+     */
+    private static final ChipSize[] CHIP_SIZES = {
+            new ChipSize(24, 14, 2, 2, 3, true),
+            new ChipSize(20, 10, 2, 2, 2, true),
+            new ChipSize(24, 14, 2, 2, 3, false),
+            new ChipSize(20, 10, 2, 2, 2, false),
+            new ChipSize(16, 10, 1, 1, 1, false),
+            new ChipSize(16, 10, 1, 0, 1, false),
+            // Seven to a row, so a palette of every glyph, the profane ones too, still fits the tablet
+            new ChipSize(15, 10, 0, 0, 1, false)
+    };
+    /** How far a glyph the player can't pay for fades: its back and rim, while its mark stays readable. */
+    private static final int LACK_MARK_ALPHA = 0xE0;
+    private static final int LACK_NOTCH      = 3;
+    private static final String ELLIPSIS     = "…";
     static final int SLATE_LIP  = 4;
     private static final int SIDE_GAP     = 3;
     /** Room kept clear at the screen's edges. */
@@ -135,13 +159,12 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int NODE         = 16;
     private static final int ARROW        = 4;
     private static final int GRAPH_LIFT_W = 70;
-    private static final int GRAPH_LIFT_H = 12;
+    private static final int GRAPH_LIFT_H = 14;
     private static final int EDGE_COLOR   = 0xFF4FA89A;
-    private static final int LOOSE_COLOR  = 0xFF5A4A66;
 
     // Narrower than the table and the graph side by side, the two take turns under a pair of tabs above the slab
     private static final int TABBED_BELOW = PANEL_W + SIDE_GAP + GRAPH_W;
-    private static final int TAB_H        = 11;
+    private static final int TAB_H        = 13;
     private static final int TAB_MIN_W    = 40;
     private static final int TAB_GAP      = 2;
 
@@ -157,6 +180,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int ADDED_COLOR   = 0xFF8E78B8;
     private static final int BAR_BACK      = 0xFF08050C;
     private static final int NOTCH_COLOR   = 0xFF2A2038;
+    private static final int NOTCH_EMPTY_COLOR = 0xFF6A5A85;
     static final int SLATE_COLOR   = 0xFF2D262F;
     static final int SLATE_EDGE    = 0xFF130D0E;
     static final int SLATE_LIGHT   = 0xFF3E3C45;
@@ -222,6 +246,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private int ownPresses;
     /** Where the reading line was last drawn: x, y, width, height. */
     private int @Nullable [] whisperBounds;
+    /** The reading line whole, while the line drawn is cut short; null while it fits. */
+    private @Nullable Component whisperFull;
     private @Nullable Foretold foretoldFor;
     private List<Component> foretold = List.of();
     private @Nullable ForesightPane foresight;
@@ -397,38 +423,105 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         };
     }
 
-    // The palette: the glyphs the player knows, a row for each role, triggers over as many rows as they need
+    // The palette: the glyphs the player knows, a group for each role, each over as many rows as it needs
 
-    private record Chip(Glyph glyph, int x, int y)
+    /**
+     * @param gap    between chips side by side
+     * @param rowGap between rows, and between roles when they go unnamed
+     * @param dot    pixels a cell of the glyph's shape takes
+     * @param labels whether each role is named over its chips
+     */
+    private record ChipSize(int width, int height, int gap, int rowGap, int dot, boolean labels)
     {
+        int perRow()
+        {
+            return (PALETTE_W + gap) / (width + gap);
+        }
+
+        int rows(int glyphs)
+        {
+            return (glyphs + perRow() - 1) / perRow();
+        }
+
+        /** How tall the palette stands with these groups of glyphs. */
+        int height(List<List<Glyph>> groups)
+        {
+            int height = 0;
+            for (int i = 0; i < groups.size(); i++)
+            {
+                int rows = rows(groups.get(i).size());
+                if (i > 0)
+                    height += labels ? ROLE_GAP : rowGap;
+                if (labels)
+                    height += ROLE_LABEL_H;
+                height += rows * this.height + (rows - 1) * rowGap;
+            }
+            return height;
+        }
+    }
+
+    private record Chip(Glyph glyph, int x, int y, ChipSize size)
+    {
+        boolean contains(double mouseX, double mouseY)
+        {
+            return mouseX >= x && mouseX < x + size.width() && mouseY >= y && mouseY < y + size.height();
+        }
+    }
+
+    private record RoleLabel(GlyphRole role, int y)
+    {
+    }
+
+    private record Palette(List<Chip> chips, List<RoleLabel> labels)
+    {
+    }
+
+    private Palette palette()
+    {
+        var roles = new ArrayList<GlyphRole>();
+        var groups = new ArrayList<List<Glyph>>();
+        for (var role : ROWS)
+        {
+            var known = Glyph.of(role).stream().filter(menu::knows).toList();
+            if (known.isEmpty())
+                continue;
+            roles.add(role);
+            groups.add(known);
+        }
+        var size = CHIP_SIZES[CHIP_SIZES.length - 1];
+        for (var candidate : CHIP_SIZES)
+            if (candidate.height(groups) <= PALETTE_ROOM)
+            {
+                size = candidate;
+                break;
+            }
+
+        var tablet = tablet();
+        var chips = new ArrayList<Chip>();
+        var labels = new ArrayList<RoleLabel>();
+        int y = tablet.y() + PALETTE_Y;
+        for (int i = 0; i < groups.size(); i++)
+        {
+            if (i > 0)
+                y += size.labels() ? ROLE_GAP : size.rowGap();
+            if (size.labels())
+            {
+                labels.add(new RoleLabel(roles.get(i), y));
+                y += ROLE_LABEL_H;
+            }
+            var group = groups.get(i);
+            for (int at = 0; at < group.size(); at++)
+                chips.add(new Chip(group.get(at), tablet.x() + PALETTE_INSET + at % size.perRow() * (size.width() + size.gap()),
+                        y + at / size.perRow() * (size.height() + size.rowGap()), size));
+            int rows = size.rows(group.size());
+            y += rows * size.height() + (rows - 1) * size.rowGap();
+        }
+        return new Palette(chips, labels);
     }
 
     private List<Chip> chips()
     {
-        var tablet = tablet();
-        var chips = new ArrayList<Chip>();
-        int row = 0;
-        for (var role : ROWS)
-        {
-            int column = 0;
-            boolean any = false;
-            for (var glyph : Glyph.of(role))
-            {
-                if (!menu.knows(glyph))
-                    continue;
-                if (column == CHIPS_ROW)
-                {
-                    column = 0;
-                    row++;
-                }
-                chips.add(new Chip(glyph, tablet.x() + 6 + column * (CHIP_W + CHIP_GAP), tablet.y() + PALETTE_Y + row * (CHIP_H + ROW_GAP)));
-                column++;
-                any = true;
-            }
-            if (any)
-                row++;
-        }
-        return chips;
+        return palette().chips();
     }
 
     private @Nullable Glyph chipUnder(double mouseX, double mouseY)
@@ -436,7 +529,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (!showsTable())
             return null;
         for (var chip : chips())
-            if (mouseX >= chip.x() && mouseX < chip.x() + CHIP_W && mouseY >= chip.y() && mouseY < chip.y() + CHIP_H)
+            if (chip.contains(mouseX, mouseY))
                 return chip.glyph();
         return null;
     }
@@ -645,6 +738,13 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (event.key() == InputConstants.KEY_ESCAPE && foresight.wide())
         {
             foresight.close();
+            return true;
+        }
+        // A picked glyph is put down first, so Esc never closes the table on a hand still holding one
+        if (event.key() == InputConstants.KEY_ESCAPE && picked != null && showsTable())
+        {
+            picked = null;
+            rotation = 0;
             return true;
         }
         // F as the research scenes have it, but never over a slot, where the game swaps that slot's stack with the offhand
@@ -1213,12 +1313,20 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         boolean over = weight + added > bearable;
         int weightEnd = barX + Math.min(barW, barW * weight / bearable);
         graphics.fill(barX, barY, weightEnd, barY + BAR_H, WEIGHT_COLOR);
+        int filledEnd = weightEnd;
         if (added > 0)
-            ResearchScreen.warnedFill(graphics, weightEnd, barY, barX + Math.min(barW, barW * (weight + added) / bearable), barY + BAR_H, over ? LACK_COLOR : ADDED_COLOR);
+        {
+            filledEnd = barX + Math.min(barW, barW * (weight + added) / bearable);
+            ResearchScreen.warnedFill(graphics, weightEnd, barY, filledEnd, barY + BAR_H, over ? LACK_COLOR : ADDED_COLOR);
+            // What the picked glyph adds is parted from what the rune weighs already, the two lilacs being close
+            if (weight > 0 && filledEnd - weightEnd >= 2)
+                graphics.fill(weightEnd, barY, weightEnd + 1, barY + BAR_H, BAR_BACK);
+        }
+        // Notches dark across the filled bar and light across the empty, so they show on both
         for (int notch = NOTCH; notch < bearable; notch += NOTCH)
         {
             int x = barX + barW * notch / bearable;
-            graphics.fill(x, barY, x + 1, barY + BAR_H, NOTCH_COLOR);
+            graphics.fill(x, barY, x + 1, barY + BAR_H, x < filledEnd ? NOTCH_COLOR : NOTCH_EMPTY_COLOR);
         }
         // Past the end the bar has no room left to show it, so the whole bar is rimmed red instead
         if (over)
@@ -1228,9 +1336,22 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         {
             int x = barX + i * (VIAL_W + VIAL_GAP);
             int y = tablet.y() + VIALS_Y;
-            int fill = VIAL_H * menu.tank(VIALS[i]) / RuneBalance.TABLE_TANK;
             graphics.fill(x, y, x + VIAL_W, y + VIAL_H, BAR_BACK);
-            graphics.fill(x + 1, y + VIAL_H - fill, x + VIAL_W - 1, y + VIAL_H, 0xFF000000 | rgb(VIALS[i]));
+            int tank = menu.tank(VIALS[i]);
+            var icon = essenceIcon(VIALS[i]);
+            if (icon != null)
+            {
+                // The icon names the essence; what the tank lacks shades it from the top, so a full vial shows it whole and an empty one only dimly
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, icon, x + 1, y + 1, VIAL_ICON, VIAL_ICON);
+                int held = tank <= 0 ? 0 : Math.min(VIAL_ICON, (int) Math.ceil(VIAL_ICON * tank / (double) RuneBalance.TABLE_TANK));
+                if (held < VIAL_ICON)
+                    graphics.fill(x + 1, y + 1, x + 1 + VIAL_ICON, y + 1 + VIAL_ICON - held, VIAL_SHADE);
+            }
+            else
+            {
+                int fill = (VIAL_H - 2) * tank / RuneBalance.TABLE_TANK;
+                graphics.fill(x + 1, y + VIAL_H - 1 - fill, x + VIAL_W - 1, y + VIAL_H - 1, 0xFF000000 | rgb(VIALS[i]));
+            }
             // A vial the pocket's reserve backs is rimmed in the hoard's teal
             graphics.outline(x, y, VIAL_W, VIAL_H, menu.reserve(VIALS[i]) > 0 ? FITS_COLOR : CELL_LINE);
         }
@@ -1244,36 +1365,70 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             graphics.text(font, text, lift[0] + (lift[2] - font.width(text)) / 2, lift[1] + 2, hover ? PICKED_COLOR : MUTED_COLOR, false);
         }
 
-        var chips = chips();
-        if (chips.isEmpty())
+        var palette = palette();
+        if (palette.chips().isEmpty())
         {
-            var lines = font.split(Component.translatable(MODID + ".graving_screen.no_glyphs"), tablet.width() - 12);
+            var lines = font.split(Component.translatable(MODID + ".graving_screen.no_glyphs"), PALETTE_W);
             for (int i = 0; i < lines.size(); i++)
-                graphics.text(font, lines.get(i), tablet.x() + 6, tablet.y() + PALETTE_Y + i * 10, MUTED_COLOR, false);
+                graphics.text(font, lines.get(i), tablet.x() + PALETTE_INSET, tablet.y() + PALETTE_Y + i * 10, MUTED_COLOR, false);
             return;
         }
-        graphics.fill(tablet.x() + 6, tablet.y() + PALETTE_Y - 3, tablet.x() + tablet.width() - 6, tablet.y() + PALETTE_Y - 2, RULE_COLOR);
-        for (var chip : chips)
+        // Named roles carry their own rules, so the one parting the palette from the vials only shows without them
+        if (palette.labels().isEmpty())
+            graphics.fill(tablet.x() + PALETTE_INSET, tablet.y() + PALETTE_Y - 3, tablet.x() + tablet.width() - PALETTE_INSET, tablet.y() + PALETTE_Y - 2, RULE_COLOR);
+        for (var label : palette.labels())
+            extractRoleLabel(graphics, tablet, label);
+        for (var chip : palette.chips())
             extractChip(graphics, chip);
     }
 
+    /** A role's name over its chips, quiet like the hoard's section labels, with a rule running on from it. */
+    private void extractRoleLabel(GuiGraphicsExtractor graphics, Bounds tablet, RoleLabel label)
+    {
+        var name = Component.translatable(MODID + ".rune.role." + label.role().name().toLowerCase(Locale.ROOT));
+        int x = tablet.x() + PALETTE_INSET;
+        graphics.text(font, name, x, label.y(), MUTED_COLOR, false);
+        int ruleX = x + font.width(name) + 3;
+        int ruleEnd = tablet.x() + tablet.width() - PALETTE_INSET;
+        // A stub of rule left by a long name reads as a stray mark, so none is drawn
+        if (ruleEnd - ruleX >= ROLE_RULE_LEAST)
+            graphics.fill(ruleX, label.y() + 3, ruleEnd, label.y() + 4, RULE_COLOR);
+    }
+
     /**
-     * A palette icon: the glyph's first character small and flat, and beside it its shape a pixel a cell, dimmed when it can't be paid for.
+     * A palette icon: the glyph's first character small and flat, and beside it its shape, a dot of pixels a cell. One that can't be paid for sinks its back
+     * and rim and takes a rose notch at its corner, its mark still readable.
      */
     private void extractChip(GuiGraphicsExtractor graphics, Chip chip)
     {
         var glyph = chip.glyph();
-        int alpha = menu.canAfford(glyph) ? 0xFF : DIM_ALPHA;
+        var size = chip.size();
+        boolean affords = menu.canAfford(glyph);
+        int back = affords ? 0xFF : DIM_ALPHA;
+        int mark = affords ? 0xFF : LACK_MARK_ALPHA;
         int rgb = 0xFF000000 | rgb(glyph);
         int x = chip.x();
         int y = chip.y();
-        graphics.fill(x, y, x + CHIP_W, y + CHIP_H, ARGB.color(alpha, ARGB.srgbLerp(CARVED_TINT, PLATE_COLOR, rgb)));
-        graphics.outline(x, y, CHIP_W, CHIP_H, glyph == picked ? PICKED_COLOR : ARGB.color(alpha, ARGB.srgbLerp(0.5F, PLATE_COLOR, rgb)));
+        int width = size.width();
+        int height = size.height();
+        graphics.fill(x, y, x + width, y + height, ARGB.color(back, ARGB.srgbLerp(CARVED_TINT, PLATE_COLOR, rgb)));
+        graphics.outline(x, y, width, height, glyph == picked ? PICKED_COLOR : ARGB.color(back, ARGB.srgbLerp(0.5F, PLATE_COLOR, rgb)));
+        if (!affords && glyph != picked)
+        {
+            graphics.fill(x + width - LACK_NOTCH, y + height - 1, x + width, y + height, LACK_COLOR);
+            graphics.fill(x + width - 1, y + height - LACK_NOTCH, x + width, y + height, LACK_COLOR);
+        }
         var first = RuneScript.marks(glyph, 0).getFirst();
-        graphics.blit(RenderPipelines.GUI_TEXTURED, SCRIPT, x + 1, y + 1, first.character() * SCRIPT_CELL, 0, SCRIPT_CELL, SCRIPT_CELL, SCRIPT_CELL,
-                SCRIPT_CELL, SCRIPT_W, SCRIPT_H, ARGB.color(alpha, rgb));
-        for (var cell : glyph.shape().cells())
-            graphics.fill(x + 10 + cell.x(), y + 2 + cell.y(), x + 11 + cell.x(), y + 3 + cell.y(), ARGB.color(alpha, rgb));
+        graphics.blit(RenderPipelines.GUI_TEXTURED, SCRIPT, x + 1, y + (height - SCRIPT_CELL) / 2, first.character() * SCRIPT_CELL, 0, SCRIPT_CELL, SCRIPT_CELL,
+                SCRIPT_CELL, SCRIPT_CELL, SCRIPT_W, SCRIPT_H, ARGB.color(mark, rgb));
+        // The shape centred in a box four cells a side, right of the character
+        var shape = glyph.shape();
+        int dot = size.dot();
+        int box = 4 * dot;
+        int shapeX = x + width - 2 - box + (box - shape.width() * dot) / 2;
+        int shapeY = y + (height - shape.height() * dot) / 2;
+        for (var cell : shape.cells())
+            graphics.fill(shapeX + cell.x() * dot, shapeY + cell.y() * dot, shapeX + (cell.x() + 1) * dot, shapeY + (cell.y() + 1) * dot, ARGB.color(mark, rgb));
     }
 
     private void extractWhisper(GuiGraphicsExtractor graphics, @Nullable Rune rune, int mouseX, int mouseY)
@@ -1321,7 +1476,14 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         else
             text = Component.translatable(MODID + ".graving_screen.whisper.pick");
-        var line = font.plainSubstrByWidth(ResearchScreen.marked(text, color).getString(), PANEL_W - 2 * PAD);
+        // One line fits between the tablet and the inventory: a longer one ends in an ellipsis and is read whole by hovering it
+        var line = ResearchScreen.marked(text, color).getString();
+        whisperFull = null;
+        if (font.width(line) > PANEL_W - 2 * PAD)
+        {
+            line = font.plainSubstrByWidth(line, PANEL_W - 2 * PAD - font.width(ELLIPSIS)).stripTrailing() + ELLIPSIS;
+            whisperFull = ResearchScreen.marked(text, color);
+        }
         int x = leftPos + (PANEL_W - font.width(line)) / 2;
         whisperBounds = new int[] { x, topPos + WHISPER_Y, font.width(line), font.lineHeight };
         graphics.text(font, line, x, topPos + WHISPER_Y, color, false);
@@ -1470,6 +1632,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private void extractHovered(GuiGraphicsExtractor graphics, @Nullable Rune rune, int mouseX, int mouseY)
     {
         var chip = chipUnder(mouseX, mouseY);
+        // Only a palette chip says what of its price is lacking: a laid glyph is already paid for
+        var lacking = chip != null && !menu.canAfford(chip) ? lacking(chip) : null;
         if (chip == null && rune != null && picked == null && overGrid(mouseX, mouseY))
         {
             var placement = rune.at(cellAtX(mouseX), cellAtY(mouseY));
@@ -1477,7 +1641,17 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                 chip = placement.glyph();
         }
         if (chip != null)
-            ResearchScreen.wrappedTooltip(graphics, font, RuneText.glyphTooltip(chip), mouseX, mouseY);
+        {
+            var lines = new ArrayList<>(RuneText.glyphTooltip(chip));
+            if (lacking != null)
+                lines.add(lacking);
+            ResearchScreen.wrappedTooltip(graphics, font, lines, mouseX, mouseY);
+        }
+        else if (showsTable() && whisperFull != null && overWhisper(mouseX, mouseY))
+        {
+            var lines = new ArrayList<FormattedCharSequence>(font.split(whisperFull, CARD_LEAST_WRAP + 80));
+            graphics.setTooltipForNextFrame(font, lines, mouseX, mouseY);
+        }
         else if ((showsForesight() || compactForesight() && showsTable()) && foresight.overIcon(mouseX, mouseY))
             ResearchScreen.wrappedTooltip(graphics, font, List.of(Component.translatable(MODID + ".graving_screen.foresight.expand")), mouseX, mouseY);
         else if (showsForesight() && foresight.overStage(mouseX, mouseY) && !shownForetelling.isEmpty())
@@ -1504,11 +1678,29 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         else if (stockUnder(mouseX, mouseY) != null)
             ResearchScreen.wrappedTooltip(graphics, font, List.of(stockUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (overHoard(mouseX, mouseY))
-            ResearchScreen.wrappedTooltip(graphics, font, List.of(Component.translatable(MODID + ".graving_screen.hoard.hint")), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, hoardCard(), mouseX, mouseY);
         else if (menu.onTablet() && nodeUnder(mouseX, mouseY) >= 0)
             ResearchScreen.wrappedTooltip(graphics, font, nodeTooltip(nodeUnder(mouseX, mouseY)), mouseX, mouseY);
         else if (staffHoldsSlate() && overLift(mouseX, mouseY))
             ResearchScreen.wrappedTooltip(graphics, font, List.of(Component.translatable(MODID + ".graving_screen.lift.hint")), mouseX, mouseY);
+    }
+
+    /** What of a glyph's price is missing, in rose, for its chip's tooltip; null for a price that can always be paid. */
+    private static @Nullable Component lacking(Glyph glyph)
+    {
+        return switch (RuneBalance.cost(glyph).payment())
+        {
+            case ESSENCE -> Component.translatable(MODID + ".graving_screen.chip.lacking.essence").withColor(LACK_COLOR);
+            case INK -> Component.translatable(MODID + ".graving_screen.chip.lacking.ink").withColor(LACK_COLOR);
+            case SHARD -> Component.translatable(MODID + ".graving_screen.chip.lacking.shard").withColor(LACK_COLOR);
+            case CORRUPTION -> null;
+        };
+    }
+
+    private boolean overWhisper(int mouseX, int mouseY)
+    {
+        return whisperBounds != null && mouseX >= whisperBounds[0] && mouseX < whisperBounds[0] + whisperBounds[2] && mouseY >= whisperBounds[1]
+               && mouseY < whisperBounds[1] + whisperBounds[3];
     }
 
     /**
@@ -1520,12 +1712,13 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             return null;
         var tablet = tablet();
         int y = tablet.y() + VIALS_Y;
-        if (mouseY < y || mouseY >= y + VIAL_H)
+        if (mouseY < y - 1 || mouseY >= y + VIAL_H + 1)
             return null;
+        // Each vial answers across its gap too, so the pointer never falls between two
         for (int i = 0; i < VIALS.length; i++)
         {
-            int x = tablet.x() + BAR_X + i * (VIAL_W + 2);
-            if (mouseX >= x && mouseX < x + VIAL_W)
+            int x = tablet.x() + BAR_X + i * (VIAL_W + VIAL_GAP);
+            if (mouseX >= x && mouseX < x + VIAL_W + VIAL_GAP)
                 return VIALS[i];
         }
         return null;
@@ -1564,6 +1757,25 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         return null;
     }
 
+    /**
+     * The hoard label's card: what the link does, and while the screen leaves no room for the hoard's own slab, what it holds toward prices, the stock the
+     * picked glyph draws on in teal, or rose when it holds none. Stock it holds none of goes unlisted otherwise.
+     */
+    private List<FormattedCharSequence> hoardCard()
+    {
+        var lines = new ArrayList<FormattedCharSequence>(font.split(Component.translatable(MODID + ".graving_screen.hoard.hint"), CARD_LEAST_WRAP + 40));
+        if (showsHoard())
+            return lines;
+        for (var stock : stocks())
+        {
+            if (stock.count() == 0 && !stock.drawn())
+                continue;
+            int color = stock.drawn() ? stock.count() == 0 ? LACK_COLOR : DRAWN_COLOR : MUTED_COLOR;
+            lines.add(Component.translatable(MODID + ".graving_screen.hoard.count", stock.name(), compact(stock.count())).withColor(color).getVisualOrderText());
+        }
+        return lines;
+    }
+
     private boolean overHoard(int mouseX, int mouseY)
     {
         if (!menu.linked() || !showsTable())
@@ -1592,14 +1804,14 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         var panel = graphPanel();
         var field = graphField();
-        return new int[] { panel.x() + (GRAPH_W - GRAPH_LIFT_W) / 2, field.y() + field.height() + 50, GRAPH_LIFT_W, GRAPH_LIFT_H };
+        return new int[] { panel.x() + (GRAPH_W - GRAPH_LIFT_W) / 2, field.y() + field.height() + 48, GRAPH_LIFT_W, GRAPH_LIFT_H };
     }
 
     /** Under the lift, where the graph has taken the Foresight's column: the tablet's own way to be rehearsed. */
     private int[] graphRehearseBounds()
     {
         var lift = graphLiftBounds();
-        return new int[] { lift[0], lift[1] + lift[3] + 3, lift[2], lift[3] };
+        return new int[] { lift[0], lift[1] + lift[3] + 2, lift[2], lift[3] };
     }
 
     private boolean overGraphRehearse(double mouseX, double mouseY)
@@ -1729,7 +1941,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             graphics.fill(lift[0], lift[1], lift[0] + lift[2], lift[1] + lift[3], hover ? CELL_LINE : BAR_BACK);
             graphics.outline(lift[0], lift[1], lift[2], lift[3], hover ? PICKED_COLOR : RULE_COLOR);
             var text = Component.translatable(MODID + ".graving_screen.complex.lift", menu.selected() + 1);
-            graphics.text(font, text, lift[0] + (lift[2] - font.width(text)) / 2, lift[1] + 2, hover ? PICKED_COLOR : MUTED_COLOR, false);
+            graphics.text(font, text, lift[0] + (lift[2] - font.width(text)) / 2, lift[1] + 3, hover ? PICKED_COLOR : MUTED_COLOR, false);
         }
         if (graphRehearses() && menu.rehearsable())
         {
@@ -1738,7 +1950,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             graphics.fill(at[0], at[1], at[0] + at[2], at[1] + at[3], hover ? CELL_LINE : BAR_BACK);
             graphics.outline(at[0], at[1], at[2], at[3], hover ? PICKED_COLOR : RULE_COLOR);
             var text = Component.translatable(MODID + ".graving_screen.foresight.rehearse");
-            graphics.text(font, text, at[0] + (at[2] - font.width(text)) / 2, at[1] + 2, hover ? PICKED_COLOR : MUTED_COLOR, false);
+            graphics.text(font, text, at[0] + (at[2] - font.width(text)) / 2, at[1] + 3, hover ? PICKED_COLOR : MUTED_COLOR, false);
         }
     }
 
@@ -1764,7 +1976,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         }
         var number = String.valueOf(node + 1);
         boolean reads = RuneGrammar.reads(rune, RuneCarrier.COMPLEX_NODE);
-        graphics.text(font, number, x + (NODE - font.width(number)) / 2 + 1, y + 4, reads ? PICKED_COLOR : LOOSE_COLOR, false);
+        // A rune that doesn't read yet keeps its number legible, in rose
+        graphics.text(font, number, x + (NODE - font.width(number)) / 2 + 1, y + 4, reads ? PICKED_COLOR : LACK_COLOR, false);
         if (node == menu.selected())
             graphics.outline(x - 2, y - 2, NODE + 4, NODE + 4, PICKED_COLOR);
         else if (hovered)
@@ -1859,7 +2072,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         for (var chip : chips())
             if (chip.glyph() == glyph)
-                return new int[] { chip.x() + CHIP_W / 2, chip.y() + CHIP_H / 2 };
+                return new int[] { chip.x() + chip.size().width() / 2, chip.y() + chip.size().height() / 2 };
         throw new IllegalArgumentException("No chip for " + glyph);
     }
 
@@ -1874,6 +2087,32 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     {
         return whisperBounds == null ? new int[] { leftPos + PANEL_W / 2, topPos + WHISPER_Y + 4 }
                                      : new int[] { whisperBounds[0] + whisperBounds[2] / 2, whisperBounds[1] + whisperBounds[3] / 2 };
+    }
+
+    /** The glyph picked from the palette, or null, for tests. */
+    public @Nullable Glyph picked()
+    {
+        return picked;
+    }
+
+    /** Whether the hoard's slab stands beside the table, for tests. */
+    public boolean hoardShown()
+    {
+        return showsHoard();
+    }
+
+    /** The middle of the tablet's hoard label, for tests to aim at. */
+    public int[] hoardLabelCenter()
+    {
+        var tablet = tablet();
+        int width = font.width(Component.translatable(MODID + ".graving_screen.hoard"));
+        return new int[] { tablet.x() + tablet.width() - 6 - width / 2, tablet.y() + LABEL_Y + 4 };
+    }
+
+    /** Whether the reading line was too long and drew cut short, for tests. */
+    public boolean whisperCut()
+    {
+        return whisperFull != null;
     }
 
     /** The Foretelling card's lines for what the Foresight shows, empty while it doesn't read. */

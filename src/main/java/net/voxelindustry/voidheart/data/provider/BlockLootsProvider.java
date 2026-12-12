@@ -12,6 +12,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
 import java.util.List;
 import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -65,6 +66,9 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         this.dropSelf(VoidHeartBlocks.VOID_SKELETON_HEAD);
         this.dropSelf(VoidHeartBlocks.INGROWN_KNOT);
         this.dropSelf(VoidHeartBlocks.CONDUCTOR_COIL);
+        this.dropSelf(VoidHeartBlocks.STOKER_WHISTLE);
+        this.dropSelf(VoidHeartBlocks.MARSHAL_LAMP);
+        this.dropSelf(VoidHeartBlocks.GUNLAYER_RANGEFINDER);
         this.dropSelf(VoidHeartBlocks.CRIER_BELL);
         this.dropSelf(VoidHeartBlocks.DIVER_HELMET);
         this.dropSelf(VoidHeartBlocks.REGISTRAR_LEDGER);
@@ -103,10 +107,21 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         for (var prop : DaedalusProp.values())
             this.dropSelf(VoidHeartBlocks.daedalusProp(prop));
         for (var prop : UnderwayProp.values())
-            this.dropSelf(VoidHeartBlocks.underwayProp(prop));
+        {
+            // An armed cell case broken by hand is defused and gone; only one that was never armed is carried off
+            if (UnderwayCellBlock.isCell(prop))
+                add(VoidHeartBlocks.underwayProp(prop), block -> LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
+                        .setRolls(ContextIntProviders.exactly(1))
+                        .add(LootItem.lootTableItem(block)
+                                .when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties()
+                                        .hasProperty(UnderwayCellBlock.ARMED, false)))))));
+            else
+                this.dropSelf(VoidHeartBlocks.underwayProp(prop));
+        }
         for (var prop : AtelierProp.values())
             if (prop.isSingle() && !prop.isFixed())
                 this.dropSelf(AtelierContent.prop(prop));
+        this.dropSelf(AtelierContent.ASPHODEL);
         for (var block : List.of(VoidHeartBlocks.UNDERWAY_GRATING, VoidHeartBlocks.UNDERWAY_STEEL_STAIRS, VoidHeartBlocks.UNDERWAY_TRUNK_RAIL, VoidHeartBlocks.UNDERWAY_TRACK_TIE,
                 VoidHeartBlocks.UNDERWAY_FEEDER_RAIL, VoidHeartBlocks.UNDERWAY_BALLAST, VoidHeartBlocks.UNDERWAY_RUBBLE))
             this.dropSelf(block);
@@ -130,6 +145,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropMycosis();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
+        net.voxelindustry.voidheart.common.content.allicium.AlliciumDatagen.loot(this);
 
         dropBundles();
     }

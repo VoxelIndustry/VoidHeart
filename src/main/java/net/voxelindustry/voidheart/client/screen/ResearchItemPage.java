@@ -7,6 +7,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.client.render.VoidBeamRender;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
@@ -57,6 +58,7 @@ final class ResearchItemPage
     private static final int LITANY_SIDE = 112;
     private static final int BARE_CELL   = 0xFF241E2C;
     static final int NOT_FOUND_SHADE = 0xC8050308;
+    private static final long ALTAR_TURN     = 1000;
 
     // The card a pinned page leaves on the screen: wide enough for an altar rite with four pillars a row
     static final int         CARD_WIDTH       = 134;
@@ -154,18 +156,19 @@ final class ResearchItemPage
      *
      * @param cells   an empty one is a place left bare, as in a crafting pattern
      * @param columns how many cells make a row, 0 to fill the column's width
+     * @param altarTakes for a rite taking any of several items on the altar, each of them in turn in the altar's cell
      */
     private record Section(Component label, List<Optional<RecipeSheet.Part>> cells, List<Component> notes, int columns, Shape shape, boolean crafting,
-                           boolean choice)
+                           boolean choice, List<Identifier> altarTakes)
     {
         Section(Component label, List<Optional<RecipeSheet.Part>> cells, List<Component> notes, int columns, Shape shape)
         {
-            this(label, cells, notes, columns, shape, false, false);
+            this(label, cells, notes, columns, shape, false, false, List.of());
         }
 
         Section(Component label, List<Optional<RecipeSheet.Part>> cells, List<Component> notes, int columns, Shape shape, boolean crafting)
         {
-            this(label, cells, notes, columns, shape, crafting, false);
+            this(label, cells, notes, columns, shape, crafting, false, List.of());
         }
 
         static Section flow(Component label, List<RecipeSheet.Part> parts, Optional<Component> note)
@@ -176,7 +179,7 @@ final class ResearchItemPage
         /** The forge's alternatives: each part is a way of its own, never all of them together. */
         static Section choice(Component label, List<RecipeSheet.Part> parts, Optional<Component> note)
         {
-            return new Section(label, parts.stream().map(Optional::of).toList(), note.stream().toList(), 0, Shape.FLOW, false, true);
+            return new Section(label, parts.stream().map(Optional::of).toList(), note.stream().toList(), 0, Shape.FLOW, false, true, List.of());
         }
 
         /** A recipe of the crafting table with no shape, which the table can lay out from the inventory. */
@@ -196,6 +199,20 @@ final class ResearchItemPage
         static Section rite(Component label, List<RecipeSheet.Part> parts, Optional<Component> note)
         {
             return new Section(label, parts.stream().map(Optional::of).toList(), note.stream().toList(), 0, Shape.RITE);
+        }
+
+        /** A rite that changes what is laid on the altar, which takes any of these items there. */
+        static Section rite(Component label, List<RecipeSheet.Part> parts, List<Component> notes, List<Identifier> altarTakes)
+        {
+            return new Section(label, parts.stream().map(Optional::of).toList(), notes, 0, Shape.RITE, false, false, altarTakes);
+        }
+
+        /** The cell's part as shown now: a rite's altar cell turns through everything it takes, a second each. */
+        Optional<RecipeSheet.Part> shown(int index)
+        {
+            if (index > 0 || altarTakes.isEmpty())
+                return cells.get(index);
+            return Optional.of(new RecipeSheet.Part(altarTakes.get((int) (Util.getMillis() / ALTAR_TURN % altarTakes.size())), 1));
         }
 
         /**
@@ -272,11 +289,18 @@ final class ResearchItemPage
     private final Predicate<Constellation> constellationShown;
     private final List<ResearchText.Placed> placed = new ArrayList<>();
     private final List<Section>     sections = new ArrayList<>();
+    /** The first section the side column shows, scrolled on from the top on a window too short for all of them. */
+    private int                     firstSection;
+    /** Whether the side column left sections off its foot when last drawn. */
+    private boolean                 sideCut;
+    /** Where the side column was last drawn, or null with none. */
+    private @Nullable Rect          side;
     private final List<Slot>        slots    = new ArrayList<>();
     private final List<RiteIcon>    riteIcons = new ArrayList<>();
     private final Component         lockedNote;
     private final Component         title;
     private final boolean           litany;
+    private final boolean           rites;
     private final @Nullable Rune    example;
     private final List<Component>   shapeNotes;
 
@@ -309,6 +333,7 @@ final class ResearchItemPage
         stack = new ItemStack(BuiltInRegistries.ITEM.getValue(item));
         title = stack.getHoverName();
         litany = false;
+        rites = false;
         example = null;
         shapeNotes = List.of();
 
@@ -337,8 +362,57 @@ final class ResearchItemPage
         constellationShown = shown -> true;
         stack = new ItemStack(RuneContent.RUNE_STAFF);
         litany = true;
+        rites = false;
         lockedNote = null;
         shapeNotes = shapeNotes(shape);
+    }
+
+    private ResearchItemPage(Font font, Identifier research, Component title, ItemStack icon, Constellation constellation, List<RecipeSheet> rites, boolean known,
+                             Supplier<Component> description, Predicate<Identifier> hasPage, Function<Identifier, Optional<Constellation>> concealedIn,
+                             Predicate<Constellation> constellationShown, Predicate<Identifier> notYetFound)
+    {
+        this.font = font;
+        this.item = research;
+        this.title = title;
+        this.constellation = constellation;
+        this.description = description;
+        this.hasPage = hasPage;
+        this.concealedIn = concealedIn;
+        this.constellationShown = constellationShown;
+        this.notYetFound = notYetFound;
+        stack = icon;
+        litany = false;
+        this.rites = true;
+        example = null;
+        shapeNotes = List.of();
+        if (known)
+        {
+            // Rites that all drink the same say so once, under the last, so a page of several still fits a small window
+            boolean sameDrink = rites.stream().map(RecipeSheet::aspects).distinct().count() == 1;
+            for (int index = 0; index < rites.size(); index++)
+            {
+                var sheet = rites.get(index);
+                var rite = sheet.rite().orElseThrow();
+                var path = rite.recipe().getPath();
+                var label = rites.size() > 1 ? Component.translatable("voidheart.altar.rite." + path.substring(path.lastIndexOf('/') + 1)) : Component.translatable("voidheart.page.made.altar");
+                var notes = sameDrink && index < rites.size() - 1 ? List.<Component>of() : drinkLines(sheet);
+                sections.add(Section.rite(label, sheet.inputs(), notes, rite.catalysts()));
+            }
+        }
+        making = sections.size();
+        lockedNote = known ? null : Component.translatable("voidheart.page.locked_rite", title);
+    }
+
+    /**
+     * The page of the rites a research teaches that change what is laid on the altar, which no item's page shows, opened from that research.
+     *
+     * @param known whether the research is done, which shows the rites
+     */
+    static ResearchItemPage rites(Font font, Identifier research, Component title, ItemStack icon, Constellation constellation, List<RecipeSheet> rites, boolean known,
+                                  Supplier<Component> description, Predicate<Identifier> hasPage, Function<Identifier, Optional<Constellation>> concealedIn,
+                                  Predicate<Constellation> constellationShown, Predicate<Identifier> notYetFound)
+    {
+        return new ResearchItemPage(font, research, title, icon, constellation, rites, known, description, hasPage, concealedIn, constellationShown, notYetFound);
     }
 
     /**
@@ -386,6 +460,17 @@ final class ResearchItemPage
         return litany;
     }
 
+    boolean isRites()
+    {
+        return rites;
+    }
+
+    /** Whether the page is about an item, rather than a litany or a research's rites. */
+    boolean isItem()
+    {
+        return !litany && !rites;
+    }
+
     /**
      * The forge takes a single item, so what it can change into the same thing reads as one choice rather than several recipes.
      */
@@ -427,6 +512,12 @@ final class ResearchItemPage
                     .withColor(VoidBeamRender.aspectColor(aspect)));
         });
         return notes;
+    }
+
+    /** What an altar rite drinks, a line for each aspect, so none is cut short beside the pillars. */
+    private static List<Component> drinkLines(RecipeSheet sheet)
+    {
+        return aspectNotes(sheet).stream().map(aspect -> (Component) Component.translatable("voidheart.page.drinks", aspect)).toList();
     }
 
     private static Optional<Component> noteOf(RecipeSheet sheet)
@@ -534,6 +625,8 @@ final class ResearchItemPage
 
         slots.clear();
         riteIcons.clear();
+        side = null;
+        sideCut = false;
         if (twoColumns)
             extractSide(graphics, mouseX, mouseY, tablet.x() + width - PAD - sideWidth, tablet.y() + HEADER + PAD, sideWidth, look);
 
@@ -545,6 +638,7 @@ final class ResearchItemPage
     {
         int bottom = tablet.y() + tablet.height() - PAD;
         int y = top;
+        side = new Rect(x, top, width, bottom - top);
 
         if (lockedNote != null)
         {
@@ -578,17 +672,43 @@ final class ResearchItemPage
         if (!shapeNotes.isEmpty())
             y += SECTION_GAP;
 
-        for (var section : sections)
+        firstSection = Math.min(firstSection, Math.max(0, sections.size() - 1));
+        if (firstSection > 0)
         {
+            graphics.text(font, Component.translatable("voidheart.page.scroll"), x, y, MUTED_COLOR, false);
+            y += LINE + SECTION_GAP;
+        }
+        for (int index = firstSection; index < sections.size(); index++)
+        {
+            var section = sections.get(index);
             int rows = section.rows(width);
             int needed = LABEL + rows * SLOT + section.notesHeight();
             if (y + needed > bottom)
             {
-                graphics.text(font, Component.translatable("voidheart.page.more"), x, Math.min(y, bottom - LINE), MUTED_COLOR, false);
+                sideCut = true;
+                graphics.text(font, Component.translatable("voidheart.page.scroll"), x, Math.min(y, bottom - LINE), MUTED_COLOR, false);
                 return;
             }
             y = extractSection(graphics, section, x, y, width, mouseX, mouseY, look, null) + SECTION_GAP;
         }
+    }
+
+    /**
+     * Scrolls the side column a section at a time, on a window too short for all of them.
+     *
+     * @return whether the scroll was over the column and moved it
+     */
+    boolean scrollSide(double mouseX, double mouseY, double scrollY)
+    {
+        if (side == null || !side.contains(mouseX, mouseY))
+            return false;
+        if (scrollY < 0 && sideCut)
+            firstSection++;
+        else if (scrollY > 0 && firstSection > 0)
+            firstSection--;
+        else
+            return false;
+        return true;
     }
 
     /**
@@ -609,13 +729,14 @@ final class ResearchItemPage
         for (int index = 0; index < section.cells().size(); index++)
         {
             var bounds = section.cellBounds(index, x, y, width);
-            if (section.cells().get(index).isEmpty())
+            var cell = section.shown(index);
+            if (cell.isEmpty())
             {
                 graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), BARE_CELL);
                 continue;
             }
 
-            var part = section.cells().get(index).get();
+            var part = cell.get();
             var shown = new ItemStack(BuiltInRegistries.ITEM.getValue(part.item()), part.count());
             boolean hovered = bounds.contains(mouseX, mouseY);
             graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), SLOT_PLATE);
@@ -633,7 +754,7 @@ final class ResearchItemPage
                 if (notYetFound.test(part.item()))
                     graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), NOT_FOUND_SHADE);
             }
-            if (held != null && concealed.isEmpty())
+            if (held != null && concealed.isEmpty() && wanted.containsKey(part.item()))
             {
                 int needed = wanted.get(part.item());
                 int mark = held.carried(part.item()) >= needed ? CARRIED_COLOR : held.reachable(part.item()) >= needed ? REACHABLE_COLOR : ResearchScreen.LACK_COLOR;
@@ -946,6 +1067,12 @@ final class ResearchItemPage
     /**
      * @return the centers of the icons of the altar rites on this page, in the order they are drawn
      */
+    /** Whether the side column left sections off its foot when last drawn. */
+    boolean sideCut()
+    {
+        return sideCut;
+    }
+
     List<int[]> riteIconPositions()
     {
         return riteIcons.stream().map(icon -> new int[] { icon.bounds().x() + icon.bounds().width() / 2, icon.bounds().y() + icon.bounds().height() / 2 }).toList();

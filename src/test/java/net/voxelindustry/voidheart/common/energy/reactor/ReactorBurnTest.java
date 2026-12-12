@@ -121,4 +121,37 @@ class ReactorBurnTest
             assertThat(credit).isLessThan(1.0);
         }
     }
+
+    // Allicium
+
+    @Test
+    void alliciumGivesTwiceWhatFieryDoes()
+    {
+        assertThat(ReactorEssence.ALLICIUM.fullOutput()).isEqualTo(2 * ReactorEssence.FIERY.fullOutput()).isEqualTo(800);
+    }
+
+    @Test
+    void alliciumBurnsWithNoContravoidHeld_andNoOtherFuelDoes()
+    {
+        var step = ReactorBurn.step(ReactorEssence.ALLICIUM, 0, ReactorBalance.SHARD_PAIRS, 0, TAKES_ALL);
+        assertThat(step.pairs()).isEqualTo(2);
+        assertThat(step.energy()).isEqualTo(800);
+        for (var fuel : new ReactorEssence[]{ReactorEssence.STILLNESS, ReactorEssence.FIERY, ReactorEssence.SUFFERING})
+            assertThat(ReactorBurn.step(fuel, 0, 1_000, 0, TAKES_ALL).pairs()).as(fuel.name()).isZero();
+    }
+
+    @Test
+    void onlyAlliciumSparesContravoid()
+    {
+        assertThat(ReactorEssence.ALLICIUM.consumesContravoid()).isFalse();
+        assertThat(ReactorEssence.FIERY.consumesContravoid()).isTrue();
+        assertThat(ReactorEssence.STILLNESS.consumesContravoid()).isTrue();
+        assertThat(ReactorEssence.SUFFERING.consumesContravoid()).isTrue();
+    }
+
+    @Test
+    void aShardLastsAMinuteAtTheFullestBurn()
+    {
+        assertThat(ReactorBalance.SHARD_PAIRS / ReactorBalance.MAX_PAIRS).isEqualTo(60 * 20);
+    }
 }

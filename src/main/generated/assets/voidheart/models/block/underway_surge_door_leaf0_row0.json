@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "voidheart:block/underway/steel_dark",
+    "east": "voidheart:block/underway/steel_dark",
+    "north": "voidheart:block/underway/surge_door_leaf0_row0",
+    "particle": "voidheart:block/underway/surge_door_leaf0_row0",
+    "south": "voidheart:block/underway/steel_dark",
+    "up": "voidheart:block/underway/steel_dark",
+    "west": "voidheart:block/underway/steel_dark"
+  }
+}

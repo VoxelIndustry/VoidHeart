@@ -33,7 +33,7 @@ class AtelierWakingTest
                     if (placed == NO_PROP || isUnderwayProp(placed) || !AtelierProp.of(propOrdinal(placed)).isLamp())
                         continue;
                     lamps++;
-                    boolean later = AtelierWaking.afterTheFight(x, z);
+                    boolean later = AtelierWaking.afterTheFight(x, y, z);
                     boolean outside = AtelierWaking.outside(z);
                     assertThat(last.get(key(x, y, z))).as("lamp at %d %d %d", x, y, z).isEqualTo(later || outside ? null : Boolean.TRUE);
                     int lx = x, ly = y, lz = z;

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/gunlayer_rangefinder",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/gunlayer_rangefinder"
+    },
+    "facing=south": {
+      "model": "voidheart:block/gunlayer_rangefinder",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/gunlayer_rangefinder",
+      "y": 270
+    }
+  }
+}

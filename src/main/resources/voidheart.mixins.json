@@ -4,9 +4,15 @@
   "package": "net.voxelindustry.voidheart.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "MixinLevelAlliciumShade",
+    "MixinLightEngineAllicium",
     "MixinAbstractArrowVoidArmor",
     "MixinAbstractContainerMenuVoidArmor",
     "MixinBlockStateRuneSignal",
+    "MixinBlockStateRavenousBite",
+    "MixinFoodPropertiesPickyEater",
+    "MixinItemStackAppetiteSlot",
+    "MixinItemStackTempered",
     "MixinBlockBehaviourPathfinding",
     "MixinServerExplosionFiredamp",
     "MixinPlayerRuneFall",
@@ -59,6 +65,7 @@
   ],
   "client": [
     "client.MixinAtmosphericFogClarity",
+    "client.MixinGuiGraphicsAppetiteSparks",
     "client.MixinGuiReadingParent",
     "client.MixinHumanoidCarried",
     "client.MixinClientPacketListenerCarried",
