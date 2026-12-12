@@ -1,0 +1,16 @@
+{
+  "tier": 3,
+  "constellation": "runes",
+  "icon": "voidheart:azurium_shard",
+  "insight_cost": 48,
+  "knowledge_cost": 9000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:supreme_glyphs"
+  ],
+  "strain": 30,
+  "blueprint": "voidheart:peacock_fan",
+  "litanies": [
+    "voidheart:peacock_fan"
+  ]
+}

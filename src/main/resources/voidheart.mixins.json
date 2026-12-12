@@ -53,6 +53,7 @@
     "MixinPlayerLevitationBelt",
     "MixinEntityOarTide",
     "MixinLivingEntityOarStride",
+    "MixinLivingEntityRimeGlaze",
     "MixinLivingEntitySnufferShade",
     "MixinLivingEntityBatonBeat",
     "MixinPlayerBloodWading",

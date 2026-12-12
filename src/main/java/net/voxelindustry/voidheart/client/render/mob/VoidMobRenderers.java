@@ -119,6 +119,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(LesserShoggothModel.LAYER, LesserShoggothModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(VileFleshMassModel.LAYER, VileFleshMassModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.GorgerModel.LAYER, net.voxelindustry.voidheart.client.model.mob.GorgerModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.DevouringMawModel.LAYER, net.voxelindustry.voidheart.client.model.mob.DevouringMawModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.CocoonModel.CORE, net.voxelindustry.voidheart.client.model.mob.CocoonModel::createCoreLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.CocoonSacModel.SAC, net.voxelindustry.voidheart.client.model.mob.CocoonSacModel::createSacLayer);
 
@@ -205,6 +206,11 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.CAP_SPROUT, CapSproutRender::new);
         EntityRenderers.register(VoidHeartEntities.CAP_SPORE, context -> new GlowQuadRender<>(context, texture("cap_spore"), 0.18F));
         EntityRenderers.register(VoidHeartEntities.COLONY_BELL, ColonyBellRender::new);
+        EntityRenderers.register(VoidHeartEntities.BUDDED_BELL, ColonyBellRender::new);
+        EntityRenderers.register(VoidHeartEntities.DEVOURING_MAW, DevouringMawRender::new);
+        EntityRenderers.register(VoidHeartEntities.ROOT_SPREAD, RootSpreadRender::new);
+        EntityRenderers.register(VoidHeartEntities.RIME_GLAZE, RimeGlazeRender::new);
+        EntityRenderers.register(VoidHeartEntities.SWING_CHAIN, SwingChainRender::new);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.LammergeierModel.LAYER, net.voxelindustry.voidheart.client.model.mob.LammergeierModel::createBodyLayer);
         EntityRenderers.register(VoidHeartEntities.LAMMERGEIER, LammergeierRender::new);
         EntityRenderers.register(VoidHeartEntities.UNDERWAY_KEY, UnderwayKeyRender::new);

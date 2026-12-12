@@ -20,6 +20,7 @@ import net.voxelindustry.voidheart.client.model.mob.ColonyBellModel;
 import net.voxelindustry.voidheart.client.model.mob.ColonyBellSacModel;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.state.ColonyBellRenderState;
+import net.voxelindustry.voidheart.common.content.depths.BuddedBell;
 import net.voxelindustry.voidheart.common.content.depths.ColonyBell;
 import net.voxelindustry.voidheart.common.content.depths.ColonyChain;
 import org.joml.Vector3f;
@@ -89,6 +90,11 @@ public class ColonyBellRender extends MobRenderer<ColonyBell, ColonyBellRenderSt
     private static final float[] HALO_ALPHA = { 0.12F, 0.07F, 0.04F };
     private static final float HALO_HEIGHT = 0.4F;
 
+    /** A litany's budded bell: two thirds the size, its body and light tinted toward Suffering. */
+    private static final float BUDDED_SCALE        = 0.67F;
+    private static final int   BUDDED_TINT         = 0xFFFF9AA4;
+    private static final int   BUDDED_THREAD_COLOR = 0xFF9AAA;
+    private static final int   BUDDED_HALO_COLOR   = 0xE0303F;
     public ColonyBellRender(EntityRendererProvider.Context context)
     {
         super(context, new ColonyBellModel(context.bakeLayer(ColonyBellModel.LAYER)), SHADOW);
@@ -103,8 +109,9 @@ public class ColonyBellRender extends MobRenderer<ColonyBell, ColonyBellRenderSt
                 float glow = glow(state);
                 collector.order(1).submitModel(getParentModel(), state, poseStack, NUCLEUS_GLOW, lightCoords, OverlayTexture.NO_OVERLAY,
                         ARGB.color(Math.round(glow * 255), 0xFFFFFF), null, state.outlineColor);
+                int sacTint = state.budded ? ARGB.color(Math.round((1 - state.lone * 0.6F) * 255), BUDDED_TINT) : ARGB.white(1 - state.lone * 0.6F);
                 collector.order(2).submitModel(sac, state, poseStack, RenderTypes.entityTranslucent(SAC), BELL_LIGHT,
-                        LivingEntityRenderer.getOverlayCoords(state, 0), ARGB.white(1 - state.lone * 0.6F), null, state.outlineColor);
+                        LivingEntityRenderer.getOverlayCoords(state, 0), sacTint, null, state.outlineColor);
                 collector.order(3).submitModel(sac, state, poseStack, SAC_GLOW, lightCoords, OverlayTexture.NO_OVERLAY,
                         ARGB.color(Math.round(glow * 0.8F * 255), 0xFFFFFF), null, state.outlineColor);
             }
@@ -126,6 +133,7 @@ public class ColonyBellRender extends MobRenderer<ColonyBell, ColonyBellRenderSt
     public void extractRenderState(ColonyBell bell, ColonyBellRenderState state, float partialTicks)
     {
         super.extractRenderState(bell, state, partialTicks);
+        state.budded = bell instanceof BuddedBell;
         state.phase = (bell.getId() * 0x9E3779B9 >>> 16 & 0xFF) / 40F;
 
         // A wave of beats runs from the head down the chain
@@ -159,6 +167,20 @@ public class ColonyBellRender extends MobRenderer<ColonyBell, ColonyBellRenderSt
             state.stem = null;
     }
 
+    @Override
+    protected int getModelTint(ColonyBellRenderState state)
+    {
+        return state.budded ? BUDDED_TINT : super.getModelTint(state);
+    }
+
+    @Override
+    protected void scale(ColonyBellRenderState state, PoseStack poseStack)
+    {
+        super.scale(state, poseStack);
+        if (state.budded)
+            poseStack.scale(BUDDED_SCALE, BUDDED_SCALE, BUDDED_SCALE);
+    }
+
     private static float smooth(float t)
     {
         return t * t * (3 - 2 * t);
@@ -186,7 +208,7 @@ public class ColonyBellRender extends MobRenderer<ColonyBell, ColonyBellRenderSt
                 stem(pose, buffer, eye, state.stem, light);
             for (int strand = 0; strand < STRANDS; strand++)
                 thread(pose, buffer, eye, state, strand, light);
-            halo(pose, buffer, eye, light * (0.7F + 0.3F * state.pulse));
+            halo(pose, buffer, eye, light * (0.7F + 0.3F * state.pulse), state.budded ? BUDDED_HALO_COLOR : HALO_COLOR);
         });
     }
 
@@ -217,7 +239,8 @@ public class ColonyBellRender extends MobRenderer<ColonyBell, ColonyBellRenderSt
         float length = state.threads * (0.8F + 0.2F * Mth.sin(strand * 2.3F + state.phase));
         var previous = new Vector3f(root);
         var next = new Vector3f();
-        int previousColor = ARGB.color(Math.round(THREAD_ALPHA * light * 255), THREAD_COLOR);
+        int threadColor = state.budded ? BUDDED_THREAD_COLOR : THREAD_COLOR;
+        int previousColor = ARGB.color(Math.round(THREAD_ALPHA * light * 255), threadColor);
         float age = state.ageInTicks;
         for (int s = 1; s <= SEGMENTS; s++)
         {
@@ -229,7 +252,7 @@ public class ColonyBellRender extends MobRenderer<ColonyBell, ColonyBellRenderSt
                     root.z + Mth.cos(age * SWAY_RATE * 0.8F + strand * 0.9F + along * 2.1F + state.phase) * SWAY * swing - state.drift.z * TRAIL * swing);
             float speck = Math.max(0, Mth.sin(depth / SPECK_SPACING * Mth.TWO_PI - age * SPECK_RATE * Mth.TWO_PI + strand));
             float alpha = Mth.lerp(along, THREAD_ALPHA, THREAD_TIP_ALPHA) * (1 + SPECK_GAIN * speck * speck * speck) * light;
-            int color = ARGB.color(Math.round(Math.min(1, alpha) * 255), THREAD_COLOR);
+            int color = ARGB.color(Math.round(Math.min(1, alpha) * 255), threadColor);
             segment(pose, buffer, eye, previous, previousColor, next, color, THREAD_HALF_WIDTH);
             previous.set(next);
             previousColor = color;
@@ -237,7 +260,7 @@ public class ColonyBellRender extends MobRenderer<ColonyBell, ColonyBellRenderSt
     }
 
     /** Nested squares turned to the eye and stood on a corner, each fainter than the one inside it: a stepped glow round the bell, not a smooth one. */
-    private static void halo(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, float light)
+    private static void halo(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, float light, int haloColor)
     {
         var centre = new Vector3f(0, HALO_HEIGHT, 0);
         var toEye = new Vector3f(eye).sub(centre).normalize();
@@ -249,7 +272,7 @@ public class ColonyBellRender extends MobRenderer<ColonyBell, ColonyBellRenderSt
         for (int ring = 0; ring < HALO_RINGS; ring++)
         {
             float size = HALO_SIZE[ring];
-            int color = ARGB.color(Math.round(HALO_ALPHA[ring] * light * 255), HALO_COLOR);
+            int color = ARGB.color(Math.round(HALO_ALPHA[ring] * light * 255), haloColor);
             vertex(pose, buffer, centre, right, up, 0, size, color);
             vertex(pose, buffer, centre, right, up, -size, 0, color);
             vertex(pose, buffer, centre, right, up, 0, -size, color);

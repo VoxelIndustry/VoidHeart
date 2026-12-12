@@ -137,8 +137,10 @@ class ResearchMapPlanTest
         assertThat(neighbours.most()).as("loosest research against tightest, %s", neighbours).isLessThan(neighbours.least() * 1.5);
         var branches = ResearchMapMeasure.branches(plan);
         assertThat(branches.least()).as("shortest branch, %s", branches).isGreaterThan(ResearchMapPlan.REACH * 0.75);
-        assertThat(branches.mean()).as("usual branch, %s", branches).isBetween(ResearchMapPlan.REACH * 0.9, ResearchMapPlan.REACH * 1.2);
-        assertThat(branches.most()).as("longest branch, %s", branches).isLessThan(ResearchMapPlan.REACH * 2.2);
+        // Measured against its own length, as a grape hung out is meant to be longer
+        var stretches = ResearchMapMeasure.stretches(plan);
+        assertThat(stretches.mean()).as("usual branch, %s", stretches).isBetween(ResearchMapPlan.REACH * 0.9, ResearchMapPlan.REACH * 1.2);
+        assertThat(stretches.most()).as("longest branch, %s", stretches).isLessThan(ResearchMapPlan.REACH * 2.2);
     }
 
     /** A branch is one curve from end to end, without a corner anywhere along it. */

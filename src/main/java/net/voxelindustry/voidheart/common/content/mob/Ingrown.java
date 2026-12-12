@@ -1,9 +1,5 @@
 package net.voxelindustry.voidheart.common.content.mob;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -11,11 +7,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -23,19 +16,16 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
+import net.voxelindustry.voidheart.common.content.daedalus.RidgeRaising;
 import net.voxelindustry.voidheart.common.world.daedalus.IngrownRidge;
+import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -160,32 +150,11 @@ public class Ingrown extends VoidMonster
         return true;
     }
 
-    private IngrownRidge.Ground ground(ServerLevel level)
-    {
-        return new IngrownRidge.Ground()
-        {
-            @Override
-            public boolean isFloor(int x, int y, int z)
-            {
-                var pos = new BlockPos(x, y, z);
-                return level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP);
-            }
-
-            @Override
-            public boolean isOpen(int x, int y, int z)
-            {
-                var state = level.getBlockState(new BlockPos(x, y, z));
-                return state.getFluidState().isEmpty() && (state.isAir() || state.canBeReplaced());
-            }
-        };
-    }
-
     private final class SlamGoal extends Goal
     {
-        private List<IngrownRidge.Cell> cells = List.of();
+        private @Nullable RidgeRaising ridge;
         private Vec3 from = Vec3.ZERO;
         private Vec3 toward = Vec3.ZERO;
-        private final Set<Integer> thrown = new HashSet<>();
 
         private SlamGoal()
         {
@@ -203,8 +172,12 @@ public class Ingrown extends VoidMonster
                 return false;
             from = position();
             toward = target.position();
-            cells = IngrownRidge.line(from.x, from.z, getBlockY(), toward.x, toward.z, ground((ServerLevel) level()));
-            return cells.size() >= SLAM_MIN_CELLS;
+            var level = (ServerLevel) level();
+            var cells = IngrownRidge.line(from.x, from.z, getBlockY(), toward.x, toward.z, RidgeRaising.ground(level));
+            if (cells.size() < SLAM_MIN_CELLS)
+                return false;
+            ridge = new RidgeRaising(level, cells, from, toward, creature -> creature != Ingrown.this, this::thrown, pos -> {});
+            return true;
         }
 
         @Override
@@ -223,7 +196,6 @@ public class Ingrown extends VoidMonster
         public void start()
         {
             getNavigation().stop();
-            thrown.clear();
             entityData.set(DATA_SLAM, 1);
             playSound(VoidHeartSounds.INGROWN_GATHER, 1.6F, 1);
         }
@@ -233,8 +205,7 @@ public class Ingrown extends VoidMonster
         {
             entityData.set(DATA_SLAM, 0);
             slamCooldown = SLAM_COOLDOWN;
-            cells = List.of();
-            thrown.clear();
+            ridge = null;
         }
 
         @Override
@@ -245,95 +216,36 @@ public class Ingrown extends VoidMonster
             // The body would only follow the head slowly, and the slam comes down along the line
             float facing = (float) Math.toDegrees(Math.atan2(toward.z - from.z, toward.x - from.x)) - 90;
             setYRot(Mth.approachDegrees(getYRot(), facing, SLAM_TURN));
-            var level = (ServerLevel) level();
             int ticks = slamTicks() + 1;
 
+            if (ridge == null)
+            {
+                entityData.set(DATA_SLAM, 0);
+                return;
+            }
             if (ticks <= IngrownRidge.WINDUP)
             {
                 if (ticks % RIPPLE_EVERY == 0)
-                    ripple(level, ticks);
+                    ridge.ripple(ticks, IngrownRidge.WINDUP);
             }
             else
             {
                 int landed = ticks - IngrownRidge.WINDUP - 1;
                 if (landed == 0)
                     playSound(VoidHeartSounds.INGROWN_SLAM, 2, 1);
-                var ground = ground(level);
-                for (int index = 0; index < cells.size(); index++)
-                {
-                    var cell = cells.get(index);
-                    if (cell.throwAt() != landed && cell.risesAt() != landed)
-                        continue;
-                    // A block set in its way since the line was drawn ends the ridge there, as it would have had it stood there then
-                    if (!IngrownRidge.passes(ground, cell.x(), cell.y(), cell.z()))
-                    {
-                        cells = List.copyOf(cells.subList(0, index));
-                        break;
-                    }
-                    if (cell.throwAt() == landed)
-                        throwOver(level, cell);
-                    if (cell.risesAt() == landed)
-                        rise(level, cell);
-                }
+                ridge.land(landed);
             }
-            boolean done = ticks > IngrownRidge.WINDUP + IngrownRidge.duration(cells) + RECOVER_TICKS;
+            boolean done = ticks > IngrownRidge.WINDUP + IngrownRidge.duration(ridge.cells()) + RECOVER_TICKS;
             entityData.set(DATA_SLAM, done ? 0 : ticks);
         }
 
-        /**
-         * The tell: the floor stirs along the whole line, more toward its far end as the slam gathers.
-         */
-        private void ripple(ServerLevel level, int ticks)
+        private void thrown(LivingEntity creature, double[] velocity)
         {
-            int reached = Math.max(1, cells.size() * ticks / IngrownRidge.WINDUP);
-            for (int index = 0; index < reached; index++)
-            {
-                var cell = cells.get(index);
-                var floor = level.getBlockState(new BlockPos(cell.x(), cell.y() - 1, cell.z()));
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, floor), cell.x() + 0.5, cell.y() + 0.05, cell.z() + 0.5, 2, 0.3, 0.02, 0.3, 0.05);
-            }
+            creature.hurtServer((ServerLevel) level(), damageSources().source(RIDGE_DAMAGE, Ingrown.this), IngrownRidge.DAMAGE);
+            creature.setDeltaMovement(velocity[0], velocity[1], velocity[2]);
+            // Only a velocity marked so reaches a player's own client, which moves them, even when the blow itself was refused
+            creature.syncVelocity = true;
+            creature.needsSync = true;
         }
-
-        private void throwOver(ServerLevel level, IngrownRidge.Cell cell)
-        {
-            var column = new AABB(cell.x(), cell.y(), cell.z(), cell.x() + 1, cell.y() + IngrownRidge.HEIGHT, cell.z() + 1);
-            for (var creature : level.getEntitiesOfClass(LivingEntity.class, column, Ingrown::canBeThrown))
-            {
-                if (creature == Ingrown.this || !thrown.add(creature.getId()))
-                    continue;
-                creature.hurtServer(level, damageSources().source(RIDGE_DAMAGE, Ingrown.this), IngrownRidge.DAMAGE);
-                double[] velocity = IngrownRidge.throwOf(from.x, from.z, toward.x, toward.z, creature.getX(), creature.getZ());
-                creature.setDeltaMovement(velocity[0], velocity[1], velocity[2]);
-                // Only a velocity marked so reaches a player's own client, which moves them, even when the blow itself was refused
-                creature.syncVelocity = true;
-                creature.needsSync = true;
-            }
-        }
-
-        private void rise(ServerLevel level, IngrownRidge.Cell cell)
-        {
-            var ground = ground(level);
-            for (int up = 0; up < IngrownRidge.HEIGHT; up++)
-            {
-                if (!ground.isOpen(cell.x(), cell.y() + up, cell.z()))
-                    return;
-            }
-            // A cell someone still stands in stays open, rather than closing over them
-            var column = new AABB(cell.x(), cell.y(), cell.z(), cell.x() + 1, cell.y() + IngrownRidge.HEIGHT, cell.z() + 1);
-            if (!level.getEntitiesOfClass(LivingEntity.class, column, LivingEntity::isAlive).isEmpty())
-                return;
-
-            var ridge = VoidHeartBlocks.INGROWN_RIDGE.defaultBlockState();
-            for (int up = 0; up < IngrownRidge.HEIGHT; up++)
-                level.setBlockAndUpdate(new BlockPos(cell.x(), cell.y() + up, cell.z()), ridge);
-            // Out of its top, since dust inside the new stone is drawn unlit
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ridge), cell.x() + 0.5, cell.y() + IngrownRidge.HEIGHT + 0.1, cell.z() + 0.5, 10, 0.35, 0.05, 0.35, 0.15);
-            level.playSound(null, cell.x() + 0.5, cell.y() + 1, cell.z() + 0.5, VoidHeartSounds.INGROWN_RIDGE_RISE, SoundSource.HOSTILE, 1, 0.85F + level.getRandom().nextFloat() * 0.3F);
-        }
-    }
-
-    private static boolean canBeThrown(Entity entity)
-    {
-        return entity.isAlive() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(entity) && !(entity instanceof Player player && player.getAbilities().flying);
     }
 }

@@ -9,6 +9,8 @@ import java.util.Arrays;
  * empty. A research never moves further in one round than a third of its distance to the nearest branch that is not its own, and neither do that branch's
  * ends, so no research can pass over a branch: the map starts without crossings and so it ends without any.
  * <p>
+ * The grapes of a bunch are drawn to their places in it instead of spreading, each at its own length.
+ * <p>
  * Once shaped, the last rounds only part researches that still sit too close, holding back any branch they would stretch far.
  */
 final class ResearchMapSettle
@@ -23,8 +25,8 @@ final class ResearchMapSettle
 
     private static final double SPRING      = 0.3;
     /**
-     * Once the map has its shape, only a branch stretched past this many times its length still pulls, and gently. Without it, a crowded part of the map
-     * that eases apart at the end would draw the one branch holding it out to any length.
+     * Once the map has its shape, only a branch stretched past this many times its length at rest still pulls, and gently. Without it, a crowded part of the
+     * map that eases apart at the end would draw the one branch holding it out to any length.
      */
     private static final double TAUT        = 1.8;
     private static final double TAUT_SPRING = 0.2;
@@ -54,11 +56,28 @@ final class ResearchMapSettle
     private static final double BRANCH_PUSH = 0.25;
     private static final double BRANCH_STEP = 5;
 
+    /** How hard each grape is drawn to its place in its bunch, around its research and facing the bunch's middle. */
+    private static final double GRAPE_PULL  = 0.05;
+
+    /**
+     * The bunches of grapes some researches' branches hang as, see {@link ResearchMapPlan}.
+     *
+     * @param rest  how long each research's branch is at rest, longer for the outer grapes of a bunch
+     * @param bunch the first grape of the bunch each research hangs in, or -1: grapes of one bunch never push each other apart gently, only when they touch
+     * @param turn  how far round from its bunch's middle each grape hangs, seen from what it hangs from
+     */
+    record Grapes(double[] rest, int[] bunch, double[] turn)
+    {
+    }
+
     private final ResearchMapPlan.Frame frame;
     private final int      count;
     private final int      origin;
     private final int[]    parent;
     private final int[]    heir;
+    private final double[] rest;
+    private final int[]    bunch;
+    private final double[] turn;
     private final double[] x;
     private final double[] y;
     private final double[] homeX;
@@ -84,13 +103,17 @@ final class ResearchMapSettle
      * @param heir   the branch each research carries straight on into, or -1
      * @param x      where each research starts, moved in place
      */
-    ResearchMapSettle(ResearchMapPlan.Frame frame, int[] parent, int[] heir, double[] x, double[] y, int[][] members, double[] nameHalfW, double[] nameHalfH)
+    ResearchMapSettle(ResearchMapPlan.Frame frame, int[] parent, int[] heir, Grapes grapes, double[] x, double[] y, int[][] members, double[] nameHalfW,
+                      double[] nameHalfH)
     {
         this.frame = frame;
         this.count = parent.length;
         this.origin = count;
         this.parent = parent;
         this.heir = heir;
+        this.rest = grapes.rest();
+        this.bunch = grapes.bunch();
+        this.turn = grapes.turn();
         this.half = frame.nodeSize() / 2D;
         this.apart = apart(frame);
         this.clear = half + ResearchMapPlan.GAP + 1;
@@ -154,6 +177,7 @@ final class ResearchMapSettle
                 springs();
                 pull();
                 bend();
+                grapes();
                 names();
             }
             else
@@ -298,7 +322,7 @@ final class ResearchMapSettle
             double dx = x[i] - x[p];
             double dy = y[i] - y[p];
             double distance = Math.max(1e-6, Math.hypot(dx, dy));
-            double pull = (distance - ResearchMapPlan.REACH) * SPRING / 2 / distance;
+            double pull = (distance - rest[i]) * SPRING / 2 / distance;
             moveX[i] -= dx * pull;
             moveY[i] -= dy * pull;
             moveX[p] += dx * pull;
@@ -317,7 +341,7 @@ final class ResearchMapSettle
             double dx = x[i] - x[p];
             double dy = y[i] - y[p];
             double distance = Math.max(1e-6, Math.hypot(dx, dy));
-            double over = distance - ResearchMapPlan.REACH * TAUT;
+            double over = distance - rest[i] * TAUT;
             if (over <= 0)
                 continue;
             worst = Math.max(worst, over);
@@ -341,7 +365,7 @@ final class ResearchMapSettle
                     continue;
                 double distance = Math.hypot(dx, dy);
                 double push = 0;
-                if (shaping)
+                if (shaping && (bunch[a] < 0 || bunch[a] != bunch[b]))
                     push += SOFT * (SPREAD - distance) * (SPREAD - distance) / SPREAD;
                 if (distance < apart)
                 {
@@ -374,6 +398,38 @@ final class ResearchMapSettle
         }
     }
 
+    /** Draws each grape towards its place in its bunch: its own turn from the bunch's middle as seen from its research, at its branch's length. */
+    private void grapes()
+    {
+        for (int i = 0; i < count; i++)
+        {
+            if (bunch[i] != i)
+                continue;
+            int p = parent[i];
+            double sumX = 0;
+            double sumY = 0;
+            for (int grape = 0; grape < count; grape++)
+            {
+                if (bunch[grape] != i)
+                    continue;
+                double dx = x[grape] - x[p];
+                double dy = y[grape] - y[p];
+                double length = Math.max(1e-6, Math.hypot(dx, dy));
+                sumX += dx / length;
+                sumY += dy / length;
+            }
+            double middle = Math.atan2(sumY, sumX);
+            for (int grape = 0; grape < count; grape++)
+            {
+                if (bunch[grape] != i)
+                    continue;
+                double angle = middle + turn[grape];
+                moveX[grape] += (x[p] + Math.cos(angle) * rest[grape] - x[grape]) * GRAPE_PULL;
+                moveY[grape] += (y[p] + Math.sin(angle) * rest[grape] - y[grape]) * GRAPE_PULL;
+            }
+        }
+    }
+
     /** A branch carries on the way it came, so that a line of researches runs as one sweep rather than a zigzag. */
     private void bend()
     {
@@ -388,8 +444,8 @@ final class ResearchMapSettle
             double length = Math.hypot(dx, dy);
             if (length < 1e-6)
                 continue;
-            double offX = (x[i] + dx / length * ResearchMapPlan.REACH - x[next]) * BEND;
-            double offY = (y[i] + dy / length * ResearchMapPlan.REACH - y[next]) * BEND;
+            double offX = (x[i] + dx / length * rest[next] - x[next]) * BEND;
+            double offY = (y[i] + dy / length * rest[next] - y[next]) * BEND;
             moveX[next] += offX;
             moveY[next] += offY;
             moveX[i] -= offX / 2;
