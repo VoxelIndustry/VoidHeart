@@ -130,6 +130,31 @@ class BreachFeedersTest
         assertThat(LampreyDiet.deadCoral("coral_reef")).isNull();
     }
 
+    // ---- The raft's trickle
+
+    @Test
+    void theRaftFeedsByItsSizeUpToACap()
+    {
+        assertThat(RaftTrickle.perMinute(0)).isZero();
+        assertThat(RaftTrickle.perMinute(100)).isEqualTo(100 * InvasionBalance.RAFT_MASS_PER_BLOCK);
+        assertThat(RaftTrickle.perMinute(1_000_000)).isEqualTo(InvasionBalance.RAFT_MASS_CAP);
+        assertThat(RaftTrickle.perMinute(-5)).isZero();
+    }
+
+    @Test
+    void theRaftsShareIsSmoothedAcrossLooks()
+    {
+        // The first look is taken as it is; later ones lean it only part way, so a hole cut in the raft shows over a while
+        assertThat(RaftTrickle.share(-1, 8, 16)).isEqualTo(0.5F);
+        float share = RaftTrickle.share(0.5F, 0, 16);
+        assertThat(share).isLessThan(0.5F).isGreaterThan(0.4F);
+        float settled = 0.5F;
+        for (int look = 0; look < 200; look++)
+            settled = RaftTrickle.share(settled, 16, 16);
+        assertThat(settled).isGreaterThan(0.99F);
+        assertThat(RaftTrickle.share(0.3F, 0, 0)).isEqualTo(0.3F);
+    }
+
     // ---- The throat
 
     @Test

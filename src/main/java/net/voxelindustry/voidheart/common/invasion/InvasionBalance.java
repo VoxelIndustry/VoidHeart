@@ -76,6 +76,13 @@ public final class InvasionBalance
     public static final float  MASS_SEAGRASS         = 1;
     public static final float  MASS_CORAL            = 1;
 
+    // The raft filter-feeding its breach once a rib stands, while loaded: mass a minute per block of it and at most, and how many of the columns its front
+    // took are looked at each second and how far each look leans the share it keeps
+    public static final double RAFT_MASS_PER_BLOCK   = 0.02;
+    public static final double RAFT_MASS_CAP         = 12;
+    public static final int    RAFT_SAMPLES          = 16;
+    public static final float  RAFT_SAMPLE_WEIGHT    = 0.1F;
+
     // Tentacles: how far from its rib's foot one looks for a hollow, and where it starts, outside the ribcage
     public static final int   TENTACLE_REACH   = 20;
     public static final float TENTACLE_FROM    = 9;

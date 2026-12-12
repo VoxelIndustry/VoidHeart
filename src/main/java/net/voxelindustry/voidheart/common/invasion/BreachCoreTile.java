@@ -58,6 +58,8 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
     private boolean hurry;
     // Contravoid breathed out and not yet whole enough to hand out
     private float   leaked;
+    // The share of the columns its front took that lie under raft, smoothed over its looks, or less than 0 before the first
+    private float   raftShare = -1;
 
     public BreachCoreTile(BlockPos pos, BlockState state)
     {
@@ -117,7 +119,10 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
         changed |= held(breach, level.getGameTime()) ? regrowRibs(level, breach) : growRibs(level, breach);
         changed |= spreadFlesh(level, breach);
         if (Math.floorMod(level.getGameTime() + worldPosition.hashCode(), 20) == 0)
+        {
             leak(level, breach);
+            changed |= trickle(level, breach);
+        }
         if (level.getGameTime() % RETAKE_TICKS == 0)
             retake(level, breach);
         changed |= BreachTentacles.tick(level, worldPosition, breach, hurry);
@@ -199,6 +204,50 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             return;
         CollectorDraw.emit(level, worldPosition, InvasionBalance.LEAK_RANGE, EssenceRegistry.CONTRAVOID, whole);
         leaked -= whole;
+    }
+
+    /**
+     * Once a second, the raft it laid feeds it, by how much of the land its front took lies under raft: a few of those columns are looked at, the share
+     * rafted is smoothed, and the mass a minute so many blocks give comes in a second's worth. Nothing before its first rib, nor once it draws shut.
+     *
+     * @return whether it took anything
+     */
+    private boolean trickle(ServerLevel level, Breach breach)
+    {
+        if (breach.ribs() <= 0 || breach.siege().isClosing())
+            return false;
+        var front = front(breach);
+        int taken = Math.min(breach.front(), front.size());
+        if (taken <= 0)
+            return false;
+        var random = level.getRandom();
+        int rafted = 0, sampled = 0;
+        for (int i = 0; i < InvasionBalance.RAFT_SAMPLES; i++)
+        {
+            int index = random.nextInt(taken);
+            int x = worldPosition.getX() + front.dx(index), z = worldPosition.getZ() + front.dz(index);
+            var column = new BlockPos(x, worldPosition.getY(), z);
+            if (!level.isLoaded(column))
+                continue;
+            sampled++;
+            int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            if (level.getBlockState(column.atY(top)).is(InvasionContent.BREACH_BLOAT))
+                rafted++;
+        }
+        raftShare = RaftTrickle.share(raftShare, rafted, sampled);
+        double mass = RaftTrickle.perMinute(raftShare * taken) / 60;
+        if (mass <= 0)
+            return false;
+        breach.addMass(mass);
+        return true;
+    }
+
+    /**
+     * How many blocks of raft it reckons it has, for review.
+     */
+    public float raftBlocks(Breach breach)
+    {
+        return Math.max(0, raftShare) * Math.min(breach.front(), front(breach).size());
     }
 
     private void startClosing(ServerLevel level, Breach breach)

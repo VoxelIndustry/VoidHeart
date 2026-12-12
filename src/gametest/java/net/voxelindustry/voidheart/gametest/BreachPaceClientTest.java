@@ -21,7 +21,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
 /**
  * Measures how fast a breach grows on generated land with a player nearby keeping it loaded, from the break on, a line a game minute: its mass and
  * ribs, its gorgers, cocoons and spreaders, and the infestations it seeds. Only runs with BREACH_PACE=true, as it sprints hours of game time; the
- * lines start with PACE in the log. BREACH_PACE_SEED and BREACH_PACE_MINUTES pick the world and how long to run.
+ * lines start with PACE in the log. BREACH_PACE_SEED and BREACH_PACE_MINUTES pick the world and how long to run, BREACH_PACE_GROUND whether the
+ * breach stands on land (the default), over open sea or in the sea off a coast.
  */
 public class BreachPaceClientTest implements FabricClientGameTest
 {
@@ -58,7 +59,9 @@ public class BreachPaceClientTest implements FabricClientGameTest
             server.runCommand("difficulty normal");
 
             var spawn = server.computeOnServer(minecraft -> GameTestKit.player(minecraft).blockPosition());
-            // The node nearest the spawn standing in grassland or woods, where a breach finds the most to graze
+            String kind = System.getenv().getOrDefault("BREACH_PACE_GROUND", "land");
+            // The node nearest the spawn standing in grassland or woods, where a breach finds the most to graze; or over open sea, or in the sea off a
+            // coast its gorgers raid, as BREACH_PACE_GROUND asks
             var found = server.computeOnServer(minecraft ->
             {
                 var level = minecraft.overworld();
@@ -74,13 +77,19 @@ public class BreachPaceClientTest implements FabricClientGameTest
                             var candidate = lattice.nearestNode(spawn.getX() + dx * 64, spawn.getZ() + dz * 64).orElse(null);
                             if (candidate == null)
                                 continue;
+                            if (!kind.equals("land"))
+                            {
+                                if (seaNode(level, candidate, kind.equals("coast")))
+                                    return candidate;
+                                continue;
+                            }
                             String name = level.getBiome(new net.minecraft.core.BlockPos(candidate.x(), 64, candidate.z())).getRegisteredName();
                             if (name.matches(".*(plains|forest|meadow|savanna|birch|taiga).*"))
                                 return candidate;
                         }
                 return null;
             });
-            expect(found != null, "Expected a ley node in grassland or woods near the spawn");
+            expect(found != null, "Expected a ley node of the " + kind + " asked for near the spawn");
             int x = found.x(), z = found.z();
             server.runCommand("tp @a " + (x + 0.5) + " 200 " + (z + 0.5));
             context.waitTicks(40);
@@ -94,8 +103,10 @@ public class BreachPaceClientTest implements FabricClientGameTest
             });
             context.waitTicks(40);
             String biome = server.computeOnServer(minecraft -> minecraft.overworld().getBiome(new net.minecraft.core.BlockPos(x, ground, z)).getRegisteredName());
-            System.out.println("PACE,seed," + seed + ",node," + x + "," + z + ",ground," + ground + ",biome," + biome);
-            System.out.println("PACE,minute,mass,ribs,front,gorgers,cocoons,spreaders,infestations,infested_columns,shoggoths");
+            float wet = server.computeOnServer(minecraft -> net.voxelindustry.voidheart.common.invasion.Breaches.wetShare(minecraft.overworld(), x, z));
+            System.out.println("PACE,seed," + seed + ",node," + x + "," + z + ",ground," + ground + ",kind," + kind
+                    + ",wet," + wet + ",biome," + biome);
+            System.out.println("PACE,minute,mass,ribs,front,gorgers,cocoons,spreaders,infestations,infested_columns,shoggoths,lampreys,raft");
 
             server.runCommand("execute as @a at @a run voidheart invasion break");
             sampled = 0;
@@ -124,6 +135,21 @@ public class BreachPaceClientTest implements FabricClientGameTest
         {
             context.runOnClient(minecraft -> minecraft.options.renderDistance().set(view));
         }
+    }
+
+    /**
+     * Whether a node stands in water at least 8 deep: over open sea, nearly all its land wet, or off a coast with between a third and nine tenths wet.
+     */
+    private static boolean seaNode(net.minecraft.server.level.ServerLevel level, net.voxelindustry.voidheart.common.ley.LeyNode node, boolean coast)
+    {
+        var generator = level.getChunkSource().getGenerator();
+        var random = level.getChunkSource().randomState();
+        int depth = generator.getBaseHeight(node.x(), node.z(), Heightmap.Types.WORLD_SURFACE_WG, level, random)
+                - generator.getBaseHeight(node.x(), node.z(), Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+        if (depth < 8)
+            return false;
+        float wet = net.voxelindustry.voidheart.common.invasion.Breaches.wetShare(level, node.x(), node.z());
+        return coast ? wet >= 0.35F && wet <= 0.9F : wet >= 0.98F;
     }
 
     private static boolean installed;
@@ -167,8 +193,11 @@ public class BreachPaceClientTest implements FabricClientGameTest
                         Math.sqrt(spreader.distanceToSqr(breach.x() + 0.5, spreader.getY(), breach.z() + 0.5)), spreader.getY(),
                         (int) spreader.getY() - level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spreader.getBlockX(), spreader.getBlockZ()),
                         level.isPositionEntityTicking(spreader.blockPosition()), spreader.tickCount);
-        System.out.printf(java.util.Locale.ROOT, "PACE,%d,%.1f,%d,%d,%d,%d,%d,%d,%d,%d%n", elapsed / MINUTE, breach.mass(), breach.ribs(), breach.front(), gorgers, cocoons, spreaders,
-                infestations.size(), columns, shoggoths);
+        int lampreys = level.getEntitiesOfClass(net.voxelindustry.voidheart.common.invasion.Lamprey.class, around).size();
+        float raft = breach.isFormed() && level.getBlockEntity(breach.core()) instanceof net.voxelindustry.voidheart.common.invasion.BreachCoreTile core
+                ? core.raftBlocks(breach) : 0;
+        System.out.printf(java.util.Locale.ROOT, "PACE,%d,%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.0f%n", elapsed / MINUTE, breach.mass(), breach.ribs(), breach.front(), gorgers,
+                cocoons, spreaders, infestations.size(), columns, shoggoths, lampreys, raft);
         // Only once its row is out, so the run waits on the row and not just the minute
         sampled = elapsed / MINUTE;
     }
