@@ -61,6 +61,15 @@ class SheetTextureTest
                     assertThat(alpha == 0 || alpha == 255).as("Vein drawing %d at %d %d has alpha %d", variant, x, y, alpha).isTrue();
                 }
         }
+        for (int variant = 0; variant < SheetTiling.BLOAT_WEIGHTS.length; variant++)
+        {
+            var image = sheet("breach_bloat", variant);
+            assertThat(image.getWidth()).isEqualTo(size);
+            assertThat(image.getHeight()).isEqualTo(size);
+            for (int y = 0; y < image.getHeight(); y++)
+                for (int x = 0; x < image.getWidth(); x++)
+                    assertThat(image.getRGB(x, y) >>> 24).as("Raft drawing %d at %d %d", variant, x, y).isEqualTo(255);
+        }
         for (int variant = 0; variant < SheetTiling.FLESH_WEIGHTS.length; variant++)
         {
             var image = sheet("breach_flesh", variant);
@@ -77,5 +86,6 @@ class SheetTextureTest
     {
         assertThat(TEXTURES.resolve("breach_vein_" + SheetTiling.VEIN_WEIGHTS.length + ".png").toFile()).doesNotExist();
         assertThat(TEXTURES.resolve("breach_flesh_" + SheetTiling.FLESH_WEIGHTS.length + ".png").toFile()).doesNotExist();
+        assertThat(TEXTURES.resolve("breach_bloat_" + SheetTiling.BLOAT_WEIGHTS.length + ".png").toFile()).doesNotExist();
     }
 }

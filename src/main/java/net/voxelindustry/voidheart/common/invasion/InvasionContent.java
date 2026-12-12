@@ -39,6 +39,7 @@ public final class InvasionContent
     public static Block BREACH_GRISTLE;
     public static Block BREACH_BONE;
     public static Block BREACH_MEMBRANE;
+    public static Block BREACH_BLOAT;
     public static Block RIB_SINEW;
     public static Block RIB_BONE;
     public static Block BREACH_TENTACLE;
@@ -102,6 +103,11 @@ public final class InvasionContent
                 .isValidSpawn((state, level, pos, type) -> false)
                 .isRedstoneConductor((state, level, pos) -> false)
                 .isSuffocating((state, level, pos) -> false), true);
+        // The raft laid over water: mined, it leaves water behind
+        BREACH_BLOAT = VoidHeartBlocks.registerBlock("breach_bloat", BreachBloatBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.TERRACOTTA_PINK)
+                .sound(SoundType.MUD)
+                .strength(0.6F, 2F), true);
         // Ribs can't be mined: blows harm the whole rib, which falls once broken
         RIB_SINEW = VoidHeartBlocks.registerBlock("rib_sinew", BreachRibBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.CRIMSON_STEM)
@@ -162,7 +168,7 @@ public final class InvasionContent
                 .noLootTable()
                 .setId(ResourceKey.create(Registries.BLOCK, nexusId))));
 
-        flesh = Set.of(BREACH_CORE, BREACH_FLESH, BREACH_GRISTLE, BREACH_BONE, BREACH_MEMBRANE, RIB_SINEW, RIB_BONE, BREACH_TENTACLE, BREACH_VEIN,
+        flesh = Set.of(BREACH_CORE, BREACH_FLESH, BREACH_GRISTLE, BREACH_BONE, BREACH_MEMBRANE, BREACH_BLOAT, RIB_SINEW, RIB_BONE, BREACH_TENTACLE, BREACH_VEIN,
                 BREACH_PUSTULE, FLESH_NEXUS);
 
         VoidHeartTiles.registerTile(BREACH_CORE_TILE = FabricBlockEntityTypeBuilder.create(BreachCoreTile::new, BREACH_CORE).build(), "breach_core");

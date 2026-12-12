@@ -350,6 +350,101 @@ do
   end
 end
 
+-- The raft a breach lays over water: the same flesh blown up with gas into bladders three times the swellings' size, stretched thin and pale over their
+-- crowns with a wet sheen on their upper left, sunk into dark creases where they press together, a few of them yellowed and clear-skinned where the gas
+-- shows through. Noise of one grain over the 64 pixel torus, like the flesh, so its drawings need no matching at a block's edge. Keep the weights here
+-- matching SheetTiling.BLOAT_WEIGHTS.
+local BLOAT_GAS = ramp({ "3A2418", "5A3A24", "765030", "86603A", "947048", "A27E56", "B49068", "CCAA84" })
+-- One layout of bladders for every drawing, so bladders crossing a block's edge always meet themselves; the drawings differ only inside their blocks
+local BLOAT_LAYOUT = {}
+do
+  local pr = random(211)
+  -- Spread evenly, a point at a time farthest from those placed among a few tries, so no stretch crowds into a feature that shows every four blocks
+  for i = 1, 36 do
+    local best, bestGap = nil, -1
+    for _ = 1, 12 do
+      local candidate = { pr() * SHEET, pr() * SHEET, 0.9 + pr() * 0.2 }
+      local gap = 999
+      for _, q in ipairs(BLOAT_LAYOUT) do
+        local dx = math.abs(candidate[1] - q[1]); dx = math.min(dx, SHEET - dx)
+        local dy = math.abs(candidate[2] - q[2]); dy = math.min(dy, SHEET - dy)
+        gap = math.min(gap, dx * dx + dy * dy)
+      end
+      if gap > bestGap then best, bestGap = candidate, gap end
+    end
+    BLOAT_LAYOUT[i] = best
+  end
+end
+local bloatNoise = sheetNoise(214, 16)
+local bloatFine = sheetNoise(216, 32)
+local function bloatDrawing(seed, opts)
+  local img = Image(SHEET, SHEET, ColorMode.RGB)
+  local points = BLOAT_LAYOUT
+  local pr = random(seed)
+  -- A few bladders lying wholly inside their block yellowed where the gas shows through
+  local inside = {}
+  for _, q in ipairs(points) do if rim(q[1], q[2]) >= 5 then table.insert(inside, q) end end
+  local gassy = {}
+  for _ = 1, opts.gas or 0 do gassy[inside[1 + pr(#inside)]] = 0.35 + pr() * 0.3 end
+  local r = random(seed + 9)
+  for y = 0, SHEET - 1 do
+    for x = 0, SHEET - 1 do
+      -- Nearest bladder by a distance scaled by each one's size, so some swell over their neighbours
+      local best, second, p = 999, 999, points[1]
+      for _, q in ipairs(points) do
+        local dx = math.abs(x + 0.5 - q[1]); dx = math.min(dx, SHEET - dx)
+        local dy = math.abs(y + 0.5 - q[2]); dy = math.min(dy, SHEET - dy)
+        local d = math.sqrt(dx * dx + dy * dy) / q[3]
+        if d < best then second = best; best = d; p = q
+        elseif d < second then second = d end
+      end
+      local dx = x + 0.5 - p[1]; if dx > SHEET / 2 then dx = dx - SHEET elseif dx < -SHEET / 2 then dx = dx + SHEET end
+      local dy = y + 0.5 - p[2]; if dy > SHEET / 2 then dy = dy - SHEET elseif dy < -SHEET / 2 then dy = dy + SHEET end
+      -- How far out from its crown toward the crease, 0 to 1
+      local out = math.min(1, best / math.max(0.5, (best + second) / 2))
+      local light = 0.8 - out * 0.45 - (dx + dy) * 0.022 + (bloatNoise(x, y) - 0.5) * 0.18 + (bloatFine(x, y) - 0.5) * 0.16
+          + (fleshTone(x, y) - 0.5) * 0.12
+      local edge = rim(x, y) < 2
+      if not edge then light = light + (r() - 0.5) * 0.08 end
+      local crease = second - best < 0.8
+      if crease then light = light - 0.28 end
+      local i = math.floor(math.max(0, math.min(0.999, light)) * 7) + 1
+      -- Stretched pale over the crowns, the flesh's own red in the creases
+      local color = mix(FLESH[i], FLESH_PALLID[i], math.max(0, 0.8 - out) * 1.1)
+      color = mix(color, FLESH_BRUISED[i], math.max(0, fleshBruise(x, y) - 0.45) * 1.2)
+      if gassy[p] and not crease then color = mix(color, BLOAT_GAS[i], gassy[p]) end
+      -- A wet sheen up and left of each crown
+      local sx, sy = dx + 2.2 * p[3], dy + 2.2 * p[3]
+      if not crease and sx * sx + sy * sy < 2.2 * p[3] and (edge or r() < (opts.shine or 0.55)) then color = mix(color, SHINE, 0.65) end
+      img:drawPixel(x, y, color)
+    end
+  end
+  -- Threads of vessel across a few crowns, inside their blocks
+  for _ = 1, opts.vessels or 6 do
+    local angle = r() * math.pi * 2
+    local x, y = r(SHEET), r(SHEET)
+    for _ = 1, 4 + r(6) do
+      if rim(x, y) >= 2 then img:drawPixel(math.floor(x) % SHEET, math.floor(y) % SHEET, FLESH_RAW[3]) end
+      x = x + math.cos(angle) + (r() - 0.5) * 1.1
+      y = y + math.sin(angle) + (r() - 0.5) * 1.1
+    end
+  end
+  return img
+end
+local BLOAT_SHEETS = {}
+do
+  local drawings = {
+    { img = bloatDrawing(211, { gas = 0 }), weight = 4 },
+    { img = bloatDrawing(223, { gas = 1, vessels = 10 }), weight = 3 },
+    { img = bloatDrawing(239, { gas = 1, shine = 0.7 }), weight = 2 },
+    { img = bloatDrawing(241, { gas = 0, vessels = 14 }), weight = 1 },
+  }
+  for i, drawing in ipairs(drawings) do
+    saveSheet("breach_bloat_" .. (i - 1), drawing.img)
+    BLOAT_SHEETS[i] = drawing
+  end
+end
+
 -- Pus clusters' sacs: each sac is a cube a whole number of pixels wide, and each of its faces shows a sac face drawn at that size, so a big sac shows
 -- the detail of a big swelling: a rounded skin lit on its upper left and darkening to its rim, capillaries creeping in from the rim, pus showing through
 -- toward the middle, a pale head on the big ones and a wet glint. Young, firm and fleshy; ripe, amber skin over cream pus; primed to burst, stretched
@@ -911,13 +1006,14 @@ if PREVIEW then
     image:drawImage(weighted(list, r).img, Point(-(bx % 4) * 16, -(by % 4) * 16))
     return image
   end
-  for _, sample in ipairs({ { "sample_veins_on_flesh", 10, "edge" }, { "sample_veins_swath", 24, "all" }, { "sample_flesh_swath", 24, "none" } }) do
+  for _, sample in ipairs({ { "sample_veins_on_flesh", 10, "edge" }, { "sample_veins_swath", 24, "all" }, { "sample_flesh_swath", 24, "none" },
+      { "sample_bloat_swath", 24, "none", BLOAT_SHEETS }, { "sample_veins_on_bloat", 10, "edge", BLOAT_SHEETS } }) do
     local blocks = sample[2]
     local r = random(4441)
     local sheet = Image(blocks * 16, blocks * 16, ColorMode.RGB)
     for by = 0, blocks - 1 do
       for bx = 0, blocks - 1 do
-        sheet:drawImage(part(FLESH_SHEETS, r, bx, by), Point(bx * 16, by * 16))
+        sheet:drawImage(part(sample[4] or FLESH_SHEETS, r, bx, by), Point(bx * 16, by * 16))
         if sample[3] == "all" or sample[3] == "edge" and (bx < 6 or r(10 - bx) == 0) then
           sheet:drawImage(part(VEIN_SHEETS, r, bx, by), Point(bx * 16, by * 16))
         end

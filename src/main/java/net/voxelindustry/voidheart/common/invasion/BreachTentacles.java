@@ -20,7 +20,8 @@ import java.util.List;
 
 /**
  * Each standing rib, not one struck down, sends out one tentacle once the flesh has reached as far as its ribs allow. It crawls over the ground to the nearest hollow it can
- * reach, or where the land is too flat to hold one, to a spot past its reach where it digs a bowl; then its tip fills the hollow with acid.
+ * reach, or where the land is too flat to hold one, to a spot past its reach where it digs a bowl; then its tip fills the hollow with acid. Pools lie only on
+ * dry land with no water beside them ({@link PoolContainment}); where a tentacle reaches only water it raises a cyst on it ({@link CystPlan}) and fills that.
  */
 public final class BreachTentacles
 {
@@ -49,8 +50,15 @@ public final class BreachTentacles
             for (int rib = 0; rib < breach.ribs(); rib++)
             {
                 // A fallen rib sends none until it regrows
-                if (breach.tentacle(rib) == null && !breach.siege().isBroken(rib) && plan(level, core, breach, rib))
-                    changed = true;
+                if (breach.tentacle(rib) == null && !breach.siege().isBroken(rib))
+                {
+                    var planned = plan(level, core, breach, rib);
+                    if (planned != null)
+                    {
+                        breach.addTentacle(planned);
+                        changed = true;
+                    }
+                }
             }
         }
 
@@ -60,7 +68,7 @@ public final class BreachTentacles
             int pace = switch (tentacle.stage())
             {
                 case GROWING -> InvasionBalance.TENTACLE_TICKS;
-                case DIGGING -> InvasionBalance.DIG_TICKS;
+                case DIGGING, BUILDING -> InvasionBalance.DIG_TICKS;
                 case FILLING -> InvasionBalance.FILL_TICKS;
                 case DONE -> 0;
             };
@@ -124,6 +132,19 @@ public final class BreachTentacles
                         level.playSound(null, pos, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 0.8F, 0.6F);
                 }
             }
+            case BUILDING ->
+            {
+                // A cyst's floor of flesh over the water, then its wall of gristle, round a chest or a machine in its way
+                if (!unbreakable && !warded)
+                {
+                    var built = BreachFleshBlock.at(tentacle.isFloor(pos) ? InvasionContent.BREACH_FLESH.defaultBlockState()
+                            : InvasionContent.BREACH_GRISTLE.defaultBlockState(), pos);
+                    if (state != built && FleshBlocks.replace(level, pos, built))
+                        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, built), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.05);
+                    if (tentacle.progress() % 3 == 0)
+                        level.playSound(null, pos, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.HOSTILE, 0.8F, 0.4F + level.getRandom().nextFloat() * 0.2F);
+                }
+            }
             case FILLING ->
             {
                 if (!warded && (state.isAir() || state.canBeReplaced() || state.getBlock() == InvasionContent.BREACH_ACID))
@@ -158,9 +179,17 @@ public final class BreachTentacles
     /**
      * Works out where a rib's tentacle goes and what it does there, on the ground as it now lies.
      *
-     * @return false while the ground isn't all loaded, to try again later
+     * @return the tentacle, or null while the ground isn't all loaded, to try again later
      */
-    private static boolean plan(ServerLevel level, BlockPos core, Breach breach, int rib)
+    static @org.jspecify.annotations.Nullable Tentacle plan(ServerLevel level, BlockPos core, Breach breach, int rib)
+    {
+        return plan(level, core, breach, rib, -1);
+    }
+
+    /**
+     * @param replacing the index of a tentacle this one takes the place of, whose pool doesn't count as another's, or -1
+     */
+    static @org.jspecify.annotations.Nullable Tentacle plan(ServerLevel level, BlockPos core, Breach breach, int rib, int replacing)
     {
         double bearing = Math.toRadians(breach.yaw() + RibPlan.bearing(rib));
         double dirX = -Math.sin(bearing), dirZ = Math.cos(bearing);
@@ -172,14 +201,19 @@ public final class BreachTentacles
         for (int chunkX = originX >> 4; chunkX <= (originX + SIZE - 1) >> 4; chunkX++)
             for (int chunkZ = originZ >> 4; chunkZ <= (originZ + SIZE - 1) >> 4; chunkZ++)
                 if (!level.isLoaded(new BlockPos(chunkX << 4, core.getY(), chunkZ << 4)))
-                    return false;
+                    return null;
 
         var heights = new int[SIZE * SIZE];
+        var wet = new boolean[SIZE * SIZE];
         for (int z = 0; z < SIZE; z++)
             for (int x = 0; x < SIZE; x++)
-                heights[x + z * SIZE] = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, originX + x, originZ + z) - 1;
+            {
+                int cell = x + z * SIZE;
+                heights[cell] = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, originX + x, originZ + z) - 1;
+                wet[cell] = wetTop(level, originX + x, heights[cell], originZ + z);
+            }
 
-        var claimed = claimed(breach);
+        var claimed = claimed(breach, replacing);
         int reach = BreachGrowth.reach(breach.ribs());
         double cage = InvasionBalance.TENTACLE_FROM + 1;
         java.util.function.IntPredicate allowed = cell ->
@@ -190,10 +224,13 @@ public final class BreachTentacles
             return distance >= cage && distance <= reach && !claimed.contains(BlockPos.asLong(x, 0, z))
                     && !FleshBlocks.warded(level, x, heights[cell], z);
         };
+        // A pool in the ground lies only where neither it nor anything beside it is water
+        java.util.function.IntPredicate dryAllowed = cell -> allowed.test(cell) && PoolContainment.dry(wet, SIZE, cell);
 
         int fromX = HALF, fromZ = HALF;
+        long seed = breach.seed() + rib;
         var pool = BasinFinder.find(heights, SIZE, fromX, fromZ, InvasionBalance.TENTACLE_REACH,
-                InvasionBalance.POOL_MIN_VOLUME, InvasionBalance.POOL_MAX_VOLUME, allowed);
+                InvasionBalance.POOL_MIN_VOLUME, InvasionBalance.POOL_MAX_VOLUME, dryAllowed);
         var dug = new ArrayList<BlockPos>();
         int[] floors = heights;
         if (pool == null)
@@ -203,9 +240,9 @@ public final class BreachTentacles
                 double angle = bearing + Math.toRadians(turn);
                 int cx = fromX + (int) Math.round(-Math.sin(angle) * InvasionBalance.DIG_DISTANCE);
                 int cz = fromZ + (int) Math.round(Math.cos(angle) * InvasionBalance.DIG_DISTANCE);
-                if (!allowed.test(cx + cz * SIZE))
+                if (!dryAllowed.test(cx + cz * SIZE))
                     continue;
-                var dig = BasinFinder.dig(heights, SIZE, cx, cz, InvasionBalance.DIG_RADIUS, InvasionBalance.DIG_DEPTH, breach.seed() + rib, allowed);
+                var dig = BasinFinder.dig(heights, SIZE, cx, cz, InvasionBalance.DIG_RADIUS, InvasionBalance.DIG_DEPTH, seed, dryAllowed);
                 if (dig == null)
                     continue;
                 floors = heights.clone();
@@ -224,17 +261,26 @@ public final class BreachTentacles
 
         if (pool == null)
         {
+            // Nothing dry to dig: over water, a cyst raised on it
+            for (int turn : DIG_TURNS)
+            {
+                double angle = bearing + Math.toRadians(turn);
+                int cx = fromX + (int) Math.round(-Math.sin(angle) * InvasionBalance.DIG_DISTANCE);
+                int cz = fromZ + (int) Math.round(Math.cos(angle) * InvasionBalance.DIG_DISTANCE);
+                var cyst = CystPlan.plan(heights, wet, SIZE, cx, cz, InvasionBalance.CYST_RADIUS, seed, allowed);
+                if (cyst != null)
+                    return cyst(rib, cyst, heights, originX, originZ, fromX, fromZ, seed);
+            }
             // Nowhere to make a pool: it still crawls a little way out and stops
             int toX = fromX + (int) Math.round(dirX * 6), toZ = fromZ + (int) Math.round(dirZ * 6);
-            var body = toWorld(TentaclePath.path(heights, SIZE, fromX, fromZ, toX, toZ, breach.seed() + rib), originX, originZ);
-            add(breach, new Tentacle(rib, Tentacle.Stage.GROWING, 0, body, List.of(), List.of()));
-            return true;
+            var body = toWorld(TentaclePath.path(heights, SIZE, fromX, fromZ, toX, toZ, seed), originX, originZ);
+            return new Tentacle(rib, Tentacle.Stage.GROWING, 0, body, List.of(), List.of());
         }
 
         // It reaches the hollow's edge, and its tip lies over the pool
         int near = pool.nearestTo(SIZE, fromX, fromZ);
         int nearX = near % SIZE, nearZ = near / SIZE;
-        var path = TentaclePath.path(heights, SIZE, fromX, fromZ, nearX, nearZ, breach.seed() + rib);
+        var path = TentaclePath.path(heights, SIZE, fromX, fromZ, nearX, nearZ, seed);
         var body = new java.util.LinkedHashSet<BlockPos>();
         var inPool = new LongOpenHashSet();
         for (int i = 0; i < pool.cells().size(); i++)
@@ -260,13 +306,67 @@ public final class BreachTentacles
         var laid = List.copyOf(body);
         fill.sort(Comparator.<BlockPos>comparingInt(BlockPos::getY).thenComparingDouble(pos -> pos.distSqr(tip)));
         dug.sort(Comparator.<BlockPos>comparingInt(pos -> -pos.getY()).thenComparingDouble(pos -> pos.distSqr(tip)));
-        add(breach, new Tentacle(rib, Tentacle.Stage.GROWING, 0, laid, dug, fill));
-        return true;
+        return new Tentacle(rib, Tentacle.Stage.GROWING, 0, laid, dug, fill);
     }
 
-    private static void add(Breach breach, Tentacle tentacle)
+    /**
+     * A tentacle that crawls over the water to a cyst's rim, climbs it and hooks over it, its tip hanging over the acid it fills.
+     */
+    private static Tentacle cyst(int rib, CystPlan.Cyst cyst, int[] heights, int originX, int originZ, int fromX, int fromZ, long seed)
     {
-        breach.addTentacle(tentacle);
+        int wall = cyst.nearestWall(SIZE, fromX, fromZ);
+        // The cell outside the rim it climbs from: the nearest beside that wall cell that isn't the cyst's
+        int wallX = wall % SIZE, wallZ = wall / SIZE;
+        int foot = wall;
+        int footDistance = Integer.MAX_VALUE;
+        for (int[] side : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })
+        {
+            int cell = (wallX + side[0]) + (wallZ + side[1]) * SIZE;
+            if (cyst.holds(cell))
+                continue;
+            int dx = wallX + side[0] - fromX, dz = wallZ + side[1] - fromZ;
+            if (dx * dx + dz * dz < footDistance)
+            {
+                footDistance = dx * dx + dz * dz;
+                foot = cell;
+            }
+        }
+        var body = new java.util.LinkedHashSet<BlockPos>();
+        for (var step : TentaclePath.path(heights, SIZE, fromX, fromZ, foot % SIZE, foot / SIZE, seed))
+        {
+            // It never crawls through the cyst it raises
+            if (cyst.holds(step.x() + step.z() * SIZE))
+                break;
+            body.add(new BlockPos(originX + step.x(), step.y(), originZ + step.z()));
+        }
+        int top = cyst.level() + CystPlan.HEIGHT + 1;
+        var climb = new BlockPos(originX + foot % SIZE, cyst.level(), originZ + foot / SIZE);
+        for (int y = cyst.level() + 1; y <= top; y++)
+            body.add(climb.atY(y));
+        body.add(new BlockPos(originX + wallX, top, originZ + wallZ));
+        int over = cyst.nearestInterior(SIZE, wallX, wallZ);
+        body.add(new BlockPos(originX + over % SIZE, top, originZ + over / SIZE));
+
+        var build = new ArrayList<BlockPos>();
+        for (var block : cyst.build())
+            build.add(new BlockPos(originX + block.x(), block.y(), originZ + block.z()));
+        var fill = new ArrayList<BlockPos>();
+        for (var block : cyst.fill())
+            fill.add(new BlockPos(originX + block.x(), block.y(), originZ + block.z()));
+        return new Tentacle(rib, Tentacle.Stage.GROWING, 0, List.copyOf(body), List.of(), fill, build);
+    }
+
+    /**
+     * Whether a column's top lies on water: water or the raft laid on it, or anything resting on water just under it, as a rib's mound or a tentacle
+     * laid over the sea.
+     */
+    static boolean wetTop(ServerLevel level, int x, int top, int z)
+    {
+        var pos = new BlockPos(x, top, z);
+        var state = level.getBlockState(pos);
+        if (BreachTethers.isWater(state) || state.is(InvasionContent.BREACH_BLOAT) || state.is(net.minecraft.world.level.block.Blocks.ICE))
+            return true;
+        return BreachTethers.isWater(level.getBlockState(pos.below()));
     }
 
     private static List<BlockPos> toWorld(List<TentaclePath.Step> steps, int originX, int originZ)
@@ -278,13 +378,23 @@ public final class BreachTentacles
     }
 
     /**
-     * Columns other tentacles already dig or fill, so no two pools run together.
+     * Columns other tentacles already dig, build or fill, so no two pools run together.
+     *
+     * @param replacing the index of a tentacle whose pool doesn't count, or -1
      */
-    private static LongOpenHashSet claimed(Breach breach)
+    private static LongOpenHashSet claimed(Breach breach, int replacing)
     {
         var claimed = new LongOpenHashSet();
-        for (var tentacle : breach.tentacles())
+        var tentacles = breach.tentacles();
+        for (int index = 0; index < tentacles.size(); index++)
         {
+            if (index == replacing)
+                continue;
+            var tentacle = tentacles.get(index);
+            for (var pos : tentacle.build())
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dz = -1; dz <= 1; dz++)
+                        claimed.add(BlockPos.asLong(pos.getX() + dx, 0, pos.getZ() + dz));
             for (var pos : tentacle.fill())
                 for (int dx = -1; dx <= 1; dx++)
                     for (int dz = -1; dz <= 1; dz++)

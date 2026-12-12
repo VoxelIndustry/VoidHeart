@@ -171,13 +171,29 @@ public final class Breaches
             spot.move(0, 1, 0);
         y = spot.getY();
         breach.form(y);
+        breach.fit(wetShare(level, breach.x(), breach.z()));
         BreachState.get(level).changed();
         placeCore(level, breach);
+        // Over water it stands on a raft heart, tethered to the sea floor
+        BreachTethers.layCore(level, breach.core());
 
         var core = breach.core();
         level.playSound(null, core, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4, 0.4F);
         level.playSound(null, core, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 3, 0.5F);
         BreachWarnings.warnOfOpened(level, core);
+    }
+
+    /**
+     * The share of the land within a breach's raid range that lies under water, read from the world as it was made, so it needs nothing loaded and a
+     * breach's own raft never hides the water from it.
+     */
+    static float wetShare(ServerLevel level, int x, int z)
+    {
+        var generator = level.getChunkSource().getGenerator();
+        var randomState = level.getChunkSource().randomState();
+        return BreachWaters.wetShare((cx, cz) -> generator.getBaseHeight(cx, cz, Heightmap.Types.WORLD_SURFACE_WG, level, randomState),
+                (cx, cz) -> generator.getBaseHeight(cx, cz, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState), x, z, InvasionBalance.RAID_RANGE,
+                BreachWaters.SAMPLE_STEP);
     }
 
     private static void placeCore(ServerLevel level, Breach breach)

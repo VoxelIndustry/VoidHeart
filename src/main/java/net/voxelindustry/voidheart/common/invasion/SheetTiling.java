@@ -16,11 +16,13 @@ public final class SheetTiling
     public static final int PERIOD = 4;
     public static final int PIECES = PERIOD * PERIOD * PERIOD;
     /**
-     * How often each drawing of the veins' network, and of the flesh, is picked for a face, the same as {@code .claude/tools/breach_textures.lua} draws
+     * How often each drawing of the veins' network, of the flesh and of the raft is picked for a face, the same as {@code .claude/tools/breach_textures.lua} draws
      * its samples with.
      */
     public static final int[] VEIN_WEIGHTS  = { 3, 3, 2, 2, 1, 1 };
     public static final int[] FLESH_WEIGHTS = { 4, 3, 2, 2, 1, 1 };
+    // The raft's drawings share one layout of bladders and differ only inside their blocks
+    public static final int[] BLOAT_WEIGHTS = { 4, 3, 2, 1 };
 
     private SheetTiling()
     {

@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.invasion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.energy.ley.LeyWards;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Set;
 
@@ -82,6 +84,26 @@ public final class FleshBlocks
         return FleshPalette.Matter.SOIL;
     }
 
+    /**
+     * Which wet columns get a raft over their water, by where they lie from their breach.
+     */
+    @FunctionalInterface
+    public interface RaftRule
+    {
+        boolean rafts(int x, int z);
+    }
+
+    /**
+     * What a block of the world becomes: what it was eaten away to leaves water behind where it stood in water, so nothing eaten under the sea opens a
+     * pocket of air.
+     */
+    public static BlockState stateFor(FleshPalette.Result result, BlockState was)
+    {
+        if (result == FleshPalette.Result.EATEN && was.getFluidState().is(FluidTags.WATER))
+            return Blocks.WATER.defaultBlockState();
+        return stateFor(result);
+    }
+
     public static BlockState stateFor(FleshPalette.Result result)
     {
         return switch (result)
@@ -108,6 +130,14 @@ public final class FleshBlocks
     }
 
     /**
+     * Whether a block is the water's top a raft may lie on: water, or the ice over it.
+     */
+    private static boolean isOpenWater(BlockState state)
+    {
+        return BreachTethers.isWater(state) || state.is(Blocks.ICE);
+    }
+
+    /**
      * Whether a ward holds this column out of the flesh's reach.
      */
     public static boolean warded(ServerLevel level, int x, int y, int z)
@@ -118,11 +148,13 @@ public final class FleshBlocks
     /**
      * Takes one column: everything standing on it from its top down, then the ground under it {@link #DEPTH} blocks deep. The ground is where the land lay
      * when the world was made, or lower where it has been dug out, so a tower is taken whole and a pit no deeper than its floor. What it can't turn is
-     * grown over with veins, and by a chance a vein sprouts on the flesh it leaves on top. The chunk must be loaded.
+     * grown over with veins, and by a chance a vein sprouts on the flesh it leaves on top. Water stays, but where the rule says so the top water block
+     * open to the sky becomes raft, and the sea floor under it turns as land does. The chunk must be loaded.
      *
+     * @param raft which wet columns are rafted, or null to leave water open
      * @return how many blocks it changed
      */
-    public static int takeColumn(ServerLevel level, int x, int z, float sproutChance)
+    public static int takeColumn(ServerLevel level, int x, int z, float sproutChance, @Nullable RaftRule raft)
     {
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         if (top < level.getMinY() || warded(level, x, top, z))
@@ -134,15 +166,36 @@ public final class FleshBlocks
         int changed = 0;
         // The first block left standing from the top, where a vein may sprout if it is flesh
         BlockPos surface = null;
+        boolean waterSeen = false;
         var cursor = new BlockPos.MutableBlockPos(x, top, z);
         for (int y = top; y >= bottom; y--)
         {
             cursor.setY(y);
             var state = level.getBlockState(cursor);
+            // The water's top, the first water down the column whatever arches over it, as a rib: raft, where its breach lays one
+            if (!waterSeen && isOpenWater(state))
+            {
+                waterSeen = true;
+                if (raft != null && raft.rafts(x, z))
+                {
+                    if (replace(level, cursor, BreachFleshBlock.at(InvasionContent.BREACH_BLOAT.defaultBlockState(), cursor)))
+                        changed++;
+                    if (surface == null)
+                        surface = cursor.immutable();
+                    continue;
+                }
+                // Ice the raft passes over stays as the water's top
+                if (state.is(Blocks.ICE))
+                {
+                    if (surface == null)
+                        surface = cursor.immutable();
+                    continue;
+                }
+            }
             var result = FleshPalette.of(traits(level, cursor, state));
             if (result == FleshPalette.Result.COVER)
                 BreachVeinBlock.cover(level, cursor);
-            else if (result.changes() && replace(level, cursor, stateFor(result)))
+            else if (result.changes() && replace(level, cursor, stateFor(result, state)))
                 changed++;
             if (surface == null)
             {

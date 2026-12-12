@@ -18,7 +18,8 @@ import java.util.List;
 /**
  * Deletes an invasion for review: its breach and its infestations, every block they grew and every creature of theirs. The flesh doesn't remember the
  * land it took, so flesh lying in the ground turns to dirt under grass, and the rest, ribs, veins, clusters, tentacles, acid, the core and whatever it
- * turned that stood over the ground, is cleared to air. Land another invasion still holds is left to it.
+ * turned that stood over the ground, is cleared to air, or to water under the water's top where the world was made with water. Land another invasion
+ * still holds is left to it.
  */
 public final class InvasionPurge
 {
@@ -174,6 +175,9 @@ public final class InvasionPurge
         var chunks = level.getChunkSource();
         // Where the land lay when the world was made, as the flesh reckons its depth
         int land = chunks.getGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, chunks.randomState()) - 1;
+        // Over water, what it laid under the water's top, raft and tethers, gives way to water rather than air
+        int surface = chunks.getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, chunks.randomState());
+        int waterTop = BreachWaters.wet(surface, land + 1) ? BreachWaters.waterTop(surface) : Integer.MIN_VALUE;
         int bottom = Math.max(level.getMinY(), Math.min(top - DEPTH, Math.min(land, top) - UNDER));
         var pos = new BlockPos.MutableBlockPos(x, top, z);
         boolean covered = false;
@@ -195,7 +199,7 @@ public final class InvasionPurge
                 covered = true;
             }
             else
-                with = Blocks.AIR.defaultBlockState();
+                with = y <= waterTop ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
             // Bile is cleared telling its neighbours, so what flowed from it drains rather than standing stale
             level.setBlock(pos, with, state.is(InvasionContent.BREACH_ACID) ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS);
             changed++;

@@ -37,6 +37,8 @@ public final class InvasionBalance
     public static final int GORGER_SPAWN_TICKS = 40 * 20;
     // How far from the tear they graze
     public static final int GRAZE_RANGE      = 64;
+    // How far round the tear a breach over water reckons its share of wet land
+    public static final int RAID_RANGE       = 96;
     public static final float GORGER_HEALTH  = 12;
     public static final float GORGER_DAMAGE  = 3;
     public static final float GORGER_SPEED   = 0.24F;
@@ -70,6 +72,8 @@ public final class InvasionBalance
     public static final int   DIG_DISTANCE     = 9;
     public static final float DIG_RADIUS       = 2.6F;
     public static final int   DIG_DEPTH        = 2;
+    // Raised where it reaches only water: a cyst this wide round its middle
+    public static final float CYST_RADIUS      = 2.2F;
     // Ticks between each block a tentacle grows, digs or fills
     public static final int   TENTACLE_TICKS   = 4;
     public static final int   DIG_TICKS        = 3;

@@ -15,7 +15,8 @@ import java.util.Random;
  * tip and wrapped in muscle below, so the grown breach stands in a ribcage. They rise beside the tear's two edges and on the slants between, never straight
  * in front of or behind it, so its face stays in sight. Pure, so it is unit tested.
  * <p>
- * Every position is relative to the core block, which stands in the first air over the ground at the node, so y = -1 is the ground.
+ * Every position is relative to the core block, which stands in the first air over the ground at the node, so y = -1 is the ground. Over water y = -1 is
+ * the water's top, where the raft lies, and each mound rides on a tether down to the sea floor ({@link #root}, {@code BreachTethers}).
  */
 public final class RibPlan
 {
@@ -60,6 +61,20 @@ public final class RibPlan
     public static float bearing(int rib)
     {
         return BEARINGS[Math.floorMod(rib, BEARINGS.length)];
+    }
+
+    /**
+     * The column a rib roots in, the middle of its mound, as an offset from the core: where its tether runs down to the sea floor when it stands over
+     * water. Drawn from the same numbers as {@link #rib}, which lays its mound round it.
+     */
+    public static int[] root(int rib, float yaw, long seed)
+    {
+        var random = new Random(seed ^ (rib + 1) * 0x5DEECE66DL);
+        float bearing = (float) Math.toRadians(yaw + bearing(rib) + (random.nextFloat() - 0.5F) * 10);
+        float dirX = -Mth.sin(bearing);
+        float dirZ = Mth.cos(bearing);
+        float root = ROOT_RADIUS + (random.nextFloat() - 0.5F) * 2 * RADIUS_JITTER;
+        return new int[] { Math.round(dirX * root), Math.round(dirZ * root) };
     }
 
     /**

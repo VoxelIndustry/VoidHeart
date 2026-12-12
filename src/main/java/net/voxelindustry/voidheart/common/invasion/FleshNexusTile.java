@@ -77,7 +77,7 @@ public class FleshNexusTile extends BlockEntity
             int x = worldPosition.getX() + front.dx(index), z = worldPosition.getZ() + front.dz(index);
             if (!level.isLoaded(new BlockPos(x, worldPosition.getY(), z)))
                 break;
-            changed += FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_SEED_CHANCE);
+            changed += FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_SEED_CHANCE, null);
             infestation.setFront(index + 1);
         }
         if (changed > 0 || rate > 0)

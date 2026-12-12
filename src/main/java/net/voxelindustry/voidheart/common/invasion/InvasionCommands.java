@@ -23,10 +23,11 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
- * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|reset|delete [all], for review:
+ * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|refit [legacy]|reset|delete [all], for review:
  * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or lay one grown so far where the
  * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, break the rib nearest the caller
- * or every rib, pay a share of the suture, close a breach as if sutured, show or heal the nearest node's scar, take a breach away again, and delete the
+ * or every rib, pay a share of the suture, close a breach as if sutured, show or heal the nearest node's scar, refit the nearest breach for water now or
+ * lay it back as one made before breaches knew of water, take a breach away again, and delete the
  * nearest invasion or every one, with all it grew and every creature of it.
  */
 public final class InvasionCommands
@@ -70,6 +71,8 @@ public final class InvasionCommands
                 .then(literal("close").executes(InvasionCommands::close))
                 .then(literal("scar").executes(context -> scar(context, false))
                         .then(literal("heal").executes(context -> scar(context, true))))
+                .then(literal("refit").executes(InvasionCommands::refit)
+                        .then(literal("legacy").executes(InvasionCommands::unfit)))
                 .then(literal("reset").executes(InvasionCommands::reset))
                 .then(literal("delete").executes(context -> delete(context, false))
                         .then(literal("all").executes(context -> delete(context, true)))));
@@ -134,11 +137,12 @@ public final class InvasionCommands
         {
             double distance = Math.sqrt((breach.x() - position.x) * (breach.x() - position.x) + (breach.z() - position.z) * (breach.z() - position.z));
             context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                    "%s at %d, %s, %d (%.0f blocks): mass %.1f, ribs %d/%d (at most %d, %d broken), reach %d, %d columns taken, suture %d/%d%s",
+                    "%s at %d, %s, %d (%.0f blocks): mass %.1f, ribs %d/%d (at most %d, %d broken), reach %d, %d columns taken, suture %d/%d%s, %s",
                     breach.isFormed() ? "Breach" : "Unformed breach", breach.x(), breach.isFormed() ? String.valueOf(breach.y()) : "?", breach.z(),
                     distance, breach.mass(), breach.ribs(), BreachGrowth.ribsDue(breach.mass()), breach.siege().maxRibs(),
                     BreachClosing.broken(breach.ribs(), breach.siege().brokenMask()), BreachGrowth.reach(breach.ribs()), breach.front(),
-                    breach.siege().paid(), breach.sutureCost(), breach.siege().isClosing() ? ", drawing shut" : "")), false);
+                    breach.siege().paid(), breach.sutureCost(), breach.siege().isClosing() ? ", drawing shut" : "",
+                    breach.isFitted() ? Math.round(breach.wetShare() * 100) + "% of its land wet" : "not yet refitted for water")), false);
         }
         return state.all().size();
     }
@@ -558,6 +562,57 @@ public final class InvasionCommands
         if (best == null)
             context.getSource().sendFailure(Component.literal("No invasion is left"));
         return best;
+    }
+
+    /**
+     * Refits the nearest breach for water now if it was saved before breaches knew of it, or tells how much of its land is wet.
+     */
+    private static int refit(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (breach.isFitted())
+        {
+            context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "The breach at %d, %d is fitted for water: %d%% of its land wet",
+                    breach.x(), breach.z(), Math.round(breach.wetShare() * 100))), false);
+            return 1;
+        }
+        var refit = BreachRefit.refit(level, breach);
+        if (refit == null)
+        {
+            context.getSource().sendFailure(Component.literal("Not all the breach covers is loaded yet; it refits itself once it is"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "Refitted the breach at %d, %d: %d%% of its land wet, %d blocks of tether laid, %d pools drained and planned anew, %d blocks of acid cleared",
+                breach.x(), breach.z(), Math.round(refit.wetShare() * 100), refit.tethers(), refit.pools(), refit.acid())), true);
+        return 1;
+    }
+
+    /**
+     * Lays the nearest breach back as one made before breaches knew of water, so its refit can be watched.
+     */
+    private static int unfit(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.isFormed())
+        {
+            context.getSource().sendFailure(Component.literal("The breach hasn't formed yet"));
+            return 0;
+        }
+        int pools = BreachRefit.unfit(level, breach);
+        context.getSource().sendSuccess(() -> Component.literal("Laid the breach at " + breach.x() + ", " + breach.z()
+                + " back as one made before breaches knew of water, " + pools + " pools dug into the water; it refits on its next tick"), true);
+        return 1;
     }
 
     private static int reset(CommandContext<CommandSourceStack> context)

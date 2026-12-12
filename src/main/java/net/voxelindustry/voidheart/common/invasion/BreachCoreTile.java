@@ -90,6 +90,14 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             return;
         }
 
+        // Saved before breaches knew of water, it is refitted once before it grows on, waiting until all it covers is loaded
+        if (!breach.isFitted())
+        {
+            if (BreachRefit.refit(level, breach) != null)
+                state.changed();
+            return;
+        }
+
         var siege = breach.siege();
         if (siege.isClosing())
         {
@@ -170,6 +178,9 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             var pos = worldPosition.offset(block.dx(), block.dy(), block.dz());
             if (!level.isLoaded(pos))
                 break;
+            // Its tether rises from the sea floor before its mound, as it fell with it
+            if (siege.regrowBlocks() == 0)
+                BreachTethers.layRib(level, breach, rib);
             layRibBlock(level, pos, block, laid == 0);
             siege.setRegrowBlocks(siege.regrowBlocks() + 1);
         }
@@ -295,6 +306,9 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             var pos = worldPosition.offset(block.dx(), block.dy(), block.dz());
             if (!level.isLoaded(pos))
                 break;
+            // Over water a rib first sends its tether down to the sea floor, so its mound never floats
+            if (breach.ribBlocks() == 0)
+                BreachTethers.layRib(level, breach, breach.ribs());
             layRibBlock(level, pos, block, laid == 0);
             breach.setRibBlocks(breach.ribBlocks() + 1);
             changed = true;
@@ -350,7 +364,7 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             int z = worldPosition.getZ() + front.dz(index);
             if (!level.isLoaded(new BlockPos(x, worldPosition.getY(), z)))
                 break;
-            FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_SEED_CHANCE);
+            FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_SEED_CHANCE, raft(breach));
             breach.setFront(index + 1);
             changed = true;
         }
@@ -377,8 +391,16 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             int x = worldPosition.getX() + front.dx(index);
             int z = worldPosition.getZ() + front.dz(index);
             if (level.isLoaded(new BlockPos(x, worldPosition.getY(), z)))
-                FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_RESEED_CHANCE);
+                FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_RESEED_CHANCE, raft(breach));
         }
+    }
+
+    /**
+     * Which wet columns round it its flesh lays raft over.
+     */
+    private FleshBlocks.RaftRule raft(Breach breach)
+    {
+        return (x, z) -> RaftFront.rafted(breach.seed(), x - worldPosition.getX(), z - worldPosition.getZ());
     }
 
     /**

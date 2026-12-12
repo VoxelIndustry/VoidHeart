@@ -137,7 +137,8 @@ public final class BreachRibs
     }
 
     /**
-     * Breaks a rib: it falls, its bone shedding bones, and it stays down until the breach is left alone long enough to regrow it. Its mound of flesh stays.
+     * Breaks a rib: it falls, its bone shedding bones, and it stays down until the breach is left alone long enough to regrow it. Its mound of flesh stays,
+     * but its tether, over water, gives way.
      */
     public static void collapse(ServerLevel level, Breach breach, int rib)
     {
@@ -176,6 +177,8 @@ public final class BreachRibs
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 6, 0.3, 0.3,
                         0.3, 0.05);
         }
+        // Its tether gives way under it, back to the water it stood in
+        BreachTethers.dropRib(level, breach, rib);
         level.playSound(null, core, SoundType.BONE_BLOCK.getBreakSound(), SoundSource.HOSTILE, 3F, 0.5F);
         level.playSound(null, core, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 2F, 0.6F);
         if (BreachClosing.allDown(breach.ribs(), siege.brokenMask()))
