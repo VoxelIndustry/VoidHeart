@@ -19,8 +19,22 @@ public final class HoardBalance
     /** Void energy an Aspect Fold draws for each unit of Contravoid let in, ten times the toll of the rest. */
     public static final long CONTRAVOID_ENERGY_PER_ESSENCE = 2;
 
+    /** How many coffers a pocket's hoard counts before its owner has studied wider ones. */
+    public static final int COFFERS = 8;
+
+    /** How many a pocket's hoard counts once its owner has finished the research that follows their first steps into the Underway. */
+    public static final int WIDE_COFFERS = 16;
+
     private HoardBalance()
     {
+    }
+
+    /**
+     * @return how many coffers in one pocket add room to a hoard
+     */
+    public static int cofferLimit(boolean wide)
+    {
+        return wide ? WIDE_COFFERS : COFFERS;
     }
 
     /**
