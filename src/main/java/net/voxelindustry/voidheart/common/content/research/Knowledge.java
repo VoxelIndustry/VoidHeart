@@ -181,6 +181,9 @@ public class Knowledge
             var data = of(server, player.getUUID());
             notice(player, data);
             sendUnlocked(player, data);
+            // Whoever visited the Underway before it taught this learns it too, wherever they stand now
+            if (data.getDiscovered().contains(DiscoveryPlaces.UNDERWAY))
+                BlessedContraptionItem.learn(player, Blueprints.WIDE_COFFERS);
             DiscoveryPlaces.at(player).forEach(place ->
             {
                 Discoveries.visit(player, place);

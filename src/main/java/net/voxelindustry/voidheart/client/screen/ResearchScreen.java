@@ -1038,6 +1038,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "rubrum_percent" -> wholeNumber(Math.round((Brew.PROLONGED_SCALE - 1) * 100));
             case "memory_seconds" -> wholeNumber(InsightMemory.MEMORY_MILLIS / 1000D);
             case "copper_percent" -> wholeNumber(Math.round(SinVessel.COVETOUS_COPPER.durationScale() * 100));
+            case "coffer_limit" -> wholeNumber(net.voxelindustry.voidheart.common.content.hoard.HoardBalance.COFFERS);
+            case "coffer_limit_wide" -> wholeNumber(net.voxelindustry.voidheart.common.content.hoard.HoardBalance.WIDE_COFFERS);
             case "salt_cells" -> wholeNumber(SaltPatch.CELLS_PER_SALT);
             case "salt_size" -> wholeNumber(SaltPatch.MAX_SIZE);
             case "ember_minutes" -> wholeNumber(Elixirs.EMBER_DRAUGHT_TICKS / 1200D);

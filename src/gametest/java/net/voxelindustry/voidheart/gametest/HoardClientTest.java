@@ -279,19 +279,27 @@ public class HoardClientTest implements FabricClientGameTest
         return pocket.offset(3, 0, 3);
     }
 
-    private static java.util.List<BlockPos> extraCoffers(MinecraftServer minecraft)
+    /**
+     * Seventeen free spots in the player's pocket for test coffers, beside the pocket's first.
+     */
+    private static java.util.List<BlockPos> freeSpots(MinecraftServer minecraft)
     {
-        var pocket = VoidPocketState.getVoidPocketState(minecraft.overworld()).getHeartData(player(minecraft).getUUID()).pocketPos();
+        var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+        var pockets = VoidPocketState.getVoidPocketState(minecraft.overworld());
+        var owner = player(minecraft).getUUID();
+        var pocket = pockets.getHeartData(owner).pocketPos();
         var spots = new java.util.ArrayList<BlockPos>();
-        for (int x = -3; x <= 3; x++)
+        for (int z = -4; z <= 4 && spots.size() < 17; z++)
         {
-            if (x != 3)
-                spots.add(pocket.offset(x, 0, 3));
-            spots.add(pocket.offset(x, 0, -3));
-            if (spots.size() < 17)
-                spots.add(pocket.offset(x, 0, -2));
+            for (int x = -4; x <= 4 && spots.size() < 17; x++)
+            {
+                var spot = pocket.offset(x, 0, z);
+                if (voidLevel.getBlockState(spot).isAir() && pockets.ownerAt(spot).filter(owner::equals).isPresent())
+                    spots.add(spot);
+            }
         }
-        return spots.subList(0, 17);
+        expect(spots.size() == 17, "the pocket has only " + spots.size() + " free spots for test coffers");
+        return spots;
     }
 
     /**
@@ -301,13 +309,12 @@ public class HoardClientTest implements FabricClientGameTest
     private static void checkCofferLimit(ClientGameTestContext context, TestServerContext server)
     {
         var each = HoardBalance.cofferCapacity(BundleSize.LARGE);
+        var spots = server.computeOnServer(HoardClientTest::freeSpots);
         server.runOnServer(minecraft ->
         {
             var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
-            var pockets = VoidPocketState.getVoidPocketState(minecraft.overworld());
-            for (var spot : extraCoffers(minecraft))
+            for (var spot : spots)
             {
-                expect(pockets.ownerAt(spot).filter(player(minecraft).getUUID()::equals).isPresent(), "a spot for a test coffer lies outside the pocket: " + spot);
                 voidLevel.setBlockAndUpdate(spot, HoardContent.HOARD_COFFER.defaultBlockState());
                 ((HoardCofferTile) voidLevel.getBlockEntity(spot)).setBundle(largeMemoriam());
             }
@@ -327,8 +334,12 @@ public class HoardClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
-            for (var spot : extraCoffers(minecraft))
+            for (var spot : spots)
+            {
+                // Emptied first, so no bundle drops where the later checks stand
+                ((HoardCofferTile) voidLevel.getBlockEntity(spot)).setBundle(ItemStack.EMPTY);
                 voidLevel.removeBlock(spot, false);
+            }
             expect(hoard(minecraft).cofferCount() == 1, "the pocket still counts " + hoard(minecraft).cofferCount() + " coffers after the extra ones went");
         });
     }

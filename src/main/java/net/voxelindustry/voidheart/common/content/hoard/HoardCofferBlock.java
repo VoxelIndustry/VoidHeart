@@ -64,7 +64,7 @@ public class HoardCofferBlock extends Block implements EntityBlock
             coffer.setBundle(stack.consumeAndReturn(1, player));
             if (coffer.pocketOwner().isEmpty())
                 player.sendOverlayMessage(Component.translatable(MODID + ".hoard_coffer.outside"));
-            else if (!coffer.addsRoom() && coffer.getWidenedTo() == null && level.getServer() != null)
+            else if (coffer.heldBack() && level.getServer() != null)
                 player.sendOverlayMessage(Component.translatable(MODID + ".hoard_coffer.past_limit", HoardCofferTile.limitOf(level.getServer(), coffer.pocketOwner().get())));
         }
         return InteractionResult.SUCCESS;

@@ -182,7 +182,7 @@ public final class HoardJade
                 return;
             if (coffer.addsRoom())
                 coffer.registeredTo().ifPresent(key -> tag.putBoolean("full", PocketHoard.get(accessor.getLevel().getServer()).of(key).room() <= 0));
-            else if (!coffer.getBundle().isEmpty() && coffer.getWidenedTo() == null)
+            else if (coffer.heldBack())
                 coffer.pocketOwner().ifPresent(owner -> tag.putInt("limit", HoardCofferTile.limitOf(accessor.getLevel().getServer(), owner)));
         }
 
