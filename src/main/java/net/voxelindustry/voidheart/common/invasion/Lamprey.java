@@ -126,8 +126,14 @@ public class Lamprey extends VoidMonster
         goalSelector.addGoal(3, new SpawnGoal());
         goalSelector.addGoal(5, new CropGoal());
         goalSelector.addGoal(6, new RandomSwimmingGoal(this, 1.0, 20));
-        // It senses what swims near through the water, round tethers and under the raft, without seeing it
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, false, false, (target, level) -> wantsToEat(target)));
+        // It senses what swims near through the water, round tethers and under the raft, without seeing it: vanilla's conditions ask for sight whatever
+        // the goal is told, so its own are told otherwise
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, false, false, (target, level) -> wantsToEat(target))
+        {
+            {
+                targetConditions.ignoreLineOfSight();
+            }
+        });
     }
 
     @Override

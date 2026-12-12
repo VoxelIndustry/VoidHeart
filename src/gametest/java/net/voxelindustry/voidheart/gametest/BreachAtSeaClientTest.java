@@ -38,7 +38,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
  * A breach on a real node over deep ocean: it forms on a raft heart tethered to the sea floor, each rib's mound rides a tether, the front lays raft over
  * the water and opens no air under it, every pool is a cyst whose acid touches no water, and mined raft leaves water. Then the breach is laid back as one
  * made before breaches knew of water, with a pool dug into the sea, and its refit puts it right in place, keeping its mass and ribs, and changes nothing
- * the second time. Deleted, it gives the sea back as water. Run it alone with -PgameTest=BreachAtSea.
+ * the second time. Closed, its flesh dies back and gives the sea back as water, its sea floor as sand, gravel or clay. Run it alone with -PgameTest=BreachAtSea.
  */
 public class BreachAtSeaClientTest implements FabricClientGameTest
 {
@@ -93,7 +93,7 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
             view(context, server, node, "breach-at-sea-refitted");
             hideGui(context, false);
 
-            checkPurgeGivesWater(server, node);
+            checkClosingGivesWater(context, server, node);
         }
         finally
         {
@@ -393,8 +393,8 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
                 "A second refit should change nothing, did " + again);
     }
 
-    /** Deleted, everything it laid under the water's top gives way to water, not air, and its sea floor rots to sand, gravel or clay. */
-    private static void checkPurgeGivesWater(TestServerContext server, LeyNode node)
+    /** Closed, everything it laid under the water's top dies back to water, not air, and its sea floor rots to sand, gravel or clay. */
+    private static void checkClosingGivesWater(ClientGameTestContext context, TestServerContext server, LeyNode node)
     {
         var core = server.computeOnServer(minecraft -> breach(minecraft, node).core());
         // The columns whose sea floor the flesh took, to see what they rot to
@@ -423,7 +423,9 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
             return taken;
         });
         expect(!fleshFloor.isEmpty(), "The breach should have taken some of the sea floor");
-        server.runCommand("execute as @a run voidheart invasion delete");
+        // Closed as if sutured, its flesh and its buoy's die back from their middles outward
+        server.runCommand("execute as @a run voidheart invasion close");
+        waitFor(context, server, 20 * 60 * 20, "The closed breach's flesh should die back", minecraft -> BreachState.get(minecraft.overworld()).withering().isEmpty());
         var failure = server.computeOnServer(minecraft ->
         {
             var level = minecraft.overworld();
@@ -456,7 +458,7 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
                 }
             return wrong.isEmpty() ? null : String.join(", ", wrong);
         });
-        expect(failure == null, "Deleting the breach should give the sea back as water, found " + failure);
+        expect(failure == null, "Closing the breach should give the sea back as water, found " + failure);
     }
 
     private static void view(ClientGameTestContext context, TestServerContext server, LeyNode node, String name)

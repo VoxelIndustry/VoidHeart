@@ -23,7 +23,8 @@ import java.util.List;
  * <ul>
  * <li>a tether under its core and under each rib standing, and its raft heart;</li>
  * <li>its front walked again from the start, laying raft over the water it took;</li>
- * <li>each pool whose acid touches water drained back to water and planned anew, as a cyst over water, keeping its index for its bile tentacles;</li>
+ * <li>each pool whose acid touches water drained back to water, its tentacle's body taken down, and planned anew, as a cyst over water, keeping its
+ * index for its bile tentacles;</li>
  * <li>any other acid of it touching water turned back to water;</li>
  * <li>each nexus it planted on the water tethered and walked again as a buoy, laying its islet.</li>
  * </ul>
@@ -38,8 +39,24 @@ public final class BreachRefit
     private static final int SWEEP_BELOW = 12;
     private static final int SWEEP_ABOVE = 6;
 
+    // Held for review and tests, a breach waiting on its refit keeps waiting, so one laid back as before can be saved and loaded unfitted
+    private static volatile boolean held;
+
     private BreachRefit()
     {
+    }
+
+    /**
+     * Holds every refit off, or lets them run again, for review and tests.
+     */
+    public static void hold(boolean hold)
+    {
+        held = hold;
+    }
+
+    public static boolean isHeld()
+    {
+        return held;
     }
 
     /**
@@ -87,6 +104,10 @@ public final class BreachRefit
                 if (bile.pool() == index)
                     bile.discard();
             breach.regrowAt().remove(index);
+            // Its old body, reaching for the pool in the sea, gives way too, so the new one grows alone toward its cyst
+            for (var pos : tentacle.body())
+                if (level.getBlockState(pos).is(InvasionContent.BREACH_TENTACLE))
+                    level.setBlock(pos, drained(level, pos), Block.UPDATE_ALL);
             var planned = BreachTentacles.plan(level, core, breach, tentacle.rib(), index);
             if (planned != null)
                 breach.replaceTentacle(index, planned);

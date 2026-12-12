@@ -95,7 +95,7 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
         // Saved before breaches knew of water, it is refitted once before it grows on, waiting until all it covers is loaded
         if (!breach.isFitted())
         {
-            if (BreachRefit.refit(level, breach) != null)
+            if (!BreachRefit.isHeld() && BreachRefit.refit(level, breach) != null)
                 state.changed();
             return;
         }

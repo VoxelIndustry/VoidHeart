@@ -103,7 +103,7 @@ public final class BreachTethers
     }
 
     /**
-     * Every tether its breach should have: under its core, under each rib standing, and under the rib rising once any of it is laid.
+     * Every tether its breach should have: under its core, under each rib standing, and under the rib rising or regrowing once any of it is laid.
      *
      * @return how many blocks were laid
      */
@@ -115,6 +115,10 @@ public final class BreachTethers
                 laid += layRib(level, breach, rib);
         if (breach.ribs() < InvasionBalance.RIBS && breach.ribBlocks() > 0)
             laid += layRib(level, breach, breach.ribs());
+        // A broken rib partway regrown, whose tether would only be laid as its first block rose
+        int regrowing = BreachClosing.firstBroken(breach.ribs(), breach.siege().brokenMask());
+        if (regrowing >= 0 && breach.siege().regrowBlocks() > 0)
+            laid += layRib(level, breach, regrowing);
         return laid;
     }
 

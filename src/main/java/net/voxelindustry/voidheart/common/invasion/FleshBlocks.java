@@ -172,6 +172,14 @@ public final class FleshBlocks
         {
             cursor.setY(y);
             var state = level.getBlockState(cursor);
+            // Raft already laid is the water's top, so a column taken again doesn't raft the water under it too
+            if (!waterSeen && state.is(InvasionContent.BREACH_BLOAT))
+            {
+                waterSeen = true;
+                if (surface == null)
+                    surface = cursor.immutable();
+                continue;
+            }
             // The water's top, the first water down the column whatever arches over it, as a rib: raft, where its breach lays one
             if (!waterSeen && isOpenWater(state))
             {
