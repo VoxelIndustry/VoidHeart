@@ -115,6 +115,35 @@ class UnderwayPreview
         }
     }
 
+    /** The same region's rail level with every stretch the Armored Convoy haunts tinted its own colour, to see where it may form and where halls shelter. */
+    @Test
+    void drawConvoyHaunts() throws IOException
+    {
+        FOLDER.mkdirs();
+        int size = DistrictPos.PITCH * UnderwayNetwork.REGION;
+        var canvas = new UnderwayCanvas(size, size);
+        canvas.reset(0, 0);
+        UnderwayPlans.paint(SEED, canvas);
+        var image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
+        int headY = UnderwayLevels.PLATFORM_FLOOR + 2;
+        for (int z = 0; z < size; z++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                int rgb = fromAbove(canvas, x, UnderwayLevels.PLATFORM_FLOOR + 1, z);
+                var haunt = ConvoyHaunts.at(SEED, x, headY, z);
+                if (haunt != null)
+                {
+                    var tint = Color.getHSBColor((haunt.id().hashCode() & 0xFFFF) * GOLDEN_TURN, 0.7F, 1F);
+                    var under = new Color(rgb);
+                    rgb = new Color((under.getRed() + tint.getRed() * 2) / 3, (under.getGreen() + tint.getGreen() * 2) / 3, (under.getBlue() + tint.getBlue() * 2) / 3).getRGB();
+                }
+                image.setRGB(x, z, rgb);
+            }
+        }
+        ImageIO.write(image, "png", new File(FOLDER, "convoy_haunts.png"));
+    }
+
     private static DistrictPos find(UnderwayNode node, UnderwayRuin ruin, boolean alongX)
     {
         for (int z = 0; z < SEARCH; z++)

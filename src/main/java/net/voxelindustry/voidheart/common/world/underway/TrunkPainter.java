@@ -22,8 +22,8 @@ final class TrunkPainter
     private static final int CHASM_END = DistrictPos.PITCH - 1;
     static final int GATE_START = 143;
     static final int GATE_END = 144;
-    private static final int RUBBLE_START = 138;
-    private static final int RUBBLE_END = 150;
+    static final int RUBBLE_START = 138;
+    static final int RUBBLE_END = 150;
     private static final int RUBBLE_SLOPE = 2;
     private static final int BYPASS_START = 132;
     private static final int BYPASS_END = 155;
