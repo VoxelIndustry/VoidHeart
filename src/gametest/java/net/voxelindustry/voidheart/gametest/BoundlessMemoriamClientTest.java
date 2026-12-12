@@ -77,6 +77,7 @@ public class BoundlessMemoriamClientTest implements FabricClientGameTest
             checkThought(context, server);
             checkColumn(context, server);
             checkBrokenAndPlaced(context, server);
+            checkCluster(context, server);
         }
         finally
         {
@@ -177,6 +178,33 @@ public class BoundlessMemoriamClientTest implements FabricClientGameTest
             aimFrom(context, server, centerX - 0.6 + step * 0.24, Y + 0.3, centerZ - 1.4, centerX, Y + 0.9, centerZ, 2);
             context.takeScreenshot("boundless-column-sweep-" + step);
         }
+        hideGui(context, false);
+    }
+
+    /**
+     * Boundless columns beside plain and boundless ones, and stacked over them. Seen through a window, the frame's inner walls lie a hair inside
+     * the faces of the columns around it, so the two never fight.
+     */
+    private static void checkCluster(ClientGameTestContext context, TestServerContext server)
+    {
+        var cluster = COLUMN.east(4);
+        String all = "voidheart:knowledge_column[north_west=true,north_east=true,south_west=true,south_east=true";
+        server.runCommand("setblock " + at(cluster) + " " + all + ",boundless_north_west=true,boundless_north_east=true]");
+        server.runCommand("setblock " + at(cluster.above()) + " " + all + ",boundless_north_west=true,boundless_south_west=true]");
+        server.runCommand("setblock " + at(cluster.west()) + " " + all + "]");
+        context.waitTicks(40);
+
+        hideGui(context, true);
+        double x = cluster.getX() + 0.25;
+        double z = cluster.getZ() + 0.25;
+        aimFrom(context, server, x - 0.15, Y + 0.9, z - 0.9, x + 0.2, Y + 0.9, z, 20);
+        context.takeScreenshot("boundless-cluster-inside-east");
+        aimFrom(context, server, x + 0.15, Y + 0.9, z - 0.9, x - 0.2, Y + 0.9, z, 10);
+        context.takeScreenshot("boundless-cluster-inside-west");
+        aimFrom(context, server, x, Y + 0.5, z - 0.9, x, Y + 1.5, z, 10);
+        context.takeScreenshot("boundless-cluster-inside-up");
+        aimFrom(context, server, x - 2, Y + 1.4, z - 2.5, x + 0.25, Y + 1, z + 0.25, 10);
+        context.takeScreenshot("boundless-cluster");
         hideGui(context, false);
     }
 

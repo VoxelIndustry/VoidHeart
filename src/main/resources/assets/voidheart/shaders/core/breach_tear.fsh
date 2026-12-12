@@ -65,6 +65,8 @@ const float SWALLOW_GAP  = 3.2;
 const float SWALLOW_SPEED = 0.025;
 const float SWALLOW_DARK = 0.55;
 const int   STEPS        = 110;
+// Halvings that settle a hit between the last two steps, so the walls and teeth stand where they are rather than on the march's steps
+const int   REFINE       = 6;
 
 // The eye at its end, in the end's own unit circle
 const float EYE_R        = 0.78;
@@ -113,47 +115,79 @@ vec3 voidAt(vec2 texel, float ticks) {
     return color;
 }
 
+// How far a point in the gullet stands out past its wall, positive once through it, and what it met there: 1 the wall, 2 a tooth
+float probe(vec3 q, float a0, float b0, float H, float fed, out vec2 rel, out float ang, out float toothSide, out int kind) {
+    float taper = mix(1.0, TAPER_END, smoothstep(0.0, GULLET_LEN, q.z));
+    rel = vec2(q.x / (a0 * taper), (q.y - 0.5 * H) / (b0 * taper));
+    float rho = length(rel);
+    ang = atan(rel.y, rel.x);
+    toothSide = 0.0;
+    float wall = 1.0;
+    float ringZ = q.z - RING_START;
+    if (ringZ > 0.0) {
+        float ring = floor(ringZ / RING_GAP);
+        float inRing = ringZ - ring * RING_GAP;
+        if (inRing < RING_DEPTH) {
+            float cell = (ang / (2.0 * PI) + 0.5) * TEETH + ring * 0.37;
+            float tooth = floor(cell);
+            float across = fract(cell) - 0.5;
+            float crook = (hash(vec2(tooth, ring + 40.0)) - 0.5) * 0.35;
+            float toothLength = TOOTH_LEN * (0.55 + 0.9 * hash(vec2(tooth, ring + 80.0))) * (1.0 + fed * 0.5);
+            float profile = max(0.0, 1.0 - abs(across - crook) * 2.4) * (1.0 - inRing / RING_DEPTH * 0.6);
+            wall = 1.0 - toothLength * profile;
+            toothSide = across - crook;
+        }
+    }
+    kind = wall < 0.999 && rho < 1.0 ? 2 : 1;
+    return rho - wall;
+}
+
 // The gullet's look behind a pixel, tracing its ray from the tear inward
 vec3 gullet(vec3 ro, vec3 rd, float W, float H, float open, float fed, float ticks) {
     float a0 = 0.5 * W * open * 0.95;
     float b0 = 0.5 * H * open * 0.95;
     float t = 0.0;
+    float before = 0.0;
     int hit = 0;
+    int kind = 0;
     vec3 q = ro;
     float ang = 0.0;
     float toothSide = 0.0;
     vec2 rel = vec2(0.0);
     for (int i = 0; i < STEPS; i++) {
+        before = t;
         t += 0.04 + t * 0.03;
         q = ro + rd * t;
         if (q.z >= GULLET_LEN) {
             hit = 3;
             break;
         }
-        float taper = mix(1.0, TAPER_END, smoothstep(0.0, GULLET_LEN, q.z));
-        rel = vec2(q.x / (a0 * taper), (q.y - 0.5 * H) / (b0 * taper));
-        float rho = length(rel);
-        ang = atan(rel.y, rel.x);
-        float wall = 1.0;
-        float ringZ = q.z - RING_START;
-        if (ringZ > 0.0) {
-            float ring = floor(ringZ / RING_GAP);
-            float inRing = ringZ - ring * RING_GAP;
-            if (inRing < RING_DEPTH) {
-                float cell = (ang / (2.0 * PI) + 0.5) * TEETH + ring * 0.37;
-                float tooth = floor(cell);
-                float across = fract(cell) - 0.5;
-                float crook = (hash(vec2(tooth, ring + 40.0)) - 0.5) * 0.35;
-                float toothLength = TOOTH_LEN * (0.55 + 0.9 * hash(vec2(tooth, ring + 80.0))) * (1.0 + fed * 0.5);
-                float profile = max(0.0, 1.0 - abs(across - crook) * 2.4) * (1.0 - inRing / RING_DEPTH * 0.6);
-                wall = 1.0 - toothLength * profile;
-                toothSide = across - crook;
-            }
-        }
-        if (rho >= wall) {
-            hit = wall < 0.999 && rho < 1.0 ? 2 : 1;
+        if (probe(q, a0, b0, H, fed, rel, ang, toothSide, kind) >= 0.0) {
+            hit = 1;
             break;
         }
+    }
+
+    if (hit == 1) {
+        // Narrowed down to where the ray first passes the wall, kept on the side that is through it
+        float lo = before, hi = t;
+        for (int i = 0; i < REFINE; i++) {
+            float mid = 0.5 * (lo + hi);
+            vec2 midRel;
+            float midAng, midSide;
+            int midKind;
+            if (probe(ro + rd * mid, a0, b0, H, fed, midRel, midAng, midSide, midKind) >= 0.0)
+                hi = mid;
+            else
+                lo = mid;
+        }
+        q = ro + rd * hi;
+        probe(q, a0, b0, H, fed, rel, ang, toothSide, kind);
+        hit = kind;
+    }
+    if (hit == 3) {
+        q = ro + rd * ((GULLET_LEN - ro.z) / rd.z);
+        rel = vec2(q.x / (a0 * TAPER_END), (q.y - 0.5 * H) / (b0 * TAPER_END));
     }
 
     float fall = exp(-q.z * DEPTH_FALL);
@@ -251,9 +285,11 @@ void main() {
                 color = edge < 1.0 / PX && lipW < 1.0 / PX ? VOID_EDGE : voidAt(texel, ticks);
             } else {
                 vec3 n = normalize(faceNormal);
-                vec3 view = normalize(viewPos);
-                float facing = dot(view, n);
                 vec3 right = vec3(n.z, 0.0, -n.x);
+                // One ray a texel, through its middle, as the rest of the tear is drawn: traced for each screen pixel, the throat's thin edges
+                // crawl and flicker as the view moves
+                vec3 view = normalize(viewPos - right * (tearPos.x - p.x) - vec3(0.0, tearPos.y - p.y, 0.0));
+                float facing = dot(view, n);
                 vec3 rd = normalize(vec3(dot(view, right), view.y, abs(facing) + 1e-3));
                 color = gullet(vec3(p, 0.0), rd, W, H, open, fed, ticks);
             }
