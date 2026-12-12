@@ -23,7 +23,9 @@ public final class InvasionBalance
     // half of game time; loaded, after a few hours
     public static final int CALL_MASS    = 3000;
     public static final int DESCENT_MASS = 6000;
-    public static final int HARVEST_MASS = 8000;
+    public static final int HARVEST_MASS = 7000;
+    // How far round a gathering breach its overcast hangs, raising the corruption of whoever stands under it
+    public static final int OVERCAST_RADIUS = 128;
 
     // The tear, in blocks: as wide and tall at first, growing with each rib to the last
     public static final float TEAR_WIDTH_FIRST  = 1.6F;

@@ -3,7 +3,11 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.voxelindustry.voidheart.client.render.invasion.BreachSkiesClient;
+import net.voxelindustry.voidheart.common.curse.CorruptionBalance;
+import net.voxelindustry.voidheart.common.curse.VoidDepth;
+import net.voxelindustry.voidheart.common.curse.VoidExposure;
 import net.voxelindustry.voidheart.common.invasion.BreachSkies;
+import net.voxelindustry.voidheart.common.invasion.InvasionBalance;
 import net.voxelindustry.voidheart.common.invasion.BreachState;
 import net.voxelindustry.voidheart.common.invasion.HarvestStage;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
@@ -16,7 +20,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.waitForClient;
 
 /**
  * A breach's stages toward the harvest reach the client: a fresh tear is told as its ribcage, its whole ribcage as the gathering, each later stage as
- * its mass is reached, and a breach taken away as none. Run it alone with -PgameTest=BreachStages.
+ * its mass is reached, and a breach taken away as none. At the harvest its flesh, its overcast and the land past it raise corruption each as deep
+ * as they should. Run it alone with -PgameTest=BreachStages.
  */
 public class BreachStagesClientTest implements FabricClientGameTest
 {
@@ -53,9 +58,38 @@ public class BreachStagesClientTest implements FabricClientGameTest
             var held = server.computeOnServer(minecraft -> BreachState.get(minecraft.overworld()).breach(node.id()));
             expect(held != null && held.ribs() == held.siege().maxRibs(), "Expected every rib grown by the harvest");
 
+            checkDepths(context, server, x, z);
+
             server.runCommand("execute as @a at @a run voidheart invasion delete");
             waitForClient(context, 100, "Expected the client to forget the deleted breach", minecraft -> BreachSkiesClient.skies().isEmpty());
         }
+    }
+
+    /**
+     * At the harvest, the breach's flesh reaches as deep as a sanctum, its overcast reaches off the flesh less deep, and past it nothing climbs.
+     */
+    private static void checkDepths(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, int x, int z)
+    {
+        int ground = FLAT_FEET - 1;
+        server.runCommand("setblock " + (x + 20) + " " + ground + " " + z + " voidheart:breach_flesh");
+        expectDepth(context, server, x + 20.5, z + 0.5, CorruptionBalance.BREACH_HARVEST);
+        // Off the flesh, under the overcast: a block of grass far enough out that the front hasn't reached it
+        int out = InvasionBalance.OVERCAST_RADIUS - 8;
+        server.runCommand("forceload add " + (x + out - 2) + " " + (z - 2) + " " + (x + out + 2) + " " + (z + 2));
+        server.runCommand("setblock " + (x + out) + " " + ground + " " + z + " minecraft:grass_block");
+        expectDepth(context, server, x + out + 0.5, z + 0.5, CorruptionBalance.OVERCAST_CALLED);
+        int past = InvasionBalance.OVERCAST_RADIUS + 16;
+        server.runCommand("forceload add " + (x + past - 2) + " " + (z - 2) + " " + (x + past + 2) + " " + (z + 2));
+        expectDepth(context, server, x + past + 0.5, z + 0.5, null);
+    }
+
+    private static void expectDepth(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, double x, double z,
+            VoidDepth expected)
+    {
+        server.runCommand("tp @a " + x + " " + FLAT_FEET + " " + z);
+        context.waitTicks(5);
+        var depth = server.computeOnServer(minecraft -> VoidExposure.depthAt(GameTestKit.player(minecraft)));
+        expect(java.util.Objects.equals(depth, expected), "Expected the depth at " + x + ", " + z + " to be " + expected + ", is " + depth);
     }
 
     private static void expectStage(ClientGameTestContext context, long node, HarvestStage stage)

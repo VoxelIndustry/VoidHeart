@@ -355,6 +355,45 @@ public final class Breaches
     }
 
     /**
+     * The stage of the breach whose flesh a player stands on, within its own reach or an infestation it planted, or null off any.
+     */
+    public static @Nullable HarvestStage fleshUnder(ServerLevel level, ServerPlayer player)
+    {
+        if (BreachState.get(level).isEmpty() || !FleshBlocks.isFlesh(level.getBlockState(player.getOnPos())))
+            return null;
+        var breach = reaching(level, player.getX(), player.getZ());
+        if (breach != null)
+            return breach.stage();
+        var infestation = InfestationState.get(level).covering(player.getX(), player.getZ());
+        var owner = infestation == null ? null : BreachState.get(level).breach(infestation.node());
+        return owner == null ? null : owner.stage();
+    }
+
+    /**
+     * The furthest stage of the gathering breaches whose overcast hangs over a spot, or null under none.
+     */
+    public static @Nullable HarvestStage overcastOver(ServerLevel level, double x, double z)
+    {
+        var state = BreachState.get(level);
+        if (state.isEmpty() || level.dimension() != Level.OVERWORLD)
+            return null;
+        HarvestStage furthest = null;
+        double radius = InvasionBalance.OVERCAST_RADIUS;
+        for (var breach : state.all())
+        {
+            if (!breach.isFormed())
+                continue;
+            var stage = breach.stage();
+            if (!stage.atLeast(HarvestStage.GATHERING) || (furthest != null && furthest.atLeast(stage)))
+                continue;
+            double dx = x - breach.x() - 0.5, dz = z - breach.z() - 0.5;
+            if (dx * dx + dz * dz <= radius * radius)
+                furthest = stage;
+        }
+        return furthest;
+    }
+
+    /**
      * Whether a spot lies within a standing breach's reach, where its veins creep.
      */
     public static boolean reaches(ServerLevel level, BlockPos pos)
