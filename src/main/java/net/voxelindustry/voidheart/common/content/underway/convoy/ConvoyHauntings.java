@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.underway.convoy;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -12,9 +13,14 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.underway.convoy.FormingPlace.Walker;
 import net.voxelindustry.voidheart.common.content.underway.convoy.HauntClock.Event;
 import net.voxelindustry.voidheart.common.content.underway.convoy.HauntClock.Phase;
+import net.voxelindustry.voidheart.common.content.underway.convoy.pylon.ContravoidField;
+import net.voxelindustry.voidheart.common.content.underway.convoy.pylon.ContravoidFields;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
@@ -32,6 +38,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 import static net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyBalance.*;
 
 /**
@@ -166,7 +173,8 @@ public final class ConvoyHauntings
         OptionalInt place = OptionalInt.empty();
         if (clock.phase() == Phase.QUIET && !haunting.inside.isEmpty())
         {
-            place = FormingPlace.pick(haunting.haunt.covered(List.of()), walkers(haunting));
+            var spheres = ContravoidFields.in(level).stream().map(ContravoidField::sphere).toList();
+            place = FormingPlace.pick(haunting.haunt.covered(spheres), walkers(haunting));
             canForm = place.isPresent();
         }
         var event = clock.tick(!haunting.inside.isEmpty(), canForm, now);
@@ -246,8 +254,12 @@ public final class ConvoyHauntings
                 haunting.formHeading = walker.along() > place ? 1 : -1;
             }
         }
+        var fields = ContravoidFields.in(level);
         for (var player : haunting.inside)
-            player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, DARKNESS_TICKS + DARKENING + ASSEMBLING, 0, false, false));
+        {
+            if (!ContravoidField.anyReaches(fields, player.getX(), player.getEyeY(), player.getZ(), 0))
+                player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, DARKNESS_TICKS + DARKENING + ASSEMBLING, 0, false, false));
+        }
         double[] at = haunting.haunt.point(place);
         level.sendParticles(ParticleTypes.SQUID_INK, at[0], haunting.haunt.feetY() + 2, at[1], 80, 3, 2, 3, 0.02);
     }
@@ -261,6 +273,7 @@ public final class ConvoyHauntings
         haunting.convoy = convoy;
         convoy.huntAmong(haunting.inside);
         level.addFreshEntity(convoy);
+        haunting.inside.forEach(ConvoyHauntings::recall);
         level.playSound(null, convoy.getX(), convoy.getY(), convoy.getZ(), VoidHeartSounds.ARMORED_CONVOY_ASSEMBLE, SoundSource.HOSTILE, 3, 0.8F);
     }
 
@@ -280,8 +293,30 @@ public final class ConvoyHauntings
         }
         if (level.getGameTime() % DARKNESS_RENEW != 0)
             return;
+        var fields = ContravoidFields.in(level);
         for (var player : haunting.inside)
-            player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, DARKNESS_TICKS, 0, false, false));
+        {
+            // A field holds its dark back
+            if (!ContravoidField.anyReaches(fields, player.getX(), player.getEyeY(), player.getZ(), 0))
+                player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, DARKNESS_TICKS, 0, false, false));
+        }
+    }
+
+    /** Whoever first meets the convoy, formed round them or struck by it, thinks of what might hold it off. */
+    static void recall(ServerPlayer player)
+    {
+        if (!Knowledge.of(player.level().getServer(), player.getUUID()).knowsBlueprint(Blueprints.CONTRAVOID_PYLON)
+            && BlessedContraptionItem.learn(player, Blueprints.CONTRAVOID_PYLON))
+            player.sendSystemMessage(Component.translatable(MODID + ".contravoid_pylon.recalled"));
+    }
+
+    /** Breaks a convoy apart as a Contravoid field rises round it, and sets its haunt's clock back to nothing. */
+    static void banish(ServerLevel level, ArmoredConvoy convoy)
+    {
+        var haunt = convoy.haunt();
+        var haunting = haunt == null ? null : hauntings(level).get(haunt.id());
+        if (haunting != null && haunting.convoy == convoy && haunting.clock.banish() == Event.COME_APART)
+            convoy.comeApart();
     }
 
     /** @return the haunting of every haunt in a level that is running, for review */

@@ -39,6 +39,7 @@ public final class EnergySetup
         ContravoidReactorContent.register();
         DeepSiphonContent.register();
         GnawerContent.register();
+        net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonContent.register();
         net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceContent.register();
         PearlContent.register();
         SuperfluidContent.register();

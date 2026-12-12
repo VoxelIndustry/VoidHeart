@@ -4,14 +4,25 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.underway.convoy.ArmoredConvoy;
 import net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyBalance;
 import net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyHauntings;
 import net.voxelindustry.voidheart.common.content.underway.convoy.HauntClock.Phase;
+import net.voxelindustry.voidheart.common.content.underway.convoy.pylon.ContravoidFields;
+import net.voxelindustry.voidheart.common.content.underway.convoy.pylon.ContravoidPylonTile;
+import net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonBalance;
+import net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonContent;
+import net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonRise;
+import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
@@ -27,7 +38,9 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The Armored Convoy in a dry trunk tunnel: a survival player in it hears the close whistle, then darkness falls on them at the minute and the convoy
  * assembles down the tunnel, then hunts them at nine tenths of a sprint. Its bite takes 50 and no blow harms it. Once the player steps into the next hall
- * it keeps to its tunnel and comes apart; back in at once, the clock starts at half a minute.
+ * it keeps to its tunnel and comes apart; back in at once, the clock starts at half a minute. Meeting it taught the player the Contravoid Pylon: one
+ * deployed on the grid sickens a zombie and walls the convoy out, its darkness held off, and a second rising round it breaks it apart. Folded, both
+ * come back as items.
  */
 public class ArmoredConvoyClientTest implements FabricClientGameTest
 {
@@ -79,6 +92,7 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
             portrait(context, server, haunt);
             keepsToItsHaunt(context, server, haunt);
             leaves(context, server, haunt);
+            pylonsHoldItOff(context, server, haunt);
 
             server.runCommand("effect clear @a");
             server.runOnServer(minecraft -> player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(20));
@@ -232,6 +246,111 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
             expect(haunting.clock().elapsed() >= ConvoyBalance.REENTRY_START, "Back in at once, the clock started at " + haunting.clock().elapsed() + " ticks");
         });
         server.runCommand("gamemode creative @a");
+    }
+
+    private static void pylonsHoldItOff(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
+    {
+        server.runOnServer(minecraft -> expect(knowledge(minecraft).knowsBlueprint(Blueprints.CONTRAVOID_PYLON), "Meeting the convoy never taught the Contravoid Pylon"));
+        var guard = floorAt(haunt, 10);
+        placePylon(server, guard, haunt);
+        double[] start = haunt.point(4);
+        double[] far = haunt.point(haunt.length() - 1);
+        server.runCommand("gamemode survival @a");
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(start[0], haunt.feetY(), start[1], far[0], haunt.feetY() + 1.6, far[1]));
+        waitFor(context, server, PylonBalance.DEPLOY + SECOND, "The pylon never deployed", minecraft -> pylon(minecraft, guard).rise().stage() == PylonRise.Stage.UP);
+        server.runOnServer(minecraft -> expect(ContravoidFields.in(VoidDaedalus.level(minecraft)).stream().anyMatch(field -> field.radius() == PylonBalance.RADIUS),
+                "The deployed pylon filed no full field"));
+
+        var sick = guard.relative(sideOf(haunt), 2).above();
+        server.runCommand(String.format(Locale.ROOT, "execute in voidheart:daedalus run summon minecraft:zombie %d %d %d {NoAI:1b,PersistenceRequired:1b}", sick.getX(), sick.getY(), sick.getZ()));
+        context.waitTicks(PylonBalance.SICKNESS_EVERY + 5);
+        server.runOnServer(minecraft ->
+        {
+            var zombies = VoidDaedalus.level(minecraft).getEntities(EntityTypes.ZOMBIE, new AABB(sick).inflate(3), zombie -> true);
+            expect(!zombies.isEmpty() && zombies.getFirst().hasEffect(VoidHeartEffects.VOID_SICKNESS), "A zombie in the field never fell sick");
+            zombies.forEach(zombie -> zombie.discard());
+        });
+
+        server.runCommand("execute as @a run voidheart underway convoy clock 59");
+        waitFor(context, server, ConvoyBalance.DARKENING + ConvoyBalance.ASSEMBLING + 3 * SECOND, "The convoy never formed beside a field",
+                minecraft -> convoy(minecraft) != null && convoy(minecraft).stage() == ArmoredConvoy.Stage.HUNTING);
+        float before = server.computeOnServer(minecraft ->
+        {
+            heal(minecraft);
+            return player(minecraft).getHealth();
+        });
+        context.waitTicks(8 * SECOND);
+        server.runOnServer(minecraft ->
+        {
+            var convoy = convoy(minecraft);
+            var player = player(minecraft);
+            double gap = Math.hypot(convoy.getX() - (guard.getX() + 0.5), convoy.getZ() - (guard.getZ() + 0.5)) - PylonBalance.RADIUS;
+            System.out.println("[ArmoredConvoy] walled " + String.format(Locale.ROOT, "%.2f", gap) + " blocks from the field's edge");
+            expect(convoy.stage() == ArmoredConvoy.Stage.HUNTING, "The convoy stands " + convoy.stage() + " at a field's edge, not hunting");
+            expect(gap >= ConvoyBalance.WALL_MARGIN - 1, "The convoy came " + gap + " blocks from the field's edge");
+            expect(player.getHealth() >= before, "The convoy reached the player inside the field");
+            expect(!player.hasEffect(MobEffects.DARKNESS), "Its darkness lay on the player inside the field");
+        });
+        context.takeScreenshot("armored-convoy-walled");
+
+        var rising = server.computeOnServer(minecraft ->
+        {
+            var convoy = convoy(minecraft);
+            return floorAt(haunt, haunt.along(convoy.getX(), convoy.getZ()) + 2);
+        });
+        placePylon(server, rising, haunt);
+        waitFor(context, server, PylonBalance.DEPLOY, "The convoy never broke apart as a field rose round it",
+                minecraft -> convoy(minecraft) == null || convoy(minecraft).stage() == ArmoredConvoy.Stage.COMING_APART);
+        waitFor(context, server, ConvoyBalance.COMING_APART + SECOND, "The banished convoy never left", minecraft -> convoy(minecraft) == null);
+        server.runOnServer(minecraft ->
+        {
+            var clock = haunting(minecraft, haunt).clock();
+            expect(clock.phase() == Phase.QUIET && clock.elapsed() < SECOND, "Banished, the haunt's clock stood " + clock.phase() + " at " + clock.elapsed());
+        });
+
+        server.runOnServer(minecraft ->
+        {
+            pylon(minecraft, guard).toggleFold();
+            pylon(minecraft, rising).toggleFold();
+        });
+        waitFor(context, server, PylonBalance.FOLD + SECOND, "The pylons never folded away", minecraft ->
+                VoidDaedalus.level(minecraft).getBlockState(guard).isAir() && VoidDaedalus.level(minecraft).getBlockState(rising).isAir());
+        server.runOnServer(minecraft ->
+        {
+            var items = VoidDaedalus.level(minecraft).getEntities(EntityTypes.ITEM, new AABB(guard).minmax(new AABB(rising)).inflate(2),
+                    item -> item.getItem().is(PylonContent.CONTRAVOID_PYLON.asItem()));
+            expect(items.size() == 2, "Folded, the pylons gave back " + items.size() + " items, not 2");
+            items.forEach(item -> item.discard());
+        });
+        server.runCommand("gamemode creative @a");
+    }
+
+    /** A pylon on the tunnel's floor, a creative well beside it against the wall. */
+    private static void placePylon(TestServerContext server, BlockPos pos, ConvoyHaunt haunt)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            level.setBlockAndUpdate(pos.relative(sideOf(haunt), 4), CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());
+            level.setBlockAndUpdate(pos, PylonContent.CONTRAVOID_PYLON.defaultBlockState());
+        });
+    }
+
+    private static BlockPos floorAt(ConvoyHaunt haunt, double along)
+    {
+        double[] at = haunt.point(along);
+        return BlockPos.containing(at[0], haunt.feetY(), at[1]);
+    }
+
+    private static Direction sideOf(ConvoyHaunt haunt)
+    {
+        int[] step = haunt.heading(0);
+        return step[0] != 0 ? Direction.SOUTH : Direction.EAST;
+    }
+
+    private static ContravoidPylonTile pylon(MinecraftServer minecraft, BlockPos pos)
+    {
+        return (ContravoidPylonTile) VoidDaedalus.level(minecraft).getBlockEntity(pos);
     }
 
     private static ConvoyHauntings.Haunting haunting(MinecraftServer minecraft, ConvoyHaunt haunt)

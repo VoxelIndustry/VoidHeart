@@ -59,6 +59,7 @@ public final class EnergyDatagen
         TwinVentricleDatagen.blockModels(generators);
         VoidArmorDatagen.blockModels(generators);
         GnawerDatagen.blockModels(generators);
+        net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.blockModels(generators);
         VoidFurnaceDatagen.blockModels(generators);
         PearlDatagen.blockModels(generators);
         CrystalDatagen.blockModels(generators);
@@ -82,6 +83,7 @@ public final class EnergyDatagen
         WorksDatagen.itemModels(generators);
         TrawlerDatagen.itemModels(generators);
         GnawerDatagen.itemModels(generators);
+        net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.itemModels(generators);
         VoidFurnaceDatagen.itemModels(generators);
         PearlDatagen.itemModels(generators);
         SuperfluidDatagen.itemModels(generators);
@@ -99,6 +101,7 @@ public final class EnergyDatagen
         DeepSiphonDatagen.recipes(recipes);
         TwinVentricleDatagen.recipes(recipes);
         GnawerDatagen.recipes(recipes);
+        net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.recipes(recipes);
         VoidFurnaceDatagen.recipes(recipes);
         PearlDatagen.recipes(recipes);
         SuperfluidDatagen.recipes(recipes);
@@ -124,6 +127,7 @@ public final class EnergyDatagen
         TwinVentricleDatagen.loot(loot);
         VoidArmorDatagen.loot(loot);
         GnawerDatagen.loot(loot);
+        net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.loot(loot);
         VoidFurnaceDatagen.loot(loot);
         PearlDatagen.loot(loot);
         CrystalDatagen.loot(loot);

@@ -28,6 +28,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import net.voxelindustry.voidheart.common.world.underway.ConvoyHaunt;
+import net.voxelindustry.voidheart.common.content.underway.convoy.pylon.ContravoidField;
+import net.voxelindustry.voidheart.common.content.underway.convoy.pylon.ContravoidFields;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -200,6 +202,11 @@ public class ArmoredConvoy extends VoidMonster
             discard();
             return;
         }
+        if (stage() != Stage.COMING_APART && inField(ContravoidFields.in(server)))
+        {
+            ConvoyHauntings.banish(server, this);
+            return;
+        }
         switch (stage())
         {
             case ASSEMBLING -> tearParts(server, true);
@@ -255,6 +262,8 @@ public class ArmoredConvoy extends VoidMonster
         if (target != null && biteCooldown == 0 && inBite(target) && doHurtTarget(level, target))
         {
             biteCooldown = BITE_EVERY;
+            if (target instanceof ServerPlayer player)
+                ConvoyHauntings.recall(player);
             level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.ARMORED_CONVOY_BITE, SoundSource.HOSTILE, VOLUME, 0.9F + random.nextFloat() * 0.2F);
         }
         if (tickCount % CAR_EVERY == 0)
@@ -296,9 +305,25 @@ public class ArmoredConvoy extends VoidMonster
         double nextX = getX() - Math.sin(Math.toRadians(yaw)) * speed;
         double nextZ = getZ() + Math.cos(Math.toRadians(yaw)) * speed;
         double[] held = haunt.clamp(nextX, nextZ, HEAD_HALF);
+        // A field's edge is a wall to it, kept far enough off that its bite never reaches in
+        if (ContravoidField.walls(ContravoidFields.in((ServerLevel) level()), getX(), getZ(), held[0], held[1], getY() + HEIGHT / 2, WALL_MARGIN))
+            held = new double[]{getX(), getZ()};
         setDeltaMovement(held[0] - getX(), 0, held[1] - getZ());
         setPos(held[0], haunt.feetY(), held[1]);
         trail.advance(held[0], held[1]);
+    }
+
+    /** @return whether a field reaches the middle of any of its segments, which only one rising round it can do */
+    private boolean inField(List<ContravoidField> fields)
+    {
+        if (fields.isEmpty())
+            return false;
+        for (var segment : segments())
+        {
+            if (ContravoidField.anyReaches(fields, segment[0], getY() + HEIGHT / 2, segment[1], 0))
+                return true;
+        }
+        return false;
     }
 
     private boolean inBite(LivingEntity target)
@@ -326,6 +351,8 @@ public class ArmoredConvoy extends VoidMonster
                 double sign = Math.signum((struck.getX() - car[0]) * sideX + (struck.getZ() - car[1]) * sideZ);
                 struck.push(sideX * sign * CAR_SHOVE, 0.1, sideZ * sign * CAR_SHOVE);
                 struck.needsSync = true;
+                if (struck instanceof ServerPlayer player)
+                    ConvoyHauntings.recall(player);
             }
         }
     }

@@ -50,6 +50,8 @@ public final class ConvoyBalance
     /** How far past its snout its bite reaches. */
     public static final double BITE_REACH = 2;
     public static final int    BITE_EVERY = 30;
+    /** How far from a Contravoid field's edge its head stops, so its bite never reaches in. */
+    public static final double WALL_MARGIN = SEGMENT_LENGTH / 2 + BITE_REACH;
     public static final int    CAR_EVERY  = 10;
     public static final double CAR_SHOVE  = 0.6;
     /** How long the darkness it brings lasts on a player, renewed while it stands. */

@@ -1,0 +1,18 @@
+{
+  "tier": 3,
+  "constellation": "artifices",
+  "icon": "voidheart:contravoid_pylon",
+  "insight_cost": 36,
+  "knowledge_cost": 6000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:contravoid_reactor"
+  ],
+  "blueprint": "voidheart:contravoid_pylon",
+  "unlocks": [
+    "voidheart:contravoid_pylon"
+  ],
+  "recipes": [
+    "voidheart:altar/contravoid_pylon"
+  ]
+}
