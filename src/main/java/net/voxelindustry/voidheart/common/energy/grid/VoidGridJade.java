@@ -22,7 +22,7 @@ import snownee.jade.api.config.IPluginConfig;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Jade hand-off for W1 Void grid, called through EnergyJade: a pylon's load against its cap, its field and its arcs.
+ * Jade hand-off for W1 Void grid, called through EnergyJade: a pylon's or lantern's load against its cap, its field and its arcs.
  */
 public final class VoidGridJade
 {
@@ -40,6 +40,7 @@ public final class VoidGridJade
     public static void registerClient(IWailaClientRegistration registration)
     {
         registration.registerBlockComponent(new Client(), AzuriumPylonBlock.class);
+        registration.registerBlockComponent(new Client(), AzuriumLanternBlock.class);
     }
 
     private static final class Server implements IServerDataProvider<BlockAccessor>
@@ -55,6 +56,11 @@ public final class VoidGridJade
             tag.putLong("throughput", pylon.throughput());
             tag.putInt("arcs", pylon.arcs().size());
             tag.putInt("fed", pylon.fed().size());
+            if (bundle == PylonBundle.LANTERN)
+            {
+                tag.putBoolean("lantern", true);
+                return;
+            }
 
             if (bundle == PylonBundle.NONE || !(accessor.getLevel() instanceof ServerLevel level))
                 return;
@@ -80,6 +86,12 @@ public final class VoidGridJade
                 return;
 
             long cap = data.getLongOr("cap", 0);
+            if (data.getBooleanOr("lantern", false))
+            {
+                tooltip.add(Component.translatable(MODID + ".jade.pylon.load", data.getLongOr("throughput", 0), cap));
+                tooltip.add(Component.translatable(MODID + ".jade.lantern.arcs", data.getIntOr("arcs", 0)));
+                return;
+            }
             if (cap <= 0)
             {
                 tooltip.add(Component.translatable(MODID + ".jade.pylon.empty"));

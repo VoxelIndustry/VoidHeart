@@ -6,6 +6,7 @@ import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.data.loot.BlockLootSubProvider;
+import net.minecraft.data.recipes.RecipeCategory;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.data.energy.EnergyRecipes;
@@ -32,6 +33,9 @@ public final class VoidGridDatagen
                 .with(PropertyDispatch.initial(AzuriumPylonBlock.HANGING)
                         .select(false, model)
                         .select(true, model.with(BlockModelGenerators.X_ROT_180))));
+
+        // On vanilla's lantern templates, with a flat item like a lantern's
+        generators.createLantern(VoidGridContent.AZURIUM_LANTERN);
     }
 
     public static void itemModels(ItemModelGenerators generators)
@@ -48,11 +52,21 @@ public final class VoidGridDatagen
                 VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
                 VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
                 VoidHeartItems.ENDER_SHARD);
+
+        // Cheap on purpose: a lantern's ravenous gold around one azurium shard. Research gates it through its id, which matches the block
+        var provider = recipes.provider();
+        provider.shaped(RecipeCategory.DECORATIONS, VoidGridContent.AZURIUM_LANTERN)
+                .pattern("NNN").pattern("NAN").pattern("NNN")
+                .define('N', VoidHeartItems.RAVENOUS_GOLD_NUGGET)
+                .define('A', VoidHeartItems.AZURIUM_SHARD)
+                .unlockedBy(provider.getHasName(VoidHeartItems.AZURIUM_SHARD), provider.has(VoidHeartItems.AZURIUM_SHARD))
+                .save(recipes.output());
     }
 
     public static void loot(BlockLootSubProvider loot)
     {
         loot.dropSelf(VoidGridContent.AZURIUM_PYLON);
+        loot.dropSelf(VoidGridContent.AZURIUM_LANTERN);
     }
 
     public static void tags(EnergyTags tags)
