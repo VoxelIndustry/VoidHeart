@@ -119,6 +119,16 @@ public final class BreachTethers
     }
 
     /**
+     * The tether under a buoy nexus, from the water under it down to the sea floor.
+     *
+     * @return how many blocks were laid
+     */
+    public static int layUnder(ServerLevel level, BlockPos top)
+    {
+        return layColumn(level, top.below());
+    }
+
+    /**
      * Sinew from a block down through the water under it, stopping at the first thing that isn't water.
      */
     private static int layColumn(ServerLevel level, BlockPos from)

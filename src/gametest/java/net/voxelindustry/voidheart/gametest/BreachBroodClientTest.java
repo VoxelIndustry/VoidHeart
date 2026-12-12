@@ -98,6 +98,7 @@ public class BreachBroodClientTest implements FabricClientGameTest
             roe(context, server, node);
             leap(context, server, node);
             stranded(context, server, node);
+            buoy(context, server, node);
         }
         finally
         {
@@ -341,6 +342,97 @@ public class BreachBroodClientTest implements FabricClientGameTest
         waitFor(context, server, 200, "The skate's leap should strike the player on the raft", minecraft -> GameTestKit.player(minecraft).getHealth() < health);
         survival(server, false);
         server.runOnServer(minecraft -> minecraft.overworld().getEntity(id).discard());
+    }
+
+    /**
+     * A spreader with only open water in reach plants a buoy: tethered to the sea floor, laying an islet of raft half its reach across; a cod swimming over
+     * it dissolves and a turtle turns into a lamprey.
+     */
+    private static void buoy(ClientGameTestContext context, TestServerContext server, LeyNode node)
+    {
+        var spot = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var core = breach(minecraft, node).core();
+            for (int out = 80; out <= 110; out += 5)
+                for (var side : Direction.Plane.HORIZONTAL)
+                {
+                    var top = core.relative(side, out).atY(core.getY() - 1);
+                    if (depth(level, top.getX(), top.getZ()) >= 8 && depth(level, top.getX() + 12, top.getZ()) > 3 && depth(level, top.getX() - 12, top.getZ()) > 3
+                            && depth(level, top.getX(), top.getZ() + 12) > 3 && depth(level, top.getX(), top.getZ() - 12) > 3)
+                        return top;
+                }
+            return null;
+        });
+        expect(spot != null, "Expected open sea past the breach for a buoy");
+        int radius = InvasionBalance.NEXUS_RADIUS + 4;
+        server.runCommand("forceload add " + (spot.getX() - radius) + " " + (spot.getZ() - radius) + " " + (spot.getX() + radius) + " " + (spot.getZ() + radius));
+        int before = server.computeOnServer(minecraft -> net.voxelindustry.voidheart.common.invasion.Infestations.planted(minecraft.overworld(), node.id()));
+        server.runOnServer(minecraft ->
+        {
+            var spreader = net.voxelindustry.voidheart.common.invasion.Spreader.release(minecraft.overworld(), Vec3.atCenterOf(spot).add(3, 6, 0), node.id());
+            spreader.seek(Vec3.atCenterOf(spot));
+        });
+        waitFor(context, server, 1200, "The spreader should plant a buoy on the open water",
+                minecraft -> net.voxelindustry.voidheart.common.invasion.Infestations.planted(minecraft.overworld(), node.id()) > before);
+        var nexus = server.computeOnServer(minecraft -> net.voxelindustry.voidheart.common.invasion.InfestationState.get(minecraft.overworld()).all().stream()
+                .filter(infestation -> infestation.node() == node.id()).map(infestation -> infestation.nexus())
+                .min(java.util.Comparator.comparingDouble(pos -> pos.distSqr(spot))).orElseThrow());
+        waitFor(context, server, 100, "The buoy should tether itself to the sea floor", minecraft -> minecraft.overworld().getBlockState(nexus.below()).is(InvasionContent.RIB_SINEW));
+        server.runOnServer(minecraft ->
+        {
+            if (minecraft.overworld().getBlockEntity(nexus) instanceof net.voxelindustry.voidheart.common.invasion.FleshNexusTile tile)
+                tile.hurry();
+        });
+        context.waitTicks(10);
+        var islet = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            int near = 0, rafted = 0, far = 0;
+            int half = InvasionBalance.NEXUS_RADIUS / 2;
+            for (int dx = -InvasionBalance.NEXUS_RADIUS; dx <= InvasionBalance.NEXUS_RADIUS; dx++)
+                for (int dz = -InvasionBalance.NEXUS_RADIUS; dz <= InvasionBalance.NEXUS_RADIUS; dz++)
+                {
+                    var top = nexus.offset(dx, 0, dz);
+                    boolean raft = level.getBlockState(top).is(InvasionContent.BREACH_BLOAT);
+                    double distance = Math.sqrt(dx * dx + dz * dz);
+                    if (distance <= half - 1)
+                    {
+                        near++;
+                        if (raft)
+                            rafted++;
+                    }
+                    else if (distance > half + 1 && raft)
+                        far++;
+                }
+            return new int[] { near, rafted, far };
+        });
+        expect(islet[1] > islet[0] / 2, "The buoy should lay an islet of raft round it, laid " + islet[1] + " of " + islet[0]);
+        expect(islet[2] == 0, "The buoy's raft should stay within half its reach, " + islet[2] + " blocks lie past it");
+        server.runOnServer(minecraft -> look(minecraft, Vec3.atCenterOf(nexus), 10, 9, 7));
+        hideGui(context, true);
+        context.waitTicks(10);
+        context.takeScreenshot("breach-buoy");
+        hideGui(context, false);
+
+        // Swimmers over it: a cod dissolves, a turtle turns into a lamprey
+        var ids = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var water = nexus.offset(InvasionBalance.NEXUS_RADIUS / 2 + 3, -2, 0);
+            var cod = EntityTypes.COD.create(level, EntitySpawnReason.COMMAND);
+            cod.snapTo(water.getX() + 0.5, water.getY() + 0.2, water.getZ() + 0.5, 0, 0);
+            level.addFreshEntity(cod);
+            var turtle = EntityTypes.TURTLE.create(level, EntitySpawnReason.COMMAND);
+            turtle.snapTo(water.getX() + 0.5, water.getY() - 1, water.getZ() + 2.5, 0, 0);
+            turtle.setNoAi(true);
+            level.addFreshEntity(turtle);
+            return new int[] { cod.getId(), turtle.getId() };
+        });
+        int lampreys = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(Lamprey.class, new AABB(nexus).inflate(InvasionBalance.NEXUS_RADIUS)).size());
+        waitFor(context, server, 300, "A cod swimming over the buoy's ground should dissolve", minecraft -> minecraft.overworld().getEntity(ids[0]) == null);
+        waitFor(context, server, 600, "A turtle swimming over the buoy's ground should turn into a lamprey", minecraft -> minecraft.overworld().getEntity(ids[1]) == null
+                && minecraft.overworld().getEntitiesOfClass(Lamprey.class, new AABB(nexus).inflate(InvasionBalance.NEXUS_RADIUS)).size() > lampreys);
     }
 
     /** A skate stranded on the platform flops back into the water. */

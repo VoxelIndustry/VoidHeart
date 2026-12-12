@@ -338,11 +338,29 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
      */
     private static void refitLegacy(ClientGameTestContext context, TestServerContext server, LeyNode node)
     {
+        // A nexus of its own on the water, made a buoy, which laying the breach back unties again
+        var nexus = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var core = breach(minecraft, node).core();
+            for (int out = 30; out <= 52; out++)
+            {
+                var top = core.offset(out, -1, 0);
+                if (level.getBlockState(top).is(Blocks.WATER) && level.getBlockState(top.below()).is(Blocks.WATER)
+                        && net.voxelindustry.voidheart.common.invasion.Infestations.plant(level, top, node.id()))
+                    return top;
+            }
+            return null;
+        });
+        expect(nexus != null, "Expected open water to plant a nexus on");
+        waitFor(context, server, 100, "A nexus planted on the water should tether itself as a buoy",
+                minecraft -> minecraft.overworld().getBlockState(nexus.below()).is(InvasionContent.RIB_SINEW));
         var before = server.computeOnServer(minecraft ->
         {
             var level = minecraft.overworld();
             var breach = breach(minecraft, node);
             int pools = BreachRefit.unfit(level, breach);
+            expect(level.getBlockState(nexus.below()).is(Blocks.WATER), "Laying the breach back should untie its buoy");
             var core = breach.core();
             boolean acidInWater = false;
             for (var tentacle : breach.tentacles())
@@ -366,9 +384,11 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
         expect((double) after[0] >= (double) before[4], "The refit should keep the breach's mass, " + before[4] + " became " + after[0]);
         expect((int) after[1] == (int) before[5], "The refit should keep the breach's ribs, " + before[5] + " became " + after[1]);
         checkFooting(server, node);
+        expect(server.computeOnServer(minecraft -> tether(minecraft.overworld(), nexus.below(), "the buoy") == null),
+                "The refit should tether the breach's nexus on the water as a buoy");
 
         var again = server.computeOnServer(minecraft -> BreachRefit.refit(minecraft.overworld(), breach(minecraft, node)));
-        expect(again != null && again.tethers() == 0 && again.pools() == 0 && again.acid() == 0,
+        expect(again != null && again.tethers() == 0 && again.pools() == 0 && again.acid() == 0 && again.nexuses() == 0,
                 "A second refit should change nothing, did " + again);
     }
 

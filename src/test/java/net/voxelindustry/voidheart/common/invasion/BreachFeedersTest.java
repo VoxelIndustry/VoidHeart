@@ -130,6 +130,20 @@ class BreachFeedersTest
         assertThat(LampreyDiet.deadCoral("coral_reef")).isNull();
     }
 
+    // ---- Spreaders over the sea
+
+    @Test
+    void aSpreaderMakesForDryLandBeforeOpenWater()
+    {
+        var spots = java.util.List.of(new double[] { 0, 0 }, new double[] { 10, 0 }, new double[] { 20, 0 }, new double[] { 30, 0 });
+        // The first untainted dry spot, past untainted wet ones and tainted dry ones
+        assertThat(SpreaderSeek.pick(spots, spot -> spot[0] >= 10, spot -> spot[0] < 25)).isEqualTo(3);
+        // All wet: the first untainted of them, a buoy
+        assertThat(SpreaderSeek.pick(spots, spot -> spot[0] >= 10, spot -> true)).isEqualTo(1);
+        // None untainted: nowhere
+        assertThat(SpreaderSeek.pick(spots, spot -> false, spot -> false)).isEqualTo(-1);
+    }
+
     // ---- The raft's trickle
 
     @Test

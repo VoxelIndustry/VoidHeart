@@ -704,8 +704,9 @@ public final class InvasionCommands
             return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                "Refitted the breach at %d, %d: %d%% of its land wet, %d blocks of tether laid, %d pools drained and planned anew, %d blocks of acid cleared",
-                breach.x(), breach.z(), Math.round(refit.wetShare() * 100), refit.tethers(), refit.pools(), refit.acid())), true);
+                "Refitted the breach at %d, %d: %d%% of its land wet, %d blocks of tether laid, %d pools drained and planned anew, %d blocks of acid cleared, "
+                        + "%d nexuses made buoys", breach.x(), breach.z(), Math.round(refit.wetShare() * 100), refit.tethers(), refit.pools(), refit.acid(),
+                refit.nexuses())), true);
         return 1;
     }
 

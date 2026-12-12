@@ -31,6 +31,27 @@ public final class SpreaderSeek
     }
 
     /**
+     * Which of the spots tried a spreader makes for: the first untainted one on dry land, or failing any, the first untainted one at all, over water.
+     *
+     * @return its index, or -1 where none is untainted
+     */
+    public static int pick(List<double[]> spots, java.util.function.Predicate<double[]> untainted, java.util.function.Predicate<double[]> wet)
+    {
+        int overWater = -1;
+        for (int i = 0; i < spots.size(); i++)
+        {
+            var spot = spots.get(i);
+            if (!untainted.test(spot))
+                continue;
+            if (!wet.test(spot))
+                return i;
+            if (overWater < 0)
+                overWater = i;
+        }
+        return overWater;
+    }
+
+    /**
      * @param breaches every breach as its x, z and reach
      * @param nexuses  every nexus as its x and z
      */

@@ -24,7 +24,8 @@ import java.util.List;
  * <li>a tether under its core and under each rib standing, and its raft heart;</li>
  * <li>its front walked again from the start, laying raft over the water it took;</li>
  * <li>each pool whose acid touches water drained back to water and planned anew, as a cyst over water, keeping its index for its bile tentacles;</li>
- * <li>any other acid of it touching water turned back to water.</li>
+ * <li>any other acid of it touching water turned back to water;</li>
+ * <li>each nexus it planted on the water tethered and walked again as a buoy, laying its islet.</li>
  * </ul>
  * Its mass, ribs, siege and creatures are kept, and every step can be done again harmlessly, so a server stopped part way refits again. Only once it is
  * done is its wet share saved, which marks it refitted.
@@ -48,8 +49,9 @@ public final class BreachRefit
      * @param tethers  blocks of tether and raft heart laid
      * @param pools    pools drained and planned anew
      * @param acid     blocks of acid turned back to water or air, the pools' included
+     * @param nexuses  nexuses planted on the water, tethered and walked again as buoys
      */
-    public record Refit(float wetShare, int tethers, int pools, int acid)
+    public record Refit(float wetShare, int tethers, int pools, int acid, int nexuses)
     {
     }
 
@@ -92,11 +94,24 @@ public final class BreachRefit
         }
         acid += sweep(level, core);
 
+        // Its nexuses planted on the water, each floating on a single block, become buoys: tethered, and walked again to lay their islets
+        int nexuses = 0;
+        for (var infestation : InfestationState.get(level).all())
+        {
+            var nexus = infestation.nexus();
+            if (infestation.node() != breach.node() || !level.isLoaded(nexus) || !BreachTethers.isWater(level.getBlockState(nexus.below())))
+                continue;
+            tethers += BreachTethers.layUnder(level, nexus);
+            infestation.setFront(0);
+            InfestationState.get(level).changed();
+            nexuses++;
+        }
+
         breach.fit(share);
         BreachState.get(level).changed();
         LOGGER.info("Refitted the breach at {} for water: {}% of its land wet, {} blocks of tether laid, {} pools drained and planned anew, {} blocks of acid "
-                + "cleared", core.toShortString(), Math.round(share * 100), tethers, pools, acid);
-        return new Refit(share, tethers, pools, acid);
+                + "cleared, {} nexuses on the water made buoys", core.toShortString(), Math.round(share * 100), tethers, pools, acid, nexuses);
+        return new Refit(share, tethers, pools, acid, nexuses);
     }
 
     /**
@@ -203,7 +218,8 @@ public final class BreachRefit
 
     /**
      * Lays a breach back as one made before breaches knew of water, for review and tests: its tethers and raft go back to water, each cyst it raised is
-     * taken down and its pool dug into the water instead, filled with acid there, and its fitting is forgotten, so the refit runs again on its next tick.
+     * taken down and its pool dug into the water instead, filled with acid there, its nexuses on the water lose their tethers, and its fitting is
+     * forgotten, so the refit runs again on its next tick.
      *
      * @return how many pools were laid back into the water
      */
@@ -261,6 +277,18 @@ public final class BreachRefit
             }
             breach.replaceTentacle(index, new Tentacle(tentacle.rib(), Tentacle.Stage.DONE, 0, body, fill, fill));
             pools++;
+        }
+        // Its nexuses on the water float on a single block again, untethered
+        for (var infestation : InfestationState.get(level).all())
+        {
+            if (infestation.node() != breach.node() || !level.isLoaded(infestation.nexus()))
+                continue;
+            var under = infestation.nexus().below().mutable();
+            while (under.getY() >= level.getMinY() && level.getBlockState(under).is(InvasionContent.RIB_SINEW))
+            {
+                level.setBlock(under, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+                under.move(0, -1, 0);
+            }
         }
         breach.forgetFitting();
         BreachState.get(level).changed();

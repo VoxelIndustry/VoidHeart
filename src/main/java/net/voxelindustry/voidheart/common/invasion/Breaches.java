@@ -52,7 +52,7 @@ public final class Breaches
                 return;
             if (inAcid(level, entity))
                 feed(level, entity.blockPosition(), entity.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
-            else if (FleshBlocks.isFlesh(level.getBlockState(entity.getOnPos())))
+            else if (FleshBlocks.isFlesh(level.getBlockState(entity.getOnPos())) || entity.isInWater())
             {
                 // What dies on an infestation's flesh is its breach's
                 var infestation = InfestationState.get(level).covering(entity.getX(), entity.getZ());
@@ -195,6 +195,17 @@ public final class Breaches
         return BreachWaters.wetShare((cx, cz) -> generator.getBaseHeight(cx, cz, Heightmap.Types.WORLD_SURFACE_WG, level, randomState),
                 (cx, cz) -> generator.getBaseHeight(cx, cz, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState), x, z, InvasionBalance.RAID_RANGE,
                 BreachWaters.SAMPLE_STEP);
+    }
+
+    /**
+     * Whether the world was made with water over its floor at a column.
+     */
+    public static boolean wetAt(ServerLevel level, int x, int z)
+    {
+        var generator = level.getChunkSource().getGenerator();
+        var randomState = level.getChunkSource().randomState();
+        return BreachWaters.wet(generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, randomState),
+                generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState));
     }
 
     private static void placeCore(ServerLevel level, Breach breach)
