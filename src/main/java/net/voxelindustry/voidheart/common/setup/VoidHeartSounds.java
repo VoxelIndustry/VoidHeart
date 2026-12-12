@@ -41,6 +41,7 @@ public final class VoidHeartSounds
     public static final MobSounds DIVER = mob("diver");
     public static final MobSounds REGISTRAR = mob("registrar");
     public static final MobSounds PENDULUM = mob("pendulum");
+    public static final MobSounds ARMORED_CONVOY = mob("armored_convoy");
     public static final MobSounds LEGIONARY         = mob("legionary");
     public static final MobSounds CENTURION         = mob("centurion");
     public static final MobSounds LESSER_SHOGGOTH   = mob("lesser_shoggoth");
@@ -454,6 +455,12 @@ public final class VoidHeartSounds
     public static final SoundEvent UNDERWAY_SURGE_CRASH      = register("block.underway_surge_door.crash");
     public static final SoundEvent UNDERWAY_SURGE_DRAIN      = register("block.underway_surge_door.drain");
     public static final SoundEvent STOKER_WHISTLE = register("entity.stoker.whistle");
+    public static final SoundEvent ARMORED_CONVOY_WHISTLE     = register("entity.armored_convoy.whistle");
+    public static final SoundEvent ARMORED_CONVOY_GRIND       = register("entity.armored_convoy.grind");
+    public static final SoundEvent ARMORED_CONVOY_BITE        = register("entity.armored_convoy.bite");
+    public static final SoundEvent ARMORED_CONVOY_CLANG       = register("entity.armored_convoy.clang");
+    public static final SoundEvent ARMORED_CONVOY_ASSEMBLE    = register("entity.armored_convoy.assemble");
+    public static final SoundEvent ARMORED_CONVOY_COME_APART  = register("entity.armored_convoy.come_apart");
     public static final SoundEvent STOKER_ROAR    = register("entity.stoker.roar");
     public static final SoundEvent STOKER_EMBERS  = register("entity.stoker.embers");
     public static final SoundEvent STOKER_TROPHY_WHISTLE = register("block.stoker_whistle.shrill");

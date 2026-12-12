@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_rune_staff": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:rune_staff"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/armor_assault_staff"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_rune_staff"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/armor_assault_staff"
+    ]
+  }
+}

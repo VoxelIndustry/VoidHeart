@@ -21,6 +21,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import org.jspecify.annotations.Nullable;
 
+import java.util.function.Consumer;
+
 /**
  * A burning spore the Cap Mother throws from its cap, falling in an arc through whatever stands in its way. Where it lands on a floor it takes root as a
  * sprout; on a wall or ceiling it drops to the floor under it, and in the air or over a drop it gutters out.
@@ -33,6 +35,9 @@ public class CapSpore extends Projectile
     /** A side struck this close under its block's top counts as the top. */
     private static final double TOP_EDGE = 0.1;
 
+    /** What becomes of the sprout it roots as, for a spore a litany threw; never saved. */
+    private @Nullable Consumer<CapSprout> rooted;
+
     public CapSpore(EntityType<? extends CapSpore> type, Level level)
     {
         super(type, level);
@@ -44,6 +49,13 @@ public class CapSpore extends Projectile
         setOwner(owner);
         setPos(from);
         setDeltaMovement(BileArc.launch(from, to));
+    }
+
+    /** Hands the sprout it roots as to a litany before it stands. */
+    public CapSpore whenRooted(Consumer<CapSprout> rooted)
+    {
+        this.rooted = rooted;
+        return this;
     }
 
     @Override
@@ -130,6 +142,8 @@ public class CapSpore extends Projectile
             return;
         if (getOwner() instanceof LivingEntity mother)
             sprout.sowedBy(mother);
+        if (rooted != null)
+            rooted.accept(sprout);
         level.addFreshEntity(sprout);
         level.sendParticles(ParticleTypes.CRIMSON_SPORE, at.x, at.y + 0.1, at.z, 6, 0.15, 0.05, 0.15, 0.01);
         level.playSound(null, at.x, at.y, at.z, VoidHeartSounds.CAP_SPORE_ROOT, SoundSource.HOSTILE, 0.8F, 0.9F + random.nextFloat() * 0.2F);

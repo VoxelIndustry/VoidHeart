@@ -5,6 +5,7 @@ import net.voxelindustry.voidheart.common.content.research.Constellation;
 import net.voxelindustry.voidheart.common.content.research.Research;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,6 +19,10 @@ import java.util.TreeMap;
  * The tree is first fanned out around the eye, each research in the wedge of what it requires, which can never cross. It then settles, see
  * {@link ResearchMapSettle}: every branch pulls towards the same length and researches spread evenly, without any of them ever passing over a branch.
  * Last, each branch is drawn as one curve, see {@link ResearchMapRoutes}, and each name takes the free place nearest the middle of its constellation.
+ * <p>
+ * A research with many branches would fan them out wide enough to crowd its neighbours, so it hangs them as a bunch of grapes instead: some sit further
+ * out, between the two nearer ones on either side, which takes about half the width. Those with more beyond them hang out, where that has room. A bunch
+ * too large for that hangs further out, where more grapes fit.
  * <p>
  * Nothing here counts on how many researches or constellations there are, or on which, so a tree that grows or is added to by another mod is laid out the
  * same way. Everything is sorted by id and nothing is random, so the same tree always gives the same map.
@@ -46,6 +51,14 @@ public final class ResearchMapPlan
     private static final int    NAME_SEARCH = 240;
     private static final int    NAME_STEP   = 2;
     private static final double NAME_CLEAR  = 2;
+    /** A research with this many branches or more hangs them as a bunch of grapes. */
+    private static final int    GRAPE_FAN   = 6;
+    /** How far apart two grapes of a bunch sit, middle to middle: enough for the branch to an outer grape to pass between the two nearer ones. */
+    private static final double GRAPE_GAP   = 40;
+    /** The widest a bunch spreads around its research. A bunch with more grapes than fit at a branch's length hangs further out, where more fit. */
+    private static final double GRAPE_ARC   = Math.toRadians(150);
+    /** The share of its parent's wedge a grape takes, against a whole one for any other research leading nowhere. */
+    private static final double GRAPE_SHARE = 0.5;
 
     /**
      * The sizes of what is placed, in screen units.
@@ -90,12 +103,14 @@ public final class ResearchMapPlan
     private final Map<Constellation, Name>    names;
     private final Map<Identifier, Identifier> parents;
     private final Map<Identifier, Double>     reach;
+    private final Map<Identifier, Double>     rest;
     private final List<Link>                  links;
     private final Bounds                      bounds;
 
-    private ResearchMapPlan(Map<Identifier, Spot> nodes, Map<Constellation, Name> names, Map<Identifier, Identifier> parents, Map<Identifier, Double> reach, List<Link> links,
-                            Bounds bounds)
+    private ResearchMapPlan(Map<Identifier, Spot> nodes, Map<Constellation, Name> names, Map<Identifier, Identifier> parents, Map<Identifier, Double> reach,
+                            Map<Identifier, Double> rest, List<Link> links, Bounds bounds)
     {
+        this.rest = rest;
         this.nodes = nodes;
         this.names = names;
         this.parents = parents;
@@ -137,6 +152,12 @@ public final class ResearchMapPlan
         return reach.get(id);
     }
 
+    /** How long a research's branch is meant to be, longer for the outer grapes of a bunch. */
+    public double restOf(Identifier id)
+    {
+        return rest.get(id);
+    }
+
     public static Identifier parentOf(Research research, Map<Identifier, Research> tree)
     {
         return research.requires().stream().filter(tree::containsKey).findFirst().orElse(null);
@@ -173,7 +194,11 @@ public final class ResearchMapPlan
         private final int                       count;
         private final int[]                     parent;
         private final int[][]                   children;
-        private final int[]                     leaves;
+        private final double[]                  span;
+        private final int[]                     bunch;
+        private final double[]                  turn;
+        private final double[]                  rest;
+        private final boolean[]                 hungOut;
         private final int[]                     size;
         private final double                    half;
 
@@ -208,7 +233,15 @@ public final class ResearchMapPlan
                         .sorted(Comparator.<Integer, Boolean>comparing(child -> constellationOf(child) != own).thenComparing(this::constellationOf).thenComparing(ids::get))
                         .mapToInt(Integer::intValue).toArray();
             }
-            leaves = new int[count];
+            bunch = new int[count];
+            turn = new double[count];
+            rest = new double[count];
+            hungOut = new boolean[count];
+            Arrays.fill(bunch, -1);
+            Arrays.fill(rest, REACH);
+            for (int i = 0; i < count; i++)
+                bunch(i);
+            span = new double[count];
             size = new int[count];
             for (int i = 0; i < count; i++)
             {
@@ -234,16 +267,53 @@ public final class ResearchMapPlan
             return tree.get(ids.get(i)).constellation();
         }
 
+        /**
+         * Hangs a wide fan's branches as a bunch of grapes. Each grape keeps its own turn from the bunch's middle, one step apart in the order the fan laid
+         * them, and hangs near or out: out when more grows beyond it, so that has room to, and near otherwise, unless the grape before it is near already. An
+         * outer grape hangs where it is {@link #GRAPE_GAP} from the two grapes beside it, so its branch passes between them.
+         */
+        private void bunch(int i)
+        {
+            int run = children[i].length;
+            if (run < GRAPE_FAN)
+                return;
+            double step = Math.min(Math.asin(GRAPE_GAP / 2 / REACH), GRAPE_ARC / (run - 1));
+            double near = GRAPE_GAP / 2 / Math.sin(step);
+            double far = near * Math.cos(step) + GRAPE_GAP * Math.sqrt(3) / 2;
+            boolean nearBefore = false;
+            for (int k = 0; k < run; k++)
+            {
+                int grape = children[i][k];
+                boolean isNear = children[grape].length == 0 && !nearBefore;
+                bunch[grape] = children[i][0];
+                turn[grape] = ((run - 1) / 2D - k) * step;
+                rest[grape] = isNear ? near : far;
+                hungOut[grape] = !isNear;
+                nearBefore = isNear;
+            }
+        }
+
+        private boolean outer(int i)
+        {
+            return hungOut[i];
+        }
+
         private void measure(int i)
         {
             size[i] = 1;
             for (int child : children[i])
             {
                 measure(child);
-                leaves[i] += leaves[child];
+                span[i] += share(child);
                 size[i] += size[child];
             }
-            leaves[i] = Math.max(1, leaves[i]);
+            span[i] = Math.max(1, span[i]);
+        }
+
+        /** How much of its parent's wedge a research takes. */
+        private double share(int i)
+        {
+            return bunch[i] >= 0 && children[i].length == 0 ? GRAPE_SHARE : span[i];
         }
 
         ResearchMapPlan plan()
@@ -273,12 +343,12 @@ public final class ResearchMapPlan
                 heir[i] = -1;
                 for (int child : children[i])
                 {
-                    if (heir[i] < 0 || size[child] > size[heir[i]])
+                    if (!outer(child) && (heir[i] < 0 || size[child] > size[heir[i]]))
                         heir[i] = child;
                 }
             }
 
-            var settle = new ResearchMapSettle(frame, parent, heir, x, y, members, nameHalfW, nameHalfH);
+            var settle = new ResearchMapSettle(frame, parent, heir, new ResearchMapSettle.Grapes(rest, bunch, turn), x, y, members, nameHalfW, nameHalfH);
             settle.run();
             for (int i = 0; i < count; i++)
             {
@@ -289,9 +359,11 @@ public final class ResearchMapPlan
             var nodes = new TreeMap<Identifier, Spot>();
             var parents = new HashMap<Identifier, Identifier>();
             var reach = new HashMap<Identifier, Double>();
+            var rests = new HashMap<Identifier, Double>();
             for (int i = 0; i < count; i++)
             {
                 nodes.put(ids.get(i), new Spot((int) x[i], (int) y[i]));
+                rests.put(ids.get(i), rest[i]);
                 reach.put(ids.get(i), settle.reach(x[i], y[i]));
                 if (parent[i] >= 0)
                     parents.put(ids.get(i), ids.get(parent[i]));
@@ -340,7 +412,7 @@ public final class ResearchMapPlan
                 minY = Math.min(minY, name.y());
                 maxY = Math.max(maxY, name.y() + name.height());
             }
-            return new ResearchMapPlan(nodes, names, parents, reach, List.copyOf(links), new Bounds(minX, minY, maxX, maxY));
+            return new ResearchMapPlan(nodes, names, parents, reach, rests, List.copyOf(links), new Bounds(minX, minY, maxX, maxY));
         }
 
         /**
@@ -356,16 +428,16 @@ public final class ResearchMapPlan
                     roots.add(i);
             }
             roots.sort(Comparator.<Integer, Constellation>comparing(this::constellationOf).thenComparing(ids::get));
-            double total = roots.stream().mapToDouble(root -> leaves[root] + SLICE_GAP).sum();
+            double total = roots.stream().mapToDouble(root -> span[root] + SLICE_GAP).sum();
             double base = Math.max(frame.eyeHalfWidth(), frame.eyeHalfHeight()) + frame.nodeSize() + GAP;
 
             double high = Double.NaN;
             for (int root : roots)
             {
-                double width = (leaves[root] + SLICE_GAP) / total * Math.PI * 2;
+                double width = (span[root] + SLICE_GAP) / total * Math.PI * 2;
                 if (Double.isNaN(high))
                     high = FIRST_SLICE + width / 2;
-                double pad = width * SLICE_GAP / 2 / (leaves[root] + SLICE_GAP);
+                double pad = width * SLICE_GAP / 2 / (span[root] + SLICE_GAP);
                 fan(root, high - width + pad, high - pad, base, x, y);
                 high -= width;
             }
@@ -384,7 +456,7 @@ public final class ResearchMapPlan
             double width = from - Math.max(low, angle - sight);
             for (int child : children[i])
             {
-                double share = width * leaves[child] / leaves[i];
+                double share = width * share(child) / span[i];
                 fan(child, from - share, from, next, x, y);
                 from -= share;
             }

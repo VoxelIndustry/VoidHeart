@@ -5,7 +5,7 @@
   "insight_cost": 60,
   "knowledge_cost": 10000,
   "knowledge_per_second": 2,
-  "strain": 80,
+  "strain": 75,
   "requires": [
     "voidheart:void_marrow"
   ],

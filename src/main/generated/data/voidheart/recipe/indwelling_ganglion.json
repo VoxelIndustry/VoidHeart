@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "E": "voidheart:unlidded_eye",
+    "F": "minecraft:rotten_flesh",
+    "N": "voidheart:listless_lead_nugget",
+    "S": "minecraft:string"
+  },
+  "pattern": [
+    "SNS",
+    "FEF",
+    "SNS"
+  ],
+  "result": {
+    "id": "voidheart:indwelling_ganglion"
+  }
+}

@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,6 +47,9 @@ class DiscoveryCoverageTest
         }
     }
 
+    /** What nothing can slay, which is met rather than slain, and what only a litany calls up beside its caster, which no one goes out to slay. */
+    private static final Set<String> NEVER_SLAIN = Set.of("ARMORED_CONVOY", "BUDDED_BELL");
+
     /** Registered entity ids follow their field names, so the field tells both the id and the class. */
     private static Map<String, Class<?>> slayableEntities() throws ClassNotFoundException
     {
@@ -54,6 +58,8 @@ class DiscoveryCoverageTest
         {
             if (!Modifier.isStatic(field.getModifiers()) || field.getType() != EntityType.class
                 || !(field.getGenericType() instanceof ParameterizedType type) || !(type.getActualTypeArguments()[0] instanceof Class<?> entity))
+                continue;
+            if (NEVER_SLAIN.contains(field.getName()))
                 continue;
             if (Enemy.class.isAssignableFrom(entity) || MountedUnit.class.isAssignableFrom(entity))
                 slayable.put(field.getName().toLowerCase(Locale.ROOT), entity);

@@ -7,6 +7,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.common.content.rune.AssaultStaff;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -34,6 +35,35 @@ public final class ArmorPayloads
         }
     }
 
+    /**
+     * A wearer with the Assault Staff raised puts it down, or holds the use key to fire it, fresh on the first tick of a hold.
+     */
+    public record Assault(int act) implements CustomPacketPayload
+    {
+        public static final int DISARM = 0;
+        public static final int FIRE   = 1;
+        public static final int HOLD   = 2;
+
+        public static final Type<Assault> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "void_armor_assault"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Assault> STREAM_CODEC = ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf>cast()
+                .map(Assault::new, Assault::act);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+
+        public static void handle(Assault assault, ServerPlayNetworking.Context context)
+        {
+            if (assault.act() == DISARM)
+                AssaultStaff.disarm(context.player());
+            else
+                AssaultStaff.trigger(context.player(), assault.act() == FIRE);
+        }
+    }
+
     private ArmorPayloads()
     {
     }
@@ -42,5 +72,7 @@ public final class ArmorPayloads
     {
         PayloadTypeRegistry.serverboundPlay().register(Capability.TYPE, Capability.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Capability.TYPE, Capability::handle);
+        PayloadTypeRegistry.serverboundPlay().register(Assault.TYPE, Assault.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Assault.TYPE, Assault::handle);
     }
 }

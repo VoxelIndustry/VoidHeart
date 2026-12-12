@@ -18,22 +18,41 @@ public final class GridLayout
      * @param bundle the azurium bundle's block, the center of the field and the end of every arc
      * @param clear  whether the bundle grew Clear, so its arcs to other Clear bundles pass through blocks
      * @param scoured whether the bundle was scoured, so its field holds back the seep
+     * @param lantern whether it is an azurium lantern, which holds no field, its radius 0, and arcs farther; its bundle is its own block
      */
-    public record Pylon(BlockPos pos, BlockPos bundle, int radius, long cap, boolean clear, boolean scoured)
+    public record Pylon(BlockPos pos, BlockPos bundle, int radius, long cap, boolean clear, boolean scoured, boolean lantern)
     {
         public Pylon(BlockPos pos, BlockPos bundle, int radius, long cap)
         {
-            this(pos, bundle, radius, cap, false, false);
+            this(pos, bundle, radius, cap, false, false, false);
         }
 
         public Pylon(BlockPos pos, BlockPos bundle, int radius, long cap, boolean clear)
         {
-            this(pos, bundle, radius, cap, clear, false);
+            this(pos, bundle, radius, cap, clear, false, false);
+        }
+
+        public Pylon(BlockPos pos, BlockPos bundle, int radius, long cap, boolean clear, boolean scoured)
+        {
+            this(pos, bundle, radius, cap, clear, scoured, false);
+        }
+
+        public static Pylon lantern(BlockPos pos, long cap)
+        {
+            return new Pylon(pos, pos, 0, cap, false, false, true);
         }
 
         public boolean covers(BlockPos target)
         {
-            return bundle.distSqr(target) <= (double) radius * radius;
+            return radius > 0 && bundle.distSqr(target) <= (double) radius * radius;
+        }
+
+        /**
+         * The radius its arcs reach by: its field's, or a small bundle's for a lantern.
+         */
+        public int linkRadius()
+        {
+            return lantern ? VoidGridBalance.LANTERN_LINK_RADIUS : radius;
         }
     }
 
@@ -61,7 +80,8 @@ public final class GridLayout
     }
 
     /**
-     * Two pylons arc when their bundles are within {@link VoidGridBalance#linkReach} of each other and in sight. Two Clear bundles need no sight.
+     * Two pylons arc when their bundles are within {@link VoidGridBalance#linkReach} of each other and in sight, half as far again when either is a
+     * lantern. Two Clear bundles need no sight.
      */
     public static GridLayout link(List<Pylon> pylons, BiPredicate<Pylon, Pylon> inSight)
     {
@@ -72,7 +92,7 @@ public final class GridLayout
             {
                 var first = pylons.get(a);
                 var second = pylons.get(b);
-                int reach = VoidGridBalance.linkReach(first.radius(), second.radius());
+                int reach = VoidGridBalance.linkReach(first.linkRadius(), second.linkRadius(), first.lantern() || second.lantern());
                 if (first.bundle().distSqr(second.bundle()) <= (double) reach * reach && ((first.clear() && second.clear()) || inSight.test(first, second)))
                     arcs.add(new int[] { a, b });
             }

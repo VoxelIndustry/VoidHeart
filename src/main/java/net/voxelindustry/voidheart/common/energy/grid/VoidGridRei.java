@@ -25,5 +25,9 @@ public final class VoidGridRei
                 line("azurium_pylon.field", VoidGridBalance.SMALL_RADIUS, VoidGridBalance.MEDIUM_RADIUS, VoidGridBalance.LARGE_RADIUS),
                 line("azurium_pylon.cap", VoidGridBalance.SMALL_CAP, VoidGridBalance.MEDIUM_CAP, VoidGridBalance.LARGE_CAP),
                 line("azurium_pylon.arc"));
+        page(VoidGridContent.AZURIUM_LANTERN, "azurium_lantern",
+                line("azurium_lantern.carry", VoidGridBalance.linkReach(VoidGridBalance.SMALL_RADIUS, VoidGridBalance.SMALL_RADIUS),
+                        VoidGridBalance.linkReach(VoidGridBalance.LANTERN_LINK_RADIUS, VoidGridBalance.SMALL_RADIUS, true)),
+                line("azurium_lantern.cap", VoidGridBalance.LANTERN_CAP));
     }
 }

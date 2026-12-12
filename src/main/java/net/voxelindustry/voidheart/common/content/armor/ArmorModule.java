@@ -31,7 +31,9 @@ public enum ArmorModule implements StringRepresentable
     // A pylon's bundle in miniature: a crown of three over its stem
     WALKING_PYLON(ComponentShape.of("###", ".#."), EnumSet.of(ArmorGridKind.CORE), null, true, 0x9EECFF),
     // A slate clamped to the chest, as wide as a battery, so every rune is uptime given up
-    RUNE_MOUNT(ComponentShape.of("##", "##"), EnumSet.of(ArmorGridKind.CORE), null, 2, 0xE27FB5);
+    RUNE_MOUNT(ComponentShape.of("##", "##"), EnumSet.of(ArmorGridKind.CORE), null, 2, 0xE27FB5),
+    // A flak cannon that takes the arm's place: its barrels along the top, its breech dropping to the shoulder
+    ASSAULT_STAFF(ComponentShape.of("###", "#.."), EnumSet.of(ArmorGridKind.LIMBS), null, true, 0xF0A35E);
 
     public static final Codec<ArmorModule> CODEC = StringRepresentable.fromEnum(ArmorModule::values);
 
@@ -105,6 +107,14 @@ public enum ArmorModule implements StringRepresentable
     public int rgb()
     {
         return rgb;
+    }
+
+    /**
+     * Whether a slate is set in this module at the Graving Table, its rune kept on the frame with it.
+     */
+    public boolean holdsSlate()
+    {
+        return this == RUNE_MOUNT || this == ASSAULT_STAFF;
     }
 
     public String itemName()

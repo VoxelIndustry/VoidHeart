@@ -18,7 +18,7 @@ class VoidArmorSkinTest
     void everyBoxHasItsOwnPatchInsideTheSkin() throws IOException
     {
         var boxes = VoidArmorModel.build().skin().boxes();
-        assertThat(boxes).hasSizeBetween(60, 90);
+        assertThat(boxes).hasSizeBetween(60, 100);
 
         for (int i = 0; i < boxes.size(); i++)
         {

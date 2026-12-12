@@ -780,6 +780,10 @@ public class RecipesProvider extends FabricRecipeProvider
             armorModule(ArmorModule.RUNE_MOUNT, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE,
                     VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
                     VoidHeartItems.RUBRUM_SHARD, RuneContent.GRAVING_INK);
+            // A Rune Staff cut down into a gun's breech, with twin steel barrels and memoriam to remember its slate
+            armorModule(ArmorModule.ASSAULT_STAFF, RuneContent.RUNE_STAFF,
+                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.VOID_HARDENED_PLATE,
+                    VoidHeartItems.MEMORIAM_SHARD, Items.GUNPOWDER, RuneContent.GRAVING_INK);
         }
 
         private void armorModule(ArmorModule module, ItemLike catalyst, ItemLike... ingredients)
@@ -1052,6 +1056,16 @@ public class RecipesProvider extends FabricRecipeProvider
                     .define('L', VoidHeartItems.LISTLESS_LEAD_INGOT)
                     .define('N', AbominationContent.LISTLESS_LEAD_NUGGET)
                     .unlockedBy(getHasName(AbominationContent.LISTLESS_LEAD_NUGGET), has(AbominationContent.LISTLESS_LEAD_NUGGET))
+                    .save(output);
+
+            // A knot of nerve round an eye cut from the dead, bound in threads and lead
+            shaped(RecipeCategory.TOOLS, AbominationContent.INDWELLING_GANGLION)
+                    .pattern("SNS").pattern("FEF").pattern("SNS")
+                    .define('S', Items.STRING)
+                    .define('N', AbominationContent.LISTLESS_LEAD_NUGGET)
+                    .define('F', Items.ROTTEN_FLESH)
+                    .define('E', AbominationContent.UNLIDDED_EYE)
+                    .unlockedBy(getHasName(AbominationContent.UNLIDDED_EYE), has(AbominationContent.UNLIDDED_EYE))
                     .save(output);
 
             var nugget = AbominationContent.LISTLESS_LEAD_NUGGET;

@@ -1,0 +1,13 @@
+{
+  "glyphs": [
+    "contravoid",
+    "bolt",
+    "clear",
+    "searing"
+  ],
+  "touches": [
+    ["bolt", "clear"],
+    ["contravoid", "searing"],
+    ["contravoid", "bolt"]
+  ]
+}

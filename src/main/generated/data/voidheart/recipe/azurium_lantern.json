@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "voidheart:azurium_shard",
+    "N": "voidheart:ravenous_gold_nugget"
+  },
+  "pattern": [
+    "NNN",
+    "NAN",
+    "NNN"
+  ],
+  "result": {
+    "id": "voidheart:azurium_lantern"
+  }
+}

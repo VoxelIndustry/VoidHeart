@@ -1,0 +1,16 @@
+{
+  "tier": 3,
+  "constellation": "runes",
+  "icon": "minecraft:prismarine_crystals",
+  "insight_cost": 48,
+  "knowledge_cost": 9000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:supreme_glyphs"
+  ],
+  "strain": 25,
+  "blueprint": "voidheart:colony_bell",
+  "litanies": [
+    "voidheart:colony_bell"
+  ]
+}

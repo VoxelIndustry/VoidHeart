@@ -93,6 +93,7 @@ final class UnderwayCommands
                         .then(literal("alarm").executes(context -> section(context, "alarm")))
                         .then(literal("reset").executes(context -> section(context, "reset"))))
                 .then(literal("head").executes(UnderwayCommands::head))
+                .then(ConvoyCommands.node())
                 .then(literal("party")
                         .executes(context -> party(context, false))
                         .then(literal("newcomer").executes(context -> party(context, true))))

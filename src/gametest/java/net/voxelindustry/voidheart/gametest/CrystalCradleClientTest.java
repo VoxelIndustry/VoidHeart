@@ -177,19 +177,19 @@ public class CrystalCradleClientTest implements FabricClientGameTest
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.AZURIUM_SHARD, 6));
             useOn(player, FED);
             var fed = cradle(minecraft, FED);
-            expect(fed.growth().worth() == 4, "Six shards on an empty cradle should fill it to a large bundle's 4, found " + fed.growth().worth());
-            expect(player.getMainHandItem().getCount() == 2, "Two shards should be left in hand, found " + player.getMainHandItem().getCount());
+            expect(fed.growth().worth() == 1, "A use should seed one shard, found " + fed.growth().worth());
+            expect(player.getMainHandItem().getCount() == 5, "Five shards should be left in hand, found " + player.getMainHandItem().getCount());
             expect(player.getUUID().equals(fed.owner()), "Feeding an unowned cradle should claim it");
 
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.RUBRUM_SHARD, 3));
             useOn(player, FED);
-            expect(fed.growth().worth() == 4 && player.getMainHandItem().getCount() == 3, "A cradle of azurium should refuse rubrum");
+            expect(fed.growth().worth() == 1 && player.getMainHandItem().getCount() == 3, "A cradle of azurium should refuse rubrum");
 
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.AZURIUM_SHARD, 2));
             useOn(player, BED);
             player.setItemInHand(InteractionHand.MAIN_HAND, CrystalBundles.shards(CrystalKind.AZURIUM, 1, CrystalHabit.CLEAR));
             useOn(player, BED);
-            expect(cradle(minecraft, BED).growth().worth() == 2 && player.getMainHandItem().getCount() == 1,
+            expect(cradle(minecraft, BED).growth().worth() == 1 && player.getMainHandItem().getCount() == 1,
                     "A cradle of plain shards should refuse a Clear one");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         });
@@ -217,7 +217,8 @@ public class CrystalCradleClientTest implements FabricClientGameTest
         {
             var player = player(minecraft);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.AZURIUM_SHARD, 4));
-            useOn(player, LONE);
+            for (var i = 0; i < 4; i++)
+                useOn(player, LONE);
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             player.getInventory().clearContent();
         });
