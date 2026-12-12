@@ -128,7 +128,10 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
         changed |= BreachTentacles.tick(level, worldPosition, breach, hurry);
         Gorgers.tick(level, this, breach);
         if (level.getGameTime() % InvasionBalance.BILE_TENTACLE_CHECK == 0)
+        {
             BileTentacles.tick(level, breach, breach.regrowAt(), false);
+            TetherTentacles.tick(level, breach, breach.regrowAt(), false);
+        }
         if (changed)
             state.changed();
         hurry = false;
@@ -459,7 +462,7 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
     public int raiseBileTentacles(ServerLevel level)
     {
         var breach = breach();
-        return breach == null ? 0 : BileTentacles.tick(level, breach, breach.regrowAt(), true);
+        return breach == null ? 0 : BileTentacles.tick(level, breach, breach.regrowAt(), true) + TetherTentacles.tick(level, breach, breach.regrowAt(), true);
     }
 
     /**

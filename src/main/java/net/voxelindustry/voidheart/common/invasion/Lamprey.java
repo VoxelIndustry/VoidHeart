@@ -50,7 +50,8 @@ import java.util.EnumSet;
 /**
  * What a breach over the sea sends out to feed it: a long eel of flesh with a round sucking mouth ringed in teeth and a sac along its belly. It hunts the
  * sea's creatures, latching on and draining them, crops the tops of the kelp, strips the seagrass and leaves the coral dead, swelling with all it takes,
- * and once full it swims back to its breach's throat and bursts there. It leaves players be until one strikes it, then latches onto them and draws them
+ * and once full it swims back to its breach's throat and bursts there, or once every rib stands, now and then lays roe under the raft or on a tether
+ * instead. It leaves players be until one strikes it, then latches onto them and draws them
  * down until struck off, but never takes hold of anyone in a boat. It can't leave the water: stranded, it flops back toward it and dries out.
  */
 public class Lamprey extends VoidMonster
@@ -85,6 +86,9 @@ public class Lamprey extends VoidMonster
     private int  foraging;
     private int  hungry;
     private int  latchRest;
+    // Whether, once full, it lays roe rather than going back to burst, settled when it first is
+    private boolean spinDecided;
+    private boolean spinner;
 
     public Lamprey(EntityType<? extends Lamprey> type, Level level)
     {
@@ -119,6 +123,7 @@ public class Lamprey extends VoidMonster
         goalSelector.addGoal(1, new LatchGoal());
         goalSelector.addGoal(2, new ChaseGoal());
         goalSelector.addGoal(3, new ReturnGoal());
+        goalSelector.addGoal(3, new SpawnGoal());
         goalSelector.addGoal(5, new CropGoal());
         goalSelector.addGoal(6, new RandomSwimmingGoal(this, 1.0, 20));
         // It senses what swims near through the water, round tethers and under the raft, without seeing it
@@ -216,6 +221,23 @@ public class Lamprey extends VoidMonster
     public void fill()
     {
         setMass(InvasionBalance.GORGER_CAPACITY);
+    }
+
+    /**
+     * Makes it lay roe as soon as it is full, for review.
+     */
+    public void spawnWhenFull()
+    {
+        spinDecided = true;
+        spinner = true;
+    }
+
+    /**
+     * Whether, full, it lays roe rather than going back to burst.
+     */
+    public boolean willSpawn()
+    {
+        return spinner;
     }
 
     private void setMass(float mass)
@@ -342,6 +364,12 @@ public class Lamprey extends VoidMonster
             latchRest--;
         if (isFull() && getTarget() != null && isPrey(getTarget()))
             setTarget(null);
+        // Full, it settles once and for all whether it lays roe where it is instead of going back to burst
+        if (isFull() && !spinDecided)
+        {
+            spinDecided = true;
+            spinner = random.nextFloat() < InvasionBalance.COCOON_SHARE && Cocoons.nestHasRoom(level, node, false);
+        }
     }
 
     @Override
@@ -361,6 +389,8 @@ public class Lamprey extends VoidMonster
 
     private boolean wantsHome()
     {
+        if (spinner && isFull())
+            return false;
         return isHomeOpen() && (isFull() || (mass() > 0 && foraging > InvasionBalance.GORGER_FORAGE_TICKS) || hungry > InvasionBalance.GORGER_GIVE_UP_TICKS);
     }
 
@@ -427,6 +457,8 @@ public class Lamprey extends VoidMonster
         output.putFloat("Mass", mass());
         output.putInt("Foraging", foraging);
         output.putInt("Hungry", hungry);
+        output.putBoolean("SpinDecided", spinDecided);
+        output.putBoolean("Spinner", spinner);
     }
 
     @Override
@@ -443,6 +475,8 @@ public class Lamprey extends VoidMonster
         setMass(Float.isFinite(mass) ? mass : 0);
         foraging = Math.max(0, input.getIntOr("Foraging", 0));
         hungry = Math.max(0, input.getIntOr("Hungry", 0));
+        spinDecided = input.getBooleanOr("SpinDecided", false);
+        spinner = input.getBooleanOr("Spinner", false);
     }
 
     /**
@@ -688,6 +722,137 @@ public class Lamprey extends VoidMonster
                 if (!getNavigation().moveTo(throat.x, throat.y, throat.z, RETURN_SPEED))
                     swimToward(throat, RETURN_SPEED);
             }
+        }
+    }
+
+    /**
+     * Full, a spawner swims to the nearest place to hang roe from, the underside of the raft or the side of a tether, stays there a while wrapping it in
+     * strands, and lays it. With nowhere near, or its breach's nest full meanwhile, it goes back to burst after all.
+     */
+    private class SpawnGoal extends Goal
+    {
+        private static final int SEARCH = 10;
+
+        private @Nullable BlockPos spot;
+        private net.minecraft.core.Direction cling = net.minecraft.core.Direction.UP;
+        private int laying;
+        private int age;
+
+        SpawnGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            if (!spinner || !isFull() || burstAge() >= 0 || isLatched() || !isInWater() || !(level() instanceof ServerLevel server))
+                return false;
+            if (!findSpot(server))
+            {
+                spinner = false;
+                return false;
+            }
+            return true;
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return spinner && spot != null && burstAge() < 0 && !isLatched() && age < 600;
+        }
+
+        @Override
+        public void start()
+        {
+            laying = 0;
+            age = 0;
+        }
+
+        @Override
+        public void stop()
+        {
+            // Given up on reaching its spot, it goes back to burst
+            if (spot != null && age >= 600)
+                spinner = false;
+            spot = null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick()
+        {
+            return true;
+        }
+
+        @Override
+        public void tick()
+        {
+            if (spot == null || !(level() instanceof ServerLevel server))
+                return;
+            age++;
+            var target = Vec3.atCenterOf(spot);
+            if (distanceToSqr(target) > 1.4 * 1.4)
+            {
+                if (getNavigation().isDone() && !getNavigation().moveTo(target.x, target.y, target.z, CROP_SPEED))
+                    swimToward(target, CROP_SPEED);
+                return;
+            }
+            getNavigation().stop();
+            setDeltaMovement(getDeltaMovement().scale(0.3));
+            laying++;
+            double angle = laying * 0.6;
+            server.sendParticles(new DustParticleOptions(FLESH_COLOR, 1.0F), target.x + Math.cos(angle) * 0.5, target.y, target.z + Math.sin(angle) * 0.5, 1, 0, 0, 0, 0);
+            if (laying % 15 == 0)
+                playSound(SoundEvents.SLIME_SQUISH_SMALL, 0.8F, 0.5F + random.nextFloat() * 0.2F);
+            if (laying < InvasionBalance.COCOON_SPIN_TICKS)
+                return;
+            if (!Cocoons.nestHasRoom(server, node, false) || !Cocoons.counted(server, node, target)
+                    || BreachCocoon.layRoe(server, target, getYRot(), node, 0, cling) == null)
+            {
+                spinner = false;
+                return;
+            }
+            server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()), getX(), getY() + 0.3, getZ(), 20,
+                    0.3, 0.3, 0.3, 0.1);
+            playSound(SoundEvents.SLIME_SQUISH, 1.2F, 0.6F);
+            discard();
+        }
+
+        /**
+         * The nearest water block under the raft, or beside a tether, within reach.
+         */
+        private boolean findSpot(ServerLevel server)
+        {
+            var origin = blockPosition();
+            var cursor = new BlockPos.MutableBlockPos();
+            double bestDistance = Double.MAX_VALUE;
+            spot = null;
+            for (int dx = -SEARCH; dx <= SEARCH; dx++)
+                for (int dz = -SEARCH; dz <= SEARCH; dz++)
+                    for (int dy = -3; dy <= 8; dy++)
+                    {
+                        cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
+                        double distance = cursor.distSqr(origin);
+                        if (distance >= bestDistance || !server.isLoaded(cursor) || !BreachTethers.isWater(server.getBlockState(cursor)))
+                            continue;
+                        var found = support(server, cursor);
+                        if (found == null)
+                            continue;
+                        bestDistance = distance;
+                        spot = cursor.immutable();
+                        cling = found;
+                    }
+            return spot != null;
+        }
+
+        private net.minecraft.core.@Nullable Direction support(ServerLevel server, BlockPos water)
+        {
+            if (server.getBlockState(water.above()).is(InvasionContent.BREACH_BLOAT))
+                return net.minecraft.core.Direction.UP;
+            for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                if (server.getBlockState(water.relative(side)).is(InvasionContent.RIB_SINEW))
+                    return side;
+            return null;
         }
     }
 

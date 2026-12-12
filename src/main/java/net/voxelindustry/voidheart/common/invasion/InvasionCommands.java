@@ -22,10 +22,11 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|lamprey [full]|coast|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
  * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|refit [legacy]|reset|delete [all], for review:
  * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
- * where a breach over water sends its gorgers ashore, lay a cocoon grown so far where the
+ * where a breach over water sends its gorgers ashore, hang roe grown so far under the raft nearest the caller or let a skate out at them, lay a cocoon
+ * grown so far where the
  * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, break the rib nearest the caller
  * or every rib, pay a share of the suture, close a breach as if sutured, show or heal the nearest node's scar, refit the nearest breach for water now or
  * lay it back as one made before breaches knew of water, take a breach away again, and delete the
@@ -54,6 +55,10 @@ public final class InvasionCommands
                 .then(literal("lamprey").executes(context -> lamprey(context, false))
                         .then(literal("full").executes(context -> lamprey(context, true))))
                 .then(literal("coast").executes(InvasionCommands::coast))
+                .then(literal("roe").executes(context -> roe(context, 0))
+                        .then(argument("percent", IntegerArgumentType.integer(0, 100))
+                                .executes(context -> roe(context, IntegerArgumentType.getInteger(context, "percent")))))
+                .then(literal("skate").executes(InvasionCommands::skate))
                 .then(literal("tentacles").executes(InvasionCommands::tentacles))
                 .then(literal("cocoon").executes(context -> cocoon(context, 0, false))
                         .then(argument("percent", IntegerArgumentType.integer(0, 100))
@@ -397,6 +402,69 @@ public final class InvasionCommands
                 "%d%% of its land wet: %d gorgers and %d lampreys at most; %d landings, nearest %s", Math.round(Math.max(0, breach.wetShare()) * 100),
                 split.gorgers(), split.lampreys(), landings.size(), nearest)), false);
         return landings.size();
+    }
+
+    /**
+     * Roe grown so far, hung under the raft or from the tether nearest the caller.
+     */
+    private static int roe(CommandContext<CommandSourceStack> context, int percent)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        var center = BlockPos.containing(context.getSource().getPosition());
+        BlockPos spot = null;
+        net.minecraft.core.Direction cling = null;
+        double best = Double.MAX_VALUE;
+        for (var pos : BlockPos.betweenClosed(center.offset(-8, -8, -8), center.offset(8, 4, 8)))
+        {
+            if (!BreachTethers.isWater(level.getBlockState(pos)) || pos.distSqr(center) >= best)
+                continue;
+            net.minecraft.core.Direction found = level.getBlockState(pos.above()).is(InvasionContent.BREACH_BLOAT) ? net.minecraft.core.Direction.UP : null;
+            for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                if (found == null && level.getBlockState(pos.relative(side)).is(InvasionContent.RIB_SINEW))
+                    found = side;
+            if (found == null)
+                continue;
+            best = pos.distSqr(center);
+            spot = pos.immutable();
+            cling = found;
+        }
+        if (spot == null)
+        {
+            context.getSource().sendFailure(Component.literal("No raft or tether over water near"));
+            return 0;
+        }
+        var roe = BreachCocoon.layRoe(level, net.minecraft.world.phys.Vec3.atCenterOf(spot), context.getSource().getRotation().y, breach.node(), percent / 100F, cling);
+        if (roe == null)
+            return 0;
+        var at = spot;
+        context.getSource().sendSuccess(() -> Component.literal("Roe " + percent + "% grown at " + at.toShortString()), true);
+        return 1;
+    }
+
+    /**
+     * A skate let out where the caller stands, turned on them.
+     */
+    private static int skate(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var skate = InvasionContent.SKATE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        if (skate == null)
+            return 0;
+        var at = context.getSource().getPosition();
+        skate.snapTo(at.x, at.y, at.z, context.getSource().getRotation().y, 0);
+        skate.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(at)), net.minecraft.world.entity.EntitySpawnReason.COMMAND, null);
+        if (context.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player player && !player.isCreative())
+            skate.setTarget(player);
+        level.addFreshEntity(skate);
+        context.getSource().sendSuccess(() -> Component.literal("A skate"), true);
+        return 1;
     }
 
     /**

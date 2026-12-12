@@ -219,8 +219,8 @@ public final class InvasionPurge
     }
 
     /**
-     * Discards every creature of the invasion wherever it is loaded, its gorgers, lampreys, cocoons, spreaders and bile tentacles, and the shoggoths about its
-     * land but not on land another invasion holds.
+     * Discards every creature of the invasion wherever it is loaded, its gorgers, lampreys, cocoons, roe, spreaders and bile tentacles, and the shoggoths
+     * and skates about its land but not on land another invasion holds.
      */
     private static int creatures(ServerLevel level, long node, List<double[]> areas, List<double[]> others)
     {
@@ -228,6 +228,7 @@ public final class InvasionPurge
         gone.addAll(level.getEntities(InvasionContent.GORGER, gorger -> gorger.node() == node));
         gone.addAll(level.getEntities(InvasionContent.LAMPREY, lamprey -> lamprey.node() == node));
         gone.addAll(level.getEntities(InvasionContent.COCOON, cocoon -> cocoon.node() == node));
+        gone.addAll(level.getEntities(InvasionContent.ROE, roe -> roe.node() == node));
         gone.addAll(level.getEntities(InvasionContent.BILE_TENTACLE, tentacle -> tentacle.node() == node));
         gone.addAll(level.getEntities(InvasionContent.SPREADER, spreader -> spreader.node() == node));
         if (!areas.isEmpty())
@@ -241,7 +242,8 @@ public final class InvasionPurge
                 maxZ = Math.max(maxZ, area[1] + area[2]);
             }
             // The box spans every area and the land between, so only those in one are taken
-            for (var shoggoth : level.getEntitiesOfClass(LesserShoggoth.class, new AABB(minX, level.getMinY(), minZ, maxX, level.getMaxY(), maxZ)))
+            for (var shoggoth : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(minX, level.getMinY(), minZ, maxX, level.getMaxY(), maxZ),
+                    mob -> mob instanceof LesserShoggoth || mob instanceof Skate))
             {
                 int x = shoggoth.getBlockX(), z = shoggoth.getBlockZ();
                 if (within(areas, x, z, 0) && !within(others, x, z, 0))

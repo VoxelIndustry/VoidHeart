@@ -83,6 +83,19 @@ public final class InvasionBalance
     public static final int    RAFT_SAMPLES          = 16;
     public static final float  RAFT_SAMPLE_WEIGHT    = 0.1F;
 
+    // Skates, out of roe: their health ripe, bite and speed in water; how far from the water's edge they leap at someone out of it, how hard they land
+    // and how long before the next leap; how hard a stranded one slaps with its tail and how often
+    public static final float  SKATE_HEALTH          = 24;
+    public static final float  SKATE_DAMAGE          = 4;
+    public static final float  SKATE_SPEED           = 1.3F;
+    public static final double SKATE_LEAP_RANGE      = 6;
+    public static final float  SKATE_LEAP_DAMAGE     = 5;
+    public static final int    SKATE_LEAP_REST       = 60;
+    public static final float  SKATE_SLAP_DAMAGE     = 3;
+    public static final int    SKATE_SLAP_TICKS      = 20;
+    // Tether tentacles once every rib stands: how deep under the raft each roots beside its rib's tether
+    public static final int    TETHER_TENTACLE_DEPTH = 3;
+
     // Tentacles: how far from its rib's foot one looks for a hollow, and where it starts, outside the ribcage
     public static final int   TENTACLE_REACH   = 20;
     public static final float TENTACLE_FROM    = 9;

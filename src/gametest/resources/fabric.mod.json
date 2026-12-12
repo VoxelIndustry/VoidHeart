@@ -313,6 +313,7 @@
       "net.voxelindustry.voidheart.gametest.LeyFlowClientTest",
       "net.voxelindustry.voidheart.gametest.BreachAtSeaClientTest",
       "net.voxelindustry.voidheart.gametest.BreachFeedersClientTest",
+      "net.voxelindustry.voidheart.gametest.BreachBroodClientTest",
       "net.voxelindustry.voidheart.gametest.BreachClientTest",
       "net.voxelindustry.voidheart.gametest.BreachClosingClientTest",
       "net.voxelindustry.voidheart.gametest.VoidWarningsClientTest",

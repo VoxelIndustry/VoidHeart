@@ -57,6 +57,8 @@ public final class InvasionContent
     public static EntityType<Gorger> GORGER;
     public static EntityType<Lamprey> LAMPREY;
     public static EntityType<BreachCocoon> COCOON;
+    public static EntityType<BreachCocoon> ROE;
+    public static EntityType<Skate> SKATE;
     public static EntityType<BileTentacle> BILE_TENTACLE;
     public static EntityType<Spreader> SPREADER;
     // A gnat of the swarm over infested ground, spawned by each client for its own clouds
@@ -198,6 +200,23 @@ public final class InvasionContent
                 .clientTrackingRange(10)
                 .build(cocoonKey));
         FabricDefaultAttributeRegistry.register(COCOON, BreachCocoon.createAttributes());
+
+        // Roe is a cocoon's body under water, its own kind so it is drawn as roe and hatches a skate
+        var roeKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "breach_roe"));
+        ROE = Registry.register(BuiltInRegistries.ENTITY_TYPE, roeKey, EntityType.Builder.of(BreachCocoon::new, MobCategory.MONSTER)
+                .sized(0.9F, 0.9F)
+                .eyeHeight(0.45F)
+                .clientTrackingRange(10)
+                .build(roeKey));
+        FabricDefaultAttributeRegistry.register(ROE, BreachCocoon.createAttributes());
+
+        var skateKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "skate"));
+        SKATE = Registry.register(BuiltInRegistries.ENTITY_TYPE, skateKey, EntityType.Builder.of(Skate::new, MobCategory.MONSTER)
+                .sized(1.3F, 0.45F)
+                .eyeHeight(0.3F)
+                .clientTrackingRange(10)
+                .build(skateKey));
+        FabricDefaultAttributeRegistry.register(SKATE, Skate.createAttributes());
 
         var spreaderKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "spreader"));
         SPREADER = Registry.register(BuiltInRegistries.ENTITY_TYPE, spreaderKey, EntityType.Builder.of(Spreader::new, MobCategory.MONSTER)
