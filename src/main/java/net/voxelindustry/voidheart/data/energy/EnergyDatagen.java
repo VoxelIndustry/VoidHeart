@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalDatagen;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorDatagen;
 import net.voxelindustry.voidheart.common.content.hoard.HoardDatagen;
+import net.voxelindustry.voidheart.common.content.trawler.TrawlerDatagen;
 import net.voxelindustry.voidheart.common.content.works.WorksDatagen;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.TwinVentricleDatagen;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
@@ -63,6 +64,7 @@ public final class EnergyDatagen
         CrystalDatagen.blockModels(generators);
         HoardDatagen.blockModels(generators);
         WorksDatagen.blockModels(generators);
+        TrawlerDatagen.blockModels(generators);
     }
 
     public static void itemModels(ItemModelGenerators generators)
@@ -78,6 +80,7 @@ public final class EnergyDatagen
         TwinVentricleDatagen.itemModels(generators);
         VoidArmorDatagen.itemModels(generators);
         WorksDatagen.itemModels(generators);
+        TrawlerDatagen.itemModels(generators);
         GnawerDatagen.itemModels(generators);
         VoidFurnaceDatagen.itemModels(generators);
         PearlDatagen.itemModels(generators);
@@ -102,6 +105,7 @@ public final class EnergyDatagen
         CrystalDatagen.recipes(recipes);
         HoardDatagen.recipes(recipes);
         WorksDatagen.recipes(recipes);
+        TrawlerDatagen.recipes(recipes);
     }
 
     /**
@@ -125,6 +129,7 @@ public final class EnergyDatagen
         CrystalDatagen.loot(loot);
         HoardDatagen.loot(loot);
         WorksDatagen.loot(loot);
+        TrawlerDatagen.loot(loot);
     }
 
     public static void tags(EnergyTags tags)

@@ -29,8 +29,14 @@ public final class Blueprints
     /** Learned on first holding a Kernacian Core, never from a contraption. */
     public static final Identifier UNDERWAY_KEY = Identifier.fromNamespaceAndPath(MODID, "underway_key");
     /** Learned on first setting foot in the Underway, never from a contraption. */
-    public static final Identifier WIDE_COFFERS = Identifier.fromNamespaceAndPath(MODID, "wide_coffers");
-    public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, WIDE_COFFERS);
+    public static final Identifier WIDE_COFFERS = Identifier.fromNamespaceAndPath(MODID, "broad_hoard");
+    /** Found in the Underway, never from a contraption. */
+    public static final Identifier LOYAL_TOOLS = Identifier.fromNamespaceAndPath(MODID, "loyal_tools");
+    /** Learned on first standing in the Underway, never from a contraption. */
+    public static final Identifier HOARD_BAG    = Identifier.fromNamespaceAndPath(MODID, "hoard_bag");
+    /** Learned on first holding a Portolan, never from a contraption. */
+    public static final Identifier WORLD_TRAWLER = Identifier.fromNamespaceAndPath(MODID, "world_trawler");
+    public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS);
 
     /** The litany a mausoleum's sarcophagus favours. */
     public static final Identifier FUNERARY_FLAME = Identifier.fromNamespaceAndPath(MODID, "funerary_flame");

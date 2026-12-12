@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "voidheart:arrogant_iron_ingot",
+    "B": "minecraft:book",
+    "C": "voidheart:covetous_copper_ingot",
+    "L": "voidheart:listless_lead_ingot",
+    "N": "minecraft:note_block",
+    "V": "voidheart:void_pearl"
+  },
+  "pattern": [
+    "CBC",
+    "ANA",
+    "LVL"
+  ],
+  "result": {
+    "id": "voidheart:amalgamation_organ"
+  }
+}

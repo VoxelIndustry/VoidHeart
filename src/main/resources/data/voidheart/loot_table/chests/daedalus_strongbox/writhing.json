@@ -148,6 +148,33 @@
           }
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.1
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:netherite_scrap"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:contravoid_ampoule",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 1,
+            "add": false
+          }
+        }
+      ]
     }
   ]
 }

@@ -17,6 +17,25 @@ public final class ReactorBalance
     public static final double STILLNESS_FACTOR = 0.8;
     public static final double FIERY_FACTOR     = 1.0;
     public static final double SUFFERING_FACTOR = 1.25;
+    /**
+     * Ruled: allicium fused against Contravoid gives twice what Fiery does, 800 VE/t at the fullest burn.
+     */
+    public static final double ALLICIUM_FACTOR  = 2.0;
+
+    /**
+     * Ruled: Contravoid burned once to light a fusion with allicium, the only Contravoid it takes; lit, it burns allicium alone.
+     */
+    public static final int FUSION_KINDLING = 1_000;
+
+    /**
+     * Ruled: pairs one allicium shard burns, a minute at the fullest burn.
+     */
+    public static final int SHARD_PAIRS = 60 * 20 * 2;
+
+    /**
+     * Guess: allicium shards an intake holds, an hour of the fullest burn.
+     */
+    public static final int INTAKE_SHARDS = 64;
 
     /**
      * Sim: most pairs burned a tick, so 400 VE/t with Fiery (320 Stillness, 500 Suffering), which needs 3 large pylons.

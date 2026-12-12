@@ -16,7 +16,8 @@
     "voidheart:altar/underway_key"
   ],
   "pages": [
-    "voidheart:kernacian_core"
+    "voidheart:kernacian_core",
+    "voidheart:epiphany"
   ],
   "golden": 9
 }

@@ -171,7 +171,7 @@ public class RamCart extends SecurityMob
 
     private void charge(ServerLevel level, Vec3 heading)
     {
-        speed = Math.min(SecurityBalance.CART_TOP_SPEED, speed + SecurityBalance.CART_SPEED_UP);
+        speed = Math.min(MachineRefits.cartTopSpeed(this, SecurityBalance.CART_TOP_SPEED), speed + SecurityBalance.CART_SPEED_UP);
         // It stops where its track does
         var ahead = BlockPos.containing(getX() + heading.x * (WIDTH / 2 + speed), getY() + 0.05, getZ() + heading.z * (WIDTH / 2 + speed));
         if (!isTrack(level.getBlockState(ahead)))

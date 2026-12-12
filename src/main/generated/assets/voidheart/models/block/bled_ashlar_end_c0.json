@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "voidheart:block/shores/bled_ashlar_end_c0"
+  }
+}

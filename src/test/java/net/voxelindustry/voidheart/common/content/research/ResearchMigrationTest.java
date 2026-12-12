@@ -140,7 +140,7 @@ class ResearchMigrationTest
 
         assertThat(TREE.get(id("armillary")).isDiscoverable(Set.of(VOID_ENERGY))).isTrue();
         assertThat(TREE.get(id("beholder")).isDiscoverable(Set.of(LEY_SENSE))).isTrue();
-        assertThat(TREE.get(id("shoulder_eye")).isDiscoverable(Set.of(id("far_sight")))).as("the Shoulder Eye stays free of energy").isTrue();
+        assertThat(TREE.get(id("shoulder_eye")).isDiscoverable(Set.of(id("maker_of_life")))).as("the Shoulder Eye is the organ's first lesson").isTrue();
     }
 
     @Test

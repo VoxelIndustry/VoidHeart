@@ -29,12 +29,12 @@ final class AltarDraughts
         // A blaze's fire has to come from somewhere when no blaze gives it
         fiery(1_000, "blaze_rod");
 
-        stillness(2_000, "sin_cleansing", "greater_shielding_apparatus", "armor_spectral_lens", "officiant", "memoriam_lens", "underway_key");
+        stillness(2_000, "sin_cleansing", "greater_shielding_apparatus", "armor_spectral_lens", "officiant", "memoriam_lens", "underway_key", "tide_lens");
         stillness(6_000, "supreme_shielding_apparatus");
         stillness(1_000, "apparatus_ember_ward", "apparatus_arrow_ward", "apparatus_blast_ward", "apparatus_arcane_ward", "apparatus_grudge_ward",
                 "armor_night_vision", "void_key");
-        stillness(1_500, "apparatus_pulse_core", "apparatus_blink_core", "apparatus_stasis_core", "apparatus_mending_core", "hoard_coffer", "fold", "aspect_fold", "void_door");
-        stillness(3_000, "shoulder_eye", "azurium_spike", "fouled_azurium_spike", "armor_levitation",
+        stillness(1_500, "apparatus_pulse_core", "apparatus_blink_core", "apparatus_stasis_core", "apparatus_mending_core", "hoard_coffer", "fold", "aspect_fold", "hoard_bag", "void_door");
+        stillness(3_000, "azurium_spike", "fouled_azurium_spike", "armor_levitation",
                 "wrought_anchor", "armor_rune_mount");
         stillness(4_000, "deep_siphon", "rift_key", "boundless_vessel", "armor_inertial_anchor", "armor_walking_pylon");
         // A Greater slate remembers a heavier rune; a Supreme one is cut for what the reactor's research teaches
@@ -48,6 +48,17 @@ final class AltarDraughts
         // Shards wrung back into a whole pearl, the way an Enderman's death once gave it
         suffering(1_000, "ender_pearl");
 
+        // A frame drinks its form's essence: flesh Suffering, earth Stillness, metal Fiery
+        suffering(2_000, "small_flesh_frame");
+        stillness(2_000, "small_earth_frame");
+        fiery(2_000, "small_metal_frame");
+        suffering(4_000, "medium_flesh_frame");
+        stillness(4_000, "medium_earth_frame");
+        fiery(4_000, "medium_metal_frame");
+        suffering(7_000, "large_flesh_frame");
+        stillness(7_000, "large_earth_frame");
+        fiery(7_000, "large_metal_frame");
+
         contravoid(3_000, "void_blight_crossbow", "void_blight_rapier", "void_blight_scythe", "void_blight_spear");
         contravoid(2_000, "contravoid_reactor_core", "tesseract");
         contravoid(3_000, "large_rubrum_cell");
@@ -55,6 +66,8 @@ final class AltarDraughts
 
         // Fifteen levels of experience, 315 points, priced as Offering
         offering((int) OfferingHarvest.priceOf(315), "ravenous_digging", "sin_infusion_pride", "sin_infusion_wrath", "sin_infusion_gluttony", "sin_infusion_sloth", "sin_infusion_greed");
+        // What hauls worlds home drinks what unmakes them
+        contravoid(4_000, "trawler_crown");
     }
 
     private void fiery(int amount, String... recipes)

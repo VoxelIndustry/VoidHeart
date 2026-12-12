@@ -1,0 +1,18 @@
+{
+  "tier": 3,
+  "constellation": "abominations",
+  "icon": "voidheart:hollow_femur",
+  "insight_cost": 18,
+  "knowledge_cost": 4000,
+  "knowledge_per_second": 2,
+  "strain": 20,
+  "requires": [
+    "voidheart:maker_of_life"
+  ],
+  "grants": [
+    "voidheart:hollow_femur",
+    "voidheart:hooked_dactyl",
+    "voidheart:fanned_cirrus",
+    "voidheart:flitting_membrane"
+  ]
+}

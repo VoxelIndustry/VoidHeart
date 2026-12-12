@@ -19,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayBlasts;
 import net.voxelindustry.voidheart.common.content.underway.SecurityBalance;
 
 import java.util.EnumSet;
@@ -125,6 +126,7 @@ public class Sapper extends SecurityMob
             if (player.hurtServer(level, source, damage))
                 player.knockback(0.8, getX() - player.getX(), getZ() - player.getZ(), source, damage);
         }
+        UnderwayBlasts.blast(level, middle, radius);
         // Nothing is left of it to keel over
         link().destroyed(level);
         discard();

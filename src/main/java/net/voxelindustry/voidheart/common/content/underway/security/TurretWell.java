@@ -18,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayBlasts;
 import net.voxelindustry.voidheart.common.content.underway.SecurityBalance;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -129,6 +130,9 @@ public class TurretWell extends MountedUnit
     /** @return the nearest player it sees, or failing that whoever a searchlight holds, who needs not be seen from here */
     private @Nullable Player findSeen(ServerLevel level)
     {
+        var marked = markedInRange(level);
+        if (marked != null)
+            return marked;
         var seen = UnderwayShots.nearestSeen(level, this, muzzle(), SecurityBalance.WELL_RANGE);
         if (seen != null)
             return seen;
@@ -139,10 +143,20 @@ public class TurretWell extends MountedUnit
     /** @return the nearest player it sees and can reach, or failing that the nearest a searchlight holds that it can reach, unseen from here */
     private @Nullable Player reachable(ServerLevel level)
     {
+        var marked = markedInRange(level);
+        if (marked != null && canReach(marked))
+            return marked;
         var seen = UnderwayShots.nearestSeen(level, this, muzzle(), SecurityBalance.WELL_RANGE, this::canReach);
         if (seen != null)
             return seen;
         return link().spotted(level, position(), player -> canReach(player) && player.distanceToSqr(this) <= SecurityBalance.WELL_RANGE * SecurityBalance.WELL_RANGE);
+    }
+
+    /** @return whom its section's Marshal marked, within its range, who needs not be seen from here: the mark shows them behind any cover */
+    private @Nullable Player markedInRange(ServerLevel level)
+    {
+        var marked = link().marked(level);
+        return marked != null && marked.distanceToSqr(this) <= SecurityBalance.WELL_RANGE * SecurityBalance.WELL_RANGE ? marked : null;
     }
 
     /** @return whether it can drop a shell on someone: not right beside it, nor on another level */
@@ -249,6 +263,7 @@ public class TurretWell extends MountedUnit
                 continue;
             player.hurtServer(level, damageSources().explosion(this, this), (float) (SecurityBalance.WELL_SHELL_DAMAGE * (1 - 0.6 * away / radius)));
         }
+        UnderwayBlasts.blast(level, middle, radius);
     }
 
     @Override

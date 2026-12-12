@@ -12,6 +12,8 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -189,6 +191,12 @@ public class Knowledge
                 Discoveries.visit(player, place);
                 if (place.equals(DiscoveryPlaces.TEMPLE_BAY))
                     Milestone.TEMPLE_FOUND.reach(player);
+                if (place.equals(DiscoveryPlaces.UNDERWAY) && !data.knowsBlueprint(Blueprints.HOARD_BAG)
+                    && BlessedContraptionItem.learn(player, Blueprints.HOARD_BAG))
+                    // In chat, since the Underway's own discovery notice takes the overlay on the same tick
+                    player.sendSystemMessage(Component.translatable(MODID + ".hoard_bag.recalled"));
+                if (place.equals(DiscoveryPlaces.UNDERWAY))
+                    net.voxelindustry.voidheart.common.content.sin.appetite.LoyalTools.find(player);
                 if (place.equals(DiscoveryPlaces.UNDERWAY))
                     BlessedContraptionItem.learn(player, Blueprints.WIDE_COFFERS);
             });

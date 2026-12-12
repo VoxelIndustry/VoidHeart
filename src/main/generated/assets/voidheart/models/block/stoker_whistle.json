@@ -1,0 +1,383 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#foot"
+        },
+        "east": {
+          "texture": "#foot"
+        },
+        "north": {
+          "texture": "#foot"
+        },
+        "south": {
+          "texture": "#foot"
+        },
+        "up": {
+          "texture": "#foot"
+        },
+        "west": {
+          "texture": "#foot"
+        }
+      },
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        2,
+        12
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#whistle",
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#whistle",
+          "uv": [
+            0,
+            7,
+            4,
+            10
+          ]
+        },
+        "north": {
+          "texture": "#whistle",
+          "uv": [
+            0,
+            7,
+            4,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#whistle",
+          "uv": [
+            0,
+            7,
+            4,
+            10
+          ]
+        },
+        "up": {
+          "texture": "#whistle",
+          "uv": [
+            12,
+            0,
+            16,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#whistle",
+          "uv": [
+            0,
+            7,
+            4,
+            10
+          ]
+        }
+      },
+      "from": [
+        6,
+        2,
+        6
+      ],
+      "to": [
+        10,
+        5,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#whistle",
+          "uv": [
+            12,
+            4,
+            14,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#whistle",
+          "uv": [
+            4,
+            7,
+            6,
+            10
+          ]
+        },
+        "north": {
+          "texture": "#whistle",
+          "uv": [
+            4,
+            7,
+            6,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#whistle",
+          "uv": [
+            4,
+            7,
+            6,
+            10
+          ]
+        },
+        "up": {
+          "texture": "#whistle",
+          "uv": [
+            12,
+            4,
+            14,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#whistle",
+          "uv": [
+            4,
+            7,
+            6,
+            10
+          ]
+        }
+      },
+      "from": [
+        7,
+        5,
+        7
+      ],
+      "to": [
+        9,
+        8,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#whistle",
+          "uv": [
+            6,
+            0,
+            12,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#whistle",
+          "uv": [
+            0,
+            0,
+            6,
+            7
+          ]
+        },
+        "north": {
+          "texture": "#whistle",
+          "uv": [
+            0,
+            0,
+            6,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#whistle",
+          "uv": [
+            0,
+            0,
+            6,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#whistle",
+          "uv": [
+            6,
+            0,
+            12,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#whistle",
+          "uv": [
+            0,
+            0,
+            6,
+            7
+          ]
+        }
+      },
+      "from": [
+        5,
+        8,
+        5
+      ],
+      "to": [
+        11,
+        15,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#whistle",
+          "uv": [
+            0,
+            10,
+            4,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#whistle",
+          "uv": [
+            6,
+            6,
+            10,
+            7
+          ]
+        },
+        "north": {
+          "texture": "#whistle",
+          "uv": [
+            6,
+            6,
+            10,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#whistle",
+          "uv": [
+            6,
+            6,
+            10,
+            7
+          ]
+        },
+        "up": {
+          "texture": "#whistle",
+          "uv": [
+            0,
+            10,
+            4,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#whistle",
+          "uv": [
+            6,
+            6,
+            10,
+            7
+          ]
+        }
+      },
+      "from": [
+        6,
+        15,
+        6
+      ],
+      "to": [
+        10,
+        16,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#whistle",
+          "uv": [
+            14,
+            4,
+            15,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#whistle",
+          "uv": [
+            6,
+            7,
+            10,
+            8
+          ]
+        },
+        "north": {
+          "texture": "#whistle",
+          "uv": [
+            6,
+            7,
+            10,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#whistle",
+          "uv": [
+            6,
+            7,
+            10,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#whistle",
+          "uv": [
+            14,
+            4,
+            15,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#whistle",
+          "uv": [
+            6,
+            7,
+            10,
+            8
+          ]
+        }
+      },
+      "from": [
+        7,
+        4,
+        2
+      ],
+      "to": [
+        8,
+        5,
+        6
+      ]
+    }
+  ],
+  "textures": {
+    "foot": "voidheart:block/voidstone_polished",
+    "particle": "voidheart:block/stoker_whistle",
+    "whistle": "voidheart:block/stoker_whistle"
+  }
+}

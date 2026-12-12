@@ -58,6 +58,8 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addTag(VoidHeartTags.MOBS_FALLEN);
         tag(VoidHeartTags.MOBS_BOSSES, KERNACIAN_DRAGOON, VILE_FLESH_MASS);
+        tag(VoidHeartTags.SHRUGS_OFF_CREATURES, INGROWN, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM, DULLAHAN, KERNACIAN_MESS)
+                .addTag(VoidHeartTags.MOBS_BOSSES);
         // Every boss, the mod's own, vanilla's and other mods', takes a rune's pin as a brief slow
         tag(VoidHeartTags.RUNE_BOSSES, DULLAHAN, KERNACIAN_MESS)
                 .addTag(VoidHeartTags.MOBS_BOSSES)
@@ -91,6 +93,8 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 KERNACIAN_DRAGOON, INGROWN, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM)
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addTag(VoidHeartTags.RUNE_BOSSES);
+        // A Ravenous tool's chewing never calls a boss or the warden down on its wielder
+        tag(VoidHeartTags.DEAF_TO_CHEWING).add(vanilla("warden")).add(vanilla("wither")).add(vanilla("ender_dragon")).addTag(VoidHeartTags.RUNE_BOSSES);
         // The same bosses stand fast against the spear blight's hole
         tag(ThrownBlightSpear.UNPULLABLE).addTag(HarvestWraith.UNHARVESTABLE);
     }

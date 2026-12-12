@@ -24,6 +24,9 @@ public final class CorruptionBalance
     public static final VoidDepth UNDERWAY  = VoidDepth.filling("underway", 110);
     public static final VoidDepth ATELIER   = VoidDepth.filling("kernacian_atelier", Corruption.MAX);
     public static final VoidDepth SEEP      = VoidDepth.holding("seep", 100);
+    /** The Shores fill the whole gauge at twice every other depth's pace. */
+    public static final int       SHORES_FILL_MINUTES = FILL_MINUTES / 2;
+    public static final VoidDepth SHORES    = new VoidDepth("shores", Corruption.MAX, (float) Corruption.MAX / SHORES_FILL_MINUTES);
     // A breach's flesh, standing in the overworld, as deep as the shallowest dungeons
     public static final VoidDepth BREACH    = VoidDepth.filling("breach", 64);
 

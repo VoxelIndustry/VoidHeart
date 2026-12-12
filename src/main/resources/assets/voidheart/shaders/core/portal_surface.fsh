@@ -40,15 +40,27 @@ const vec3  VOID_DEEP    = vec3(0.004, 0.014, 0.016);
 const vec3  INK          = vec3(0.030, 0.105, 0.095);
 const vec3  INK_LIGHT    = vec3(0.055, 0.185, 0.160);
 const vec3  MOTE         = vec3(0.330, 0.700, 0.560);
+// A door has no dark frame round its doorway to set the rim off, so its rim is a dimmer, tealer green
+#ifdef DOOR
+const vec3  RIM          = vec3(0.290, 0.560, 0.380);
+#else
 const vec3  RIM          = vec3(0.506, 0.859, 0.369);
+#endif
 const vec3  RIM_DEEP     = vec3(0.059, 0.357, 0.306);
 const vec3  CRACK        = vec3(0.240, 0.560, 0.380);
 
-// The rim: its width in pixels, how much it wanders, and the glow it throws inward, in blocks
+// The rim: its width in pixels, how much it wanders, and the glow it throws inward, in blocks. A door's doorway is far smaller than a portal's
+// opening, so its rim is a single pixel, now and then two, and its glow fainter
+#ifdef DOOR
+const float RIM_PX       = 1.2;
+const float RIM_WANDER   = 0.3;
+const float INNER_GLOW   = 0.2;
+#else
 const float RIM_PX       = 2.5;
 const float RIM_WANDER   = 0.55;
-const float RIM_SPEED    = 0.03;
 const float INNER_GLOW   = 0.45;
+#endif
+const float RIM_SPEED    = 0.03;
 const float INNER_FALL   = 3.5;
 
 // The spreading void's ragged front: how many lobes round the core, how far they reach ahead or lag, in blocks

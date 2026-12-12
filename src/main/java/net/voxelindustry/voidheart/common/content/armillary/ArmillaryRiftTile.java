@@ -13,7 +13,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
 /**
- * A dungeon's rift holds nothing and lives as long as the dungeon. One on a bridge of the Daedalus belongs to the connection that opened it, and goes with it.
+ * A dungeon's rift holds nothing and lives as long as the dungeon. One on a bridge of the Daedalus, or on the Shores' strand, belongs to the connection that
+ * opened it, and goes with it.
  */
 public class ArmillaryRiftTile extends BlockEntity
 {
@@ -35,7 +36,7 @@ public class ArmillaryRiftTile extends BlockEntity
         if (rift.connection == NONE || !(world instanceof ServerLevel level) || (level.getGameTime() + pos.hashCode()) % CHECK_INTERVAL != 0)
             return;
 
-        if (DaedalusConnections.get(level.getServer()).get(rift.connection) == null)
+        if (DeepWays.in(level.getServer(), level.dimension()).way(rift.connection) == null)
             level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
     }
 

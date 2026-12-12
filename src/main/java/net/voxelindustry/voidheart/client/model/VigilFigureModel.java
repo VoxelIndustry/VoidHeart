@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.voxelindustry.voidheart.client.model.mob.ModelBoxes;
 import org.joml.Vector3f;
 
 import java.util.Set;
@@ -32,6 +33,17 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     public static final int   RUNES  = 11;
     // The glyphs are as wide as the narrow chest otherwise, leaving no room for their halo
     private static final float RUNE_SCALE = 0.85F;
+    private static final float RUNE_Y     = 7.2F;
+    private static final float RUNE_Z     = -3.2F;
+
+    // The veil: its box's corner on the texture, its size, and where it hangs from the cowl
+    private static final int   VEIL_U      = 100;
+    private static final int   VEIL_V      = 100;
+    public static final int    VEIL_WIDTH  = 10;
+    public static final int    VEIL_LENGTH = 15;
+    private static final float VEIL_TOP    = -8.2F;
+    private static final float VEIL_Z      = -6.7F;
+    private static final float VEIL_TILT   = -0.08F;
     public static final float HEM_Y  = 36;
     public static final float NECK_Y = 1.6F;
 
@@ -84,6 +96,14 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     private static final float GRIP_Y       = 9;
     private static final float GRIP_BAND    = 1.05F;
     private static final int   GRIP_BANDS   = 3;
+    /** The oar's length past the fist toward its blade's end and back to its handle's knob, and its blade's breadth. */
+    public static final float  OAR_REACH    = 58;
+    private static final float OAR_HANDLE   = 14;
+    private static final float BLADE_LENGTH = 14;
+    private static final float BLADE_WIDTH  = 7;
+    /** How the lantern, ledger, purse or censer hanging from the fist sways, in radians and radians a tick. */
+    private static final float LANTERN_SWAY      = 0.07F;
+    private static final float LANTERN_SWAY_RATE = 0.06F;
 
     private static final float COWL_TILT        = 0.14F;
     // The lower edge of the fold under the chin, from the neck
@@ -98,6 +118,33 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     private static final float STRIP_FLARE        = 0.025F;
     private static final float STRIP_FRONT_Z      = 3.15F;
     private static final float STRIP_SIDE_X       = 4.4F;
+
+    // Pulled fully apart, in model units and radians: how far each piece is drawn off the body
+    public static final float  APART_HEAD         = 7.5F;
+    private static final float APART_HEAD_TIP     = -0.3F;
+    private static final float APART_HEAD_TILT    = 0.1F;
+    public static final float  APART_CHEST        = 3.6F;
+    private static final float APART_CHEST_TIP    = -0.07F;
+    public static final float  APART_SKIRT        = 3.4F;
+    private static final float APART_SKIRT_TURN   = 0.05F;
+    public static final float  APART_HEM          = 7;
+    private static final float APART_HEM_TURN     = -0.06F;
+    private static final float APART_SHOULDER_OUT = 3;
+    private static final float APART_ARM_OUT      = 7;
+    private static final float APART_ARM_UP       = 1;
+    private static final float APART_ARM_SPLAY    = 0.9F;
+    private static final float APART_FORE_SPLAY   = 0.4F;
+    private static final float APART_JOINT        = 2.2F;
+    private static final float APART_STRIP_OUT    = 1.6F;
+    private static final float APART_STRIP_STEP   = 0.9F;
+    private static final float APART_STRIP_DROP   = 4;
+    private static final float APART_STRIP_FLARE  = 0.14F;
+    /** How much of the strips' sway stays once apart. */
+    private static final float APART_SWAY         = 0.2F;
+    private static final float DRIFT              = 0.3F;
+    private static final float DRIFT_TURN         = 0.012F;
+    private static final float DRIFT_RATE         = 0.035F;
+    private static final float DRIFT_SPREAD       = 2.1F;
 
     /**
      * x, pivot y, flare side (0 front, 1 back, 2 right, 3 left), z along the side, kind of strip
@@ -125,10 +172,26 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     };
 
     private final ModelPart   clothing;
+    private final ModelPart   chest;
+    private final ModelPart   waist;
+    private final ModelPart   skirt;
+    private final ModelPart   hem;
+    private final ModelPart   shoulderLeft;
+    private final ModelPart   shoulderRight;
     private final ModelPart   head;
     private final ModelPart   hoodCore;
     private final ModelPart   hoodHalo;
     private final ModelPart   baton;
+    private final ModelPart   oar;
+    private final ModelPart   lantern;
+    private final ModelPart   lanternFlame;
+    private final ModelPart   ledger;
+    private final ModelPart   ledgerMarks;
+    private final ModelPart   purse;
+    private final ModelPart   purseMarks;
+    private final ModelPart   censer;
+    private final ModelPart   censerEmbers;
+    private final ModelPart   veil;
     private final ModelPart   runes;
     private final ModelPart[] runeParts = new ModelPart[RUNES];
     private final ModelPart[] strips    = new ModelPart[STRIPS.length];
@@ -145,11 +208,27 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     {
         super(root, RenderTypes::entityCutout);
         clothing = root.getChild("clothing");
+        chest = clothing.getChild("chest");
+        waist = clothing.getChild("waist");
+        skirt = clothing.getChild("skirt");
+        hem = clothing.getChild("hem");
+        shoulderLeft = clothing.getChild("shoulder_left");
+        shoulderRight = clothing.getChild("shoulder_right");
         head = root.getChild("head");
         var cowl = head.getChild("cowl");
         hoodCore = cowl.getChild("hood_core");
         hoodHalo = cowl.getChild("hood_halo");
         baton = root.getChild("baton");
+        oar = root.getChild("oar");
+        lantern = root.getChild("lantern");
+        lanternFlame = lantern.getChild("flame");
+        ledger = root.getChild("ledger");
+        ledgerMarks = ledger.getChild("marks");
+        purse = root.getChild("purse");
+        purseMarks = purse.getChild("marks");
+        censer = root.getChild("censer");
+        censerEmbers = censer.getChild("embers");
+        veil = cowl.getChild("veil");
         runes = root.getChild("runes");
         for (int i = 0; i < RUNES; i++)
             runeParts[i] = runes.getChild("rune" + i);
@@ -165,15 +244,18 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         var mesh = new MeshDefinition();
         var root = mesh.getRoot();
 
-        var clothing = root.addOrReplaceChild("clothing",
+        var clothing = root.addOrReplaceChild("clothing", CubeListBuilder.create(), PartPose.ZERO);
+        clothing.addOrReplaceChild("chest",
                 CubeListBuilder.create()
                         .texOffs(0, 0).addBox(-3.5F, 2, -2.5F, 7, 8, 5)
-                        .texOffs(28, 0).addBox(-4, 10, -2.5F, 8, 10, 5)
-                        .texOffs(60, 0).addBox(-4.5F, 20, -3, 9, 9, 6, new CubeDeformation(-0.2F, 0, -0.2F))
-                        .texOffs(0, 14).addBox(-5, 28.5F, -3, 10, 4, 6, new CubeDeformation(-0.5F, 0, 0))
                         .texOffs(42, 15).addBox(-4, 2, -3, 8, 2, 6)
                         .texOffs(92, 0).addBox(-3.5F, 0.4F, -2.5F, 7, 2, 5),
                 PartPose.ZERO);
+        clothing.addOrReplaceChild("waist", CubeListBuilder.create().texOffs(28, 0).addBox(-4, 10, -2.5F, 8, 10, 5), PartPose.ZERO);
+        clothing.addOrReplaceChild("skirt",
+                CubeListBuilder.create().texOffs(60, 0).addBox(-4.5F, 20, -3, 9, 9, 6, new CubeDeformation(-0.2F, 0, -0.2F)), PartPose.ZERO);
+        clothing.addOrReplaceChild("hem",
+                CubeListBuilder.create().texOffs(0, 14).addBox(-5, 28.5F, -3, 10, 4, 6, new CubeDeformation(-0.5F, 0, 0)), PartPose.ZERO);
         clothing.addOrReplaceChild("shoulder_right",
                 CubeListBuilder.create().texOffs(0, 24).addBox(-3, -0.5F, -3, 3, 1, 6, new CubeDeformation(0, 0.3F, 0)),
                 PartPose.offsetAndRotation(-2.4F, 1.8F, 0, 0, 0, -0.42F));
@@ -264,6 +346,10 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         cowl.addOrReplaceChild("hood_halo",
                 CubeListBuilder.create().texOffs(64, 72).addBox(-10, -10, 0, 20, 20, 0, Set.of(Direction.NORTH)),
                 PartPose.offset(0, -4, -7));
+        // A veil hanging from the brim over the opening, only ever drawn in its own pass, from a texture of its own laid out on this one's free corner
+        cowl.addOrReplaceChild("veil",
+                CubeListBuilder.create().texOffs(VEIL_U, VEIL_V).addBox(-VEIL_WIDTH / 2F, 0, 0, VEIL_WIDTH, VEIL_LENGTH, 0, Set.of(Direction.NORTH)),
+                PartPose.offsetAndRotation(0, VEIL_TOP, VEIL_Z, VEIL_TILT, 0, 0));
 
         var baton = root.addOrReplaceChild("baton",
                 CubeListBuilder.create()
@@ -278,7 +364,75 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
                 CubeListBuilder.create().texOffs(108, 72).addBox(-1.5F, 25, -1.5F, 3, 1, 3, new CubeDeformation(-0.3F)),
                 PartPose.ZERO);
 
-        var runes = root.addOrReplaceChild("runes", CubeListBuilder.create(), PartPose.offset(0, 7.2F, -3.2F));
+        // The oar, turned about the fist: its shaft running toward its blade along +y, the blade thin across x so it cuts edge first when held up and
+        // meets the air flat as it sweeps, drawn only in its own pass from a texture of its own
+        float bladeFrom = OAR_REACH - BLADE_LENGTH;
+        root.addOrReplaceChild("oar",
+                CubeListBuilder.create()
+                        .texOffs(10, 0).addBox(-1.5F, -OAR_HANDLE - 2, -1.5F, 3, 2, 3, new CubeDeformation(-0.2F))
+                        .texOffs(0, 0).addBox(-1, -OAR_HANDLE, -1, 2, OAR_HANDLE + bladeFrom - 4, 2, new CubeDeformation(-0.1F))
+                        .texOffs(10, 6).addBox(-1.5F, bladeFrom - 5, -1.5F, 3, 1, 3, new CubeDeformation(-0.15F))
+                        .texOffs(24, 0).addBox(-0.5F, bladeFrom - 4, -2, 1, 4, 4, ModelBoxes.SUNK)
+                        .texOffs(24, 10).addBox(-0.5F, bladeFrom, -BLADE_WIDTH / 2, 1, BLADE_LENGTH - 1, BLADE_WIDTH)
+                        .texOffs(24, 32).addBox(-0.5F, OAR_REACH - 1, -3, 1, 1, 6, ModelBoxes.SUNK),
+                PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND / 2, BATON_Z));
+
+        // The lantern, hanging by its bail from the fist: a cap and roof over four posts, a base under them and the flame between, which is only ever drawn
+        // glowing in a pass of its own; all from a texture of its own. The posts are sunk a hair so none of their faces lies on the roof's or the base's
+        var lantern = root.addOrReplaceChild("lantern",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-0.5F, -2, -0.5F, 1, 4, 1)
+                        .texOffs(8, 0).addBox(-1.5F, 2, -1.5F, 3, 1, 3, ModelBoxes.SUNK)
+                        .texOffs(0, 8).addBox(-3, 3, -3, 6, 1, 6)
+                        .texOffs(24, 0).addBox(-3, 4, -3, 1, 6, 1, ModelBoxes.SUNK)
+                        .texOffs(24, 0).addBox(2, 4, -3, 1, 6, 1, ModelBoxes.SUNK)
+                        .texOffs(24, 0).addBox(-3, 4, 2, 1, 6, 1, ModelBoxes.SUNK)
+                        .texOffs(24, 0).addBox(2, 4, 2, 1, 6, 1, ModelBoxes.SUNK)
+                        .texOffs(0, 16).addBox(-3, 10, -3, 6, 1, 6),
+                PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND, BATON_Z));
+        lantern.addOrReplaceChild("flame", CubeListBuilder.create().texOffs(32, 0).addBox(-1, 5.5F, -1, 2, 4, 2), PartPose.ZERO);
+
+        // The ledger, hanging shut by a chain from the fist, its front cover to the fore: two boards over the block of its pages, a spine down its left,
+        // and over the front board the tallies cut in it, which are only ever drawn glowing in a pass of their own; all from a texture of its own
+        var ledger = root.addOrReplaceChild("ledger",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-0.5F, -2, -0.5F, 1, 5, 1)
+                        .texOffs(0, 8).addBox(-4, 3, 1, 8, 11, 1)
+                        .texOffs(20, 8).addBox(-3.5F, 3.5F, -1, 7, 10, 2, ModelBoxes.SUNK)
+                        .texOffs(0, 24).addBox(-4, 3, -2, 8, 11, 1)
+                        .texOffs(40, 8).addBox(-5, 3, -2, 1, 11, 4),
+                PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND, BATON_Z));
+        ledger.addOrReplaceChild("marks", CubeListBuilder.create().texOffs(0, 40).addBox(-4, 4, -2.05F, 8, 8, 0, ModelBoxes.FRONT), PartPose.ZERO);
+
+        // The purse, hanging by its cord from the fist: a frill of leather over the neck its drawstring gathers, a belly bulging under it and its bottom
+        // drawn in, and over the belly's front the sigil stitched in it, which is only ever drawn glowing in a pass of its own; all from a texture of its own.
+        // The cord, neck and the belly's top and bottom are sunk a hair so none of their faces lies on another's
+        var purse = root.addOrReplaceChild("purse",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-0.5F, -2, -0.5F, 1, 3, 1, ModelBoxes.SUNK)
+                        .texOffs(8, 0).addBox(-2, 1, -2, 4, 1, 4)
+                        .texOffs(24, 0).addBox(-1.5F, 2, -1.5F, 3, 1, 3, ModelBoxes.SUNK)
+                        .texOffs(0, 8).addBox(-2.5F, 3, -2.5F, 5, 1, 5, ModelBoxes.SUNK)
+                        .texOffs(0, 16).addBox(-3.5F, 4, -3.5F, 7, 5, 7)
+                        .texOffs(32, 8).addBox(-2.5F, 9, -2.5F, 5, 1, 5, ModelBoxes.SUNK),
+                PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND, BATON_Z));
+        purse.addOrReplaceChild("marks", CubeListBuilder.create().texOffs(0, 40).addBox(-2.5F, 4, -3.55F, 5, 5, 0, ModelBoxes.FRONT), PartPose.ZERO);
+
+        // The censer, hanging on its chain from the fist: a finial over its lid, the lid pierced round its band, a bowl under it on a foot, and round the
+        // lid's band the embers showing through its piercings, only ever drawn glowing in a pass of their own; all from a texture of its own. The chain,
+        // finial, the lid's top and the bowl are sunk a hair so none of their faces lies on another's
+        var censer = root.addOrReplaceChild("censer",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-0.5F, -2, -0.5F, 1, 7, 1, ModelBoxes.SUNK)
+                        .texOffs(4, 0).addBox(-1, 5, -1, 2, 1, 2, ModelBoxes.SUNK)
+                        .texOffs(0, 8).addBox(-2, 6, -2, 4, 1, 4, ModelBoxes.SUNK)
+                        .texOffs(0, 16).addBox(-3, 7, -3, 6, 2, 6)
+                        .texOffs(0, 26).addBox(-3.5F, 9, -3.5F, 7, 3, 7, ModelBoxes.SUNK)
+                        .texOffs(28, 8).addBox(-2, 12, -2, 4, 1, 4),
+                PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND, BATON_Z));
+        censer.addOrReplaceChild("embers", CubeListBuilder.create().texOffs(0, 40).addBox(-3, 7, -3, 6, 2, 6, ModelBoxes.PROUD), PartPose.ZERO);
+
+        var runes = root.addOrReplaceChild("runes", CubeListBuilder.create(), PartPose.offset(0, RUNE_Y, RUNE_Z));
         for (int i = 0; i < RUNES; i++)
         {
             runes.addOrReplaceChild("rune" + i,
@@ -298,11 +452,39 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         var pass = state.pass;
 
         clothing.visible = pass == Pass.BODY;
-        head.visible = pass == Pass.BODY || pass == Pass.HOOD;
+        head.visible = pass == Pass.BODY || pass == Pass.HOOD || pass == Pass.EMBLEM && pose.emblem == Emblem.VEIL;
         hoodCore.visible = pass == Pass.HOOD;
         hoodHalo.visible = pass == Pass.HOOD;
-        baton.visible = pose.leader && (pass == Pass.BODY || pass == Pass.BATON);
+        baton.visible = pose.leader && !pose.batonAway && (pass == Pass.BODY || pass == Pass.BATON);
+        baton.y -= pose.batonLift;
         runes.visible = pass == Pass.RUNE;
+        veil.visible = pass == Pass.EMBLEM && pose.emblem == Emblem.VEIL;
+        oar.visible = pass == Pass.EMBLEM && pose.emblem == Emblem.OAR;
+        if (oar.visible)
+            poseOar(pose);
+        lantern.visible = pose.emblem == Emblem.LANTERN && (pass == Pass.EMBLEM || pass == Pass.EMBLEM_LIGHT);
+        lantern.skipDraw = pass == Pass.EMBLEM_LIGHT;
+        lanternFlame.visible = pass == Pass.EMBLEM_LIGHT;
+        if (lantern.visible)
+            sway(lantern, pose);
+        ledger.visible = pose.emblem == Emblem.LEDGER && (pass == Pass.EMBLEM || pass == Pass.EMBLEM_LIGHT);
+        ledger.skipDraw = pass == Pass.EMBLEM_LIGHT;
+        ledgerMarks.visible = pass == Pass.EMBLEM_LIGHT;
+        if (ledger.visible)
+            sway(ledger, pose);
+        purse.visible = pose.emblem == Emblem.PURSE && (pass == Pass.EMBLEM || pass == Pass.EMBLEM_LIGHT);
+        purse.skipDraw = pass == Pass.EMBLEM_LIGHT;
+        purseMarks.visible = pass == Pass.EMBLEM_LIGHT;
+        if (purse.visible)
+            sway(purse, pose);
+        censer.visible = pose.emblem == Emblem.CENSER && (pass == Pass.EMBLEM || pass == Pass.EMBLEM_LIGHT);
+        censer.skipDraw = pass == Pass.EMBLEM_LIGHT;
+        censerEmbers.visible = pass == Pass.EMBLEM_LIGHT;
+        if (censer.visible)
+        {
+            sway(censer, pose);
+            censer.xRot -= pose.swing;
+        }
 
         head.yRot = pose.headYaw;
         head.xRot = pose.headPitch;
@@ -310,27 +492,48 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
 
         if (pass == Pass.RUNE)
         {
-            runes.xScale = RUNE_SCALE;
-            runes.yScale = RUNE_SCALE;
+            runes.x = pose.runeX;
+            runes.y = pose.runeY;
+            runes.z = pose.runeZ;
+            runes.xScale = pose.runeScale;
+            runes.yScale = pose.runeScale;
             for (int i = 0; i < RUNES; i++)
                 runeParts[i].visible = i == pose.rune;
         }
         if (pass != Pass.BODY)
             return;
 
+        float sway = STRIP_SWAY_ANGLE * Mth.lerp(pose.apart, 1, APART_SWAY);
         for (int i = 0; i < strips.length; i++)
         {
             float phase = pose.time * STRIP_SWAY_SPEED + pose.phase + i * STRIP_PHASE_SPREAD;
-            strips[i].xRot += Mth.sin(phase) * STRIP_SWAY_ANGLE;
-            strips[i].zRot += Mth.cos(phase * 0.8F + i) * STRIP_SWAY_ANGLE;
+            strips[i].xRot += Mth.sin(phase) * sway;
+            strips[i].zRot += Mth.cos(phase * 0.8F + i) * sway;
         }
 
+        if (pose.apart > 0)
+        {
+            poseApart(leftArm, pose);
+            poseApart(rightArm, pose);
+            rightFist.visible = false;
+            pullApart(pose);
+            return;
+        }
         poseLeft(pose);
-        rightFist.visible = pose.leader;
-        if (pose.leader)
-            poseGrip();
+        boolean grips = pose.leader || pose.emblem == Emblem.OAR || pose.emblem == Emblem.LANTERN || pose.emblem == Emblem.LEDGER
+                        || pose.emblem == Emblem.PURSE || pose.emblem == Emblem.CENSER;
+        rightFist.visible = grips;
+        if (grips)
+            poseGrip(pose.batonLift);
         else
             poseRest(rightArm, pose);
+    }
+
+    /** Swings what hangs from the fist a little on its own clock. */
+    private static void sway(ModelPart hanging, Pose pose)
+    {
+        hanging.zRot = Mth.sin(pose.time * LANTERN_SWAY_RATE + pose.phase) * LANTERN_SWAY;
+        hanging.xRot = Mth.cos(pose.time * LANTERN_SWAY_RATE * 0.8F + pose.phase) * LANTERN_SWAY * 0.7F;
     }
 
     /**
@@ -460,7 +663,104 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         arm.finger.visible = true;
     }
 
-    private void poseGrip()
+    private void pullApart(Pose pose)
+    {
+        float apart = pose.apart;
+        chest.y -= APART_CHEST * apart;
+        chest.xRot += APART_CHEST_TIP * apart;
+        skirt.y += APART_SKIRT * apart;
+        skirt.zRot += APART_SKIRT_TURN * apart;
+        hem.y += APART_HEM * apart;
+        hem.zRot += APART_HEM_TURN * apart;
+        shoulderLeft.x += APART_SHOULDER_OUT * apart;
+        shoulderRight.x -= APART_SHOULDER_OUT * apart;
+        shoulderLeft.y -= (APART_CHEST + APART_ARM_UP) * apart;
+        shoulderRight.y -= (APART_CHEST + APART_ARM_UP) * apart;
+        head.y -= APART_HEAD * apart;
+        head.xRot += APART_HEAD_TIP * apart;
+        head.zRot += APART_HEAD_TILT * apart;
+        var pieces = new ModelPart[] { chest, waist, skirt, hem, shoulderLeft, shoulderRight, head };
+        for (int i = 0; i < pieces.length; i++)
+            drift(pieces[i], i, pose);
+
+        for (int i = 0; i < strips.length; i++)
+        {
+            var strip = strips[i];
+            float out = (APART_STRIP_OUT + i % 3 * APART_STRIP_STEP) * apart;
+            float length = Mth.length(strip.x, strip.z);
+            strip.x += strip.x / length * out;
+            strip.z += strip.z / length * out;
+            strip.y += APART_STRIP_DROP * apart;
+            if (STRIPS[i][2] < 2)
+                strip.xRot += Math.signum(strip.z) * APART_STRIP_FLARE * apart;
+            else
+                strip.zRot -= Math.signum(strip.x) * APART_STRIP_FLARE * apart;
+            drift(strip, pieces.length + i, pose);
+        }
+    }
+
+    /** An arm pulled off the shoulder and out to the side, each of its joints opened a little. */
+    private void poseApart(Arm arm, Pose pose)
+    {
+        float apart = pose.apart;
+        float side = arm.side;
+        float x = side * (SHOULDER_X + APART_ARM_OUT * apart);
+        float y = SHOULDER_Y - (APART_CHEST + APART_ARM_UP) * apart;
+        float z = 0;
+
+        upper.set(side * (REST_UPPER_X + APART_ARM_SPLAY * apart), 1, REST_UPPER_Z).normalize();
+        place(arm.upper, x, y, z, upper);
+        float reach = UPPER_LENGTH + APART_JOINT * apart;
+        x += upper.x * reach;
+        y += upper.y * reach;
+        z += upper.z * reach;
+
+        fore.set(side * (REST_FORE_X + APART_FORE_SPLAY * apart), 1, REST_FORE_Z).normalize();
+        place(arm.fore, x, y, z, fore);
+        placeDrapes(arm, x, y, z, 0, 0);
+        reach = FORE_LENGTH + APART_JOINT * apart;
+        x += fore.x * reach;
+        y += fore.y * reach;
+        z += fore.z * reach;
+
+        hand.set(0, 1, REST_HAND_Z).normalize();
+        place(arm.hand, x, y, z, hand);
+        x += hand.x * PALM_LENGTH - side * FINGER_INSET;
+        y += hand.y * PALM_LENGTH;
+        z += hand.z * PALM_LENGTH;
+
+        goal.set(0, REST_FINGER_Y, REST_FINGER_Z).normalize();
+        place(arm.finger, x, y, z, goal);
+        arm.hand.visible = true;
+        arm.finger.visible = true;
+        int piece = side > 0 ? 20 : 24;
+        drift(arm.upper, piece, pose);
+        drift(arm.fore, piece + 1, pose);
+        drift(arm.hand, piece + 2, pose);
+        drift(arm.finger, piece + 2, pose);
+    }
+
+    /** The middle of a forearm pulled fully apart, in model space; side 1 is the figure's left. */
+    public static Vector3f apartForearm(float side, Vector3f out)
+    {
+        var upper = new Vector3f(side * (REST_UPPER_X + APART_ARM_SPLAY), 1, REST_UPPER_Z).normalize().mul(UPPER_LENGTH + APART_JOINT);
+        var fore = new Vector3f(side * (REST_FORE_X + APART_FORE_SPLAY), 1, REST_FORE_Z).normalize().mul(FORE_LENGTH / 2);
+        return out.set(side * (SHOULDER_X + APART_ARM_OUT), SHOULDER_Y - APART_CHEST - APART_ARM_UP, 0).add(upper).add(fore);
+    }
+
+    /** A piece held apart drifts a hair on its own slow clock. */
+    private static void drift(ModelPart part, int piece, Pose pose)
+    {
+        float t = pose.time * DRIFT_RATE + pose.phase + piece * DRIFT_SPREAD;
+        float reach = DRIFT * pose.apart;
+        part.x += Mth.sin(t) * reach;
+        part.y += Mth.cos(t * 0.73F + piece) * reach;
+        part.z += Mth.sin(t * 0.61F + 2 * piece) * reach;
+        part.zRot += Mth.sin(t * 0.83F + piece) * DRIFT_TURN * pose.apart;
+    }
+
+    /** The right arm held out, its fist lifted that far, in model units, as the leader lifts its baton to strike it down. */
+    private void poseGrip(float lift)
     {
         float x = -SHOULDER_X;
         float y = SHOULDER_Y;
@@ -472,12 +772,23 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         y += upper.y * UPPER_LENGTH;
         z += upper.z * UPPER_LENGTH;
 
-        fore.set(GRIP_FORE_X, GRIP_FORE_Y, GRIP_FORE_Z).normalize();
+        fore.set(GRIP_FORE_X, GRIP_FORE_Y - lift / FORE_LENGTH, GRIP_FORE_Z).normalize();
+        rightFist.y -= lift;
         place(rightArm.fore, x, y, z, fore);
         placeDrapes(rightArm, x, y, z, 0, 1);
 
         rightArm.hand.visible = false;
         rightArm.finger.visible = false;
+    }
+
+    /**
+     * The oar turns about the fist: its blade heads to the bearing, from straight ahead toward the figure's right, leaning that far from straight up.
+     */
+    private void poseOar(Pose pose)
+    {
+        oar.xRot = Mth.PI - pose.oarLean;
+        oar.yRot = pose.oarBearing - Mth.PI;
+        oar.zRot = 0;
     }
 
     /**
@@ -532,7 +843,18 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
      */
     public enum Pass
     {
-        BODY, RUNE, HOOD, BATON
+        BODY, RUNE, HOOD, BATON, EMBLEM,
+        /**
+         * What glows of the emblem, only ever drawn glowing: the flame in the Lamplighter's lantern, the tallies on the Tallyman's ledger, the sigil on the
+         * Almoner's purse, the embers in the Thurifer's censer.
+         */
+        EMBLEM_LIGHT
+    }
+
+    /** What a figure carries of its own, drawn in the {@link Pass#EMBLEM} pass from its own texture. */
+    public enum Emblem
+    {
+        NONE, VEIL, OAR, LANTERN, LEDGER, PURSE, CENSER
     }
 
     /**
@@ -552,6 +874,22 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         public float raise;
         public boolean leader;
         public int rune;
+        /** Where its rune is drawn and how large: on the chest unless moved. */
+        public float runeX = 0;
+        public float runeY = RUNE_Y;
+        public float runeZ = RUNE_Z;
+        public float runeScale = RUNE_SCALE;
+        public Emblem emblem = Emblem.NONE;
+        /** Where its oar's blade heads, a bearing from straight ahead toward its right, and how far it leans from straight up, both in radians. */
+        public float oarBearing = Mth.HALF_PI;
+        public float oarLean;
+        /** How far its censer is swung forward on its chain, in radians. */
+        public float swing;
+        /** How far the leader lifts its baton and the fist holding it, in model units, and whether it has put its baton away for something else. */
+        public float batonLift;
+        public boolean batonAway;
+        /** How far it is pulled apart into pieces, 0 whole to 1. */
+        public float apart;
     }
 
     public record State(Pose pose, Pass pass)

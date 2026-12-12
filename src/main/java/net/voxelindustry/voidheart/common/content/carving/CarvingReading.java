@@ -50,6 +50,7 @@ public final class CarvingReading
         return switch (kind)
         {
             case DAEDALUS -> Identifier.fromNamespaceAndPath(MODID, "daedalus");
+            case SHORES -> Identifier.fromNamespaceAndPath(MODID, "the_shores");
         };
     }
 
@@ -117,7 +118,8 @@ public final class CarvingReading
         data.read(kind.getSerializedName());
         KnowledgeState.get(server).setDirty();
         GAZES.remove(player.getUUID());
-        player.sendSystemMessage(Component.translatable(MODID + ".carving.read." + kind.getSerializedName()).withStyle(ChatFormatting.DARK_AQUA));
+        player.sendSystemMessage(Component.translatable(MODID + ".carving.read." + kind.getSerializedName())
+                .withStyle(kind == CarvingKind.SHORES ? ChatFormatting.DARK_GREEN : ChatFormatting.DARK_AQUA));
         player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.AMETHYST_BLOCK_RESONATE), SoundSource.PLAYERS,
                 player.getX(), player.getY(), player.getZ(), READ_VOLUME, READ_PITCH, player.getRandom().nextLong()));
     }

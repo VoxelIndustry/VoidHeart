@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -61,7 +62,18 @@ public class ArmillaryBaseBlock extends Block
     protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit)
     {
         if (player instanceof ServerPlayer serverPlayer && world.getBlockEntity(corePos(state, pos)) instanceof ArmillaryTile armillary)
-            armillary.use(serverPlayer, false);
+            armillary.useEmptyHanded(serverPlayer);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** A Portolan used on any part of the base is set in the core, as on the core itself. */
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
+    {
+        if (!(world.getBlockEntity(corePos(state, pos)) instanceof ArmillaryTile armillary) || !armillary.takesPortolan(stack))
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
+        if (player instanceof ServerPlayer serverPlayer)
+            armillary.setPortolan(serverPlayer, stack);
         return InteractionResult.SUCCESS;
     }
 

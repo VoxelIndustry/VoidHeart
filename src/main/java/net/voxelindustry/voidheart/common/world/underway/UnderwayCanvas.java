@@ -122,6 +122,34 @@ public final class UnderwayCanvas
         return mosaicTile(x, y, z) >= 0 && (props[index(x, y, z)] - 1) % 2 == 1;
     }
 
+    /** Stands a locker or a crate in the air, facing a compass direction. Anywhere else it is left out. */
+    public void setCache(int x, int y, int z, UnderwayMaterial cache, int facing)
+    {
+        if (isOutside(x, y, z))
+            return;
+        int index = index(x, y, z);
+        if (cells[index] != UnderwayMaterial.AIR.ordinal())
+            return;
+        cells[index] = (byte) cache.ordinal();
+        props[index] = (short) (1 + facing);
+    }
+
+    /** Sets a surge door's leaf into a doorway, facing the gallery it would flood, its surge turning clockwise or not from that facing. */
+    public void setSurgeDoor(int x, int y, int z, int facing, boolean sweepsClockwise)
+    {
+        if (isOutside(x, y, z))
+            return;
+        int index = index(x, y, z);
+        cells[index] = (byte) UnderwayMaterial.SURGE_DOOR.ordinal();
+        props[index] = (short) (1 + facing + (sweepsClockwise ? 4 : 0));
+    }
+
+    /** @return whether the surge from a door there turns clockwise from the way it faces */
+    public boolean surgeSweepsClockwise(int x, int y, int z)
+    {
+        return !isOutside(x, y, z) && cells[index(x, y, z)] == UnderwayMaterial.SURGE_DOOR.ordinal() && ((props[index(x, y, z)] - 1) & 4) != 0;
+    }
+
     /** @return the compass direction the prop there faces */
     public int propFacing(int x, int y, int z)
     {

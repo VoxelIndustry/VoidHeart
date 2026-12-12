@@ -62,6 +62,10 @@ public final class HoardDatagen
         recipes.altar("aspect_fold", HoardContent.ASPECT_FOLD, HoardContent.FOLD,
                 VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
                 VoidHeartItems.VOID_PEARL, VoidHeartItems.VOID_PEARL, CrystalBundles.shard(CrystalKind.AZURIUM), CrystalBundles.shard(CrystalKind.AZURIUM));
+        // A Fold sewn shut around its wearer, hemmed in the Underway's steel
+        recipes.altar("hoard_bag", HoardContent.HOARD_BAG, net.minecraft.world.item.Items.LEATHER,
+                HoardContent.FOLD, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
+                VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
     }
 
     public static void loot(BlockLootSubProvider loot)

@@ -171,6 +171,7 @@ public class VoidHeart implements ModInitializer
     public static SimpleParticleType SECOND_HEART_MOTE_PARTICLE;
     public static SimpleParticleType SHROUD_SMOKE_PARTICLE;
     public static SimpleParticleType SHROUD_MOTE_PARTICLE;
+    public static SimpleParticleType ASPHODEL_MOTE_PARTICLE;
     public static SimpleParticleType FUNERARY_FLAME_PARTICLE;
     public static SimpleParticleType SECOND_HEART_INFALL_PARTICLE;
     public static SimpleParticleType SKIN_GLINT_PARTICLE;
@@ -201,6 +202,8 @@ public class VoidHeart implements ModInitializer
         ShieldPayloads.register();
         net.voxelindustry.voidheart.common.content.research.PinnedPayloads.register();
         BlueprintPayloads.register();
+        net.voxelindustry.voidheart.common.content.abomination.bell.BellPayloads.register();
+        net.voxelindustry.voidheart.common.content.abomination.organ.KeptPayloads.register();
         net.voxelindustry.voidheart.common.content.atelier.AtelierPayloads.register();
         RapierStrikes.register();
         BlightScytheItem.register();
@@ -222,10 +225,14 @@ public class VoidHeart implements ModInitializer
         VoidHeartMenus.registerMenus();
         EnergySetup.register();
         TwinVentricleContent.register();
+        net.voxelindustry.voidheart.common.content.abomination.AbominationContent.register();
         CrystalContent.register();
+        net.voxelindustry.voidheart.common.content.allicium.AlliciumContent.register();
         net.voxelindustry.voidheart.common.content.rime.RimeContent.register();
         net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.register();
         net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent.register();
+        net.voxelindustry.voidheart.common.content.shores.ShoresContent.register();
+        net.voxelindustry.voidheart.common.content.shores.ShoresEnvironment.register();
         net.voxelindustry.voidheart.common.content.geode.GeodeContent.register();
         net.voxelindustry.voidheart.common.content.theatre.TheatreContent.register();
         net.voxelindustry.voidheart.common.content.foundry.FoundryContent.register();
@@ -240,6 +247,7 @@ public class VoidHeart implements ModInitializer
         VoidArmorContent.register();
         HoardContent.register();
         AtelierContent.register();
+        net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.register();
         WorksContent.register();
         net.voxelindustry.voidheart.common.invasion.InvasionContent.register();
 
@@ -277,6 +285,8 @@ public class VoidHeart implements ModInitializer
         VoidHeartTicker.register();
         ServerTickEvents.END_SERVER_TICK.register(VoidDoorTeleporter::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(RiftKeys::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.door.DoorSights::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.door.DoorGuises::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ShoulderEyes::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(ShieldingApparatus::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(LevitationBelts::tickServer);
@@ -327,6 +337,10 @@ public class VoidHeart implements ModInitializer
         WallPassages.register();
         Sanctums.register();
         Ateliers.register();
+        net.voxelindustry.voidheart.common.world.underway.ArmedForts.register();
+        net.voxelindustry.voidheart.common.content.underway.security.MachineRefits.register();
+        net.voxelindustry.voidheart.common.content.underway.SteamClouds.register();
+        net.voxelindustry.voidheart.common.content.underway.SurgeWaves.register();
         Mausoleums.register();
         net.voxelindustry.voidheart.common.content.fight.FightParties.register();
         ServerTickEvents.END_SERVER_TICK.register(Curses::tickServer);
@@ -335,12 +349,19 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.mob.EliteMobs.register();
         ServerTickEvents.END_SERVER_TICK.register(VoidDaedalus::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.underway.UnderwayReinforcements::tickServer);
         ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements::onDeath);
         ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusGarrisonState::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(ArmillaryConnections::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.trawler.TrawlHauls::tickServer);
+        ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.content.trawler.TrawlHauls::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(DaedalusConnections::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.armillary.ShoresConnections::tickServer);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ArmillaryConnections.onJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> DaedalusConnections.onJoin(handler.getPlayer()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.armillary.ShoresConnections.onJoin(handler.getPlayer()));
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(
+                (player, origin, destination) -> net.voxelindustry.voidheart.common.content.armillary.ShoresConnections.onChangeLevel(player, origin));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.sendMates(handler.getPlayer()));
         UseItemCallback.EVENT.register(DungeonTeleportLock::onUseItem);
         ServerPlayerEvents.LEAVE.register(Curses::onLeave);
@@ -428,6 +449,7 @@ public class VoidHeart implements ModInitializer
             net.voxelindustry.voidheart.common.content.carving.CarvingReading.clear();
             VoidDaedalus.clear();
             net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements.clear();
+            net.voxelindustry.voidheart.common.content.underway.UnderwayReinforcements.clear();
         });
 
         VOID_WORLD_KEY = ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath(MODID, "void"));
@@ -435,6 +457,8 @@ public class VoidHeart implements ModInitializer
 
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "dungeon_size"),
                 net.voxelindustry.voidheart.common.world.dungeon.DungeonSizeCondition.MAP_CODEC);
+        Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "dungeon_depth"),
+                net.voxelindustry.voidheart.common.world.dungeon.DungeonDepthCondition.MAP_CODEC);
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MODID, "carving_fragments"),
                 net.voxelindustry.voidheart.common.content.carving.CarvingFragmentsFunction.MAP_CODEC);
 
@@ -474,6 +498,7 @@ public class VoidHeart implements ModInitializer
         SECOND_HEART_MOTE_PARTICLE = registerSimpleParticle("second_heart_mote", true);
         SHROUD_SMOKE_PARTICLE = registerSimpleParticle("shroud_smoke", true);
         SHROUD_MOTE_PARTICLE = registerSimpleParticle("shroud_mote", true);
+        ASPHODEL_MOTE_PARTICLE = registerSimpleParticle("asphodel_mote", false);
         FUNERARY_FLAME_PARTICLE = registerSimpleParticle("funerary_flame", true);
         SECOND_HEART_INFALL_PARTICLE = registerSimpleParticle("second_heart_infall", true);
         SKIN_GLINT_PARTICLE = registerSimpleParticle("skin_glint", false);

@@ -43,6 +43,10 @@ public class VoidHeartTags
      * Metal armor a gallery's arc jumps to from beyond its aisle.
      */
     public static final TagKey<Item> CONDUCTS_ARCS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "conducts_arcs"));
+    /** The Underway's iron, which throws a Gunlayer's round on where stone would swallow it. */
+    public static final TagKey<Block> RICOCHETS = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "ricochets"));
+    /** Food a Ravenous tool that is a picky eater still lets feed its wielder in full. */
+    public static final TagKey<Item> GILDED_FOOD = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "gilded_food"));
     /** The Writhing's living stone, which swallows whatever stays against it in the Daedalus. */
     public static final TagKey<Block> ENGULFING = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "engulfing"));
 
@@ -84,6 +88,9 @@ public class VoidHeartTags
     public static final TagKey<EntityType<?>> SALT_BURNED = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "salt_burned"));
     /** What the Writhing's walls never swallow: wraiths pass through them, crawlers live on them, bosses shrug them off. */
     public static final TagKey<EntityType<?>> SLIPS_WRITHING_WALLS = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "slips_writhing_walls"));
+    public static final TagKey<EntityType<?>> SHRUGS_OFF_CREATURES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "shrugs_off_creatures"));
+    /** What a Ravenous tool's chewing doesn't draw: the bosses and the warden. */
+    public static final TagKey<EntityType<?>> DEAF_TO_CHEWING = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "deaf_to_chewing"));
     public static final TagKey<EntityType<?>> TORMENTER_REFUSES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "tormenter_refuses"));
 
     /**

@@ -61,6 +61,7 @@ final class AtelierFurnisher
         furnisher.calculatingEngine();
         furnisher.starChartRoom();
         furnisher.study();
+        furnisher.garden();
         furnisher.spiralLamps(29, 82, FOUNDRY_FLOOR, OBSERVATORY_FLOOR + 3);
         furnisher.spiralLamps(mirrorX(33), 82, FOUNDRY_FLOOR, OBSERVATORY_FLOOR + 3);
         furnisher.spiralLamps(62, 6, FOUNDRY_FLOOR, OBSERVATORY_FLOOR + 3);
@@ -526,6 +527,17 @@ final class AtelierFurnisher
         put(WALL_LAMP, room.x0(), OBSERVATORY + LAMP_RISE, 10, EAST);
         put(WALL_LAMP, 56, OBSERVATORY + LAMP_RISE, room.z0(), SOUTH);
         put(WALL_LAMP, 60, OBSERVATORY + LAMP_RISE, room.z1(), NORTH);
+    }
+
+    /** The garden: its basin where the paths cross, a bench against the west wall looking onto it, a watering can left in a corner, and lamps. */
+    private void garden()
+    {
+        var room = plan.room(AtelierRoomKind.GARDEN);
+        put(GARDEN_BASIN, room.centreX(), OBSERVATORY, room.centreZ(), SOUTH);
+        backed(GARDEN_BENCH, room, WEST, room.centreZ() - 1, OBSERVATORY);
+        put(WATERING_CAN, room.x1(), OBSERVATORY, room.z1(), NORTH);
+        wallLamps(room, OBSERVATORY + LAMP_RISE, 5);
+        chandelier(room.centreX(), room.floorY() + room.height(), room.centreZ(), 1);
     }
 
     /**

@@ -11,6 +11,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.voxelindustry.voidheart.common.content.rune.face.FacePower;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
@@ -49,6 +50,8 @@ public class RuneComplexCommands
                 .then(literal("clear").executes(RuneComplexCommands::clear))
                 .then(literal("charge").then(argument("amount", IntegerArgumentType.integer(0, RuneBalance.FACE_CHARGE))
                         .executes(context -> charge(context, IntegerArgumentType.getInteger(context, "amount")))))
+                .then(literal("ink").then(argument("amount", IntegerArgumentType.integer(0))
+                        .executes(context -> ink(context, IntegerArgumentType.getInteger(context, "amount")))))
                 .then(literal("fire").executes(context -> fire(context, 0))
                         .then(argument("node", IntegerArgumentType.integer(0)).executes(context -> fire(context, IntegerArgumentType.getInteger(context, "node")))))));
     }
@@ -136,6 +139,21 @@ public class RuneComplexCommands
             node.rune().single(GlyphRole.ELEMENT).ifPresent(element -> power.set(element, amount));
         laid.powerChanged(level, complex.id());
         context.getSource().sendSuccess(() -> Component.literal("Complex " + complex.id() + " holds " + amount), false);
+        return 1;
+    }
+
+    private static int ink(CommandContext<CommandSourceStack> context, int amount) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        var laid = LaidComplexes.get(level);
+        var complex = laid.nearest(player.blockPosition(), CLEAR_RADIUS, candidate -> laid.power(candidate.id()) != null);
+        var power = complex == null ? null : laid.power(complex.id());
+        if (power == null)
+            throw NO_COMPLEX.create();
+        power.setInk(Math.min(amount, FacePower.inkCapacity(complex.nodes().size())));
+        laid.powerChanged(level, complex.id());
+        context.getSource().sendSuccess(() -> Component.literal("Complex " + complex.id() + " holds " + power.ink() + " ink"), false);
         return 1;
     }
 

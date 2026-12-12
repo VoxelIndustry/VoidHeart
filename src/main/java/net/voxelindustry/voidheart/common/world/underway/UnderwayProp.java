@@ -227,7 +227,16 @@ public enum UnderwayProp
     TENDRIL_TIP(CEILING, CLOTH, "6 12 5 11 16 10 tendril|6 8 6 10 12 10 tendril|7 5 6 10 8 9 tendril|8 3 7 12 5 9 tendril|10 1 7 13 3 9 tendril|13 2 7 15 3 8 tendril"),
     // Round a column: across one face rising a block, then flat round the cut corner to the next face
     TENDRIL_COIL(WALL, CLOTH, "0 0 11 4 5 16 tendril|4 4 11 8 9 16 tendril|8 8 11 12 13 16 tendril|12 11 11 16 16 16 tendril|2 1 10 3 3 11 tendril|10 9 10 11 11 11 tendril"),
-    TENDRIL_COIL_CORNER(FLOOR, CLOTH, "0 0 0 5 5 11 tendril|0 0 11 16 5 16 tendril|5 1 6 6 3 7 tendril");
+    TENDRIL_COIL_CORNER(FLOOR, CLOTH, "0 0 0 5 5 11 tendril|0 0 11 16 5 16 tendril|5 1 6 6 3 7 tendril"),
+
+    // The steam mains under a living level's vaults, run by run: clamped to the wall where it meets the ceiling, a gauge and a valve wheel to each run, ends
+    // bolted to a flange. Kept last, since the canvas keeps props by their place in this list.
+    MAIN(WALL, METAL, "0 9 10 7 15 16 copper|9 9 10 16 15 16 copper|7 8 9 9 16 16 steel_dark"),
+    MAIN_GAUGE(WALL, METAL, Parts.MAIN_PIPE + "|7 6 11 9 9 13 brass|4 0 11 12 6 13 brass|5 0 10 11 6 11 brass n=dials@1,1"),
+    MAIN_VALVE(WALL, METAL, Parts.MAIN_PIPE + "|7 4 11 9 9 13 steel_dark|5 5 10 11 6 11 paint_red|5 0 10 11 1 11 paint_red|5 1 10 6 5 11 paint_red|10 1 10 11 5 11 paint_red"
+            + "|7 1 10 9 5 11 paint_red|6 2 10 7 4 11 paint_red|9 2 10 10 4 11 paint_red"),
+    MAIN_END_WEST(WALL, METAL, "5 9 10 16 15 16 copper|5 15 10 11 16 16 copper|4 8 9 5 16 16 steel_dark"),
+    MAIN_END_EAST(WALL, METAL, "0 9 10 11 15 16 copper|5 15 10 11 16 16 copper|11 8 9 12 16 16 steel_dark");
 
     public enum Mount
     {
@@ -250,6 +259,7 @@ public enum UnderwayProp
     {
         static final String BUNK_FRAME = "0 0 0 1 16 1 steel|15 0 0 16 16 1 steel|0 0 15 1 16 16 steel|15 0 15 16 16 16 steel"
                 + "|0 3 1 1 4 15 steel|15 3 1 16 4 15 steel|0 11 1 1 12 15 steel|15 11 1 16 12 15 steel|1 3 0 15 4 1 steel|1 3 15 15 4 16 steel|1 11 0 15 12 1 steel|1 11 15 15 12 16 steel";
+        static final String MAIN_PIPE = "0 9 10 16 15 16 copper";
         static final String RACK_POSTS = "0 0 6 1 16 7 steel|15 0 6 16 16 7 steel|0 0 15 1 16 16 steel|15 0 15 16 16 16 steel";
         static final String LANCE_RACK = "1 0 8 15 2 14 steel_dark|1 11 12 15 12 14 brass|1 2 13 2 11 14 steel_dark|14 2 13 15 11 14 steel_dark";
         static final String WAGON = "2 2 0 14 4 16 steel_dark|1 0 2 2 3 5 rust|14 0 2 15 3 5 rust|1 0 11 2 3 14 rust|14 0 11 15 3 14 rust"

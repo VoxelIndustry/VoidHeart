@@ -1,18 +1,15 @@
 {
   "tier": 3,
-  "constellation": "artifices",
+  "constellation": "abominations",
   "icon": "voidheart:shoulder_eye",
   "insight_cost": 60,
   "knowledge_cost": 4000,
   "knowledge_per_second": 2,
   "strain": 20,
   "requires": [
-    "voidheart:far_sight"
+    "voidheart:maker_of_life"
   ],
-  "unlocks": [
+  "grants": [
     "voidheart:shoulder_eye"
-  ],
-  "recipes": [
-    "voidheart:altar/shoulder_eye"
   ]
 }

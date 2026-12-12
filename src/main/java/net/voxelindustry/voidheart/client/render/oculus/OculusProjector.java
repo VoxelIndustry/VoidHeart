@@ -209,7 +209,9 @@ final class OculusProjector implements AutoCloseable
         }
 
         long tick = OculusRenderer.ticks();
-        caving.tick(tick, view.caving(), followed != null, followed != null && isCovered(level, followed),
+        // A pocket is a closed room hanging in the void: from outside only its shell shows, so its inside is always laid bare
+        boolean enclosed = memoryId != null && memory != null && memory.enclosed();
+        caving.tick(tick, view.caving() || enclosed, followed != null, followed != null && isCovered(level, followed),
                 VoidHeartConfig.get().oculusTableMixedSeconds * 20);
 
         int bottom = memoryId != null ? memoryWindowBottom(memory, view.scale(), caving.goal(tick) > 0) : windowBottom(level, view.scale(), caving.goal(tick) > 0);
@@ -265,6 +267,10 @@ final class OculusProjector implements AutoCloseable
     {
         if (memory == null)
             return windowBottom == Integer.MIN_VALUE ? footprint.y() - height / 2 : windowBottom;
+        // Inside a pocket the ground lies under the cradle, where its cover would only find the pocket's roof: the window keeps its floor
+        if (memory.enclosed())
+            return Mth.clamp(memory.center().getY() - Math.max(2, Math.round(height * SURFACE_HEIGHT)), memory.bottom(),
+                    Math.max(memory.bottom(), memory.top() - height));
         int bottom = hollows
                 ? memory.surface() - Math.round(height * (1 - CAVING_ABOVE_SURFACE))
                 : memory.surface() - Math.max(1, Math.round(height * SURFACE_HEIGHT));

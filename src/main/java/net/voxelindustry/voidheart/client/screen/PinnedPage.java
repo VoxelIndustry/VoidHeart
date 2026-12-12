@@ -204,7 +204,7 @@ public final class PinnedPage
         var hovered = shown.cardStackAt(mouseX, mouseY);
         if (shown.overCardPin(mouseX, mouseY))
         {
-            graphics.setTooltipForNextFrame(minecraft.font, Component.translatable(MODID + ".page.unpin"), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, minecraft.font, Component.translatable(MODID + ".page.unpin"), mouseX, mouseY);
             graphics.extractDeferredElements(mouseX, mouseY, partialTick);
         }
         else if (hovered.isPresent())

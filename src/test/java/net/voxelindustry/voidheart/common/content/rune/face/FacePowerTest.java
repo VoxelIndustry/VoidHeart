@@ -75,4 +75,44 @@ class FacePowerTest
         assertThat(loaded.charge(OFFERING)).isEqualTo(30);
         assertThat(loaded.withComplex(9).complex()).isEqualTo(9);
     }
+
+    @Test
+    void inkPaysFirstAndLeavesTheChargeUntilItRunsShort()
+    {
+        int cost = RuneBalance.castCost(FIERY_TREAD);
+        var power = new FacePower(0, OWNER, Map.of(FIERY, cost), cost + 3);
+
+        assertThat(power.inked()).isTrue();
+        assertThat(power.pay(FIERY_TREAD)).isTrue();
+        assertThat(power.ink()).isEqualTo(3);
+        assertThat(power.charge(FIERY)).isEqualTo(cost);
+        assertThat(power.pay(FIERY_TREAD)).isTrue();
+        assertThat(power.ink()).isEqualTo(3);
+        assertThat(power.charge(FIERY)).isZero();
+        assertThat(power.canPay(FIERY_TREAD)).isFalse();
+    }
+
+    @Test
+    void inkPaysARuneOfAnyElementAndStopsAtCapacity()
+    {
+        var power = new FacePower(0, OWNER, Map.of(STILLNESS, RuneBalance.FACE_CHARGE));
+
+        assertThat(power.inked()).isFalse();
+        assertThat(power.fillInk(RuneBalance.BLOOD_INK, FacePower.inkCapacity(1))).isEqualTo(RuneBalance.BLOOD_INK);
+        assertThat(power.fillInk(RuneBalance.BLOOD_INK, FacePower.inkCapacity(1))).isZero();
+        assertThat(power.canPay(FIERY_TREAD)).isTrue();
+        assertThat(FacePower.inkCapacity(3)).isEqualTo(3 * RuneBalance.BLOOD_INK);
+    }
+
+    @Test
+    void itKeepsItsInkWhenSavedAndMoved()
+    {
+        var power = new FacePower(7, OWNER, Map.of(FIERY, 120), 450);
+        var loaded = FacePower.CODEC.parse(JavaOps.INSTANCE, FacePower.CODEC.encodeStart(JavaOps.INSTANCE, power).getOrThrow()).getOrThrow();
+
+        assertThat(loaded.ink()).isEqualTo(450);
+        assertThat(loaded.withComplex(9).ink()).isEqualTo(450);
+        assertThat(FacePower.CODEC.parse(JavaOps.INSTANCE, FacePower.CODEC.encodeStart(JavaOps.INSTANCE, new FacePower(1, OWNER, Map.of())).getOrThrow())
+                .getOrThrow().ink()).isZero();
+    }
 }

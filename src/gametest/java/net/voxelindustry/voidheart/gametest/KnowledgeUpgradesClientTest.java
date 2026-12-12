@@ -47,7 +47,7 @@ public class KnowledgeUpgradesClientTest implements FabricClientGameTest
 
     private static final Identifier COGITATION   = id("cogitation");
     private static final Identifier VOID_FLESH   = id("void_flesh");
-    private static final Identifier FAR_SIGHT    = id("far_sight");
+    private static final Identifier MAKER_OF_LIFE = id("maker_of_life");
     private static final Identifier SHOULDER_EYE = id("shoulder_eye");
 
     @Override
@@ -134,7 +134,7 @@ public class KnowledgeUpgradesClientTest implements FabricClientGameTest
                 Knowledge.attune(minecraft, uuid, 1);
                 var data = knowledge(minecraft);
                 data.grant(VOID_FLESH);
-                data.grant(FAR_SIGHT);
+                data.grant(MAKER_OF_LIFE);
                 data.addInsights(Knowledge.tree(minecraft.registryAccess()).get(SHOULDER_EYE).insightCost());
                 data.addKnowledge(200);
                 if (!data.reveal(SHOULDER_EYE, Knowledge.rules(), Knowledge.tree(minecraft.registryAccess())) || !data.toggleActive(SHOULDER_EYE))

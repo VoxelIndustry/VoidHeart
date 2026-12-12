@@ -44,6 +44,9 @@ public final class DungeonReinforcements
      */
     public static int arrive(MinecraftServer server, UUID player, DungeonAddress address)
     {
+        // A bubble being hauled brings no more of its mobs
+        if (ArmillaryConnections.get(server).isHauled(address))
+            return 0;
         var level = VoidDungeons.level(server);
         var state = VoidDungeons.state(server);
         var plan = VoidDungeons.plan(level.getSeed(), address);
@@ -65,6 +68,38 @@ public final class DungeonReinforcements
         state.addPending(address, pending);
         state.updateParty(address, planned, party -> party.arrive(player).reinforced(wave.size()));
         return wave.size();
+    }
+
+    /**
+     * A creature a player made has come in: the first time, into a dungeon not yet cleared, it brings its share of a wave.
+     *
+     * @param share the part of a wave it brings, from 0 to 1
+     * @return how many mobs it brought
+     */
+    public static int creatureArrives(MinecraftServer server, UUID creature, double share, DungeonAddress address)
+    {
+        var level = VoidDungeons.level(server);
+        var state = VoidDungeons.state(server);
+        var plan = VoidDungeons.plan(level.getSeed(), address);
+        int planned = plan.mobs().size();
+
+        var before = state.updateParty(address, planned, party -> party);
+        if (before.creatures().contains(creature))
+            return 0;
+        if (!before.bringsShare(creature))
+        {
+            state.updateParty(address, planned, party -> party.creatureArrives(creature));
+            return 0;
+        }
+
+        var wave = plan.reinforcements(before.waves());
+        var picked = WaveShare.pick(WaveShare.loose(wave.size()), share, creature.getLeastSignificantBits() ^ before.waves());
+        var pending = new ArrayList<VoidDungeonState.Pending>();
+        for (int index : picked)
+            pending.add(new VoidDungeonState.Pending(before.waves(), index));
+        state.addPending(address, pending);
+        state.updateParty(address, planned, party -> party.creatureArrives(creature).reinforced(picked.size()));
+        return picked.size();
     }
 
     /**
@@ -95,7 +130,7 @@ public final class DungeonReinforcements
         {
             var address = entry.getKey();
             var players = playersInside(level, address);
-            if (players.isEmpty())
+            if (players.isEmpty() || ArmillaryConnections.get(level.getServer()).isHauled(address))
                 continue;
 
             var plan = VoidDungeons.plan(level.getSeed(), address);

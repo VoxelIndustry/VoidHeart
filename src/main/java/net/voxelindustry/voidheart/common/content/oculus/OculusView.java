@@ -16,7 +16,8 @@ import java.util.UUID;
  * @param caving whether the hollows inside the land are shown instead of its surface, when no followed player decides
  * @param memory a Deep memoriam set on the table, whose recorded place it shows instead of its own land
  */
-public record OculusView(int zoom, Optional<UUID> follow, boolean leyLines, boolean asleep, boolean caving, Optional<OculusMemory> memory, boolean reckoning)
+public record OculusView(int zoom, Optional<UUID> follow, boolean leyLines, boolean asleep, boolean caving, Optional<OculusMemory> memory, boolean reckoning,
+                         boolean windows)
 {
     /**
      * World blocks per table block at each zoom step, halving every two steps below 1:32 and gentler beyond it.
@@ -38,12 +39,13 @@ public record OculusView(int zoom, Optional<UUID> follow, boolean leyLines, bool
             Codec.BOOL.optionalFieldOf("asleep", false).forGetter(OculusView::asleep),
             Codec.BOOL.optionalFieldOf("caving", false).forGetter(OculusView::caving),
             OculusMemory.CODEC.optionalFieldOf("memory").forGetter(OculusView::memory),
-            Codec.BOOL.optionalFieldOf("reckoning", false).forGetter(OculusView::reckoning)
+            Codec.BOOL.optionalFieldOf("reckoning", false).forGetter(OculusView::reckoning),
+            Codec.BOOL.optionalFieldOf("windows", false).forGetter(OculusView::windows)
     ).apply(instance, OculusView::new));
 
     public OculusView(int zoom, Optional<UUID> follow, boolean leyLines, boolean asleep, boolean caving)
     {
-        this(zoom, follow, leyLines, asleep, caving, Optional.empty(), false);
+        this(zoom, follow, leyLines, asleep, caving, Optional.empty(), false, false);
     }
 
     /**
@@ -64,37 +66,37 @@ public record OculusView(int zoom, Optional<UUID> follow, boolean leyLines, bool
 
     public OculusView zoomIn()
     {
-        return new OculusView(Math.min(zoom + 1, ZOOM_STEPS - 1), follow, leyLines, asleep, caving, memory, reckoning);
+        return new OculusView(Math.min(zoom + 1, ZOOM_STEPS - 1), follow, leyLines, asleep, caving, memory, reckoning, windows);
     }
 
     public OculusView zoomOut()
     {
-        return new OculusView(Math.max(zoom - 1, 0), follow, leyLines, asleep, caving, memory, reckoning);
+        return new OculusView(Math.max(zoom - 1, 0), follow, leyLines, asleep, caving, memory, reckoning, windows);
     }
 
     public OculusView following(Optional<UUID> target)
     {
-        return new OculusView(zoom, target, leyLines, asleep, caving, memory, reckoning);
+        return new OculusView(zoom, target, leyLines, asleep, caving, memory, reckoning, windows);
     }
 
     public OculusView toggleLeyLines()
     {
-        return new OculusView(zoom, follow, !leyLines, asleep, caving, memory, reckoning);
+        return new OculusView(zoom, follow, !leyLines, asleep, caving, memory, reckoning, windows);
     }
 
     public OculusView toggleCaving()
     {
-        return new OculusView(zoom, follow, leyLines, asleep, !caving, memory, reckoning);
+        return new OculusView(zoom, follow, leyLines, asleep, !caving, memory, reckoning, windows);
     }
 
     public OculusView sleeping(boolean asleep)
     {
-        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning);
+        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows);
     }
 
     public OculusView remembering(Optional<OculusMemory> memory)
     {
-        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning);
+        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows);
     }
 
     /**
@@ -102,6 +104,11 @@ public record OculusView(int zoom, Optional<UUID> follow, boolean leyLines, bool
      */
     public OculusView withReckoning(boolean reckoning)
     {
-        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning);
+        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows);
+    }
+
+    public OculusView withWindows(boolean windows)
+    {
+        return new OculusView(zoom, follow, leyLines, asleep, caving, memory, reckoning, windows);
     }
 }

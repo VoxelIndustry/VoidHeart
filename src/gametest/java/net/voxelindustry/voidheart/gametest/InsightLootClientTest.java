@@ -12,6 +12,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -20,7 +21,14 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
+import net.voxelindustry.voidheart.common.content.essence.ContravoidAmpouleItem;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxTile;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -68,6 +76,34 @@ public class InsightLootClientTest implements FabricClientGameTest
                 checkShare(table, dungeons, inside(DungeonSize.SMALL), VoidHeartItems.SPARK_OF_UNDERSTANDING, 0, 0, "small sparks");
                 checkShare(table, minecraft.overworld(), inside(DungeonSize.SMALL), VoidHeartItems.IDEA_ABOUT_THE_VOID, 0, 0, "outside the dungeons");
 
+                // Every theme's chests hold riches, more of them the deeper the dungeon
+                for (var theme : DungeonTheme.values())
+                {
+                    var chests = table(minecraft, "chests/dungeon_" + theme.getSerializedName());
+                    int shallow = riches(chests, dungeons, atDepth(DungeonAddress.MIN_DIFFICULTY));
+                    int deep = riches(chests, dungeons, atDepth(DungeonAddress.MAX_DIFFICULTY));
+                    System.out.println("[Riches] " + theme + ": " + shallow + " shallow, " + deep + " deep in " + ROLLS + " chests");
+                    expect(shallow > 0 && deep > shallow * 4, theme + " chests should hold more riches deeper, got " + shallow + " and " + deep);
+                    expect(riches(chests, minecraft.overworld(), atDepth(DungeonAddress.MAX_DIFFICULTY)) == 0, "No riches outside the dungeons");
+                }
+
+                // Every dungeon chest past the first depth holds a fixed count of Contravoid ampoules, more the deeper, and none outside the dungeons
+                var cathedral = table(minecraft, "chests/dungeon_cathedral");
+                int[] ampoules = { 0, 1, 1, 2, 2 };
+                for (int depth = DungeonAddress.MIN_DIFFICULTY; depth <= DungeonAddress.MAX_DIFFICULTY; depth++)
+                    checkShare(cathedral, dungeons, atDepth(depth), VoidHeartItems.CONTRAVOID_AMPOULE, ampoules[depth - 1], ampoules[depth - 1], "depth " + depth + " ampoules");
+                checkShare(cathedral, minecraft.overworld(), atDepth(DungeonAddress.MAX_DIFFICULTY), VoidHeartItems.CONTRAVOID_AMPOULE, 0, 0, "ampoules outside the dungeons");
+
+                // Netherite scrap is rare in every Daedalus chest, and rarer in a cache than in a strongbox
+                for (var theme : new String[]{"archive", "cistern", "gallery", "stairwell", "warren", "writhing"})
+                {
+                    checkShare(table(minecraft, "chests/daedalus_cache/" + theme), VoidDaedalus.level(minecraft), Vec3.ZERO, Items.NETHERITE_SCRAP, 0.01, 0.08, theme + " cache");
+                    checkShare(table(minecraft, "chests/daedalus_strongbox/" + theme), VoidDaedalus.level(minecraft), Vec3.ZERO, Items.NETHERITE_SCRAP, 0.05, 0.16, theme + " strongbox");
+                    // Every strongbox holds one Contravoid ampoule, and caches none
+                    checkShare(table(minecraft, "chests/daedalus_strongbox/" + theme), VoidDaedalus.level(minecraft), Vec3.ZERO, VoidHeartItems.CONTRAVOID_AMPOULE, 1, 1, theme + " strongbox ampoules");
+                    checkShare(table(minecraft, "chests/daedalus_cache/" + theme), VoidDaedalus.level(minecraft), Vec3.ZERO, VoidHeartItems.CONTRAVOID_AMPOULE, 0, 0, theme + " cache ampoules");
+                }
+
                 checkShare(minecraft.reloadableRegistries().getLootTable(CACHE), VoidDaedalus.level(minecraft), Vec3.ZERO, VoidHeartItems.SPARK_OF_UNDERSTANDING, 0.4, 0.6, "Daedalus cache");
                 var strongbox = minecraft.reloadableRegistries().getLootTable(STRONGBOX);
                 checkShare(strongbox, VoidDaedalus.level(minecraft), Vec3.ZERO, VoidHeartItems.SPARK_OF_UNDERSTANDING, 0.15, 0.35, "Daedalus strongbox");
@@ -101,6 +137,30 @@ public class InsightLootClientTest implements FabricClientGameTest
                 expect(player.getMainHandItem().getCount() == 1, "Using one should take only one");
             });
 
+            // An ampoule pours whole into a collector attuned to Contravoid, but never into one attuned to another aspect
+            server.runOnServer(minecraft ->
+            {
+                var level = minecraft.overworld();
+                var player = minecraft.getPlayerList().getPlayers().getFirst();
+                var attuned = new BlockPos(8, -60, 8);
+                var other = new BlockPos(10, -60, 8);
+                for (var pos : new BlockPos[]{ attuned, other })
+                    level.setBlockAndUpdate(pos, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
+                ((RavenousCollectorTile) level.getBlockEntity(attuned)).storage().attune(EssenceRegistry.CONTRAVOID);
+                ((RavenousCollectorTile) level.getBlockEntity(other)).storage().attune(EssenceRegistry.SUFFERING);
+
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.CONTRAVOID_AMPOULE, 3));
+                for (var pos : new BlockPos[]{ attuned, other })
+                    VoidHeartItems.CONTRAVOID_AMPOULE.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+                int held = ((RavenousCollectorTile) level.getBlockEntity(attuned)).storage().amount();
+                int wrong = ((RavenousCollectorTile) level.getBlockEntity(other)).storage().amount();
+                expect(held == ContravoidAmpouleItem.AMOUNT, "An ampoule should pour " + ContravoidAmpouleItem.AMOUNT + " Contravoid into the attuned collector, it holds " + held);
+                expect(wrong == 0, "An ampoule should pour nothing into a Suffering collector, it holds " + wrong);
+                expect(player.getMainHandItem().getCount() == 2, "Only the poured ampoule should be used, " + player.getMainHandItem().getCount() + " left");
+                level.removeBlock(attuned, false);
+                level.removeBlock(other, false);
+            });
+
             // A district generated for real holds caches whose barrels roll their theme's cache table, and sealed strongboxes
             server.runOnServer(minecraft ->
             {
@@ -123,6 +183,25 @@ public class InsightLootClientTest implements FabricClientGameTest
         var found = DungeonAddress.at(origin.getX() + 8, origin.getZ() + 8);
         expect(found != null && found.size() == size, "The test spot should be inside a " + size + " dungeon, found " + found);
         return at;
+    }
+
+    private static Vec3 atDepth(int depth)
+    {
+        var origin = new DungeonAddress(DungeonSize.LARGE, DungeonTheme.CATHEDRAL, depth, 0).origin();
+        return new Vec3(origin.getX() + 8.5, origin.getY(), origin.getZ() + 8.5);
+    }
+
+    private static int riches(LootTable table, ServerLevel level, Vec3 origin)
+    {
+        int found = 0;
+        for (int roll = 0; roll < ROLLS; roll++)
+        {
+            var params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, origin).create(LootContextParamSets.CHEST);
+            for (var stack : table.getRandomItems(params))
+                if (stack.is(Items.DIAMOND) || stack.is(Items.GOLD_INGOT) || stack.is(Items.EMERALD) || stack.is(Items.AMETHYST_SHARD))
+                    found += stack.getCount();
+        }
+        return found;
     }
 
     private static void checkShare(LootTable table, ServerLevel level, Vec3 origin, Item item, double least, double most, String what)

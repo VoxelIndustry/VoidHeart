@@ -35,7 +35,9 @@ public final class CarvingPlacement
         BROKEN_WALL,
         COMPLETE,
         OFF_THE_PANEL,
-        OVERLAPS
+        OVERLAPS,
+        /** Held on a mural of another kind: fragments only fill their own. */
+        OTHER_MURAL
     }
 
     private CarvingPlacement()
@@ -53,7 +55,7 @@ public final class CarvingPlacement
             if (pixel == null)
                 continue;
             if (carving.kind() != kind)
-                return Refusal.OVERLAPS;
+                return Refusal.OTHER_MURAL;
             int cell = kind.pattern().cellFor(pixel[0], pixel[1], carving.filled());
             return cell < 0 ? Refusal.COMPLETE : new Fill(carving, cell);
         }

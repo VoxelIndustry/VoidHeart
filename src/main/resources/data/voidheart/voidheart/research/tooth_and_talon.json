@@ -1,0 +1,19 @@
+{
+  "tier": 3,
+  "constellation": "abominations",
+  "icon": "voidheart:ghoul_jaw",
+  "insight_cost": 18,
+  "knowledge_cost": 4000,
+  "knowledge_per_second": 2,
+  "strain": 20,
+  "requires": [
+    "voidheart:maker_of_life"
+  ],
+  "grants": [
+    "voidheart:severed_chela",
+    "voidheart:ghoul_jaw",
+    "voidheart:knurled_horn",
+    "voidheart:barbed_elytron",
+    "voidheart:acrid_gland"
+  ]
+}

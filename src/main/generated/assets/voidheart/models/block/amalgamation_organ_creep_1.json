@@ -1,0 +1,10 @@
+{
+  "parent": "voidheart:block/amalgamation_organ_creep",
+  "textures": {
+    "back": "voidheart:block/amalgamation_organ_creep_1_back",
+    "front": "voidheart:block/amalgamation_organ_creep_1_front",
+    "particle": "voidheart:block/amalgamation_organ_creep_1_side",
+    "side": "voidheart:block/amalgamation_organ_creep_1_side",
+    "top": "voidheart:block/amalgamation_organ_creep_1_top"
+  }
+}

@@ -103,7 +103,7 @@ public abstract class UnderwayGun extends MountedUnit
     /** @return whether its aiming line has stopped following its target */
     public boolean isLocked()
     {
-        return phase() == Phase.FIRING || phase() == Phase.AIMING && phaseAge >= SecurityBalance.GUN_AIM_TICKS - SecurityBalance.GUN_LOCK_TICKS;
+        return phase() == Phase.FIRING || phase() == Phase.AIMING && phaseAge >= MachineRefits.gunAim(this, SecurityBalance.GUN_AIM_TICKS, SecurityBalance.GUN_LOCK_TICKS) - SecurityBalance.GUN_LOCK_TICKS;
     }
 
     /** @return where its bullets leave from */
@@ -118,8 +118,25 @@ public abstract class UnderwayGun extends MountedUnit
         return true;
     }
 
+    /** Its lens is blinded: whatever it aimed at or fired on, it stands idle until it sees again. */
+    public void loseAim(ServerLevel level)
+    {
+        if (phase() != Phase.AIMING && phase() != Phase.FIRING)
+            return;
+        setPhase(Phase.IDLE, 0);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.CROSSBOW_LOADING_START.value(), getSoundSource(), 0.8F, 0.6F);
+    }
+
     private @Nullable Player findTarget(ServerLevel level)
     {
+        // Whom its section's Marshal marked first, when it sees them in its arc
+        var marked = link().marked(level);
+        if (marked != null)
+        {
+            var seen = UnderwayShots.nearestSeen(level, this, muzzle(), SecurityBalance.GUN_RANGE, player -> player == marked && bears(player.getBoundingBox().getCenter()));
+            if (seen != null)
+                return seen;
+        }
         // The nearest it can be brought to bear on, not the nearest of all: someone out of its arc must not hide someone in it
         return UnderwayShots.nearestSeen(level, this, muzzle(), SecurityBalance.GUN_RANGE, player -> bears(player.getBoundingBox().getCenter()));
     }
@@ -166,7 +183,7 @@ public abstract class UnderwayGun extends MountedUnit
                 {
                     idleTicks = 0;
                     aimAt(target);
-                    setPhase(Phase.AIMING, SecurityBalance.GUN_AIM_TICKS);
+                    setPhase(Phase.AIMING, MachineRefits.gunAim(this, SecurityBalance.GUN_AIM_TICKS, SecurityBalance.GUN_LOCK_TICKS));
                     level.playSound(null, getX(), getY(), getZ(), SoundEvents.CROSSBOW_LOADING_END.value(), getSoundSource(), 1.0F, 0.7F);
                 }
                 else if (folds() && ++idleTicks >= SecurityBalance.GUN_STAND_DOWN_TICKS)

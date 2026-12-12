@@ -13,8 +13,15 @@ import org.joml.Quaternionf;
  * A drop that swells where it hangs, lets go and falls straight down to the surface found for it when it formed, standing along its fall whichever way it is seen from.
  * With no surface in reach it fades away on the way down.
  */
-final class VigilDropParticle extends SingleQuadParticle
+public final class VigilDropParticle extends SingleQuadParticle
 {
+    /** What becomes of a drop where it lands. */
+    @FunctionalInterface
+    public interface Landing
+    {
+        void land(ClientLevel level, double x, double surface, double z);
+    }
+
     private static final int   HANG_TICKS_MIN   = 5;
     private static final int   HANG_TICKS_EXTRA = 10;
     private static final float HANG_FROM        = 0.3F;
@@ -32,16 +39,16 @@ final class VigilDropParticle extends SingleQuadParticle
     // Share of its height above or below the camera that it leans toward it
     private static final float TILT       = 0.3F;
 
-    private final VigilCurse curse;
+    private final Landing    landing;
     private final double     hangY;
     private final double     surface;
     private final float      size;
     private final int        hangTicks;
 
-    VigilDropParticle(ClientLevel level, double x, double y, double z, double surface, float size, TextureAtlasSprite sprite, VigilCurse curse)
+    public VigilDropParticle(ClientLevel level, double x, double y, double z, double surface, float size, TextureAtlasSprite sprite, Landing landing)
     {
         super(level, x, y, z, sprite);
-        this.curse = curse;
+        this.landing = landing;
         this.surface = surface;
         this.size = size;
         hangY = y;
@@ -93,7 +100,7 @@ final class VigilDropParticle extends SingleQuadParticle
         double next = y + yd;
         if (next - size * HEAD_REACH <= surface)
         {
-            curse.land(level, x, surface, z);
+            landing.land(level, x, surface, z);
             remove();
             return;
         }

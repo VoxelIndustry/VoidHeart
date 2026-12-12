@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 /**
- * Lets the read key see which slot the cursor is over, and a pinned page and a curse where the inventory starts.
+ * Lets the read key see which slot the cursor is over, a pinned page and a curse where the inventory starts, and a Ravenous tool's appetite how wide it is.
  */
 @Mixin(AbstractContainerScreen.class)
 public interface ContainerScreenHoveredSlotAccessor
@@ -20,4 +20,7 @@ public interface ContainerScreenHoveredSlotAccessor
 
     @Accessor("topPos")
     int voidheart$topPos();
+
+    @Accessor("imageWidth")
+    int voidheart$imageWidth();
 }

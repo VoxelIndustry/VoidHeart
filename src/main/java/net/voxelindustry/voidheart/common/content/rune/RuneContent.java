@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
+import net.voxelindustry.voidheart.common.content.rune.face.BloodInking;
 import net.voxelindustry.voidheart.common.content.rune.face.RuneKeying;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -155,6 +156,7 @@ public final class RuneContent
 
         GlyphReading.register();
         RuneKeying.register();
+        BloodInking.register();
         GravenMarks.register();
         BossLitanies.register();
         RuneTethers.register();

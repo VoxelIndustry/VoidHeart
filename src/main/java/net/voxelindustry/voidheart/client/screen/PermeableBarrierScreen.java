@@ -255,7 +255,7 @@ public class PermeableBarrierScreen extends AbstractContainerScreen<PermeableBar
         super.extractTooltip(graphics, mouseX, mouseY);
 
         if (isOverAppearance(mouseX, mouseY) && menu.getCarried().isEmpty())
-            graphics.setTooltipForNextFrame(font, Component.translatable("gui.voidheart.permeable_barrier.appearance.tooltip"), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, Component.translatable("gui.voidheart.permeable_barrier.appearance.tooltip"), mouseX, mouseY);
     }
 
     private static void drawPanel(GuiGraphicsExtractor graphics, int x, int y, int width, int height)

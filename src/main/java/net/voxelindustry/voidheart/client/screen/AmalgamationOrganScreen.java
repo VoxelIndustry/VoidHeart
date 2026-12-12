@@ -1,0 +1,1202 @@
+package net.voxelindustry.voidheart.client.screen;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.ChatFormatting;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
+import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
+import net.voxelindustry.voidheart.common.content.abomination.Calling;
+import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
+import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
+import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
+import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
+import net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal;
+import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
+import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
+import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
+import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu;
+import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
+import net.voxelindustry.voidheart.common.content.abomination.organ.KeptPayloads;
+import net.voxelindustry.voidheart.common.content.abomination.organ.OrganLayout;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.ACTIVE_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.FRONTIER_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.KNOWN_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.LACK_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.MUTED_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.RULE_COLOR;
+import static net.voxelindustry.voidheart.client.screen.ResearchScreen.TEXT_COLOR;
+import static net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu.FRAME_X;
+import static net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu.FRAME_Y;
+import static net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu.JAR_X;
+import static net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu.REAGENT_X;
+import static net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu.REAGENT_Y;
+import static net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganMenu.SLOT;
+
+/**
+ * The Amalgamation Organ over the player's inventory, in a slab of the knowledge repository's voidstone. A torn mouth on the left takes the making in
+ * the order it is laid, frame, parts, jar, each label lit teal while it is the next to lay and rose while it keeps the making from playing; on the right
+ * a second hole shows the body it would be, turning to follow the cursor. Under them the stops, then what the making takes: blood, essence and the
+ * hymn's length, known before it plays. One line says what keeps it from playing, and every refusal is listed over Play. The Kept plate lays a tablet
+ * over both holes listing the viewer's creatures by size, as their roster last saw them when the screen opened. Each creature's row has a Release plate,
+ * which asks again in rose before it ends the creature for good, wherever it is, and a Rename plate, which turns its name into a field that Enter keeps
+ * and Escape lets go. Hovered, a row's tooltip shows the creature's body as last seen, with its jar beside it while it rests in one.
+ * <p>
+ * Per frame: one blit for the baked slab, the slot plates, three bars and two rows of pips, a few plates and lines of text, and the preview.
+ */
+public class AmalgamationOrganScreen extends AbstractContainerScreen<AmalgamationOrganMenu>
+{
+    private static final int PANEL_W      = 248;
+    private static final int PANEL_H      = 232;
+    private static final int PAD          = 8;
+    private static final int TITLE_Y      = 8;
+    private static final int TEAR         = 3;
+    private static final int MOUTH_X      = 8;
+    private static final int MOUTH_Y      = 20;
+    private static final int MOUTH_W      = 144;
+    private static final int MOUTH_H      = 78;
+    private static final int STEP_LABEL_Y = 27;
+    private static final int SIGHT_X      = 156;
+    private static final int SIGHT_Y      = 20;
+    private static final int SIGHT_W      = 84;
+    private static final int SIGHT_H      = 78;
+    private static final int STOPS_Y      = 102;
+    private static final int STOP_GAP     = 4;
+    private static final int STOP_W       = (PANEL_W - 2 * PAD - 3 * STOP_GAP) / 4;
+    private static final int STOP_H       = 14;
+    private static final int COST_LABEL_Y = 120;
+    private static final int COST_BAR_Y   = 131;
+    private static final int COST_BAR_H   = 4;
+    private static final int BLOOD_X      = PAD;
+    private static final int BLOOD_W      = 56;
+    private static final int ESSENCE_X    = BLOOD_X + BLOOD_W + 4;
+    private static final int ESSENCE_W    = 66;
+    private static final int HYMN_X       = ESSENCE_X + ESSENCE_W + 4;
+    private static final int HYMN_W       = 46;
+    private static final int PIP_PITCH    = 5;
+    private static final int PLAY_W       = 52;
+    private static final int PLAY_H       = 16;
+    private static final int PLAY_X       = PANEL_W - PAD - PLAY_W;
+    private static final int PLAY_Y       = 119;
+    private static final int RECAST_W     = 34;
+    private static final int RECAST_H     = 12;
+    private static final int CALLING_W    = 70;
+    private static final int CALLING_H    = 12;
+    private static final int WHISPER_Y    = 140;
+    private static final int KEPT_W       = 34;
+    private static final int KEPT_H       = 12;
+    private static final int KEPT_X       = PANEL_W - PAD - KEPT_W;
+    private static final int KEPT_Y       = 5;
+    private static final int HELP_W       = 12;
+    private static final int HELP_X       = KEPT_X - 4 - HELP_W;
+    private static final int RANKS_X      = FRAME_X;
+    private static final int RANKS_Y      = FRAME_Y + SLOT + 2;
+    private static final int RANK_W       = 3;
+    private static final int RANK_H       = 7;
+    private static final int RANK_PITCH   = 5;
+    private static final int WEIGHT_X     = REAGENT_X;
+    private static final int WEIGHT_W     = 3;
+    private static final int WEIGHT_H     = 4;
+    private static final int WEIGHT_PITCH = 4;
+    private static final int ROSTER_X     = MOUTH_X;
+    private static final int ROSTER_Y     = MOUTH_Y;
+    private static final int ROSTER_W     = SIGHT_X + SIGHT_W - MOUTH_X;
+    private static final int ROSTER_ROW   = MOUTH_H / FrameSize.values().length;
+    private static final int ROSTER_PAD   = 7;
+    private static final int NAME_DY      = 5;
+    private static final int STATUS_DY    = 15;
+    private static final int PIP_W        = 3;
+    private static final int RELEASE_W    = 44;
+    private static final int CANCEL_W     = 36;
+    private static final int RENAME_W     = 30;
+    private static final int RELEASE_H    = 12;
+    /** From this wound stage on, a creature's hide is told in rose. */
+    private static final int GRAVE_WOUND = 2;
+    private static final long BREAK_ARMED_MILLIS = 3000;
+
+    private static final int SLOT_BACK     = 0xF40B0810;
+    private static final int CELL_LINE     = 0xFF2A2038;
+    private static final int OUTLINE_COLOR = 0xFF040208;
+    private static final int TRACK_COLOR   = 0xFF08050C;
+    private static final int HYMN_COLOR    = 0xFFB08CF5;
+    private static final int BLOOD_COLOR   = 0xFFB0202E;
+    private static final int BLOOD_DIM     = 0xFF3A1418;
+    /** Bottled bloods' pips: lit once drawn, at half while they stand in the font. */
+    private static final int QUICKENED_COLOR = 0xFF7E0C22;
+    private static final int QUICKENED_HELD  = 0xFF4E0A18;
+    private static final int ICHOR_COLOR     = 0xFFE0B040;
+    private static final int ICHOR_HELD      = 0xFF7A5E22;
+    private static final int FIELD_COLOR   = 0xFF0B0810;
+    private static final int FIELD_BORDER  = 0xFF36C5B0;
+    private static final int MOUTH_RGB     = 0x4A2A3E;
+    private static final int SIGHT_RGB     = 0x5A1E2A;
+
+    private static final int FRAME_REFUSALS   = AmalgamationOrganTile.REFUSE_NOT_RESEARCHED | bit(Refusal.TOO_FEW_RANKS) | bit(Refusal.PLACE_TAKEN);
+    private static final int PARTS_REFUSALS   = AmalgamationOrganTile.REFUSE_STRAY_REAGENT | bit(Refusal.TOO_MANY_PARTS) | bit(Refusal.OVER_BUDGET)
+                                                | bit(Refusal.UNKNOWN_PART);
+    private static final int BLOOD_REFUSALS   = bit(Refusal.MAKER_BLOOD_SMALL_ONLY) | bit(Refusal.SHORT_OF_BLOOD);
+    private static final int CALLING_REFUSALS = bit(Refusal.NO_SADDLE) | bit(Refusal.TOO_SMALL_TO_RIDE) | bit(Refusal.SADDLE_UNRIDDEN);
+
+    private static final Identifier PANEL = Identifier.fromNamespaceAndPath(MODID, "dynamic/amalgamation_organ_panel");
+
+    private final List<ResearchButton> stopButtons = new ArrayList<>();
+    private ResearchButton play;
+    private ResearchButton recast;
+    private ResearchButton calling;
+    private ResearchButton kept;
+    private ResearchButton help;
+    private long           breakArmedUntil;
+    private final EnumMap<FrameSize, ResearchButton> releases = new EnumMap<>(FrameSize.class);
+    private final EnumMap<FrameSize, ResearchButton> confirms = new EnumMap<>(FrameSize.class);
+    private final EnumMap<FrameSize, ResearchButton> cancels  = new EnumMap<>(FrameSize.class);
+    /** The row whose release waits on its confirmation, if any. */
+    private @Nullable FrameSize releaseArmed;
+    private final EnumMap<FrameSize, ResearchButton> renames     = new EnumMap<>(FrameSize.class);
+    private final EnumMap<FrameSize, ResearchButton> nameSaves   = new EnumMap<>(FrameSize.class);
+    private final EnumMap<FrameSize, ResearchButton> nameCancels = new EnumMap<>(FrameSize.class);
+    /** The row whose name is being written, if any, in the one field the rows share. */
+    private @Nullable FrameSize renaming;
+    private EditBox             nameField;
+
+    private @Nullable Abomination preview;
+    private final Map<Long, Abomination> keptBodies = new HashMap<>();
+    private int                   previewDesign = -1;
+    private long                  previewSeed   = -1;
+
+    public AmalgamationOrganScreen(AmalgamationOrganMenu menu, Inventory inventory, Component title)
+    {
+        super(menu, inventory, title, PANEL_W, PANEL_H);
+        inventoryLabelY = -1000;
+    }
+
+    private static int bit(Refusal refusal)
+    {
+        return 1 << refusal.ordinal();
+    }
+
+    @Override
+    protected void init()
+    {
+        super.init();
+        bakePanel();
+        stopButtons.clear();
+        var stops = OrganStop.values();
+        for (int index = 0; index < stops.length; index++)
+        {
+            int id = AmalgamationOrganTile.BUTTON_STOP + index;
+            var button = addRenderableWidget(new ResearchButton(leftPos + PAD + index * (STOP_W + STOP_GAP), topPos + STOPS_Y, STOP_W, STOP_H, true,
+                    pressed -> press(id)));
+            button.toggle = true;
+            button.setMessage(Component.translatable(MODID + ".organ.stop." + stops[index].name().toLowerCase(Locale.ROOT)));
+            stopButtons.add(button);
+        }
+        play = addRenderableWidget(new ResearchButton(leftPos + PLAY_X, topPos + PLAY_Y, PLAY_W, PLAY_H, pressed -> pressPlay()));
+        play.setMessage(Component.translatable(MODID + ".organ.play"));
+        recast = addRenderableWidget(new ResearchButton(leftPos + SIGHT_X + SIGHT_W - RECAST_W - 4, topPos + SIGHT_Y + SIGHT_H - RECAST_H - 4, RECAST_W,
+                RECAST_H, true, pressed -> press(AmalgamationOrganTile.BUTTON_RECAST)));
+        recast.setMessage(Component.translatable(MODID + ".organ.recast"));
+        calling = addRenderableWidget(new ResearchButton(leftPos + SIGHT_X + 4, topPos + SIGHT_Y + 4, CALLING_W, CALLING_H, true,
+                pressed -> press(AmalgamationOrganTile.BUTTON_CALLING)));
+        calling.cycles = true;
+        kept = addRenderableWidget(new ResearchButton(leftPos + KEPT_X, topPos + KEPT_Y, KEPT_W, KEPT_H, true,
+                pressed -> menu.showRoster(!menu.rosterShown())));
+        kept.setMessage(Component.translatable(MODID + ".organ.kept"));
+        help = addRenderableWidget(new ResearchButton(leftPos + HELP_X, topPos + KEPT_Y, HELP_W, KEPT_H, true,
+                pressed -> ResearchScreen.read(BuiltInRegistries.ITEM.getKey(AbominationContent.AMALGAMATION_ORGAN.asItem()))));
+        help.setMessage(Component.literal("?"));
+
+        for (var size : FrameSize.values())
+        {
+            int right = leftPos + ROSTER_X + ROSTER_W - ROSTER_PAD;
+            // Level with the name, so the status under it runs the row's whole width
+            int y = topPos + ROSTER_Y + size.ordinal() * ROSTER_ROW + NAME_DY - 3;
+            var release = addRenderableWidget(new ResearchButton(right - RELEASE_W, y, RELEASE_W, RELEASE_H, true, pressed -> releaseArmed = size));
+            release.setMessage(Component.translatable(MODID + ".organ.release"));
+            releases.put(size, release);
+            var confirm = addRenderableWidget(new ResearchButton(right - RELEASE_W, y, RELEASE_W, RELEASE_H, pressed -> release(size)));
+            confirm.warning = true;
+            confirm.setMessage(Component.translatable(MODID + ".organ.release.confirm"));
+            confirms.put(size, confirm);
+            var cancel = addRenderableWidget(new ResearchButton(right - RELEASE_W - 4 - CANCEL_W, y, CANCEL_W, RELEASE_H, true, pressed -> releaseArmed = null));
+            cancel.setMessage(Component.translatable(MODID + ".organ.release.cancel"));
+            cancels.put(size, cancel);
+
+            var rename = addRenderableWidget(new ResearchButton(right - RELEASE_W - 4 - RENAME_W, y, RENAME_W, RELEASE_H, true, pressed -> rename(size)));
+            rename.setMessage(Component.translatable(MODID + ".organ.rename"));
+            renames.put(size, rename);
+            var save = addRenderableWidget(new ResearchButton(right - RELEASE_W, y, RELEASE_W, RELEASE_H, pressed -> saveName()));
+            save.setMessage(Component.translatable(MODID + ".organ.rename.save"));
+            nameSaves.put(size, save);
+            var keepName = addRenderableWidget(new ResearchButton(right - RELEASE_W - 4 - CANCEL_W, y, CANCEL_W, RELEASE_H, true, pressed -> stopRenaming()));
+            keepName.setMessage(Component.translatable(MODID + ".organ.rename.cancel"));
+            nameCancels.put(size, keepName);
+        }
+        var typed = nameField != null ? nameField.getValue() : "";
+        nameField = addRenderableWidget(new EditBox(font, 0, 0, 10, font.lineHeight, Component.translatable(MODID + ".organ.rename")));
+        nameField.setBordered(false);
+        nameField.setMaxLength(AbominationRoster.NAME_LENGTH);
+        nameField.setTextColor(TEXT_COLOR);
+        nameField.setHint(Component.translatable(MODID + ".organ.rename.hint").withColor(MUTED_COLOR));
+        nameField.setValue(typed);
+        if (renaming != null)
+            placeNameField(renaming);
+        else
+            nameField.visible = false;
+    }
+
+    /** Turns a row's name into a field holding it, ready to write over. */
+    private void rename(FrameSize size)
+    {
+        releaseArmed = null;
+        renaming = size;
+        nameField.setValue(keptLine(size).flatMap(AbominationRoster.Kept::seen).flatMap(AbominationRoster.Sighting::name).orElse(""));
+        nameField.moveCursorToEnd(false);
+        placeNameField(size);
+    }
+
+    private void placeNameField(FrameSize size)
+    {
+        int left = leftPos + ROSTER_X + ROSTER_PAD + PIP_W + 4;
+        int right = leftPos + ROSTER_X + ROSTER_W - ROSTER_PAD - RELEASE_W - CANCEL_W - 12;
+        nameField.setX(left + 3);
+        nameField.setY(topPos + ROSTER_Y + size.ordinal() * ROSTER_ROW + NAME_DY);
+        nameField.setWidth(right - left - 6);
+        nameField.visible = true;
+        setFocused(nameField);
+        nameField.setFocused(true);
+    }
+
+    /** Sends the name written, an empty one taking the creature's name away, and shows it on the row at once. */
+    private void saveName()
+    {
+        if (renaming == null)
+            return;
+        var name = nameField.getValue();
+        ClientPlayNetworking.send(new KeptPayloads.Rename(renaming, name));
+        menu.renameKept(renaming, name);
+        stopRenaming();
+    }
+
+    private void stopRenaming()
+    {
+        renaming = null;
+        nameField.setFocused(false);
+        nameField.visible = false;
+        setFocused(null);
+    }
+
+    /** Ends the creature of this size for good, its line dropped from the roster at once. */
+    private void release(FrameSize size)
+    {
+        releaseArmed = null;
+        press(AmalgamationOrganTile.BUTTON_DISMISS + size.ordinal());
+        menu.forgetKept(size);
+    }
+
+    private void press(int id)
+    {
+        if (minecraft.gameMode != null)
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+    }
+
+    /** Plays the hymn, or while it plays breaks it off, but only at a second press within a few seconds of the first. */
+    private void pressPlay()
+    {
+        if (!menu.playing())
+            press(AmalgamationOrganTile.BUTTON_PLAY);
+        else if (breakArmed())
+        {
+            breakArmedUntil = 0;
+            press(AmalgamationOrganTile.BUTTON_BREAK);
+        }
+        else
+            breakArmedUntil = Util.getMillis() + BREAK_ARMED_MILLIS;
+    }
+
+    private boolean breakArmed()
+    {
+        return Util.getMillis() < breakArmedUntil;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event)
+    {
+        // A name being written keeps every key, so the inventory key types rather than closing the screen
+        if (renaming != null)
+        {
+            switch (event.key())
+            {
+                case InputConstants.KEY_ESCAPE -> stopRenaming();
+                case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> saveName();
+                default ->
+                {
+                    nameField.setFocused(true);
+                    nameField.keyPressed(event);
+                }
+            }
+            return true;
+        }
+        if ((event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER) && !menu.playing() && play.active)
+        {
+            press(AmalgamationOrganTile.BUTTON_PLAY);
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event)
+    {
+        if (renaming == null)
+            return super.charTyped(event);
+        nameField.setFocused(true);
+        return nameField.charTyped(event);
+    }
+
+    @Override
+    public void removed()
+    {
+        minecraft.getTextureManager().release(PANEL);
+        preview = null;
+        keptBodies.clear();
+        super.removed();
+    }
+
+    @Override
+    protected void containerTick()
+    {
+        super.containerTick();
+        boolean idle = !menu.playing();
+        var stops = OrganStop.values();
+        for (int index = 0; index < stopButtons.size(); index++)
+        {
+            var button = stopButtons.get(index);
+            button.active = idle;
+            button.selected = menu.hasStop(stops[index]);
+        }
+        play.warning = !idle;
+        if (idle)
+        {
+            breakArmedUntil = 0;
+            play.active = menu.refusals() == 0;
+            play.setMessage(Component.translatable(MODID + ".organ.play"));
+        }
+        else
+        {
+            play.active = menu.viewerMakes();
+            play.setMessage(Component.translatable(MODID + ".organ.break" + (breakArmed() ? ".confirm" : "")));
+        }
+        boolean sight = !menu.rosterShown() && menu.laidDesign() != null;
+        recast.active = idle;
+        recast.visible = sight;
+        calling.active = idle;
+        calling.visible = sight;
+        kept.selected = menu.rosterShown();
+        if (!menu.rosterShown() || releaseArmed != null && keptLine(releaseArmed).isEmpty())
+            releaseArmed = null;
+        if (renaming != null && (!menu.rosterShown() || keptLine(renaming).isEmpty()))
+            stopRenaming();
+        for (var size : FrameSize.values())
+        {
+            boolean shown = menu.rosterShown() && keptLine(size).isPresent();
+            boolean plain = shown && releaseArmed != size && renaming != size;
+            releases.get(size).visible = plain;
+            renames.get(size).visible = plain;
+            confirms.get(size).visible = shown && releaseArmed == size;
+            cancels.get(size).visible = shown && releaseArmed == size;
+            nameSaves.get(size).visible = shown && renaming == size;
+            nameCancels.get(size).visible = shown && renaming == size;
+        }
+        calling.setMessage(Component.translatable(MODID + ".abomination.calling." + menu.calling().getSerializedName()));
+    }
+
+    // The slab, baked once: voidstone with a lip, a torn mouth for the slots and a second hole to see the making in
+
+    private void bakePanel()
+    {
+        var stone = ResearchVoid.readStone(minecraft);
+        var image = new NativeImage(PANEL_W, PANEL_H, false);
+        long seed = minecraft.player == null ? 0 : minecraft.player.getUUID().getLeastSignificantBits() ^ 0x0A6A;
+        var mouthLight = List.of(new ResearchVoid.Light(MOUTH_X + MOUTH_W * 0.3, MOUTH_Y + MOUTH_H * 0.6, MOUTH_W * 0.5, 0.8, MOUTH_RGB));
+        var sightLight = List.of(new ResearchVoid.Light(SIGHT_X + SIGHT_W / 2D, SIGHT_Y + SIGHT_H * 0.75, SIGHT_W * 0.5, 1, SIGHT_RGB));
+        for (int y = 0; y < PANEL_H; y++)
+            for (int x = 0; x < PANEL_W; x++)
+            {
+                int mouth = ResearchVoid.tornHoleDepth(x, y, MOUTH_X, MOUTH_Y, MOUTH_W, MOUTH_H, TEAR, seed);
+                int sight = ResearchVoid.tornHoleDepth(x, y, SIGHT_X, SIGHT_Y, SIGHT_W, SIGHT_H, TEAR, seed + 1);
+                int rim = Math.min(Math.min(x, y), Math.min(PANEL_W - 1 - x, PANEL_H - 1 - y));
+                int color;
+                if (mouth >= 0)
+                    color = ResearchVoid.voidAt(x, y, mouth, 0, mouthLight, seed);
+                else if (sight >= 0)
+                    color = ResearchVoid.voidAt(x, y, sight, 0, sightLight, seed);
+                else if (rim == 0)
+                    color = OUTLINE_COLOR;
+                else
+                    color = ResearchVoid.stoneAt(stone, x, y, Math.min(Math.min(-mouth, -sight), rim), seed);
+                image.setPixel(x, y, color);
+            }
+        if (stone != null)
+            stone.close();
+        ResearchVoid.upload(minecraft, PANEL, image);
+    }
+
+    // What the making laid would be and take, known before it plays
+
+    private @Nullable FrameSize laidSize()
+    {
+        return menu.frame().getItem() instanceof FrameItem frame ? frame.size() : null;
+    }
+
+    private boolean lessonLaid()
+    {
+        return menu.frame().isEmpty() && menu.refusals() == 0;
+    }
+
+    private boolean refused(int bits)
+    {
+        return !menu.playing() && (menu.refusals() & bits) != 0;
+    }
+
+    /** The blood the making under way, or the one laid, is made with. */
+    private BloodTier bloodTier()
+    {
+        return menu.playing() ? menu.playingBlood() : menu.fontBlood().tier();
+    }
+
+    private int draughtsNeeded()
+    {
+        if (menu.playing())
+            return menu.draughtsNeeded();
+        var design = menu.laidDesign();
+        if (design != null)
+            return MakingRules.blood(design);
+        return lessonLaid() ? AbominationBalance.LESSON_DRAUGHTS : 0;
+    }
+
+    private int essenceNeeded()
+    {
+        if (menu.playing())
+            return menu.essenceNeeded();
+        var size = laidSize();
+        if (size != null)
+            return AbominationBalance.essence(size);
+        return lessonLaid() ? AbominationBalance.LESSON_ESSENCE : 0;
+    }
+
+    private int hymnTicks()
+    {
+        if (menu.playing())
+            return menu.hymnTicks();
+        var size = laidSize();
+        if (size != null)
+            return AbominationBalance.hymnTicks(size);
+        return lessonLaid() ? AbominationBalance.LESSON_TICKS : 0;
+    }
+
+    /** The essence the making draws, its frame's form's or the lesson's Suffering, or none with nothing to make. */
+    private @Nullable EssenceType essenceDrawn()
+    {
+        if (menu.frame().getItem() instanceof FrameItem frame)
+            return AmalgamationOrganTile.essenceOf(frame.form());
+        return menu.playing() || lessonLaid() ? EssenceRegistry.SUFFERING : null;
+    }
+
+    /** Just under the last row of reagent slots the frame opens. */
+    private int weightY()
+    {
+        int rows = (menu.reagentSlots() + AmalgamationOrganMenu.REAGENT_ROW - 1) / AmalgamationOrganMenu.REAGENT_ROW;
+        return REAGENT_Y + rows * SLOT + 2;
+    }
+
+    private int partsWeight()
+    {
+        int weight = 0;
+        for (int slot = AmalgamationOrganTile.REAGENT; slot < AmalgamationOrganTile.JAR; slot++)
+            if (menu.slots.get(slot).getItem().getItem() instanceof ReagentItem reagent)
+                weight += reagent.part().weight();
+        return weight;
+    }
+
+    // Drawing
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, PANEL, leftPos, topPos, 0, 0, PANEL_W, PANEL_H, PANEL_W, PANEL_H);
+        for (var slot : menu.slots)
+        {
+            if (!slot.isActive())
+                continue;
+            int x = leftPos + slot.x - 1;
+            int y = topPos + slot.y - 1;
+            graphics.fill(x, y, x + 18, y + 18, SLOT_BACK);
+            ResearchScreen.warnedOutline(graphics, x, y, 18, 18, slotLine(slot));
+        }
+        if (menu.rosterShown())
+            extractRoster(graphics);
+        else
+        {
+            extractRanks(graphics);
+            extractWeight(graphics);
+        }
+        extractBlood(graphics);
+        extractEssence(graphics);
+        extractHymn(graphics);
+    }
+
+    private int slotLine(Slot slot)
+    {
+        if (slot.index >= AmalgamationOrganTile.SLOTS)
+            return CELL_LINE;
+        if (slot.index == AmalgamationOrganTile.FRAME)
+            return refused(FRAME_REFUSALS) ? LACK_COLOR : slot.hasItem() || lessonLaid() || menu.playing() ? RULE_COLOR : FRONTIER_COLOR;
+        if (slot.index == AmalgamationOrganTile.JAR)
+            return refused(AmalgamationOrganTile.REFUSE_NO_JAR) && !menu.frame().isEmpty() ? FRONTIER_COLOR : RULE_COLOR;
+        return slot.hasItem() && !(slot.getItem().getItem() instanceof ReagentItem) ? LACK_COLOR : CELL_LINE;
+    }
+
+    /** A pipe for each rank the organ may have: filled for each standing, hollow rose for each the laid frame lacks. */
+    private void extractRanks(GuiGraphicsExtractor graphics)
+    {
+        var size = laidSize();
+        int needed = size == null ? 0 : size.ranks();
+        for (int rank = 0; rank < OrganLayout.MAX_RANKS; rank++)
+        {
+            int x = leftPos + RANKS_X + rank * RANK_PITCH;
+            int y = topPos + RANKS_Y;
+            if (rank < menu.ranks())
+                graphics.fill(x, y, x + RANK_W, y + RANK_H, KNOWN_COLOR);
+            else
+                graphics.outline(x, y, RANK_W, RANK_H, rank < needed ? LACK_COLOR : RULE_COLOR);
+        }
+    }
+
+    /** A pip for each weight the blood carries, filled as the parts laid take it, and rose past what it carries. */
+    private void extractWeight(GuiGraphicsExtractor graphics)
+    {
+        int budget = AbominationBalance.budget(bloodTier());
+        int weight = partsWeight();
+        for (int pip = 0; pip < Math.max(budget, weight); pip++)
+        {
+            int x = leftPos + WEIGHT_X + pip * WEIGHT_PITCH;
+            int y = topPos + weightY();
+            if (pip >= budget)
+                graphics.fill(x, y, x + WEIGHT_W, y + WEIGHT_H, LACK_COLOR);
+            else if (pip < weight)
+                graphics.fill(x, y, x + WEIGHT_W, y + WEIGHT_H, KNOWN_COLOR);
+            else
+                graphics.outline(x, y, WEIGHT_W, WEIGHT_H, RULE_COLOR);
+        }
+    }
+
+    /** A pip per draught, lit once drawn; a bottled blood's are half lit while they stand in the font. Too many to part run together as a bar. */
+    private void extractBlood(GuiGraphicsExtractor graphics)
+    {
+        int needed = draughtsNeeded();
+        int x0 = leftPos + BLOOD_X;
+        int y0 = topPos + COST_BAR_Y;
+        if (needed <= 0)
+        {
+            graphics.fill(x0, y0, x0 + BLOOD_W, y0 + COST_BAR_H, TRACK_COLOR);
+            return;
+        }
+        var tier = bloodTier();
+        int blood = Math.min(needed, menu.draughts());
+        int standing = tier == BloodTier.MAKER ? 0 : Math.min(needed, blood + menu.fontDraughts());
+        int pitch = Math.min(PIP_PITCH, BLOOD_W / needed);
+        for (int pip = 0; pip < needed; pip++)
+        {
+            int color = pip < blood ? pipColor(tier, false) : pip < standing ? pipColor(tier, true) : BLOOD_DIM;
+            int x = x0 + pip * BLOOD_W / needed;
+            graphics.fill(x, y0, pitch >= 2 ? x + pitch - 1 : x0 + (pip + 1) * BLOOD_W / needed, y0 + COST_BAR_H, color);
+        }
+    }
+
+    private void extractEssence(GuiGraphicsExtractor graphics)
+    {
+        int x0 = leftPos + ESSENCE_X;
+        int y0 = topPos + COST_BAR_Y;
+        graphics.fill(x0, y0, x0 + ESSENCE_W, y0 + COST_BAR_H, TRACK_COLOR);
+        int needed = essenceNeeded();
+        if (needed <= 0 || !menu.playing())
+            return;
+        int filled = Math.round(ESSENCE_W * Math.min(1F, menu.essence() / (float) needed));
+        graphics.fill(x0, y0, x0 + filled, y0 + COST_BAR_H, essenceColor());
+    }
+
+    /** The hymn played, rose while it holds its note, with what it has held under it. */
+    private void extractHymn(GuiGraphicsExtractor graphics)
+    {
+        int x0 = leftPos + HYMN_X;
+        int y0 = topPos + COST_BAR_Y;
+        graphics.fill(x0, y0, x0 + HYMN_W, y0 + COST_BAR_H, TRACK_COLOR);
+        int played = Math.round(HYMN_W * menu.hymn());
+        if (played > 0)
+            graphics.fill(x0, y0, x0 + played, y0 + COST_BAR_H, menu.holding() ? LACK_COLOR : HYMN_COLOR);
+        if (menu.holding())
+            graphics.fill(x0, y0 + COST_BAR_H, x0 + Math.round(HYMN_W * menu.held()), y0 + COST_BAR_H + 1, LACK_COLOR);
+    }
+
+    private static int pipColor(BloodTier tier, boolean standing)
+    {
+        return switch (tier)
+        {
+            case MAKER -> BLOOD_COLOR;
+            case QUICKENED -> standing ? QUICKENED_HELD : QUICKENED_COLOR;
+            case ICHOR -> standing ? ICHOR_HELD : ICHOR_COLOR;
+        };
+    }
+
+    private int essenceColor()
+    {
+        var form = menu.frame().getItem() instanceof FrameItem frame ? frame.form() : FrameForm.FLESH;
+        return switch (form)
+        {
+            case FLESH -> 0xFFC04050;
+            case EARTH -> 0xFF5C9AD0;
+            case METAL -> 0xFFF0A050;
+        };
+    }
+
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym)
+    {
+        graphics.text(font, font.plainSubstrByWidth(title.getString(), HELP_X - 2 * PAD), PAD, TITLE_Y, KNOWN_COLOR, false);
+        if (!menu.rosterShown())
+        {
+            graphics.text(font, Component.translatable(MODID + ".organ.frame"), FRAME_X - 1, STEP_LABEL_Y, frameLabelColor(), false);
+            graphics.text(font, Component.translatable(MODID + ".organ.parts"), REAGENT_X - 1, STEP_LABEL_Y, partsLabelColor(), false);
+            graphics.text(font, Component.translatable(MODID + ".organ.jar"), JAR_X - 1, STEP_LABEL_Y, jarLabelColor(), false);
+        }
+
+        var bloodLabel = Component.translatable(MODID + ".organ.cost." + bloodTier().getSerializedName());
+        graphics.text(font, bloodLabel, BLOOD_X, COST_LABEL_Y, refused(BLOOD_REFUSALS) ? LACK_COLOR : MUTED_COLOR, false);
+        var essence = essenceDrawn();
+        graphics.text(font, essence == null ? Component.translatable(MODID + ".organ.cost.essence") : essence.named(), ESSENCE_X, COST_LABEL_Y, MUTED_COLOR,
+                false);
+        graphics.text(font, Component.translatable(MODID + ".organ.cost.hymn"), HYMN_X, COST_LABEL_Y, MUTED_COLOR, false);
+        int ticks = hymnTicks();
+        if (ticks > 0)
+        {
+            var seconds = Component.translatable(MODID + ".organ.cost.seconds", ticks / 20);
+            graphics.text(font, seconds, HYMN_X + HYMN_W - font.width(seconds), COST_LABEL_Y, MUTED_COLOR, false);
+        }
+    }
+
+    /** Teal for the next thing to lay, rose for what keeps the making from playing, lilac once laid. */
+    private int frameLabelColor()
+    {
+        if (refused(FRAME_REFUSALS))
+            return LACK_COLOR;
+        if (!menu.frame().isEmpty())
+            return KNOWN_COLOR;
+        return lessonLaid() || menu.playing() ? MUTED_COLOR : FRONTIER_COLOR;
+    }
+
+    private int partsLabelColor()
+    {
+        if (refused(PARTS_REFUSALS))
+            return LACK_COLOR;
+        return partsWeight() > 0 || lessonLaid() ? KNOWN_COLOR : MUTED_COLOR;
+    }
+
+    private int jarLabelColor()
+    {
+        if (refused(AmalgamationOrganTile.REFUSE_NO_JAR) && !menu.frame().isEmpty())
+            return FRONTIER_COLOR;
+        return menu.jar().isEmpty() ? MUTED_COLOR : KNOWN_COLOR;
+    }
+
+    @Override
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    {
+        // Under the plates, which stay readable over a body too large for its hole
+        extractPreview(graphics, mouseX, mouseY);
+        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        extractWhisper(graphics);
+        if (calling.visible && refused(CALLING_REFUSALS))
+            ResearchScreen.warnedOutline(graphics, calling.getX() - 1, calling.getY() - 1, CALLING_W + 2, CALLING_H + 2, LACK_COLOR);
+        if (refused(bit(Refusal.PLACE_TAKEN)))
+            ResearchScreen.warnedOutline(graphics, kept.getX() - 1, kept.getY() - 1, KEPT_W + 2, KEPT_H + 2, LACK_COLOR);
+
+        if (!menu.getCarried().isEmpty())
+            return;
+        var lines = tooltip(mouseX, mouseY);
+        if (lines.isEmpty())
+            return;
+        var creature = keptCreature(mouseX, mouseY);
+        if (creature != null)
+            graphics.setTooltipForNextFrame(font, ResearchScreen.wrapped(font, lines), Optional.of(creature), DefaultTooltipPositioner.INSTANCE, mouseX, mouseY,
+                    false, null);
+        else
+            ResearchScreen.wrappedTooltip(graphics, font, lines, mouseX, mouseY);
+    }
+
+    // Tooltips: the first line says what it is, gray lines after it how it works
+
+    private List<Component> tooltip(int mouseX, int mouseY)
+    {
+        if (help.isHovered())
+            return lines(Component.translatable(MODID + ".organ.help"),
+                    Component.translatable(MODID + ".organ.help.read", ReadKey.READ.getTranslatedKeyMessage()));
+        if (kept.isHovered())
+            return lines(Component.translatable(MODID + ".organ.kept.desc"));
+        for (var size : FrameSize.values())
+        {
+            if (releases.get(size).visible && releases.get(size).isHovered())
+                return lines(Component.translatable(MODID + ".organ.release.desc"), Component.translatable(MODID + ".organ.release.how"));
+            if (confirms.get(size).visible && confirms.get(size).isHovered())
+                return lines(Component.translatable(MODID + ".organ.release.desc").withColor(LACK_COLOR), Component.translatable(MODID + ".organ.release.final"));
+            if (cancels.get(size).visible && cancels.get(size).isHovered())
+                return lines(Component.translatable(MODID + ".organ.release.keep"));
+            if (renames.get(size).visible && renames.get(size).isHovered())
+                return lines(Component.translatable(MODID + ".organ.rename.desc"), Component.translatable(MODID + ".organ.rename.later"));
+        }
+        if (menu.rosterShown())
+            return rosterTooltip(mouseX, mouseY);
+        if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.index < AmalgamationOrganTile.SLOTS)
+            return emptySlotTooltip(hoveredSlot);
+        if (over(mouseX, mouseY, RANKS_X, RANKS_Y, OrganLayout.MAX_RANKS * RANK_PITCH, RANK_H))
+            return lines(Component.translatable(MODID + ".organ.ranks", menu.ranks(), OrganLayout.MAX_RANKS),
+                    Component.translatable(MODID + ".organ.ranks.needs", FrameSize.SMALL.ranks(), FrameSize.MEDIUM.ranks(), FrameSize.LARGE.ranks()));
+        if (over(mouseX, mouseY, WEIGHT_X, weightY() - 1, REAGENT_X + AmalgamationOrganMenu.REAGENT_ROW * SLOT - WEIGHT_X, WEIGHT_H + 2))
+            return weightTooltip();
+        if (over(mouseX, mouseY, BLOOD_X, COST_LABEL_Y - 1, BLOOD_W, COST_BAR_Y + COST_BAR_H + 2 - COST_LABEL_Y))
+            return bloodTooltip();
+        if (over(mouseX, mouseY, ESSENCE_X, COST_LABEL_Y - 1, ESSENCE_W, COST_BAR_Y + COST_BAR_H + 2 - COST_LABEL_Y))
+            return essenceTooltip();
+        if (over(mouseX, mouseY, HYMN_X, COST_LABEL_Y - 1, HYMN_W, COST_BAR_Y + COST_BAR_H + 2 - COST_LABEL_Y))
+            return hymnTooltip();
+        if (calling.visible && calling.isHovered())
+            return lines(Component.translatable(MODID + ".abomination.calling." + menu.calling().getSerializedName() + ".desc"),
+                    Component.translatable(MODID + ".organ.calling.next"));
+        if (recast.visible && recast.isHovered())
+            return lines(Component.translatable(MODID + ".organ.recast.desc"));
+        if (play.isHovered())
+            return playTooltip();
+        for (int index = 0; index < stopButtons.size(); index++)
+            if (stopButtons.get(index).isHovered())
+                return lines(Component.translatable(MODID + ".organ.stop." + OrganStop.values()[index].name().toLowerCase(Locale.ROOT) + ".desc"));
+        if (over(mouseX, mouseY, PAD, WHISPER_Y - 1, PANEL_W - 2 * PAD, font.lineHeight + 1) && refusalKeys().size() > 1)
+            return refusalLines();
+        return List.of();
+    }
+
+    private boolean over(int mouseX, int mouseY, int x, int y, int width, int height)
+    {
+        int dx = mouseX - leftPos - x;
+        int dy = mouseY - topPos - y;
+        return dx >= 0 && dx < width && dy >= 0 && dy < height;
+    }
+
+    private static List<Component> lines(Component first, Component... rest)
+    {
+        var lines = new ArrayList<Component>();
+        lines.add(first);
+        for (var line : rest)
+            lines.add(line.copy().withStyle(ChatFormatting.GRAY));
+        return lines;
+    }
+
+    private List<Component> emptySlotTooltip(Slot slot)
+    {
+        if (slot.index == AmalgamationOrganTile.FRAME)
+            return lines(Component.translatable(MODID + ".organ.frame.empty"), Component.translatable(MODID + ".organ.frame.lesson"));
+        if (slot.index == AmalgamationOrganTile.JAR)
+            return lines(Component.translatable(MODID + ".organ.jar.empty"));
+        var size = laidSize();
+        return lines(Component.translatable(MODID + ".organ.parts.empty"), size == null
+                ? Component.translatable(MODID + ".organ.parts.sizes", FrameSize.SMALL.slots(), FrameSize.MEDIUM.slots(), FrameSize.LARGE.slots())
+                : Component.translatable(MODID + ".organ.parts.holds", size.slots()));
+    }
+
+    private List<Component> weightTooltip()
+    {
+        var first = Component.translatable(MODID + ".organ.weight", partsWeight(), AbominationBalance.budget(bloodTier()));
+        return lines(refused(bit(Refusal.OVER_BUDGET)) ? first.withColor(LACK_COLOR) : first,
+                Component.translatable(MODID + ".organ.weight.bloods", AbominationBalance.budget(BloodTier.MAKER), AbominationBalance.budget(BloodTier.QUICKENED),
+                        AbominationBalance.budget(BloodTier.ICHOR)));
+    }
+
+    private List<Component> bloodTooltip()
+    {
+        var tier = bloodTier();
+        if (tier == BloodTier.MAKER)
+            return lines(Component.translatable(MODID + ".organ.blood", menu.draughts(), draughtsNeeded()), Component.translatable(MODID + ".organ.blood.how"));
+        return lines(Component.translatable(MODID + ".organ.blood.font", Component.translatable(MODID + ".blood." + tier.getSerializedName()), menu.draughts(),
+                draughtsNeeded(), menu.fontDraughts()), Component.translatable(MODID + ".organ.blood.font.how"));
+    }
+
+    private List<Component> essenceTooltip()
+    {
+        var essence = essenceDrawn();
+        if (essence == null)
+            return lines(Component.translatable(MODID + ".organ.essence.none"));
+        return lines(Component.translatable(MODID + ".organ.essence.drawn", essence.named(), menu.playing() ? menu.essence() : 0, essenceNeeded()),
+                Component.translatable(MODID + ".organ.essence.how"));
+    }
+
+    private List<Component> hymnTooltip()
+    {
+        if (menu.holding())
+            return lines(Component.translatable(MODID + ".organ.hymn.held").withColor(LACK_COLOR));
+        int ticks = hymnTicks();
+        if (ticks <= 0)
+            return lines(Component.translatable(MODID + ".organ.hymn.none"));
+        return lines(Component.translatable(MODID + ".organ.hymn.plays", ticks / 20), Component.translatable(MODID + ".organ.hymn.how"));
+    }
+
+    private List<Component> playTooltip()
+    {
+        if (menu.playing())
+            return menu.viewerMakes() ? lines(Component.translatable(MODID + ".organ.break.desc").withColor(LACK_COLOR),
+                    Component.translatable(MODID + ".organ.break.keeps"), Component.translatable(MODID + ".organ.break." + (breakArmed() ? "again" : "twice")))
+                    : lines(Component.translatable(MODID + ".organ.break.maker_only"));
+        if (menu.refusals() != 0)
+            return refusalLines();
+        return lines(Component.translatable(MODID + ".organ.play.desc"), Component.translatable(MODID + ".organ.play.key"));
+    }
+
+    private List<Component> refusalLines()
+    {
+        var lines = new ArrayList<Component>();
+        for (var key : refusalKeys())
+            lines.add(Component.translatable(MODID + ".organ.whisper." + key).withColor(guidance(key) ? MUTED_COLOR : LACK_COLOR));
+        return lines;
+    }
+
+    /** The making laid, standing in the right hole and turning to the cursor; the Shoulder Eye floats there for the first small making. */
+    private void extractPreview(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        if (menu.rosterShown())
+            return;
+        int x0 = leftPos + SIGHT_X;
+        int y0 = topPos + SIGHT_Y;
+        var design = menu.laidDesign();
+        if (design != null)
+        {
+            var body = preview(design);
+            if (body != null)
+            {
+                int scale = switch (design.size())
+                {
+                    case SMALL -> 40;
+                    case MEDIUM -> 26;
+                    case LARGE -> 18;
+                };
+                InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, x0 + 4, y0 + 4, x0 + SIGHT_W - 4, y0 + SIGHT_H - 4, scale, 0.0625F,
+                        mouseX, mouseY, body);
+            }
+            return;
+        }
+        if (lessonLaid() && menu.slots.stream().anyMatch(slot -> slot.index > 0 && slot.index < AmalgamationOrganTile.JAR && slot.hasItem()))
+        {
+            var pose = graphics.pose();
+            pose.pushMatrix();
+            pose.translate(x0 + (SIGHT_W - 48) / 2F, y0 + (SIGHT_H - 48) / 2F);
+            pose.scale(3);
+            graphics.item(new ItemStack(VoidHeartItems.SHOULDER_EYE), 0, 0);
+            pose.popMatrix();
+        }
+    }
+
+    private @Nullable Abomination preview(AbominationDesign design)
+    {
+        if (preview != null && previewDesign == design.pack() && previewSeed == design.seed())
+            return preview;
+        if (minecraft.level == null)
+            return null;
+        var body = Abomination.typeOf(design.size()).create(minecraft.level, EntitySpawnReason.LOAD);
+        if (body == null)
+            return null;
+        // Its render state reads an id, which only joining a world would give it
+        body.setId(-0x0A6A);
+        body.form(design, null);
+        preview = body;
+        previewDesign = design.pack();
+        previewSeed = design.seed();
+        return body;
+    }
+
+    // The roster
+
+    private void extractRoster(GuiGraphicsExtractor graphics)
+    {
+        int x0 = leftPos + ROSTER_X;
+        int y0 = topPos + ROSTER_Y;
+        ResearchScreen.tablet(graphics, new ResearchScreen.Bounds(x0, y0, ROSTER_W, ROSTER_ROW * FrameSize.values().length));
+        int left = x0 + ROSTER_PAD;
+        for (var size : FrameSize.values())
+        {
+            int right = x0 + ROSTER_W - ROSTER_PAD;
+            int top = y0 + size.ordinal() * ROSTER_ROW;
+            if (size.ordinal() > 0)
+                graphics.fill(left, top, right, top + 1, RULE_COLOR);
+            var line = keptLine(size);
+            var seen = line.flatMap(AbominationRoster.Kept::seen);
+            int textX = left + PIP_W + 4;
+            if (renaming == size)
+            {
+                int fieldRight = right - RELEASE_W - CANCEL_W - 12;
+                graphics.fill(textX, top + NAME_DY - 3, fieldRight, top + NAME_DY + font.lineHeight + 1, FIELD_COLOR);
+                graphics.outline(textX, top + NAME_DY - 3, fieldRight - textX, font.lineHeight + 4, FIELD_BORDER);
+                graphics.text(font, font.plainSubstrByWidth(Component.translatable(MODID + ".organ.rename.how").getString(), right - textX), textX,
+                        top + STATUS_DY + 1, MUTED_COLOR, false);
+                continue;
+            }
+            if (releaseArmed == size)
+            {
+                int room = right - RELEASE_W - CANCEL_W - 12 - textX;
+                var name = seen.flatMap(AbominationRoster.Sighting::name).<Component>map(Component::literal)
+                        .orElseGet(() -> Component.translatable(Abomination.typeOf(size).getDescriptionId()));
+                graphics.text(font, font.plainSubstrByWidth(name.getString(), room), textX, top + NAME_DY, TEXT_COLOR, false);
+                graphics.text(font, font.plainSubstrByWidth(Component.translatable(MODID + ".organ.release.ask").getString(), right - textX), textX,
+                        top + STATUS_DY, LACK_COLOR, false);
+                continue;
+            }
+            // A kept creature's name line leaves room for its Name and Release plates: its wound stands by its name, its kind left to the row's tooltip
+            int rowRight = right;
+            if (line.isPresent())
+                right -= RELEASE_W + 4 + RENAME_W + 6;
+            int nameRight = right;
+            if (seen.isPresent())
+            {
+                var sighting = seen.get();
+                graphics.fill(left, top + NAME_DY - 1, left + PIP_W, top + STATUS_DY + font.lineHeight - 2, pipColor(sighting.design().blood(), false));
+                var wound = Component.translatable(MODID + ".organ.roster.wound." + sighting.wound());
+                graphics.text(font, wound, right - font.width(wound), top + NAME_DY, sighting.wound() >= GRAVE_WOUND ? LACK_COLOR : MUTED_COLOR, false);
+                nameRight -= font.width(wound) + 6;
+            }
+            else if (line.isEmpty())
+            {
+                var kind = sizeName(size);
+                graphics.text(font, kind, right - font.width(kind), top + NAME_DY, MUTED_COLOR, false);
+                nameRight -= font.width(kind) + 6;
+            }
+            var name = seen.flatMap(AbominationRoster.Sighting::name).<Component>map(Component::literal)
+                    .orElseGet(() -> Component.translatable(Abomination.typeOf(size).getDescriptionId()));
+            graphics.text(font, font.plainSubstrByWidth(name.getString(), nameRight - textX), textX, top + NAME_DY, line.isPresent() ? TEXT_COLOR : MUTED_COLOR,
+                    false);
+            var status = status(line);
+            graphics.text(font, font.plainSubstrByWidth(status.getString(), rowRight - textX), textX, top + STATUS_DY, statusColor(line), false);
+        }
+    }
+
+    /** The roster row under the cursor, if any. */
+    private @Nullable FrameSize rosterRow(int mouseX, int mouseY)
+    {
+        int row = (mouseY - topPos - ROSTER_Y) / ROSTER_ROW;
+        int x = mouseX - leftPos - ROSTER_X;
+        if (mouseY < topPos + ROSTER_Y || row >= FrameSize.values().length || x < 0 || x >= ROSTER_W)
+            return null;
+        return FrameSize.values()[row];
+    }
+
+    /** The body of the creature on the roster row under the cursor, as last seen, with its jar if it rests in one; none off the rows or their plates. */
+    private @Nullable KeptCreatureTooltip keptCreature(int mouseX, int mouseY)
+    {
+        if (!menu.rosterShown() || kept.isHovered())
+            return null;
+        var size = rosterRow(mouseX, mouseY);
+        if (size == null || renaming == size || releases.get(size).isHovered() || confirms.get(size).isHovered() || cancels.get(size).isHovered()
+            || renames.get(size).isHovered())
+            return null;
+        var sighting = keptLine(size).flatMap(AbominationRoster.Kept::seen).orElse(null);
+        if (sighting == null)
+            return null;
+        var body = keptBody(sighting);
+        if (body == null)
+            return null;
+        return new KeptCreatureTooltip(body, sighting.jarred() ? GlassJarItem.picturing(sighting.design()) : ItemStack.EMPTY);
+    }
+
+    /** A body formed from a sighting's design, its hide torn as the sighting saw it, made once per creature while the screen is open. */
+    private @Nullable Abomination keptBody(AbominationRoster.Sighting sighting)
+    {
+        var design = sighting.design();
+        long key = design.seed() * 31 + design.pack();
+        var body = keptBodies.get(key);
+        if (body == null)
+        {
+            if (minecraft.level == null)
+                return null;
+            body = Abomination.typeOf(design.size()).create(minecraft.level, EntitySpawnReason.LOAD);
+            if (body == null)
+                return null;
+            // Its render state reads an id, which only joining a world would give it
+            body.setId(-0x0A6B - keptBodies.size());
+            body.form(design, null);
+            keptBodies.put(key, body);
+        }
+        body.setHealth(body.getMaxHealth() * woundShare(sighting.wound()));
+        return body;
+    }
+
+    /** A share of health that shows this wound stage: whole at the top, then just under each threshold. */
+    private static float woundShare(int wound)
+    {
+        return wound <= 0 ? 1 : AbominationBalance.WOUND_STAGES[Math.min(wound, AbominationBalance.WOUND_STAGES.length) - 1] - 0.01F;
+    }
+
+    /** A row's blood, kind and whole status, which its line may have had to cut short. */
+    private List<Component> rosterTooltip(int mouseX, int mouseY)
+    {
+        var size = rosterRow(mouseX, mouseY);
+        if (size == null)
+            return List.of();
+        var line = keptLine(size);
+        var lines = new ArrayList<Component>();
+        line.flatMap(AbominationRoster.Kept::seen).ifPresent(sighting ->
+        {
+            lines.add(kind(sighting.design()));
+            lines.add(Component.translatable(MODID + ".blood." + sighting.design().blood().getSerializedName()));
+        });
+        lines.add(status(line));
+        return lines;
+    }
+
+    private Optional<AbominationRoster.Kept> keptLine(FrameSize size)
+    {
+        return menu.getKept().stream().filter(line -> line.size() == size).findFirst();
+    }
+
+    private static Component kind(AbominationDesign design)
+    {
+        return Component.translatable(MODID + ".organ.roster.kind", sizeName(design.size()),
+                Component.translatable(MODID + ".abomination.form." + design.form().name().toLowerCase(Locale.ROOT)), calling(design.calling()));
+    }
+
+    private static Component sizeName(FrameSize size)
+    {
+        return Component.translatable(MODID + ".abomination.size." + size.getSerializedName());
+    }
+
+    private static Component calling(Calling calling)
+    {
+        return Component.translatable(MODID + ".abomination.calling." + calling.getSerializedName());
+    }
+
+    private static Component status(Optional<AbominationRoster.Kept> line)
+    {
+        if (line.isEmpty())
+            return Component.translatable(MODID + ".organ.roster.empty");
+        var seen = line.get().seen();
+        if (seen.isEmpty())
+            return Component.translatable(MODID + ".organ.roster.unseen");
+        var sighting = seen.get();
+        if (sighting.jarred())
+            return Component.translatable(MODID + ".organ.roster.jarred");
+        if (sighting.borrower().isPresent())
+            return line.get().borrower().isEmpty() ? Component.translatable(MODID + ".organ.roster.lent.mate")
+                    : Component.translatable(MODID + ".organ.roster.lent", line.get().borrower());
+        var pos = sighting.pos();
+        var dimension = sighting.dimension().identifier();
+        return Component.translatable(MODID + ".organ.roster.loose", pos.getX(), pos.getY(), pos.getZ(),
+                Component.translatableWithFallback(MODID + ".dimension." + dimension.getNamespace() + "." + dimension.getPath(), dimension.getPath()));
+    }
+
+    /** Lilac at rest in a jar, teal loose and its maker's to call, gold with a mate, muted when nothing is known. */
+    private static int statusColor(Optional<AbominationRoster.Kept> line)
+    {
+        var seen = line.flatMap(AbominationRoster.Kept::seen);
+        if (seen.isEmpty())
+            return MUTED_COLOR;
+        if (seen.get().jarred())
+            return KNOWN_COLOR;
+        return seen.get().borrower().isPresent() ? ACTIVE_COLOR : FRONTIER_COLOR;
+    }
+
+    // The whisper: the first thing keeping the making from playing, and how many more there are, all of them listed when it is hovered
+
+    private void extractWhisper(GuiGraphicsExtractor graphics)
+    {
+        String key;
+        int color;
+        var refusals = refusalKeys();
+        if (menu.playing())
+        {
+            key = menu.holding() ? "held" : menu.playingBlood() == BloodTier.MAKER ? "plays" : "plays_font";
+            color = menu.holding() ? LACK_COLOR : ACTIVE_COLOR;
+        }
+        else if (refusals.isEmpty())
+        {
+            key = menu.frame().isEmpty() ? "lesson" : menu.fontBlood().tier() == BloodTier.MAKER ? "ready" : "ready_font";
+            color = FRONTIER_COLOR;
+        }
+        else
+        {
+            key = refusals.getFirst();
+            color = guidance(key) ? MUTED_COLOR : LACK_COLOR;
+        }
+        var more = menu.playing() || refusals.size() < 2 ? "" : " " + Component.translatable(MODID + ".organ.whisper.more", refusals.size() - 1).getString();
+        int room = PANEL_W - 2 * PAD - font.width(more);
+        var line = font.plainSubstrByWidth(ResearchScreen.marked(Component.translatable(MODID + ".organ.whisper." + key), color).getString(), room);
+        int x = leftPos + (PANEL_W - font.width(line) - font.width(more)) / 2;
+        graphics.text(font, line, x, topPos + WHISPER_Y, color, false);
+        graphics.text(font, more, x + font.width(line), topPos + WHISPER_Y, MUTED_COLOR, false);
+    }
+
+    /** Steps still to take rather than mistakes, told muted. */
+    private static boolean guidance(String key)
+    {
+        return key.equals("no_frame") || key.equals("no_jar");
+    }
+
+    /** Everything keeping the making from being played, in the order a maker would put them right. */
+    private List<String> refusalKeys()
+    {
+        int refusals = menu.refusals();
+        var keys = new ArrayList<String>();
+        if (menu.playing() || refusals == 0)
+            return keys;
+        if ((refusals & AmalgamationOrganTile.REFUSE_NOT_RESEARCHED) != 0)
+            keys.add("not_researched");
+        if ((refusals & AmalgamationOrganTile.REFUSE_NO_FONT) != 0)
+            keys.add("no_font");
+        if ((refusals & AmalgamationOrganTile.REFUSE_NO_FRAME) != 0)
+            keys.add("no_frame");
+        if ((refusals & AmalgamationOrganTile.REFUSE_STRAY_REAGENT) != 0)
+            keys.add("stray_reagent");
+        Arrays.stream(Refusal.values()).filter(refusal -> (refusals & bit(refusal)) != 0).forEach(refusal -> keys.add(refusal.name().toLowerCase(Locale.ROOT)));
+        if ((refusals & AmalgamationOrganTile.REFUSE_NO_JAR) != 0 && (!menu.frame().isEmpty() || keys.isEmpty()))
+            keys.add("no_jar");
+        return keys;
+    }
+}

@@ -116,6 +116,14 @@ public final class SeepMath
         return Math.max(1, Math.round(ALIVE_PER_WIDTH * clampWidth(width)));
     }
 
+    /**
+     * Contravoid a second an open fissure leaks into collectors. A wound leaks none, and neither does a fissure drawing shut.
+     */
+    public static float contravoidPerSecond(float width, boolean wound, boolean closing)
+    {
+        return wound || closing ? 0 : CONTRAVOID_PER_WIDTH * clampWidth(width);
+    }
+
     public static int closeCost(float width)
     {
         return Math.round(CLOSE_COST_PER_WIDTH * clampWidth(width));

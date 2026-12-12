@@ -56,8 +56,9 @@ public final class CarvingRender
     private static final float  GLOW_LIFT       = 0.006F;
     private static final float  GHOST_LIFT      = 0.01F;
     private static final double DRAW_RANGE      = 128;
-    /** The colour a groove reaches fully lit, from its own dark colour in the mural. */
+    /** The colour a groove reaches fully lit, from its own dark colour in the mural: ley teal for the Daedalus, the pilgrims' green for the Shores. */
     private static final int    GLOW_LIT        = 0x6BDBC0;
+    private static final int    SHORES_LIT      = 0x4FC86A;
     private static final int    PREVIEW_RGB     = 0x86EEDB;
     private static final float  GHOST_LOW       = 0.45F;
     private static final float  GHOST_HIGH      = 0.85F;
@@ -73,7 +74,15 @@ public final class CarvingRender
     private static final Map<String, Identifier> laidTextures = new HashMap<>();
     private static final Map<String, Identifier> ghostTextures = new HashMap<>();
     private static final Map<CarvingKind, int[]> murals = new EnumMap<>(CarvingKind.class);
-    private static final Map<CarvingKind, int[]> grooves = new EnumMap<>(CarvingKind.class);
+    private static final Map<CarvingKind, Lines> grooves = new EnumMap<>(CarvingKind.class);
+
+    /**
+     * What a whole carving lights: the pixels of its lines as indexes into its mural, how brightly each may glow from its alpha in the lines' mask, and the
+     * heart the light runs out from.
+     */
+    private record Lines(int[] pixels, float[] weights, float heartU, float heartV)
+    {
+    }
 
     private CarvingRender()
     {
@@ -180,7 +189,7 @@ public final class CarvingRender
             {
                 long whole = wholeSince.getOrDefault(carving.id(), Long.MIN_VALUE);
                 float since = whole == Long.MIN_VALUE ? Float.POSITIVE_INFINITY : level.getGameTime() - whole + levelState.worldPartialTicks;
-                var groove = grooves(carving.kind());
+                var groove = lines(carving.kind());
                 var mural = mural(carving.kind());
                 if (groove != null && mural != null)
                     collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(FaceRuneTextures.white()), (pose, buffer) ->
@@ -191,41 +200,32 @@ public final class CarvingRender
         preview(context, minecraft.player, minecraft.hitResult, camera, time);
     }
 
-    /** Each groove pixel of a whole carving, drawn from its dark colour toward lit teal and lighting itself as much. */
-    private static void glow(PoseStack.Pose pose, VertexConsumer buffer, Carving carving, int[] mural, int[] groove, int[] lights, Vector3f normal, Vec3 camera,
+    /** Each groove pixel of a whole carving, drawn from its dark colour toward its lit colour and lighting itself as much. */
+    private static void glow(PoseStack.Pose pose, VertexConsumer buffer, Carving carving, int[] mural, Lines groove, int[] lights, Vector3f normal, Vec3 camera,
             double time, float since)
     {
         var frame = carving.frame();
-        int width = carving.kind().pattern().width();
+        var kind = carving.kind();
+        int width = kind.pattern().width();
         int pixels = CarvingPattern.PIXELS;
-        float heartU = heartU(carving.kind());
-        float heartV = heartV(carving.kind());
+        var look = kind == CarvingKind.SHORES ? CarvingGlow.EYES : CarvingGlow.LINES;
+        int lit = kind == CarvingKind.SHORES ? SHORES_LIT : GLOW_LIT;
         long seed = carving.id() * 0x9E3779B97F4A7C15L;
-        for (int pixel : groove)
+        for (int i = 0; i < groove.pixels().length; i++)
         {
+            int pixel = groove.pixels()[i];
             int u = pixel % width;
             int v = pixel / width;
-            float amount = CarvingGlow.amount(u, v, heartU, heartV, time, since, seed);
+            float amount = groove.weights()[i] * CarvingGlow.amount(u, v, groove.heartU(), groove.heartV(), time, since, seed, look);
             if (amount <= 0)
                 continue;
-            int colour = 0xFF000000 | lerpColour(mural[pixel] & 0xFFFFFF, GLOW_LIT, amount);
+            int colour = 0xFF000000 | lerpColour(mural[pixel] & 0xFFFFFF, lit, amount);
             int light = glowing(lights[v / pixels * frame.blocksWide() + u / pixels], amount);
             vertex(pose, buffer, frame.at(u, v, GLOW_LIFT), camera, 0, 0, colour, light, normal);
             vertex(pose, buffer, frame.at(u, v + 1, GLOW_LIFT), camera, 0, 1, colour, light, normal);
             vertex(pose, buffer, frame.at(u + 1, v + 1, GLOW_LIFT), camera, 1, 1, colour, light, normal);
             vertex(pose, buffer, frame.at(u + 1, v, GLOW_LIFT), camera, 1, 0, colour, light, normal);
         }
-    }
-
-    /** Where the light runs out from: the heart of the maze. */
-    private static float heartU(CarvingKind kind)
-    {
-        return 24;
-    }
-
-    private static float heartV(CarvingKind kind)
-    {
-        return 38;
     }
 
     /** Light raised to its own as much as it glows, as the mosaic's veins light themselves. */
@@ -344,18 +344,49 @@ public final class CarvingRender
         return pixels;
     }
 
-    /** The pixels of a kind's grooves, as indexes into its mural. */
-    private static int @Nullable [] grooves(CarvingKind kind)
+    /**
+     * The pixels of a kind's lines. The light runs out from the heart of the Daedalus's maze, and from the brightest of the Shores mosaic's eyes, the
+     * chained throne's.
+     */
+    private static @Nullable Lines lines(CarvingKind kind)
     {
         var known = grooves.get(kind);
         if (known != null)
             return known;
-        var lines = read(linesOf(kind), kind.pattern());
-        if (lines == null)
+        var mask = read(linesOf(kind), kind.pattern());
+        if (mask == null)
             return null;
-        var found = java.util.stream.IntStream.range(0, lines.length).filter(pixel -> ARGB.alpha(lines[pixel]) > 0).toArray();
-        grooves.put(kind, found);
-        return found;
+        int width = kind.pattern().width();
+        var found = java.util.stream.IntStream.range(0, mask.length).filter(pixel -> ARGB.alpha(mask[pixel]) > 0).toArray();
+        var weights = new float[found.length];
+        int brightest = 0;
+        for (int i = 0; i < found.length; i++)
+        {
+            int alpha = ARGB.alpha(mask[found[i]]);
+            weights[i] = alpha / 255F;
+            brightest = Math.max(brightest, alpha);
+        }
+        float heartU = 24;
+        float heartV = 38;
+        if (kind != CarvingKind.DAEDALUS)
+        {
+            float sumU = 0;
+            float sumV = 0;
+            int count = 0;
+            for (int pixel : found)
+            {
+                if (ARGB.alpha(mask[pixel]) < brightest)
+                    continue;
+                sumU += pixel % width + 0.5F;
+                sumV += pixel / width + 0.5F;
+                count++;
+            }
+            heartU = sumU / count;
+            heartV = sumV / count;
+        }
+        var lines = new Lines(found, weights, heartU, heartV);
+        grooves.put(kind, lines);
+        return lines;
     }
 
     private static int @Nullable [] read(Identifier texture, CarvingPattern pattern)

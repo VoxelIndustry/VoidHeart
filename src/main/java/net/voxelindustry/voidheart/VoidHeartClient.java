@@ -119,6 +119,7 @@ import net.voxelindustry.voidheart.client.render.KleinStarRender;
 import net.voxelindustry.voidheart.client.render.WallPassageRender;
 import net.voxelindustry.voidheart.client.model.VoidHeartModelLoadingPlugin;
 import net.voxelindustry.voidheart.client.particle.ShroudMoteParticle;
+import net.voxelindustry.voidheart.client.particle.AsphodelMoteParticle;
 import net.voxelindustry.voidheart.client.particle.ShroudSmokeParticle;
 import net.voxelindustry.voidheart.client.render.shroud.ShroudAltarRender;
 import net.voxelindustry.voidheart.client.particle.DepthsShoals;
@@ -168,6 +169,7 @@ import net.voxelindustry.voidheart.client.render.AnchorGlintRender;
 import net.voxelindustry.voidheart.client.render.RiftGlintRender;
 import net.voxelindustry.voidheart.common.content.armillary.RiftGlints;
 import net.voxelindustry.voidheart.client.render.AnchorWaypointRender;
+import net.voxelindustry.voidheart.client.render.abomination.ChimeLinkRender;
 import net.voxelindustry.voidheart.common.ley.anchor.AnchorGlints;
 import net.voxelindustry.voidheart.client.render.LeyDebugRender;
 import net.voxelindustry.voidheart.client.render.divining.LeyDiviningRender;
@@ -246,6 +248,12 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.SARCOPHAGUS, SarcophagusRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.VOID_ALTAR, VoidAltarRender::new);
         // Both machines hum while they work, swelling as the altar warms and as the forge's beam forms
+        // A bundle's dark changes no light the engine holds, so the meshes it reaches are redrawn by hand
+        net.voxelindustry.voidheart.common.content.allicium.AlliciumBundleTile.clientRedraw = (level, sections) ->
+        {
+            if (level instanceof net.minecraft.client.multiplayer.ClientLevel clientLevel)
+                clientLevel.setSectionRangeDirty(sections[0], sections[1], sections[2], sections[3], sections[4], sections[5]);
+        };
         net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.clientSounds = altar -> net.voxelindustry.voidheart.client.sound.MachineHum.follow(altar,
                 net.voxelindustry.voidheart.common.setup.VoidHeartSounds.ALTAR_HUM,
                 () -> altar.isCrafting() ? Math.min(1F, altar.getWarmProgress() / (float) net.voxelindustry.voidheart.common.content.altar.VoidAltarTile.WARMING_TIME) : 0);
@@ -277,9 +285,17 @@ public class VoidHeartClient implements ClientModInitializer
                 net.voxelindustry.voidheart.client.render.atelier.AtelierOrreryRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.hoard.HoardContent.HOARD_COFFER_TILE,
                 net.voxelindustry.voidheart.client.render.HoardCofferRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.TRAWLER_CROWN_TILE,
+                net.voxelindustry.voidheart.client.render.TrawlerCrownRender::new);
         // The tool floats where the void altar's item does, the mending altar being its shape in amber
         BlockEntityRenderers.register(VoidHeartTiles.MENDING_ALTAR, ctx -> new FloatingItemRender<MendingAltarTile>(ctx, MendingAltarTile::getTool, 1 + 2 / 16D));
         BlockEntityRenderers.register(VoidHeartTiles.DORMANT_TREANT, DormantTreantRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.WIND_CHIME_TILE,
+                net.voxelindustry.voidheart.client.render.abomination.WindChimeRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN_TILE,
+                net.voxelindustry.voidheart.client.render.abomination.KnittingRender::new);
+        net.voxelindustry.voidheart.client.abomination.SensedFoes.register();
+        net.voxelindustry.voidheart.client.abomination.organ.OrganVoices.register();
         BlockEntityRenderers.register(VoidHeartTiles.SANDFALL_SOURCE, net.voxelindustry.voidheart.client.render.glassed.SandfallRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.CRAB_MOUND, net.voxelindustry.voidheart.client.render.glassed.CrabMoundRender::new);
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "sandfall"),
@@ -309,8 +325,13 @@ public class VoidHeartClient implements ClientModInitializer
         MenuScreens.register(VoidHeartMenus.PERMEABLE_BARRIER, PermeableBarrierScreen::new);
         MenuScreens.register(VoidHeartMenus.KNOWLEDGE_REPOSITORY, ResearchScreen::new);
         MenuScreens.register(VoidHeartMenus.ARMILLARY, ArmillaryScreen::new);
+        MenuScreens.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN_MENU, net.voxelindustry.voidheart.client.screen.AmalgamationOrganScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.View.TYPE, (payload, context) -> ArmillaryScreen.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.Tremor.TYPE, (payload, context) -> ArmillaryTremor.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.trawler.TrawlPayloads.Loosen.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.HaulTearRender.receive(payload));
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.HaulTearRender::collectSubmits);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> net.voxelindustry.voidheart.client.render.HaulTearRender.clear());
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Laid.TYPE, (payload, context) -> ComplexRender.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.rune.RuneStrainSync.Strain.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.common.content.rune.RuneText.bearable = payload::bearable);
@@ -318,7 +339,7 @@ public class VoidHeartClient implements ClientModInitializer
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> ComplexRender.chunkLoaded(level, chunk.getPos().pack()));
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Ghost.TYPE, (payload, context) -> ComplexRender.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Fire.TYPE, (payload, context) -> ComplexRender.receive(payload));
-        ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Dark.TYPE, (payload, context) -> ComplexRender.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Look.TYPE, (payload, context) -> ComplexRender.receive(payload));
         LevelRenderEvents.COLLECT_SUBMITS.register(ComplexRender::collectSubmits);
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.carving.CarvingPayloads.Laid.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.client.render.carving.CarvingRender.receive(payload));
@@ -360,11 +381,17 @@ public class VoidHeartClient implements ClientModInitializer
         ItemTooltipCallback.EVENT.register(BrewTooltip::append);
         net.voxelindustry.voidheart.client.AvengingReachTooltip.register();
         ClientTickEvents.END_CLIENT_TICK.register(OilEmbers::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.sin.AppetiteSparks::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.sin.SecondMouthClient::tick);
+        net.voxelindustry.voidheart.common.content.sin.appetite.Appetites.openFromSlot = slot -> ClientPlayNetworking.send(
+                new net.voxelindustry.voidheart.common.content.sin.appetite.AppetitePayloads.Open(slot));
         LevitationClient.register();
         net.voxelindustry.voidheart.client.render.altar.AltarChoiceHint.register();
         net.voxelindustry.voidheart.client.screen.ReadKey.register();
+        net.voxelindustry.voidheart.client.screen.HoardBagKey.register();
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
+        net.voxelindustry.voidheart.client.shores.ShoresClient.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
         net.voxelindustry.voidheart.client.SingingSway.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.SingingSway::tick);
@@ -375,6 +402,8 @@ public class VoidHeartClient implements ClientModInitializer
 
         ClientPlayNetworking.registerGlobalReceiver(ShieldPayloads.Hit.TYPE, (payload, context) -> ShieldHits.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(BlueprintPayloads.Offer.TYPE, (payload, context) -> BlueprintScreen.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.abomination.bell.BellPayloads.Open.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.screen.TendingBellScreen.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.atelier.AtelierPayloads.Read.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.client.screen.LeafScreen.open(payload.leaf()));
         ClientTickEvents.END_CLIENT_TICK.register(ShieldHits::tick);
@@ -394,11 +423,17 @@ public class VoidHeartClient implements ClientModInitializer
         EntityRendererRegistry.register(VoidArmorContent.PARKED_ARMOR, ParkedArmorRender::new);
         BlockEntityRenderers.register(VoidArmorContent.VOID_ARMOR_BASE_TILE, VoidArmorBaseRender::new);
         MenuScreens.register(VoidHeartMenus.APPARATUS, ApparatusScreen::new);
+        MenuScreens.register(net.voxelindustry.voidheart.common.energy.reactor.ContravoidReactorContent.REACTOR_INTAKE_MENU,
+                net.voxelindustry.voidheart.client.screen.ReactorIntakeScreen::new);
+        MenuScreens.register(VoidHeartMenus.APPETITE, net.voxelindustry.voidheart.client.screen.AppetiteScreen::new);
         MenuScreens.register(RuneContent.GRAVING_MENU, GravingScreen::new);
         MenuScreens.register(VoidArmorContent.VOID_ARMOR_MENU, VoidArmorScreen::new);
         MenuScreens.register(HoardContent.HOARD_MENU, HoardScreen::new);
         MenuScreens.register(net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceContent.VOID_FURNACE_MENU,
                 net.voxelindustry.voidheart.client.screen.VoidFurnaceScreen::new);
+        net.voxelindustry.voidheart.client.render.AnchorDepthProperty.register();
+        MenuScreens.register(net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.TRAWLER_MENU,
+                net.voxelindustry.voidheart.client.screen.TrawlerScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(HoardPayloads.Page.TYPE, (payload, context) ->
         {
             if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == payload.containerId())
@@ -438,6 +473,8 @@ public class VoidHeartClient implements ClientModInitializer
         ClientTooltipComponentCallback.EVENT.register(data -> data instanceof ApparatusTooltip tooltip ? new ClientApparatusTooltip(tooltip) : null);
         ClientTooltipComponentCallback.EVENT.register(data -> data instanceof net.voxelindustry.voidheart.client.screen.ItemRowsTooltip rows
                 ? new net.voxelindustry.voidheart.client.screen.ItemRowsTooltip.Client(rows) : null);
+        ClientTooltipComponentCallback.EVENT.register(data -> data instanceof net.voxelindustry.voidheart.client.screen.KeptCreatureTooltip creature
+                ? new net.voxelindustry.voidheart.client.screen.KeptCreatureTooltip.Client(creature) : null);
         ModelLayerRegistry.registerModelLayer(ApparatusWornRender.LAYER, ApparatusWornRender::createLayer);
         for (var apparatus : List.of(VoidHeartItems.LESSER_SHIELDING_APPARATUS, VoidHeartItems.GREATER_SHIELDING_APPARATUS, VoidHeartItems.SUPREME_SHIELDING_APPARATUS))
             TrinketRendererRegistry.registerRenderer(apparatus, ApparatusWornRender::new);
@@ -466,6 +503,8 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.GREAT_RAVENOUS_STORAGE, GreatRavenousStorageRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.MALIGNANT_TORMENTER, MalignantTormenterRender::new);
         SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "malignant_tormenter"), MalignantTormenterItemRender.Unbaked.MAP_CODEC);
+        SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "jarred_abomination"),
+                net.voxelindustry.voidheart.client.render.abomination.JarredAbominationItemRender.Unbaked.MAP_CODEC);
         SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "blight_edge"), BlightEdgeRender.Unbaked.MAP_CODEC);
         SinClientModels.register();
         SinFlare.register();
@@ -492,6 +531,9 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.LIGHT_SHAFT_TILE, net.voxelindustry.voidheart.client.render.cathedral.LightShaftRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARC_COLLAR, net.voxelindustry.voidheart.client.render.daedalus.ArcCollarRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SWINGING_FLIGHT, net.voxelindustry.voidheart.client.render.daedalus.SwingingFlightRender::new);
+        net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.render.GunlayerRangefinderRender.LAYER,
+                net.voxelindustry.voidheart.client.render.GunlayerRangefinderRender::createLayer);
+        BlockEntityRenderers.register(VoidHeartTiles.GUNLAYER_RANGEFINDER, net.voxelindustry.voidheart.client.render.GunlayerRangefinderRender::new);
         net.voxelindustry.voidheart.client.render.daedalus.WrithingFoldRender.register();
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.WATCHING_MONOLITH_TILE, net.voxelindustry.voidheart.client.render.voidtemple.WatchingMonolithRender::new);
         EntityRenderers.register(TheatreContent.FALLING_CHANDELIER, net.voxelindustry.voidheart.client.render.theatre.FallingChandelierRender::new);
@@ -520,6 +562,8 @@ public class VoidHeartClient implements ClientModInitializer
             net.voxelindustry.voidheart.client.render.carving.CarvingRender.clear();
             LeyDebugRender.clear();
             LeyDiviningRender.clear();
+            net.voxelindustry.voidheart.client.render.sin.OreScentRender.clear();
+            net.voxelindustry.voidheart.client.render.sin.SecondMouthClient.clear();
             AnchorWaypointRender.clear();
             AnchorGlintRender.clear();
             RiftGlintRender.clear();
@@ -544,6 +588,16 @@ public class VoidHeartClient implements ClientModInitializer
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusLeyLayer::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.portal.PortalSurfaces::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.portal.PortalSurfaceRender::collectSubmits);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.portal.DoorSurfaces::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.door.DoorGuise::tick);
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.door.DoorGuiseRender::collectSubmits);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.door.DoorGuises.Guises.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.door.DoorGuise.receive(payload));
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.portal.DoorSurfaceRender::collectSubmits);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.door.DoorSights.Sight.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.portal.DoorSurfaces.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.door.DoorSights.Forget.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.portal.DoorSurfaces.forget(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.portalframe.PortalPayloads.Sight.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.client.render.portal.PortalSurfaces.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.portalframe.PortalPayloads.Crossed.TYPE,
@@ -579,7 +633,10 @@ public class VoidHeartClient implements ClientModInitializer
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.theatre.TheatreMusic::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDebugRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(LeyDiviningRender::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.sin.OreScentRender::collectSubmits);
+        net.voxelindustry.voidheart.client.render.sin.OreScentRender.register();
         LevelRenderEvents.COLLECT_SUBMITS.register(AnchorWaypointRender::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(ChimeLinkRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(AnchorGlintRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(RiftGlintRender::collectSubmits);
 
@@ -594,6 +651,13 @@ public class VoidHeartClient implements ClientModInitializer
         KleinStarRender.register();
 
         var particles = ParticleProviderRegistry.getInstance();
+        particles.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.ORGAN_BREATH,
+                spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) -> new net.voxelindustry.voidheart.client.particle.OrganBreathParticle(level, x, y, z, xAux, yAux, zAux, spriteSet));
+        particles.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.ORGAN_GLINT,
+                spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) -> new net.voxelindustry.voidheart.client.particle.OrganGlintParticle(level, x, y, z, spriteSet.get(random)));
+        particles.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.FONT_RIPPLE,
+                spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) -> new net.voxelindustry.voidheart.client.particle.FontRippleParticle(level, x, y, z, spriteSet));
+
         particles.register(
                 ALTAR_VOID_PARTICLE,
                 spriteSet ->
@@ -706,6 +770,8 @@ public class VoidHeartClient implements ClientModInitializer
                 new ShroudSmokeParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(SHROUD_MOTE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new ShroudMoteParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        particles.register(ASPHODEL_MOTE_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new AsphodelMoteParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(VoidHeart.FUNERARY_FLAME_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new FuneraryFlameParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
     }

@@ -4,6 +4,7 @@ import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.palace.PalaceContent;
 import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
+import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -12,6 +13,7 @@ import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierProp;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
 import java.util.List;
 import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -53,9 +55,21 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
     @Override
     public void generate()
     {
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.ORGAN_PIPE);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.SINEWED_ORGAN_PIPE);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.MARROWED_ORGAN_PIPE);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.KNITTED_FLESH_BLOCK);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.KNEADED_EARTH_BLOCK);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.ORGAN_FONT);
+        add(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.WIND_CHIME, block -> createSinglePropConditionTable(block,
+                net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock.HALF, DoubleBlockHalf.LOWER));
         this.dropSelf(VoidHeartBlocks.VOID_SKELETON_HEAD);
         this.dropSelf(VoidHeartBlocks.INGROWN_KNOT);
         this.dropSelf(VoidHeartBlocks.CONDUCTOR_COIL);
+        this.dropSelf(VoidHeartBlocks.STOKER_WHISTLE);
+        this.dropSelf(VoidHeartBlocks.MARSHAL_LAMP);
+        this.dropSelf(VoidHeartBlocks.GUNLAYER_RANGEFINDER);
         this.dropSelf(VoidHeartBlocks.CRIER_BELL);
         this.dropSelf(VoidHeartBlocks.DIVER_HELMET);
         this.dropSelf(VoidHeartBlocks.REGISTRAR_LEDGER);
@@ -94,10 +108,21 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         for (var prop : DaedalusProp.values())
             this.dropSelf(VoidHeartBlocks.daedalusProp(prop));
         for (var prop : UnderwayProp.values())
-            this.dropSelf(VoidHeartBlocks.underwayProp(prop));
+        {
+            // An armed cell case broken by hand is defused and gone; only one that was never armed is carried off
+            if (UnderwayCellBlock.isCell(prop))
+                add(VoidHeartBlocks.underwayProp(prop), block -> LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
+                        .setRolls(ContextIntProviders.exactly(1))
+                        .add(LootItem.lootTableItem(block)
+                                .when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties()
+                                        .hasProperty(UnderwayCellBlock.ARMED, false)))))));
+            else
+                this.dropSelf(VoidHeartBlocks.underwayProp(prop));
+        }
         for (var prop : AtelierProp.values())
             if (prop.isSingle() && !prop.isFixed())
                 this.dropSelf(AtelierContent.prop(prop));
+        this.dropSelf(AtelierContent.ASPHODEL);
         for (var block : List.of(VoidHeartBlocks.UNDERWAY_GRATING, VoidHeartBlocks.UNDERWAY_STEEL_STAIRS, VoidHeartBlocks.UNDERWAY_TRUNK_RAIL, VoidHeartBlocks.UNDERWAY_TRACK_TIE,
                 VoidHeartBlocks.UNDERWAY_FEEDER_RAIL, VoidHeartBlocks.UNDERWAY_BALLAST, VoidHeartBlocks.UNDERWAY_RUBBLE))
             this.dropSelf(block);
@@ -113,6 +138,17 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropDepths();
         dropGlassed();
         dropSaltPits();
+        for (var block : List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS_PANE, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
+                ShoresContent.PALE_ASHLAR, ShoresContent.PALE_ASHLAR_STAIRS, ShoresContent.BLED_ASHLAR, ShoresContent.RUNE_CUT_ASHLAR, ShoresContent.PALE_FLAGSTONE,
+                ShoresContent.PALE_NICHE, ShoresContent.FIELD_CANVAS, ShoresContent.FIELD_CANVAS_STAIRS))
+            dropSelf(block);
+        add(ShoresContent.FIELD_CANVAS_SLAB, this::createSlabItemTable);
+        dropOther(ShoresContent.PALE_RELIEF, ShoresContent.PALE_ASHLAR);
+        add(ShoresContent.KILN_CRUCIBLE, block -> LootTable.lootTable()
+                .withPool(applyExplosionCondition(block, LootPool.lootPool().add(LootItem.lootTableItem(VoidHeartItems.BLACK_BLOOD))))
+                .withPool(applyExplosionCondition(block, LootPool.lootPool().add(LootItem.lootTableItem(VoidHeartItems.PILGRIM_CLOTH)
+                        .apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 2))))))
+                .withPool(applyExplosionCondition(block, LootPool.lootPool().add(LootItem.lootTableItem(ShoresContent.TIDE_GLASS)))));
         dropGeode();
         dropTheatre();
         dropFoundry();
@@ -121,6 +157,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropMycosis();
         dropDaedalusDecor();
         EnergyDatagen.loot(this);
+        net.voxelindustry.voidheart.common.content.allicium.AlliciumDatagen.loot(this);
 
         dropBundles();
     }

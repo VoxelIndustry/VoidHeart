@@ -33,6 +33,9 @@ public class VoidHeartModelLoadingPlugin implements ModelLoadingPlugin
 
         pluginContext.modifyBlockModelAfterBake().register((model, context) ->
         {
+            // Any door a Void Key can link may be drawn as a void door
+            if (net.voxelindustry.voidheart.client.render.door.DoorGuise.turns(context.state()))
+                return new net.voxelindustry.voidheart.client.render.door.DoorGuiseModel(model);
             var wrapper = wrappers.get(context.state().getBlock());
             if (wrapper == null)
                 return model;

@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Every altar rite a tier-3 research unlocks drinks essence, and no earlier rite does but the few named in {@link #EARLY_DRAUGHTS}, read from the
+ * Every altar rite a research of tier 3 or above unlocks drinks essence, and no earlier rite does but the few named in {@link #EARLY_DRAUGHTS}, read from the
  * research and the generated recipes.
  */
 class AltarDraughtCoverageTest
@@ -45,7 +45,7 @@ class AltarDraughtCoverageTest
         try (Stream<Path> files = Files.list(RESEARCH))
         {
             files.filter(file -> file.toString().endsWith(".json")).map(AltarDraughtCoverageTest::read)
-                    .filter(research -> research.has("tier") && research.get("tier").getAsInt() == 3 && research.has("recipes"))
+                    .filter(research -> research.has("tier") && research.get("tier").getAsInt() >= 3 && research.has("recipes"))
                     .forEach(research -> research.getAsJsonArray("recipes").forEach(recipe ->
                     {
                         var id = recipe.getAsString();

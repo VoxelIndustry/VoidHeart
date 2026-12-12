@@ -113,6 +113,12 @@ public class FoldBlock extends Block implements EntityBlock
             var key = fold.hoardKey();
             if (key.isEmpty() && fold.getWidenedTo() != null)
                 serverPlayer.sendOverlayMessage(Component.translatable(MODID + ".widening.lapsed"));
+            // The field around it pays the way in, so a Fold is no free door onto the hoard
+            else if (key.isPresent() && !HoardReach.forbidden(serverPlayer.level()) && !HoardMenu.payOpening(serverPlayer.level(), pos, serverPlayer))
+            {
+                serverPlayer.sendOverlayMessage(Component.translatable(MODID + ".fold.unpowered"));
+                return InteractionResult.FAIL;
+            }
             else
                 HoardMenu.open(serverPlayer, key.orElse(null), pos);
         }

@@ -12,6 +12,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.atelier.AtelierContent;
@@ -26,6 +28,7 @@ import net.voxelindustry.voidheart.common.content.atelier.TubeLattice;
 import net.voxelindustry.voidheart.common.content.atelier.TubeLatticeTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.world.atelier.AtelierMaterial;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierPlan;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierSite;
 import net.voxelindustry.voidheart.common.world.atelier.AtelierWriter;
@@ -117,6 +120,9 @@ public class AtelierClientTest implements FabricClientGameTest
             shot(context, world, site, "stores", 99, FOUNDRY_FLOOR + 1, 26, 99, FOUNDRY_FLOOR + 3, 4);
             shot(context, world, site, "star-chart-room", 85, OBSERVATORY_FLOOR + 1, 98, 96, OBSERVATORY_FLOOR + 2, 96);
             shot(context, world, site, "study-desk", 56, OBSERVATORY_FLOOR + 2, 15, 52, OBSERVATORY_FLOOR + 1, 11);
+            shot(context, world, site, "garden", 44, OBSERVATORY_FLOOR + 1, 8, 35, OBSERVATORY_FLOOR + 1, 17);
+            shot(context, world, site, "garden-beds", 33, OBSERVATORY_FLOOR + 2, 18, 41, OBSERVATORY_FLOOR, 9);
+            server.runOnServer(minecraft -> pickAnAsphodel(minecraft, site));
             shot(context, world, site, "orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
             workTheGates(context, world, site);
 
@@ -138,6 +144,11 @@ public class AtelierClientTest implements FabricClientGameTest
             shot(context, world, site, "lamplight-archive", 68, GALLERY_FLOOR + 1, 98, 100, GALLERY_FLOOR + 3, 92);
             shot(context, world, site, "lamplight-foundry", 20, FOUNDRY_FLOOR + 2, 84, 6, FOUNDRY_FLOOR + 3, 40);
             shot(context, world, site, "lamplight-orrery", CENTRE_X + 4, GALLERY_FLOOR + 1, CENTRE_Z + 25, CENTRE_X, CROWN_Y - 12, CENTRE_Z);
+            // Lit as after the fall, then long enough for the asphodels to have let motes go
+            server.runCommand("execute as @a run voidheart atelier lights on");
+            shot(context, world, site, "lamplight-garden", 34, OBSERVATORY_FLOOR + 1, 17, 38, OBSERVATORY_FLOOR + 1, 13);
+            context.waitTicks(80);
+            context.takeScreenshot(TestScreenshotOptions.of("atelier-lamplight-garden-motes").withSize(1280, 720));
             darkUntilItsMoment(context, world, site);
             reloadedBeforeItsMoment(context, world, site);
             keepsTheWaveLit(context, world, site);
@@ -537,6 +548,29 @@ public class AtelierClientTest implements FabricClientGameTest
         if (since + ticks > now)
             context.waitTicks((int) (since + ticks - now));
         context.takeScreenshot(TestScreenshotOptions.of("atelier-" + name).withSize(1280, 720));
+    }
+
+    /** An asphodel grows where the plan says the garden blooms, and broken it drops itself. */
+    private static void pickAnAsphodel(MinecraftServer minecraft, AtelierSite site)
+    {
+        var level = VoidDaedalus.level(minecraft);
+        var garden = AtelierPlan.get().room(AtelierRoomKind.GARDEN);
+        for (int z = garden.z0(); z <= garden.z1(); z++)
+        {
+            for (int x = garden.x0(); x <= garden.x1(); x++)
+            {
+                if (AtelierPlan.get().material(x, garden.floorY(), z) != AtelierMaterial.SOIL || !AtelierPlan.blooms(x, z))
+                    continue;
+                var pos = world(site, x, garden.floorY() + 1, z);
+                expect(level.getBlockState(pos).is(AtelierContent.ASPHODEL), "No asphodel grows at " + pos.toShortString() + " but " + level.getBlockState(pos));
+                level.destroyBlock(pos, true);
+                var dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1.5), item -> item.getItem().is(AtelierContent.ASPHODEL.asItem()));
+                expect(!dropped.isEmpty(), "The asphodel at " + pos.toShortString() + " dropped nothing");
+                dropped.forEach(ItemEntity::discard);
+                return;
+            }
+        }
+        throw new AssertionError("Nothing blooms in the garden");
     }
 
     /** Every block of the plan's volume is the one the plan asks for, rails and stairs counted by their block alone. */

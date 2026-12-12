@@ -165,6 +165,10 @@ public final class ComplexRender
     // A rune too spent to answer: sunk into its stone, its rims never glinting
     private static final int   DARK_RGB          = 0x241F2E;
     private static final float DARK_ALPHA        = 0.8F;
+    private static final int   BLOOD_RGB         = 0x2A0E14;
+    private static final float BLOOD_SOAK        = 0.82F;
+    private static final int   BLOOD_SHEEN_RGB   = 0x8A1E30;
+    private static final float TINT_WEIGHT       = 0.65F;
     // A rune just graved spreads as ink before it lights (GravingSpread): its painting cut into this many pieces a block while it spreads, the ink's
     // colour, and the glow of its front
     private static final int   SPREAD_PIECES     = 8;
@@ -183,6 +187,7 @@ public final class ComplexRender
     private static final Map<Long, Long> CHUNK_CAME = new HashMap<>();
     private static List<LaidComplex> laid = List.of();
     private static Set<Integer>      dark = Set.of();
+    private static Set<Integer>      inked = Set.of();
     /** Complexes firing now, by id, each node's firing with the tick it started at, oldest first. */
     private static final Map<Integer, List<Firing>> FIRINGS = new HashMap<>();
     /** Each complex's edge tracks, worked out once for the complex as it was sent. */
@@ -239,6 +244,7 @@ public final class ComplexRender
         CHUNK_CAME.clear();
         laid = List.of();
         dark = Set.of();
+        inked = Set.of();
         FIRINGS.clear();
         TRACKS.clear();
         ghost = null;
@@ -319,9 +325,10 @@ public final class ComplexRender
         SPREADING.keySet().removeIf(id -> !current.containsKey(id));
     }
 
-    public static void receive(ComplexPayloads.Dark payload)
+    public static void receive(ComplexPayloads.Look payload)
     {
-        dark = Set.copyOf(payload.complexes());
+        dark = Set.copyOf(payload.dark());
+        inked = Set.copyOf(payload.inked());
     }
 
     public static void receive(ComplexPayloads.Fire payload)
@@ -397,7 +404,8 @@ public final class ComplexRender
                         firing = ComplexFiring.merge(firings.stream().map(Firing::firing).toList(), starts, age);
                     }
                 }
-                frame.draw(complex, spent ? DARK_ALPHA : 1, spent ? DARK_RGB : -1, firing, age, spent, spread(complex, levelState.gameTime, levelState.worldPartialTicks));
+                int tint = spent ? DARK_RGB : inked.contains(complex.id()) ? BLOOD_RGB : -1;
+                frame.draw(complex, spent ? DARK_ALPHA : 1, tint, firing, age, spent, spread(complex, levelState.gameTime, levelState.worldPartialTicks));
             }
 
         var shown = ghost;
@@ -530,9 +538,14 @@ public final class ComplexRender
         return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES).getSprite(HALO_SPRITE);
     }
 
+    private static int litTint(int tint)
+    {
+        return tint == BLOOD_RGB ? -1 : tint;
+    }
+
     private static int tinted(int rgb, int tint)
     {
-        return tint < 0 ? rgb : ARGB.srgbLerp(0.65F, 0xFF000000 | rgb, 0xFF000000 | tint) & 0xFFFFFF;
+        return tint < 0 ? rgb : ARGB.srgbLerp(tint == BLOOD_RGB ? BLOOD_SOAK : TINT_WEIGHT, 0xFF000000 | rgb, 0xFF000000 | tint) & 0xFFFFFF;
     }
 
     private static int hash(int a, int b)
@@ -754,10 +767,10 @@ public final class ComplexRender
                 double head = phase * rim.length();
                 double half = GLINT_SHARE * rim.length() / 2;
                 if (!spent)
-                    rimStrip(square, rim, head - half, head + half, normal, GLINT_HALF, GLINT_ALPHA * alpha, tint, true, GLINT_WHITEN);
+                    rimStrip(square, rim, head - half, head + half, normal, GLINT_HALF, GLINT_ALPHA * alpha, tint == BLOOD_RGB ? BLOOD_SHEEN_RGB : tint, true, GLINT_WHITEN);
                 float flare = litAt == null ? 0 : lit(litAt[g], age);
                 if (flare > 0)
-                    rimStrip(square, rim, 0, rim.length(), normal, FLARE_HALF, FLARE_ALPHA * flare * alpha, tint, false, FLARE_WHITEN);
+                    rimStrip(square, rim, 0, rim.length(), normal, FLARE_HALF, FLARE_ALPHA * flare * alpha, litTint(tint), false, FLARE_WHITEN);
             }
 
             // Glyphs lit by a firing: their cells of the lit painting, added over the rune
@@ -776,7 +789,7 @@ public final class ComplexRender
                     var middle = EdgeTracks.middle(placements.get(g).cells());
                     var shape = placements.get(g).shape();
                     float extent = (float) (Math.max(shape.width(), shape.height()) * NodeSquare.CELL * HALO_SCALE / 2);
-                    int haloRgb = tinted(GravingScreen.rgb(placements.get(g).glyph()), tint);
+                    int haloRgb = tinted(GravingScreen.rgb(placements.get(g).glyph()), litTint(tint));
                     halos.sprite(relative(square.at(middle.x(), middle.y()).add(vector(square.normal(), HALO_LIFT))), relative(square.across(), Vec3.ZERO),
                             relative(square.down(), Vec3.ZERO), extent, haloSprite(), ARGB.color(Mth.floor(255 * HALO_ALPHA * shine * alpha), haloRgb));
                     for (var cell : placements.get(g).cells())

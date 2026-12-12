@@ -18,6 +18,8 @@ public enum AtelierRoomKind
     CALCULATING_ENGINE(true),
     STAR_CHART_ROOM(true),
     STUDY(true),
+    /** The walled garden off the study, flagged and stone, not panelled. */
+    GARDEN(false),
     STAIR_TOWER(false);
 
     private final boolean astronomer;

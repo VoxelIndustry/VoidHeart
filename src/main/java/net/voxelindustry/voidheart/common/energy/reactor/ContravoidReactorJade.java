@@ -29,6 +29,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public final class ContravoidReactorJade
 {
+    /** Said in place of an essence's id for an intake holding allicium. */
+    private static final String ALLICIUM = "allicium";
+
     private static final Identifier UID = Identifier.fromNamespaceAndPath(MODID, "contravoid_reactor");
 
     private ContravoidReactorJade()
@@ -60,8 +63,8 @@ public final class ContravoidReactorJade
             ContravoidReactorTile core;
             if (accessor.getBlockEntity() instanceof ReactorIntakeTile intake)
             {
-                tag.putString("own", intake.held() == EssenceRegistry.EMPTY ? "" : intake.held().identifier().toString());
-                tag.putInt("ownAmount", intake.amount());
+                tag.putString("own", intake.holdsAllicium() ? ALLICIUM : intake.held() == EssenceRegistry.EMPTY ? "" : intake.held().identifier().toString());
+                tag.putInt("ownAmount", intake.holdsAllicium() ? intake.shardCount() : intake.amount());
                 var wound = intake.woundBeside();
                 if (wound != null)
                 {
@@ -91,7 +94,12 @@ public final class ContravoidReactorJade
             for (var side = 0; side < intakes.size(); side++)
             {
                 var intake = intakes.get(side);
-                if (intake != null && intake.amount() > 0)
+                if (intake != null && intake.holdsAllicium())
+                {
+                    tag.putString("intake" + side, ALLICIUM);
+                    tag.putInt("intake" + side + "Amount", intake.shardCount());
+                }
+                else if (intake != null && intake.amount() > 0)
                 {
                     tag.putString("intake" + side, intake.held().identifier().toString());
                     tag.putInt("intake" + side + "Amount", intake.amount());
@@ -127,7 +135,7 @@ public final class ContravoidReactorJade
             {
                 var own = data.getStringOr("own", "");
                 tooltip.add(own.isEmpty() ? Component.translatable(MODID + ".jade.reactor.intake_empty")
-                        : aspect(own).copy().append(Component.literal("  " + data.getIntOr("ownAmount", 0) + " / " + tank)));
+                        : held(own, data.getIntOr("ownAmount", 0), tank));
             }
             if (!data.contains("phase"))
             {
@@ -158,8 +166,16 @@ public final class ContravoidReactorJade
             {
                 var held = data.getStringOr("intake" + side, "");
                 if (!held.isEmpty())
-                    tooltip.add(aspect(held).copy().append(Component.literal("  " + data.getIntOr("intake" + side + "Amount", 0) + " / " + tank)));
+                    tooltip.add(held(held, data.getIntOr("intake" + side + "Amount", 0), tank));
             }
+        }
+
+        /** An essence as its amount out of the tank, or allicium as its shards. */
+        private static Component held(String held, int amount, int tank)
+        {
+            if (held.equals(ALLICIUM))
+                return Component.translatable(MODID + ".jade.reactor.allicium", amount, net.voxelindustry.voidheart.common.energy.reactor.ReactorBalance.INTAKE_SHARDS);
+            return aspect(held).copy().append(Component.literal("  " + amount + " / " + tank));
         }
 
         private static String cause(int causes)

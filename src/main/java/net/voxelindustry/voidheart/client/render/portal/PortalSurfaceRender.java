@@ -55,7 +55,22 @@ public final class PortalSurfaceRender
             .withCull(false)
             .build();
 
+    /**
+     * A door's surface is seen from both sides, each showing what lies out of the far door that way, so each side is its own quad. They share a plane,
+     * so each is culled from behind, never fighting the other.
+     */
+    private static final RenderPipeline DOOR_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/door_surface"))
+            // A thinner rim and fainter inner glow, to suit a doorway's size
+            .withShaderDefine("DOOR")
+            .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/portal_surface"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/portal_surface"))
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(true)
+            .build();
+
     private static final RenderType BLIND = surfaceType(NO_SIGHT);
+    static final RenderType DOOR_BLIND = doorSurfaceType(NO_SIGHT);
     private static final RenderType VEIN_TYPE = VoidHeartRenderTypes.radiant(TextureAtlas.LOCATION_BLOCKS);
 
     /** Its sizes go to the shader in 64ths of a block, the core's place in quarters from two blocks before the opening, each in a short. */
@@ -85,6 +100,11 @@ public final class PortalSurfaceRender
     static RenderType surfaceType(Identifier sight)
     {
         return RenderType.create(MODID + "_portal_surface", RenderSetup.builder(PIPELINE).withTexture("Sampler0", sight).createRenderSetup());
+    }
+
+    static RenderType doorSurfaceType(Identifier sight)
+    {
+        return RenderType.create(MODID + "_door_surface", RenderSetup.builder(DOOR_PIPELINE).withTexture("Sampler0", sight).createRenderSetup());
     }
 
     /**

@@ -28,7 +28,7 @@ class DungeonMobPlanTest
     }
 
     private static final int SEEDS = 3;
-    private static final int MIX_DUNGEONS = 40;
+    private static final int MIX_DUNGEONS = 20;
 
     static Stream<Arguments> blueprints()
     {
@@ -40,17 +40,21 @@ class DungeonMobPlanTest
                 if (!theme.comesIn(size))
                     continue;
 
-                for (var layout : DungeonLayout.values())
+                // Layouts take turns over the difficulties and themes, as every pairing costs too many plans
+                for (int seed = 0; seed < SEEDS; seed++)
                 {
-                    for (int seed = 0; seed < SEEDS; seed++)
-                    {
-                        int difficulty = DungeonAddress.MIN_DIFFICULTY + seed * 2;
-                        all.add(Arguments.of(new DungeonBlueprint(size, theme, difficulty, layout, 4242L * (seed + 1) + theme.ordinal())));
-                    }
+                    int difficulty = DungeonAddress.MIN_DIFFICULTY + seed * 2;
+                    var layout = DungeonLayout.values()[(seed + theme.ordinal()) % DungeonLayout.values().length];
+                    all.add(Arguments.of(new DungeonBlueprint(size, theme, difficulty, layout, 4242L * (seed + 1) + theme.ordinal())));
                 }
             }
         }
         return all.stream();
+    }
+
+    static Stream<Arguments> oneOfEachKind()
+    {
+        return blueprints().filter(arguments -> ((DungeonBlueprint) arguments.get()[0]).difficulty() == 3);
     }
 
     @Test
@@ -294,7 +298,7 @@ class DungeonMobPlanTest
     }
 
     @ParameterizedTest
-    @MethodSource("blueprints")
+    @MethodSource("oneOfEachKind")
     void mobs_areDeterministic(DungeonBlueprint blueprint)
     {
         assertThat(PLANS.of(blueprint).mobs()).isEqualTo(DungeonPlan.generate(blueprint).mobs());

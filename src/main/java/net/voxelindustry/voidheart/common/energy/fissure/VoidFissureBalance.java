@@ -72,6 +72,17 @@ public final class VoidFissureBalance
     public static final int ALIVE_PER_WIDTH = 2;
 
     /**
+     * Contravoid a second per width that an open fissure leaks into the Contravoid collectors around it. A wound leaks none. At this rate a fissure's
+     * leak pays its own closing in a little over an hour at any width, so closing still takes a choice to spend it. Guess.
+     */
+    public static final float CONTRAVOID_PER_WIDTH = 0.5F;
+
+    /**
+     * How far from the crack a Contravoid collector catches the leak, as far as a spike reaches its collectors.
+     */
+    public static final int CONTRAVOID_RANGE = 8;
+
+    /**
      * Contravoid to close a fissure, per width. A wound of size 4 costs 8,000. Guess.
      */
     public static final int CLOSE_COST_PER_WIDTH = 2000;

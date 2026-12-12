@@ -38,6 +38,7 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -300,15 +301,18 @@ public class FallenBishop extends VoidMonster
         var to = lanceEnd();
         playSound(VoidHeartSounds.BISHOP_LANCE, 1.5F, 1);
 
-        Player struck = null;
+        LivingEntity struck = null;
         double nearest = Double.MAX_VALUE;
-        for (var player : level.getEntitiesOfClass(Player.class, new AABB(from, to).inflate(1), EntitySelector.NO_CREATIVE_OR_SPECTATOR))
+        var inLine = new ArrayList<LivingEntity>(level.getEntitiesOfClass(Player.class, new AABB(from, to).inflate(1), EntitySelector.NO_CREATIVE_OR_SPECTATOR));
+        if (getTarget() instanceof LivingEntity foe && !(foe instanceof Player))
+            inLine.add(foe);
+        for (var candidate : inLine)
         {
-            var hit = player.getBoundingBox().inflate(LANCE_HIT_RADIUS).clip(from, to);
+            var hit = candidate.getBoundingBox().inflate(LANCE_HIT_RADIUS).clip(from, to);
             if (hit.isPresent() && hit.get().distanceToSqr(from) < nearest)
             {
                 nearest = hit.get().distanceToSqr(from);
-                struck = player;
+                struck = candidate;
             }
         }
         if (struck == null)

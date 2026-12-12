@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "flame=0": {
+      "model": "voidheart:block/nave_lamp_0"
+    },
+    "flame=1": {
+      "model": "voidheart:block/nave_lamp_1"
+    },
+    "flame=2": {
+      "model": "voidheart:block/nave_lamp_2"
+    },
+    "flame=3": {
+      "model": "voidheart:block/nave_lamp_3"
+    },
+    "flame=4": {
+      "model": "voidheart:block/nave_lamp_4"
+    }
+  }
+}

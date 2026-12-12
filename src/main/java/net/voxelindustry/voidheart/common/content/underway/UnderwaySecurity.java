@@ -14,11 +14,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.underway.security.UnderwayUnitSpawner;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayFort;
@@ -30,9 +32,11 @@ import net.voxelindustry.voidheart.common.world.underway.UnderwayRoomKind;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayRuin;
 import net.voxelindustry.voidheart.common.world.underway.UnderwaySection;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayStroke;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayUnitKind;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,7 +80,8 @@ public class UnderwaySecurity extends SavedData
         }
     }
 
-    private record Entry(int x, int z, int section, boolean cell, long charge, CrystalHabit cellHabit, int wake, int alarm, List<Integer> destroyed)
+    private record Entry(int x, int z, int section, boolean cell, long charge, CrystalHabit cellHabit, int wake, int alarm, List<Integer> destroyed, List<Integer> stripped,
+                         UnderwayParty party)
     {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.fieldOf("x").forGetter(Entry::x),
@@ -87,7 +92,9 @@ public class UnderwaySecurity extends SavedData
                 CrystalHabit.CODEC.optionalFieldOf("cell_habit", CrystalHabit.NONE).forGetter(Entry::cellHabit),
                 Codec.INT.fieldOf("wake").forGetter(Entry::wake),
                 Codec.INT.fieldOf("alarm").forGetter(Entry::alarm),
-                Codec.INT.listOf().fieldOf("destroyed").forGetter(Entry::destroyed)
+                Codec.INT.listOf().fieldOf("destroyed").forGetter(Entry::destroyed),
+                Codec.INT.listOf().optionalFieldOf("stripped", List.of()).forGetter(Entry::stripped),
+                UnderwayParty.CODEC.optionalFieldOf("party", UnderwayParty.NONE).forGetter(Entry::party)
         ).apply(instance, Entry::new));
     }
 
@@ -103,6 +110,9 @@ public class UnderwaySecurity extends SavedData
     private static final UnderwayProp[] CEILING_LAMPS = { UnderwayProp.EMERGENCY_LAMP, UnderwayProp.EMERGENCY_LAMP_ALARM, UnderwayProp.EMERGENCY_LAMP_DARK, UnderwayProp.CEILING_LAMP_LIT };
     private static final UnderwayProp[] WALL_LAMPS = { UnderwayProp.EMERGENCY_WALL_LAMP, UnderwayProp.EMERGENCY_WALL_LAMP_ALARM, UnderwayProp.WALL_LAMP, UnderwayProp.WALL_LAMP_LIT };
     private static final UnderwayProp[] CABINETS = { UnderwayProp.BREAKER_CABINET, UnderwayProp.BREAKER_CABINET_LIVE };
+    /** How often the machinery round the players is looked over, and so how many beats a hum's round is cut into. */
+    private static final int HUM_STEP = 20;
+    private static final int HUM_PHASES = SecurityBalance.HUM_EVERY / HUM_STEP;
 
     private final Map<Key, SectionState> sections = new HashMap<>();
     /**
@@ -110,6 +120,8 @@ public class UnderwaySecurity extends SavedData
      * than only its last caught. Not saved: a restart loses sight of them.
      */
     private final Map<Key, Map<UUID, Long>> spotted = new HashMap<>();
+    /** Whom each section's Marshal marked, the whole section turning on them. Not saved: a restart lifts every mark. */
+    private final Map<Key, MarshalMark> marks = new HashMap<>();
     private final Queue<ChunkPos> loaded = new ArrayDeque<>();
 
     public UnderwaySecurity()
@@ -123,7 +135,8 @@ public class UnderwaySecurity extends SavedData
             if (entry.section() < 0 || entry.section() >= SECTIONS)
                 continue;
             sections.put(new Key(entry.x(), entry.z(), UnderwaySection.of(entry.section())),
-                    new SectionState(entry.cell(), entry.charge(), entry.cellHabit(), SectionState.Wake.of(entry.wake()), entry.alarm(), entry.destroyed()));
+                    new SectionState(entry.cell(), entry.charge(), entry.cellHabit(), SectionState.Wake.of(entry.wake()), entry.alarm(), entry.destroyed(), entry.stripped(),
+                            entry.party()));
         }
     }
 
@@ -133,7 +146,8 @@ public class UnderwaySecurity extends SavedData
         {
             var key = entry.getKey();
             var state = entry.getValue();
-            return new Entry(key.x(), key.z(), key.section().ordinal(), state.hasCell(), state.charge(), state.cellHabit(), state.wake().ordinal(), state.alarm(), state.destroyed());
+            return new Entry(key.x(), key.z(), key.section().ordinal(), state.hasCell(), state.charge(), state.cellHabit(), state.wake().ordinal(), state.alarm(), state.destroyed(),
+                    state.stripped(), state.party());
         }).toList();
     }
 
@@ -234,6 +248,23 @@ public class UnderwaySecurity extends SavedData
         return peek(key).destroyed();
     }
 
+    /**
+     * Strips a wreck of the section for its rubrum, once the section is secured: before then a fitter may still need it.
+     *
+     * @return whether it was a wreck left to strip, which it no longer is
+     */
+    public boolean strip(ServerLevel level, Key key, int unit)
+    {
+        if (!isSecured(level, key) || !peek(key).destroyed().contains(unit) || peek(key).stripped().contains(unit))
+            return false;
+        return touch(key).strip(unit);
+    }
+
+    public boolean isStripped(Key key, int unit)
+    {
+        return peek(key).stripped().contains(unit);
+    }
+
     /** Sets a cell in the section's cabinet, which wakes all of its security and locks it down if the cell holds any charge. */
     public void insertCell(ServerLevel level, Key key, long charge)
     {
@@ -262,6 +293,26 @@ public class UnderwaySecurity extends SavedData
     public CrystalHabit cellHabit(Key key)
     {
         return peek(key).cellHabit();
+    }
+
+    /** @return how full a section's cell is, from 0 to 1. A sealed fort's power never runs low. */
+    public float fill(ServerLevel level, Key key)
+    {
+        if (fort(level, key).ruin() == UnderwayRuin.SEALED)
+            return 1;
+        return Math.clamp(peek(key).charge() / (float) net.voxelindustry.voidheart.common.energy.storage.RubrumBalance.CELL_CAPACITY, 0, 1);
+    }
+
+    /** Burns more of a section's cell at once, as its Stoker does while it fights. A sealed fort's has none to burn. */
+    public void burn(ServerLevel level, Key key, long amount)
+    {
+        if (!peek(key).isLive())
+            return;
+        if (touch(key).burn(amount))
+        {
+            refresh(level, key, null);
+            tell(level, key, "spent", SoundEvents.BEACON_DEACTIVATE, 0.5F);
+        }
     }
 
     /** @return the charge left in the cell taken out of the section's cabinet */
@@ -308,6 +359,67 @@ public class UnderwaySecurity extends SavedData
         raiseAlarm(level, key);
     }
 
+    /** A section's Marshal marks whom it signalled: the whole section turns on them. */
+    public void mark(ServerLevel level, Key key, Player player)
+    {
+        marks.put(key, marks.getOrDefault(key, MarshalMark.NONE).signalled(player.getUUID(), level.getGameTime()));
+        raiseAlarm(level, key);
+    }
+
+    /** The mark passes to whoever struck the section's Marshal. */
+    public void markStruck(ServerLevel level, Key key, Player player)
+    {
+        marks.put(key, marks.getOrDefault(key, MarshalMark.NONE).struck(player.getUUID(), level.getGameTime()));
+    }
+
+    /** The section's Marshal still sees whom it marked, which keeps the mark from fading. */
+    public void markSeen(ServerLevel level, Key key, Player player)
+    {
+        var mark = marks.get(key);
+        if (mark != null)
+            marks.put(key, mark.seen(player.getUUID(), level.getGameTime()));
+    }
+
+    /** The section's Marshal fell, and its mark with it. */
+    public void unmark(Key key)
+    {
+        marks.remove(key);
+    }
+
+    /** @return whom the section's Marshal marked, while the mark holds and they can still be hunted, or null */
+    public @Nullable Player marked(ServerLevel level, Key key)
+    {
+        var mark = marks.get(key);
+        if (mark == null || level.getDifficulty() == Difficulty.PEACEFUL)
+            return null;
+        if (!mark.holds(level.getGameTime()))
+        {
+            marks.remove(key);
+            return null;
+        }
+        var player = level.getPlayerByUUID(mark.marked());
+        return player != null && player.isAlive() && !player.isCreative() && !player.isSpectator() ? player : null;
+    }
+
+    /**
+     * A section's Marshal calls its reserve: the next of its waves, as a newcomer would bring it, stood up out of sight. A Fitter comes among it only
+     * when there are wrecks for it to rebuild.
+     *
+     * @return the units of the wave called, by their index, or nothing once the reserve is spent or the section secured
+     */
+    public List<Integer> callReserve(ServerLevel level, Key key)
+    {
+        var fort = fort(level, key);
+        var party = peek(key).party();
+        if (isSecured(level, key) || party.waves() >= fort.waveCount(key.section()))
+            return List.of();
+        var wave = new ArrayList<>(fort.wave(key.section(), party.waves()));
+        if (peek(key).destroyed().isEmpty())
+            wave.removeIf(index -> fort.unit(index).kind() == UnderwayUnitKind.FITTER);
+        touch(key).party(party.called(wave));
+        return wave;
+    }
+
     /** @return the nearest to that place of those a searchlight of the section caught lately and who can still be hunted */
     public @Nullable Player spotted(ServerLevel level, Key key, net.minecraft.world.phys.Vec3 near)
     {
@@ -342,8 +454,77 @@ public class UnderwaySecurity extends SavedData
     /** Records a unit as a wreck, for good unless a fitter rebuilds it. */
     public void destroyed(ServerLevel level, Key key, int unit)
     {
+        var fort = fort(level, key);
+        // A wave's machine left standing from before the section was reset no longer counts toward it
+        if (fort.isWaveUnit(unit) && !peek(key).party().stood().contains(unit))
+            return;
         var state = touch(key);
-        if (!state.destroy(unit) || !state.isSecured(fort(level, key).unitCount(key.section())))
+        if (!state.destroy(unit))
+            return;
+        state.withdrawIfCleared(fort.unitCount(key.section()));
+        secureIfCleared(level, key, state);
+    }
+
+    /** @return who has come into a section and what of its reserve they brought */
+    public UnderwayParty party(Key key)
+    {
+        return peek(key).party();
+    }
+
+    /**
+     * Someone comes into a section. The first finds it as it was built; each newcomer after, while it is not secured, calls its next wave, a Fitter
+     * among it only when there are wrecks for it to rebuild.
+     *
+     * @return the units of the wave called, by their index, still to stand up
+     */
+    public List<Integer> arrive(ServerLevel level, Key key, UUID player)
+    {
+        var fort = fort(level, key);
+        var party = peek(key).party();
+        if (!party.bringsWave(player, isSecured(level, key), fort.waveCount(key.section())))
+        {
+            if (!party.arrivals().contains(player))
+                touch(key).party(party.arrive(player));
+            return List.of();
+        }
+        var wave = new ArrayList<>(fort.wave(key.section(), party.waves()));
+        if (peek(key).destroyed().isEmpty())
+            wave.removeIf(index -> fort.unit(index).kind() == UnderwayUnitKind.FITTER);
+        touch(key).party(party.arrive(player).called(wave));
+        return wave;
+    }
+
+    /** @return the sections whose called waves still owe units, with those units */
+    public Map<Key, java.util.Set<Integer>> owed()
+    {
+        var owed = new HashMap<Key, java.util.Set<Integer>>();
+        sections.forEach((key, state) ->
+        {
+            if (!state.party().owed().isEmpty())
+                owed.put(key, state.party().owed());
+        });
+        return owed;
+    }
+
+    /** An owed unit of a wave stood up at its post. */
+    public void stoodUp(Key key, int unit)
+    {
+        var state = touch(key);
+        state.party(state.party().stoodUp(unit));
+    }
+
+    /** An owed unit of a wave will never come, its post taken. */
+    public void withdraw(ServerLevel level, Key key, int unit)
+    {
+        var state = touch(key);
+        state.party(state.party().withdrawn(unit));
+        secureIfCleared(level, key, state);
+    }
+
+    private void secureIfCleared(ServerLevel level, Key key, SectionState state)
+    {
+        int units = fort(level, key).unitCount(key.section());
+        if (units == 0 || !state.isSecured(units))
             return;
         state.standDown();
         refresh(level, key, null);
@@ -369,6 +550,7 @@ public class UnderwaySecurity extends SavedData
         // What is loaded turns back now, and the rest as its chunks load
         sections.remove(key);
         spotted.remove(key);
+        marks.remove(key);
         setDirty();
         refresh(level, key, null);
     }
@@ -392,6 +574,8 @@ public class UnderwaySecurity extends SavedData
             }
         }
         long time = level.getGameTime();
+        if (time % HUM_STEP == 0)
+            hum(level, time);
         for (var entry : sections.entrySet())
         {
             var state = entry.getValue();
@@ -416,6 +600,55 @@ public class UnderwaySecurity extends SavedData
                 tell(level, entry.getKey(), "spent", SoundEvents.BEACON_DEACTIVATE, 0.5F);
             }
         }
+    }
+
+    /**
+     * Sounds the machinery of every live section round each player in the Underway: the cabinet hums and the boilers, dynamos and pumps throb, each on a
+     * beat of its own once every {@link SecurityBalance#HUM_EVERY}, so a section with power sounds apart from a dark one. A machine that is gone is quiet.
+     */
+    private void hum(ServerLevel level, long time)
+    {
+        int phase = (int) (time / HUM_STEP % HUM_PHASES);
+        var heard = new HashMap<BlockPos, SoundEvent>();
+        for (var player : level.players())
+        {
+            var near = player.blockPosition();
+            var key = Key.at(near);
+            if (key == null)
+                continue;
+            var fort = fort(level, key);
+            var frame = fort.frame();
+            for (var spot : fort.props())
+            {
+                var sound = humOf(spot.prop());
+                if (sound == null)
+                    continue;
+                var pos = new BlockPos(frame.x(spot.along(), spot.across()), spot.y(), frame.z(spot.along(), spot.across()));
+                if (Math.floorMod(pos.hashCode(), HUM_PHASES) != phase || heard.containsKey(pos) || !pos.closerThan(near, SecurityBalance.HUM_REACH) || !level.isLoaded(pos)
+                        || !isLive(level, new Key(key.x(), key.z(), UnderwaySection.at(spot.y()))) || !isStanding(level.getBlockState(pos), spot.prop()))
+                    continue;
+                heard.put(pos, sound);
+            }
+        }
+        heard.forEach((pos, sound) -> level.playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, 0.95F + 0.1F * Math.floorMod(pos.hashCode() >> 4, 5) / 4));
+    }
+
+    private static @Nullable SoundEvent humOf(UnderwayProp prop)
+    {
+        return switch (prop)
+        {
+            case BREAKER_CABINET -> VoidHeartSounds.UNDERWAY_CABINET_HUM;
+            case BOILER, DYNAMO, PUMP -> VoidHeartSounds.UNDERWAY_MACHINE_THROB;
+            default -> null;
+        };
+    }
+
+    /** @return whether the machine planned there still stands, the cabinet live or dark as its section left it */
+    private static boolean isStanding(BlockState state, UnderwayProp prop)
+    {
+        if (prop == UnderwayProp.BREAKER_CABINET)
+            return state.is(VoidHeartBlocks.underwayProp(UnderwayProp.BREAKER_CABINET)) || state.is(VoidHeartBlocks.underwayProp(UnderwayProp.BREAKER_CABINET_LIVE));
+        return state.is(VoidHeartBlocks.underwayProp(prop));
     }
 
     /** Sounds one of the two notes of the alarm from every klaxon of the section, or from its cabinet when it has none. */
@@ -443,6 +676,7 @@ public class UnderwaySecurity extends SavedData
     private void refresh(ServerLevel level, Key key, @Nullable ChunkPos only)
     {
         var fort = fort(level, key);
+        pressurise(level, key, fort, only);
         if (fort.ruin() == UnderwayRuin.SEALED)
             return;
         var state = peek(key);
@@ -472,6 +706,21 @@ public class UnderwaySecurity extends SavedData
                 for (int across = stroke.c0(); across <= stroke.c1(); across++)
                     turn(level, new BlockPos(frame.x(along, across), stroke.y0(), frame.z(along, across)), CEILING_LAMPS, ceiling, only);
             }
+        }
+    }
+
+    /** Brings the section's steam mains under pressure while it has power, a sealed fort's from the start, and lets them go cold when it goes dark. */
+    private void pressurise(ServerLevel level, Key key, UnderwayFort fort, @Nullable ChunkPos only)
+    {
+        boolean live = isLive(level, key);
+        var frame = fort.frame();
+        for (var spot : fort.props())
+        {
+            if (!UnderwayMainBlock.isMain(spot.prop()) || UnderwaySection.at(spot.y()) != key.section())
+                continue;
+            var pos = new BlockPos(frame.x(spot.along(), spot.across()), spot.y(), frame.z(spot.along(), spot.across()));
+            if ((only == null || pos.getX() >> 4 == only.x() && pos.getZ() >> 4 == only.z()) && level.isLoaded(pos))
+                UnderwayMainBlock.pressurise(level, pos, live);
         }
     }
 

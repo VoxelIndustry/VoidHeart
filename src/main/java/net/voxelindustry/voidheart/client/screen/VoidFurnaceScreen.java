@@ -167,10 +167,10 @@ public class VoidFurnaceScreen extends AbstractContainerScreen<VoidFurnaceMenu>
         super.extractContents(graphics, mouseX, mouseY, partialTick);
         extractWhisper(graphics);
         if (overBar(mouseX, mouseY, GAUGE_Y) && menu.getCarried().isEmpty())
-            graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".void_furnace.fiery_gauge", menu.fiery(), VoidFurnaceBalance.FIERY_TANK,
+            ResearchScreen.wrappedTooltip(graphics, font, Component.translatable(MODID + ".void_furnace.fiery_gauge", menu.fiery(), VoidFurnaceBalance.FIERY_TANK,
                     VoidFurnaceBalance.FIERY_PER_ITEM), mouseX, mouseY);
         else if (overPace(mouseX, mouseY) && menu.getCarried().isEmpty())
-            graphics.setTooltipForNextFrame(font, Component.translatable(MODID + ".void_furnace.heat." + VoidFurnaceBalance.heatStage(menu.heat()),
+            ResearchScreen.wrappedTooltip(graphics, font, Component.translatable(MODID + ".void_furnace.heat." + VoidFurnaceBalance.heatStage(menu.heat()),
                     VoidFurnaceBalance.paceText(VoidFurnaceBalance.pace(menu.heat(), false)),
                     VoidFurnaceBalance.paceText(VoidFurnaceBalance.pace(menu.heat(), true))), mouseX, mouseY);
     }

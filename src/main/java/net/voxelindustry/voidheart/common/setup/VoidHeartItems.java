@@ -25,6 +25,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Item.Properties;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.door.RiftKeyItem;
@@ -86,7 +87,9 @@ public class VoidHeartItems
     public static Item[] AVENGING_REACH = new Item[4];
     public static Item IDEA_ABOUT_THE_VOID;
     public static Item SPARK_OF_UNDERSTANDING;
+    public static Item EPIPHANY;
     public static Item TAINTED_BREAKTHROUGH;
+    public static Item CONTRAVOID_AMPOULE;
 
     public static Item OBSIDIAN_SHARD;
     public static Item ENDER_SHARD;
@@ -104,8 +107,21 @@ public class VoidHeartItems
     public static Item MEMORIAM_SHARD;
     public static Item KERNACIAN_CORE;
     public static Item PORTOLAN;
+    public static Item WEEPERS_VEIL;
+    public static Item FERRYMANS_OAR;
+    public static Item LAMPLIGHTERS_SNUFFER;
+    public static Item TALLYMANS_LEDGER;
+    public static Item ALMONERS_PURSE;
+    public static Item THURIFERS_CENSER;
+    public static Item PRECENTORS_BATON;
     public static Item DAEDALUS_CARVING_FRAGMENT;
+    public static Item SHORES_MOSAIC_FRAGMENT;
     public static Item STUDY_LEAF;
+    public static Item FOLIO;
+    public static Item BLACK_BLOOD;
+    public static Item PILGRIM_CLOTH;
+    public static Item COVENANT_BANNER;
+    public static Item TIDE_LENS;
     public static Item SALT;
     public static Item QUICKSILVER;
     public static Item SEARING_OIL;
@@ -184,16 +200,34 @@ public class VoidHeartItems
         }
         IDEA_ABOUT_THE_VOID = registerItem("idea_about_the_void", properties -> new InsightItem(properties.rarity(net.minecraft.world.item.Rarity.UNCOMMON), 1, 2));
         SPARK_OF_UNDERSTANDING = registerItem("spark_of_understanding", properties -> new InsightItem(properties.rarity(net.minecraft.world.item.Rarity.RARE), 4, 6));
+        EPIPHANY = registerItem("epiphany", properties -> new InsightItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC), 10, 14));
+        CONTRAVOID_AMPOULE = registerItem("contravoid_ampoule", properties -> new net.voxelindustry.voidheart.common.content.essence.ContravoidAmpouleItem(properties.stacksTo(16)));
         TAINTED_BREAKTHROUGH = registerItem("tainted_breakthrough", properties -> new InsightItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC), 10, 15));
         AZURIUM_SHARD = registerItem("azurium_shard", properties -> new LoreItem(properties, "voidheart.azurium_shard.lore"));
         RUBRUM_SHARD = registerItem("rubrum_shard", properties -> new LoreItem(properties, "voidheart.rubrum_shard.lore"));
         MEMORIAM_SHARD = registerItem("memoriam_shard", properties -> new LoreItem(properties, "voidheart.memoriam_shard.lore"));
         KERNACIAN_CORE = registerItem("kernacian_core", properties -> new KernacianCoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC)));
-        PORTOLAN = registerItem("portolan", properties -> new net.voxelindustry.voidheart.common.item.LoreItem(properties.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC),
-                "voidheart.portolan.lore", "voidheart.portolan.idle"));
+        PORTOLAN = registerItem("portolan", properties -> new net.voxelindustry.voidheart.common.content.trawler.PortolanItem(properties.stacksTo(1)
+                .rarity(net.minecraft.world.item.Rarity.EPIC)));
+        WEEPERS_VEIL = registerItem("weepers_veil", net.voxelindustry.voidheart.common.content.shores.pilgrim.WeepersVeilItem::new);
+        FERRYMANS_OAR = registerItem("ferrymans_oar", net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymansOarItem::new);
+        LAMPLIGHTERS_SNUFFER = registerItem("lamplighters_snuffer", net.voxelindustry.voidheart.common.content.shores.pilgrim.LamplightersSnufferItem::new);
+        TALLYMANS_LEDGER = registerItem("tallymans_ledger", net.voxelindustry.voidheart.common.content.shores.pilgrim.TallymansLedgerItem::new);
+        ALMONERS_PURSE = registerItem("almoners_purse", net.voxelindustry.voidheart.common.content.shores.pilgrim.AlmonersPurseItem::new);
+        THURIFERS_CENSER = registerItem("thurifers_censer", net.voxelindustry.voidheart.common.content.shores.pilgrim.ThurifersCenserItem::new);
+        PRECENTORS_BATON = registerItem("precentors_baton", net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorsBatonItem::new);
         DAEDALUS_CARVING_FRAGMENT = registerItem("daedalus_carving_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.DAEDALUS));
+        SHORES_MOSAIC_FRAGMENT = registerItem("shores_mosaic_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
+                properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.SHORES));
         STUDY_LEAF = registerItem("study_leaf", net.voxelindustry.voidheart.common.content.atelier.StudyLeafItem::new);
+        FOLIO = registerItem("folio", net.voxelindustry.voidheart.common.content.shores.FolioItem::new);
+        BLACK_BLOOD = registerItem("black_blood", properties -> new Item(properties.stacksTo(16).craftRemainder(Items.GLASS_BOTTLE)));
+        PILGRIM_CLOTH = registerItem("pilgrim_cloth", Item::new);
+        COVENANT_BANNER = registerItem("covenant_banner", properties -> new net.voxelindustry.voidheart.common.content.shores.banner.CovenantBannerItem(properties.stacksTo(1)
+                .rarity(net.minecraft.world.item.Rarity.RARE)));
+        TIDE_LENS = registerItem("tide_lens", properties -> new LoreItem(properties.stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE),
+                "voidheart.tide_lens.lore", "voidheart.tide_lens.use"));
 
         SALT = registerItem("salt", properties -> new SaltItem(properties, "voidheart.salt.lore", "voidheart.salt.use"));
         QUICKSILVER = registerItem("quicksilver", Item::new);
@@ -270,6 +304,15 @@ public class VoidHeartItems
         registerSpawnEgg("cap_mother", VoidHeartEntities.CAP_MOTHER);
         registerSpawnEgg("colony_bell", VoidHeartEntities.COLONY_BELL);
         registerSpawnEgg("lammergeier", VoidHeartEntities.LAMMERGEIER);
+        registerSpawnEgg("taken", VoidHeartEntities.TAKEN);
+        registerSpawnEgg("captive", VoidHeartEntities.CAPTIVE);
+        registerSpawnEgg("herald", VoidHeartEntities.HERALD);
+        registerSpawnEgg("standard", VoidHeartEntities.STANDARD);
+        registerSpawnEgg("novice", VoidHeartEntities.NOVICE);
+        registerSpawnEgg("wreck_engine", VoidHeartEntities.WRECK_ENGINE);
+        registerSpawnEgg("gleaner", VoidHeartEntities.GLEANER);
+        registerSpawnEgg("backwash", VoidHeartEntities.BACKWASH);
+        registerSpawnEgg("wreckbound", VoidHeartEntities.WRECKBOUND);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)

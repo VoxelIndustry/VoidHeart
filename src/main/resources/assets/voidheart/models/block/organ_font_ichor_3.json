@@ -1,0 +1,17 @@
+{
+  "textures": {
+    "particle": "voidheart:block/font_ichor",
+    "blood": "voidheart:block/font_ichor"
+  },
+  "elements": [
+    {
+      "from": [4, 10, 4],
+      "to": [12, 12.4, 12],
+      "light_emission": 10,
+      "shade": false,
+      "faces": {
+        "up": {"uv": [4, 4, 12, 12], "texture": "#blood"}
+      }
+    }
+  ]
+}

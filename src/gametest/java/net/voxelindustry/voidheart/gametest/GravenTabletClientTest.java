@@ -206,17 +206,17 @@ public class GravenTabletClientTest implements FabricClientGameTest
     }
 
     /**
-     * Under 395 GUI pixels the table and the graph take turns under two tabs: the table first, then the graph, each wholly on screen. The hidden table's
+     * Under 355 GUI pixels the table and the graph take turns under two tabs: the table first, then the graph, each wholly on screen. The hidden table's
      * slots take no click while the graph shows, and answer again once the table is back.
      */
     private static void narrow(ClientGameTestContext context, TestServerContext server)
     {
         int held = 4;
         server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(held, new ItemStack(Items.STONE)));
-        resize(context, 1080, 840, 3);
+        resize(context, 1040, 840, 3);
         double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
         int[] gui = context.computeOnClient(minecraft -> new int[] { minecraft.getWindow().getGuiScaledWidth(), minecraft.getWindow().getGuiScaledHeight() });
-        expect(gui[0] < 395, "The window should be under 395 GUI pixels wide, got " + gui[0]);
+        expect(gui[0] < 355, "The window should be under 355 GUI pixels wide, got " + gui[0]);
         expect(context.computeOnClient(minecraft -> screen(minecraft).tabbed() && screen(minecraft).tableShown() && !screen(minecraft).graphShown()),
                 "A narrow screen should show the table alone first, under tabs");
         onScreen(context, gui, GravingScreen::tableSlab, "The table's slab");
@@ -225,6 +225,15 @@ public class GravenTabletClientTest implements FabricClientGameTest
         context.getInput().setCursorPos(5, 5);
         context.waitTicks(2);
         context.takeScreenshot("graven-tablet-narrow-table");
+
+        // The rune's reading runs past the table: cut short under the slate, it is read whole by hovering it
+        expect(context.computeOnClient(minecraft -> screen(minecraft).whisperCut()), "A long reading should be cut short under the slate");
+        aim(context, scale, GravingScreen::whisperCenter);
+        context.takeScreenshot("graven-tablet-whisper-whole");
+        // A glyph the player can't pay for still names what is lacking
+        expect(context.computeOnClient(minecraft -> !screen(minecraft).getMenu().canAfford(Glyph.ITEM)), "The test player should lack the target's price");
+        aim(context, scale, screen -> screen.chipCenter(Glyph.ITEM));
+        context.takeScreenshot("graven-tablet-chip-lacking");
 
         click(context, scale, screen -> middle(screen.tab(true)));
         expect(context.computeOnClient(minecraft -> screen(minecraft).graphShown() && !screen(minecraft).tableShown()), "The graph's tab should show the graph alone");

@@ -169,6 +169,7 @@ final class DaedalusChunkWriter
             layStacks(chunk, plan);
             setTurntables(chunk, plan);
             setDrawers(chunk, plan);
+            growAllicium(chunk, plan);
         }
     }
 
@@ -294,6 +295,19 @@ final class DaedalusChunkWriter
         {
             var pos = new BlockPos(drawer.x(), drawer.y(), drawer.z());
             var state = VoidHeartBlocks.CATALOGUE_DRAWER.defaultBlockState().setValue(CatalogueDrawerBlock.FACING, FACING[drawer.facing()]);
+            chunk.setBlockState(pos, state, 0);
+            addBlockEntity(chunk, pos, state);
+        }
+    }
+
+    /** Grows each allicium bundle of the district lying in the chunk, with the block entity that files its dark once the chunk loads. */
+    private static void growAllicium(ChunkAccess chunk, DistrictPlan plan)
+    {
+        for (var bundle : DaedalusAllicium.inChunk(plan.allicium(), chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ()))
+        {
+            var pos = new BlockPos(bundle.x(), bundle.y(), bundle.z());
+            var state = net.voxelindustry.voidheart.common.content.allicium.AlliciumContent.bundle(bundle.size()).defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING, net.minecraft.core.Direction.from3DDataValue(bundle.facing()));
             chunk.setBlockState(pos, state, 0);
             addBlockEntity(chunk, pos, state);
         }

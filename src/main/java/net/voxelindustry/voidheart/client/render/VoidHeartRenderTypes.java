@@ -49,6 +49,7 @@ public class VoidHeartRenderTypes
     private static final OitPipelineSet OIT_SHIELD_RUNES    = eyesOit("shield_runes", true, true).build();
     private static final OitPipelineSet OIT_SILHOUETTE      = withDepth(eyesOit("silhouette", true, true),
             new DepthStencilState(CompareOp.LESS_THAN, false, 3.0F, 30.0F)).build();
+    private static final OitPipelineSet OIT_SILHOUETTE_SEEN = eyesOit("silhouette_seen", false, true).withoutDepthTest().build();
 
     public static OitPipelineSet lightningOit(String name, boolean additive, boolean throughTerrain)
     {
@@ -108,6 +109,24 @@ public class VoidHeartRenderTypes
             RenderSetup.builder(FOG_PIERCING_GLOW_PIPELINE).setOitPipelines(OIT_FOG_PIERCING_GLOW).createRenderSetup());
 
     /**
+     * {@link #FOG_PIERCING_GLOW} that the render distance's fog doesn't end, thinned only by a place's own fog and that slowly: a light seen from far
+     * past the land that is drawn, as the Shores' thrones' sight is from the strand. The far plane, four times the render distance, still ends it.
+     */
+    private static final Identifier THRONE_LIGHT_SHADER = Identifier.fromNamespaceAndPath(MODID, "core/throne_light");
+    private static final RenderPipeline THRONE_LIGHT_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/throne_light"))
+            .withFragmentShader(THRONE_LIGHT_SHADER)
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .build();
+    private static final OitPipelineSet OIT_THRONE_LIGHT = OitPipelineSet.builder(MODID + "_throne_light",
+            RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET).withFragmentShader(THRONE_LIGHT_SHADER).withCull(false).withShaderDefine("OIT_ADDITIVE")).build();
+
+    public static final RenderType THRONE_LIGHT = RenderType.create(MODID + "_throne_light",
+            RenderSetup.builder(THRONE_LIGHT_PIPELINE).setOitPipelines(OIT_THRONE_LIGHT).createRenderSetup());
+
+    /**
      * Particles added to what is behind them instead of laid over it, so a cloud of them glows brighter where it is thick, as burning gas does,
      * and needs no sorting. They test depth without writing it.
      */
@@ -122,9 +141,7 @@ public class VoidHeartRenderTypes
     public static final net.minecraft.client.particle.SingleQuadParticle.Layer GLOW_PARTICLES = new net.minecraft.client.particle.SingleQuadParticle.Layer(true,
             net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_PARTICLES, GLOW_PARTICLE_PIPELINE, OIT_GLOW_PARTICLE);
 
-    /**
-     * Same glow, seen through terrain: for what is hidden by definition, such as a relay link a wall blocks.
-     */
+    /** Same glow, seen through terrain: for what is hidden by definition, such as a relay link a wall blocks. */
     private static final RenderPipeline GLOW_THROUGH_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/glow_through"))
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
@@ -285,6 +302,16 @@ public class VoidHeartRenderTypes
     public static final RenderType SILHOUETTE = RenderType.create(MODID + "_silhouette",
             RenderSetup.builder(SILHOUETTE_PIPELINE).setOitPipelines(OIT_SILHOUETTE).withTexture("Sampler0", SILHOUETTE_TEXTURE).createRenderSetup());
 
+    private static final RenderPipeline SILHOUETTE_SEEN_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/silhouette_seen"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+            .build();
+
+    /** {@link #SILHOUETTE} wherever the mob stands, walls or not, for one the game draws nothing of, as an invisible one: blended, so the sky can't wash it white. */
+    public static final RenderType SILHOUETTE_SEEN = RenderType.create(MODID + "_silhouette_seen",
+            RenderSetup.builder(SILHOUETTE_SEEN_PIPELINE).setOitPipelines(OIT_SILHOUETTE_SEEN).withTexture("Sampler0", SILHOUETTE_TEXTURE).createRenderSetup());
+
     /**
      * Vanilla eyes added rather than blended: vanilla's translucent eyes darken what is behind a tile's faint ground, where runes should only ever brighten.
      * Back faces stay culled, so a convex hull of these never overlaps itself.
@@ -348,6 +375,79 @@ public class VoidHeartRenderTypes
     {
         return TINT.computeIfAbsent(texture, key -> RenderType.create(MODID + "_tint",
                 RenderSetup.builder(TINT_PIPELINE).setOitPipelines(OIT_TINT).withTexture("Sampler0", key).sortOnUpload().createRenderSetup()));
+    }
+
+    /**
+     * The vision over the Shores' sea, see {@code throne_vision.fsh}: a sheet drawn far past the land that no fog thins, shown texel by texel as its
+     * mask says the haze parts, the vertex alpha carrying how far it has. The body is blended over the sky, haze still clinging at the parting's front,
+     * and its light added over it.
+     */
+    private static final Identifier THRONE_VISION_SHADER = Identifier.fromNamespaceAndPath(MODID, "core/throne_vision");
+
+    private enum VisionLayer
+    {
+        BODY,
+        LIGHT,
+        HAZE
+    }
+
+    private static RenderPipeline throneVisionPipeline(String name, VisionLayer layer)
+    {
+        var builder = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+                .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/" + name))
+                .withFragmentShader(THRONE_VISION_SHADER)
+                .withColorTargetState(new ColorTargetState(layer == VisionLayer.LIGHT ? BlendFunction.LIGHTNING : BlendFunction.TRANSLUCENT))
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+                .withCull(false);
+        visionLayer(builder, layer);
+        return builder.build();
+    }
+
+    private static OitPipelineSet throneVisionOit(String name, VisionLayer layer)
+    {
+        var base = RenderPipeline.builder(OIT_ENTITY_SOFT_SNIPPET, RenderPipelines.EYES_SNIPPET)
+                .withFragmentShader(THRONE_VISION_SHADER)
+                .withCull(false);
+        visionLayer(base, layer);
+        if (layer == VisionLayer.LIGHT)
+            base.withShaderDefine("OIT_ADDITIVE");
+        return OitPipelineSet.builder(MODID + "_" + name, base).build();
+    }
+
+    private static void visionLayer(RenderPipeline.Builder builder, VisionLayer layer)
+    {
+        if (layer == VisionLayer.HAZE)
+            builder.withShaderDefine("NO_MASK");
+        else
+            builder.withBindGroupLayout(BindGroupLayouts.DISSOLVE_MASK_SAMPLER);
+        if (layer == VisionLayer.BODY)
+            builder.withShaderDefine("HAZE_FRINGE");
+    }
+
+    private static final RenderPipeline THRONE_VISION_PIPELINE       = throneVisionPipeline("throne_vision", VisionLayer.BODY);
+    private static final RenderPipeline THRONE_VISION_LIGHT_PIPELINE = throneVisionPipeline("throne_vision_light", VisionLayer.LIGHT);
+    private static final RenderPipeline THRONE_VISION_HAZE_PIPELINE  = throneVisionPipeline("throne_vision_haze", VisionLayer.HAZE);
+    private static final OitPipelineSet OIT_THRONE_VISION            = throneVisionOit("throne_vision", VisionLayer.BODY);
+    private static final OitPipelineSet OIT_THRONE_VISION_LIGHT      = throneVisionOit("throne_vision_light", VisionLayer.LIGHT);
+    private static final OitPipelineSet OIT_THRONE_VISION_HAZE       = throneVisionOit("throne_vision_haze", VisionLayer.HAZE);
+
+    /** The haze's banks over the vision, blended over it and faded by their vertex alpha. */
+    public static RenderType throneVisionHaze(Identifier texture)
+    {
+        return RenderType.create(MODID + "_throne_vision_haze", RenderSetup.builder(THRONE_VISION_HAZE_PIPELINE).setOitPipelines(OIT_THRONE_VISION_HAZE)
+                .withTexture("Sampler0", texture).sortOnUpload().createRenderSetup());
+    }
+
+    public static RenderType throneVision(Identifier texture, Identifier mask)
+    {
+        return RenderType.create(MODID + "_throne_vision", RenderSetup.builder(THRONE_VISION_PIPELINE).setOitPipelines(OIT_THRONE_VISION)
+                .withTexture("Sampler0", texture).withTexture("DissolveMaskSampler", mask).createRenderSetup());
+    }
+
+    public static RenderType throneVisionLight(Identifier texture, Identifier mask)
+    {
+        return RenderType.create(MODID + "_throne_vision_light", RenderSetup.builder(THRONE_VISION_LIGHT_PIPELINE).setOitPipelines(OIT_THRONE_VISION_LIGHT)
+                .withTexture("Sampler0", texture).withTexture("DissolveMaskSampler", mask).createRenderSetup());
     }
 
     private static final Identifier SHIELD_RUNES_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shield_runes.png");

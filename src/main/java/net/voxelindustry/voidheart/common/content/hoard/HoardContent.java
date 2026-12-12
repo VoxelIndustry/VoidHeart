@@ -49,6 +49,8 @@ public final class HoardContent
 
     public static ExtendedMenuType<HoardMenu, HoardMenu.Opening> HOARD_MENU;
 
+    public static HoardBagItem HOARD_BAG;
+
     private HoardContent()
     {
     }
@@ -78,6 +80,8 @@ public final class HoardContent
                 .lightLevel(state -> 6)
                 .pushReaction(PushReaction.IMMOVEABLE)
                 .sound(SoundType.METAL), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".aspect_fold.lore"));
+
+        HOARD_BAG = net.voxelindustry.voidheart.common.setup.VoidHeartItems.registerItem("hoard_bag", HoardBagItem::new);
 
         VoidHeartTiles.registerTile(HOARD_COFFER_TILE = FabricBlockEntityTypeBuilder.create(HoardCofferTile::new, HOARD_COFFER).build(), "hoard_coffer");
         VoidHeartTiles.registerTile(FOLD_TILE = FabricBlockEntityTypeBuilder.create(FoldTile::new, FOLD).build(), "fold");

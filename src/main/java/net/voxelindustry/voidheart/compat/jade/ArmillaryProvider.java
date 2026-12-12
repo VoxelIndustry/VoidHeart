@@ -39,10 +39,12 @@ public class ArmillaryProvider implements IServerDataProvider<BlockAccessor>
         tag.putInt("phase", chart.getPhase().ordinal());
         tag.putInt("bubbles", chart.liveBubbles());
         tag.putBoolean("daedalus", chart.targetsStrata());
+        tag.putBoolean("shores", chart.targetsShores());
+        tag.putBoolean("portolan", !armillary.getPortolan().isEmpty());
         tag.putInt("percent", chart.getSearchDuration() == 0 ? 0 : 100 * chart.getSearchTicks() / chart.getSearchDuration());
         tag.putInt("power", armillary.getPower().ordinal());
         tag.putInt("charge", MachineEnergy.percent(armillary.getCharge(), armillary.openingCost()));
-        tag.putBoolean("holds", armillary.getDaedalusConnection() != ArmillaryRiftTile.NONE);
+        tag.putBoolean("holds", armillary.getDaedalusConnection() != ArmillaryRiftTile.NONE || armillary.getShoresConnection() != ArmillaryRiftTile.NONE);
         tag.putInt("severedIn", armillary.secondsBeforeSevered());
         tag.putBoolean("siphon", armillary.isSiphonFlowing());
     }
@@ -62,7 +64,7 @@ public class ArmillaryProvider implements IServerDataProvider<BlockAccessor>
                 else if (power == MachinePower.WEAK)
                     tooltip.add(Component.translatable(MODID + ".jade.armillary.search_weak").withStyle(ChatFormatting.YELLOW));
                 else
-                    tooltip.add(Component.translatable(MODID + ".jade.machine.draw", data.getBooleanOr("daedalus", false) ? DAEDALUS_SEARCH : ARMILLARY_SEARCH)
+                    tooltip.add(Component.translatable(MODID + ".jade.machine.draw", data.getBooleanOr("daedalus", false) || data.getBooleanOr("shores", false) ? DAEDALUS_SEARCH : ARMILLARY_SEARCH)
                             .withStyle(ChatFormatting.GRAY));
             }
             case REACHED ->
@@ -114,9 +116,12 @@ public class ArmillaryProvider implements IServerDataProvider<BlockAccessor>
                 case SCANNING -> Component.translatable(MODID + ".jade.armillary.scanning", data.getIntOr("bubbles", 0));
                 case SEARCHING -> Component.translatable(MODID + ".jade.armillary.searching", data.getIntOr("percent", 0));
                 case REACHED -> Component.translatable(MODID + ".jade.armillary.reached");
-                case CONNECTED -> Component.translatable(MODID + (data.getBooleanOr("daedalus", false) ? ".jade.armillary.connected_daedalus" : ".jade.armillary.connected"));
+                case CONNECTED -> Component.translatable(MODID + (data.getBooleanOr("daedalus", false) ? ".jade.armillary.connected_daedalus"
+                        : data.getBooleanOr("shores", false) ? ".jade.armillary.connected_shores" : ".jade.armillary.connected"));
             });
             appendPower(tooltip, data, phase);
+            if (data.getBooleanOr("portolan", false))
+                tooltip.add(Component.translatable(MODID + ".jade.armillary.portolan").withStyle(ChatFormatting.GRAY));
         }
 
         @Override

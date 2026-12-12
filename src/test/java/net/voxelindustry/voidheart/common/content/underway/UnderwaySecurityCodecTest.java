@@ -11,8 +11,9 @@ class UnderwaySecurityCodecTest
 {
     private static final String SAVED = """
             {"sections": [
-              {"x": 3, "z": -2, "section": 1, "cell": true, "charge": 4200, "wake": 2, "alarm": 150, "destroyed": [5, 1]},
-              {"x": 3, "z": -2, "section": 0, "cell": false, "charge": 0, "wake": 1, "alarm": 0, "destroyed": []},
+              {"x": 3, "z": -2, "section": 1, "cell": true, "charge": 4200, "wake": 2, "alarm": 150, "destroyed": [5, 1], "stripped": [5, 7]},
+              {"x": 3, "z": -2, "section": 0, "cell": false, "charge": 0, "wake": 1, "alarm": 0, "destroyed": [],
+               "party": {"arrivals": [[0, 0, 0, 1], [0, 0, 0, 2]], "waves": 1, "owed": [91], "stood": [90]}},
               {"x": 0, "z": 0, "section": 9, "cell": true, "charge": 10, "wake": 0, "alarm": 0, "destroyed": []}
             ]}""";
 
@@ -29,11 +30,20 @@ class UnderwaySecurityCodecTest
             assertThat(security.charge(living)).isEqualTo(4200);
             assertThat(security.isAlarmed(living)).as("the alarm that sounded when it was saved, which is what holds its doors").isTrue();
             assertThat(security.wrecks(living)).containsExactly(1, 5);
+            assertThat(security.isStripped(living, 5)).isTrue();
+            assertThat(security.isStripped(living, 1)).isFalse();
+            assertThat(security.isStripped(living, 7)).as("only a wreck can have been stripped").isFalse();
 
             var entry = new UnderwaySecurity.Key(3, -2, UnderwaySection.ENTRY);
             assertThat(security.hasCell(entry)).isFalse();
             assertThat(security.isAlarmed(entry)).isFalse();
             assertThat(security.wrecks(entry)).isEmpty();
+            var party = security.party(entry);
+            assertThat(party.arrivals()).hasSize(2);
+            assertThat(party.waves()).isEqualTo(1);
+            assertThat(party.owed()).containsExactly(91);
+            assertThat(party.stood()).containsExactly(90);
+            assertThat(security.party(living)).as("a section saved before parties").isEqualTo(UnderwayParty.NONE);
         }
         assertThat(UnderwaySecurity.CODEC.encodeStart(JsonOps.INSTANCE, again).getOrThrow().getAsJsonObject().getAsJsonArray("sections"))
                 .as("a section that names no level of a fort is dropped").hasSize(2);

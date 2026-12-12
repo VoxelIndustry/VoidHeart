@@ -86,21 +86,28 @@ final class HoardLogView
     private int contentHeight;
     int scroll;
 
-    HoardLogView(HoardMenu menu)
+    /** The hole the log shows in, shared with the works, which grows with the screen. */
+    private final HoardFrame frame;
+    /** How many plates a row held when the events were last placed, so a resize places them again. */
+    private int placedColumns;
+
+    HoardLogView(HoardMenu menu, HoardFrame frame)
     {
         this.menu = menu;
+        this.frame = frame;
     }
 
-    private static int plateColumns()
+    private int plateColumns()
     {
-        return (WorksView.REGION_W - NAME_X - LABEL_W - 4) / PLATE;
+        return (frame.regionWidth() - NAME_X - LABEL_W - 4) / PLATE;
     }
 
     private List<Placed> placed()
     {
-        if (menu.getLogListing() == placedListing)
+        if (menu.getLogListing() == placedListing && plateColumns() == placedColumns)
             return placed;
         placedListing = menu.getLogListing();
+        placedColumns = plateColumns();
         var all = new ArrayList<Placed>();
         int y = TOP;
         for (var event : menu.getLogEvents())
@@ -124,7 +131,7 @@ final class HoardLogView
 
     private int maxScroll()
     {
-        return Math.max(0, contentHeight - WorksView.REGION_H);
+        return Math.max(0, contentHeight - frame.regionHeight());
     }
 
     /**
@@ -137,7 +144,7 @@ final class HoardLogView
         if (menu.getLogEvents().isEmpty())
             return null;
         placed();
-        if (scroll + WorksView.REGION_H + ASK_AHEAD < contentHeight)
+        if (scroll + frame.regionHeight() + ASK_AHEAD < contentHeight)
             return null;
         return menu.askLog(true);
     }
@@ -151,10 +158,10 @@ final class HoardLogView
         return true;
     }
 
-    private static boolean inRegion(int left, int top, double mouseX, double mouseY)
+    private boolean inRegion(int left, int top, double mouseX, double mouseY)
     {
-        return mouseX >= left + WorksView.REGION_X && mouseX < left + WorksView.REGION_X + WorksView.REGION_W
-                && mouseY >= top + WorksView.REGION_Y && mouseY < top + WorksView.REGION_Y + WorksView.REGION_H;
+        return mouseX >= left + WorksView.REGION_X && mouseX < left + WorksView.REGION_X + frame.regionWidth()
+                && mouseY >= top + WorksView.REGION_Y && mouseY < top + WorksView.REGION_Y + frame.regionHeight();
     }
 
     static int kindColor(HoardLedger.Kind kind)
@@ -205,8 +212,8 @@ final class HoardLogView
         var events = placed();
         int x0 = left + WorksView.REGION_X;
         int y0 = top + WorksView.REGION_Y;
-        int width = WorksView.REGION_W;
-        int height = WorksView.REGION_H;
+        int width = frame.regionWidth();
+        int height = frame.regionHeight();
 
         if (events.isEmpty())
         {
@@ -324,8 +331,7 @@ final class HoardLogView
         else
             what = Component.translatable(MODID + ".hoard.log.veiled");
         var kind = line.kind().name().toLowerCase(Locale.ROOT);
-        return List.of(what.getVisualOrderText(),
-                Component.translatable(MODID + ".hoard.log.line." + kind, line.count()).withColor(kindColor(line.kind())).getVisualOrderText());
+        return ResearchScreen.wrapped(font, List.of(what, Component.translatable(MODID + ".hoard.log.line." + kind, line.count()).withColor(kindColor(line.kind()))));
     }
 
     /**

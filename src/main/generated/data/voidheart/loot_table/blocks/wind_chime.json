@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "voidheart:wind_chime",
+            "state": {
+              "half": "lower"
+            }
+          },
+          "name": "voidheart:wind_chime"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

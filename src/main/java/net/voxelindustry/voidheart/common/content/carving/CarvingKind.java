@@ -8,7 +8,9 @@ import net.minecraft.util.StringRepresentable;
  */
 public enum CarvingKind implements StringRepresentable
 {
-    DAEDALUS("daedalus", 3, 4, 32, 0x0DAEDA1C5L);
+    DAEDALUS("daedalus", 3, 4, 32, 0x0DAEDA1C5L),
+    /** The Shores mosaic, laid in tesserae, whose fragments only harvests give. */
+    SHORES("shores", 3, 4, 32, 0x5404E5L);
 
     public static final Codec<CarvingKind> CODEC = StringRepresentable.fromEnum(CarvingKind::values);
 
