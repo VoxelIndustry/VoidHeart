@@ -644,11 +644,6 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         return refusal;
     }
 
-    public int room()
-    {
-        return growth.room();
-    }
-
     /**
      * Empties the cradle into items: the bundle grown so far with its habit, and the shards not yet grown with theirs.
      */
