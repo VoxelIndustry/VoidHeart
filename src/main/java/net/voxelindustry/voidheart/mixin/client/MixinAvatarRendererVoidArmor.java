@@ -38,6 +38,9 @@ public class MixinAvatarRendererVoidArmor
         // The shoulder guard would hang across the view, so the arm comes alone
         frameArm.getChild("guard").visible = false;
         frameArm.getChild("piston").visible = look.exoskeleton();
+        // The Assault Staff's first-person cannon is drawn on its own; the model may still carry the third person's raised one
+        frameArm.skipDraw = false;
+        frameArm.getChild("cannon").visible = false;
         VoidArmorRender.submitArm(frameArm, poseStack, collector, lightCoords);
         callback.cancel();
     }

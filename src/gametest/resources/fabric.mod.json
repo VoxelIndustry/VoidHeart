@@ -100,6 +100,7 @@
       "net.voxelindustry.voidheart.gametest.SkinOfTheVoidClientTest",
       "net.voxelindustry.voidheart.gametest.VoidArmorLateModulesClientTest",
       "net.voxelindustry.voidheart.gametest.VoidArmorRuneClientTest",
+      "net.voxelindustry.voidheart.gametest.VoidArmorAssaultStaffClientTest",
       "net.voxelindustry.voidheart.gametest.RecollectionClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchSceneClientTest",
       "net.voxelindustry.voidheart.gametest.RuneSceneClientTest",

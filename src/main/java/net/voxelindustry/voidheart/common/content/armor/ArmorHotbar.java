@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.voxelindustry.voidheart.common.content.rune.AssaultStaff;
 import net.voxelindustry.voidheart.common.content.rune.FrameRunes;
 
 import java.util.ArrayList;
@@ -176,7 +177,9 @@ public final class ArmorHotbar
         if (index < 0 || index >= capabilities.size())
             return;
         var capability = capabilities.get(index);
-        if (capability.mount() != null)
+        if (capability.module() == ArmorModule.ASSAULT_STAFF)
+            AssaultStaff.arm(player);
+        else if (capability.mount() != null)
             FrameRunes.cast(player, capability.mount());
         else if (capability.module() == ArmorModule.ARC_CONDUCTOR)
             ArcConductor.fire(player);

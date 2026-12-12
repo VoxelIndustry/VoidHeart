@@ -37,6 +37,15 @@ public final class ArmorDrain
         return Math.max(0, castCost) * ArmorBalance.RUNE_DRAIN_PER_CHARGE;
     }
 
+    /**
+     * The void energy the Assault Staff draws for a cast whose staff would spend this much: a mount's price, less its discount, never nothing.
+     */
+    public static long assaultCost(int castCost)
+    {
+        long full = runeCost(castCost);
+        return full <= 0 ? 0 : Math.max(1, Math.round(full * (1 - ArmorBalance.ASSAULT_DISCOUNT)));
+    }
+
     public static double walking(double blocks, boolean sprinting)
     {
         return Math.max(0, blocks) * (sprinting ? ArmorBalance.SPRINT_DRAIN_PER_BLOCK : ArmorBalance.WALK_DRAIN_PER_BLOCK);

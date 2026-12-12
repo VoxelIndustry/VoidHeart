@@ -235,16 +235,28 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
     }
 
     /**
-     * The working Rune Mounts that hold a slate, in grid order then the order they were set.
+     * The working Rune Mounts and Assault Staff that hold a slate, in grid order then the order they were set.
      */
     public List<Placement> mounts()
     {
         var mounts = new ArrayList<Placement>();
         for (var placements : valid().values())
             for (var placement : placements)
-                if (placement.module() == ArmorModule.RUNE_MOUNT && placement.rune() != null)
+                if (placement.module().holdsSlate() && placement.rune() != null)
                     mounts.add(placement);
         return mounts;
+    }
+
+    /**
+     * Whether a working piece of this module is set in any grid.
+     */
+    public boolean holds(ArmorModule module)
+    {
+        for (var placements : valid().values())
+            for (var placement : placements)
+                if (placement.module() == module)
+                    return true;
+        return false;
     }
 
     public boolean isValid(ArmorGridKind kind, Placement placement)
@@ -270,7 +282,7 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
                     case ARC_CONDUCTOR -> arc = true;
                     case WALKING_PYLON -> pylon = true;
                     // What a mount gives is its rune, read by the hotbar and the frame's answers, not a stat
-                    case RUNE_MOUNT ->
+                    case RUNE_MOUNT, ASSAULT_STAFF ->
                     {
                     }
                 }

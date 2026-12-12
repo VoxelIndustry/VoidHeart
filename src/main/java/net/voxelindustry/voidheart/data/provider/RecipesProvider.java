@@ -780,6 +780,10 @@ public class RecipesProvider extends FabricRecipeProvider
             armorModule(ArmorModule.RUNE_MOUNT, VoidHeartBlocks.SMALL_MEMORIAM_BUNDLE,
                     VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
                     VoidHeartItems.RUBRUM_SHARD, RuneContent.GRAVING_INK);
+            // A Rune Staff cut down into a gun's breech, with twin steel barrels and memoriam to remember its slate
+            armorModule(ArmorModule.ASSAULT_STAFF, RuneContent.RUNE_STAFF,
+                    VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.VOID_HARDENED_PLATE,
+                    VoidHeartItems.MEMORIAM_SHARD, Items.GUNPOWDER, RuneContent.GRAVING_INK);
         }
 
         private void armorModule(ArmorModule module, ItemLike catalyst, ItemLike... ingredients)

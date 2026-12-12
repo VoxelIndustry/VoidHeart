@@ -33,7 +33,7 @@ public final class LoadShedding
                 case EXOSKELETON_POWER -> compareTo(NO_EXOSKELETON) < 0;
                 case LEVITATION -> compareTo(NO_LEVITATION) < 0;
                 case WALKING_PYLON -> compareTo(NO_PYLON) < 0;
-                case ARC_CONDUCTOR, RUNE_MOUNT -> compareTo(NO_ARC) < 0;
+                case ARC_CONDUCTOR, RUNE_MOUNT, ASSAULT_STAFF -> compareTo(NO_ARC) < 0;
                 // The anchor sits in the legs' own power, and goes with it
                 case INERTIAL_ANCHOR -> compareTo(NO_EXOSKELETON) < 0;
                 case BATTERY_CELL -> true;

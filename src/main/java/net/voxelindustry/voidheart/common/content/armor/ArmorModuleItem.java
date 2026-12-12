@@ -18,7 +18,8 @@ import java.util.function.Consumer;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * A module set in one of the Void Armor's grids on its base. A Rune Mount is given its slate at the Graving Table, and keeps the rune on the frame while set.
+ * A module set in one of the Void Armor's grids on its base. A Rune Mount or Assault Staff is given its slate at the Graving Table, and keeps the rune on the
+ * frame while set.
  */
 public class ArmorModuleItem extends Item
 {
@@ -40,7 +41,7 @@ public class ArmorModuleItem extends Item
      */
     public static @Nullable Rune runeOf(ItemStack stack)
     {
-        return stack.getItem() instanceof ArmorModuleItem item && item.module == ArmorModule.RUNE_MOUNT ? stack.get(VoidHeartDataComponents.RUNE) : null;
+        return stack.getItem() instanceof ArmorModuleItem item && item.module.holdsSlate() ? stack.get(VoidHeartDataComponents.RUNE) : null;
     }
 
     /**
@@ -48,7 +49,7 @@ public class ArmorModuleItem extends Item
      */
     public static Placement placement(ItemStack stack, ArmorModule module, int x, int y, int rotation)
     {
-        return new Placement(module, x, y, rotation, module == ArmorModule.RUNE_MOUNT ? runeOf(stack) : null);
+        return new Placement(module, x, y, rotation, module.holdsSlate() ? runeOf(stack) : null);
     }
 
     /**
@@ -57,7 +58,7 @@ public class ArmorModuleItem extends Item
     public static ItemStack stackOf(Placement placement)
     {
         var stack = new ItemStack(VoidArmorContent.MODULES.get(placement.module()));
-        if (placement.module() == ArmorModule.RUNE_MOUNT && placement.rune() != null)
+        if (placement.module().holdsSlate() && placement.rune() != null)
             stack.set(VoidHeartDataComponents.RUNE, placement.rune());
         return stack;
     }
@@ -65,14 +66,15 @@ public class ArmorModuleItem extends Item
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
     {
+        tooltip.accept(Component.translatable(MODID + ".armor_module.lore").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
         tooltip.accept(Component.translatable(MODID + ".armor_module." + module.getSerializedName() + ".gives").withStyle(ChatFormatting.AQUA));
-        if (module == ArmorModule.RUNE_MOUNT)
+        if (module.holdsSlate())
         {
             var rune = runeOf(stack);
             if (rune == null)
-                tooltip.accept(Component.translatable(MODID + ".armor_module.rune_mount.blank").withStyle(ChatFormatting.DARK_GRAY));
+                tooltip.accept(Component.translatable(MODID + ".armor_module." + module.getSerializedName() + ".blank").withStyle(ChatFormatting.DARK_GRAY));
             else
-                RuneText.tooltip(rune, RuneCarrier.VOID_ARMOR, tooltip);
+                RuneText.tooltip(rune, module == ArmorModule.ASSAULT_STAFF ? RuneCarrier.ASSAULT_STAFF : RuneCarrier.VOID_ARMOR, tooltip);
         }
         var support = module.restsOn();
         if (support != null)

@@ -33,6 +33,7 @@ public class ApparatusComponentItem extends Item
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
     {
+        tooltip.accept(Component.translatable(MODID + ".apparatus_component.lore").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
         if (component.capacity() > 0)
             tooltip.accept(Component.translatable(MODID + ".apparatus_component.capacity", ShieldingApparatusItem.number(component.capacity() / 2)).withStyle(ChatFormatting.AQUA));
         if (component.regen() > 0)

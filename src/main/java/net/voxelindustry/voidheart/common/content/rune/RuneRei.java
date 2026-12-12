@@ -56,6 +56,8 @@ public final class RuneRei
 
         page(VoidArmorContent.MODULES.get(ArmorModule.RUNE_MOUNT), "greater_glyphs",
                 line("rune.mount", ArmorBalance.RUNE_DRAIN_PER_CHARGE));
+        page(VoidArmorContent.MODULES.get(ArmorModule.ASSAULT_STAFF), "assault_staff",
+                line("rune.assault_staff", ArmorBalance.ASSAULT_WINDUP, Math.round(ArmorBalance.ASSAULT_DISCOUNT * 100), ArmorBalance.RUNE_DRAIN_PER_CHARGE));
 
         page(RuneContent.GRAVEN_MARK, "graven_flesh",
                 line("rune.mark_room", MarkRules.room(VoidGrafts.VEIN), MarkRules.MOST),

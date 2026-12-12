@@ -21,7 +21,7 @@ public final class ArmorKeys
     }
 
     /**
-     * What one key does: a module of the frame's, or for a Rune Mount, the mount whose Cast rune it lets go.
+     * What one key does: a module of the frame's, or for a Rune Mount or the Assault Staff, the piece whose rune it lets go.
      */
     public record Capability(ArmorModule module, @Nullable Placement mount)
     {
@@ -32,8 +32,8 @@ public final class ArmorKeys
     }
 
     /**
-     * The frame's sights, its arc, its pylon and then its Cast runes, in the order of their keys. A frame with more than the keys can hold leaves its last
-     * runes without one; a Wound mount answers by itself and needs none.
+     * The frame's sights, its arc, its pylon and then its Cast runes, the Assault Staff's among them, in the order of their keys. A frame with more than the
+     * keys can hold leaves its last runes without one; a Wound mount answers by itself and needs none.
      */
     public static List<Capability> capabilities(ArmorStats stats, List<Placement> mounts)
     {
@@ -47,8 +47,17 @@ public final class ArmorKeys
         if (stats.walkingPylon())
             capabilities.add(Capability.of(ArmorModule.WALKING_PYLON));
         for (var mount : mounts)
-            if (mount.rune() != null && mount.rune().single(GlyphRole.TRIGGER).orElse(null) == Glyph.CAST)
-                capabilities.add(new Capability(ArmorModule.RUNE_MOUNT, mount));
+            if (mount.rune() != null && casts(mount))
+                capabilities.add(new Capability(mount.module(), mount));
         return capabilities.size() > KEYS ? List.copyOf(capabilities.subList(0, KEYS)) : capabilities;
+    }
+
+    /**
+     * Whether a piece's rune goes on a key: a mount's Cast rune, or any rune of the Assault Staff's, which casts as a staff does with or without the glyph.
+     */
+    public static boolean casts(Placement mount)
+    {
+        var trigger = mount.rune() == null ? null : mount.rune().single(GlyphRole.TRIGGER).orElse(null);
+        return trigger == Glyph.CAST || mount.module() == ArmorModule.ASSAULT_STAFF && trigger == null;
     }
 }
