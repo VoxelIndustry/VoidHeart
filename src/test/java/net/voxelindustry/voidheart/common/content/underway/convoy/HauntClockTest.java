@@ -114,6 +114,17 @@ class HauntClockTest
         assertThat(clock.phase()).isEqualTo(Phase.COMING_APART);
     }
 
+    @Test
+    void banishedQuietTheClockStartsOverAndForgetsTheEmptiedHaunt()
+    {
+        run(WHISTLE_NEAR, true, true);
+        run(100, false, true);
+        assertThat(clock.banish()).isEqualTo(Event.NONE);
+        assertThat(clock.elapsed()).isZero();
+        run(1, true, true);
+        assertThat(clock.elapsed()).isEqualTo(1);
+    }
+
     /** @return what the clock said over that many ticks, each as the tick it came on, counted from 1, and its name */
     private List<String> run(int ticks, boolean inside, boolean canForm)
     {

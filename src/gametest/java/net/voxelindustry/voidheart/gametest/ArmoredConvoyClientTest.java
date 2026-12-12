@@ -7,9 +7,11 @@ import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.underway.convoy.ArmoredConvoy;
@@ -53,52 +55,60 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+        var subtitles = context.computeOnClient(minecraft -> minecraft.options.showSubtitles().get());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            server.runCommand("difficulty normal");
-            server.runCommand("gamerule advance_time false");
-            var saved = context.computeOnClient(minecraft -> minecraft.options.showSubtitles().get());
-            context.runOnClient(minecraft ->
+            try
             {
-                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
-                minecraft.options.showSubtitles().set(true);
-            });
-            hideGui(context, false);
+                world.getConnection().waitForChunksRender();
+                server.runCommand("difficulty normal");
+                server.runCommand("gamerule advance_time false");
+                context.runOnClient(minecraft ->
+                {
+                    minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                    minecraft.options.showSubtitles().set(true);
+                });
+                hideGui(context, false);
 
-            var haunt = server.computeOnServer(minecraft -> findHaunt(VoidDaedalus.level(minecraft).getSeed()));
-            System.out.println("[ArmoredConvoy] haunt " + haunt.id() + ", " + haunt.length() + " blocks long");
-            load(context, server, haunt);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            waitWritten(context, server, haunt);
+                var haunt = server.computeOnServer(minecraft -> findHaunt(VoidDaedalus.level(minecraft).getSeed()));
+                System.out.println("[ArmoredConvoy] haunt " + haunt.id() + ", " + haunt.length() + " blocks long");
+                load(context, server, haunt);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                waitWritten(context, server, haunt);
 
-            double[] start = haunt.point(4);
-            double[] far = haunt.point(haunt.length() - 1);
-            server.runCommand("gamemode survival @a");
-            server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(start[0], haunt.feetY(), start[1], far[0], haunt.feetY() + 1.6, far[1]));
-            server.runOnServer(minecraft ->
+                double[] start = haunt.point(4);
+                double[] far = haunt.point(haunt.length() - 1);
+                server.runCommand("gamemode survival @a");
+                server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(start[0], haunt.feetY(), start[1], far[0], haunt.feetY() + 1.6, far[1]));
+                server.runOnServer(minecraft ->
+                {
+                    player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
+                    heal(minecraft);
+                });
+                context.waitTicks(5);
+                waitFor(context, server, 40, "The player never counted as inside the haunt", minecraft -> haunting(minecraft, haunt) != null);
+
+                whistles(context, server, haunt);
+                forms(context, server, haunt);
+                hunts(context, server, haunt);
+                unharmed(server, haunt);
+                portrait(context, server, haunt);
+                keepsToItsHaunt(context, server, haunt);
+                leaves(context, server, haunt);
+                pylonsHoldItOff(context, server, haunt);
+
+                server.runCommand("effect clear @a");
+                server.runOnServer(minecraft -> player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(20));
+                server.runCommand("gamemode creative @a");
+                server.runCommand("execute in voidheart:daedalus run forceload remove all");
+            }
+            finally
             {
-                player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
-                heal(minecraft);
-            });
-            context.waitTicks(5);
-            waitFor(context, server, 40, "The player never counted as inside the haunt", minecraft -> haunting(minecraft, haunt) != null);
-
-            whistles(context, server, haunt);
-            forms(context, server, haunt);
-            hunts(context, server, haunt);
-            unharmed(server, haunt);
-            portrait(context, server, haunt);
-            keepsToItsHaunt(context, server, haunt);
-            leaves(context, server, haunt);
-            pylonsHoldItOff(context, server, haunt);
-
-            server.runCommand("effect clear @a");
-            server.runOnServer(minecraft -> player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(20));
-            server.runCommand("gamemode creative @a");
-            server.runCommand("execute in voidheart:daedalus run forceload remove all");
-            context.runOnClient(minecraft -> minecraft.options.showSubtitles().set(saved));
+                restoreClient(context, server, saved);
+                context.runOnClient(minecraft -> minecraft.options.showSubtitles().set(subtitles));
+            }
         }
     }
 
@@ -310,8 +320,8 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
 
         server.runOnServer(minecraft ->
         {
-            pylon(minecraft, guard).toggleFold();
-            pylon(minecraft, rising).toggleFold();
+            foldByHand(minecraft, guard);
+            foldByHand(minecraft, rising);
         });
         waitFor(context, server, PylonBalance.FOLD + SECOND, "The pylons never folded away", minecraft ->
                 VoidDaedalus.level(minecraft).getBlockState(guard).isAir() && VoidDaedalus.level(minecraft).getBlockState(rising).isAir());
@@ -334,6 +344,16 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
             level.setBlockAndUpdate(pos.relative(sideOf(haunt), 4), CreativeEnergyContent.CREATIVE_VOID_WELL.defaultBlockState());
             level.setBlockAndUpdate(pos, PylonContent.CONTRAVOID_PYLON.defaultBlockState());
         });
+    }
+
+    /** Folds a pylon the way a player does, sneaking with an empty hand, through the server's handling of a click on it. */
+    static void foldByHand(MinecraftServer minecraft, BlockPos pos)
+    {
+        var player = player(minecraft);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        useOn(player, pos);
+        player.setShiftKeyDown(false);
     }
 
     static BlockPos floorAt(ConvoyHaunt haunt, double along)

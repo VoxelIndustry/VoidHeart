@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -38,45 +39,53 @@ public class ArmoredConvoyLookClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            server.runCommand("difficulty normal");
-            server.runCommand("gamerule advance_time false");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-
-            var haunt = server.computeOnServer(minecraft -> findHaunt(VoidDaedalus.level(minecraft).getSeed()));
-            load(context, server, haunt);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            waitWritten(context, server, haunt);
-
-            server.runCommand("gamemode survival @a");
-            server.runOnServer(minecraft ->
+            try
             {
-                player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
-                heal(minecraft);
-            });
-            server.runCommand("effect give @a minecraft:resistance infinite 255 true");
-            standAt(server, haunt, 4, haunt.length() - 1);
-            context.waitTicks(5);
-            waitFor(context, server, 40, "The player never counted as inside the haunt", minecraft -> haunting(minecraft, haunt) != null);
-            hideGui(context, true);
-            context.takeScreenshot("convoy-look-tunnel-lit");
+                world.getConnection().waitForChunksRender();
+                server.runCommand("difficulty normal");
+                server.runCommand("gamerule advance_time false");
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
-            assembles(context, server, haunt);
-            whole(context, server, haunt);
-            darkness(context, server, haunt);
-            comesApart(context, server, haunt);
-            pylon(context, server, haunt);
+                var haunt = server.computeOnServer(minecraft -> findHaunt(VoidDaedalus.level(minecraft).getSeed()));
+                load(context, server, haunt);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                waitWritten(context, server, haunt);
 
-            hideGui(context, false);
-            ConvoyClient.showFog(true);
-            server.runCommand("tick unfreeze");
-            server.runCommand("effect clear @a");
-            server.runOnServer(minecraft -> player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(20));
-            server.runCommand("gamemode creative @a");
-            server.runCommand("execute in voidheart:daedalus run forceload remove all");
+                server.runCommand("gamemode survival @a");
+                server.runOnServer(minecraft ->
+                {
+                    player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+                    heal(minecraft);
+                });
+                server.runCommand("effect give @a minecraft:resistance infinite 255 true");
+                standAt(server, haunt, 4, haunt.length() - 1);
+                context.waitTicks(5);
+                waitFor(context, server, 40, "The player never counted as inside the haunt", minecraft -> haunting(minecraft, haunt) != null);
+                hideGui(context, true);
+                context.takeScreenshot("convoy-look-tunnel-lit");
+
+                assembles(context, server, haunt);
+                whole(context, server, haunt);
+                darkness(context, server, haunt);
+                comesApart(context, server, haunt);
+                pylon(context, server, haunt);
+
+                hideGui(context, false);
+                server.runCommand("tick unfreeze");
+                server.runCommand("effect clear @a");
+                server.runOnServer(minecraft -> player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(20));
+                server.runCommand("gamemode creative @a");
+                server.runCommand("execute in voidheart:daedalus run forceload remove all");
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+                ConvoyClient.showFog(true);
+            }
         }
     }
 
@@ -143,8 +152,9 @@ public class ArmoredConvoyLookClientTest implements FabricClientGameTest
         context.waitTicks(5);
         context.takeScreenshot("convoy-look-dark");
         int out = context.computeOnClient(minecraft -> ConvoyClient.lampsOut());
-        System.out.println("[ConvoyLook] " + out + " lamps out round the convoy");
-        expect(out > 0, "No lamp went out near the convoy");
+        long dark = context.computeOnClient(minecraft -> ConvoyClient.lampsOutAt().stream().filter(pos -> !lit(minecraft, pos)).count());
+        System.out.println("[ConvoyLook] " + out + " lamps put out round the convoy, " + dark + " of them dark");
+        expect(dark > 0, "No lamp near the convoy shows dark on the client");
     }
 
     /** It comes apart, its pieces sinking back into the walls; once it is gone the lamps come back one at a time. */
@@ -156,7 +166,7 @@ public class ArmoredConvoyLookClientTest implements FabricClientGameTest
         server.runCommand("tick freeze");
         lookWithoutDark(context, server);
         flank(context, server, haunt);
-        int out = context.computeOnClient(minecraft -> ConvoyClient.lampsOut());
+        var out = context.computeOnClient(minecraft -> ConvoyClient.lampsOutAt());
         int at = server.computeOnServer(minecraft -> (int) convoy(minecraft).stageAge());
         stepTo(context, server, at, ConvoyBalance.COMING_APART * 3 / 4);
         server.runCommand("effect clear @a minecraft:darkness");
@@ -169,9 +179,17 @@ public class ArmoredConvoyLookClientTest implements FabricClientGameTest
         standAt(server, haunt, 4, haunt.length() - 1);
         context.waitTicks(5 * SECOND);
         context.takeScreenshot("convoy-look-lamps-returning");
-        int left = context.computeOnClient(minecraft -> ConvoyClient.lampsOut());
-        System.out.println("[ConvoyLook] " + left + " of " + out + " lamps still out 5 s after it left");
-        expect(left < out, "No lamp came back once the convoy left");
+        var left = context.computeOnClient(minecraft -> ConvoyClient.lampsOutAt());
+        var back = out.stream().filter(pos -> !left.contains(pos)).toList();
+        long relit = context.computeOnClient(minecraft -> back.stream().filter(pos -> lit(minecraft, pos)).count());
+        System.out.println("[ConvoyLook] " + left.size() + " of " + out.size() + " lamps still out 5 s after it left, " + relit + " of " + back.size() + " let go lit again");
+        expect(!back.isEmpty(), "No lamp came back once the convoy left");
+        expect(relit == back.size(), "Only " + relit + " of the " + back.size() + " lamps let go of show lit on the client");
+    }
+
+    private static boolean lit(Minecraft minecraft, BlockPos pos)
+    {
+        return minecraft.level.getBlockState(pos).getLightEmission() > 0;
     }
 
     /** Folded, its legs planting, its crystal rising and up; then its field in the convoy's darkness, from inside. */
@@ -218,7 +236,7 @@ public class ArmoredConvoyLookClientTest implements FabricClientGameTest
         server.runCommand("execute as @a run voidheart underway convoy leave");
         waitFor(context, server, ConvoyBalance.COMING_APART + 2 * SECOND, "The convoy never left", minecraft -> convoy(minecraft) == null);
         server.runCommand("gamemode creative @a");
-        server.runOnServer(minecraft -> ArmoredConvoyClientTest.pylon(minecraft, pos).toggleFold());
+        server.runOnServer(minecraft -> ArmoredConvoyClientTest.foldByHand(minecraft, pos));
         waitFor(context, server, PylonBalance.FOLD + SECOND, "The pylon never folded", minecraft -> VoidDaedalus.level(minecraft).getBlockState(pos).isAir());
 
         server.runCommand("clear @a");

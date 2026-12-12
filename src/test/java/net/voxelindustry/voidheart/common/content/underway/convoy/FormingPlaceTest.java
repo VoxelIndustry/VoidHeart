@@ -9,6 +9,7 @@ import static net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyB
 import static net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyBalance.FORM_FARTHEST;
 import static net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyBalance.FORM_LEAST;
 import static net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyBalance.FORM_NEAREST;
+import static net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyBalance.HEAD_HALF;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class FormingPlaceTest
@@ -54,6 +55,35 @@ class FormingPlaceTest
             covered[block] = true;
         assertThat(FormingPlace.pick(covered, List.of(new Walker(0, 1)))).isEmpty();
         assertThat(FormingPlace.pick(free(BODY_LENGTH - 1), List.of())).isEmpty();
+    }
+
+    @Test
+    void itsWholeBodyFitsTheFreeRunWhicheverWayItFaces()
+    {
+        int run = BODY_LENGTH + 1;
+        var covered = free(LENGTH);
+        for (int block = 0; block < LENGTH; block++)
+            covered[block] = block < 120 || block >= 120 + run;
+        for (int heading : new int[] { 1, -1 })
+        {
+            double middle = FormingPlace.pick(covered, List.of(new Walker(60, heading))).orElseThrow() + 0.5;
+            double head = middle + heading * (BODY_LENGTH / 2D - HEAD_HALF);
+            double front = head + heading * HEAD_HALF, tail = head - heading * (BODY_LENGTH - HEAD_HALF);
+            assertThat(Math.min(front, tail)).isGreaterThanOrEqualTo(120);
+            assertThat(Math.max(front, tail)).isLessThanOrEqualTo(120 + run);
+        }
+        covered[120 + run - 1] = true;
+        assertThat(FormingPlace.pick(covered, List.of(new Walker(60, 1)))).isEmpty();
+    }
+
+    @Test
+    void pastTheBandItFormsAsFarAsTheHauntAllows()
+    {
+        var covered = free(LENGTH);
+        for (int block = 0; block < 100; block++)
+            covered[block] = true;
+        int place = FormingPlace.pick(covered, List.of(new Walker(0, 1))).orElseThrow();
+        assertThat(place).isEqualTo(LENGTH - 1 - BODY_LENGTH / 2);
     }
 
     @Test

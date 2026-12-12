@@ -69,27 +69,35 @@ public class ArmoredConvoyGalleryClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            server.runCommand("difficulty normal");
-            server.runCommand("gamerule advance_time false");
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            hideGui(context, false);
+            try
+            {
+                world.getConnection().waitForChunksRender();
+                server.runCommand("difficulty normal");
+                server.runCommand("gamerule advance_time false");
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, false);
 
-            var haunt = server.computeOnServer(minecraft -> findGallery(VoidDaedalus.level(minecraft).getSeed()));
-            System.out.println("[ConvoyGallery] " + haunt.id() + ", " + String.format(Locale.ROOT, "%.1f", haunt.length()) + " blocks from platform to door");
-            load(server, haunt);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            waitWritten(context, server, haunt);
+                var haunt = server.computeOnServer(minecraft -> findGallery(VoidDaedalus.level(minecraft).getSeed()));
+                System.out.println("[ConvoyGallery] " + haunt.id() + ", " + String.format(Locale.ROOT, "%.1f", haunt.length()) + " blocks from platform to door");
+                load(server, haunt);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                waitWritten(context, server, haunt);
 
-            run(context, server, haunt);
+                run(context, server, haunt);
 
-            server.runCommand("effect clear @a");
-            server.runOnServer(minecraft -> player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(20));
-            server.runCommand("gamemode creative @a");
-            server.runCommand("execute in voidheart:daedalus run forceload remove all");
+                server.runCommand("effect clear @a");
+                server.runOnServer(minecraft -> player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(20));
+                server.runCommand("gamemode creative @a");
+                server.runCommand("execute in voidheart:daedalus run forceload remove all");
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

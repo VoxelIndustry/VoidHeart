@@ -37,16 +37,17 @@ public final class FormingPlace
      */
     public static OptionalInt pick(boolean[] covered, List<Walker> walkers)
     {
-        int half = BODY_LENGTH / 2;
+        // A block more than its length, so a body laid round the middle block's centre stays inside whichever way it faces
+        int window = BODY_LENGTH + 1;
         int best = -1;
         double bestScore = Double.NEGATIVE_INFINITY;
         int free = 0;
         for (int block = 0; block < covered.length; block++)
         {
             free = covered[block] ? 0 : free + 1;
-            if (free < BODY_LENGTH)
+            if (free < window)
                 continue;
-            int middle = block + 1 - BODY_LENGTH + half;
+            int middle = block + 1 - window + window / 2;
             double score = score(middle + 0.5, walkers);
             if (score > bestScore)
             {
@@ -75,8 +76,8 @@ public final class FormingPlace
         if (distance < FORM_LEAST)
             return Double.NEGATIVE_INFINITY;
         if (distance > FORM_FARTHEST || distance < FORM_NEAREST)
-            // Outside the band, farther is better, and always worse than within it
-            return -IDEAL * 4 + Math.min(distance, IDEAL * 2);
+            // Outside the band, farther is always better, and always worse than within it
+            return -IDEAL * 3 + IDEAL * distance / (distance + IDEAL);
         boolean ahead = nearest.heading() != 0 && Math.signum(place - nearest.along()) == nearest.heading();
         return (ahead ? IDEAL : 0) - Math.abs(distance - IDEAL);
     }

@@ -12,6 +12,8 @@ import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.config.IPluginConfig;
 
+import java.util.Locale;
+
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
@@ -63,9 +65,12 @@ public final class PylonJade
                 return;
             var stages = PylonRise.Stage.values();
             var stage = stages[Math.clamp(data.getIntOr("stage", 0), 0, stages.length - 1)];
-            tooltip.add(Component.translatable(MODID + ".jade.contravoid_pylon." + stage.name().toLowerCase()));
             var power = MachinePower.byOrdinal(data.getIntOr("power", 0));
-            if (power.isStarved() && stage != PylonRise.Stage.FOLDING)
+            boolean starved = power.isStarved() && stage != PylonRise.Stage.FOLDING;
+            // Up but starved, its field is wavering or down, which the power line says alone
+            if (!(starved && stage == PylonRise.Stage.UP))
+                tooltip.add(Component.translatable(MODID + ".jade.contravoid_pylon." + stage.name().toLowerCase(Locale.ROOT)));
+            if (starved)
                 tooltip.add(Component.translatable(MODID + ".jade.contravoid_pylon." + (power == MachinePower.WEAK ? "weak" : "unpowered")));
         }
 

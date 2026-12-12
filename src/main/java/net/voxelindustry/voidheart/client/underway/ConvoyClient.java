@@ -99,7 +99,9 @@ public final class ConvoyClient
     {
         ClientTickEvents.END_CLIENT_TICK.register(minecraft ->
         {
-            if (minecraft.level != null && !minecraft.isPaused())
+            if (minecraft.level == null)
+                forget();
+            else if (!minecraft.isPaused())
                 tick(minecraft, minecraft.level);
         });
     }
@@ -108,9 +110,7 @@ public final class ConvoyClient
     {
         if (lampLevel != level)
         {
-            LAMPS.clear();
-            nextReturn = 0;
-            dark = darkO = clear = clearO = 0;
+            forget();
             lampLevel = level;
         }
         var camera = minecraft.gameRenderer.mainCamera().position();
@@ -125,6 +125,22 @@ public final class ConvoyClient
         for (var convoy : convoys)
             tearOut(level, convoy);
         lamps(level, standing, camera);
+    }
+
+    /** Lets go of the level it watched and all it kept about it, on leaving it. */
+    private static void forget()
+    {
+        LAMPS.clear();
+        WALLS.clear();
+        nextReturn = 0;
+        dark = darkO = clear = clearO = 0;
+        lampLevel = null;
+    }
+
+    /** @return the lamps this client has put out, which a convoy leaving lights again */
+    public static List<BlockPos> lampsOutAt()
+    {
+        return List.copyOf(LAMPS.keySet());
     }
 
     /** @return how many lamps this client has put out */

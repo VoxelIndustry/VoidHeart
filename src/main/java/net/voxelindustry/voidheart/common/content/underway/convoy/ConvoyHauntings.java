@@ -211,9 +211,13 @@ public final class ConvoyHauntings
         var walkers = new ArrayList<Walker>();
         for (var player : haunting.inside)
         {
+            // A player counted in by their block may stand just past a closed end, where they count as at that end
             double along = haunting.haunt.along(player.getX(), player.getZ());
             if (along < 0)
-                continue;
+            {
+                double[] in = haunting.haunt.clamp(player.getX(), player.getZ(), 0);
+                along = Math.max(0, haunting.haunt.along(in[0], in[1]));
+            }
             int[] step = haunting.haunt.heading(along);
             var moved = player.getKnownMovement();
             double down = moved.x * step[0] + moved.z * step[1];

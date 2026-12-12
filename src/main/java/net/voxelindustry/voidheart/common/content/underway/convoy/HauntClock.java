@@ -95,9 +95,17 @@ public final class HauntClock
     /** Breaks the convoy apart at once, as a Contravoid field rising round it does, and sets the clock back to nothing. */
     public Event banish()
     {
-        if (phase == Phase.QUIET || phase == Phase.COMING_APART)
+        if (phase == Phase.QUIET)
         {
-            banished |= phase == Phase.COMING_APART;
+            elapsed = 0;
+            skipped = false;
+            emptiedAt = NEVER;
+            leftAt = NEVER;
+            return Event.NONE;
+        }
+        if (phase == Phase.COMING_APART)
+        {
+            banished = true;
             return Event.NONE;
         }
         phase = Phase.COMING_APART;
