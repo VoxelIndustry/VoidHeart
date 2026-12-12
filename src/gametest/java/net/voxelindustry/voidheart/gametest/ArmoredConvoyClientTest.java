@@ -353,7 +353,7 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
         return (ContravoidPylonTile) VoidDaedalus.level(minecraft).getBlockEntity(pos);
     }
 
-    private static ConvoyHauntings.Haunting haunting(MinecraftServer minecraft, ConvoyHaunt haunt)
+    static ConvoyHauntings.Haunting haunting(MinecraftServer minecraft, ConvoyHaunt haunt)
     {
         return ConvoyHauntings.running(VoidDaedalus.level(minecraft)).get(haunt.id());
     }
