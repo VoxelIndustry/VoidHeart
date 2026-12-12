@@ -20,7 +20,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A floating sac of flesh trailing tentacles, out of a spreader's cocoon. It drifts some blocks above the ground away from its breach in search of
- * untainted land, and finding it, sinks and plants a flesh nexus there, which it becomes. Gone too long without finding any, it looks elsewhere.
+ * untainted land, and finding it, sinks and plants a flesh nexus there, which it becomes. Gone too long without finding any, it looks elsewhere. Over
+ * the sea it makes for dry land where it can, and failing any plants its nexus on the water, a buoy ({@link FleshNexusTile}).
  */
 public class Spreader extends VoidMonster
 {
@@ -139,16 +140,13 @@ public class Spreader extends VoidMonster
         double fromX = breach == null ? getX() : breach.x() + 0.5, fromZ = breach == null ? getZ() : breach.z() + 0.5;
         double reach = breach == null ? 0 : BreachGrowth.reach(breach.ribs());
         int planted = Infestations.planted(level, node);
-        for (int attempt = 0; attempt < 12; attempt++)
-        {
-            var spot = SpreaderSeek.spot(fromX, fromZ, reach, planted, random.nextDouble() * Math.PI * 2, random.nextDouble());
-            if (Infestations.untainted(level, spot[0], spot[1]))
-            {
-                target = new Vec3(Math.floor(spot[0]) + 0.5, 0, Math.floor(spot[1]) + 0.5);
-                return;
-            }
-        }
-        target = null;
+        // Dry land if any of the spots tried lies on it, and only failing that open water, where it plants a buoy
+        var spots = new java.util.ArrayList<double[]>();
+        for (int attempt = 0; attempt < 16; attempt++)
+            spots.add(SpreaderSeek.spot(fromX, fromZ, reach, planted, random.nextDouble() * Math.PI * 2, random.nextDouble()));
+        int picked = SpreaderSeek.pick(spots, spot -> Infestations.untainted(level, spot[0], spot[1]),
+                spot -> Breaches.wetAt(level, (int) Math.floor(spot[0]), (int) Math.floor(spot[1])));
+        target = picked < 0 ? null : new Vec3(Math.floor(spots.get(picked)[0]) + 0.5, 0, Math.floor(spots.get(picked)[1]) + 0.5);
     }
 
     private static int groundBelow(ServerLevel level, double x, double z)

@@ -29,6 +29,9 @@ import org.jspecify.annotations.Nullable;
  * A tentacle risen from a breach's pool of bile, rooted where it rose. It sways there until something living that isn't of the void comes within its
  * reach, then rears, lashes out, wraps round it and drags it into the pool, holding it under until it dies there, the hold gives, or the tentacle is
  * cut down. Blows land on it wherever it is; cut down, it sinks back, and the breach grows another after a while.
+ * <p>
+ * Over the sea, one also roots in the water beside each rib's tether under the raft: it grabs only swimmers, never anyone in a boat, and holds them
+ * under. Its pool is then {@code -1 - rib}, which is how its breach keeps its regrowth apart from the pools'.
  */
 public class BileTentacle extends Entity
 {
@@ -63,6 +66,54 @@ public class BileTentacle extends Entity
         super(type, level);
         noPhysics = true;
         setNoGravity(true);
+    }
+
+    /**
+     * A tentacle rising beside a rib's tether, rooted in the water at a spot.
+     */
+    public static BileTentacle riseAtTether(ServerLevel level, BlockPos water, Breach breach, int rib)
+    {
+        var tentacle = new BileTentacle(InvasionContent.BILE_TENTACLE, level);
+        tentacle.setPos(water.getX() + 0.5, water.getY() + 0.2, water.getZ() + 0.5);
+        tentacle.node = breach.node();
+        tentacle.instance = breach.instance();
+        tentacle.pool = tetherPool(rib);
+        level.addFreshEntity(tentacle);
+        level.sendParticles(ParticleTypes.BUBBLE, water.getX() + 0.5, water.getY() + 0.8, water.getZ() + 0.5, 20, 0.3, 0.4, 0.3, 0.1);
+        level.playSound(null, water, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.HOSTILE, 0.8F, 0.6F);
+        return tentacle;
+    }
+
+    /**
+     * The pool a rib's tether tentacle counts as.
+     */
+    public static int tetherPool(int rib)
+    {
+        return -1 - rib;
+    }
+
+    /**
+     * Whether it rose beside a tether rather than in a pool.
+     */
+    public boolean isTether()
+    {
+        return pool < 0;
+    }
+
+    /**
+     * Whether its root still stands in what it rose from: acid for a pool's, water beside a tether for a tether's.
+     */
+    private boolean rooted(ServerLevel level)
+    {
+        var root = blockPosition();
+        if (!isTether())
+            return level.getBlockState(root).is(InvasionContent.BREACH_ACID);
+        if (!BreachTethers.isWater(level.getBlockState(root)))
+            return false;
+        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL)
+            if (level.getBlockState(root.relative(side)).is(InvasionContent.RIB_SINEW))
+                return true;
+        return false;
     }
 
     /**
@@ -139,7 +190,7 @@ public class BileTentacle extends Entity
             return;
         moodTicks++;
         // Gone dry under it, or its breach closed, it has nothing to stand in
-        if (mood() != Mood.SINKING && (!level.getBlockState(blockPosition()).is(InvasionContent.BREACH_ACID) || !heldBy(BreachState.get(level).breach(node))))
+        if (mood() != Mood.SINKING && (!rooted(level) || !heldBy(BreachState.get(level).breach(node))))
         {
             sink(level);
             return;
@@ -171,7 +222,8 @@ public class BileTentacle extends Entity
                 if (moodTicks < InvasionBalance.BILE_TENTACLE_LASH)
                     break;
                 var victim = victim();
-                if (victim != null && victim.isAlive() && withinReach(victim, 1))
+                // One beside a tether holds only a swimmer, as it is when the lash lands
+                if (victim != null && victim.isAlive() && withinReach(victim, 1) && (!isTether() || victim.isInWater() && !victim.isPassenger()))
                 {
                     setMood(Mood.HOLDING);
                     level.playSound(null, blockPosition(), VoidHeartSounds.TENTACLE_WRAP, SoundSource.HOSTILE, 1.2F, 0.7F);
@@ -214,6 +266,9 @@ public class BileTentacle extends Entity
     {
         if (!living.isAlive() || BreachPustuleBlock.ofTheVoid(living) || living instanceof Player player && (player.isCreative() || player.isSpectator()))
             return false;
+        // One beside a tether takes only swimmers, never anyone in a boat
+        if (isTether() && (!living.isInWater() || living.isPassenger()))
+            return false;
         for (var other : level().getEntitiesOfClass(BileTentacle.class, living.getBoundingBox().inflate(8)))
             if (other != this && other.victim() == living)
                 return false;
@@ -239,7 +294,7 @@ public class BileTentacle extends Entity
     private void hold(ServerLevel level)
     {
         var victim = victim();
-        if (victim == null || !victim.isAlive() || moodTicks > InvasionBalance.BILE_TENTACLE_HOLD || !withinReach(victim, 3)
+        if (victim == null || !victim.isAlive() || moodTicks > InvasionBalance.BILE_TENTACLE_HOLD || !withinReach(victim, 3) || isTether() && (victim.isPassenger() || !victim.isInWater())
                 || victim instanceof Player player && (player.isCreative() || player.isSpectator()))
         {
             letGo();

@@ -22,11 +22,14 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
- * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|reset|delete [all], for review:
- * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or lay one grown so far where the
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
+ * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|refit [legacy]|reset|delete [all], for review:
+ * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
+ * where a breach over water sends its gorgers ashore, hang roe grown so far under the raft nearest the caller or let a skate out at them, lay a cocoon
+ * grown so far where the
  * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, break the rib nearest the caller
- * or every rib, pay a share of the suture, close a breach as if sutured, show or heal the nearest node's scar, take a breach away again, and delete the
+ * or every rib, pay a share of the suture, close a breach as if sutured, show or heal the nearest node's scar, refit the nearest breach for water now or
+ * lay it back as one made before breaches knew of water, take a breach away again, and delete the
  * nearest invasion or every one, with all it grew and every creature of it.
  */
 public final class InvasionCommands
@@ -49,6 +52,13 @@ public final class InvasionCommands
                 .then(literal("gorger").executes(context -> gorger(context, false, false))
                         .then(literal("full").executes(context -> gorger(context, true, false)))
                         .then(literal("spin").executes(context -> gorger(context, true, true))))
+                .then(literal("lamprey").executes(context -> lamprey(context, false))
+                        .then(literal("full").executes(context -> lamprey(context, true))))
+                .then(literal("coast").executes(InvasionCommands::coast))
+                .then(literal("roe").executes(context -> roe(context, 0))
+                        .then(argument("percent", IntegerArgumentType.integer(0, 100))
+                                .executes(context -> roe(context, IntegerArgumentType.getInteger(context, "percent")))))
+                .then(literal("skate").executes(InvasionCommands::skate))
                 .then(literal("tentacles").executes(InvasionCommands::tentacles))
                 .then(literal("cocoon").executes(context -> cocoon(context, 0, false))
                         .then(argument("percent", IntegerArgumentType.integer(0, 100))
@@ -70,6 +80,8 @@ public final class InvasionCommands
                 .then(literal("close").executes(InvasionCommands::close))
                 .then(literal("scar").executes(context -> scar(context, false))
                         .then(literal("heal").executes(context -> scar(context, true))))
+                .then(literal("refit").executes(InvasionCommands::refit)
+                        .then(literal("legacy").executes(InvasionCommands::unfit)))
                 .then(literal("reset").executes(InvasionCommands::reset))
                 .then(literal("delete").executes(context -> delete(context, false))
                         .then(literal("all").executes(context -> delete(context, true)))));
@@ -134,11 +146,12 @@ public final class InvasionCommands
         {
             double distance = Math.sqrt((breach.x() - position.x) * (breach.x() - position.x) + (breach.z() - position.z) * (breach.z() - position.z));
             context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                    "%s at %d, %s, %d (%.0f blocks): mass %.1f, ribs %d/%d (at most %d, %d broken), reach %d, %d columns taken, suture %d/%d%s",
+                    "%s at %d, %s, %d (%.0f blocks): mass %.1f, ribs %d/%d (at most %d, %d broken), reach %d, %d columns taken, suture %d/%d%s, %s",
                     breach.isFormed() ? "Breach" : "Unformed breach", breach.x(), breach.isFormed() ? String.valueOf(breach.y()) : "?", breach.z(),
                     distance, breach.mass(), breach.ribs(), BreachGrowth.ribsDue(breach.mass()), breach.siege().maxRibs(),
                     BreachClosing.broken(breach.ribs(), breach.siege().brokenMask()), BreachGrowth.reach(breach.ribs()), breach.front(),
-                    breach.siege().paid(), breach.sutureCost(), breach.siege().isClosing() ? ", drawing shut" : "")), false);
+                    breach.siege().paid(), breach.sutureCost(), breach.siege().isClosing() ? ", drawing shut" : "",
+                    breach.isFitted() ? Math.round(breach.wetShare() * 100) + "% of its land wet" : "not yet refitted for water")), false);
         }
         return state.all().size();
     }
@@ -344,6 +357,113 @@ public final class InvasionCommands
         if (full)
             gorger.eat(InvasionBalance.GORGER_CAPACITY);
         context.getSource().sendSuccess(() -> Component.literal(spin ? "A gorger came out of the tear to spin a cocoon" : "A gorger came out of the tear"), true);
+        return 1;
+    }
+
+    /**
+     * A lamprey out of the nearest breach's throat, full at once if asked, so it swims back to burst.
+     */
+    private static int lamprey(CommandContext<CommandSourceStack> context, boolean full)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null || !breach.isFormed())
+            return 0;
+        var lamprey = Gorgers.sendOutLamprey(level, breach);
+        if (lamprey == null)
+        {
+            context.getSource().sendFailure(Component.literal("No water lies under the breach's throat"));
+            return 0;
+        }
+        if (full)
+            lamprey.fill();
+        context.getSource().sendSuccess(() -> Component.literal("A lamprey came out of the throat"), true);
+        return 1;
+    }
+
+    /**
+     * Where the nearest breach's raiding gorgers swim ashore, and how its feeders are shared between the land and the sea.
+     */
+    private static int coast(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null || !breach.isFormed())
+            return 0;
+        var landings = BreachCoasts.landings(level, breach);
+        var split = FeederSplit.of(BreachGrowth.gorgerCap(breach.ribs()), breach.wetShare());
+        var nearest = landings.isEmpty() ? "none" : landings.stream().limit(3)
+                .map(landing -> String.format(Locale.ROOT, "%d, %d (%.0f blocks)", landing.x(), landing.z(), landing.distance())).toList().toString();
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "%d%% of its land wet: %d gorgers and %d lampreys at most; %d landings, nearest %s", Math.round(Math.max(0, breach.wetShare()) * 100),
+                split.gorgers(), split.lampreys(), landings.size(), nearest)), false);
+        return landings.size();
+    }
+
+    /**
+     * Roe grown so far, hung under the raft or from the tether nearest the caller.
+     */
+    private static int roe(CommandContext<CommandSourceStack> context, int percent)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        var center = BlockPos.containing(context.getSource().getPosition());
+        BlockPos spot = null;
+        net.minecraft.core.Direction cling = null;
+        double best = Double.MAX_VALUE;
+        for (var pos : BlockPos.betweenClosed(center.offset(-8, -8, -8), center.offset(8, 4, 8)))
+        {
+            if (!BreachTethers.isWater(level.getBlockState(pos)) || pos.distSqr(center) >= best)
+                continue;
+            net.minecraft.core.Direction found = level.getBlockState(pos.above()).is(InvasionContent.BREACH_BLOAT) ? net.minecraft.core.Direction.UP : null;
+            for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                if (found == null && level.getBlockState(pos.relative(side)).is(InvasionContent.RIB_SINEW))
+                    found = side;
+            if (found == null)
+                continue;
+            best = pos.distSqr(center);
+            spot = pos.immutable();
+            cling = found;
+        }
+        if (spot == null)
+        {
+            context.getSource().sendFailure(Component.literal("No raft or tether over water near"));
+            return 0;
+        }
+        var roe = BreachCocoon.layRoe(level, net.minecraft.world.phys.Vec3.atCenterOf(spot), context.getSource().getRotation().y, breach.node(), percent / 100F, cling);
+        if (roe == null)
+            return 0;
+        var at = spot;
+        context.getSource().sendSuccess(() -> Component.literal("Roe " + percent + "% grown at " + at.toShortString()), true);
+        return 1;
+    }
+
+    /**
+     * A skate let out where the caller stands, turned on them.
+     */
+    private static int skate(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var skate = InvasionContent.SKATE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        if (skate == null)
+            return 0;
+        var at = context.getSource().getPosition();
+        skate.snapTo(at.x, at.y, at.z, context.getSource().getRotation().y, 0);
+        skate.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(at)), net.minecraft.world.entity.EntitySpawnReason.COMMAND, null);
+        if (context.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player player && !player.isCreative())
+            skate.setTarget(player);
+        level.addFreshEntity(skate);
+        context.getSource().sendSuccess(() -> Component.literal("A skate"), true);
         return 1;
     }
 
@@ -558,6 +678,58 @@ public final class InvasionCommands
         if (best == null)
             context.getSource().sendFailure(Component.literal("No invasion is left"));
         return best;
+    }
+
+    /**
+     * Refits the nearest breach for water now if it was saved before breaches knew of it, or tells how much of its land is wet.
+     */
+    private static int refit(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (breach.isFitted())
+        {
+            context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "The breach at %d, %d is fitted for water: %d%% of its land wet",
+                    breach.x(), breach.z(), Math.round(breach.wetShare() * 100))), false);
+            return 1;
+        }
+        var refit = BreachRefit.refit(level, breach);
+        if (refit == null)
+        {
+            context.getSource().sendFailure(Component.literal("Not all the breach covers is loaded yet; it refits itself once it is"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "Refitted the breach at %d, %d: %d%% of its land wet, %d blocks of tether laid, %d pools drained and planned anew, %d blocks of acid cleared, "
+                        + "%d nexuses made buoys", breach.x(), breach.z(), Math.round(refit.wetShare() * 100), refit.tethers(), refit.pools(), refit.acid(),
+                refit.nexuses())), true);
+        return 1;
+    }
+
+    /**
+     * Lays the nearest breach back as one made before breaches knew of water, so its refit can be watched.
+     */
+    private static int unfit(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.isFormed())
+        {
+            context.getSource().sendFailure(Component.literal("The breach hasn't formed yet"));
+            return 0;
+        }
+        int pools = BreachRefit.unfit(level, breach);
+        context.getSource().sendSuccess(() -> Component.literal("Laid the breach at " + breach.x() + ", " + breach.z()
+                + " back as one made before breaches knew of water, " + pools + " pools dug into the water; it refits on its next tick"), true);
+        return 1;
     }
 
     private static int reset(CommandContext<CommandSourceStack> context)

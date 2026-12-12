@@ -23,7 +23,8 @@ import java.util.UUID;
 /**
  * A nexus at work. It turns the land round it to flesh a column at a time out to {@link InvasionBalance#NEXUS_RADIUS}, ragged as a breach's front, then
  * stops. Small creatures standing on its flesh dissolve; bigger ones that stay turn into gorgers for its breach. Everything it turns gives its matter to
- * that breach.
+ * that breach. One planted on the water is a buoy: tethered to the sea floor, it lays an islet of raft round it as it goes, takes the sea floor under its
+ * reach, and turns what swims over it, the bigger ones into lampreys.
  */
 public class FleshNexusTile extends BlockEntity
 {
@@ -62,8 +63,46 @@ public class FleshNexusTile extends BlockEntity
                     worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, 3, 0.3, 0.05, 0.3, 0.02);
     }
 
+    /**
+     * Whether it floats on the water, planted by a spreader that found no land: a buoy, tethered to the sea floor, laying an islet of raft round it.
+     */
+    public boolean isBuoy()
+    {
+        if (level == null)
+            return false;
+        var below = level.getBlockState(worldPosition.below());
+        return BreachTethers.isWater(below) || below.is(InvasionContent.RIB_SINEW);
+    }
+
+    /**
+     * Over water, which columns round it the infestation lays raft over: an islet half as wide as its reach, ragged as a breach's raft.
+     */
+    private FleshBlocks.@org.jspecify.annotations.Nullable RaftRule raft()
+    {
+        if (!isBuoy())
+            return null;
+        long seed = worldPosition.asLong() * 0x9E3779B97F4A7C15L;
+        float islet = InvasionBalance.NEXUS_RADIUS / 2F;
+        return (x, z) ->
+        {
+            int dx = x - worldPosition.getX(), dz = z - worldPosition.getZ();
+            return dx * dx + dz * dz <= islet * islet && RaftFront.rafted(seed, dx, dz);
+        };
+    }
+
     private void spread(ServerLevel level, InfestationState.Infestation infestation)
     {
+        // A buoy ties itself to the sea floor whenever it is found untied, as one planted before breaches knew of water, or loaded only after its
+        // breach's refit; one that had already grown walks its ground again to lay its islet
+        if (level.getBlockState(worldPosition.below()).getFluidState().is(net.minecraft.tags.FluidTags.WATER))
+        {
+            BreachTethers.layUnder(level, worldPosition);
+            if (infestation.front() > 0)
+            {
+                infestation.setFront(0);
+                InfestationState.get(level).changed();
+            }
+        }
         var front = BreachShapes.nexusFront(worldPosition);
         int target = front.within(InvasionBalance.NEXUS_RADIUS);
         if (infestation.front() >= target)
@@ -77,7 +116,7 @@ public class FleshNexusTile extends BlockEntity
             int x = worldPosition.getX() + front.dx(index), z = worldPosition.getZ() + front.dz(index);
             if (!level.isLoaded(new BlockPos(x, worldPosition.getY(), z)))
                 break;
-            changed += FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_SEED_CHANCE);
+            changed += FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_SEED_CHANCE, raft());
             infestation.setFront(index + 1);
         }
         if (changed > 0 || rate > 0)
@@ -86,7 +125,8 @@ public class FleshNexusTile extends BlockEntity
     }
 
     /**
-     * Small creatures on its flesh dissolve; a bigger one that stays long enough turns into a gorger, its matter going to the breach.
+     * Small creatures on its flesh or swimming over it dissolve; a bigger one that stays long enough turns into a gorger, or a lamprey if it swims, its
+     * matter going to the breach.
      */
     private void consume(ServerLevel level, InfestationState.Infestation infestation)
     {
@@ -95,7 +135,7 @@ public class FleshNexusTile extends BlockEntity
         var seen = new HashMap<UUID, Integer>();
         for (var mob : level.getEntitiesOfClass(Mob.class, box, mob -> mob.isAlive() && !BreachPustuleBlock.ofTheVoid(mob)
                 && !mob.getType().builtInRegistryHolder().is(VoidHeartTags.MOBS_BOSSES) && infestation.covers(mob.getX(), mob.getZ())
-                && FleshBlocks.isFlesh(level.getBlockState(mob.getOnPos()))))
+                && (FleshBlocks.isFlesh(level.getBlockState(mob.getOnPos())) || mob.isInWater())))
         {
             if (mob.getMaxHealth() <= InvasionBalance.NEXUS_SMALL_HEALTH)
             {
@@ -117,14 +157,29 @@ public class FleshNexusTile extends BlockEntity
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()), mob.getX(),
                 mob.getY() + mob.getBbHeight() * 0.5, mob.getZ(), 40, mob.getBbWidth() * 0.4, mob.getBbHeight() * 0.4, mob.getBbWidth() * 0.4, 0.15);
         level.playSound(null, mob.blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.HOSTILE, 1.4F, 0.5F);
-        var gorger = InvasionContent.GORGER.create(level, EntitySpawnReason.CONVERSION);
         var breach = BreachState.get(level).breach(infestation.node());
-        if (gorger != null)
+        // A swimmer turns into the sea's feeder, anything else the land's
+        if (mob.isInWater())
         {
-            gorger.snapTo(mob.getX(), mob.getY(), mob.getZ(), mob.getYRot(), 0);
-            if (breach != null && breach.isFormed())
-                gorger.bindTo(breach);
-            level.addFreshEntity(gorger);
+            var lamprey = InvasionContent.LAMPREY.create(level, EntitySpawnReason.CONVERSION);
+            if (lamprey != null)
+            {
+                lamprey.snapTo(mob.getX(), mob.getY(), mob.getZ(), mob.getYRot(), 0);
+                if (breach != null && breach.isFormed())
+                    lamprey.bindTo(breach);
+                level.addFreshEntity(lamprey);
+            }
+        }
+        else
+        {
+            var gorger = InvasionContent.GORGER.create(level, EntitySpawnReason.CONVERSION);
+            if (gorger != null)
+            {
+                gorger.snapTo(mob.getX(), mob.getY(), mob.getZ(), mob.getYRot(), 0);
+                if (breach != null && breach.isFormed())
+                    gorger.bindTo(breach);
+                level.addFreshEntity(gorger);
+            }
         }
         Infestations.feed(level, infestation.node(), mob.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
         mob.discard();

@@ -48,6 +48,7 @@ public final class InvasionDatagen
     public static void blockModels(BlockModelGenerators generator)
     {
         sheetCube(generator, InvasionContent.BREACH_FLESH, "breach_flesh", SheetTiling.FLESH_WEIGHTS);
+        sheetCube(generator, InvasionContent.BREACH_BLOAT, "breach_bloat", SheetTiling.BLOAT_WEIGHTS);
         weighted(generator, InvasionContent.BREACH_GRISTLE, "breach_gristle", 3, 3, 2);
         weighted(generator, InvasionContent.BREACH_BONE, "breach_bone", 3, 3, 2);
         weighted(generator, InvasionContent.BREACH_MEMBRANE, "breach_membrane", 2, 2, 1);
@@ -66,6 +67,7 @@ public final class InvasionDatagen
     public static void loot(BlockLootSubProvider loot)
     {
         loot.dropSelf(InvasionContent.BREACH_FLESH);
+        loot.dropSelf(InvasionContent.BREACH_BLOAT);
         loot.dropSelf(InvasionContent.BREACH_GRISTLE);
         loot.dropSelf(InvasionContent.BREACH_BONE);
         loot.dropWhenSilkTouch(InvasionContent.BREACH_MEMBRANE);

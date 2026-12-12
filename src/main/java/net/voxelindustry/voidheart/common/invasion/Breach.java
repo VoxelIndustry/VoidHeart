@@ -20,6 +20,9 @@ public final class Breach
     // A breach's instance tells it from another of the same node broken again after a reset, even in the same tick; this, from none
     public static final long ANY_BREAK = Long.MIN_VALUE;
 
+    // A breach saved before breaches knew of water has no wet share: it is refitted once, in place ({@link BreachRefit})
+    public static final float UNFITTED = -1;
+
     public static final Codec<Breach> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("node").forGetter(Breach::node),
             Codec.INT.fieldOf("x").forGetter(Breach::x),
@@ -33,8 +36,10 @@ public final class Breach
             Tentacle.CODEC.listOf().optionalFieldOf("tentacles", List.of()).forGetter(Breach::tentacles),
             Regrow.CODEC.listOf().optionalFieldOf("regrow", List.of()).forGetter(Breach::regrowList),
             Codec.LONG.optionalFieldOf("instance", ANY_BREAK).forGetter(Breach::instance),
-            BreachSiege.CODEC.optionalFieldOf("siege").forGetter(breach -> java.util.Optional.of(breach.siege))
+            BreachSiege.CODEC.optionalFieldOf("siege").forGetter(breach -> java.util.Optional.of(breach.siege)),
+            Codec.FLOAT.optionalFieldOf("wet_share", UNFITTED).forGetter(Breach::wetShare)
     ).apply(instance, Breach::new));
+
 
     /**
      * When a pool, by its tentacle's index, may grow a bile tentacle again after one was cut down.
@@ -60,9 +65,10 @@ public final class Breach
     private final List<Tentacle> tentacles = new ArrayList<>();
     private final Int2LongOpenHashMap regrowAt = new Int2LongOpenHashMap();
     private final BreachSiege siege;
+    private float wetShare;
 
     private Breach(long node, int x, int y, int z, long brokeAt, double mass, int ribs, int ribBlocks, int front, List<Tentacle> tentacles,
-            List<Regrow> regrow, long instance, java.util.Optional<BreachSiege> siege)
+            List<Regrow> regrow, long instance, java.util.Optional<BreachSiege> siege, float wetShare)
     {
         this.node = node;
         this.x = x;
@@ -82,12 +88,13 @@ public final class Breach
                 this.tentacles.add(tentacle);
         regrow.forEach(wait -> regrowAt.put(wait.pool(), wait.at()));
         this.siege = siege.orElseGet(BreachSiege::new);
+        this.wetShare = Float.isFinite(wetShare) && wetShare >= 0 ? Math.min(1, wetShare) : UNFITTED;
     }
 
     public static Breach broken(long node, int x, int z, long now, long instance)
     {
         return new Breach(node, x, UNFORMED, z, now, 0, 0, 0, 0, List.of(), List.of(), instance == ANY_BREAK ? instance + 1 : instance,
-                java.util.Optional.empty());
+                java.util.Optional.empty(), UNFITTED);
     }
 
     /**
@@ -232,6 +239,44 @@ public final class Breach
             if (tentacle.rib() == rib)
                 return tentacle;
         return null;
+    }
+
+    /**
+     * The share of the land within its raid range that lies under water, from 0 to 1, or {@link #UNFITTED} for a breach saved before breaches knew of
+     * water and not yet refitted.
+     */
+    public float wetShare()
+    {
+        return wetShare;
+    }
+
+    /**
+     * Whether it was formed knowing of water, or has been refitted since.
+     */
+    public boolean isFitted()
+    {
+        return wetShare >= 0;
+    }
+
+    void fit(float wetShare)
+    {
+        this.wetShare = Math.clamp(wetShare, 0, 1);
+    }
+
+    /**
+     * Forgets its fitting, so it is refitted again, for review.
+     */
+    void forgetFitting()
+    {
+        wetShare = UNFITTED;
+    }
+
+    /**
+     * Puts a tentacle planned anew in place of the one of its index, which keeps its pool's index for the bile tentacles in it.
+     */
+    void replaceTentacle(int index, Tentacle tentacle)
+    {
+        tentacles.set(index, tentacle);
     }
 
     void addTentacle(Tentacle tentacle)

@@ -58,6 +58,8 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
     private boolean hurry;
     // Contravoid breathed out and not yet whole enough to hand out
     private float   leaked;
+    // The share of the columns its front took that lie under raft, smoothed over its looks, or less than 0 before the first
+    private float   raftShare = -1;
 
     public BreachCoreTile(BlockPos pos, BlockState state)
     {
@@ -90,11 +92,20 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             return;
         }
 
+        // One already drawing shut closes on time, whether or not it was ever refitted
         var siege = breach.siege();
         if (siege.isClosing())
         {
             if (level.getGameTime() - siege.closingSince() >= InvasionBalance.SUTURE_CLOSE_TICKS)
                 Breaches.close(level, node);
+            return;
+        }
+
+        // Saved before breaches knew of water, it is refitted once before it grows on, waiting until all it covers is loaded
+        if (!breach.isFitted())
+        {
+            if (!BreachRefit.isHeld() && BreachRefit.refit(level, breach) != null)
+                state.changed();
             return;
         }
         if (BreachClosing.sutured(breach.ribs(), siege.brokenMask(), siege.paid()))
@@ -109,13 +120,19 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
         changed |= held(breach, level.getGameTime()) ? regrowRibs(level, breach) : growRibs(level, breach);
         changed |= spreadFlesh(level, breach);
         if (Math.floorMod(level.getGameTime() + worldPosition.hashCode(), 20) == 0)
+        {
             leak(level, breach);
+            changed |= trickle(level, breach);
+        }
         if (level.getGameTime() % RETAKE_TICKS == 0)
             retake(level, breach);
         changed |= BreachTentacles.tick(level, worldPosition, breach, hurry);
         Gorgers.tick(level, this, breach);
         if (level.getGameTime() % InvasionBalance.BILE_TENTACLE_CHECK == 0)
+        {
             BileTentacles.tick(level, breach, breach.regrowAt(), false);
+            TetherTentacles.tick(level, breach, breach.regrowAt(), false);
+        }
         if (changed)
             state.changed();
         hurry = false;
@@ -170,6 +187,9 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             var pos = worldPosition.offset(block.dx(), block.dy(), block.dz());
             if (!level.isLoaded(pos))
                 break;
+            // Its tether rises from the sea floor before its mound, as it fell with it
+            if (siege.regrowBlocks() == 0)
+                BreachTethers.layRib(level, breach, rib);
             layRibBlock(level, pos, block, laid == 0);
             siege.setRegrowBlocks(siege.regrowBlocks() + 1);
         }
@@ -188,6 +208,50 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             return;
         CollectorDraw.emit(level, worldPosition, InvasionBalance.LEAK_RANGE, EssenceRegistry.CONTRAVOID, whole);
         leaked -= whole;
+    }
+
+    /**
+     * Once a second, the raft it laid feeds it, by how much of the land its front took lies under raft: a few of those columns are looked at, the share
+     * rafted is smoothed, and the mass a minute so many blocks give comes in a second's worth. Nothing before its first rib, nor once it draws shut.
+     *
+     * @return whether it took anything
+     */
+    private boolean trickle(ServerLevel level, Breach breach)
+    {
+        if (breach.ribs() <= 0 || breach.siege().isClosing())
+            return false;
+        var front = front(breach);
+        int taken = Math.min(breach.front(), front.size());
+        if (taken <= 0)
+            return false;
+        var random = level.getRandom();
+        int rafted = 0, sampled = 0;
+        for (int i = 0; i < InvasionBalance.RAFT_SAMPLES; i++)
+        {
+            int index = random.nextInt(taken);
+            int x = worldPosition.getX() + front.dx(index), z = worldPosition.getZ() + front.dz(index);
+            var column = new BlockPos(x, worldPosition.getY(), z);
+            if (!level.isLoaded(column))
+                continue;
+            sampled++;
+            int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            if (level.getBlockState(column.atY(top)).is(InvasionContent.BREACH_BLOAT))
+                rafted++;
+        }
+        raftShare = RaftTrickle.share(raftShare, rafted, sampled);
+        double mass = RaftTrickle.perMinute(raftShare * taken) / 60;
+        if (mass <= 0)
+            return false;
+        breach.addMass(mass);
+        return true;
+    }
+
+    /**
+     * How many blocks of raft it reckons it has, for review.
+     */
+    public float raftBlocks(Breach breach)
+    {
+        return Math.max(0, raftShare) * Math.min(breach.front(), front(breach).size());
     }
 
     private void startClosing(ServerLevel level, Breach breach)
@@ -295,6 +359,9 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             var pos = worldPosition.offset(block.dx(), block.dy(), block.dz());
             if (!level.isLoaded(pos))
                 break;
+            // Over water a rib first sends its tether down to the sea floor, so its mound never floats
+            if (breach.ribBlocks() == 0)
+                BreachTethers.layRib(level, breach, breach.ribs());
             layRibBlock(level, pos, block, laid == 0);
             breach.setRibBlocks(breach.ribBlocks() + 1);
             changed = true;
@@ -350,7 +417,7 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             int z = worldPosition.getZ() + front.dz(index);
             if (!level.isLoaded(new BlockPos(x, worldPosition.getY(), z)))
                 break;
-            FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_SEED_CHANCE);
+            FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_SEED_CHANCE, raft(breach));
             breach.setFront(index + 1);
             changed = true;
         }
@@ -377,8 +444,17 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             int x = worldPosition.getX() + front.dx(index);
             int z = worldPosition.getZ() + front.dz(index);
             if (level.isLoaded(new BlockPos(x, worldPosition.getY(), z)))
-                FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_RESEED_CHANCE);
+                FleshBlocks.takeColumn(level, x, z, InvasionBalance.VEIN_RESEED_CHANCE, raft(breach));
         }
+    }
+
+    /**
+     * Which wet columns round it its flesh lays raft over: all its raft front takes but its throat, where its lampreys come and go.
+     */
+    private FleshBlocks.RaftRule raft(Breach breach)
+    {
+        return (x, z) -> RaftFront.rafted(breach.seed(), x - worldPosition.getX(), z - worldPosition.getZ())
+                && !BreachThroat.holds(breach.yaw(), x - worldPosition.getX(), z - worldPosition.getZ());
     }
 
     /**
@@ -387,7 +463,7 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
     public int raiseBileTentacles(ServerLevel level)
     {
         var breach = breach();
-        return breach == null ? 0 : BileTentacles.tick(level, breach, breach.regrowAt(), true);
+        return breach == null ? 0 : BileTentacles.tick(level, breach, breach.regrowAt(), true) + TetherTentacles.tick(level, breach, breach.regrowAt(), true);
     }
 
     /**

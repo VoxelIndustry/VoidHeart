@@ -1,0 +1,1092 @@
+{
+  "variants": {
+    "piece=0": [
+      {
+        "model": "voidheart:block/breach_bloat_0_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_0",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_0",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_0"
+      }
+    ],
+    "piece=1": [
+      {
+        "model": "voidheart:block/breach_bloat_0_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_1",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_1",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_1"
+      }
+    ],
+    "piece=10": [
+      {
+        "model": "voidheart:block/breach_bloat_0_10",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_10",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_10",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_10"
+      }
+    ],
+    "piece=11": [
+      {
+        "model": "voidheart:block/breach_bloat_0_11",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_11",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_11",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_11"
+      }
+    ],
+    "piece=12": [
+      {
+        "model": "voidheart:block/breach_bloat_0_12",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_12",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_12",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_12"
+      }
+    ],
+    "piece=13": [
+      {
+        "model": "voidheart:block/breach_bloat_0_13",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_13",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_13",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_13"
+      }
+    ],
+    "piece=14": [
+      {
+        "model": "voidheart:block/breach_bloat_0_14",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_14",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_14",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_14"
+      }
+    ],
+    "piece=15": [
+      {
+        "model": "voidheart:block/breach_bloat_0_15",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_15",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_15",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_15"
+      }
+    ],
+    "piece=16": [
+      {
+        "model": "voidheart:block/breach_bloat_0_16",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_16",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_16",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_16"
+      }
+    ],
+    "piece=17": [
+      {
+        "model": "voidheart:block/breach_bloat_0_17",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_17",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_17",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_17"
+      }
+    ],
+    "piece=18": [
+      {
+        "model": "voidheart:block/breach_bloat_0_18",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_18",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_18",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_18"
+      }
+    ],
+    "piece=19": [
+      {
+        "model": "voidheart:block/breach_bloat_0_19",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_19",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_19",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_19"
+      }
+    ],
+    "piece=2": [
+      {
+        "model": "voidheart:block/breach_bloat_0_2",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_2",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_2",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_2"
+      }
+    ],
+    "piece=20": [
+      {
+        "model": "voidheart:block/breach_bloat_0_20",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_20",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_20",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_20"
+      }
+    ],
+    "piece=21": [
+      {
+        "model": "voidheart:block/breach_bloat_0_21",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_21",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_21",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_21"
+      }
+    ],
+    "piece=22": [
+      {
+        "model": "voidheart:block/breach_bloat_0_22",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_22",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_22",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_22"
+      }
+    ],
+    "piece=23": [
+      {
+        "model": "voidheart:block/breach_bloat_0_23",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_23",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_23",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_23"
+      }
+    ],
+    "piece=24": [
+      {
+        "model": "voidheart:block/breach_bloat_0_24",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_24",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_24",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_24"
+      }
+    ],
+    "piece=25": [
+      {
+        "model": "voidheart:block/breach_bloat_0_25",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_25",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_25",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_25"
+      }
+    ],
+    "piece=26": [
+      {
+        "model": "voidheart:block/breach_bloat_0_26",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_26",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_26",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_26"
+      }
+    ],
+    "piece=27": [
+      {
+        "model": "voidheart:block/breach_bloat_0_27",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_27",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_27",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_27"
+      }
+    ],
+    "piece=28": [
+      {
+        "model": "voidheart:block/breach_bloat_0_28",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_28",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_28",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_28"
+      }
+    ],
+    "piece=29": [
+      {
+        "model": "voidheart:block/breach_bloat_0_29",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_29",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_29",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_29"
+      }
+    ],
+    "piece=3": [
+      {
+        "model": "voidheart:block/breach_bloat_0_3",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_3",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_3",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_3"
+      }
+    ],
+    "piece=30": [
+      {
+        "model": "voidheart:block/breach_bloat_0_30",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_30",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_30",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_30"
+      }
+    ],
+    "piece=31": [
+      {
+        "model": "voidheart:block/breach_bloat_0_31",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_31",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_31",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_31"
+      }
+    ],
+    "piece=32": [
+      {
+        "model": "voidheart:block/breach_bloat_0_32",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_32",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_32",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_32"
+      }
+    ],
+    "piece=33": [
+      {
+        "model": "voidheart:block/breach_bloat_0_33",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_33",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_33",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_33"
+      }
+    ],
+    "piece=34": [
+      {
+        "model": "voidheart:block/breach_bloat_0_34",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_34",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_34",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_34"
+      }
+    ],
+    "piece=35": [
+      {
+        "model": "voidheart:block/breach_bloat_0_35",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_35",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_35",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_35"
+      }
+    ],
+    "piece=36": [
+      {
+        "model": "voidheart:block/breach_bloat_0_36",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_36",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_36",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_36"
+      }
+    ],
+    "piece=37": [
+      {
+        "model": "voidheart:block/breach_bloat_0_37",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_37",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_37",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_37"
+      }
+    ],
+    "piece=38": [
+      {
+        "model": "voidheart:block/breach_bloat_0_38",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_38",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_38",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_38"
+      }
+    ],
+    "piece=39": [
+      {
+        "model": "voidheart:block/breach_bloat_0_39",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_39",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_39",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_39"
+      }
+    ],
+    "piece=4": [
+      {
+        "model": "voidheart:block/breach_bloat_0_4",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_4",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_4",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_4"
+      }
+    ],
+    "piece=40": [
+      {
+        "model": "voidheart:block/breach_bloat_0_40",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_40",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_40",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_40"
+      }
+    ],
+    "piece=41": [
+      {
+        "model": "voidheart:block/breach_bloat_0_41",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_41",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_41",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_41"
+      }
+    ],
+    "piece=42": [
+      {
+        "model": "voidheart:block/breach_bloat_0_42",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_42",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_42",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_42"
+      }
+    ],
+    "piece=43": [
+      {
+        "model": "voidheart:block/breach_bloat_0_43",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_43",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_43",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_43"
+      }
+    ],
+    "piece=44": [
+      {
+        "model": "voidheart:block/breach_bloat_0_44",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_44",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_44",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_44"
+      }
+    ],
+    "piece=45": [
+      {
+        "model": "voidheart:block/breach_bloat_0_45",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_45",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_45",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_45"
+      }
+    ],
+    "piece=46": [
+      {
+        "model": "voidheart:block/breach_bloat_0_46",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_46",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_46",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_46"
+      }
+    ],
+    "piece=47": [
+      {
+        "model": "voidheart:block/breach_bloat_0_47",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_47",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_47",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_47"
+      }
+    ],
+    "piece=48": [
+      {
+        "model": "voidheart:block/breach_bloat_0_48",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_48",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_48",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_48"
+      }
+    ],
+    "piece=49": [
+      {
+        "model": "voidheart:block/breach_bloat_0_49",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_49",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_49",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_49"
+      }
+    ],
+    "piece=5": [
+      {
+        "model": "voidheart:block/breach_bloat_0_5",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_5",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_5",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_5"
+      }
+    ],
+    "piece=50": [
+      {
+        "model": "voidheart:block/breach_bloat_0_50",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_50",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_50",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_50"
+      }
+    ],
+    "piece=51": [
+      {
+        "model": "voidheart:block/breach_bloat_0_51",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_51",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_51",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_51"
+      }
+    ],
+    "piece=52": [
+      {
+        "model": "voidheart:block/breach_bloat_0_52",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_52",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_52",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_52"
+      }
+    ],
+    "piece=53": [
+      {
+        "model": "voidheart:block/breach_bloat_0_53",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_53",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_53",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_53"
+      }
+    ],
+    "piece=54": [
+      {
+        "model": "voidheart:block/breach_bloat_0_54",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_54",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_54",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_54"
+      }
+    ],
+    "piece=55": [
+      {
+        "model": "voidheart:block/breach_bloat_0_55",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_55",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_55",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_55"
+      }
+    ],
+    "piece=56": [
+      {
+        "model": "voidheart:block/breach_bloat_0_56",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_56",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_56",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_56"
+      }
+    ],
+    "piece=57": [
+      {
+        "model": "voidheart:block/breach_bloat_0_57",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_57",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_57",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_57"
+      }
+    ],
+    "piece=58": [
+      {
+        "model": "voidheart:block/breach_bloat_0_58",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_58",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_58",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_58"
+      }
+    ],
+    "piece=59": [
+      {
+        "model": "voidheart:block/breach_bloat_0_59",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_59",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_59",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_59"
+      }
+    ],
+    "piece=6": [
+      {
+        "model": "voidheart:block/breach_bloat_0_6",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_6",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_6",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_6"
+      }
+    ],
+    "piece=60": [
+      {
+        "model": "voidheart:block/breach_bloat_0_60",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_60",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_60",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_60"
+      }
+    ],
+    "piece=61": [
+      {
+        "model": "voidheart:block/breach_bloat_0_61",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_61",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_61",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_61"
+      }
+    ],
+    "piece=62": [
+      {
+        "model": "voidheart:block/breach_bloat_0_62",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_62",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_62",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_62"
+      }
+    ],
+    "piece=63": [
+      {
+        "model": "voidheart:block/breach_bloat_0_63",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_63",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_63",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_63"
+      }
+    ],
+    "piece=7": [
+      {
+        "model": "voidheart:block/breach_bloat_0_7",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_7",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_7",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_7"
+      }
+    ],
+    "piece=8": [
+      {
+        "model": "voidheart:block/breach_bloat_0_8",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_8",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_8",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_8"
+      }
+    ],
+    "piece=9": [
+      {
+        "model": "voidheart:block/breach_bloat_0_9",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/breach_bloat_1_9",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/breach_bloat_2_9",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/breach_bloat_3_9"
+      }
+    ]
+  }
+}

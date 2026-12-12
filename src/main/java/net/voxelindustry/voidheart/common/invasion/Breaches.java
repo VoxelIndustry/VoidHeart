@@ -42,6 +42,7 @@ public final class Breaches
         ServerLifecycleEvents.SERVER_STOPPED.register(server ->
         {
             BreachShapes.clear();
+            BreachCoasts.clear();
             BreachWarnings.clear();
         });
         ServerPlayerEvents.LEAVE.register(BreachWarnings::onLeave);
@@ -51,7 +52,7 @@ public final class Breaches
                 return;
             if (inAcid(level, entity))
                 feed(level, entity.blockPosition(), entity.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
-            else if (FleshBlocks.isFlesh(level.getBlockState(entity.getOnPos())))
+            else if (FleshBlocks.isFlesh(level.getBlockState(entity.getOnPos())) || entity.isInWater())
             {
                 // What dies on an infestation's flesh is its breach's
                 var infestation = InfestationState.get(level).covering(entity.getX(), entity.getZ());
@@ -171,13 +172,52 @@ public final class Breaches
             spot.move(0, 1, 0);
         y = spot.getY();
         breach.form(y);
+        breach.fit(wetShare(level, breach.x(), breach.z()));
         BreachState.get(level).changed();
         placeCore(level, breach);
+        // Over water it stands on a raft heart, tethered to the sea floor
+        BreachTethers.layCore(level, breach.core());
 
         var core = breach.core();
         level.playSound(null, core, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4, 0.4F);
         level.playSound(null, core, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 3, 0.5F);
         BreachWarnings.warnOfOpened(level, core);
+    }
+
+    /**
+     * The share of the land within a breach's raid range that lies under water, read from the world as it was made, so it needs nothing loaded and a
+     * breach's own raft never hides the water from it.
+     */
+    public static float wetShare(ServerLevel level, int x, int z)
+    {
+        var generator = level.getChunkSource().getGenerator();
+        var randomState = level.getChunkSource().randomState();
+        return BreachWaters.wetShare((cx, cz) -> generator.getBaseHeight(cx, cz, Heightmap.Types.WORLD_SURFACE_WG, level, randomState),
+                (cx, cz) -> generator.getBaseHeight(cx, cz, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState), x, z, InvasionBalance.RAID_RANGE,
+                BreachWaters.SAMPLE_STEP);
+    }
+
+    /**
+     * Whether the world was made with water over its floor at a column.
+     */
+    public static boolean wetAt(ServerLevel level, int x, int z)
+    {
+        var generator = level.getChunkSource().getGenerator();
+        var randomState = level.getChunkSource().randomState();
+        return BreachWaters.wet(generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, randomState),
+                generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState));
+    }
+
+    /**
+     * Whether a block lies at or under the water's top where the world was made with water over its floor.
+     */
+    public static boolean underWater(ServerLevel level, BlockPos pos)
+    {
+        var generator = level.getChunkSource().getGenerator();
+        var randomState = level.getChunkSource().randomState();
+        int surface = generator.getBaseHeight(pos.getX(), pos.getZ(), Heightmap.Types.WORLD_SURFACE_WG, level, randomState);
+        int floor = generator.getBaseHeight(pos.getX(), pos.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, level, randomState);
+        return BreachWaters.wet(surface, floor) && pos.getY() <= BreachWaters.waterTop(surface) && pos.getY() >= floor;
     }
 
     private static void placeCore(ServerLevel level, Breach breach)
