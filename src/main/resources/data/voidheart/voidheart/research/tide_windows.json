@@ -1,0 +1,29 @@
+{
+  "tier": 4,
+  "constellation": "artifices",
+  "icon": "voidheart:tide_lens",
+  "insight_cost": 72,
+  "knowledge_cost": 30000,
+  "knowledge_per_second": 5,
+  "strain": 95,
+  "requires": [
+    "voidheart:far_sight"
+  ],
+  "hidden_until": [
+    "voidheart:the_shores"
+  ],
+  "offerings": [
+    {
+      "item": "voidheart:tide_glass",
+      "count": 8
+    }
+  ],
+  "unlocks": [
+    "voidheart:tide_glass_pane",
+    "voidheart:tide_lens"
+  ],
+  "recipes": [
+    "voidheart:tide_glass_pane",
+    "voidheart:altar/tide_lens"
+  ]
+}

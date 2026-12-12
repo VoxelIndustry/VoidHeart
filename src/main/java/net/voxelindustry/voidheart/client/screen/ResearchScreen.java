@@ -51,6 +51,7 @@ import net.voxelindustry.voidheart.common.content.research.KnowledgeMath;
 import net.voxelindustry.voidheart.common.content.research.KnowledgePayloads;
 import net.voxelindustry.voidheart.common.content.research.KnowledgePayloads.Action;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryMenu;
+import net.voxelindustry.voidheart.common.content.research.Offering;
 import net.voxelindustry.voidheart.common.content.research.RecipeSheet;
 import net.voxelindustry.voidheart.common.content.research.Research;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
@@ -170,6 +171,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final int GROOVE        = 5;
     private static final int TOOLTIP_GAP   = 7;
     private static final int TOOLTIP_EDGE  = 4;
+    static final int         TOOLTIP_WRAP  = 200;
     private static final int UNLOCK_ROW    = 17;
     private static final int UNLOCK_PITCH  = 18;
     private static final int UNLOCK_HEAD   = 13;
@@ -223,7 +225,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
     }
 
-    private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, GivenKind kind, boolean taken)
+    private record Unlock(Identifier item, ItemStack stack, Component name, Bounds bounds, boolean named, GivenKind kind, boolean taken, boolean unfound)
     {
     }
 
@@ -236,7 +238,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     }
 
     /** What a research gives that has a page: an item, a litany it teaches, or its rites at the altar. */
-    private record Given(Identifier id, ItemStack stack, Component name, GivenKind kind)
+    private record Given(Identifier id, ItemStack stack, Component name, GivenKind kind, boolean unfound)
     {
     }
 
@@ -608,7 +610,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     static boolean canReveal(Research research, Map<Identifier, Research> tree)
     {
-        return snapshot.insights() >= snapshot.insightPrice(research, tree);
+        return snapshot.insights() >= snapshot.insightPrice(research, tree) && lackingOfferings(research).isEmpty();
+    }
+
+    /** The offerings revealing it asks that the player does not carry yet. */
+    static List<Offering> lackingOfferings(Research research)
+    {
+        if (research.offerings().isEmpty())
+            return List.of();
+        var player = Minecraft.getInstance().player;
+        if (player == null)
+            return research.offerings();
+        return Offering.lacking(research.offerings(), item -> Offering.held(player.getInventory(), item));
     }
 
     /**
@@ -1046,6 +1059,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "rubrum_percent" -> wholeNumber(Math.round((Brew.PROLONGED_SCALE - 1) * 100));
             case "memory_seconds" -> wholeNumber(InsightMemory.MEMORY_MILLIS / 1000D);
             case "copper_percent" -> wholeNumber(Math.round(SinVessel.COVETOUS_COPPER.durationScale() * 100));
+            case "coffer_limit" -> wholeNumber(net.voxelindustry.voidheart.common.content.hoard.HoardBalance.COFFERS);
+            case "coffer_limit_wide" -> wholeNumber(net.voxelindustry.voidheart.common.content.hoard.HoardBalance.WIDE_COFFERS);
             case "salt_cells" -> wholeNumber(SaltPatch.CELLS_PER_SALT);
             case "salt_size" -> wholeNumber(SaltPatch.MAX_SIZE);
             case "ember_minutes" -> wholeNumber(Elixirs.EMBER_DRAUGHT_TICKS / 1200D);
@@ -1587,6 +1602,30 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return color == LACK_COLOR ? warned(text) : text;
     }
 
+    static List<FormattedCharSequence> wrapped(Font font, List<? extends Component> lines)
+    {
+        var wrapped = new ArrayList<FormattedCharSequence>();
+        for (var line : lines)
+        {
+            var pieces = font.split(line, TOOLTIP_WRAP);
+            if (pieces.isEmpty())
+                wrapped.add(FormattedCharSequence.EMPTY);
+            else
+                wrapped.addAll(pieces);
+        }
+        return wrapped;
+    }
+
+    static void wrappedTooltip(GuiGraphicsExtractor graphics, Font font, List<? extends Component> lines, int mouseX, int mouseY)
+    {
+        graphics.setTooltipForNextFrame(font, wrapped(font, lines), mouseX, mouseY);
+    }
+
+    static void wrappedTooltip(GuiGraphicsExtractor graphics, Font font, Component line, int mouseX, int mouseY)
+    {
+        wrappedTooltip(graphics, font, List.of(line), mouseX, mouseY);
+    }
+
     /** A warning line: the mark, then the text, all in LACK_COLOR. */
     static MutableComponent warned(Component text)
     {
@@ -2016,6 +2055,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             missingGlyphs(research).ifPresent(missing -> font.split(marked(missing, LACK_COLOR), inner).forEach(line -> lines.add(new Line(line, LACK_COLOR))));
         if (unknown && snapshot.resonantPrice(research, tree) < research.insightCost())
             font.split(Component.translatable("voidheart.research.resonance"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
+        if (unknown)
+            offeringLines(research).forEach(offering -> font.split(marked(offering.text(), offering.color()), inner).forEach(line -> lines.add(new Line(line, offering.color()))));
         if (state != NodeState.DONE && snapshot.mateKnows(selected))
             font.split(Component.translatable("voidheart.research.mate_known"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
         if (!unknown && state != NodeState.DONE && research.strain() > 0)
@@ -2034,18 +2075,35 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return new DetailLayout(boxWidth, inner, lines, spaced, unlocksAt, unlocks, named, columns, text + unlockHeight, footer);
     }
 
+    private record OfferingLine(Component text, int color)
+    {
+    }
+
+    /** One line for each item revealing it asks, in the rose of what is lacking until the player carries them all. */
+    private static List<OfferingLine> offeringLines(Research research)
+    {
+        var lacking = lackingOfferings(research).stream().map(Offering::item).toList();
+        return research.offerings().stream().map(offering ->
+        {
+            var stack = offering.shown();
+            var name = stack.isEmpty() ? Component.literal(offering.item().toString()) : stack.getHoverName();
+            int color = lacking.contains(offering.item()) ? LACK_COLOR : FRONTIER_COLOR;
+            return new OfferingLine(Component.translatable("voidheart.research.offering", name, offering.count()), color);
+        }).toList();
+    }
+
     private static List<Given> unlocksOf(Identifier id, Research research)
     {
         var given = new ArrayList<Given>();
         if (!RecipeSheet.ritesOf(recipeSheets, id, research.recipes()).isEmpty())
-            given.add(new Given(id, new ItemStack(BuiltInRegistries.ITEM.getValue(research.icon())), Component.translatable("voidheart.research.rites"), GivenKind.RITES));
-        research.unlocks().stream().filter(BuiltInRegistries.ITEM::containsKey).forEach(item ->
+            given.add(new Given(id, new ItemStack(BuiltInRegistries.ITEM.getValue(research.icon())), Component.translatable("voidheart.research.rites"), GivenKind.RITES, false));
+        Stream.concat(research.unlocks().stream(), research.grants().stream()).filter(BuiltInRegistries.ITEM::containsKey).forEach(item ->
         {
             var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(item));
-            given.add(new Given(item, stack, stack.getHoverName(), GivenKind.ITEM));
+            given.add(new Given(item, stack, stack.getHoverName(), GivenKind.ITEM, notYetFound(item)));
         });
         research.litanies().forEach(litany -> given.add(new Given(litany, new ItemStack(RuneContent.RUNE_STAFF),
-                Component.translatable("voidheart.rune.litany", Litanies.name(litany)), GivenKind.LITANY)));
+                Component.translatable("voidheart.rune.litany", Litanies.name(litany)), GivenKind.LITANY, false)));
         return given;
     }
 
@@ -2082,9 +2140,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             var name = taken ? given.name().copy().withStyle(style -> style.withStrikethrough(true)) : given.name();
             if (taken)
                 graphics.fill(itemX, itemY, itemX + GLYPH_SIZE, itemY + GLYPH_SIZE, SPENT_SHADE);
+            else if (given.unfound())
+                graphics.fill(itemX, itemY, itemX + GLYPH_SIZE, itemY + GLYPH_SIZE, ResearchItemPage.NOT_FOUND_SHADE);
             if (named)
-                graphics.text(font, name, itemX + GLYPH_SIZE + 4, itemY + 4, taken ? MUTED_COLOR : hovered ? TEXT_COLOR : FRONTIER_COLOR);
-            unlockSlots.add(new Unlock(given.id(), stack, name, bounds, named, given.kind(), taken));
+                graphics.text(font, name, itemX + GLYPH_SIZE + 4, itemY + 4, taken || given.unfound() ? MUTED_COLOR : hovered ? TEXT_COLOR : FRONTIER_COLOR);
+            unlockSlots.add(new Unlock(given.id(), stack, name, bounds, named, given.kind(), taken, given.unfound()));
         }
         return y + (named ? unlocks.size() * UNLOCK_ROW : (unlocks.size() + columns - 1) / columns * UNLOCK_PITCH);
     }
@@ -2182,7 +2242,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             case UNKNOWN -> canReveal(research, tree)
                     ? Component.translatable("voidheart.research.reveal", priced(research.insightCost(), price))
-                    : heldOf(snapshot.insights(), research.insightCost(), price);
+                    : snapshot.insights() >= price ? Component.translatable("voidheart.research.offering_lacking") : heldOf(snapshot.insights(), research.insightCost(), price);
             case ACTIVE -> Component.translatable("voidheart.research.pause");
             case DONE -> Component.translatable("voidheart.research.see_scene");
             default -> refused ? Component.translatable("voidheart.research.too_strained") : Component.translatable(snapshot.progress().getOrDefault(selected, 0D) > 0 ? "voidheart.research.resume" : "voidheart.research.begin");
@@ -2277,7 +2337,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             var hint = sceneView.tooltip(mouseX, mouseY);
             if (hint != null)
-                graphics.setComponentTooltipForNextFrame(font, List.of(hint), mouseX, mouseY);
+                wrappedTooltip(graphics, font, List.of(hint), mouseX, mouseY);
             return;
         }
 
@@ -2285,7 +2345,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             var lines = pages.peek().tooltip(mouseX, mouseY);
             if (!lines.isEmpty())
-                graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+                wrappedTooltip(graphics, font, lines, mouseX, mouseY);
             return;
         }
 
@@ -2296,7 +2356,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         var mention = ResearchText.linkAt(font, detailLines, mouseX, mouseY);
         if (mention.isPresent())
         {
-            graphics.setComponentTooltipForNextFrame(font, List.of(mention.get().tooltip().copy().withColor(MUTED_COLOR)), mouseX, mouseY);
+            wrappedTooltip(graphics, font, List.of(mention.get().tooltip().copy().withColor(MUTED_COLOR)), mouseX, mouseY);
             return;
         }
 
@@ -2308,21 +2368,23 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                         lines.add(slot.name());
                     if (slot.taken())
                         lines.add(AvengingReachTooltip.taken());
+                    if (slot.unfound())
+                        lines.add(Component.translatable("voidheart.research.not_found").withColor(MUTED_COLOR));
                     lines.add(Component.translatable("voidheart.page.read").withColor(MUTED_COLOR));
-                    graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+                    wrappedTooltip(graphics, font, lines, mouseX, mouseY);
                 });
 
         var fed = fedOpen ? fedAt(mouseX, mouseY) : null;
         if (fed != null)
-            graphics.setComponentTooltipForNextFrame(font, fedTooltip(fed.getKey()), mouseX, mouseY);
+            wrappedTooltip(graphics, font, fedTooltip(fed.getKey()), mouseX, mouseY);
         else if (overTablet(mouseX, mouseY))
             return;
         else if (!snapshot.fed().isEmpty() && fedGlyph().contains(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.extracted")), mouseX, mouseY);
+            wrappedTooltip(graphics, font, List.of(Component.translatable("voidheart.research.extracted")), mouseX, mouseY);
         else if (!visiting() && !discoveriesOpen && discoveryGlyph().contains(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
+            wrappedTooltip(graphics, font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
         else if (pinnedShown() && pinnedGlyph().contains(mouseX, mouseY))
-            graphics.setComponentTooltipForNextFrame(font, List.of(new ItemStack(BuiltInRegistries.ITEM.getValue(PinnedPage.pinned())).getHoverName(),
+            wrappedTooltip(graphics, font, List.of(new ItemStack(BuiltInRegistries.ITEM.getValue(PinnedPage.pinned())).getHoverName(),
                     Component.translatable("voidheart.page.unpin").withColor(MUTED_COLOR)), mouseX, mouseY);
         else if (!reading && !covenantOpen && covenantGlyph().contains(mouseX, mouseY))
         {
@@ -2331,7 +2393,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             int waiting = covenant.received().size();
             if (waiting > 0)
                 lines.add(Component.translatable(waiting == 1 ? "voidheart.covenant.waiting_one" : "voidheart.covenant.waiting", waiting).withColor(FRONTIER_COLOR));
-            graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+            wrappedTooltip(graphics, font, lines, mouseX, mouseY);
         }
         else if (insightButton.visible && mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth() && mouseY >= insightButton.getY()
                  && mouseY < insightButton.getY() + insightButton.getHeight())
@@ -2345,7 +2407,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         int center = insightButton.getX() + insightButton.getWidth() / 2;
         int top = insightButton.getY();
-        graphics.setTooltipForNextFrame(font, insightTooltip().stream().map(Component::getVisualOrderText).toList(), Optional.empty(),
+        graphics.setTooltipForNextFrame(font, wrapped(font, insightTooltip()), Optional.empty(),
                 (screenWidth, screenHeight, x, y, tooltipWidth, tooltipHeight) -> new Vector2i(Math.clamp(center - tooltipWidth / 2, TOOLTIP_EDGE, Math.max(TOOLTIP_EDGE, screenWidth - tooltipWidth - TOOLTIP_EDGE)), top - tooltipHeight - TOOLTIP_GAP),
                 mouseX, mouseY, false, null);
     }

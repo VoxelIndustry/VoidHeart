@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "L": "minecraft:stripped_dark_oak_log",
+    "N": "voidheart:listless_lead_nugget"
+  },
+  "pattern": [
+    "CCN",
+    "L N",
+    "L  "
+  ],
+  "result": {
+    "id": "voidheart:wind_chime"
+  }
+}

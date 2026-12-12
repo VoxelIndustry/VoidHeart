@@ -200,6 +200,25 @@ class CarvingTest
     }
 
     @Test
+    void aFragmentOnlyFillsItsOwnMural()
+    {
+        var face = Direction.NORTH;
+        var hit = new Vec3(ANCHOR.getX() + 0.5, ANCHOR.getY() + 0.5, ANCHOR.getZ());
+        for (var kind : CarvingKind.values())
+        {
+            var carving = Carving.begun(1, kind, CarvingFrame.of(kind, ANCHOR, face), 0);
+            for (var other : CarvingKind.values())
+            {
+                var target = CarvingPlacement.target(other, List.of(carving), ANCHOR, face, hit);
+                if (other == kind)
+                    assertInstanceOf(CarvingPlacement.Fill.class, target);
+                else
+                    assertEquals(CarvingPlacement.Refusal.OTHER_MURAL, target, other + " on " + kind);
+            }
+        }
+    }
+
+    @Test
     void floorsAndCeilingsTakeNoCarving()
     {
         var hit = Vec3.atCenterOf(ANCHOR).add(0, 0.5, 0);

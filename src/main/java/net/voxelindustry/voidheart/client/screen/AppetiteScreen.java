@@ -474,7 +474,7 @@ public class AppetiteScreen extends AbstractContainerScreen<AppetiteMenu>
         sceneView.extract(graphics, mouseX, mouseY, width, height, SCENE_RIM, width - SCENE_RIM, height - PAD);
         var hint = sceneView.tooltip(mouseX, mouseY);
         if (hint != null)
-            graphics.setComponentTooltipForNextFrame(font, List.of(hint), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, hint, mouseX, mouseY);
     }
 
     @Override

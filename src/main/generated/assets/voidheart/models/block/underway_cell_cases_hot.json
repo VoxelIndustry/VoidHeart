@@ -1,0 +1,207 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#cell_hot"
+        },
+        "east": {
+          "texture": "#cell_hot"
+        },
+        "north": {
+          "texture": "#cell_hot"
+        },
+        "south": {
+          "texture": "#cell_hot"
+        },
+        "up": {
+          "texture": "#cell_hot"
+        },
+        "west": {
+          "texture": "#cell_hot"
+        }
+      },
+      "from": [
+        1,
+        0,
+        2
+      ],
+      "light_emission": 11,
+      "to": [
+        8,
+        5,
+        7
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#cell_hot"
+        },
+        "east": {
+          "texture": "#cell_hot"
+        },
+        "north": {
+          "texture": "#cell_hot"
+        },
+        "south": {
+          "texture": "#cell_hot"
+        },
+        "up": {
+          "texture": "#cell_hot"
+        },
+        "west": {
+          "texture": "#cell_hot"
+        }
+      },
+      "from": [
+        1,
+        0,
+        9
+      ],
+      "light_emission": 11,
+      "to": [
+        8,
+        5,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#cell_hot"
+        },
+        "east": {
+          "texture": "#cell_hot"
+        },
+        "north": {
+          "texture": "#cell_hot"
+        },
+        "south": {
+          "texture": "#cell_hot"
+        },
+        "up": {
+          "texture": "#cell_hot"
+        },
+        "west": {
+          "texture": "#cell_hot"
+        }
+      },
+      "from": [
+        9,
+        0,
+        4
+      ],
+      "light_emission": 11,
+      "to": [
+        16,
+        5,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#cell_hot"
+        },
+        "east": {
+          "texture": "#cell_hot"
+        },
+        "north": {
+          "texture": "#cell_hot"
+        },
+        "south": {
+          "texture": "#cell_hot"
+        },
+        "up": {
+          "texture": "#cell_hot"
+        },
+        "west": {
+          "texture": "#cell_hot"
+        }
+      },
+      "from": [
+        2,
+        5,
+        5
+      ],
+      "light_emission": 11,
+      "to": [
+        9,
+        10,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#cell_hot"
+        },
+        "east": {
+          "texture": "#cell_hot"
+        },
+        "north": {
+          "texture": "#cell_hot"
+        },
+        "south": {
+          "texture": "#cell_hot"
+        },
+        "up": {
+          "texture": "#cell_hot"
+        },
+        "west": {
+          "texture": "#cell_hot"
+        }
+      },
+      "from": [
+        4,
+        2,
+        1
+      ],
+      "light_emission": 11,
+      "to": [
+        5,
+        3,
+        2
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#cell_hot"
+        },
+        "east": {
+          "texture": "#cell_hot"
+        },
+        "north": {
+          "texture": "#cell_hot"
+        },
+        "south": {
+          "texture": "#cell_hot"
+        },
+        "up": {
+          "texture": "#cell_hot"
+        },
+        "west": {
+          "texture": "#cell_hot"
+        }
+      },
+      "from": [
+        12,
+        2,
+        3
+      ],
+      "light_emission": 11,
+      "to": [
+        13,
+        3,
+        4
+      ]
+    }
+  ],
+  "textures": {
+    "cell_hot": "voidheart:block/underway/cell_hot",
+    "particle": "voidheart:block/underway/lead"
+  }
+}

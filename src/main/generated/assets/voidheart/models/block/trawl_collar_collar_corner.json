@@ -1,0 +1,203 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#void"
+        },
+        "east": {
+          "texture": "#void"
+        },
+        "north": {
+          "texture": "#void"
+        },
+        "south": {
+          "texture": "#void"
+        },
+        "up": {
+          "texture": "#void"
+        },
+        "west": {
+          "texture": "#void"
+        }
+      },
+      "from": [
+        3,
+        0,
+        3
+      ],
+      "to": [
+        16,
+        5,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#void"
+        },
+        "east": {
+          "texture": "#void"
+        },
+        "north": {
+          "texture": "#void"
+        },
+        "south": {
+          "texture": "#void"
+        },
+        "up": {
+          "texture": "#void"
+        },
+        "west": {
+          "texture": "#void"
+        }
+      },
+      "from": [
+        12,
+        5,
+        12
+      ],
+      "to": [
+        16,
+        7,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        }
+      },
+      "from": [
+        13,
+        7,
+        13
+      ],
+      "to": [
+        16,
+        8,
+        15
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        }
+      },
+      "from": [
+        13,
+        7,
+        15
+      ],
+      "to": [
+        15,
+        8,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        }
+      },
+      "from": [
+        3,
+        5,
+        3
+      ],
+      "to": [
+        8,
+        6,
+        8
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#void"
+        },
+        "east": {
+          "texture": "#void"
+        },
+        "north": {
+          "texture": "#void"
+        },
+        "south": {
+          "texture": "#void"
+        },
+        "up": {
+          "texture": "#void"
+        },
+        "west": {
+          "texture": "#void"
+        }
+      },
+      "from": [
+        3,
+        6,
+        3
+      ],
+      "to": [
+        8,
+        16,
+        8
+      ]
+    }
+  ],
+  "textures": {
+    "glint": "voidheart:block/trawler_glint",
+    "gold": "voidheart:block/cut_ravenous_gold",
+    "particle": "voidheart:block/trawl_cage",
+    "void": "voidheart:block/trawl_cage"
+  }
+}

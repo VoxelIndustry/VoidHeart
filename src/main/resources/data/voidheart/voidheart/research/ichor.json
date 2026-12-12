@@ -1,0 +1,24 @@
+{
+  "tier": 3,
+  "constellation": "abominations",
+  "icon": "voidheart:ichor",
+  "insight_cost": 30,
+  "knowledge_cost": 8000,
+  "knowledge_per_second": 2,
+  "strain": 30,
+  "requires": [
+    "voidheart:quickened_blood"
+  ],
+  "hidden_until": [
+    "voidheart:third_rank"
+  ],
+  "unlocks": [
+    "voidheart:ichor"
+  ],
+  "recipes": [
+    "voidheart:athanor/ichor"
+  ],
+  "pages": [
+    "voidheart:gilded_clot"
+  ]
+}

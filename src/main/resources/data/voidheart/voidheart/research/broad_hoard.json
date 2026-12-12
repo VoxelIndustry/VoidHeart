@@ -1,0 +1,12 @@
+{
+  "tier": 3,
+  "constellation": "travel",
+  "icon": "voidheart:hoard_coffer",
+  "insight_cost": 36,
+  "knowledge_cost": 3200,
+  "knowledge_per_second": 1.75,
+  "requires": [
+    "voidheart:pocket_hoard"
+  ],
+  "blueprint": "voidheart:wide_coffers"
+}

@@ -168,9 +168,9 @@ public class TravelMapScreen extends Screen
             drawList(graphics, hovered);
 
         if (hovered != null)
-            graphics.setComponentTooltipForNextFrame(font, tooltip(hovered), mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, tooltip(hovered), mouseX, mouseY);
         else if (Math.hypot(mouseX - screenX(map.source().x()), mouseY - screenY(map.source().z())) <= HOVER_RADIUS)
-            graphics.setComponentTooltipForNextFrame(font, List.of(
+            ResearchScreen.wrappedTooltip(graphics, font, List.of(
                     Component.literal(map.source().name()).withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD),
                     Component.translatable("voidheart.travel_map.here").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)), mouseX, mouseY);
     }

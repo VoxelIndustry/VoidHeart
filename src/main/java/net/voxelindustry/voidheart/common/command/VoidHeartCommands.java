@@ -24,9 +24,11 @@ public class VoidHeartCommands
         PocketCommands.register(builder);
         DungeonCommands.register(builder);
         DaedalusCommands.register(builder);
+        ShoresCommands.register(builder);
         UnderwayCommands.register(builder);
         SanctumCommands.register(builder);
         AtelierCommands.register(builder);
+        TrawlerCommands.register(builder);
         MausoleumCommands.register(builder);
         CovenantCommands.register(builder);
         ArmillaryCommands.register(builder);
@@ -39,6 +41,7 @@ public class VoidHeartCommands
         RuneCommands.register(builder);
         RuneComplexCommands.register(builder);
         SecondHeartCommands.register(builder);
+        AbominationCommands.register(builder);
         CrystalContent.registerCommands(builder);
         HoardContent.registerCommands(builder, commandRegistryAccess);
         WorksContent.registerCommands(builder, commandRegistryAccess);

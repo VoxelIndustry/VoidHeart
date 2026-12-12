@@ -25,7 +25,8 @@ import java.util.SplittableRandom;
 
 /**
  * The arc across a gallery's aisle, drawn from the pair's leading collar while it arcs: a jagged bolt from one column's face to the other's, a fainter
- * second strand beside it, and a fork into each creature it strikes, all re-jagged every {@link #REJAG_TICKS} ticks as lightning is. Each line is a ribbon
+ * second strand beside it, and a fork into each creature it strikes, all re-jagged every {@link #REJAG_TICKS} ticks as lightning is. A Metal creature in
+ * reach takes the whole arc, so then a bolt runs from each column into it and nothing crosses the aisle. Each line is a ribbon
  * turned to the camera at every point, in three widths: a white core, a pale blue glow and a faint haze. GLOW adds and writes no depth, so the layers and
  * strands overlap in any order without flicker while walls still hide them. Per arcing pair in view: about a hundred quads a frame.
  */
@@ -96,26 +97,46 @@ public class ArcCollarRender implements BlockEntityRenderer<ArcCollarTile, ArcCo
 
         long jag = Math.floorDiv(level.getGameTime(), REJAG_TICKS);
         var random = new SplittableRandom(DaedalusHash.mix(SALT, tile.getBlockPos().asLong(), jag, SALT));
-        state.lines.add(jagged(from, to, BOLT_SEGMENTS, BOLT_STRAY, random));
-        state.shares.add(1F);
-        state.lines.add(jagged(from, to, BOLT_SEGMENTS, BOLT_STRAY * 1.3, random));
-        state.shares.add(STRAND_SHARE);
-
-        // A fork into each creature it strikes, from the nearest point of its line
-        var worldFrom = from.add(origin);
-        var worldTo = to.add(origin);
-        for (var entity : level.getEntitiesOfClass(LivingEntity.class, tile.reach(alongX), entity -> tile.strikes(entity, alongX)))
+        var reached = level.getEntitiesOfClass(LivingEntity.class, tile.reach(alongX), entity -> tile.strikes(entity, alongX));
+        var rod = tile.rod(reached, alongX);
+        if (rod.isPresent())
         {
-            var body = entity.getPosition(partialTicks).add(0, entity.getBbHeight() * 0.55, 0);
+            var body = struckAt(rod.get(), partialTicks).subtract(origin);
+            state.lines.add(jagged(from, body, BOLT_SEGMENTS, BOLT_STRAY, random));
+            state.shares.add(1F);
+            state.lines.add(jagged(to, body, BOLT_SEGMENTS, BOLT_STRAY, random));
+            state.shares.add(1F);
+        }
+        else
+        {
+            state.lines.add(jagged(from, to, BOLT_SEGMENTS, BOLT_STRAY, random));
+            state.shares.add(1F);
+            state.lines.add(jagged(from, to, BOLT_SEGMENTS, BOLT_STRAY * 1.3, random));
+            state.shares.add(STRAND_SHARE);
+            forks(state, from.add(origin), to.add(origin), origin, reached, partialTicks, random);
+        }
+        state.camera = cameraPosition.subtract(origin);
+        state.brightness = 1 - FLICKER * (float) random.nextDouble();
+        state.shown = true;
+    }
+
+    /** A fork into each creature the arc strikes, from the nearest point of its line. */
+    private static void forks(State state, Vec3 worldFrom, Vec3 worldTo, Vec3 origin, List<LivingEntity> reached, float partialTicks, SplittableRandom random)
+    {
+        for (var entity : reached)
+        {
+            var body = struckAt(entity, partialTicks);
             var leave = ArcCycle.nearestOnLine(worldFrom, worldTo, body);
             if (leave.distanceToSqr(body) < 0.04)
                 continue;
             state.lines.add(jagged(leave.subtract(origin), body.subtract(origin), FORK_SEGMENTS, FORK_STRAY, random));
             state.shares.add(FORK_SHARE);
         }
-        state.camera = cameraPosition.subtract(origin);
-        state.brightness = 1 - FLICKER * (float) random.nextDouble();
-        state.shown = true;
+    }
+
+    private static Vec3 struckAt(LivingEntity entity, float partialTicks)
+    {
+        return entity.getPosition(partialTicks).add(0, entity.getBbHeight() * 0.55, 0);
     }
 
     /** A line from one point to another broken into segments, its inner points strayed across it, less near its ends so it meets them. */

@@ -1,0 +1,40 @@
+{
+  "tier": 3,
+  "constellation": "abominations",
+  "icon": "voidheart:amalgamation_organ",
+  "insight_cost": 30,
+  "knowledge_cost": 6000,
+  "knowledge_per_second": 2,
+  "strain": 25,
+  "requires": [
+    "voidheart:hunger_beneath"
+  ],
+  "hidden_until": [
+    "voidheart:hunger_beneath"
+  ],
+  "unlocks": [
+    "voidheart:amalgamation_organ",
+    "voidheart:organ_pipe",
+    "voidheart:organ_font",
+    "voidheart:small_flesh_frame",
+    "voidheart:small_earth_frame",
+    "voidheart:small_metal_frame",
+    "voidheart:glass_jar",
+    "voidheart:wind_chime",
+    "voidheart:tending_bell"
+  ],
+  "recipes": [
+    "voidheart:amalgamation_organ",
+    "voidheart:organ_pipe",
+    "voidheart:organ_font",
+    "voidheart:altar/small_flesh_frame",
+    "voidheart:altar/small_earth_frame",
+    "voidheart:altar/small_metal_frame",
+    "voidheart:glass_jar",
+    "voidheart:wind_chime",
+    "voidheart:tending_bell"
+  ],
+  "pages": [
+    "voidheart:listless_lead_nugget"
+  ]
+}

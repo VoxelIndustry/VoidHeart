@@ -14,6 +14,11 @@ import net.voxelindustry.voidheart.common.content.beholder.BeholderBlock;
 import net.voxelindustry.voidheart.common.content.beholder.BeholderTile;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameBlock;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameTile;
+import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
+import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
+import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.content.essence.GreatRavenousStorageBlock;
 import net.voxelindustry.voidheart.common.content.essence.GreatRavenousStorageTile;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorBlock;
@@ -58,6 +63,9 @@ public class VoidHeartJadePlugin implements IWailaPlugin
     private final AthanorProvider athanorProvider = new AthanorProvider();
     private final PortalCoreProvider portalCoreProvider = new PortalCoreProvider();
     private final BeholderProvider beholderProvider = new BeholderProvider();
+    private final AmalgamationOrganProvider amalgamationOrganProvider = new AmalgamationOrganProvider();
+    private final WindChimeProvider windChimeProvider = new WindChimeProvider();
+    private final AbominationProvider abominationProvider = new AbominationProvider();
 
     @Override
     public void register(IWailaCommonRegistration registration)
@@ -78,6 +86,9 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockDataProvider(athanorProvider, AthanorTile.class);
         registration.registerBlockDataProvider(portalCoreProvider, PortalFrameTile.class);
         registration.registerBlockDataProvider(beholderProvider, BeholderTile.class);
+        registration.registerBlockDataProvider(amalgamationOrganProvider, AmalgamationOrganTile.class);
+        registration.registerBlockDataProvider(windChimeProvider, WindChimeTile.class);
+        registration.registerEntityDataProvider(abominationProvider, Abomination.class);
         EnergyJade.register(registration);
     }
 
@@ -99,6 +110,9 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new AltarProvider(), VoidAltarBlock.class);
         registration.registerBlockComponent(new PortalCoreProvider.Client(), PortalFrameBlock.class);
         registration.registerBlockComponent(new BeholderProvider.Client(), BeholderBlock.class);
+        registration.registerBlockComponent(new AmalgamationOrganProvider.Client(amalgamationOrganProvider), AmalgamationOrganBlock.class);
+        registration.registerBlockComponent(new WindChimeProvider.Client(windChimeProvider), WindChimeBlock.class);
+        registration.registerEntityComponent(new AbominationProvider.Client(abominationProvider), Abomination.class);
 
         registration.addRayTraceCallback(new PermeableBarrierDisguise(registration));
         registration.addRayTraceCallback(new DormantTreantDisguise(registration));
@@ -109,6 +123,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new BeamFocusProvider(), BeamFocusBlock.class);
         registration.registerBlockComponent(new ShroudAltarProvider(), ShroudAltarBlock.class);
         registration.registerBlockComponent(new DaedalusStrongboxProvider(), DaedalusStrongboxBlock.class);
+        registration.registerBlockComponent(new UnderwayLockerProvider(), net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock.class);
         registration.registerBlockComponent(new WroughtAnchorProvider(), WroughtAnchorBlock.class);
         registration.registerBlockComponent(new AtelierLockProvider(), AtelierLockBlock.class);
         registration.registerBlockComponent(new KnowledgeRepositoryProvider(), KnowledgeRepositoryBlock.class);

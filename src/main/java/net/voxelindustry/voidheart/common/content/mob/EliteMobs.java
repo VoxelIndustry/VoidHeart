@@ -83,14 +83,14 @@ public final class EliteMobs
     {
         mob.setAttached(AFFIX, affix);
         addModifier(mob, Attributes.MAX_HEALTH, HEALTH_MODIFIER, DungeonBalance.ELITE_HEALTH - 1);
-        if (affix == EliteAffix.HASTENED)
+        if (affix.hastens())
         {
             // A mob already quick at its own pace is hastened less, or it can't be hit at all
             double haste = mob instanceof net.voxelindustry.voidheart.common.content.marionette.MarionetteDancer ? DungeonBalance.HASTENED_SPEED_QUICK : DungeonBalance.HASTENED_SPEED;
             addModifier(mob, Attributes.MOVEMENT_SPEED, SPEED_MODIFIER, haste);
             addModifier(mob, Attributes.FLYING_SPEED, SPEED_MODIFIER, haste);
         }
-        if (affix == EliteAffix.WARDED)
+        if (affix.wards())
             mob.setAttached(WARD, EliteWard.FULL);
         mob.setHealth(mob.getMaxHealth());
     }
@@ -113,7 +113,8 @@ public final class EliteMobs
 
     private static boolean beforeDamage(LivingEntity entity, DamageSource source, float amount)
     {
-        if (affix(entity) != EliteAffix.WARDED || amount <= 0 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))
+        var affix = affix(entity);
+        if (affix == null || !affix.wards() || amount <= 0 || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))
             return true;
         if (entity.damageCooldownTime > INVULNERABLE_THRESHOLD)
             return true;
@@ -136,7 +137,8 @@ public final class EliteMobs
      */
     public static boolean wardTurnsAside(LivingEntity entity, @Nullable Vec3 at, @Nullable Vec3 from)
     {
-        if (affix(entity) != EliteAffix.WARDED)
+        var affix = affix(entity);
+        if (affix == null || !affix.wards())
             return false;
         long now = entity.level().getGameTime();
         var ward = entity.getAttachedOrElse(WARD, EliteWard.FULL);
@@ -192,6 +194,8 @@ public final class EliteMobs
         else if (affix == EliteAffix.VOID_TOUCHED)
             entity.addEffect(new MobEffectInstance((Holder<MobEffect>) MobEffects.WITHER, DungeonBalance.VOID_TOUCHED_WITHER_TICKS,
                     DungeonBalance.VOID_TOUCHED_WITHER_AMPLIFIER), attacker);
+        else if (affix == EliteAffix.SEARING)
+            entity.igniteForSeconds(net.voxelindustry.voidheart.common.world.underway.UnderwayBalance.SEARING_SECONDS);
     }
 
     private static void onDeath(LivingEntity entity, DamageSource source)
@@ -199,6 +203,8 @@ public final class EliteMobs
         var affix = affix(entity);
         if (affix == EliteAffix.SPLITTING && entity instanceof Mob mob && entity.level() instanceof ServerLevel level)
             split(level, mob);
+        else if (affix != null && affix.isRefit() && entity.level() instanceof ServerLevel level)
+            net.voxelindustry.voidheart.common.content.underway.security.MachineRefits.wrecked(level, entity);
     }
 
     /**

@@ -38,6 +38,12 @@ public final class UnitLink
         return posted;
     }
 
+    /** @return its place in its fort's list of units, its waves' after the fort's own */
+    public int unit()
+    {
+        return unit;
+    }
+
     public UnderwaySecurity.@Nullable Key key()
     {
         return posted ? new UnderwaySecurity.Key(districtX, districtZ, section) : null;
@@ -90,6 +96,14 @@ public final class UnitLink
         var security = UnderwaySecurity.of(level);
         if (posted && security != null)
             security.spot(level, key(), player);
+    }
+
+    /** @return whom its section's Marshal marked, while the mark holds, or null */
+    public @Nullable Player marked(ServerLevel level)
+    {
+        var security = UnderwaySecurity.of(level);
+        var key = key();
+        return posted && security != null && key != null ? security.marked(level, key) : null;
     }
 
     /** @return the nearest to that place of those a searchlight of its section caught lately */

@@ -10,6 +10,7 @@ import net.voxelindustry.voidheart.client.model.mob.LesserShoggothModel;
 import net.voxelindustry.voidheart.client.model.mob.VileFleshMassModel;
 import net.voxelindustry.voidheart.client.render.UnderwayKeyRender;
 import net.voxelindustry.voidheart.client.InsightMemory;
+import net.voxelindustry.voidheart.client.abomination.SensedFoes;
 import net.voxelindustry.voidheart.client.armor.SpectralSilhouetteLayer;
 import net.voxelindustry.voidheart.client.armor.VoidArmorLayer;
 import net.voxelindustry.voidheart.client.model.armor.VoidArmorModel;
@@ -126,6 +127,11 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.HARVEST_WRAITH, HarvestWraithRender::new);
         EntityRenderers.register(VoidHeartEntities.THROWN_BLIGHT_SPEAR, ThrownBlightSpearRender::new);
         EntityRenderers.register(VoidHeartEntities.ECLIPSE_BOLT, EclipseBoltRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.SMALL_ABOMINATION, context -> new AbominationRender(context, net.voxelindustry.voidheart.common.content.abomination.FrameSize.SMALL));
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.MEDIUM_ABOMINATION, context -> new AbominationRender(context, net.voxelindustry.voidheart.common.content.abomination.FrameSize.MEDIUM));
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.LARGE_ABOMINATION, context -> new AbominationRender(context, net.voxelindustry.voidheart.common.content.abomination.FrameSize.LARGE));
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.ACID_GOB, context -> new GlowQuadRender<>(context, texture("acid_gob"), 0.2F));
+        AbominationRender.register();
         EntityRenderers.register(VoidHeartEntities.WRAITH_SCARAB, WraithScarabRender::new);
         EntityRenderers.register(VoidHeartEntities.WRAITH_BEAST, WraithBeastRender::new);
         EntityRenderers.register(VoidHeartEntities.CORRUPTED_CRAB_SMALL, crab(CorruptedCrab.Size.SMALL));
@@ -199,6 +205,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.LammergeierModel.LAYER, net.voxelindustry.voidheart.client.model.mob.LammergeierModel::createBodyLayer);
         EntityRenderers.register(VoidHeartEntities.LAMMERGEIER, LammergeierRender::new);
         EntityRenderers.register(VoidHeartEntities.UNDERWAY_KEY, UnderwayKeyRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.SET_ANCHOR, net.voxelindustry.voidheart.client.render.TrawlAnchorRender::new);
         UnderwaySecurityRenderers.register();
 
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) ->
@@ -214,6 +221,7 @@ public final class VoidMobRenderers
                 helper.register(memoryLayer(renderer));
             // A Void Armor's spectral lens shows any living thing, wraiths and other players too
             helper.register(spectralLayer(renderer));
+            helper.register(sensedLayer(renderer));
             if (!(renderer instanceof AvatarRenderer<?>))
                 helper.register(eliteLayer(renderer));
         });
@@ -229,6 +237,12 @@ public final class VoidMobRenderers
     private static InsightSilhouetteLayer<?, ?> memoryLayer(LivingEntityRenderer<?, ?, ?> renderer)
     {
         return new InsightSilhouetteLayer(renderer, state -> ((FabricRenderState) state).getDataOrDefault(InsightMemory.ALPHA, 0F));
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private static InsightSilhouetteLayer<?, ?> sensedLayer(LivingEntityRenderer<?, ?, ?> renderer)
+    {
+        return new InsightSilhouetteLayer(renderer, state -> ((FabricRenderState) state).getDataOrDefault(SensedFoes.KEY, 0F), SensedFoes.COLOR);
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })

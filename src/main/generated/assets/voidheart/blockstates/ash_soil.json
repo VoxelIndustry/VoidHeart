@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/ash_soil_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/ash_soil_1",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/ash_soil_2",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/ash_soil_3",
+        "weight": 2
+      }
+    ]
+  }
+}

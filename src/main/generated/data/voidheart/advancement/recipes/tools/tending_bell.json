@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_listless_lead_nugget": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:listless_lead_nugget"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:tending_bell"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_listless_lead_nugget"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:tending_bell"
+    ]
+  }
+}

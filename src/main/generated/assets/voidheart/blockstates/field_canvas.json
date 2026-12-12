@@ -1,0 +1,17 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/field_canvas_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/field_canvas_1",
+        "weight": 5
+      },
+      {
+        "model": "voidheart:block/field_canvas_2"
+      }
+    ]
+  }
+}

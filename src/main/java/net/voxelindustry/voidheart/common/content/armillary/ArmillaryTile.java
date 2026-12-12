@@ -13,8 +13,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Containers;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -79,7 +83,12 @@ public class ArmillaryTile extends TileBase
     private static final float   WEAK_WARMTH       = 0.5F;
     /** How long the siphon counts as flowing after it last delivered. */
     private static final int     SIPHON_FLOW_TICKS = 20;
+    private static final float   PORTOLAN_VOLUME     = 0.8F;
+    private static final float   PORTOLAN_SET_PITCH  = 0.6F;
+    private static final float   PORTOLAN_TAKE_PITCH = 0.9F;
 
+    /** What a player must have studied to see the Shores under the strata, and read its mosaic. */
+    public static final Identifier SHORES_RESEARCH = Identifier.fromNamespaceAndPath(MODID, "the_shores");
     /** What a player must have studied to make out the strata, and reach for it. */
     public static final Identifier DAEDALUS_RESEARCH = Identifier.fromNamespaceAndPath(MODID, "daedalus");
     /** The clue the Daedalus research waits on: an armillary of the player's covenant feeling down to its deepest bubbles. */
@@ -95,8 +104,13 @@ public class ArmillaryTile extends TileBase
     @Getter
     private boolean                  formed;
     private @Nullable DungeonAddress connection;
-    /** The way into the Daedalus held open, if that is what the rings hold rather than a dungeon. */
-    private           int            daedalus = ArmillaryRiftTile.NONE;
+    /** The way held open under every bubble, into the Daedalus or onto the Shores, if that is what the rings hold rather than a dungeon. */
+    private           int            deep      = ArmillaryRiftTile.NONE;
+    /** Which place {@link #deep} leads to. */
+    private           DeepWays.Place deepPlace = DeepWays.Place.DAEDALUS;
+    /** The Portolan set in the core, without which the rings can't reach for the Shores. */
+    @Getter
+    private           ItemStack      portolan  = ItemStack.EMPTY;
     /** Whether this chart's legacy reach went to its owner, see {@link #carryLegacyReach}. */
     private           boolean        depthsCarried;
     /** Who has already watched the strata come into focus on this chart since studying it. */
@@ -160,12 +174,17 @@ public class ArmillaryTile extends TileBase
         var config = VoidHeartConfig.get();
         return new ArmillaryChart.Rules(TICKS_PER_MINUTE, config.armillaryScanMinutes * TICKS_PER_MINUTE, config.armillaryMaxBubbles, config.armillaryBubbleFadeMinutes * TICKS_PER_MINUTE,
                 config.armillarySearchMinMinutes * TICKS_PER_MINUTE, Math.max(config.armillarySearchMinMinutes, config.armillarySearchMaxMinutes) * TICKS_PER_MINUTE,
-                config.armillaryDaedalusSearchMinutes * TICKS_PER_MINUTE);
+                config.armillaryDaedalusSearchMinutes * TICKS_PER_MINUTE, config.armillaryShoresSearchMinutes * TICKS_PER_MINUTE);
     }
 
     public static int daedalusCost()
     {
         return VoidHeartConfig.get().armillaryDaedalusPearls;
+    }
+
+    public static int shoresCost()
+    {
+        return VoidHeartConfig.get().armillaryShoresPearls;
     }
 
     /** Bubbles opened at the deepest depth a chart reaches that let it feel the next one. */
@@ -205,6 +224,18 @@ public class ArmillaryTile extends TileBase
     public static boolean knowsDaedalus(ServerPlayer player)
     {
         return studiedDaedalus(player) && CarvingReading.hasRead(player, CarvingKind.DAEDALUS);
+    }
+
+    /** Whether the player has studied the Shores, which shows them light under the strata and teaches them to read its mosaic. */
+    public static boolean studiedShores(ServerPlayer player)
+    {
+        return KnowledgeState.get(player.level().getServer()).of(player.getUUID()).getCompleted().contains(SHORES_RESEARCH);
+    }
+
+    /** Whether the player can see the Shores under the strata and reach for it: studied, and its mosaic read whole. */
+    public static boolean knowsShores(ServerPlayer player)
+    {
+        return studiedShores(player) && CarvingReading.hasRead(player, CarvingKind.SHORES);
     }
 
     public static void tick(Level world, BlockPos pos, BlockState state, ArmillaryTile armillary)
@@ -276,12 +307,12 @@ public class ArmillaryTile extends TileBase
         resets = wanted;
 
         var server = level.getServer();
-        if (daedalus != ArmillaryRiftTile.NONE)
-            DaedalusConnections.get(server).sever(daedalus, ArmillaryConnections.now(server));
+        if (deep != ArmillaryRiftTile.NONE)
+            deepPlace.ways(server).sever(deep, ArmillaryConnections.now(server));
         else if (connection != null)
             ArmillaryConnections.get(server).sever(connection, ArmillaryConnections.now(server));
         connection = null;
-        daedalus = ArmillaryRiftTile.NONE;
+        deep = ArmillaryRiftTile.NONE;
         holdDebt = 0;
         siphonStore = 0;
         connectionLeft = 0;
@@ -295,12 +326,12 @@ public class ArmillaryTile extends TileBase
     }
 
     /**
-     * Keeps the base around it ticking while it holds the Daedalus, and lets it go once the way closes. The first tick after loading also lets go of a
+     * Keeps the base around it ticking while it holds the Daedalus or the Shores, and lets it go once the way closes. The first tick after loading also lets go of a
      * ticket left from a way that closed while the world was off.
      */
     private void holdChunks(ServerLevel level)
     {
-        boolean wanted = daedalus != ArmillaryRiftTile.NONE;
+        boolean wanted = deep != ArmillaryRiftTile.NONE;
         if (chunksHeld != null && chunksHeld == wanted)
             return;
         if (wanted)
@@ -326,14 +357,14 @@ public class ArmillaryTile extends TileBase
         long got = 0;
         boolean chartRuns = true;
 
-        if (heldDaedalus(level) != null)
+        if (heldDeep(level) != null)
         {
             want = DAEDALUS_HOLD;
             got = hold(level);
         }
         else if (formed && chart.getPhase() == ArmillaryChart.Phase.SEARCHING)
         {
-            want = chart.targetsStrata() ? DAEDALUS_SEARCH : ARMILLARY_SEARCH;
+            want = chart.targetsDeep() ? DAEDALUS_SEARCH : ARMILLARY_SEARCH;
             chartRuns = searchCredit.pay(want, amount -> VoidEnergy.draw(level, worldPosition, amount));
             got = searchCredit.lastDrawn();
         }
@@ -360,12 +391,19 @@ public class ArmillaryTile extends TileBase
         return chartRuns;
     }
 
-    private DaedalusConnections.@Nullable Connection heldDaedalus(ServerLevel level)
+    /** The way under every bubble the rings hold open and unsevered, which they pay to hold. */
+    private DeepWays.@Nullable Way heldDeep(ServerLevel level)
     {
-        if (daedalus == ArmillaryRiftTile.NONE)
+        if (deep == ArmillaryRiftTile.NONE)
             return null;
-        var open = DaedalusConnections.get(level.getServer()).get(daedalus);
+        var open = deepPlace.ways(level.getServer()).way(deep);
         return open == null || open.isSevered() ? null : open;
+    }
+
+    /** The way into the Daedalus the rings hold open and unsevered, which a deep siphon there may feed. */
+    private DeepWays.@Nullable Way heldDaedalus(ServerLevel level)
+    {
+        return deepPlace == DeepWays.Place.DAEDALUS ? heldDeep(level) : null;
     }
 
     /**
@@ -404,7 +442,7 @@ public class ArmillaryTile extends TileBase
      */
     public long openingCost()
     {
-        if (chart.targetsStrata())
+        if (chart.targetsDeep())
             return DAEDALUS_OPEN;
         var target = chart.target();
         return target == null ? 0 : MachineEnergy.dungeonOpening(target.size());
@@ -458,7 +496,8 @@ public class ArmillaryTile extends TileBase
         var level = server.getLevel(open.dimension());
         if (level == null || !level.shouldTickBlocksAt(open.armillary()))
             return null;
-        return level.getBlockEntity(open.armillary()) instanceof ArmillaryTile armillary && armillary.daedalus == daedalusId ? armillary : null;
+        return level.getBlockEntity(open.armillary()) instanceof ArmillaryTile armillary && armillary.deepPlace == DeepWays.Place.DAEDALUS && armillary.deep == daedalusId
+               ? armillary : null;
     }
 
     private void checkStructure(ServerLevel level)
@@ -516,7 +555,7 @@ public class ArmillaryTile extends TileBase
 
     private boolean holdsConnection()
     {
-        return connection != null || daedalus != ArmillaryRiftTile.NONE;
+        return connection != null || deep != ArmillaryRiftTile.NONE;
     }
 
     /**
@@ -524,15 +563,15 @@ public class ArmillaryTile extends TileBase
      */
     private int voidPoured()
     {
-        if (daedalus != ArmillaryRiftTile.NONE)
+        if (deep != ArmillaryRiftTile.NONE)
             return VoidHarvest.ARMILLARY_DAEDALUS;
         return connection == null ? 0 : VoidHarvest.fromBubble(connection.difficulty());
     }
 
     private boolean followConnection(ServerLevel level)
     {
-        if (daedalus != ArmillaryRiftTile.NONE)
-            return followDaedalus(level);
+        if (deep != ArmillaryRiftTile.NONE)
+            return followDeep(level);
         if (connection == null)
             return false;
 
@@ -568,13 +607,14 @@ public class ArmillaryTile extends TileBase
     /**
      * Holds without wearing until it is severed, and from then on fails like any other connection's last minutes.
      */
-    private boolean followDaedalus(ServerLevel level)
+    private boolean followDeep(ServerLevel level)
     {
         var server = level.getServer();
-        var open = DaedalusConnections.get(server).get(daedalus);
+        var ways = deepPlace.ways(server);
+        var open = ways.way(deep);
         if (open == null)
         {
-            daedalus = ArmillaryRiftTile.NONE;
+            deep = ArmillaryRiftTile.NONE;
             holdDebt = 0;
             siphonStore = 0;
             connectionLeft = 0;
@@ -593,7 +633,7 @@ public class ArmillaryTile extends TileBase
         }
 
         long left = open.decayAt() - ArmillaryConnections.now(server);
-        connectionLeft = Mth.clamp((float) left / DaedalusConnections.SEVER_TICKS, 0, 1);
+        connectionLeft = Mth.clamp((float) left / ways.severTicks(), 0, 1);
         return moveToStage(ConnectionTimeline.stage(left));
     }
 
@@ -631,24 +671,26 @@ public class ArmillaryTile extends TileBase
             left = (int) Math.max(0, open.decayAt() - ArmillaryConnections.now(server));
             total = (int) open.duration();
         }
-        var daedalusOpen = daedalus == ArmillaryRiftTile.NONE ? null : DaedalusConnections.get(server).get(daedalus);
-        if (daedalusOpen != null)
+        var ways = deepPlace.ways(server);
+        var deepOpen = deep == ArmillaryRiftTile.NONE ? null : ways.way(deep);
+        if (deepOpen != null)
         {
-            left = daedalusOpen.isSevered() ? (int) Math.max(0, daedalusOpen.decayAt() - ArmillaryConnections.now(server)) : 0;
-            total = daedalusOpen.isSevered() ? DaedalusConnections.SEVER_TICKS : ArmillaryPayloads.View.STABLE;
+            left = deepOpen.isSevered() ? (int) Math.max(0, deepOpen.decayAt() - ArmillaryConnections.now(server)) : 0;
+            total = deepOpen.isSevered() ? ways.severTicks() : ArmillaryPayloads.View.STABLE;
         }
         int pearls = player.isCreative() ? ArmillaryPayloads.View.FREE : pearlsHeld(player, Integer.MAX_VALUE);
         // A mate who joined after the chart went deep notices the strata the first time they look
-        boolean deep = reach(server) >= ArmillaryDepths.STRATA_REACH;
-        if (deep && mayCommand(player))
+        boolean feelsStrata = reach(server) >= ArmillaryDepths.STRATA_REACH;
+        if (feelsStrata && mayCommand(player))
             Knowledge.noticeSign(server, player.getUUID(), DAEDALUS_SIGN, Component.translatable(MODID + ".armillary.strata.sign"));
         boolean known = knowsDaedalus(player);
         boolean reveal = known && sawStrata.add(player.getUUID());
         if (reveal)
             setChanged();
-        var strata = ArmillaryPayloads.StrataView.of(chart, rules(), known, studiedDaedalus(player), reveal, deep, daedalusCost(), server.overworld().getSeed());
+        var strata = ArmillaryPayloads.StrataView.of(chart, rules(), known, studiedDaedalus(player), reveal, feelsStrata, daedalusCost(), server.overworld().getSeed());
+        var shores = ArmillaryPayloads.ShoresView.of(chart, rules(), knowsShores(player), studiedShores(player), !portolan.isEmpty(), shoresCost());
         int charged = chart.getPhase() == ArmillaryChart.Phase.REACHED ? MachineEnergy.percent(charge, openingCost()) : ArmillaryPayloads.View.NO_CHARGE;
-        ServerPlayNetworking.send(player, ArmillaryPayloads.View.of(chart, rules(), stage, pearls, left, total, strata, charged, power, mayCommand(player)));
+        ServerPlayNetworking.send(player, ArmillaryPayloads.View.of(chart, rules(), stage, pearls, left, total, strata, shores, charged, power, mayCommand(player)));
     }
 
     private static int pearlsHeld(ServerPlayer player, int upTo)
@@ -686,7 +728,7 @@ public class ArmillaryTile extends TileBase
     }
 
     /** Whether a player may work the armillary, searching, abandoning, opening or severing: its owner and their covenant. Anyone may travel. */
-    boolean mayCommand(ServerPlayer player)
+    public boolean mayCommand(ServerPlayer player)
     {
         return owner == null || net.voxelindustry.voidheart.common.content.covenant.Covenants.allied(player.level().getServer(), owner, player.getUUID());
     }
@@ -743,17 +785,24 @@ public class ArmillaryTile extends TileBase
     private void enter(ServerPlayer player)
     {
         var server = player.level().getServer();
-        if (daedalus != ArmillaryRiftTile.NONE)
+        if (deep != ArmillaryRiftTile.NONE)
         {
-            if (DaedalusConnections.get(server).get(daedalus) == null)
+            var ways = deepPlace.ways(server);
+            if (ways.way(deep) == null || !ways.enterBy(player, deep))
                 return;
             play(VoidHeartSounds.CONNECTION_TRAVEL);
-            DaedalusConnections.enter(player, daedalus);
         }
         else
         {
-            if (ArmillaryConnections.get(server).get(connection) == null)
+            var connections = ArmillaryConnections.get(server);
+            if (connections.get(connection) == null)
                 return;
+            if (connections.isHauled(connection))
+            {
+                // A bubble being torn loose takes no one more
+                player.sendOverlayMessage(Component.translatable("voidheart.haul.closed"));
+                return;
+            }
             play(VoidHeartSounds.CONNECTION_TRAVEL);
             VoidDungeons.enter(player, connection);
         }
@@ -771,7 +820,7 @@ public class ArmillaryTile extends TileBase
         }
         boolean changed = switch (action.kind())
         {
-            case TARGET -> (action.bubble() != ArmillaryChart.STRATA || knowsDaedalus(player)) && chart.target(action.bubble(), rules(), level.getRandom());
+            case TARGET -> mayTarget(player, action.bubble()) && chart.target(action.bubble(), rules(), level.getRandom());
             case ABANDON -> chart.abandon(rules());
             case OPEN -> open(player);
             case SEVER -> sever();
@@ -784,12 +833,32 @@ public class ArmillaryTile extends TileBase
         sendViews((ServerLevel) level);
     }
 
+    /** The strata is only for those who made it out, and the Shores only for those who read its mosaic, with the Portolan in the core. */
+    private boolean mayTarget(ServerPlayer player, int target)
+    {
+        if (target == ArmillaryChart.STRATA)
+            return knowsDaedalus(player);
+        if (target == ArmillaryChart.SHORES)
+        {
+            if (!knowsShores(player))
+                return false;
+            if (portolan.isEmpty())
+            {
+                player.sendOverlayMessage(Component.translatable(MODID + ".armillary.shores.no_portolan"));
+                return false;
+            }
+        }
+        return true;
+    }
+
     private boolean open(ServerPlayer player)
     {
         if (chart.getPhase() != ArmillaryChart.Phase.REACHED || !formed)
             return false;
         if (chart.targetsStrata())
             return openDaedalus(player);
+        if (chart.targetsShores())
+            return openShores(player);
 
         var target = chart.target();
         if (target == null || !charged(player) || !pay(player, target.openCost()))
@@ -865,7 +934,26 @@ public class ArmillaryTile extends TileBase
         spendCharge();
         holdDebt = 0;
 
-        daedalus = DaedalusConnections.get(player.level().getServer()).open(level.dimension(), worldPosition, point).id();
+        deep = DaedalusConnections.get(player.level().getServer()).open(level.dimension(), worldPosition, point).id();
+        deepPlace = DeepWays.Place.DAEDALUS;
+        connectionLeft = 1;
+        stage = ConnectionTimeline.Stage.STABLE;
+        chart.connect();
+        placeHub((ServerLevel) level);
+        play(VoidHeartSounds.ARMILLARY_OPEN);
+        return true;
+    }
+
+    private boolean openShores(ServerPlayer player)
+    {
+        var point = chart.getShores();
+        if (point == null || !knowsShores(player) || portolan.isEmpty() || !charged(player) || !pay(player, shoresCost()))
+            return false;
+        spendCharge();
+        holdDebt = 0;
+
+        deep = ShoresConnections.get(player.level().getServer()).open(level.dimension(), worldPosition, point).id();
+        deepPlace = DeepWays.Place.SHORES;
         connectionLeft = 1;
         stage = ConnectionTimeline.Stage.STABLE;
         chart.connect();
@@ -875,12 +963,12 @@ public class ArmillaryTile extends TileBase
     }
 
     /**
-     * Its owner's covenant may let go of the Daedalus at the chart. It is not let go of at once, for the sake of those still inside.
+     * Its owner's covenant may let go of the Daedalus or the Shores at the chart. It is not let go of at once, for the sake of those still inside.
      */
     private boolean sever()
     {
         var server = level.getServer();
-        if (daedalus == ArmillaryRiftTile.NONE)
+        if (deep == ArmillaryRiftTile.NONE)
         {
             if (connection == null || !ArmillaryConnections.get(server).sever(connection, ArmillaryConnections.now(server)))
                 return false;
@@ -888,14 +976,15 @@ public class ArmillaryTile extends TileBase
             return true;
         }
 
-        if (!DaedalusConnections.get(server).sever(daedalus, ArmillaryConnections.now(server)))
+        if (!deepPlace.ways(server).sever(deep, ArmillaryConnections.now(server)))
             return false;
-        followDaedalus((ServerLevel) level);
+        followDeep((ServerLevel) level);
         return true;
     }
 
     /**
-     * The Daedalus is only held by the armillary that opened the way, so it goes once the core does. A dungeon's connection outlives it, as it wears out on its own.
+     * The Daedalus and the Shores are only held by the armillary that opened the way, so it goes once the core does, and the Portolan falls out of it. A
+     * dungeon's connection outlives it, as it wears out on its own.
      */
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state)
@@ -903,10 +992,81 @@ public class ArmillaryTile extends TileBase
         super.preRemoveSideEffects(pos, state);
         if (level instanceof ServerLevel serverLevel)
         {
-            if (daedalus != ArmillaryRiftTile.NONE)
-                DaedalusConnections.get(serverLevel.getServer()).sever(daedalus, ArmillaryConnections.now(serverLevel.getServer()));
+            if (deep != ArmillaryRiftTile.NONE)
+                deepPlace.ways(serverLevel.getServer()).sever(deep, ArmillaryConnections.now(serverLevel.getServer()));
             ArmillaryChunkHold.release(serverLevel, pos);
+            if (!portolan.isEmpty())
+                Containers.dropItemStack(serverLevel, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, portolan);
+            portolan = ItemStack.EMPTY;
         }
+    }
+
+    /**
+     * Used with an empty hand on the core or any part of its base: sneaking takes the Portolan back out, and otherwise the chart opens.
+     */
+    public void useEmptyHanded(ServerPlayer player)
+    {
+        if (player.isSecondaryUseActive() && !portolan.isEmpty())
+            takePortolan(player);
+        else
+            use(player, false);
+    }
+
+    /**
+     * Whether an item used on the core or any part of its base is a Portolan it would take.
+     */
+    public boolean takesPortolan(ItemStack held)
+    {
+        return held.is(VoidHeartItems.PORTOLAN) && portolan.isEmpty();
+    }
+
+    /**
+     * Sets the Portolan in the core, taken from the stack used on it.
+     *
+     * @return whether it was set, which it isn't while another lies there
+     */
+    public boolean setPortolan(ServerPlayer player, ItemStack held)
+    {
+        if (!portolan.isEmpty() || !held.is(VoidHeartItems.PORTOLAN))
+            return false;
+        // Only those who may take it back out may set it in
+        if (!mayCommand(player))
+        {
+            player.sendOverlayMessage(Component.translatable("voidheart.armillary.screen.covenant_only"));
+            return false;
+        }
+        if (owner == null)
+            setOwner(player.getUUID());
+        portolan = held.copyWithCount(1);
+        held.consume(1, player);
+        level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, PORTOLAN_VOLUME, PORTOLAN_SET_PITCH);
+        changedByCommand();
+        return true;
+    }
+
+    /**
+     * Its owner's covenant may take the Portolan back out, which lets go of a search for the Shores, but not while the way onto it is held.
+     */
+    public void takePortolan(ServerPlayer player)
+    {
+        if (portolan.isEmpty())
+            return;
+        if (!mayCommand(player))
+        {
+            player.sendOverlayMessage(Component.translatable("voidheart.armillary.screen.covenant_only"));
+            return;
+        }
+        if (deep != ArmillaryRiftTile.NONE && deepPlace == DeepWays.Place.SHORES)
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".armillary.shores.portolan_held"));
+            return;
+        }
+        if (chart.targetsShores())
+            chart.abandon(rules());
+        player.getInventory().placeItemBackInInventory(portolan, Prediction.SERVER_ONLY);
+        portolan = ItemStack.EMPTY;
+        level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, PORTOLAN_VOLUME, PORTOLAN_TAKE_PITCH);
+        changedByCommand();
     }
 
     /**
@@ -932,8 +1092,8 @@ public class ArmillaryTile extends TileBase
     public boolean decayIn(int seconds)
     {
         var server = level.getServer();
-        if (daedalus != ArmillaryRiftTile.NONE)
-            return DaedalusConnections.get(server).decayAt(daedalus, ArmillaryConnections.now(server) + seconds * 20L);
+        if (deep != ArmillaryRiftTile.NONE)
+            return deepPlace.ways(server).decayAt(deep, ArmillaryConnections.now(server) + seconds * 20L);
         if (connection == null)
             return false;
 
@@ -987,9 +1147,16 @@ public class ArmillaryTile extends TileBase
         return DaedalusTheme.at(new DistrictPos(point.districtX(), point.districtZ())).color();
     }
 
+    /** The way into the Daedalus the rings hold, or {@link ArmillaryRiftTile#NONE}. */
     public int getDaedalusConnection()
     {
-        return daedalus;
+        return deepPlace == DeepWays.Place.DAEDALUS ? deep : ArmillaryRiftTile.NONE;
+    }
+
+    /** The way onto the Shores the rings hold, or {@link ArmillaryRiftTile#NONE}. */
+    public int getShoresConnection()
+    {
+        return deepPlace == DeepWays.Place.SHORES ? deep : ArmillaryRiftTile.NONE;
     }
 
     private void tickClient()
@@ -1130,7 +1297,9 @@ public class ArmillaryTile extends TileBase
         depthsCarried = tag.getBooleanOr("depths_carried", false);
         formed = tag.getBooleanOr("formed", false);
         connection = tag.read("connection", DungeonAddress.CODEC).orElse(null);
-        daedalus = tag.getIntOr("daedalus", ArmillaryRiftTile.NONE);
+        deep = tag.getIntOr("daedalus", ArmillaryRiftTile.NONE);
+        deepPlace = tag.getBooleanOr("deep_shores", false) ? DeepWays.Place.SHORES : DeepWays.Place.DAEDALUS;
+        portolan = tag.read("portolan", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         stage = ConnectionTimeline.Stage.values()[Mth.clamp(tag.getIntOr("stage", 0), 0, ConnectionTimeline.Stage.values().length - 1)];
         previewUntil = tag.getLongOr("previewUntil", 0);
         connectionLeft = tag.getFloatOr("connectionLeft", 0);
@@ -1157,8 +1326,13 @@ public class ArmillaryTile extends TileBase
         tag.putBoolean("formed", formed);
         if (connection != null)
             tag.store("connection", DungeonAddress.CODEC, connection);
-        if (daedalus != ArmillaryRiftTile.NONE)
-            tag.putInt("daedalus", daedalus);
+        // Saved under the name it had before the Shores, so ways into the Daedalus held then still hold
+        if (deep != ArmillaryRiftTile.NONE)
+            tag.putInt("daedalus", deep);
+        if (deepPlace == DeepWays.Place.SHORES)
+            tag.putBoolean("deep_shores", true);
+        if (!portolan.isEmpty())
+            tag.store("portolan", ItemStack.OPTIONAL_CODEC, portolan);
         tag.putInt("stage", stage.ordinal());
         tag.putLong("previewUntil", previewUntil);
         tag.putFloat("connectionLeft", connectionLeft);

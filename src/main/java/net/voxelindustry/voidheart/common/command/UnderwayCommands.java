@@ -8,14 +8,27 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.underway.HatchBalance;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwaySurgeDoorBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayKeyEntity;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySecurity;
+import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
+import net.voxelindustry.voidheart.common.content.underway.security.Gunlayer;
+import net.voxelindustry.voidheart.common.content.underway.security.Marshal;
+import net.voxelindustry.voidheart.common.content.underway.security.Stoker;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
@@ -33,6 +46,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
@@ -46,6 +60,8 @@ final class UnderwayCommands
     /** Sealed forts are rare, so a temple in one may lie further off. */
     private static final int TEMPLE_SEARCH_RADIUS = 24;
     private static final int KEY_REACH = 48;
+    /** How many chunks around the player the cell case search looks through. */
+    private static final int CASE_SEARCH_CHUNKS = 6;
     private static final DynamicCommandExceptionType UNKNOWN_KIND = new DynamicCommandExceptionType(name -> Component.literal("No kind of fort is called " + name));
     private static final DynamicCommandExceptionType UNKNOWN_RUIN = new DynamicCommandExceptionType(name -> Component.literal("No state of ruin is called " + name));
 
@@ -76,6 +92,20 @@ final class UnderwayCommands
                         .then(literal("dark").executes(context -> section(context, "dark")))
                         .then(literal("alarm").executes(context -> section(context, "alarm")))
                         .then(literal("reset").executes(context -> section(context, "reset"))))
+                .then(literal("head").executes(UnderwayCommands::head))
+                .then(literal("party")
+                        .executes(context -> party(context, false))
+                        .then(literal("newcomer").executes(context -> party(context, true))))
+                .then(literal("hazard")
+                        .then(literal("steam")
+                                .executes(context -> steam(context, false))
+                                .then(literal("burst").executes(context -> steam(context, true))))
+                        .then(literal("cook")
+                                .executes(context -> cook(context, false))
+                                .then(literal("light").executes(context -> cook(context, true))))
+                        .then(literal("surge")
+                                .executes(context -> surge(context, false))
+                                .then(literal("burst").executes(context -> surge(context, true)))))
                 .then(literal("temple")
                         .executes(context -> temple(context, null))
                         .then(argument("ruin", StringArgumentType.word())
@@ -262,6 +292,293 @@ final class UnderwayCommands
                 + (security.isSecured(level, key) ? ", secured" : "");
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
+    }
+
+    /** Stands the player before the head unit of the fort they are in, and tells how it stands: asleep or awake, with power or banked, and its health. */
+    private static int head(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        var key = UnderwaySecurity.Key.at(player.blockPosition());
+        if (key == null)
+        {
+            context.getSource().sendFailure(Component.literal("Not inside a fort of the Underway"));
+            return 0;
+        }
+        var fort = UnderwayPlans.fort(level.getSeed(), key.district());
+        int index = -1;
+        for (int unit = 0; unit < fort.units().size(); unit++)
+        {
+            if (fort.units().get(unit).kind().isHead())
+                index = unit;
+        }
+        if (index < 0)
+        {
+            context.getSource().sendFailure(Component.literal("This " + fort.node().name().toLowerCase(Locale.ROOT) + " has no head unit"));
+            return 0;
+        }
+        var unit = fort.unit(index);
+        var post = new BlockPos(fort.frame().x(unit.along(), unit.across()), unit.y(), fort.frame().z(unit.along(), unit.across()));
+        int wanted = index;
+        var head = level.getEntitiesOfClass(SecurityMob.class, new net.minecraft.world.phys.AABB(post).inflate(64), mob -> mob.link().unit() == wanted
+                && mob.link().key() != null && mob.link().key().district().equals(key.district())).stream().findFirst().orElse(null);
+        var at = head != null ? head.blockPosition() : post;
+        if (!lookAt(player, level, at.above()))
+        {
+            context.getSource().sendFailure(Component.literal("Nowhere to stand before the head unit at " + at.toShortString()));
+            return 0;
+        }
+        var name = unit.kind().name().toLowerCase(Locale.ROOT);
+        var security = UnderwaySecurity.of(level);
+        var section = new UnderwaySecurity.Key(key.x(), key.z(), unit.section());
+        if (head == null)
+        {
+            boolean fallen = security != null && security.isDestroyed(section, index);
+            context.getSource().sendSuccess(() -> Component.literal("The " + name + " posted at " + post.toShortString() + (fallen ? " has fallen" : " is not loaded yet, run again")), false);
+            return 1;
+        }
+        var state = !head.isAwake() ? "asleep" : !head.isUnderPressure() ? "building pressure" : "awake";
+        var power = head instanceof Stoker stoker ? stoker.isBanked() ? ", banked" : head.isLive() ? ", burning its cell at " + Math.round(stoker.fill() * 100) + "%" : ", cold" : "";
+        if (head instanceof Marshal marshal)
+        {
+            var marked = security != null ? security.marked(level, section) : null;
+            power = (marked != null ? ", marking " + marked.getName().getString() : ", marking no one") + (marshal.hasCalledReserve() ? ", its reserve called" : "");
+        }
+        if (head instanceof Gunlayer gunlayer)
+            power = (gunlayer.isLaying() ? ", laying a shot" : ", its rifle grounded") + ", knowing of " + gunlayer.knownCount() + (gunlayer.knownCount() == 1 ? " player" : " players");
+        var told = power;
+        var health = Math.round(head.getHealth()) + " of " + Math.round(head.getMaxHealth());
+        context.getSource().sendSuccess(() -> Component.literal("The " + name + " at " + at.toShortString() + ": " + state + told + ", health " + health), false);
+        return 1;
+    }
+
+    /** Shows who has come into the player's section and what of its reserve they brought, and with a newcomer, calls its next wave as one would. */
+    private static int party(CommandContext<CommandSourceStack> context, boolean newcomer) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        // The player's own level, whatever the command was run from
+        var level = player.level();
+        var security = UnderwaySecurity.of(level);
+        var key = UnderwaySecurity.Key.at(player.blockPosition());
+        if (security == null || key == null)
+        {
+            context.getSource().sendFailure(Component.literal("Not inside a fort of the Underway"));
+            return 0;
+        }
+        int called = 0;
+        if (newcomer)
+        {
+            // The caller counts as the first in, so the made-up newcomer is never the one who finds the section as it was built
+            security.arrive(level, key, player.getUUID());
+            called = security.arrive(level, key, UUID.randomUUID()).size();
+        }
+        var fort = UnderwayPlans.fort(level.getSeed(), key.district());
+        var party = security.party(key);
+        int calledUnits = called;
+        var text = key.section().name().toLowerCase(Locale.ROOT) + " section under district " + key.x() + ", " + key.z() + ": " + party.arrivals().size() + " came in, "
+                + party.waves() + " of " + fort.waveCount(key.section()) + " waves called, " + party.owed().size() + " machines still to come, " + party.stood().size()
+                + " stood up" + (newcomer ? ", this newcomer called " + calledUnits : "") + (security.isSecured(level, key) ? ", secured" : "");
+        context.getSource().sendSuccess(() -> Component.literal(text), false);
+        return 1;
+    }
+
+    /** Stands the player before the nearest armed cell case, or with light, sets it cooking as a blast would. */
+    private static int cook(CommandContext<CommandSourceStack> context, boolean light) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        var found = nearest(level, player.blockPosition(), UnderwayCommands::isArmedCase);
+        if (found == null)
+        {
+            context.getSource().sendFailure(Component.literal("No armed cell case within " + CASE_SEARCH_CHUNKS * 16 + " blocks"));
+            return 0;
+        }
+        var at = found.toShortString();
+        if (light)
+        {
+            if (!UnderwayCellBlock.cook(level, found, 1))
+            {
+                context.getSource().sendFailure(Component.literal("The cell case at " + at + " can't cook: water stands against it"));
+                return 0;
+            }
+            context.getSource().sendSuccess(() -> Component.literal("Cell case at " + at + " cooking"), false);
+            return 1;
+        }
+        if (!lookAt(player, level, found))
+        {
+            context.getSource().sendFailure(Component.literal("Nowhere to stand before the cell case at " + at));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("Before the cell case at " + at), false);
+        return 1;
+    }
+
+    /** Stands the player before the nearest steam main, or with burst, ruptures the nearest one under pressure as a blow would. */
+    private static int steam(CommandContext<CommandSourceStack> context, boolean burst) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        var found = nearest(level, player.blockPosition(), state -> state.getBlock() instanceof UnderwayMainBlock && state.getValue(UnderwayMainBlock.PRESSURE) == UnderwayMainBlock.Pressure.LIVE);
+        if (found == null && !burst)
+            found = nearest(level, player.blockPosition(), state -> state.getBlock() instanceof UnderwayMainBlock);
+        if (found == null)
+        {
+            context.getSource().sendFailure(Component.literal("No steam main " + (burst ? "under pressure " : "") + "within " + CASE_SEARCH_CHUNKS * 16 + " blocks"));
+            return 0;
+        }
+        var at = found.toShortString();
+        var pressure = level.getBlockState(found).getValue(UnderwayMainBlock.PRESSURE).getSerializedName();
+        if (burst)
+        {
+            UnderwayMainBlock.rupture(level, found);
+            context.getSource().sendSuccess(() -> Component.literal("Steam main at " + at + " ruptured"), false);
+            return 1;
+        }
+        if (!lookAt(player, level, found))
+        {
+            context.getSource().sendFailure(Component.literal("Nowhere to stand before the steam main at " + at));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("Before the steam main at " + at + ", " + pressure), false);
+        return 1;
+    }
+
+    /** Stands the player in the gallery before the nearest held surge door, or with burst, bursts it as a blast would. */
+    private static int surge(CommandContext<CommandSourceStack> context, boolean burst) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        var found = nearest(level, player.blockPosition(), state -> state.getBlock() instanceof UnderwaySurgeDoorBlock && !state.getValue(UnderwaySurgeDoorBlock.BURSTING)
+                && state.getValue(UnderwaySurgeDoorBlock.ROW) == 0);
+        if (found == null)
+        {
+            context.getSource().sendFailure(Component.literal("No held surge door within " + CASE_SEARCH_CHUNKS * 16 + " blocks"));
+            return 0;
+        }
+        var at = found.toShortString();
+        var state = level.getBlockState(found);
+        if (burst)
+        {
+            UnderwaySurgeDoorBlock.burst(level, found);
+            context.getSource().sendSuccess(() -> Component.literal("Surge door at " + at + " bursting"), false);
+            return 1;
+        }
+        var facing = state.getValue(UnderwaySurgeDoorBlock.FACING);
+        var feet = found.relative(facing, 3);
+        if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty())
+        {
+            var look = Vec3.atCenterOf(found.above()).subtract(Vec3.atBottomCenterOf(feet).add(0, player.getEyeHeight(), 0));
+            TeleportUtil.teleport(player, level, Vec3.atBottomCenterOf(feet), (float) Math.toDegrees(Math.atan2(-look.x, look.z)),
+                    (float) Math.toDegrees(-Math.atan2(look.y, Math.hypot(look.x, look.z))));
+        }
+        else if (!lookAt(player, level, found))
+        {
+            context.getSource().sendFailure(Component.literal("Nowhere to stand before the surge door at " + at));
+            return 0;
+        }
+        var security = UnderwaySecurity.of(level);
+        var key = UnderwaySecurity.Key.at(found);
+        boolean live = security != null && key != null && security.isLive(level, key);
+        var sweep = UnderwaySurgeDoorBlock.sweep(state).getSerializedName();
+        context.getSource().sendSuccess(() -> Component.literal("Before the surge door at " + at + ", sweeping " + sweep + ", its section " + (live ? "live" : "dark")), false);
+        return 1;
+    }
+
+    /** Stands the player on the floor before a block, looking at it. */
+    private static boolean lookAt(ServerPlayer player, ServerLevel level, BlockPos target)
+    {
+        var stand = standBefore(level, target);
+        if (stand == null)
+            return false;
+        var look = Vec3.atCenterOf(target).subtract(stand.add(0, player.getEyeHeight(), 0));
+        float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        float pitch = (float) Math.toDegrees(-Math.atan2(look.y, Math.hypot(look.x, look.z)));
+        TeleportUtil.teleport(player, level, stand, yaw, pitch);
+        return true;
+    }
+
+    /** @return the nearest block that matches among the loaded chunks of the Underway around a place, or null */
+    private static BlockPos nearest(ServerLevel level, BlockPos from, java.util.function.Predicate<BlockState> wanted)
+    {
+        BlockPos nearest = null;
+        double best = Double.MAX_VALUE;
+        int chunkX = from.getX() >> 4;
+        int chunkZ = from.getZ() >> 4;
+        var pos = new BlockPos.MutableBlockPos();
+        for (int cz = chunkZ - CASE_SEARCH_CHUNKS; cz <= chunkZ + CASE_SEARCH_CHUNKS; cz++)
+        {
+            for (int cx = chunkX - CASE_SEARCH_CHUNKS; cx <= chunkX + CASE_SEARCH_CHUNKS; cx++)
+            {
+                var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null)
+                    continue;
+                for (int sectionY = UnderwayLevels.MIN_Y >> 4; sectionY <= UnderwayLevels.TOP_Y >> 4; sectionY++)
+                {
+                    var section = chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY));
+                    if (!section.maybeHas(wanted))
+                        continue;
+                    for (int y = 0; y < 16; y++)
+                    {
+                        for (int z = 0; z < 16; z++)
+                        {
+                            for (int x = 0; x < 16; x++)
+                            {
+                                if (!wanted.test(section.getBlockState(x, y, z)))
+                                    continue;
+                                pos.set((cx << 4) + x, (sectionY << 4) + y, (cz << 4) + z);
+                                double distance = pos.distSqr(from);
+                                if (distance < best)
+                                {
+                                    best = distance;
+                                    nearest = pos.immutable();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return nearest;
+    }
+
+    private static boolean isArmedCase(BlockState state)
+    {
+        return state.getBlock() instanceof UnderwayCellBlock && state.getValue(UnderwayCellBlock.ARMED) && state.getValue(UnderwayCellBlock.COOK) == 0;
+    }
+
+    /** @return a free place on the floor two to four blocks from a block and as high as it or below, that sees it, the nearest first, or null */
+    private static Vec3 standBefore(ServerLevel level, BlockPos target)
+    {
+        for (int away = 2; away <= 4; away++)
+            for (int below = 0; below <= 4; below++)
+            {
+                var stand = standBefore(level, target, away, below);
+                if (stand != null)
+                    return stand;
+            }
+        return null;
+    }
+
+    private static Vec3 standBefore(ServerLevel level, BlockPos target, int away, int below)
+    {
+        for (int dz = -away; dz <= away; dz++)
+        {
+            for (int dx = -away; dx <= away; dx++)
+            {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != away)
+                    continue;
+                var feet = target.offset(dx, -below, dz);
+                if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() || !level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()
+                        || !level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP))
+                    continue;
+                var eye = Vec3.atBottomCenterOf(feet).add(0, 1.6, 0);
+                var hit = level.clip(new ClipContext(eye, Vec3.atCenterOf(target), ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE, CollisionContext.empty()));
+                if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(target))
+                    return Vec3.atBottomCenterOf(feet);
+            }
+        }
+        return null;
     }
 
     /** @return the keys at work around the player, the nearest first */

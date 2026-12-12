@@ -230,8 +230,9 @@ public class UnderwaySecurityClientTest implements FabricClientGameTest
             int awake = 0;
             for (var automaton : units(level, fort, Automaton.class))
                 awake += automaton.isAwake() ? 1 : 0;
-            int posted = (int) fort.units().stream().filter(unit -> unit.kind() == UnderwayUnitKind.AUTOMATON && unit.section() == UnderwaySection.ENTRY).count();
-            expect(awake == posted, awake + " of the " + posted + " Automaton of the guard rooms woke on the alarm");
+            // Only a guard room's stand on the emergency circuit; those posted elsewhere wait for power
+            int posted = (int) fort.units().stream().filter(unit -> unit.kind() == UnderwayUnitKind.AUTOMATON && unit.section() == UnderwaySection.ENTRY && unit.emergency()).count();
+            expect(awake == posted, awake + " Automaton woke on the alarm, where the guard rooms hold " + posted);
             expect(!UnderwaySecurity.of(level).isLive(level, key), "An alarm gave the section power");
         });
         server.runCommand("gamemode creative @a");

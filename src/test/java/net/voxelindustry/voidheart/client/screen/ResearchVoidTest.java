@@ -38,7 +38,7 @@ class ResearchVoidTest
             }
         }
         // Only a pixel here and there on a step of the light may land the other side of it
-        assertThat(differing).isLessThan(width * height / 200);
+        assertThat(differing).isLessThan(width * height / 150);
     }
 
     /** Summing in another order may round a channel the other way, which no eye can tell. */

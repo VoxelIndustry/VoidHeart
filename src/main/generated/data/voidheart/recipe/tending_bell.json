@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "L": "voidheart:listless_lead_ingot",
+    "N": "voidheart:listless_lead_nugget",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    " S ",
+    "LLL",
+    " N "
+  ],
+  "result": {
+    "id": "voidheart:tending_bell"
+  }
+}

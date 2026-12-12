@@ -21,6 +21,8 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.mob.Automaton;
 import net.voxelindustry.voidheart.common.content.mob.Conductor;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
@@ -31,10 +33,15 @@ import net.voxelindustry.voidheart.common.world.daedalus.ArcCycle.Phase;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusArcs;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+
 /**
  * Keeps a pair of collars' clock from the leading collar. The server shows its phase on all eight collars, which the client reads, and while it arcs strikes
  * each creature in the aisle, or in reach of the line wearing metal, once: hurt, slowed, and an automaton overloaded, though a Conductor drinks the arc
- * instead. A pair missing a collar from either face stays dark. The client sends sparks climbing the collars as they charge, faster as the charge runs out,
+ * instead. A made Metal creature in its reach is a lightning rod: the arc jumps to the nearest one alone, sparing everyone else, and stuns it a moment.
+ * A pair missing a collar from either face stays dark. The client sends sparks climbing the collars as they charge, faster as the charge runs out,
  * and the renderer draws the arc.
  */
 public class ArcCollarTile extends BlockEntity
@@ -161,10 +168,10 @@ public class ArcCollarTile extends BlockEntity
         return ArcCycle.strikes(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), alongX, entity.getBoundingBox(), isMetal(entity));
     }
 
-    /** Whether the arc jumps to it from beyond the aisle: an automaton, or anything wearing metal. */
+    /** Whether the arc jumps to it from beyond the aisle: an automaton, a made Metal creature, or anything wearing metal. */
     public static boolean isMetal(LivingEntity entity)
     {
-        if (entity instanceof Automaton)
+        if (entity instanceof Automaton || Abomination.isLightningRod(entity))
             return true;
         for (var slot : EquipmentSlot.values())
         {
@@ -174,9 +181,33 @@ public class ArcCollarTile extends BlockEntity
         return false;
     }
 
+    /** The Metal creature the arc goes to ground through: of those it reaches, the nearest to the aisle's middle. */
+    public Optional<LivingEntity> rod(List<LivingEntity> reached, boolean alongX)
+    {
+        var middle = middle(alongX);
+        return reached.stream().filter(Abomination::isLightningRod).min(Comparator.comparingDouble(entity -> entity.position().distanceToSqr(middle)));
+    }
+
     private void strike(ServerLevel level, boolean alongX)
     {
-        for (var entity : level.getEntitiesOfClass(LivingEntity.class, reach(alongX), entity -> strikes(entity, alongX)))
+        var reached = level.getEntitiesOfClass(LivingEntity.class, reach(alongX), entity -> strikes(entity, alongX));
+        var rod = rod(reached, alongX);
+        if (rod.isPresent())
+        {
+            // The arc goes to ground through it, and no one else is touched while it stands in reach
+            var body = (Abomination) rod.get();
+            if (struck.add(body.getId()))
+            {
+                body.hurtServer(level, level.damageSources().lightningBolt(), ArcCycle.DAMAGE);
+                body.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ArcCycle.SLOW_TICKS, ArcCycle.SLOW_AMPLIFIER));
+                body.stun(AbominationBalance.STUN_TICKS);
+                sound(level, body.position(), VoidHeartSounds.ARC_COLLAR_STRIKE, 0.9F, 0.8F);
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, body.getX(), body.getY(0.5), body.getZ(), 20, body.getBbWidth() * 0.5, body.getBbHeight() * 0.4,
+                        body.getBbWidth() * 0.5, 0.15);
+            }
+            return;
+        }
+        for (var entity : reached)
         {
             if (!struck.add(entity.getId()))
                 continue;

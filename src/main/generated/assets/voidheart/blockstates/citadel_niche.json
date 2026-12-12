@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "part=arch": {
+      "model": "voidheart:block/pale_niche_arch"
+    },
+    "part=base": {
+      "model": "voidheart:block/pale_niche_base"
+    },
+    "part=shaft": {
+      "model": "voidheart:block/pale_niche_shaft"
+    }
+  }
+}

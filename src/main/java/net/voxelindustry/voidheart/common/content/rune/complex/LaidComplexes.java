@@ -85,6 +85,7 @@ public class LaidComplexes extends SavedData
     /** What each loaded complex laid by a player runs on; those laid for review run on nothing and never go dark. */
     private final Map<Integer, FacePower> powers = new HashMap<>();
     private Set<Integer> dark = Set.of();
+    private Set<Integer> inked = Set.of();
     private @Nullable Map<BlockPos, List<LaidComplex>> byBlock;
     private @Nullable Map<BlockPos, List<LaidComplex>> byFront;
 
@@ -111,9 +112,9 @@ public class LaidComplexes extends SavedData
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> get(level).loaded(level, chunk));
         ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> get(level).unloaded(level, chunk));
         // The complexes themselves go out with each chunk; which are dark is told for the whole level
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendDark(handler.getPlayer()));
-        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> sendDark(player));
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> sendDark(newPlayer));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendLook(handler.getPlayer()));
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> sendLook(player));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> sendLook(newPlayer));
     }
 
     public List<LaidComplex> complexes()
@@ -134,6 +135,11 @@ public class LaidComplexes extends SavedData
     public Set<Integer> dark()
     {
         return dark;
+    }
+
+    public Set<Integer> inked()
+    {
+        return inked;
     }
 
     // Chunks coming and going
@@ -445,16 +451,18 @@ public class LaidComplexes extends SavedData
             if (chunk != null)
                 chunk.markUnsaved();
         }
-        updateDark(level);
+        updateLook(level);
     }
 
-    private void updateDark(ServerLevel level)
+    private void updateLook(ServerLevel level)
     {
         var now = darkNow(level);
-        if (now.equals(dark))
+        var inkedNow = powers.entrySet().stream().filter(entry -> entry.getValue().inked()).map(Map.Entry::getKey).collect(Collectors.toUnmodifiableSet());
+        if (now.equals(dark) && inkedNow.equals(inked))
             return;
         dark = now;
-        var payload = new ComplexPayloads.Dark(List.copyOf(dark));
+        inked = inkedNow;
+        var payload = new ComplexPayloads.Look(List.copyOf(dark), List.copyOf(inked));
         for (var player : level.players())
             ServerPlayNetworking.send(player, payload);
     }
@@ -491,7 +499,7 @@ public class LaidComplexes extends SavedData
     {
         byBlock = null;
         byFront = null;
-        updateDark(level);
+        updateLook(level);
     }
 
     private List<LaidComplex> homedIn(long home)
@@ -563,9 +571,10 @@ public class LaidComplexes extends SavedData
             ServerPlayNetworking.send(player, new ComplexPayloads.Laid(home, homed));
     }
 
-    private static void sendDark(ServerPlayer player)
+    private static void sendLook(ServerPlayer player)
     {
-        ServerPlayNetworking.send(player, new ComplexPayloads.Dark(List.copyOf(get(player.level()).dark)));
+        var laid = get(player.level());
+        ServerPlayNetworking.send(player, new ComplexPayloads.Look(List.copyOf(laid.dark), List.copyOf(laid.inked)));
     }
 
     /**

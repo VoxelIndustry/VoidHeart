@@ -1,0 +1,438 @@
+package net.voxelindustry.voidheart.common.content.abomination.organ;
+
+import lombok.Getter;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
+import net.voxelindustry.voidheart.common.content.abomination.Calling;
+import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
+import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
+import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
+import net.voxelindustry.voidheart.common.content.abomination.ReagentItem;
+import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+
+import static net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile.*;
+
+/**
+ * The organ's frame, reagent and jar slots beside the player's inventory, with its calling, stops, seed and the making under way. Each viewer is told what keeps them
+ * from playing it, as research and the creatures they keep differ between players.
+ */
+public class AmalgamationOrganMenu extends AbstractContainerMenu
+{
+    public static final int FRAME_X     = 14;
+    public static final int FRAME_Y     = 38;
+    public static final int REAGENT_X   = 50;
+    public static final int REAGENT_Y   = 38;
+    /** Reagent slots per row: four, then three under them. */
+    public static final int REAGENT_ROW = 4;
+    public static final int JAR_X       = 128;
+    public static final int JAR_Y       = 38;
+    public static final int INVENTORY_X = 43;
+    public static final int INVENTORY_Y = 150;
+    public static final int HOTBAR_GAP  = 4;
+    public static final int SLOT        = 18;
+
+    private static final int PLAYER_SLOTS = 36;
+
+    @Getter
+    private final BlockPos                     pos;
+    private final Container                    organ;
+    private final ContainerData                data;
+    /** The viewer's creatures as their roster last saw them when the screen opened; empty on the server. */
+    @Getter
+    private final List<AbominationRoster.Kept> kept;
+    /** Whether the client shows the roster over the organ's slots, which then neither draw nor take clicks. */
+    private boolean                            rosterShown;
+
+    public AmalgamationOrganMenu(int containerId, Inventory inventory, BlockPos pos)
+    {
+        this(containerId, inventory, new OrganOpening(pos, List.of()));
+    }
+
+    public AmalgamationOrganMenu(int containerId, Inventory inventory, OrganOpening opening)
+    {
+        super(AbominationContent.AMALGAMATION_ORGAN_MENU, containerId);
+        this.pos = opening.pos();
+        this.kept = new ArrayList<>(opening.kept());
+        var level = inventory.player.level();
+        var tile = !level.isClientSide() && level.getBlockEntity(pos) instanceof AmalgamationOrganTile found ? found : null;
+        this.organ = tile != null ? tile : new SimpleContainer(SLOTS);
+        if (tile != null && inventory.player instanceof ServerPlayer viewer)
+        {
+            var shared = tile.data();
+            this.data = new ContainerData()
+            {
+                @Override
+                public int get(int index)
+                {
+                    if (index == DATA_REFUSALS)
+                        return tile.refusalsFor(viewer);
+                    if (index == DATA_STATE && tile.makes(viewer))
+                        return shared.get(index) | STATE_VIEWER_MAKES;
+                    return shared.get(index);
+                }
+
+                @Override
+                public void set(int index, int value)
+                {
+                }
+
+                @Override
+                public int getCount()
+                {
+                    return DATA_COUNT;
+                }
+            };
+        }
+        else
+            this.data = new SimpleContainerData(DATA_COUNT);
+
+        addSlot(new Slot(organ, FRAME, FRAME_X, FRAME_Y)
+        {
+            @Override
+            public boolean mayPlace(ItemStack stack)
+            {
+                return !playing() && stack.getItem() instanceof FrameItem;
+            }
+
+            @Override
+            public boolean isActive()
+            {
+                return !rosterShown;
+            }
+
+            @Override
+            public boolean mayPickup(Player player)
+            {
+                return !playing();
+            }
+        });
+        for (int index = 0; index < REAGENTS; index++)
+        {
+            int reagent = index;
+            addSlot(new Slot(organ, REAGENT + index, REAGENT_X + index % REAGENT_ROW * SLOT, REAGENT_Y + index / REAGENT_ROW * SLOT)
+            {
+                @Override
+                public boolean mayPlace(ItemStack stack)
+                {
+                    return !playing();
+                }
+
+                @Override
+                public boolean mayPickup(Player player)
+                {
+                    return !playing();
+                }
+
+                @Override
+                public boolean isActive()
+                {
+                    return !rosterShown && (reagent < reagentSlots() || hasItem());
+                }
+            });
+        }
+
+        addSlot(new Slot(organ, JAR, JAR_X, JAR_Y)
+        {
+            @Override
+            public boolean mayPlace(ItemStack stack)
+            {
+                return !playing() && AmalgamationOrganTile.isEmptyJar(stack);
+            }
+
+            @Override
+            public boolean mayPickup(Player player)
+            {
+                return !playing();
+            }
+
+            @Override
+            public int getMaxStackSize()
+            {
+                return 1;
+            }
+
+            @Override
+            public boolean isActive()
+            {
+                return !rosterShown;
+            }
+        });
+
+        for (int row = 0; row < 3; row++)
+            for (int column = 0; column < 9; column++)
+                addSlot(new Slot(inventory, column + row * 9 + 9, INVENTORY_X + column * SLOT, INVENTORY_Y + row * SLOT));
+        for (int column = 0; column < 9; column++)
+            addSlot(new Slot(inventory, column, INVENTORY_X + column * SLOT, INVENTORY_Y + 3 * SLOT + HOTBAR_GAP));
+
+        addDataSlots(data);
+    }
+
+    public boolean rosterShown()
+    {
+        return rosterShown;
+    }
+
+    public void showRoster(boolean shown)
+    {
+        rosterShown = shown;
+    }
+
+    /** Shows a new name on a creature's line of the roster, as the server gives it; a line with no sighting has nowhere to show it. */
+    public void renameKept(FrameSize size, String name)
+    {
+        var clean = AbominationRoster.cleanName(name);
+        kept.replaceAll(line -> line.size() == size && line.seen().isPresent()
+                                ? new AbominationRoster.Kept(size, line.seen().map(seen -> seen.named(clean)), line.borrower()) : line);
+    }
+
+    /** Drops a dismissed creature's line from the roster shown, as the server frees its place. */
+    public void forgetKept(FrameSize size)
+    {
+        kept.removeIf(line -> line.size() == size);
+    }
+
+    /** How many reagent slots the frame laid opens, a Small frame's three while none is laid. */
+    public int reagentSlots()
+    {
+        return organ.getItem(FRAME).getItem() instanceof FrameItem frame ? frame.size().slots() : FrameSize.SMALL.slots();
+    }
+
+    public boolean playing()
+    {
+        return (data.get(DATA_STATE) & 3) != 0;
+    }
+
+    public boolean holding()
+    {
+        return (data.get(DATA_STATE) & 3) == 2;
+    }
+
+    public boolean viewerMakes()
+    {
+        return (data.get(DATA_STATE) & STATE_VIEWER_MAKES) != 0;
+    }
+
+    /** The blood the making under way is made with. */
+    public net.voxelindustry.voidheart.common.content.abomination.BloodTier playingBlood()
+    {
+        var tiers = net.voxelindustry.voidheart.common.content.abomination.BloodTier.values();
+        return tiers[Math.clamp(data.get(DATA_STATE) >> 2 & 3, 0, tiers.length - 1)];
+    }
+
+    public int ranks()
+    {
+        return data.get(DATA_RANKS);
+    }
+
+    public float hymn()
+    {
+        int total = data.get(DATA_TOTAL);
+        return total <= 0 ? 0 : Math.clamp(data.get(DATA_TICK) / (float) total, 0, 1);
+    }
+
+    public int hymnTicks()
+    {
+        return data.get(DATA_TOTAL);
+    }
+
+    public int draughts()
+    {
+        return data.get(DATA_DRAUGHTS);
+    }
+
+    public int draughtsNeeded()
+    {
+        return data.get(DATA_DRAUGHTS_NEEDED);
+    }
+
+    public int essence()
+    {
+        return data.get(DATA_ESSENCE);
+    }
+
+    public int essenceNeeded()
+    {
+        return data.get(DATA_ESSENCE_NEEDED);
+    }
+
+    public float held()
+    {
+        return Math.clamp(data.get(DATA_HELD) / (float) net.voxelindustry.voidheart.common.content.abomination.AbominationBalance.HOLD_TICKS, 0, 1);
+    }
+
+    public int refusals()
+    {
+        return data.get(DATA_REFUSALS);
+    }
+
+    public long seed()
+    {
+        return data.get(DATA_SEED_LOW) & 0x7FFF | (long) (data.get(DATA_SEED_HIGH) & 0x7FFF) << 15;
+    }
+
+    public Calling calling()
+    {
+        var callings = Calling.values();
+        return callings[Math.clamp(data.get(DATA_CALLING), 0, callings.length - 1)];
+    }
+
+    /** The bottled blood standing in the font, empty when it holds none. */
+    public FontBlood fontBlood()
+    {
+        return AmalgamationOrganTile.fontBloodOf(data.get(AmalgamationOrganTile.DATA_FONT));
+    }
+
+    public int fontDraughts()
+    {
+        return AmalgamationOrganTile.fontDraughtsOf(data.get(AmalgamationOrganTile.DATA_FONT));
+    }
+
+    public ItemStack jar()
+    {
+        return organ.getItem(JAR);
+    }
+
+    public boolean hasStop(OrganStop stop)
+    {
+        return (data.get(DATA_STOPS) & 1 << stop.ordinal()) != 0;
+    }
+
+    /** The making the slots describe as the screen sees it, for its preview, or null without a frame or with a stray item laid. */
+    public @Nullable AbominationDesign laidDesign()
+    {
+        if (!(organ.getItem(FRAME).getItem() instanceof FrameItem frame))
+            return null;
+        var parts = new ArrayList<AbominationPart>();
+        for (int slot = REAGENT; slot < JAR; slot++)
+        {
+            var stack = organ.getItem(slot);
+            if (stack.isEmpty())
+                continue;
+            if (!(stack.getItem() instanceof ReagentItem reagent))
+                return null;
+            parts.add(reagent.part());
+        }
+        var stops = EnumSet.noneOf(OrganStop.class);
+        for (var stop : OrganStop.values())
+            if (hasStop(stop))
+                stops.add(stop);
+        return new AbominationDesign(frame.size(), frame.form(), fontBlood().tier(), parts, stops, calling(), seed());
+    }
+
+    public ItemStack frame()
+    {
+        return organ.getItem(FRAME);
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id)
+    {
+        if (id >= AmalgamationOrganTile.BUTTON_DISMISS && id < AmalgamationOrganTile.BUTTON_DISMISS + FrameSize.values().length)
+        {
+            if (player instanceof ServerPlayer viewer)
+                dismiss(viewer, FrameSize.values()[id - AmalgamationOrganTile.BUTTON_DISMISS]);
+            return true;
+        }
+        if (player instanceof ServerPlayer serverPlayer && organ instanceof AmalgamationOrganTile tile)
+            tile.press(serverPlayer, id);
+        return true;
+    }
+
+    /** Frees the viewer's place of this size and ends its creature: now if it is loaded anywhere, else the moment it or its jar is found. */
+    private static void dismiss(ServerPlayer viewer, FrameSize size)
+    {
+        var server = viewer.level().getServer();
+        AbominationRoster.get(server).dismiss(viewer.getUUID(), size).ifPresent(body ->
+        {
+            for (var level : server.getAllLevels())
+                if (level.getEntity(body) instanceof Abomination creature)
+                    creature.dieIfDismissed(level);
+        });
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index)
+    {
+        var slot = slots.get(index);
+        if (!slot.hasItem() || playing())
+            return ItemStack.EMPTY;
+        var stack = slot.getItem();
+        var copy = stack.copy();
+        if (index < SLOTS)
+        {
+            if (!moveItemStackTo(stack, SLOTS, SLOTS + PLAYER_SLOTS, true))
+                return ItemStack.EMPTY;
+        }
+        else if (AmalgamationOrganTile.isEmptyJar(stack))
+        {
+            if (!moveItemStackTo(stack, JAR, JAR + 1, false))
+                return ItemStack.EMPTY;
+        }
+        else if (stack.getItem() instanceof FrameItem)
+        {
+            if (!moveItemStackTo(stack, FRAME, FRAME + 1, false))
+                return ItemStack.EMPTY;
+        }
+        else if (stack.getItem() instanceof ReagentItem)
+        {
+            if (!moveOne(stack))
+                return ItemStack.EMPTY;
+        }
+        else if (index < SLOTS + 27)
+        {
+            if (!moveItemStackTo(stack, SLOTS + 27, SLOTS + PLAYER_SLOTS, false))
+                return ItemStack.EMPTY;
+        }
+        else if (!moveItemStackTo(stack, SLOTS, SLOTS + 27, false))
+            return ItemStack.EMPTY;
+
+        if (stack.isEmpty())
+            slot.setByPlayer(ItemStack.EMPTY);
+        else
+            slot.setChanged();
+        if (stack.getCount() == copy.getCount())
+            return ItemStack.EMPTY;
+        slot.onTake(player, stack);
+        return copy;
+    }
+
+    /** Lays one reagent in the first open slot that is empty, since a making only plays one of each. */
+    private boolean moveOne(ItemStack stack)
+    {
+        for (int index = REAGENT; index < REAGENT + reagentSlots(); index++)
+        {
+            var slot = slots.get(index);
+            if (!slot.hasItem())
+            {
+                slot.setByPlayer(stack.split(1));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean stillValid(Player player)
+    {
+        return organ.stillValid(player);
+    }
+}

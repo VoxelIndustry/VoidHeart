@@ -1,18 +1,63 @@
 {
   "variants": {
-    "facing=east": {
+    "cook=0,facing=east": {
       "model": "voidheart:block/underway_cell_cases",
       "y": 90
     },
-    "facing=north": {
+    "cook=0,facing=north": {
       "model": "voidheart:block/underway_cell_cases"
     },
-    "facing=south": {
+    "cook=0,facing=south": {
       "model": "voidheart:block/underway_cell_cases",
       "y": 180
     },
-    "facing=west": {
+    "cook=0,facing=west": {
       "model": "voidheart:block/underway_cell_cases",
+      "y": 270
+    },
+    "cook=1,facing=east": {
+      "model": "voidheart:block/underway_cell_cases_hot",
+      "y": 90
+    },
+    "cook=1,facing=north": {
+      "model": "voidheart:block/underway_cell_cases_hot"
+    },
+    "cook=1,facing=south": {
+      "model": "voidheart:block/underway_cell_cases_hot",
+      "y": 180
+    },
+    "cook=1,facing=west": {
+      "model": "voidheart:block/underway_cell_cases_hot",
+      "y": 270
+    },
+    "cook=2,facing=east": {
+      "model": "voidheart:block/underway_cell_cases_hot",
+      "y": 90
+    },
+    "cook=2,facing=north": {
+      "model": "voidheart:block/underway_cell_cases_hot"
+    },
+    "cook=2,facing=south": {
+      "model": "voidheart:block/underway_cell_cases_hot",
+      "y": 180
+    },
+    "cook=2,facing=west": {
+      "model": "voidheart:block/underway_cell_cases_hot",
+      "y": 270
+    },
+    "cook=3,facing=east": {
+      "model": "voidheart:block/underway_cell_cases_hot",
+      "y": 90
+    },
+    "cook=3,facing=north": {
+      "model": "voidheart:block/underway_cell_cases_hot"
+    },
+    "cook=3,facing=south": {
+      "model": "voidheart:block/underway_cell_cases_hot",
+      "y": 180
+    },
+    "cook=3,facing=west": {
+      "model": "voidheart:block/underway_cell_cases_hot",
       "y": 270
     }
   }

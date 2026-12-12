@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 /**
  * The crown a drop throws up where it lands, gone within a few ticks.
  */
-final class OmenSplashParticle extends SingleQuadParticle
+public final class OmenSplashParticle extends SingleQuadParticle
 {
     private static final int   LIFETIME_MIN   = 3;
     private static final int   LIFETIME_EXTRA = 3;
@@ -19,7 +19,7 @@ final class OmenSplashParticle extends SingleQuadParticle
 
     private final float size;
 
-    OmenSplashParticle(ClientLevel level, double x, double surfaceY, double z, TextureAtlasSprite sprite)
+    public OmenSplashParticle(ClientLevel level, double x, double surfaceY, double z, TextureAtlasSprite sprite)
     {
         super(level, x, surfaceY, z, sprite);
         hasPhysics = false;

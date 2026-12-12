@@ -1,0 +1,100 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "voidheart:block/wind_chime_post",
+    "post": "voidheart:block/wind_chime_post",
+    "crook": "voidheart:block/wind_chime_crook"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        0,
+        11
+      ],
+      "to": [
+        10,
+        11,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#post"
+        },
+        "south": {
+          "texture": "#post"
+        },
+        "east": {
+          "texture": "#post"
+        },
+        "west": {
+          "texture": "#post"
+        },
+        "up": {
+          "texture": "#post"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        11,
+        3
+      ],
+      "to": [
+        9,
+        13,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#crook"
+        },
+        "south": {
+          "texture": "#crook"
+        },
+        "east": {
+          "texture": "#crook"
+        },
+        "west": {
+          "texture": "#crook"
+        },
+        "up": {
+          "texture": "#crook"
+        },
+        "down": {
+          "texture": "#crook"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        9,
+        3
+      ],
+      "to": [
+        9,
+        11,
+        5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#crook"
+        },
+        "south": {
+          "texture": "#crook"
+        },
+        "east": {
+          "texture": "#crook"
+        },
+        "west": {
+          "texture": "#crook"
+        },
+        "down": {
+          "texture": "#crook"
+        }
+      }
+    }
+  ]
+}

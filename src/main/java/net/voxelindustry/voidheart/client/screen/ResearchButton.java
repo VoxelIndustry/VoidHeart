@@ -26,12 +26,18 @@ class ResearchButton extends Button
     private static final int  WARN_READY      = 0xFF4E2230;
     private static final int  WARN_COLOR      = ResearchScreen.LACK_COLOR;
     private static final int  WARN_TEXT       = 0xFFFBE4E8;
+    private static final int  LAMP            = 4;
+    private static final int  LAMP_INSET      = 3;
+    private static final int  CHEVRON         = 3;
+    private static final int  CHEVRON_INSET   = 3;
 
     private final boolean quiet;
     /** Whether pressing it goes ahead though something is missing, drawn rose. */
     boolean warning;
     /** Whether it stands for what is shown, drawn lit and underlined. */
     boolean selected;
+    boolean toggle;
+    boolean cycles;
 
     ResearchButton(int x, int y, int width, int height, OnPress onPress)
     {
@@ -68,11 +74,36 @@ class ResearchButton extends Button
         var font = Minecraft.getInstance().font;
         int textY = y + (height - font.lineHeight) / 2 + 1;
         var message = getMessage();
-        graphics.centeredText(font, message, x + width / 2, textY, !lit ? DEAD_TEXT : warning ? WARN_TEXT : LIVE_TEXT);
-        if (selected)
+        int textColor = !lit ? DEAD_TEXT : warning ? WARN_TEXT : LIVE_TEXT;
+        int textLeft = x;
+        if (toggle)
+        {
+            int lampY = y + (height - LAMP) / 2;
+            if (selected)
+                graphics.fill(x + LAMP_INSET, lampY, x + LAMP_INSET + LAMP, lampY + LAMP, LIVE_COLOR);
+            else
+                graphics.outline(x + LAMP_INSET, lampY, LAMP, LAMP, BORDER_COLOR);
+            textLeft = x + LAMP_INSET + LAMP;
+        }
+        if (cycles)
+        {
+            chevron(graphics, x + CHEVRON_INSET, y + height / 2, -1, textColor);
+            chevron(graphics, x + width - 1 - CHEVRON_INSET, y + height / 2, 1, textColor);
+        }
+        graphics.centeredText(font, message, (textLeft + x + width) / 2, textY, textColor);
+        if (selected && !toggle)
         {
             int textW = font.width(message);
             graphics.fill(x + (width - textW) / 2, y + height - 2, x + (width + textW) / 2, y + height - 1, LIVE_COLOR);
+        }
+    }
+
+    private static void chevron(GuiGraphicsExtractor graphics, int tipX, int midY, int pointing, int color)
+    {
+        for (int step = 0; step < CHEVRON; step++)
+        {
+            int columnX = tipX - pointing * step;
+            graphics.fill(columnX, midY - step, columnX + 1, midY + step + 1, color);
         }
     }
 }

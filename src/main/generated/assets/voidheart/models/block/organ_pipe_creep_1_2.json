@@ -1,0 +1,7 @@
+{
+  "parent": "voidheart:block/organ_pipe_creep",
+  "textures": {
+    "creep": "voidheart:block/organ_pipe_creep_1_2",
+    "particle": "voidheart:block/organ_pipe_creep_1_2"
+  }
+}

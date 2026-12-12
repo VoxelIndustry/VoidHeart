@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/rune_cut_ashlar_0"
+      },
+      {
+        "model": "voidheart:block/rune_cut_ashlar_1"
+      },
+      {
+        "model": "voidheart:block/rune_cut_ashlar_2"
+      },
+      {
+        "model": "voidheart:block/rune_cut_ashlar_3"
+      }
+    ]
+  }
+}

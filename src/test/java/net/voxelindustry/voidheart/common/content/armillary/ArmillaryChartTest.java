@@ -4,6 +4,7 @@ import com.mojang.serialization.JavaOps;
 import net.minecraft.util.RandomSource;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
+import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -17,10 +18,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ArmillaryChartTest
 {
-    private static final ArmillaryChart.Rules RULES = new ArmillaryChart.Rules(10, 100, 3, 500, 40, 200, 300);
+    private static final ArmillaryChart.Rules RULES = new ArmillaryChart.Rules(10, 100, 3, 500, 40, 200, 300, 300);
 
     /** Never scans, so bubbles can fade without new ones taking their place. */
-    private static final ArmillaryChart.Rules NO_SCANS = new ArmillaryChart.Rules(Integer.MAX_VALUE, Integer.MAX_VALUE, 3, 500, 40, 200, 300);
+    private static final ArmillaryChart.Rules NO_SCANS = new ArmillaryChart.Rules(Integer.MAX_VALUE, Integer.MAX_VALUE, 3, 500, 40, 200, 300, 300);
     // Grows with the number of themes: each one more is another to wait through
     private static final int LONGEST_THEME_WAIT = 60;
 
@@ -425,5 +426,86 @@ class ArmillaryChartTest
         var decoded = ArmillaryChart.CODEC.parse(JavaOps.INSTANCE, (Object) saved).getOrThrow();
         assertThat(decoded.getPhase()).isEqualTo(ArmillaryChart.Phase.SCANNING);
         assertThat(decoded.targetsStrata()).isFalse();
+    }
+    @Test
+    void shores_areSearchedForInTheirOwnTime_andNeverLandOnTheSealedDominion()
+    {
+        for (int attempt = 0; attempt < 200; attempt++)
+        {
+            var chart = new ArmillaryChart();
+            assertThat(chart.target(ArmillaryChart.SHORES, RULES, random)).isTrue();
+            assertThat(chart.targetsShores()).isTrue();
+            assertThat(chart.targetsDeep()).isTrue();
+            assertThat(chart.targetsStrata()).isFalse();
+            assertThat(chart.getSearchDuration()).isEqualTo(RULES.shoresSearchTicks());
+
+            var point = chart.getShores();
+            assertThat(point).isNotNull();
+            assertThat(point.dominion()).isBetween(0, ShoresLanding.SEALED - 1);
+            assertThat(point.x()).isBetween(ArmillaryChart.SHORES_STRAND_WEST, ArmillaryChart.SHORES_STRAND_EAST);
+        }
+    }
+
+    @Test
+    void shores_areHeldWhileConnected_andForgottenOnceTheWayCloses()
+    {
+        var chart = new ArmillaryChart();
+        chart.target(ArmillaryChart.SHORES, RULES, random);
+        for (int tick = 1; tick < RULES.shoresSearchTicks(); tick++)
+            assertThat(chart.tick(RULES, random, FULL)).isNotEqualTo(ArmillaryChart.Event.REACHED);
+        assertThat(chart.tick(RULES, random, FULL)).isEqualTo(ArmillaryChart.Event.REACHED);
+        assertThat(chart.connect()).isTrue();
+        assertThat(chart.target(ArmillaryChart.SHORES, RULES, random)).as("held while connected").isFalse();
+        assertThat(chart.target(ArmillaryChart.STRATA, RULES, random)).as("held while connected").isFalse();
+
+        chart.connectionClosed();
+        assertThat(chart.getPhase()).isEqualTo(ArmillaryChart.Phase.SCANNING);
+        assertThat(chart.getShores()).isNull();
+    }
+
+    @Test
+    void reachingForTheStrata_letsGoOfTheShores_andTheOtherWayRound()
+    {
+        var chart = new ArmillaryChart();
+        chart.target(ArmillaryChart.SHORES, RULES, random);
+
+        assertThat(chart.target(ArmillaryChart.STRATA, RULES, random)).isTrue();
+        assertThat(chart.getShores()).isNull();
+        assertThat(chart.targetsShores()).isFalse();
+        assertThat(chart.target(ArmillaryChart.SHORES, RULES, random)).isTrue();
+        assertThat(chart.getStrata()).isNull();
+
+        assertThat(chart.abandon(RULES)).isTrue();
+        assertThat(chart.targetsShores()).isFalse();
+        assertThat(chart.getShores()).isNull();
+    }
+
+    @Test
+    void savedChart_keepsWhereTheShoresWereReached()
+    {
+        var chart = new ArmillaryChart();
+        chart.target(ArmillaryChart.SHORES, RULES, random);
+        chart.advanceSearch(1);
+        chart.connect();
+
+        var encoded = ArmillaryChart.CODEC.encodeStart(JavaOps.INSTANCE, chart).getOrThrow();
+        var decoded = ArmillaryChart.CODEC.parse(JavaOps.INSTANCE, encoded).getOrThrow();
+        assertThat(decoded.targetsShores()).isTrue();
+        assertThat(decoded.getPhase()).isEqualTo(ArmillaryChart.Phase.CONNECTED);
+        assertThat(decoded.getShores()).isEqualTo(chart.getShores());
+    }
+
+    @Test
+    void savedChart_reachingForTheShoresWithoutAPoint_fallsBackToScanning()
+    {
+        var chart = new ArmillaryChart();
+        chart.target(ArmillaryChart.SHORES, RULES, random);
+
+        var saved = new HashMap<Object, Object>((Map<?, ?>) ArmillaryChart.CODEC.encodeStart(JavaOps.INSTANCE, chart).getOrThrow());
+        saved.remove("shores");
+
+        var decoded = ArmillaryChart.CODEC.parse(JavaOps.INSTANCE, (Object) saved).getOrThrow();
+        assertThat(decoded.getPhase()).isEqualTo(ArmillaryChart.Phase.SCANNING);
+        assertThat(decoded.targetsShores()).isFalse();
     }
 }

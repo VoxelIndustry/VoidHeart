@@ -21,7 +21,14 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
+import net.voxelindustry.voidheart.common.content.essence.ContravoidAmpouleItem;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxTile;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -80,11 +87,21 @@ public class InsightLootClientTest implements FabricClientGameTest
                     expect(riches(chests, minecraft.overworld(), atDepth(DungeonAddress.MAX_DIFFICULTY)) == 0, "No riches outside the dungeons");
                 }
 
+                // Every dungeon chest past the first depth holds a fixed count of Contravoid ampoules, more the deeper, and none outside the dungeons
+                var cathedral = table(minecraft, "chests/dungeon_cathedral");
+                int[] ampoules = { 0, 1, 1, 2, 2 };
+                for (int depth = DungeonAddress.MIN_DIFFICULTY; depth <= DungeonAddress.MAX_DIFFICULTY; depth++)
+                    checkShare(cathedral, dungeons, atDepth(depth), VoidHeartItems.CONTRAVOID_AMPOULE, ampoules[depth - 1], ampoules[depth - 1], "depth " + depth + " ampoules");
+                checkShare(cathedral, minecraft.overworld(), atDepth(DungeonAddress.MAX_DIFFICULTY), VoidHeartItems.CONTRAVOID_AMPOULE, 0, 0, "ampoules outside the dungeons");
+
                 // Netherite scrap is rare in every Daedalus chest, and rarer in a cache than in a strongbox
                 for (var theme : new String[]{"archive", "cistern", "gallery", "stairwell", "warren", "writhing"})
                 {
                     checkShare(table(minecraft, "chests/daedalus_cache/" + theme), VoidDaedalus.level(minecraft), Vec3.ZERO, Items.NETHERITE_SCRAP, 0.01, 0.08, theme + " cache");
                     checkShare(table(minecraft, "chests/daedalus_strongbox/" + theme), VoidDaedalus.level(minecraft), Vec3.ZERO, Items.NETHERITE_SCRAP, 0.05, 0.16, theme + " strongbox");
+                    // Every strongbox holds one Contravoid ampoule, and caches none
+                    checkShare(table(minecraft, "chests/daedalus_strongbox/" + theme), VoidDaedalus.level(minecraft), Vec3.ZERO, VoidHeartItems.CONTRAVOID_AMPOULE, 1, 1, theme + " strongbox ampoules");
+                    checkShare(table(minecraft, "chests/daedalus_cache/" + theme), VoidDaedalus.level(minecraft), Vec3.ZERO, VoidHeartItems.CONTRAVOID_AMPOULE, 0, 0, theme + " cache ampoules");
                 }
 
                 checkShare(minecraft.reloadableRegistries().getLootTable(CACHE), VoidDaedalus.level(minecraft), Vec3.ZERO, VoidHeartItems.SPARK_OF_UNDERSTANDING, 0.4, 0.6, "Daedalus cache");
@@ -118,6 +135,30 @@ public class InsightLootClientTest implements FabricClientGameTest
                 int gained = Knowledge.of(minecraft, player.getUUID()).getInsights() - before;
                 expect(gained >= 10 && gained <= 15, "A Tainted Breakthrough should give 10 to 15 insights, gave " + gained);
                 expect(player.getMainHandItem().getCount() == 1, "Using one should take only one");
+            });
+
+            // An ampoule pours whole into a collector attuned to Contravoid, but never into one attuned to another aspect
+            server.runOnServer(minecraft ->
+            {
+                var level = minecraft.overworld();
+                var player = minecraft.getPlayerList().getPlayers().getFirst();
+                var attuned = new BlockPos(8, -60, 8);
+                var other = new BlockPos(10, -60, 8);
+                for (var pos : new BlockPos[]{ attuned, other })
+                    level.setBlockAndUpdate(pos, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
+                ((RavenousCollectorTile) level.getBlockEntity(attuned)).storage().attune(EssenceRegistry.CONTRAVOID);
+                ((RavenousCollectorTile) level.getBlockEntity(other)).storage().attune(EssenceRegistry.SUFFERING);
+
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.CONTRAVOID_AMPOULE, 3));
+                for (var pos : new BlockPos[]{ attuned, other })
+                    VoidHeartItems.CONTRAVOID_AMPOULE.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+                int held = ((RavenousCollectorTile) level.getBlockEntity(attuned)).storage().amount();
+                int wrong = ((RavenousCollectorTile) level.getBlockEntity(other)).storage().amount();
+                expect(held == ContravoidAmpouleItem.AMOUNT, "An ampoule should pour " + ContravoidAmpouleItem.AMOUNT + " Contravoid into the attuned collector, it holds " + held);
+                expect(wrong == 0, "An ampoule should pour nothing into a Suffering collector, it holds " + wrong);
+                expect(player.getMainHandItem().getCount() == 2, "Only the poured ampoule should be used, " + player.getMainHandItem().getCount() + " left");
+                level.removeBlock(attuned, false);
+                level.removeBlock(other, false);
             });
 
             // A district generated for real holds caches whose barrels roll their theme's cache table, and sealed strongboxes

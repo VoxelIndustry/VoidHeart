@@ -447,6 +447,16 @@ public class KnowledgePayloads
         ServerPlayNetworking.registerGlobalReceiver(Reading.TYPE, (payload, context) -> Knowledge.setReading(context.player(), payload.open()));
     }
 
+    /** Reveals a research once the player carries its offerings, taking them along with its insights. */
+    private static boolean reveal(ServerPlayer player, PlayerKnowledge data, Map<Identifier, Research> tree, Identifier id)
+    {
+        var research = tree.get(id);
+        if (research == null || !Offering.carried(player.getInventory(), research.offerings()) || !data.reveal(id, Knowledge.rules(), tree))
+            return false;
+        Offering.take(player.getInventory(), research.offerings());
+        return true;
+    }
+
     private static void handle(Action action, ServerPlayNetworking.Context context)
     {
         var player = context.player();
@@ -461,7 +471,7 @@ public class KnowledgePayloads
         boolean changed = switch (action.kind())
         {
             case BUY_INSIGHT -> data.pourInsight(Knowledge.rules(), data.cap(Knowledge.rules(), tree));
-            case REVEAL -> action.research().filter(id -> data.reveal(id, Knowledge.rules(), tree)).isPresent();
+            case REVEAL -> action.research().filter(id -> reveal(player, data, tree, id)).isPresent();
             case TOGGLE -> action.research().filter(id -> mayToggle(data, tree, id) && (action.confirmed() || !losesMomentum(data, id)) && data.toggleActive(id)).isPresent();
         };
 

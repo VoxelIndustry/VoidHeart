@@ -3,6 +3,11 @@ package net.voxelindustry.voidheart.data.provider;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.client.data.models.BlockModelGenerators;
+import net.voxelindustry.voidheart.common.content.abomination.organ.OrganLayout;
+import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganBlock;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.random.Weighted;
+import net.minecraft.client.data.models.MultiVariant;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
@@ -11,6 +16,7 @@ import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelTemplate;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.renderer.block.dispatch.Variant;
 import net.minecraft.client.data.models.model.TextureMapping;
@@ -22,8 +28,16 @@ import net.minecraft.client.data.models.model.TextureSlot;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.data.models.model.TexturedModel;
 import net.minecraft.client.renderer.item.properties.select.ComponentContents;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
+import net.voxelindustry.voidheart.common.content.abomination.organ.FontBlood;
+import net.voxelindustry.voidheart.common.content.abomination.organ.OrganFontBlock;
+import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipeBlock;
+import net.voxelindustry.voidheart.client.render.abomination.JarredAbominationItemRender;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalDatagen;
 import net.voxelindustry.voidheart.common.content.daedalus.DaedalusStrongboxBlock;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock;
 import net.voxelindustry.voidheart.common.content.rime.FrozenEffigyBlock;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeIcicleBlock;
@@ -50,6 +64,7 @@ import net.voxelindustry.voidheart.data.VoidHeartDataGenerator;
 import net.voxelindustry.voidheart.data.energy.EnergyDatagen;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -96,6 +111,14 @@ public class ModelsProvider extends FabricModelProvider
      * The skin a 3D flask model reads its liquid, glass and cork from, hand-written templates in assets/voidheart/models/item/flask.
      */
     private static final TextureSlot FLASK_SKIN = TextureSlot.create("skin");
+    private static final TextureSlot CREEP_STRANDS = TextureSlot.create("creep");
+    private static final TextureSlot CREEP_BACK    = TextureSlot.create("back");
+    /** The flesh spilled over a pipe block, laid a tenth of a pixel out from its three pipes. */
+    private static final ModelTemplate PIPE_CREEP    = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/organ_pipe_creep")), Optional.empty(),
+            CREEP_STRANDS, TextureSlot.PARTICLE);
+    private static final ModelTemplate CONSOLE_CREEP = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/amalgamation_organ_creep")), Optional.empty(),
+            TextureSlot.TOP, TextureSlot.SIDE, TextureSlot.FRONT, CREEP_BACK, TextureSlot.PARTICLE);
+    private static final int[] PIPE_CREEP_WEIGHTS = { 3, 3, 2 };
 
     private BlockModelGenerators generator;
 
@@ -137,6 +160,7 @@ public class ModelsProvider extends FabricModelProvider
         MonasteryModels.generate(generator);
         GlassedModels.generate(generator);
         SaltPitsModels.generate(generator);
+        ShoresModels.generate(generator);
         GeodeModels.generate(generator);
         TheatreModels.generate(generator);
         FoundryModels.generate(generator);
@@ -147,10 +171,12 @@ public class ModelsProvider extends FabricModelProvider
         ForestModels.generate(generator);
         MycosisModels.generate(generator);
         registerAthanor();
+        registerAbominations();
         registerDaedalusDecor();
         registerRepairAndDoor();
         EnergyDatagen.blockModels(generator);
         UnderwayPropModels.generate(generator);
+        UnderwayTrophyModels.generate(generator);
         AtelierModels.generate(generator);
         OverworldModels.generate(generator);
         AtelierPropModels.generate(generator);
@@ -215,6 +241,90 @@ public class ModelsProvider extends FabricModelProvider
     /**
      * The core and alembic turn to face whoever placed them, the core glowing once lit. Their shapes and the crucible's are hand-written.
      */
+    /**
+     * The organ's console turns to face whoever placed it. Its pipes run across their row, the lowest of a column showing the mouth, and its font is a
+     * plain basin; both shapes are hand-written.
+     */
+    private void registerAbominations()
+    {
+        var organ = AbominationContent.AMALGAMATION_ORGAN;
+        var console = TexturedModel.ORIENTABLE_ONLY_TOP.create(organ, generator.modelOutput);
+        var consoleState = MultiPartGenerator.multiPart(organ);
+        for (var facing : net.minecraft.core.Direction.Plane.HORIZONTAL)
+            consoleState.with(BlockModelGenerators.condition().term(AmalgamationOrganBlock.FACING, facing), plainVariant(console).with(yRotation(facing)));
+        for (int creep = 1; creep <= OrganLayout.MAX_CREEP; creep++)
+        {
+            var textures = new TextureMapping()
+                    .put(TextureSlot.TOP, creepTexture("amalgamation_organ_creep_" + creep + "_top"))
+                    .put(TextureSlot.SIDE, creepTexture("amalgamation_organ_creep_" + creep + "_side"))
+                    .put(TextureSlot.FRONT, creepTexture("amalgamation_organ_creep_" + creep + "_front"))
+                    .put(CREEP_BACK, creepTexture("amalgamation_organ_creep_" + creep + "_back"))
+                    .put(TextureSlot.PARTICLE, creepTexture("amalgamation_organ_creep_" + creep + "_side"));
+            var overlay = CONSOLE_CREEP.createWithSuffix(organ, "_creep_" + creep, textures, generator.modelOutput);
+            for (var facing : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                consoleState.with(BlockModelGenerators.condition().term(AmalgamationOrganBlock.FACING, facing).term(AmalgamationOrganBlock.CREEP, creep),
+                        plainVariant(overlay).with(yRotation(facing)));
+        }
+        generator.blockStateOutput.accept(consoleState);
+        generator.registerSimpleItemModel(organ, console);
+
+        // Over each grade's hand-written pipe hangs one of a few strand layouts at random, its mouth's slit kept clear
+        var creepModels = new java.util.HashMap<String, Identifier>();
+        for (int creep = 1; creep <= OrganLayout.MAX_CREEP; creep++)
+            for (int variant = 0; variant < PIPE_CREEP_WEIGHTS.length; variant++)
+                for (var mouthed : new boolean[] { false, true })
+                {
+                    var name = "organ_pipe_creep_" + creep + "_" + variant + (mouthed ? "_mouth" : "");
+                    var textures = new TextureMapping().put(CREEP_STRANDS, creepTexture(name)).put(TextureSlot.PARTICLE, creepTexture(name));
+                    creepModels.put(name, PIPE_CREEP.create(Identifier.fromNamespaceAndPath(MODID, "block/" + name), textures, generator.modelOutput));
+                }
+        for (var pipe : java.util.List.of(AbominationContent.ORGAN_PIPE, AbominationContent.SINEWED_ORGAN_PIPE, AbominationContent.MARROWED_ORGAN_PIPE))
+        {
+            var shaft = ModelLocationUtils.getModelLocation(pipe);
+            var mouth = ModelLocationUtils.getModelLocation(pipe, "_mouth");
+            var state = MultiPartGenerator.multiPart(pipe);
+            for (var axis : new net.minecraft.core.Direction.Axis[] { net.minecraft.core.Direction.Axis.X, net.minecraft.core.Direction.Axis.Z })
+                for (var mouthed : new boolean[] { false, true })
+                {
+                    var turn = axis == net.minecraft.core.Direction.Axis.Z ? BlockModelGenerators.Y_ROT_90 : BlockModelGenerators.NOP;
+                    state.with(BlockModelGenerators.condition().term(OrganPipeBlock.AXIS, axis).term(OrganPipeBlock.MOUTH, mouthed),
+                            plainVariant(mouthed ? mouth : shaft).with(turn));
+                    for (int creep = 1; creep <= OrganLayout.MAX_CREEP; creep++)
+                    {
+                        int level = creep;
+                        var strands = new ArrayList<Weighted<Variant>>();
+                        for (int variant = 0; variant < PIPE_CREEP_WEIGHTS.length; variant++)
+                            strands.add(new Weighted<>(new Variant(creepModels.get("organ_pipe_creep_" + level + "_" + variant + (mouthed ? "_mouth" : ""))),
+                                    PIPE_CREEP_WEIGHTS[variant]));
+                        state.with(BlockModelGenerators.condition().term(OrganPipeBlock.AXIS, axis).term(OrganPipeBlock.MOUTH, mouthed).term(OrganPipeBlock.CREEP, creep),
+                                new MultiVariant(WeightedList.of(strands)).with(turn));
+                    }
+                }
+            registerOrganCase(state);
+            generator.blockStateOutput.accept(state);
+        }
+        generator.createTrivialCube(AbominationContent.KNITTED_FLESH_BLOCK);
+        generator.createTrivialCube(AbominationContent.KNEADED_EARTH_BLOCK);
+
+        registerOrganFont();
+
+        // The wind chime's post and crook are hand-written, its ring and tubes drawn by its renderer; its item is a flat picture of the whole
+        var chime = AbominationContent.WIND_CHIME;
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(chime)
+                .with(PropertyDispatch.initial(WindChimeBlock.HALF)
+                        .select(DoubleBlockHalf.LOWER, plainVariant(ModelLocationUtils.getModelLocation(chime, "_lower")))
+                        .select(DoubleBlockHalf.UPPER, plainVariant(ModelLocationUtils.getModelLocation(chime, "_upper"))))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleFlatItemModel(chime.asItem());
+
+        // A filled jar shows its creature inside the glass
+        var jar = itemModel("glass_jar");
+        generator.itemModelOutput.accept(AbominationContent.GLASS_JAR, ItemModelUtils.conditional(
+                ItemModelUtils.hasComponent(VoidHeartDataComponents.JARRED),
+                ItemModelUtils.composite(ItemModelUtils.specialModel(jar, new JarredAbominationItemRender.Unbaked()), ItemModelUtils.plainModel(jar)),
+                ItemModelUtils.plainModel(jar)));
+    }
+
     private void registerAthanor()
     {
         var idle = plainVariant(ModelLocationUtils.getModelLocation(VoidHeartBlocks.ATHANOR));
@@ -377,6 +487,74 @@ public class ModelsProvider extends FabricModelProvider
     /**
      * The table base, with a border along each side no other table block stands against.
      */
+    /**
+     * The font's basin, and over it the surface of whatever blood stands in it, hand-written at four heights for each blood: a quarter full and
+     * under, then each further quarter.
+     */
+    private static Material creepTexture(String name)
+    {
+        return new Material(Identifier.fromNamespaceAndPath(MODID, "block/" + name));
+    }
+
+    private static net.minecraft.client.renderer.block.dispatch.VariantMutator yRotation(net.minecraft.core.Direction facing)
+    {
+        return switch (facing)
+        {
+            case EAST -> BlockModelGenerators.Y_ROT_90;
+            case SOUTH -> BlockModelGenerators.Y_ROT_180;
+            case WEST -> BlockModelGenerators.Y_ROT_270;
+            default -> BlockModelGenerators.NOP;
+        };
+    }
+
+    /** The hand-written windchest, rails and cheeks that join a pipe to its console. */
+    private void registerOrganCase(MultiPartGenerator state)
+    {
+        for (var axis : new net.minecraft.core.Direction.Axis[] { net.minecraft.core.Direction.Axis.X, net.minecraft.core.Direction.Axis.Z })
+        {
+            var turn = axis == net.minecraft.core.Direction.Axis.Z ? BlockModelGenerators.Y_ROT_90 : BlockModelGenerators.NOP;
+            for (var part : OrganPipeBlock.CasePart.values())
+            {
+                if (part == OrganPipeBlock.CasePart.NONE)
+                    continue;
+                var joined = BlockModelGenerators.condition().term(OrganPipeBlock.AXIS, axis).term(OrganPipeBlock.CASE, part);
+                var name = part.getSerializedName();
+                state.with(joined.term(OrganPipeBlock.FOOT, true), organCase("chest").with(turn));
+                state.with(BlockModelGenerators.condition().term(OrganPipeBlock.AXIS, axis).term(OrganPipeBlock.CASE, part).term(OrganPipeBlock.MOUTH, true),
+                        organCase("rail_" + name).with(turn));
+                if (part == OrganPipeBlock.CasePart.MIDDLE)
+                    continue;
+                for (var foot : new boolean[] { false, true })
+                    state.with(BlockModelGenerators.condition().term(OrganPipeBlock.AXIS, axis).term(OrganPipeBlock.CASE, part).term(OrganPipeBlock.FOOT, foot),
+                            organCase("cheek_" + name + (foot ? "_foot" : "")).with(turn));
+            }
+        }
+    }
+
+    private static MultiVariant organCase(String name)
+    {
+        return plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/organ_case_" + name));
+    }
+
+    private void registerOrganFont()
+    {
+        var font = AbominationContent.ORGAN_FONT;
+        var state = MultiPartGenerator.multiPart(font).with(plainVariant(ModelLocationUtils.getModelLocation(font)));
+        var perLevel = AbominationBalance.FONT_DRAUGHTS / OrganFontBlock.SURFACE_LEVELS;
+        for (var blood : new FontBlood[] { FontBlood.QUICKENED, FontBlood.ICHOR })
+            for (var level = 1; level <= OrganFontBlock.SURFACE_LEVELS; level++)
+            {
+                var draughts = new Integer[perLevel];
+                for (var i = 0; i < perLevel; i++)
+                    draughts[i] = (level - 1) * perLevel + 1 + i;
+                state.with(BlockModelGenerators.condition()
+                                .term(OrganFontBlock.BLOOD, blood)
+                                .term(OrganFontBlock.DRAUGHTS, draughts[0], Arrays.copyOfRange(draughts, 1, draughts.length)),
+                        plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/organ_font_" + blood.getSerializedName() + "_" + level)));
+            }
+        generator.blockStateOutput.accept(state);
+    }
+
     private void registerOculusTable(Block table)
     {
         var textures = TextureMapping.cubeBottomTop(table).put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(VoidHeartBlocks.VOIDSTONE_POLISHED));
@@ -416,8 +594,21 @@ public class ModelsProvider extends FabricModelProvider
         net.voxelindustry.voidheart.common.content.allicium.AlliciumDatagen.itemModels(generator);
         generator.generateFlatItem(VoidHeartItems.KERNACIAN_CORE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.PORTOLAN, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.WEEPERS_VEIL, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.FERRYMANS_OAR, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.LAMPLIGHTERS_SNUFFER, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.TALLYMANS_LEDGER, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.ALMONERS_PURSE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.THURIFERS_CENSER, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.PRECENTORS_BATON, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.STUDY_LEAF, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.FOLIO, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.BLACK_BLOOD, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.PILGRIM_CLOTH, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.COVENANT_BANNER, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.TIDE_LENS, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.DAEDALUS_CARVING_FRAGMENT, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.SHORES_MOSAIC_FRAGMENT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SEETHING_STEEL_INGOT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.VOID_HARDENED_PLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.COVETOUS_COPPER_INGOT, ModelTemplates.FLAT_ITEM);
@@ -496,7 +687,33 @@ public class ModelsProvider extends FabricModelProvider
             generator.generateFlatItem(arm, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.IDEA_ABOUT_THE_VOID, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SPARK_OF_UNDERSTANDING, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.LISTLESS_LEAD_NUGGET, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.HOLLOW_FEMUR, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.SEVERED_CHELA, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.GHOUL_JAW, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.TENDING_BELL, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.ALMS_SAC, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.CLUTCHING_HAND, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.HOOKED_DACTYL, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.FANNED_CIRRUS, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.FLITTING_MEMBRANE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.WRAITH_WITHERS, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.KNURLED_HORN, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.BARBED_ELYTRON, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.ACRID_GLAND, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.UNLIDDED_EYE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.WHORLED_COCHLEA, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.TARNISHED_SCUTE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.KNITTED_FLESH, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.KNEADED_EARTH, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.VOID_CLOT, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.GILDED_CLOT, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.QUICKENED_BLOOD, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.ICHOR, ModelTemplates.FLAT_ITEM);
+        AbominationContent.FRAMES.values().forEach(forms -> forms.values().forEach(frame -> generator.generateFlatItem(frame, ModelTemplates.FLAT_ITEM)));
+        generator.generateFlatItem(VoidHeartItems.EPIPHANY, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.TAINTED_BREAKTHROUGH, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.CONTRAVOID_AMPOULE, ModelTemplates.FLAT_ITEM);
         VoidHeartItems.SPAWN_EGGS.forEach(egg -> generator.generateFlatItem(egg, ModelTemplates.FLAT_ITEM));
         EnergyDatagen.itemModels(generator);
         generator.generateFlatItem(VoidHeartItems.LESSER_SHIELDING_APPARATUS, ModelTemplates.FLAT_ITEM);
@@ -548,6 +765,7 @@ public class ModelsProvider extends FabricModelProvider
                         plainVariant(ModelLocationUtils.getModelLocation(VoidHeartBlocks.SHROUD_ALTAR)))
                 .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
         registerStrongbox();
+        registerUnderwayCaches();
     }
 
     /**
@@ -567,6 +785,36 @@ public class ModelsProvider extends FabricModelProvider
                 .with(BlockModelGenerators.createBooleanModelDispatch(DaedalusStrongboxBlock.SEALED, plainVariant(sealedModel), plainVariant(openModel)))
                 .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
         generator.registerSimpleItemModel(box, sealedModel);
+    }
+
+    /**
+     * A section's locker shows its lamp lit and its hasp across while sealed, and both down once open. A supply crate's lid lies on top, its
+     * stencilled sides all round.
+     */
+    private void registerUnderwayCaches()
+    {
+        var locker = VoidHeartBlocks.UNDERWAY_LOCKER;
+        var sealed = new TextureMapping()
+                .put(TextureSlot.FRONT, TextureMapping.getBlockTexture(locker, "_front_sealed"))
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(locker, "_side"))
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(locker, "_top"));
+        var open = sealed.copyAndUpdate(TextureSlot.FRONT, TextureMapping.getBlockTexture(locker, "_front"));
+        var sealedModel = ModelTemplates.CUBE_ORIENTABLE.createWithSuffix(locker, "_sealed", sealed, generator.modelOutput);
+        var openModel = ModelTemplates.CUBE_ORIENTABLE.create(locker, open, generator.modelOutput);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(locker)
+                .with(BlockModelGenerators.createBooleanModelDispatch(UnderwayLockerBlock.SEALED, plainVariant(sealedModel), plainVariant(openModel)))
+                .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(locker, sealedModel);
+
+        var crate = VoidHeartBlocks.UNDERWAY_CRATE;
+        var side = TextureMapping.getBlockTexture(crate, "_side");
+        var crateTextures = new TextureMapping()
+                .put(TextureSlot.FRONT, side)
+                .put(TextureSlot.SIDE, side)
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(crate, "_top"));
+        var crateModel = ModelTemplates.CUBE_ORIENTABLE.create(crate, crateTextures, generator.modelOutput);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(crate, plainVariant(crateModel)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+        generator.registerSimpleItemModel(crate, crateModel);
     }
 
     private void registerMausoleum()

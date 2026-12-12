@@ -1,0 +1,81 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "voidheart:block/organ_font"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_font_quickened_1"
+      },
+      "when": {
+        "blood": "quickened",
+        "draughts": "1|2|3|4|5|6|7"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_font_quickened_2"
+      },
+      "when": {
+        "blood": "quickened",
+        "draughts": "10|11|12|13|14|8|9"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_font_quickened_3"
+      },
+      "when": {
+        "blood": "quickened",
+        "draughts": "15|16|17|18|19|20|21"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_font_quickened_4"
+      },
+      "when": {
+        "blood": "quickened",
+        "draughts": "22|23|24|25|26|27|28"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_font_ichor_1"
+      },
+      "when": {
+        "blood": "ichor",
+        "draughts": "1|2|3|4|5|6|7"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_font_ichor_2"
+      },
+      "when": {
+        "blood": "ichor",
+        "draughts": "10|11|12|13|14|8|9"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_font_ichor_3"
+      },
+      "when": {
+        "blood": "ichor",
+        "draughts": "15|16|17|18|19|20|21"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/organ_font_ichor_4"
+      },
+      "when": {
+        "blood": "ichor",
+        "draughts": "22|23|24|25|26|27|28"
+      }
+    }
+  ]
+}

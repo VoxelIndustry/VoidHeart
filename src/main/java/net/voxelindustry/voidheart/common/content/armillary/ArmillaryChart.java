@@ -8,6 +8,7 @@ import net.minecraft.util.StringRepresentable;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
+import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -45,7 +46,8 @@ public final class ArmillaryChart
         REACHED
     }
 
-    public record Rules(int firstScanTicks, int scanTicks, int maxBubbles, int fadeTicks, int minSearchTicks, int maxSearchTicks, int strataSearchTicks)
+    public record Rules(int firstScanTicks, int scanTicks, int maxBubbles, int fadeTicks, int minSearchTicks, int maxSearchTicks, int strataSearchTicks,
+                        int shoresSearchTicks)
     {
     }
 
@@ -71,6 +73,28 @@ public final class ArmillaryChart
         }
     }
 
+    /**
+     * Where a root reaching for the Shores comes down on its coast, and the dominion whose strand it opens onto. Picked afresh for every search.
+     */
+    public record ShoresPoint(long seed, int dominion)
+    {
+        public static final Codec<ShoresPoint> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.LONG.fieldOf("seed").forGetter(ShoresPoint::seed),
+                Codec.INT.fieldOf("dominion").forGetter(ShoresPoint::dominion)
+        ).apply(instance, ShoresPoint::new));
+
+        static ShoresPoint random(RandomSource random)
+        {
+            return new ShoresPoint(random.nextLong(), ShoresLanding.pick(random));
+        }
+
+        /** Where along the chart's strand the root comes down, in chart space, from the seed alone. */
+        public float x()
+        {
+            return SHORES_STRAND_WEST + (SHORES_STRAND_EAST - SHORES_STRAND_WEST) * (seed >>> 40 & 0xFFFF) / (float) 0xFFFF;
+        }
+    }
+
     public static final Codec<ArmillaryChart> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("age").forGetter(chart -> chart.age),
             Codec.LONG.fieldOf("next_scan_at").forGetter(chart -> chart.nextScanAt),
@@ -81,6 +105,7 @@ public final class ArmillaryChart
             Codec.INT.fieldOf("search_ticks").forGetter(chart -> chart.searchTicks),
             Codec.INT.fieldOf("search_duration").forGetter(chart -> chart.searchDuration),
             StrataPoint.CODEC.optionalFieldOf("strata").forGetter(chart -> Optional.ofNullable(chart.strata)),
+            ShoresPoint.CODEC.optionalFieldOf("shores").forGetter(chart -> Optional.ofNullable(chart.shores)),
             Codec.unboundedMap(StringRepresentable.fromEnum(DungeonTheme::values), Codec.INT).optionalFieldOf("theme_found", Map.of()).forGetter(chart -> chart.themeFound)
     ).apply(instance, ArmillaryChart::new));
 
@@ -89,6 +114,11 @@ public final class ArmillaryChart
 
     /** The target id of the Daedalus, which is no bubble: it lies under all of them, the whole width of the chart. */
     public static final int STRATA = -2;
+    /** The target id of the Shores, which lies under the strata, only to be seen once the chart is scrolled down to it. */
+    public static final int SHORES = -3;
+    /** Where the Shores' strand runs on the chart, between the sea of nothing to the west and the cliffs to the east, in chart space. */
+    public static final float SHORES_STRAND_WEST = 0.3F;
+    public static final float SHORES_STRAND_EAST = 0.7F;
     /** Where the strata begins, in chart space. Every bubble lies above it. */
     public static final float STRATA_TOP = 0.86F;
     /** How far out a root can come down, in districts from the middle of the Daedalus. */
@@ -124,6 +154,9 @@ public final class ArmillaryChart
     /** Only while the Daedalus is the target. */
     @Getter
     private @Nullable StrataPoint strata;
+    /** Only while the Shores is the target. */
+    @Getter
+    private @Nullable ShoresPoint shores;
 
     public ArmillaryChart()
     {
@@ -131,7 +164,7 @@ public final class ArmillaryChart
     }
 
     private ArmillaryChart(long age, long nextScanAt, int nextId, List<VoidBubble> bubbles, int targetId, Phase phase, int searchTicks, int searchDuration, Optional<StrataPoint> strata,
-                           Map<DungeonTheme, Integer> themeFound)
+                           Optional<ShoresPoint> shores, Map<DungeonTheme, Integer> themeFound)
     {
         this.themeFound.putAll(themeFound);
         // Charts saved before themes were remembered recall them from the bubbles still on them
@@ -149,8 +182,9 @@ public final class ArmillaryChart
         this.searchTicks = searchTicks;
         this.searchDuration = searchDuration;
         this.strata = strata.orElse(null);
+        this.shores = shores.orElse(null);
 
-        boolean hasTarget = targetId == STRATA ? this.strata != null : target() != null;
+        boolean hasTarget = targetId == STRATA ? this.strata != null : targetId == SHORES ? this.shores != null : target() != null;
         if (!hasTarget || searchDuration <= 0)
             clearTarget();
     }
@@ -173,6 +207,17 @@ public final class ArmillaryChart
     public boolean targetsStrata()
     {
         return targetId == STRATA;
+    }
+
+    public boolean targetsShores()
+    {
+        return targetId == SHORES;
+    }
+
+    /** Whether the rings reach for a place under every bubble, the Daedalus or the Shores, rather than a bubble. */
+    public boolean targetsDeep()
+    {
+        return targetId == STRATA || targetId == SHORES;
     }
 
     public @Nullable VoidBubble bubble(int id)
@@ -309,6 +354,8 @@ public final class ArmillaryChart
     {
         if (id == STRATA)
             return targetStrata(rules, random);
+        if (id == SHORES)
+            return targetShores(rules, random);
 
         var bubble = bubble(id);
         if (bubble == null || bubble.broken() || phase == Phase.CONNECTED || id == targetId)
@@ -337,6 +384,23 @@ public final class ArmillaryChart
         phase = Phase.SEARCHING;
         searchTicks = 0;
         searchDuration = Math.max(1, rules.strataSearchTicks());
+        return true;
+    }
+
+    /**
+     * Whoever asks for it must have read the Shores mosaic, and the Portolan must lie in the core, which is for the armillary to check.
+     */
+    private boolean targetShores(Rules rules, RandomSource random)
+    {
+        if (phase == Phase.CONNECTED || targetId == SHORES)
+            return false;
+
+        releaseTarget(rules);
+        targetId = SHORES;
+        shores = ShoresPoint.random(random);
+        phase = Phase.SEARCHING;
+        searchTicks = 0;
+        searchDuration = Math.max(1, rules.shoresSearchTicks());
         return true;
     }
 
@@ -404,6 +468,7 @@ public final class ArmillaryChart
         if (target != null)
             replace(target.withFadeAt(age + rules.fadeTicks()));
         strata = null;
+        shores = null;
     }
 
     private void clearTarget()
@@ -413,6 +478,7 @@ public final class ArmillaryChart
         searchTicks = 0;
         searchDuration = 0;
         strata = null;
+        shores = null;
     }
 
     private void replace(VoidBubble bubble)

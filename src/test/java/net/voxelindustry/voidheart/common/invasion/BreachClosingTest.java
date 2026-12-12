@@ -129,4 +129,19 @@ class BreachClosingTest
         }
         assertThat(ring.length / 2).isCloseTo((int) Math.round(Math.PI * 100), within(30));
     }
+
+    @Test
+    void standingRibsLeakContravoidOnlyWhileLeftAloneAndUnsutured()
+    {
+        assertThat(BreachClosing.leakPerSecond(4, 0, 0, true)).isEqualTo(4 * InvasionBalance.LEAK_PER_RIB);
+        // A broken rib breathes no more
+        assertThat(BreachClosing.leakPerSecond(4, 0b0101, 0, true)).isEqualTo(2 * InvasionBalance.LEAK_PER_RIB);
+        assertThat(BreachClosing.leakPerSecond(0, 0, 0, true)).isZero();
+        // Under siege it holds its breath, and once its suture has been fed it leaks no more, so it never pays its own suture
+        assertThat(BreachClosing.leakPerSecond(4, 0, 0, false)).isZero();
+        assertThat(BreachClosing.leakPerSecond(4, 0, 1, true)).isZero();
+        // An hour of leak pays about the suture of the ribs it had
+        for (int ribs = 1; ribs <= InvasionBalance.RIBS; ribs++)
+            assertThat(BreachClosing.sutureCost(ribs) / BreachClosing.leakPerSecond(ribs, 0, 0, true)).isGreaterThanOrEqualTo(3600);
+    }
 }

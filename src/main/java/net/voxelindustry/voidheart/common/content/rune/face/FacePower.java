@@ -15,24 +15,33 @@ import java.util.UUID;
 
 /**
  * What a laid complex runs on: who laid it and the charge it holds of each of its runes' elements. An Offering rune also drinks experience orbs as
- * Offering. Never decays, and a rune that can't pay is dark and waits.
+ * Offering. Never decays, and a rune that can't pay is dark and waits. Black blood graved over it is ink that any of its runes pays from first,
+ * leaving the charge untouched until the ink is spent.
  */
 public final class FacePower
 {
     public static final Codec<FacePower> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.INT.fieldOf("complex").forGetter(FacePower::complex),
             UUIDUtil.CODEC.fieldOf("owner").forGetter(FacePower::owner),
-            Codec.unboundedMap(Glyph.CODEC, Codec.INT).optionalFieldOf("charge", Map.of()).forGetter(power -> new HashMap<>(power.charge))
+            Codec.unboundedMap(Glyph.CODEC, Codec.INT).optionalFieldOf("charge", Map.of()).forGetter(power -> new HashMap<>(power.charge)),
+            Codec.INT.optionalFieldOf("ink", 0).forGetter(FacePower::ink)
     ).apply(instance, FacePower::new));
 
     private final int                    complex;
     private final UUID                   owner;
     private final EnumMap<Glyph, Integer> charge = new EnumMap<>(Glyph.class);
+    private       int                    ink;
 
     public FacePower(int complex, UUID owner, Map<Glyph, Integer> charge)
     {
+        this(complex, owner, charge, 0);
+    }
+
+    public FacePower(int complex, UUID owner, Map<Glyph, Integer> charge, int ink)
+    {
         this.complex = complex;
         this.owner = owner;
+        this.ink = Math.max(0, ink);
         charge.forEach((element, amount) ->
         {
             if (element.role() == GlyphRole.ELEMENT && amount > 0)
@@ -42,7 +51,7 @@ public final class FacePower
 
     public FacePower withComplex(int id)
     {
-        return new FacePower(id, owner, charge);
+        return new FacePower(id, owner, charge, ink);
     }
 
     public int complex()
@@ -66,10 +75,38 @@ public final class FacePower
         return RuneBalance.FACE_CHARGE * runesOfElement;
     }
 
+    public int ink()
+    {
+        return ink;
+    }
+
+    public boolean inked()
+    {
+        return ink > 0;
+    }
+
+    public static int inkCapacity(int runes)
+    {
+        return RuneBalance.BLOOD_INK * runes;
+    }
+
+    /** @return how much was taken in, never past {@code capacity} */
+    public int fillInk(int amount, int capacity)
+    {
+        int taken = Math.max(0, Math.min(amount, capacity - ink));
+        ink += taken;
+        return taken;
+    }
+
+    public void setInk(int amount)
+    {
+        ink = Math.max(0, amount);
+    }
+
     public boolean canPay(Rune rune)
     {
         // A rune paid in what it takes from its container draws no charge
-        if (Tending.paidInItems(rune))
+        if (Tending.paidInItems(rune) || ink >= RuneBalance.castCost(rune))
             return true;
         var element = rune.single(GlyphRole.ELEMENT);
         return element.isPresent() && charge(element.get()) >= RuneBalance.castCost(rune);
@@ -81,6 +118,11 @@ public final class FacePower
             return false;
         if (Tending.paidInItems(rune))
             return true;
+        if (ink >= RuneBalance.castCost(rune))
+        {
+            ink -= RuneBalance.castCost(rune);
+            return true;
+        }
         var element = rune.single(GlyphRole.ELEMENT).orElseThrow();
         charge.put(element, charge(element) - RuneBalance.castCost(rune));
         return true;

@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "course=0,end=false": [
+      {
+        "model": "voidheart:block/bled_ashlar_c0_0"
+      },
+      {
+        "model": "voidheart:block/bled_ashlar_c0_1"
+      }
+    ],
+    "course=0,end=true": {
+      "model": "voidheart:block/bled_ashlar_end_c0"
+    },
+    "course=1,end=false": [
+      {
+        "model": "voidheart:block/bled_ashlar_c1_0"
+      },
+      {
+        "model": "voidheart:block/bled_ashlar_c1_1"
+      }
+    ],
+    "course=1,end=true": {
+      "model": "voidheart:block/bled_ashlar_end_c1"
+    }
+  }
+}

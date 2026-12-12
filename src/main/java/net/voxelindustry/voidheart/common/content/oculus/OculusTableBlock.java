@@ -34,6 +34,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
+import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.BlockHitResult;
@@ -142,6 +143,8 @@ public class OculusTableBlock extends Block implements EntityBlock
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (stack.is(WorksContent.MEMORIAM_LENS))
             return setLens(stack, level, pos, player);
+        if (stack.is(VoidHeartItems.TIDE_LENS))
+            return setTideLens(stack, level, pos, player);
         var memory = OculusMemory.of(stack);
         if (memory == null)
         {
@@ -184,7 +187,7 @@ public class OculusTableBlock extends Block implements EntityBlock
         var tile = OculusTableStructure.getTile(level, pos);
         if (tile == null)
             return InteractionResult.PASS;
-        if (tile.getView().reckoning() || tile.getView().memory().isPresent())
+        if (tile.getView().reckoning() || tile.getView().windows() || tile.getView().memory().isPresent())
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".oculus_table.lens.full"));
             return InteractionResult.FAIL;
@@ -194,6 +197,25 @@ public class OculusTableBlock extends Block implements EntityBlock
             Milestone.RECKONING.reach(reckoner);
         stack.consume(1, player);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, 1.2F);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** A Tide Lens set in the table lets it look through its owners' tide-glass panes, beside a memory but not another lens. */
+    private static InteractionResult setTideLens(ItemStack stack, Level level, BlockPos pos, Player player)
+    {
+        if (level.isClientSide())
+            return InteractionResult.SUCCESS;
+        var tile = OculusTableStructure.getTile(level, pos);
+        if (tile == null)
+            return InteractionResult.PASS;
+        if (tile.getView().reckoning() || tile.getView().windows())
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".oculus_table.lens.full"));
+            return InteractionResult.FAIL;
+        }
+        OculusTableStructure.updateView(level, pos, view -> view.withWindows(true));
+        stack.consume(1, player);
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, 0.5F);
         return InteractionResult.SUCCESS;
     }
 
@@ -223,6 +245,15 @@ public class OculusTableBlock extends Block implements EntityBlock
             }
             else if (player instanceof ServerPlayer serverPlayer)
                 HoardMenu.open(serverPlayer, serverPlayer.getUUID(), pos, true);
+            return InteractionResult.SUCCESS;
+        }
+        if (tile != null && tile.getView().windows() && player.isShiftKeyDown())
+        {
+            if (level.isClientSide())
+                return InteractionResult.SUCCESS;
+            OculusTableStructure.updateView(level, pos, view -> view.withWindows(false));
+            player.getInventory().placeItemBackInInventory(new ItemStack(VoidHeartItems.TIDE_LENS), Prediction.SERVER_ONLY);
+            level.playSound(null, pos, SoundEvents.MEDIUM_AMETHYST_BUD_BREAK, SoundSource.BLOCKS, 1, 0.6F);
             return InteractionResult.SUCCESS;
         }
         if (tile == null || tile.getView().memory().isEmpty())

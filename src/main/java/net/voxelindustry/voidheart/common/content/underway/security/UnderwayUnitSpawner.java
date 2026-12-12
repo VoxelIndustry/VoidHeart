@@ -53,20 +53,25 @@ public final class UnderwayUnitSpawner
         }
     }
 
-    /** Stands a unit of a fort where it was posted, in a world that already holds the fort. */
-    public static void post(ServerLevel level, DistrictPos district, int index)
+    /**
+     * Stands a unit of a fort, or of one of its waves, where it was posted, in a world that already holds the fort.
+     *
+     * @return what stood, or null when nothing could
+     */
+    public static @Nullable Mob post(ServerLevel level, DistrictPos district, int index)
     {
         var fort = UnderwayPlans.fort(level.getSeed(), district);
-        if (index < 0 || index >= fort.units().size())
-            return;
+        if (fort.unit(index) == null)
+            return null;
         var mob = create(level, level, district, fort, index);
         if (mob != null)
             level.addFreshEntityWithPassengers(mob);
+        return mob;
     }
 
     private static @Nullable Mob create(ServerLevelAccessor world, ServerLevel level, DistrictPos district, UnderwayFort fort, int index)
     {
-        var unit = fort.units().get(index);
+        var unit = fort.unit(index);
         var frame = fort.frame();
         int x = frame.x(unit.along(), unit.across());
         int z = frame.z(unit.along(), unit.across());
@@ -88,6 +93,9 @@ public final class UnderwayUnitSpawner
         }
         mob.setPersistenceRequired();
         mob.finalizeSpawn(world, world.getCurrentDifficultyAt(new BlockPos(x, unit.y(), z)), EntitySpawnReason.STRUCTURE, null);
+        // A refit is part of the unit as planned, so a fitter rebuilds it as it was
+        if (unit.refit() != null)
+            net.voxelindustry.voidheart.common.content.mob.EliteMobs.make(mob, unit.refit());
         return mob;
     }
 
@@ -102,7 +110,7 @@ public final class UnderwayUnitSpawner
             case TRIPWIRE -> Tripwire.LENS_HEIGHT - Tripwire.SIZE / 2;
             // A sapper hangs folded right under the grille of its duct, which reaches seven sixteenths into the block above
             case SAPPER -> 1 + 7 / 16.0 - Sapper.HEIGHT - 0.03;
-            case AUTOMATON, TURRET_WELL, SEARCHLIGHT, MANTLET, RAM_CART, FITTER -> 0;
+            case AUTOMATON, TURRET_WELL, SEARCHLIGHT, MANTLET, RAM_CART, FITTER, STOKER, MARSHAL, GUNLAYER -> 0;
         };
     }
 
@@ -127,6 +135,9 @@ public final class UnderwayUnitSpawner
             case RAM_CART -> VoidHeartEntities.RAM_CART;
             case SAPPER -> VoidHeartEntities.SAPPER;
             case FITTER -> VoidHeartEntities.FITTER;
+            case STOKER -> VoidHeartEntities.STOKER;
+            case MARSHAL -> VoidHeartEntities.MARSHAL;
+            case GUNLAYER -> VoidHeartEntities.GUNLAYER;
         };
     }
 }

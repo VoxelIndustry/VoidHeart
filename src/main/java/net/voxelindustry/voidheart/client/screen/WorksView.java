@@ -539,7 +539,7 @@ final class WorksView
                 if (node.isMade())
                     lines.add(Component.translatable(MODID + ".works.node.set_aside").withColor(KNOWN_COLOR));
             }
-            graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, lines, mouseX, mouseY);
         }
         else if (hovered instanceof WorksGraph.Drink drink)
         {
@@ -548,7 +548,7 @@ final class WorksView
             lines.add(Component.translatable(MODID + ".works.node.drinks", drink.amount()).withColor(MUTED_COLOR));
             if (reserve.containsKey(drink.aspect()))
                 lines.add(Component.translatable(MODID + ".works.node.reserve", reserve.get(drink.aspect())).withColor(KNOWN_COLOR));
-            graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+            ResearchScreen.wrappedTooltip(graphics, font, lines, mouseX, mouseY);
         }
     }
 
@@ -765,7 +765,7 @@ final class WorksView
                 graphics.text(font, lines.get(line), x + TEXT_X, y + 16 + line * (font.lineHeight + 1), color, false);
             // A name cut short by the hole's edge reads whole under the cursor
             if (over)
-                graphics.setComponentTooltipForNextFrame(font, List.of(Component.literal(name), status, Component.translatable(MODID + ".works.side.crafts", done, total)
+                ResearchScreen.wrappedTooltip(graphics, font, List.of(Component.literal(name), status, Component.translatable(MODID + ".works.side.crafts", done, total)
                         .withColor(MUTED_COLOR)), mouseX, mouseY);
         }
     }

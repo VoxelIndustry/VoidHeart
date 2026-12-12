@@ -241,6 +241,25 @@ public class PocketHoard extends SavedData
     }
 
     /**
+     * @param inPocket whether a position lies in the pocket
+     * @param except   a coffer not to count, the one asking
+     * @return how many coffers stand in a pocket giving room to any hoard, its owner's own or a covenant's they widened them to
+     */
+    public int cofferCountIn(java.util.function.Predicate<BlockPos> inPocket, BlockPos except)
+    {
+        var count = 0;
+        for (var hoard : java.util.stream.Stream.concat(hoards.values().stream(), covenants.values().stream()).toList())
+        {
+            for (var pos : hoard.coffers.keySet())
+            {
+                if (!pos.equals(except) && inPocket.test(pos))
+                    count++;
+            }
+        }
+        return count;
+    }
+
+    /**
      * One hoard and its essence reserve, a player's own or a covenant's. Each change counts up its version, so a screen showing it knows when to send
      * it again.
      */

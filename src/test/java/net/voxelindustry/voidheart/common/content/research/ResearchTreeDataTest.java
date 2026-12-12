@@ -49,9 +49,9 @@ class ResearchTreeDataTest
     }
 
     @Test
-    void tree_hasThreeTiersPricedAsDesigned()
+    void tree_hasUpToFourTiersPricedAsDesigned()
     {
-        assertThat(TREE.values().stream().map(Research::tier).distinct()).containsExactlyInAnyOrder(1, 2, 3);
+        assertThat(TREE.values().stream().map(Research::tier).distinct()).contains(1, 2, 3).isSubsetOf(1, 2, 3, 4);
 
         TREE.forEach((id, research) ->
         {
@@ -60,8 +60,43 @@ class ResearchTreeDataTest
                 case 1 -> assertThat(research.insightCost()).as("price of %s", id).isBetween(1, 2);
                 // The way down to the dungeons is priced under its tier, so the golden path stays the quickest way into the mod
                 case 2 -> assertThat(research.insightCost()).as("price of %s", id).isBetween(research.guide().isGolden() ? 3 : 6, 8);
-                default -> assertThat(research.insightCost()).as("price of %s", id).isGreaterThan(8);
+                case 3 -> assertThat(research.insightCost()).as("price of %s", id).isGreaterThan(8);
+                default ->
+                {
+                    assertThat(research.insightCost()).as("price of %s", id).isBetween(72, 96);
+                    assertThat(research.knowledgeCost()).as("knowledge of %s", id).isBetween(30_000D, 60_000D);
+                    assertThat(research.knowledgePerSecond()).as("pace of %s", id).isBetween(5D, 6D);
+                    assertThat(research.strain()).as("strain of %s", id).isBetween(95, 100);
+                }
             }
+        });
+    }
+
+    @Test
+    void fourthTier_standsAboveEveryThirdTierResearch()
+    {
+        var third = TREE.values().stream().filter(research -> research.tier() == 3).toList();
+        int insights = third.stream().mapToInt(Research::insightCost).max().orElseThrow();
+        double knowledge = third.stream().mapToDouble(Research::knowledgeCost).max().orElseThrow();
+        int strain = third.stream().mapToInt(Research::strain).max().orElseThrow();
+
+        TREE.forEach((id, research) ->
+        {
+            if (research.tier() < 4)
+                return;
+            assertThat(research.insightCost()).as("price of %s", id).isGreaterThan(insights);
+            assertThat(research.knowledgeCost()).as("knowledge of %s", id).isGreaterThan(knowledge);
+            assertThat(research.strain()).as("strain of %s", id).isGreaterThan(strain);
+        });
+    }
+
+    @Test
+    void offerings_areOnlyAskedInTheFourthTier()
+    {
+        TREE.forEach((id, research) ->
+        {
+            if (research.tier() < 4)
+                assertThat(research.offerings()).as("offerings of %s", id).isEmpty();
         });
     }
 
@@ -155,6 +190,27 @@ class ResearchTreeDataTest
             return output.has("item") ? output.get("item").getAsString() : null;
         }
         return json.getAsJsonObject("inputs").getAsJsonArray("minecraft:itemstack").get(0).getAsJsonObject().get("item").getAsString();
+    }
+
+    /**
+     * Each reagent an organ takes is granted by the research that teaches its part, read from where the reagent is registered.
+     */
+    @Test
+    void tree_grantsEachReagentWithItsPart() throws IOException
+    {
+        var content = Files.readString(Path.of("src/main/java/net/voxelindustry/voidheart/common/content/abomination/AbominationContent.java"));
+        var reagent = java.util.regex.Pattern.compile("registerItem\\(\"([a-z_]+)\", properties -> new ReagentItem\\(properties, AbominationPart\\.([A-Z_]+)\\)").matcher(content);
+        var granted = new HashMap<Identifier, Identifier>();
+        TREE.forEach((id, research) -> research.grants().forEach(item -> granted.put(item, id)));
+        int reagents = 0;
+        while (reagent.find())
+        {
+            var item = Identifier.fromNamespaceAndPath("voidheart", reagent.group(1));
+            var part = net.voxelindustry.voidheart.common.content.abomination.AbominationPart.valueOf(reagent.group(2));
+            assertThat(granted.get(item)).as("research granting %s", item).isEqualTo(Identifier.fromNamespaceAndPath("voidheart", part.research()));
+            reagents++;
+        }
+        assertThat(reagents).isEqualTo(net.voxelindustry.voidheart.common.content.abomination.AbominationPart.values().length);
     }
 
     /**
@@ -337,6 +393,8 @@ class ResearchTreeDataTest
             id("avenging_reach"), Set.of("voidheart:altar/avenging_reach_2", "voidheart:altar/avenging_reach_3", "voidheart:altar/avenging_reach_4"),
             id("void_husbandry"), Set.of("voidheart:altar/experience_skull"),
             id("kindred_oils"), Set.of("voidheart:athanor/kernacian_oil"),
+            // Kneaded earth is worked with abyssal silt; flesh and metal makers rise through the ranks without it
+            id("second_rank"), Set.of("voidheart:kneaded_earth_from_clay"),
             // Bulwark Elixir is made from what the surface gives
             id("quicksilver_rite"), Set.of("voidheart:athanor/ember_draught", "voidheart:athanor/stillwater", "voidheart:athanor/insight_elixir",
                     "voidheart:athanor/clarity_draught"));

@@ -11,6 +11,7 @@ import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
+import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
@@ -153,6 +154,11 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         for (var block : java.util.List.of(VoidHeartBlocks.LEY_SEARED_SOIL, VoidHeartBlocks.LEY_SEARED_STONE, VoidHeartBlocks.LEY_SEARED_SAND,
                 VoidHeartBlocks.LEY_VEINED_STONE))
             motion.add(block.builtInRegistryHolder().key());
+        // The Underway's ribs, plate, pillars, gates, shutters, hatches and armoured doors, off which a Gunlayer banks its rounds
+        var ricochets = builder(VoidHeartTags.RICOCHETS);
+        for (var block : java.util.List.of(VoidHeartBlocks.UNDERWAY_ARMOUR, VoidHeartBlocks.UNDERWAY_HAZARD_ARMOUR, VoidHeartBlocks.UNDERWAY_BLAST_GATE,
+                VoidHeartBlocks.UNDERWAY_SHUTTER, VoidHeartBlocks.UNDERWAY_HATCH, VoidHeartBlocks.UNDERWAY_DOOR, VoidHeartBlocks.UNDERWAY_SURGE_DOOR))
+            ricochets.add(block.builtInRegistryHolder().key());
         // The Writhing's living stone; the dead eldritch stone in its walls holds nothing
         var engulfing = builder(VoidHeartTags.ENGULFING);
         for (var block : java.util.List.of(VoidHeartBlocks.VOIDSTONE_WRITHING, VoidHeartBlocks.VOIDSTONE_WRITHING_BLOSSOM, VoidHeartBlocks.VOIDSTONE_WRITHING_MAW,
@@ -168,6 +174,19 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         for (var block : java.util.List.of(SaltPitsContent.ROTTEN_TIMBER, SaltPitsContent.ORE_CART, SaltPitsContent.CART_WRECK))
             axe.add(block.builtInRegistryHolder().key());
         builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false).add(SaltPitsContent.SPILLED_ORE.builtInRegistryHolder().key());
+        // The Shores: sand and ash to a shovel, glass fastest to a pickaxe though any tool breaks it, and all of it ground heightmaps stand on
+        builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false)
+                .add(ShoresContent.BONE_SAND.builtInRegistryHolder().key())
+                .add(ShoresContent.ASH_SOIL.builtInRegistryHolder().key());
+        pickaxeMineable.add(ShoresContent.BLACK_GLASS.builtInRegistryHolder().key());
+        pickaxeMineable.add(ShoresContent.TIDE_GLASS.builtInRegistryHolder().key());
+        pickaxeMineable.add(ShoresContent.TIDE_GLASS_PANE.builtInRegistryHolder().key());
+        for (var block : java.util.List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS_PANE, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
+                ShoresContent.PALE_ASHLAR, ShoresContent.PALE_ASHLAR_STAIRS, ShoresContent.BLED_ASHLAR, ShoresContent.RUNE_CUT_ASHLAR, ShoresContent.PALE_FLAGSTONE,
+                ShoresContent.PALE_NICHE, ShoresContent.PALE_RELIEF, ShoresContent.CITADEL_ASHLAR, ShoresContent.CITADEL_ASHLAR_STAIRS, ShoresContent.CITADEL_BLED_ASHLAR,
+                ShoresContent.CITADEL_RUNE_ASHLAR, ShoresContent.CITADEL_FLAGSTONE, ShoresContent.CITADEL_NICHE, ShoresContent.FIELD_CANVAS,
+                ShoresContent.FIELD_CANVAS_STAIRS, ShoresContent.FIELD_CANVAS_SLAB))
+            motion.add(block.builtInRegistryHolder().key());
         pickaxeMineable.add(SaltPitsContent.SALT_CHANDELIER.builtInRegistryHolder().key());
         var hoe = builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false);
         for (var block : java.util.List.of(InvasionContent.BREACH_FLESH, InvasionContent.BREACH_MEMBRANE, InvasionContent.RIB_SINEW, InvasionContent.BREACH_TENTACLE,
@@ -175,6 +194,11 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
             hoe.add(block.builtInRegistryHolder().key());
         for (var block : java.util.List.of(InvasionContent.BREACH_GRISTLE, InvasionContent.BREACH_BONE, InvasionContent.RIB_BONE))
             pickaxeMineable.add(block.builtInRegistryHolder().key());
+        // Knitted flesh is cut as flesh is, kneaded earth dug as clay is
+        builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false).add(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.KNITTED_FLESH_BLOCK
+                .builtInRegistryHolder().key());
+        builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false).add(net.voxelindustry.voidheart.common.content.abomination.AbominationContent
+                .KNEADED_EARTH_BLOCK.builtInRegistryHolder().key());
 
         snowTags();
     }

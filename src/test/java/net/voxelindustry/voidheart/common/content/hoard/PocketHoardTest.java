@@ -55,6 +55,27 @@ class PocketHoardTest
     }
 
     @Test
+    void aPocketCountsEightCoffersAndSixteenOnceWidened()
+    {
+        assertThat(HoardBalance.cofferLimit(false)).isEqualTo(8);
+        assertThat(HoardBalance.cofferLimit(true)).isEqualTo(16);
+    }
+
+    @Test
+    void aPocketCountsItsCoffersWhichHoardTheyGiveRoomTo()
+    {
+        var hoards = new PocketHoard();
+        var pocket = (java.util.function.Predicate<BlockPos>) pos -> pos.getX() < 100;
+        hoards.of(ID).setCoffer(new BlockPos(1, 0, 0), 10);
+        hoards.of(ID).setCoffer(new BlockPos(2, 0, 0), 10);
+        hoards.ofCovenant(ID).setCoffer(new BlockPos(3, 0, 0), 10);
+        hoards.ofCovenant(ID).setCoffer(new BlockPos(500, 0, 0), 10);
+
+        assertThat(hoards.cofferCountIn(pocket, new BlockPos(9, 0, 0))).isEqualTo(3);
+        assertThat(hoards.cofferCountIn(pocket, new BlockPos(1, 0, 0))).isEqualTo(2);
+    }
+
+    @Test
     void findingACovenantHoardDoesNotMakeOne()
     {
         var hoards = new PocketHoard();

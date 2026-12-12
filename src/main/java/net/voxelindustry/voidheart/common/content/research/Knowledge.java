@@ -1,6 +1,8 @@
 package net.voxelindustry.voidheart.common.content.research;
 
 import net.voxelindustry.voidheart.common.advancement.Milestone;
+import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -181,6 +183,9 @@ public class Knowledge
             var data = of(server, player.getUUID());
             notice(player, data);
             sendUnlocked(player, data);
+            // Whoever visited the Underway before it taught this learns it too, wherever they stand now
+            if (data.getDiscovered().contains(DiscoveryPlaces.UNDERWAY))
+                BlessedContraptionItem.learn(player, Blueprints.WIDE_COFFERS);
             DiscoveryPlaces.at(player).forEach(place ->
             {
                 Discoveries.visit(player, place);
@@ -192,6 +197,8 @@ public class Knowledge
                     player.sendSystemMessage(Component.translatable(MODID + ".hoard_bag.recalled"));
                 if (place.equals(DiscoveryPlaces.UNDERWAY))
                     net.voxelindustry.voidheart.common.content.sin.appetite.LoyalTools.find(player);
+                if (place.equals(DiscoveryPlaces.UNDERWAY))
+                    BlessedContraptionItem.learn(player, Blueprints.WIDE_COFFERS);
             });
             if (player.containerMenu instanceof KnowledgeRepositoryMenu)
             {

@@ -8,6 +8,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolver;
 import net.voxelindustry.voidheart.common.content.beam.BeamSegment;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
@@ -128,7 +130,11 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         /** A fissure closing over the two seconds after it starts to work. */
         FISSURE_CLOSING,
         BARRIER,
-        REACTOR
+        REACTOR,
+        /** An organ's making, rising out of its font through a hymn of amount ticks from works, then drawn into the console facing south. */
+        KNITTING,
+        /** A wind chime facing south, turning quietly and ringing out from works, for amount ticks or for good at 0. */
+        CHIME
     }
 
     /**
@@ -164,11 +170,17 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
      * @param legs in order, none starting before the one before it ends
      */
     public record Creature(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, Moment falls,
-                           Map<EquipmentSlot, ItemStack> gear, List<Bout> bouts) implements Cue
+                           Map<EquipmentSlot, ItemStack> gear, List<Bout> bouts, @Nullable AbominationDesign body) implements Cue
     {
         public Creature(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, Moment falls)
         {
             this(from, type, start, legs, faces, blows, falls, Map.of(), List.of());
+        }
+
+        public Creature(Moment from, EntityType<?> type, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, Moment falls,
+                        Map<EquipmentSlot, ItemStack> gear, List<Bout> bouts)
+        {
+            this(from, type, start, legs, faces, blows, falls, gear, bouts, null);
         }
     }
 
@@ -195,9 +207,7 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
         MENDED
     }
 
-    /**
-     * A look worn from one moment to another.
-     */
+    /** A look worn from one moment to another. */
     public record Bout(Moment from, Moment to, Look look)
     {
         private static final int HURT_TICKS = 10;
@@ -292,9 +302,7 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
     {
     }
 
-    /**
-     * A block leaving.
-     */
+    /** A block leaving. */
     public record Clear(Moment at, BlockPos pos) implements Cue
     {
     }
@@ -587,6 +595,13 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
                                 Map<EquipmentSlot, ItemStack> gear, List<Bout> bouts)
         {
             cues.add(new Creature(from, type, start, List.copyOf(legs), faces, List.copyOf(blows), falls, Map.copyOf(gear), List.copyOf(bouts)));
+            return this;
+        }
+
+        public Builder abomination(Moment from, AbominationDesign body, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, List<Bout> bouts)
+        {
+            cues.add(new Creature(from, Abomination.typeOf(body.size()), start, List.copyOf(legs), faces, List.copyOf(blows), Moment.NEVER, Map.of(),
+                    List.copyOf(bouts), body));
             return this;
         }
 

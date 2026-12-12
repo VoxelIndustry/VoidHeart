@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.client.model.mob;
 
 import net.voxelindustry.voidheart.client.model.armor.VoidArmorModel;
+import net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
@@ -9,10 +10,19 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
+
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import net.voxelindustry.voidheart.client.model.abomination.AbominationBodyPlan;
+import net.voxelindustry.voidheart.client.model.abomination.AbominationModel;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
+import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
+import net.voxelindustry.voidheart.common.content.abomination.Calling;
+import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
+import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -42,7 +52,7 @@ class MobModelGeometryTest
 
     private record Model(String name, Supplier<LayerDefinition> layer, String texture) {}
 
-    private static final List<Model> MODELS = List.of(
+    private static final List<Model> MODELS = java.util.stream.Stream.concat(java.util.stream.Stream.of(
             new Model("arcane_eye", ArcaneEyeModel::createBodyLayer, "arcane_eye"),
             new Model("gorger", GorgerModel::createBodyLayer, "gorger"),
             // Its sac is drawn see-through over this core, so only the core is a cutout
@@ -62,6 +72,9 @@ class MobModelGeometryTest
             new Model("ram_cart", RamCartModel::createBodyLayer, "ram_cart"),
             new Model("sapper", SapperModel::createBodyLayer, "sapper"),
             new Model("fitter", FitterModel::createBodyLayer, "fitter"),
+            new Model("stoker", StokerModel::createBodyLayer, "stoker"),
+            new Model("marshal", MarshalModel::createBodyLayer, "marshal"),
+            new Model("gunlayer", GunlayerModel::createBodyLayer, "gunlayer"),
             new Model("kernacian_dragoon", KernacianDragoonModel::createBodyLayer, "kernacian_dragoon"),
             new Model("ingrown", IngrownModel::createBodyLayer, "ingrown"),
             new Model("conductor", ConductorModel::createBodyLayer, "conductor"),
@@ -93,6 +106,20 @@ class MobModelGeometryTest
             // Its bell is drawn see-through over this heart, so only the heart is a cutout
             new Model("colony_bell", ColonyBellModel::createBodyLayer, "colony_bell"),
             new Model("lammergeier", LammergeierModel::createBodyLayer, "lammergeier"),
+            new Model("taken_axe", () -> TakenModel.createLayer(TakenOrigin.Weapon.AXE), "taken/overworld"),
+            new Model("taken_pitchfork", () -> TakenModel.createLayer(TakenOrigin.Weapon.PITCHFORK), "taken/overworld"),
+            new Model("taken_blade", () -> TakenModel.createLayer(TakenOrigin.Weapon.BLADE), "taken/overworld"),
+            new Model("taken_glaive", () -> TakenModel.createLayer(TakenOrigin.Weapon.GLAIVE), "taken/overworld"),
+            new Model("captive", CaptiveModel::createLayer, "taken/overworld"),
+            new Model("herald", HeraldModel::createLayer, "shores/herald"),
+            new Model("standard", StandardModel::createLayer, "shores/standard"),
+            new Model("rune_banner", RuneBannerModel::createLayer, "shores/standard"),
+            new Model("novice", NoviceModel::createLayer, "shores/novice"),
+            new Model("wreck_engine", WreckEngineModel::createLayer, "shores/wreck_engine"),
+            new Model("gleaner", GleanerModel::createLayer, "shores/gleaner"),
+            new Model("backwash", BackwashModel::createLayer, "shores/backwash"),
+            new Model("wreckbound", WreckboundModel::createLayer, "shores/wreckbound/overworld"),
+            new Model("sealed_apparatus", net.voxelindustry.voidheart.client.render.shores.SealedApparatusModel::createLayer, "shores/sealed_apparatus"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
             new Model("wraith", WraithModel::createBodyLayer, "wraith"),
@@ -102,7 +129,7 @@ class MobModelGeometryTest
             new Model("lesser_shoggoth", LesserShoggothModel::createBodyLayer, "lesser_shoggoth"),
             new Model("vile_flesh_mass", VileFleshMassModel::createBodyLayer, "vile_flesh_mass"),
             new Model("void_armor", VoidArmorModel::createLayer, "void_armor"),
-            new Model("void_armor_open", VoidArmorModel::createOpenLayer, "void_armor"));
+            new Model("void_armor_open", VoidArmorModel::createOpenLayer, "void_armor")), kits()).toList();
 
     // Openings drawn on purpose, where seeing the far side through a gap is the look: ragged edges, notched crests, a ribcage, open hoods and hems
     private static final Set<String> OPENINGS = Set.of(
@@ -111,6 +138,38 @@ class MobModelGeometryTest
             "fallen_bishop /head#5", "fallen_elder /head#5", "fallen_bishop /left_arm#0", "fallen_bishop /right_arm#0",
             "void_skeleton /body#0", "void_skeleton /head#0",
             "wraith /head#1", "wraith /head#3", "wraith /skirt#0", "wraith /torso#1");
+
+    /**
+     * The Abominations' bodies are laid out from a seed, so a spread of sizes, forms, parts and seeds stands for them.
+     */
+    private static java.util.stream.Stream<Model> kits()
+    {
+        var kits = new ArrayList<Model>();
+        var partSets = List.of(List.<AbominationPart>of(), List.of(AbominationPart.LEGS), List.of(AbominationPart.CLAWS, AbominationPart.MAW),
+                List.of(AbominationPart.LEGS, AbominationPart.CLAWS, AbominationPart.MAW), List.of(AbominationPart.POUCH),
+                List.of(AbominationPart.ARMS), List.of(AbominationPart.POUCH, AbominationPart.ARMS, AbominationPart.MAW),
+                List.of(AbominationPart.LEGS, AbominationPart.CLAWS, AbominationPart.POUCH, AbominationPart.ARMS),
+                List.of(AbominationPart.WINGS), List.of(AbominationPart.FINS, AbominationPart.HOOKED_LEGS),
+                List.of(AbominationPart.SADDLE_BACK, AbominationPart.WINGS, AbominationPart.POUCH),
+                List.of(AbominationPart.SADDLE_BACK, AbominationPart.FINS, AbominationPart.HOOKED_LEGS, AbominationPart.CLAWS),
+                List.of(AbominationPart.WINGS, AbominationPart.FINS, AbominationPart.ARMS, AbominationPart.LEGS, AbominationPart.MAW),
+                List.of(AbominationPart.HORNS, AbominationPart.EYES, AbominationPart.EARS),
+                List.of(AbominationPart.SPINES, AbominationPart.CARAPACE, AbominationPart.SPIT),
+                List.of(AbominationPart.HORNS, AbominationPart.SPINES, AbominationPart.SPIT, AbominationPart.EYES, AbominationPart.EARS,
+                        AbominationPart.CARAPACE, AbominationPart.MAW),
+                List.of(AbominationPart.SADDLE_BACK, AbominationPart.CARAPACE, AbominationPart.SPINES, AbominationPart.WINGS, AbominationPart.POUCH));
+        for (var size : FrameSize.values())
+            for (var form : FrameForm.values())
+                for (int seed = 0; seed < partSets.size() * 3; seed++)
+                {
+                    var design = new AbominationDesign(size, form, BloodTier.MAKER, partSets.get(seed % partSets.size()), Set.of(), Calling.COMPANION,
+                            seed * 7919L + size.ordinal() * 31 + form.ordinal());
+                    var plan = AbominationBodyPlan.of(design);
+                    kits.add(new Model("abomination_%s_%s_%d".formatted(size.getSerializedName(), form.getSerializedName(), seed),
+                            () -> AbominationModel.layer(plan), "abomination/" + form.getSerializedName()));
+                }
+        return kits.stream();
+    }
 
     private record Box(String name, Matrix4f toLocal, ModelPart.Cube cube, boolean flat) {}
 

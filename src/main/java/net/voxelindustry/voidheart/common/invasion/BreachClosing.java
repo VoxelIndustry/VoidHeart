@@ -76,6 +76,21 @@ public final class BreachClosing
     }
 
     /**
+     * Contravoid a second the tear breathes out into collectors: a share for each rib standing, while it is left alone and before any Contravoid has gone
+     * into its suture. A breach under siege holds its breath, so a relay pouring its own leak back into it pays nothing, and once the suture has been
+     * fed it leaks no more, so the suture is paid from what was gathered before, never by the breach itself.
+     *
+     * @param quiet whether it has been left alone, see {@link #quiet}
+     */
+    public static float leakPerSecond(int ribsGrown, int brokenMask, int paid, boolean quiet)
+    {
+        if (!quiet || paid > 0)
+            return 0;
+        int standing = Math.clamp(ribsGrown, 0, InvasionBalance.RIBS) - broken(ribsGrown, brokenMask);
+        return InvasionBalance.LEAK_PER_RIB * Math.max(0, standing);
+    }
+
+    /**
      * Whether it draws shut now: every rib down and the suture paid in full.
      */
     public static boolean sutured(int ribsGrown, int brokenMask, int paid)

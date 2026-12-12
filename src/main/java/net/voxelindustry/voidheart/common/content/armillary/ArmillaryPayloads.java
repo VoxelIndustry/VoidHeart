@@ -107,10 +107,42 @@ public final class ArmillaryPayloads
     }
 
     /**
+     * The Shores as this viewer's chart shows it: nothing until they have studied it, then light through the strata's cracks, and the coast itself once they
+     * have read its mosaic, which the chart scrolls down to.
+     *
+     * @param known    whether this viewer has read the mosaic, so the chart scrolls down to the coast and may reach for it
+     * @param studied  whether this viewer has studied the Shores, which lights the strata's cracks from under
+     * @param portolan whether the Portolan lies in the core, without which the rings can't reach for the Shores
+     * @param x        where the root comes down on the coast, while the Shores is the target
+     */
+    public record ShoresView(boolean known, boolean studied, boolean portolan, float x, long seed, int searchDuration, int cost)
+    {
+        public static final ShoresView NONE = new ShoresView(false, false, false, 0, 0, 0, 0);
+
+        private static final StreamCodec<RegistryFriendlyByteBuf, ShoresView> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, ShoresView::known,
+                ByteBufCodecs.BOOL, ShoresView::studied,
+                ByteBufCodecs.BOOL, ShoresView::portolan,
+                ByteBufCodecs.FLOAT, ShoresView::x,
+                ByteBufCodecs.LONG, ShoresView::seed,
+                ByteBufCodecs.VAR_INT, ShoresView::searchDuration,
+                ByteBufCodecs.VAR_INT, ShoresView::cost,
+                ShoresView::new);
+
+        static ShoresView of(ArmillaryChart chart, ArmillaryChart.Rules rules, boolean known, boolean studied, boolean portolan, int cost)
+        {
+            var point = chart.getShores();
+            if (point == null)
+                return new ShoresView(known, studied, portolan, 0, 0, rules.shoresSearchTicks(), cost);
+            return new ShoresView(known, studied, portolan, point.x(), point.seed(), rules.shoresSearchTicks(), cost);
+        }
+    }
+
+    /**
      * What an armillary's screen draws, sent every second while it is open and after every change.
      */
     public record View(List<BubbleView> bubbles, int target, int phase, int searchTicks, int searchDuration, int stage, int pearls, int connectionTicks, int connectionDuration,
-                       StrataView strata, int charge, int power, boolean mayCommand) implements CustomPacketPayload
+                       StrataView strata, ShoresView shores, int charge, int power, boolean mayCommand) implements CustomPacketPayload
     {
         public static final Type<View> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "armillary_view"));
 
@@ -121,7 +153,7 @@ public final class ArmillaryPayloads
         /** In place of an opening's charge, while no opening is on offer. */
         public static final int NO_CHARGE = -1;
 
-        public static final View EMPTY = new View(List.of(), -1, 0, 0, 0, 0, 0, 0, 0, StrataView.NONE, NO_CHARGE, 0, false);
+        public static final View EMPTY = new View(List.of(), -1, 0, 0, 0, 0, 0, 0, 0, StrataView.NONE, ShoresView.NONE, NO_CHARGE, 0, false);
 
         public static final StreamCodec<RegistryFriendlyByteBuf, View> STREAM_CODEC = StreamCodec.composite(
                 BubbleView.STREAM_CODEC.apply(ByteBufCodecs.list()), View::bubbles,
@@ -134,24 +166,30 @@ public final class ArmillaryPayloads
                 ByteBufCodecs.VAR_INT, View::connectionTicks,
                 ByteBufCodecs.VAR_INT, View::connectionDuration,
                 StrataView.STREAM_CODEC, View::strata,
+                ShoresView.STREAM_CODEC, View::shores,
                 ByteBufCodecs.VAR_INT, View::charge,
                 ByteBufCodecs.VAR_INT, View::power,
                 ByteBufCodecs.BOOL, View::mayCommand,
                 View::new);
 
         static View of(ArmillaryChart chart, ArmillaryChart.Rules rules, ConnectionTimeline.Stage stage, int pearls, int connectionTicks, int connectionDuration, StrataView strata,
-                       int charge, MachinePower power, boolean mayCommand)
+                       ShoresView shores, int charge, MachinePower power, boolean mayCommand)
         {
             var bubbles = new ArrayList<BubbleView>();
             for (var bubble : chart.bubbles())
                 bubbles.add(BubbleView.of(bubble, chart, rules));
             return new View(bubbles, chart.getTargetId(), chart.getPhase().ordinal(), chart.getSearchTicks(), chart.getSearchDuration(), stage.ordinal(), pearls, connectionTicks, connectionDuration,
-                    strata, charge, power.ordinal(), mayCommand);
+                    strata, shores, charge, power.ordinal(), mayCommand);
         }
 
         public boolean targetsStrata()
         {
             return target == ArmillaryChart.STRATA;
+        }
+
+        public boolean targetsShores()
+        {
+            return target == ArmillaryChart.SHORES;
         }
 
         public boolean isStable()

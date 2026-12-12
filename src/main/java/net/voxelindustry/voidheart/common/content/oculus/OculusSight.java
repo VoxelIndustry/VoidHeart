@@ -9,12 +9,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.beholder.BeholderRegistry;
 import net.voxelindustry.voidheart.common.content.beholder.BeholderTile;
+import net.voxelindustry.voidheart.common.content.shores.window.TideWindows;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a table can make out of the land it shows: around itself dimly, and around the beholders of its owners.
+ * What a table can make out of the land it shows: around itself dimly, around its owners' beholders, and with a Tide Lens through their panes.
  * Elsewhere it only knows the lay of the land as the world was first shaped.
  */
 public record OculusSight(List<Source> sources)
@@ -128,7 +129,25 @@ public record OculusSight(List<Source> sources)
         mates.removeAll(owners);
         if (!mates.isEmpty())
             addBeholders(level, BeholderRegistry.get(level).ownedBy(mates), true, sources);
+
+        var tile = OculusTableStructure.getTile(level, table);
+        if (tile != null && tile.getView().windows())
+        {
+            addWindows(TideWindows.get(level).windowsOf(owners), false, sources);
+            if (!mates.isEmpty())
+                addWindows(TideWindows.get(level).windowsOf(mates), true, sources);
+        }
         return new OculusSight(sources);
+    }
+
+    private static void addWindows(List<BlockPos> windows, boolean mate, List<Source> sources)
+    {
+        for (var window : windows)
+        {
+            if (sources.size() >= MAX_SOURCES)
+                break;
+            sources.add(new Source(window, TideWindows.SIGHT, 0, false, mate));
+        }
     }
 
     private static void addBeholders(ServerLevel level, Iterable<BlockPos> beholders, boolean mate, List<Source> sources)

@@ -55,6 +55,17 @@ public final class VoidHeartSounds
     public static final SoundEvent WISP_WINDUP      = register("entity.maleficent_wisp.windup");
     public static final SoundEvent WISP_CHARGE      = register("entity.maleficent_wisp.charge");
     public static final SoundEvent SARCOPHAGUS_CRACK = register("block.sarcophagus.crack");
+    public static final SoundEvent WIND_CHIME_TUBE  = register("block.wind_chime.tube");
+    public static final SoundEvent WIND_CHIME_TOLL  = register("block.wind_chime.toll");
+    public static final SoundEvent ORGAN_PIPES      = register("block.amalgamation_organ.pipes");
+    public static final SoundEvent ORGAN_BREATH     = register("block.amalgamation_organ.breath");
+    public static final SoundEvent ORGAN_WET        = register("block.amalgamation_organ.wet");
+    public static final MobSounds ABOMINATION_FLESH = mob("abomination.flesh");
+    public static final MobSounds ABOMINATION_EARTH = mob("abomination.earth");
+    public static final MobSounds ABOMINATION_METAL = mob("abomination.metal");
+    public static final SoundEvent ABOMINATION_BITE = register("entity.abomination.bite");
+    public static final SoundEvent ABOMINATION_RAM  = register("entity.abomination.ram");
+    public static final SoundEvent ABOMINATION_SPIT = register("entity.abomination.spit");
     public static final MobSounds KERNACIAN_DRAGOON = mob("kernacian_dragoon");
     public static final MobSounds TREANT            = mob("treant");
     public static final MobSounds WRAITH_SCARAB     = mob("wraith_scarab");
@@ -253,6 +264,78 @@ public final class VoidHeartSounds
     public static final SoundEvent LAMMERGEIER_DIVE      = register("entity.lammergeier.dive");
     public static final SoundEvent LAMMERGEIER_SEIZE     = register("entity.lammergeier.seize");
     public static final SoundEvent LAMMERGEIER_PECK      = register("entity.lammergeier.peck");
+    public static final MobSounds  TAKEN                 = mob("taken");
+    public static final MobSounds  CAPTIVE               = mob("captive");
+    public static final MobSounds  HERALD                = mob("herald");
+    public static final SoundEvent HERALD_WIND           = register("entity.herald.wind");
+    public static final SoundEvent HERALD_CALL           = register("entity.herald.call");
+    public static final MobSounds  STANDARD              = mob("standard");
+    public static final SoundEvent STANDARD_PLANT        = register("entity.standard.plant");
+    public static final SoundEvent STANDARD_TAKE_UP      = register("entity.standard.take_up");
+    public static final SoundEvent RUNE_BANNER_HURT      = register("entity.rune_banner.hurt");
+    public static final SoundEvent RUNE_BANNER_BREAK     = register("entity.rune_banner.break");
+    public static final SoundEvent RUNE_BANNER_WARD      = register("entity.rune_banner.ward");
+    public static final MobSounds  NOVICE                = mob("novice");
+    public static final SoundEvent NOVICE_MEND           = register("entity.novice.mend");
+    public static final SoundEvent NOVICE_RUNE           = register("entity.novice.rune");
+    public static final SoundEvent NOVICE_RUNE_ERUPT     = register("entity.novice.rune_erupt");
+    public static final MobSounds  WRECK_ENGINE          = mob("wreck_engine");
+    public static final SoundEvent WRECK_ENGINE_HEAVE    = register("entity.wreck_engine.heave");
+    public static final SoundEvent WRECK_ENGINE_SLAM     = register("entity.wreck_engine.slam");
+    public static final SoundEvent WRECK_ENGINE_HURL     = register("entity.wreck_engine.hurl");
+    public static final SoundEvent WRECK_ENGINE_RUNE     = register("entity.wreck_engine.rune");
+    public static final SoundEvent WRECK_DEBRIS_BURST    = register("entity.wreck_debris.burst");
+    public static final MobSounds  GLEANER               = mob("gleaner");
+    public static final SoundEvent GLEANER_SNATCH        = register("entity.gleaner.snatch");
+    public static final SoundEvent GLEANER_RUMMAGE       = register("entity.gleaner.rummage");
+    public static final MobSounds  BACKWASH              = mob("backwash");
+    public static final SoundEvent BACKWASH_RISE         = register("entity.backwash.rise");
+    public static final SoundEvent BACKWASH_REAR         = register("entity.backwash.rear");
+    public static final SoundEvent BACKWASH_SEIZE        = register("entity.backwash.seize");
+    public static final SoundEvent BACKWASH_SINK         = register("entity.backwash.sink");
+    public static final MobSounds  WRECKBOUND            = mob("wreckbound");
+    public static final SoundEvent WRECKBOUND_BIND       = register("entity.wreckbound.bind");
+    public static final SoundEvent WRECKBOUND_LOOSE      = register("entity.wreckbound.loose");
+    public static final MobSounds  PILGRIM               = mob("pilgrim");
+    public static final SoundEvent PILGRIM_WAKE          = register("entity.pilgrim.wake");
+    public static final SoundEvent PILGRIM_RUNE_BREAK    = register("entity.pilgrim.rune_break");
+    public static final SoundEvent PILGRIM_MUSTER        = register("entity.pilgrim.muster");
+    public static final SoundEvent PILGRIM_RELIC         = register("entity.pilgrim.relic");
+    public static final SoundEvent BLOOD_VEIL_FALL       = register("block.blood_veil.fall");
+    public static final SoundEvent BLOOD_VEIL_LIFT       = register("block.blood_veil.lift");
+    public static final SoundEvent PRECENTOR_GRILLE_MOVE = register("block.precentor_grille.move");
+    public static final SoundEvent PRECENTOR_GRILLE_SHUT = register("block.precentor_grille.shut");
+    public static final SoundEvent WEEPER_WEEP           = register("entity.weeper.weep");
+    public static final SoundEvent WEEPER_TEAR           = register("entity.weeper.tear");
+    public static final SoundEvent WEEPERS_VEIL_SPILL    = register("item.weepers_veil.spill");
+    public static final SoundEvent WEEPER_SWEEP          = register("entity.weeper.sweep");
+    public static final SoundEvent WEEPER_FLOOD          = register("entity.weeper.flood");
+    public static final SoundEvent FERRYMAN_SWEEP        = register("entity.ferryman.sweep");
+    public static final SoundEvent FERRYMAN_CALL         = register("entity.ferryman.call");
+    public static final SoundEvent FERRYMAN_CURRENT      = register("entity.ferryman.current");
+    public static final SoundEvent FERRYMAN_FLOOD        = register("entity.ferryman.flood");
+    public static final SoundEvent LAMPLIGHTER_GUTTER    = register("entity.lamplighter.gutter");
+    public static final SoundEvent LAMPLIGHTER_SNUFF     = register("entity.lamplighter.snuff");
+    public static final SoundEvent LAMPLIGHTER_KINDLE    = register("entity.lamplighter.kindle");
+    public static final SoundEvent DARK_HAND_RISE        = register("entity.dark_hand.rise");
+    public static final SoundEvent DARK_HAND_GRASP       = register("entity.dark_hand.grasp");
+    public static final SoundEvent LAMPLIGHTERS_SNUFFER_SHADE = register("item.lamplighters_snuffer.shade");
+    public static final SoundEvent TALLYMAN_MARK         = register("entity.tallyman.mark");
+    public static final SoundEvent TALLY_STROKE          = register("entity.tally_mark.stroke");
+    public static final SoundEvent TALLY_STRUCK          = register("entity.tally_mark.struck");
+    public static final SoundEvent TALLY_FALL            = register("entity.tally_mark.fall");
+    public static final SoundEvent TALLY_SLAM            = register("entity.tally_mark.slam");
+    public static final SoundEvent TALLYMANS_LEDGER_AGAIN = register("item.tallymans_ledger.again");
+    public static final SoundEvent ALMONER_FLING         = register("entity.almoner.fling");
+    public static final SoundEvent ALMONER_DRIFT         = register("entity.almoner.drift");
+    public static final SoundEvent BITING_COIN_LAND      = register("entity.biting_coin.land");
+    public static final SoundEvent BITING_COIN_OPEN      = register("entity.biting_coin.open");
+    public static final SoundEvent BITING_COIN_SNAP      = register("entity.biting_coin.snap");
+    public static final SoundEvent THURIFER_HYMN         = register("entity.thurifer.hymn");
+    public static final SoundEvent PRECENTOR_CUE         = register("entity.precentor.cue");
+    public static final SoundEvent PRECENTORS_BATON_BEAT  = register("item.precentors_baton.beat");
+    public static final SoundEvent PRECENTORS_BATON_CHIME = register("item.precentors_baton.chime");
+    public static final SoundEvent HYMN_RING_BURN        = register("entity.hymn_ring.burn");
     public static final SoundEvent SALT_PITS_LOOP        = register("ambient.salt_pits.loop");
     public static final SoundEvent SALT_PITS_MOOD        = register("ambient.salt_pits.mood");
     public static final SoundEvent SALT_PITS_ADDITIONS   = register("ambient.salt_pits.additions");
@@ -310,6 +393,10 @@ public final class VoidHeartSounds
     public static final Ambience DAEDALUS_STAIRWELL      = ambience("daedalus.stairwell");
     public static final Ambience DAEDALUS_WRITHING       = ambience("daedalus.writhing");
     public static final Ambience DAEDALUS_CHASM          = ambience("daedalus.chasm");
+    // The Underway's air, and the hum of a section with power. None borrows a hazard's or a head unit's sound
+    public static final Ambience UNDERWAY                = ambience("underway");
+    public static final SoundEvent UNDERWAY_CABINET_HUM  = register("block.underway_cabinet.hum");
+    public static final SoundEvent UNDERWAY_MACHINE_THROB = register("block.underway_machine.throb");
 
     // A rite at the Void Altar, low and breathing; the second of a pair is layered under the first and has no subtitle of its own
     public static final SoundEvent ALTAR_IGNITE          = register("block.void_altar.ignite");
@@ -349,6 +436,50 @@ public final class VoidHeartSounds
 
     // The armillary's rings turning while it scans
     public static final SoundEvent ARMILLARY_HUM         = register("block.armillary.hum");
+
+    // A cell case of the Underway cooking off: the rising whine of its tell, then its burst
+    public static final SoundEvent UNDERWAY_CELL_WHINE   = register("block.underway_cell.whine");
+    public static final SoundEvent UNDERWAY_CELL_BURST   = register("block.underway_cell.burst");
+    public static final SoundEvent UNDERWAY_MAIN_HISS    = register("block.underway_main.hiss");
+    public static final SoundEvent UNDERWAY_MAIN_TICK    = register("block.underway_main.tick");
+    public static final SoundEvent UNDERWAY_MAIN_STRAIN  = register("block.underway_main.strain");
+    public static final SoundEvent UNDERWAY_MAIN_SHUDDER = register("block.underway_main.shudder");
+    public static final SoundEvent UNDERWAY_MAIN_BURST   = register("block.underway_main.burst");
+    public static final SoundEvent UNDERWAY_MAIN_VALVE   = register("block.underway_main.valve");
+    public static final SoundEvent UNDERWAY_STEAM        = register("block.underway_main.steam");
+    public static final SoundEvent UNDERWAY_SURGE_DOOR_WEEP  = register("block.underway_surge_door.weep");
+    public static final SoundEvent UNDERWAY_SURGE_DOOR_GROAN = register("block.underway_surge_door.groan");
+    public static final SoundEvent UNDERWAY_SURGE_DOOR_ROAR  = register("block.underway_surge_door.roar");
+    public static final SoundEvent UNDERWAY_SURGE            = register("block.underway_surge_door.surge");
+    public static final SoundEvent UNDERWAY_SURGE_CRASH      = register("block.underway_surge_door.crash");
+    public static final SoundEvent UNDERWAY_SURGE_DRAIN      = register("block.underway_surge_door.drain");
+    public static final SoundEvent STOKER_WHISTLE = register("entity.stoker.whistle");
+    public static final SoundEvent STOKER_ROAR    = register("entity.stoker.roar");
+    public static final SoundEvent STOKER_EMBERS  = register("entity.stoker.embers");
+    public static final SoundEvent STOKER_TROPHY_WHISTLE = register("block.stoker_whistle.shrill");
+    public static final SoundEvent MARSHAL_SHUTTER = register("entity.marshal.shutter");
+    public static final SoundEvent MARSHAL_ANSWER  = register("entity.marshal.answer");
+    public static final SoundEvent MARSHAL_MARK    = register("entity.marshal.mark");
+    public static final SoundEvent MARSHAL_CALL    = register("entity.marshal.call");
+    public static final SoundEvent MARSHAL_TROPHY_FLASH = register("block.marshal_lamp.flash");
+    public static final SoundEvent GUNLAYER_PING   = register("entity.gunlayer.ping");
+    public static final SoundEvent GUNLAYER_ECHO   = register("entity.gunlayer.echo");
+    public static final SoundEvent GUNLAYER_LAY    = register("entity.gunlayer.lay");
+    public static final SoundEvent GUNLAYER_SHOT   = register("entity.gunlayer.shot");
+    public static final SoundEvent GUNLAYER_GLANCE = register("entity.gunlayer.glance");
+    public static final SoundEvent GUNLAYER_CLUB   = register("entity.gunlayer.club");
+    public static final SoundEvent GUNLAYER_TROPHY_TURN = register("block.gunlayer_rangefinder.turn");
+    // The Shores' tide of nothing: the swell heard before it rises, and its surf breaking along its front
+    public static final SoundEvent SHORES_SWELL          = register("ambient.shores.swell");
+    public static final SoundEvent SHORES_SURF           = register("ambient.shores.surf");
+    // The Shores' air: wind always, gusts, and the musters' far bells and drums now and then
+    public static final SoundEvent SHORES_WIND           = register("ambient.shores.wind");
+    public static final SoundEvent SHORES_GUST           = register("ambient.shores.gust");
+    public static final SoundEvent SHORES_BELLS          = register("ambient.shores.bells");
+    public static final SoundEvent SHORES_DRUMS          = register("ambient.shores.drums");
+    // The haze over the sea parting on the vision at the Precentor's fall, and closing again
+    public static final SoundEvent SHORES_VISION         = register("ambient.shores.vision");
+    public static final SoundEvent SHORES_VISION_CLOSE   = register("ambient.shores.vision_close");
 
     private VoidHeartSounds()
     {

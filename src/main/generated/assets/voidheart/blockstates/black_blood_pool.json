@@ -1,0 +1,420 @@
+{
+  "variants": {
+    "east=false,north=false,south=false,spilled=false,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_0_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_0_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_0_2"
+      }
+    ],
+    "east=false,north=false,south=false,spilled=false,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_8_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_8_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_8_2"
+      }
+    ],
+    "east=false,north=false,south=false,spilled=true,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_0_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_0_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_0_2"
+      }
+    ],
+    "east=false,north=false,south=false,spilled=true,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_8_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_8_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_8_2"
+      }
+    ],
+    "east=false,north=false,south=true,spilled=false,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_4_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_4_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_4_2"
+      }
+    ],
+    "east=false,north=false,south=true,spilled=false,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_12_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_12_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_12_2"
+      }
+    ],
+    "east=false,north=false,south=true,spilled=true,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_4_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_4_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_4_2"
+      }
+    ],
+    "east=false,north=false,south=true,spilled=true,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_12_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_12_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_12_2"
+      }
+    ],
+    "east=false,north=true,south=false,spilled=false,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_1_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_1_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_1_2"
+      }
+    ],
+    "east=false,north=true,south=false,spilled=false,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_9_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_9_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_9_2"
+      }
+    ],
+    "east=false,north=true,south=false,spilled=true,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_1_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_1_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_1_2"
+      }
+    ],
+    "east=false,north=true,south=false,spilled=true,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_9_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_9_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_9_2"
+      }
+    ],
+    "east=false,north=true,south=true,spilled=false,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_5_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_5_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_5_2"
+      }
+    ],
+    "east=false,north=true,south=true,spilled=false,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_13_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_13_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_13_2"
+      }
+    ],
+    "east=false,north=true,south=true,spilled=true,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_5_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_5_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_5_2"
+      }
+    ],
+    "east=false,north=true,south=true,spilled=true,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_13_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_13_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_13_2"
+      }
+    ],
+    "east=true,north=false,south=false,spilled=false,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_2_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_2_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_2_2"
+      }
+    ],
+    "east=true,north=false,south=false,spilled=false,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_10_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_10_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_10_2"
+      }
+    ],
+    "east=true,north=false,south=false,spilled=true,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_2_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_2_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_2_2"
+      }
+    ],
+    "east=true,north=false,south=false,spilled=true,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_10_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_10_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_10_2"
+      }
+    ],
+    "east=true,north=false,south=true,spilled=false,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_6_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_6_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_6_2"
+      }
+    ],
+    "east=true,north=false,south=true,spilled=false,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_14_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_14_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_14_2"
+      }
+    ],
+    "east=true,north=false,south=true,spilled=true,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_6_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_6_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_6_2"
+      }
+    ],
+    "east=true,north=false,south=true,spilled=true,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_14_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_14_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_14_2"
+      }
+    ],
+    "east=true,north=true,south=false,spilled=false,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_3_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_3_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_3_2"
+      }
+    ],
+    "east=true,north=true,south=false,spilled=false,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_11_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_11_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_11_2"
+      }
+    ],
+    "east=true,north=true,south=false,spilled=true,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_3_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_3_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_3_2"
+      }
+    ],
+    "east=true,north=true,south=false,spilled=true,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_11_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_11_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_11_2"
+      }
+    ],
+    "east=true,north=true,south=true,spilled=false,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_7_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_7_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_7_2"
+      }
+    ],
+    "east=true,north=true,south=true,spilled=false,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_15_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_15_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_15_2"
+      }
+    ],
+    "east=true,north=true,south=true,spilled=true,west=false": [
+      {
+        "model": "voidheart:block/black_blood_pool_7_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_7_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_7_2"
+      }
+    ],
+    "east=true,north=true,south=true,spilled=true,west=true": [
+      {
+        "model": "voidheart:block/black_blood_pool_15_0",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_15_1",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/black_blood_pool_15_2"
+      }
+    ]
+  }
+}

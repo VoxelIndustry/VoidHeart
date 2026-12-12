@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.client.ResearchUnlocks;
 import net.voxelindustry.voidheart.client.screen.ArmillaryScreen;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.oil.Brew;
 import net.voxelindustry.voidheart.common.content.oil.Brews;
 import net.voxelindustry.voidheart.common.content.oil.SinVessel;
@@ -50,6 +51,8 @@ public class VoidHeartREIPlugin implements REIClientPlugin
         registry.add(new ShatterForgeRecipeCategory());
         registry.add(new AthanorRecipeCategory());
         registry.add(new ApparatusComponentsCategory());
+        registry.add(new OrganMakingCategory());
+        registry.addWorkstations(OrganMakingCategory.IDENTIFIER, EntryStacks.of(AbominationContent.AMALGAMATION_ORGAN), EntryStacks.of(AbominationContent.ORGAN_FONT));
 
         registry.addWorkstations(AltarRecipeCategory.IDENTIFIER, EntryStacks.of(VoidHeartBlocks.VOID_ALTAR));
         registry.addWorkstations(ShatterForgeRecipeCategory.IDENTIFIER, EntryStacks.of(VoidHeartBlocks.SHATTER_FORGE));
@@ -83,6 +86,7 @@ public class VoidHeartREIPlugin implements REIClientPlugin
                     Component.translatable("voidheart.rei.refinement.holds_" + holds)));
         }
         registry.add(ApparatusComponentsDisplay.all());
+        OrganMakingDisplay.all().forEach(registry::add);
         EnergyRei.registerDisplays(registry);
         RuneRei.registerDisplays();
         // A recipe a research still locks is refused by the server, so it stays out of sight until that research is done

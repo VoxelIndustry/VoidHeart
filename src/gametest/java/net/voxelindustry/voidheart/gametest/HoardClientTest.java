@@ -111,6 +111,7 @@ public class HoardClientTest implements FabricClientGameTest
                     .createPocket(minecraft.getLevel(VoidHeart.VOID_WORLD_KEY), player(minecraft).getUUID()));
 
             checkCofferRoom(server);
+            checkCofferLimit(context, server);
             checkFilledStorageTaken(server);
             checkHoppersThroughFold(context, server);
             checkUnpoweredFoldRefuses(context, server);
@@ -277,6 +278,71 @@ public class HoardClientTest implements FabricClientGameTest
     {
         var pocket = VoidPocketState.getVoidPocketState(minecraft.overworld()).getHeartData(player(minecraft).getUUID()).pocketPos();
         return pocket.offset(3, 0, 3);
+    }
+
+    /**
+     * Seventeen free spots in the player's pocket for test coffers, beside the pocket's first.
+     */
+    private static java.util.List<BlockPos> freeSpots(MinecraftServer minecraft)
+    {
+        var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+        var pockets = VoidPocketState.getVoidPocketState(minecraft.overworld());
+        var owner = player(minecraft).getUUID();
+        var pocket = pockets.getHeartData(owner).pocketPos();
+        var spots = new java.util.ArrayList<BlockPos>();
+        for (int z = -4; z <= 4 && spots.size() < 17; z++)
+        {
+            for (int x = -4; x <= 4 && spots.size() < 17; x++)
+            {
+                var spot = pocket.offset(x, 0, z);
+                if (voidLevel.getBlockState(spot).isAir() && pockets.ownerAt(spot).filter(owner::equals).isPresent())
+                    spots.add(spot);
+            }
+        }
+        expect(spots.size() == 17, "the pocket has only " + spots.size() + " free spots for test coffers");
+        return spots;
+    }
+
+    /**
+     * Seventeen more coffers beside the pocket's first add room for only eight in all, sixteen once the research that follows entering the Underway is done,
+     * and those past the limit give nothing until a slot frees.
+     */
+    private static void checkCofferLimit(ClientGameTestContext context, TestServerContext server)
+    {
+        var each = HoardBalance.cofferCapacity(BundleSize.LARGE);
+        var spots = server.computeOnServer(HoardClientTest::freeSpots);
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            for (var spot : spots)
+            {
+                voidLevel.setBlockAndUpdate(spot, HoardContent.HOARD_COFFER.defaultBlockState());
+                ((HoardCofferTile) voidLevel.getBlockEntity(spot)).setBundle(largeMemoriam());
+            }
+            expect(hoard(minecraft).cofferCount() == HoardBalance.COFFERS, "a pocket counts " + hoard(minecraft).cofferCount() + " coffers, expected " + HoardBalance.COFFERS);
+            expect(hoard(minecraft).capacity() == each * HoardBalance.COFFERS, "eight coffers gave " + hoard(minecraft).capacity() + " room");
+        });
+        context.waitTicks(40);
+        server.runOnServer(minecraft -> expect(hoard(minecraft).cofferCount() == HoardBalance.COFFERS,
+                "waiting changed how many coffers add room: " + hoard(minecraft).cofferCount()));
+
+        server.runCommand("execute as @a run voidheart research grant voidheart:broad_hoard");
+        for (int waited = 0; waited < 400 && server.computeOnServer(s -> hoard(s).cofferCount()) != HoardBalance.WIDE_COFFERS; waited += 10)
+            context.waitTicks(10);
+        server.runOnServer(minecraft -> expect(hoard(minecraft).capacity() == each * HoardBalance.WIDE_COFFERS,
+                "sixteen coffers gave " + hoard(minecraft).capacity() + " room"));
+
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            for (var spot : spots)
+            {
+                // Emptied first, so no bundle drops where the later checks stand
+                ((HoardCofferTile) voidLevel.getBlockEntity(spot)).setBundle(ItemStack.EMPTY);
+                voidLevel.removeBlock(spot, false);
+            }
+            expect(hoard(minecraft).cofferCount() == 1, "the pocket still counts " + hoard(minecraft).cofferCount() + " coffers after the extra ones went");
+        });
     }
 
     private static ItemStack largeMemoriam()

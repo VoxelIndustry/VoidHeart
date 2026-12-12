@@ -107,13 +107,45 @@ public final class DungeonMobSpawner
      */
     static boolean spawnAt(ServerLevelAccessor level, DungeonMobTable.Placement placement, BlockPos pos)
     {
-        var mob = type(placement.mob()).create(level.getLevel(), EntitySpawnReason.STRUCTURE);
+        var mob = create(level, placement.mob(), placement.surface(), placement.elite(), pos);
         if (mob == null)
             return false;
+        // Counted when it dies, so that a party knows how much of the dungeon has fallen
+        mob.addTag(TRACKED_TAG);
+        level.addFreshEntityWithPassengers(mob);
+        return true;
+    }
+
+    /**
+     * A mob of a dungeon's roster called up by something other than the dungeon's own plan, which its party never counts toward it being cleared.
+     *
+     * @return the mob, already in the world, or null if it could not take shape
+     */
+    public static @Nullable Mob summon(ServerLevelAccessor level, DungeonMob kind, @Nullable EliteAffix elite, BlockPos pos)
+    {
+        var mob = create(level, kind, Direction.UP, elite, pos);
+        if (mob != null)
+            level.addFreshEntityWithPassengers(mob);
+        return mob;
+    }
+
+    /**
+     * Whether a mob of that kind has room to take shape here, out of fire and fluid.
+     */
+    public static boolean canStand(ServerLevelAccessor level, BlockPos pos, DungeonMob kind)
+    {
+        return hasRoom(level, pos, kind) && isSafe(level, pos);
+    }
+
+    private static @Nullable Mob create(ServerLevelAccessor level, DungeonMob kind, Direction surface, @Nullable EliteAffix elite, BlockPos pos)
+    {
+        var mob = type(kind).create(level.getLevel(), EntitySpawnReason.STRUCTURE);
+        if (mob == null)
+            return null;
 
         // A sentinel stands facing the way its plan turned it, which is into its room
-        float yaw = placement.mob() == DungeonMob.SENTINEL_STATUE && placement.surface().getAxis().isHorizontal()
-                    ? placement.surface().toYRot()
+        float yaw = kind == DungeonMob.SENTINEL_STATUE && surface.getAxis().isHorizontal()
+                    ? surface.toYRot()
                     : Math.floorMod(pos.getX() * 31 + pos.getZ() * 17, 360);
         mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
         mob.setYHeadRot(yaw);
@@ -121,16 +153,13 @@ public final class DungeonMobSpawner
         if (mob instanceof CorruptedBarnacle barnacle)
             barnacle.setStage(Math.floorMod(pos.getX() + pos.getY() + pos.getZ(), STAGES));
         if (mob instanceof CrawlerMonster crawler)
-            crawler.settleOn(pos, placement.surface());
+            crawler.settleOn(pos, surface);
 
         mob.setPersistenceRequired();
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
-        if (placement.elite() != null)
-            EliteMobs.make(mob, placement.elite());
-        // Counted when it dies, so that a party knows how much of the dungeon has fallen
-        mob.addTag(TRACKED_TAG);
-        level.addFreshEntityWithPassengers(mob);
-        return true;
+        if (elite != null)
+            EliteMobs.make(mob, elite);
+        return mob;
     }
 
     public static EntityType<? extends Mob> type(DungeonMob mob)
