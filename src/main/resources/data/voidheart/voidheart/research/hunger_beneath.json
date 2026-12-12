@@ -9,6 +9,7 @@
   "hidden_until": [
     "voidheart:daedalus"
   ],
+  "blueprint": "voidheart:hunger_beneath",
   "glyphs": [
     "hunger"
   ]

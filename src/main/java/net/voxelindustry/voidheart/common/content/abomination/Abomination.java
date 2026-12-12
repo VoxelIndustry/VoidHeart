@@ -32,11 +32,13 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -51,7 +53,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimes;
+import net.voxelindustry.voidheart.common.content.abomination.indwelling.Indwelling;
+import net.voxelindustry.voidheart.common.content.abomination.indwelling.IndwellingPayloads;
+import net.voxelindustry.voidheart.common.content.abomination.indwelling.IndwellingRules;
 import net.voxelindustry.voidheart.common.content.abomination.labour.LabourBrain;
+import net.voxelindustry.voidheart.common.content.abomination.labour.Load;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.mob.MalignantBoulder;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
@@ -135,6 +141,26 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** What it last told its player it senses, and whom, so it only speaks again on a change. Not saved. */
     private List<Integer>                         sensed = List.of();
     private @Nullable ServerPlayer                sensedFor;
+    /** The player looking out of it and driving it, on the server, and how they drive it. Not saved: a hold ends with the session. */
+    private @Nullable UUID                        indweller;
+    private IndwellingPayloads.Drive              drive = IndwellingPayloads.Drive.STILL;
+    private int                                   biteCooldown;
+    private int                                   gatherCooldown;
+    /** Ticks left of a ram its player drove it into, along {@link #drivenHeading}. */
+    private int                                   drivenRam;
+    private Vec3                                  drivenHeading = Vec3.ZERO;
+
+    /** On a client, the creature its player looks out of, whose view turns with their mouse rather than with the server. */
+    public interface View
+    {
+        boolean sees(Abomination body);
+
+        float yRot(float partialTick);
+
+        float xRot(float partialTick);
+    }
+
+    public static @Nullable View VIEW;
 
     public Abomination(EntityType<? extends Abomination> type, Level level)
     {
@@ -371,7 +397,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     boolean shouldFollowMaker()
     {
         var owner = followed();
-        return owner != null && followsMaker() && !isPassenger() && !isVehicle() && !owner.isSpectator() && owner.level() == level();
+        return owner != null && indweller == null && followsMaker() && !isPassenger() && !isVehicle() && !owner.isSpectator() && owner.level() == level();
     }
 
     /** Draws it to its maker's side when it has fallen too far behind, as a tamed animal is. */
@@ -563,7 +589,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     public void setTarget(@Nullable LivingEntity target)
     {
-        if (target != null && (!wantsToAttack(target) || isStaying() || combat() == CombatStance.PASSIVE))
+        if (target != null && (indweller != null || !wantsToAttack(target) || isStaying() || combat() == CombatStance.PASSIVE))
             return;
         super.setTarget(target);
     }
@@ -572,6 +598,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     protected void customServerAiStep(ServerLevel level)
     {
         super.customServerAiStep(level);
+        // Its player's jump goes through its jump control, which swims it up in water as it leaps on land
+        if (indweller != null && drive.jump())
+            getJumpControl().jump();
         var target = getTarget();
         if (keepsHome())
             guard(level, target);
@@ -717,7 +746,22 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             ramCooldown--;
         if (spitCooldown > 0)
             spitCooldown--;
-        if (getControllingPassenger() instanceof Player rider)
+        if (biteCooldown > 0)
+            biteCooldown--;
+        if (gatherCooldown > 0)
+            gatherCooldown--;
+        if (indweller != null)
+        {
+            if (!Indwelling.holds(indweller, this))
+                letGo();
+            else
+            {
+                // Sent every tick, so the view its player looks out of keeps up with it
+                needsSync = true;
+                drivenRamTick(level);
+            }
+        }
+        else if (getControllingPassenger() instanceof Player rider)
             ridden(level, rider);
         else if (design.has(AbominationPart.SPIT) && spitCooldown == 0 && !isStunned() && getTarget() instanceof LivingEntity aim && aim.isAlive())
         {
@@ -757,14 +801,23 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     private void spitAt(ServerLevel level, LivingEntity aim)
     {
-        var forward = Vec3.directionFromRotation(0, yBodyRot).scale(getBbWidth() / 2 + 0.2);
-        var from = getEyePosition().add(forward).subtract(0, 0.1, 0);
-        var gob = new AcidGob(level, this, from, (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * AbominationBalance.SPIT_DAMAGE), design.size().ordinal());
+        var from = spitFrom(Vec3.directionFromRotation(0, yBodyRot));
         double dx = aim.getX() - from.x;
         double dz = aim.getZ() - from.z;
         double flat = Math.sqrt(dx * dx + dz * dz);
         // Aimed above the foe by as much as the gob falls on its way there
-        gob.shoot(dx, aim.getY(0.5) - from.y + flat * flat * SPIT_ARC, dz, AbominationBalance.SPIT_SPEED, 2);
+        spit(level, from, new Vec3(dx, aim.getY(0.5) - from.y + flat * flat * SPIT_ARC, dz), 2);
+    }
+
+    private Vec3 spitFrom(Vec3 forward)
+    {
+        return getEyePosition().add(forward.multiply(1, 0, 1).normalize().scale(getBbWidth() / 2 + 0.2)).subtract(0, 0.1, 0);
+    }
+
+    private void spit(ServerLevel level, Vec3 from, Vec3 toward, float inaccuracy)
+    {
+        var gob = new AcidGob(level, this, from, (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * AbominationBalance.SPIT_DAMAGE), design.size().ordinal());
+        gob.shoot(toward.x, toward.y, toward.z, AbominationBalance.SPIT_SPEED, inaccuracy);
         level.addFreshEntity(gob);
         playSound(VoidHeartSounds.ABOMINATION_SPIT, 1, getVoicePitch());
         spitCooldown = AbominationBalance.SPIT_INTERVAL;
@@ -773,7 +826,10 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** Tells the player it follows what its eyes and ears take in, when that changes or the player comes or goes. */
     private void senseAround(ServerLevel level)
     {
-        var player = followed() instanceof ServerPlayer followed && followed.level() == level && followed.distanceTo(this) <= AbominationBalance.SENSE_SHOWN_RANGE
+        // Whoever looks out of it sees what it senses, however far their body stands
+        var indwelling = indweller == null ? null : level.getServer().getPlayerList().getPlayer(indweller);
+        var player = indwelling != null ? indwelling
+                : followed() instanceof ServerPlayer followed && followed.level() == level && followed.distanceTo(this) <= AbominationBalance.SENSE_SHOWN_RANGE
                 ? followed : null;
         var now = player == null ? List.<Integer>of() : CreatureSenses.sense(level, this);
         if (sensedFor != null && sensedFor != player && !sensed.isEmpty())
@@ -867,7 +923,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** Whether a rider flies it, so it moves where they look and gravity lets it be. */
     public boolean flying()
     {
-        return getControllingPassenger() instanceof Player && wingsOpen() && !isInWater();
+        return (getControllingPassenger() instanceof Player || indweller != null) && wingsOpen() && !isInWater();
     }
 
     @Override
@@ -969,6 +1025,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     public void travel(Vec3 input)
     {
+        if (indweller != null && !level().isClientSide())
+            input = indweltInput();
         if (flying())
         {
             travelFlying(input, getSpeed());
@@ -988,7 +1046,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     protected void travelInWater(Vec3 input, double baseGravity, boolean isFalling, double oldY)
     {
         // A ridden finned mount swims where its rider looks, neither sinking nor rising on its own
-        if (design.has(AbominationPart.FINS) && getControllingPassenger() instanceof Player)
+        if (design.has(AbominationPart.FINS) && (getControllingPassenger() instanceof Player || indweller != null))
         {
             moveRelative(getSpeed(), input);
             move(MoverType.SELF, getDeltaMovement());
@@ -1025,7 +1083,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     @Override
     protected boolean canAddPassenger(Entity passenger)
     {
-        return getPassengers().size() < seats();
+        return indweller == null && getPassengers().size() < seats();
     }
 
     @Override
@@ -1104,6 +1162,240 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (isInWater() && design.has(AbominationPart.FINS))
             return (float) stats.swimSpeed();
         return (float) getAttributeValue(Attributes.MOVEMENT_SPEED);
+    }
+
+    // Indwelling ------------------------------------------------------------------------------------------------------
+
+    public @Nullable UUID indweller()
+    {
+        return indweller;
+    }
+
+    /** A player now looks out of it and drives it: it drops what it was doing and its goals rest until they let go. */
+    public void indwell(ServerPlayer player)
+    {
+        indweller = player.getUUID();
+        drive = new IndwellingPayloads.Drive(0, 0, false, false, getYRot(), getXRot());
+        setTarget(null);
+        navigation.stop();
+        updateControlFlags();
+    }
+
+    /** Its player let go: it takes up again what it was told to do. */
+    public void letGo()
+    {
+        indweller = null;
+        drive = IndwellingPayloads.Drive.STILL;
+        if (drivenRam > 0)
+        {
+            drivenRam = 0;
+            setRamming(false);
+            startRamCooldown();
+        }
+        setXRot(0);
+        updateControlFlags();
+    }
+
+    public void drive(IndwellingPayloads.Drive drive)
+    {
+        this.drive = drive;
+    }
+
+    /** What its player can do through it, on the first slots of their hotbar. */
+    public List<IndwellingRules.Action> indwellingBar()
+    {
+        return IndwellingRules.bar(design.has(AbominationPart.HORNS), design.has(AbominationPart.SPIT), isLabourer());
+    }
+
+    @Override
+    protected void updateControlFlags()
+    {
+        super.updateControlFlags();
+        // Driven by a player, its goals neither move nor turn it, nor pick its foes
+        boolean free = indweller == null;
+        if (!free)
+        {
+            goalSelector.setControlFlag(Goal.Flag.MOVE, false);
+            goalSelector.setControlFlag(Goal.Flag.JUMP, false);
+            goalSelector.setControlFlag(Goal.Flag.LOOK, false);
+        }
+        targetSelector.setControlFlag(Goal.Flag.TARGET, free);
+    }
+
+    /** Where its player drives it, as a rider steers a mount: where they look when it flies or swims, else along the ground. */
+    private Vec3 indweltInput()
+    {
+        setYRot(drive.yaw());
+        setXRot(drive.pitch() * 0.5F);
+        yBodyRot = yHeadRot = drive.yaw();
+        if (drivenRam > 0)
+            yBodyRot = yHeadRot = (float) (Math.atan2(drivenHeading.z, drivenHeading.x) * (180 / Math.PI)) - 90;
+        if (isStunned() || drivenRam > 0)
+            return Vec3.ZERO;
+        boolean swims = isInWater() && design.has(AbominationPart.FINS);
+        float speed = flying() ? (float) stats.flySpeed() : swims ? (float) stats.swimSpeed() : (float) getAttributeValue(Attributes.MOVEMENT_SPEED);
+        if (drive.sprint() && !flying())
+            speed *= (float) IndwellingRules.SPRINT_SPEED;
+        setSpeed(speed);
+        if (flying() || swims)
+        {
+            float forward = 0;
+            float up = 0;
+            if (drive.forward() != 0)
+            {
+                forward = Mth.cos(drive.pitch() * Mth.DEG_TO_RAD);
+                up = -Mth.sin(drive.pitch() * Mth.DEG_TO_RAD);
+                if (drive.forward() < 0)
+                {
+                    forward *= -0.5F;
+                    up *= -0.5F;
+                }
+            }
+            if (drive.jump())
+                up += 0.5F;
+            return new Vec3(drive.strafe() * 0.5F, up, forward);
+        }
+        return new Vec3(drive.strafe() * 0.5F, 0, drive.forward() <= 0 ? drive.forward() * 0.5F : drive.forward());
+    }
+
+    /**
+     * Takes an action its player picked, at what they aim at if it suits; returns how long before it can be taken again, or 0 when it could not be taken.
+     */
+    public int actIndwelt(ServerLevel level, IndwellingRules.Action action, @Nullable Entity aimed)
+    {
+        if (isStunned())
+            return 0;
+        switch (action)
+        {
+            case BITE ->
+            {
+                if (biteCooldown > 0)
+                    return 0;
+                biteCooldown = IndwellingRules.BITE_INTERVAL;
+                var foe = biteTarget(level, aimed);
+                if (foe != null)
+                    doHurtTarget(level, foe);
+                return IndwellingRules.BITE_INTERVAL;
+            }
+            case RAM ->
+            {
+                if (!ramReady() || drivenRam > 0 || !onGround())
+                    return 0;
+                drivenRam = IndwellingRules.RAM_RUN;
+                drivenHeading = Vec3.directionFromRotation(0, drive.yaw());
+                setRamming(true);
+                playSound(voice().hurt(), 1, getVoicePitch() * 0.8F);
+                return IndwellingRules.RAM_RUN + AbominationBalance.RAM_COOLDOWN;
+            }
+            case SPIT ->
+            {
+                if (!design.has(AbominationPart.SPIT) || spitCooldown > 0)
+                    return 0;
+                var look = Vec3.directionFromRotation(drive.pitch(), drive.yaw());
+                spit(level, spitFrom(look), look.add(0, 0.05, 0), 0.5F);
+                return AbominationBalance.SPIT_INTERVAL;
+            }
+            case GATHER ->
+            {
+                if (!isLabourer() || gatherCooldown > 0)
+                    return 0;
+                gatherCooldown = IndwellingRules.GATHER_INTERVAL;
+                gather(level);
+                return IndwellingRules.GATHER_INTERVAL;
+            }
+            default ->
+            {
+                return 0;
+            }
+        }
+    }
+
+    /** What its player's bite lands on: what they aim at within its reach, or else the nearest foe in reach before it. */
+    private @Nullable LivingEntity biteTarget(ServerLevel level, @Nullable Entity aimed)
+    {
+        if (aimed instanceof LivingEntity living && bites(living))
+            return living;
+        var look = Vec3.directionFromRotation(0, drive.yaw());
+        LivingEntity best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (var foe : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(getBbWidth() + 2), this::bites))
+        {
+            var toward = foe.position().subtract(position()).multiply(1, 0, 1);
+            double distance = toward.length();
+            if (distance > 1.0E-3 && toward.scale(1 / distance).dot(look) < 0.5)
+                continue;
+            if (distance < bestDistance)
+            {
+                best = foe;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    private boolean bites(LivingEntity foe)
+    {
+        return foe != this && foe.isAlive() && !foe.getUUID().equals(indweller) && wantsToAttack(foe) && isWithinMeleeAttackRange(foe);
+    }
+
+    /** A ram its player drove it into runs on along its line until it strikes a foe or a wall, or gives out. */
+    private void drivenRamTick(ServerLevel level)
+    {
+        if (drivenRam <= 0)
+            return;
+        drivenRam--;
+        var motion = getDeltaMovement();
+        setDeltaMovement(drivenHeading.x * AbominationBalance.RAM_SPEED, motion.y, drivenHeading.z * AbominationBalance.RAM_SPEED);
+        for (var foe : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.4),
+                foe -> foe != this && foe.isAlive() && !foe.getUUID().equals(indweller) && wantsToAttack(foe)))
+        {
+            ramInto(level, foe, drivenHeading);
+            drivenRam = 0;
+            break;
+        }
+        if (horizontalCollision && drivenRam < IndwellingRules.RAM_RUN - 1)
+            drivenRam = 0;
+        if (drivenRam == 0)
+        {
+            setRamming(false);
+            startRamCooldown();
+            // Cut short by a foe or a wall, the cooldown starts sooner than its player's bar was told
+            Indwelling.spent(level, this, IndwellingRules.Action.RAM, AbominationBalance.RAM_COOLDOWN);
+        }
+    }
+
+    /** A labourer takes up the loose things around it into what it carries, to haul to its depot once let go. */
+    private void gather(ServerLevel level)
+    {
+        boolean took = false;
+        for (var item : level.getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(IndwellingRules.GATHER_REACH), ItemEntity::isAlive))
+        {
+            int before = item.getItem().getCount();
+            var left = Load.add(labour.load(), item.getItem().copy());
+            if (left.getCount() == before)
+                continue;
+            took = true;
+            if (left.isEmpty())
+                item.discard();
+            else
+                item.setItem(left);
+        }
+        if (took)
+            playSound(SoundEvents.ITEM_PICKUP, 0.6F, 0.6F + random.nextFloat() * 0.3F);
+    }
+
+    @Override
+    public float getViewYRot(float partialTick)
+    {
+        var view = VIEW;
+        return view != null && view.sees(this) ? view.yRot(partialTick) : super.getViewYRot(partialTick);
+    }
+
+    @Override
+    public float getViewXRot(float partialTick)
+    {
+        var view = VIEW;
+        return view != null && view.sees(this) ? view.xRot(partialTick) : super.getViewXRot(partialTick);
     }
 
     // Harm ------------------------------------------------------------------------------------------------------------
@@ -1232,6 +1524,14 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         // What a labourer carried falls with it
         for (var carried : labour.load().removeAllItems())
             spawnAtLocation(level, carried);
+    }
+
+    @Override
+    public void die(DamageSource source)
+    {
+        super.die(source);
+        if (indweller != null && level() instanceof ServerLevel level)
+            Indwelling.died(level, this);
     }
 
     /** Notes in its maker's roster where it stands, or that it went into a jar from here. */

@@ -118,6 +118,8 @@
     "client.MixinAvatarRendererVoidArmor",
     "client.MixinLivingEntityRendererVoidArmor",
     "client.MixinPlayerModelVoidArmor",
+    "client.MixinMinecraftIndwelling",
+    "client.MixinGameRendererIndwelling",
     "client.MixinMinecraftOculusControls",
     "client.MixinMinecraftVoidArmor",
     "client.MixinMouseHandlerVoidArmor",

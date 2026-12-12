@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.screen.PinnedPage;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen;
+import net.voxelindustry.voidheart.common.content.blight.Blueprints;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.PlayerKnowledge;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -298,11 +299,13 @@ public class ResearchScreenClientTest implements FabricClientGameTest
             context.waitTicks(10);
             context.takeScreenshot("research-ui-craft-many-hover");
 
-            // The Deities stay hidden until the Daedalus is done, and Maw comes further through behind the map with each one read
+            // The Deities stay hidden until the Daedalus is walked, done or not, and Maw comes further through behind the map with each one read
             hover(context, new int[] { 2, 2 });
-            if (context.computeOnClient(client -> screen(client).mawStage()) != -1)
-                throw new AssertionError("The Deities show before the Daedalus is done");
             server.runOnServer(minecraft -> knowledge(minecraft).grant(id("daedalus")));
+            context.waitTicks(20);
+            if (context.computeOnClient(client -> screen(client).mawStage()) != -1)
+                throw new AssertionError("The Deities show before the Daedalus is walked");
+            server.runOnServer(minecraft -> knowledge(minecraft).learnBlueprint(Blueprints.HUNGER_BENEATH));
             context.waitTicks(20);
             captureMaw(context, 0);
             String[] deities = { "hunger_beneath", "litany_of_teeth", "gullet", "maw" };

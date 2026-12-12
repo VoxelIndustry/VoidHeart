@@ -173,6 +173,14 @@ public final class SecondHeart
         }
     }
 
+    /** What this lethal blow meets: the heart, a held totem, a reform under way, or nothing at all. */
+    public static HeartRules.Verdict verdict(ServerPlayer player, DamageSource source)
+    {
+        var state = state(player);
+        return HeartRules.onLethal(state.owned(), state.recharge(), sequence(player) != null, totemWouldSave(player, source),
+                source.is(DamageTypes.GENERIC_KILL));
+    }
+
     private static boolean totemWouldSave(Player player, DamageSource source)
     {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))
