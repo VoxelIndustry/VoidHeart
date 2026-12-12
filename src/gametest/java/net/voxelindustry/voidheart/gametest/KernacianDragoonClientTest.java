@@ -26,6 +26,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.fight.FightParty;
+import net.voxelindustry.voidheart.common.content.mob.DragoonPace;
 import net.voxelindustry.voidheart.common.content.mob.DragoonAdaptation;
 import net.voxelindustry.voidheart.common.content.mob.DragoonAdaptation.Kind;
 import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
@@ -363,7 +365,7 @@ public class KernacianDragoonClientTest implements FabricClientGameTest
                 expect(DragoonAdaptation.count(packed, kind) >= 1, kind + " should have adapted, got " + DragoonAdaptation.count(packed, kind));
             expect(DragoonAdaptation.count(packed, Kind.MAGIC) == DragoonAdaptation.MAX_HITS, "The void must not count as any kind");
 
-            // Against a party of two each step needs half as much again, so a blow of 10 is one step, not the two it is alone
+            // Against a party of two each step needs three quarters as much again, so a blow of 10 is one step, not the two it is alone
             var paired = spawn(minecraft, ADAPT_X + 3.5, 6.5);
             paired.setNoAi(true);
             long now = level.getGameTime();
@@ -521,8 +523,50 @@ public class KernacianDragoonClientTest implements FabricClientGameTest
         {
             var player = player(minecraft);
             expect(player.getHealth() < player.getMaxHealth(), "The kick should hurt");
+            var dragoon = first(minecraft);
+            expect(dragoon.getAttributeValue(Attributes.MOVEMENT_SPEED) == dragoon.getAttributeBaseValue(Attributes.MOVEMENT_SPEED),
+                    "Alone it should walk at its own pace, walks at " + dragoon.getAttributeValue(Attributes.MOVEMENT_SPEED));
+
+            // A second player joins: it walks faster and its next kick comes round sooner
+            dragoon.fightParty().engage(java.util.UUID.fromString("a1a1a1a1-0000-4000-8000-0000000000d3"), minecraft.overworld().getGameTime());
+            net.voxelindustry.voidheart.common.content.fight.FightParties.rescale(dragoon);
+            setIntField(dragoon, KernacianDragoon.class, "kickCooldown", 0);
+            heal(minecraft);
+        });
+        face(server, x + 0.5, FEET, 0.5, -90, 0);
+        context.waitTicks(2);
+        server.runOnServer(minecraft ->
+        {
+            var dragoon = first(minecraft);
+            double expected = dragoon.getAttributeBaseValue(Attributes.MOVEMENT_SPEED) * DragoonPace.speedMultiplier(2);
+            expect(Math.abs(dragoon.getAttributeValue(Attributes.MOVEMENT_SPEED) - expected) < 1e-6,
+                    "Against two it should walk at " + expected + ", walks at " + dragoon.getAttributeValue(Attributes.MOVEMENT_SPEED));
+            expect(dragoon.getMaxHealth() == (float) (400 * FightParty.healthMultiplier(2, KernacianDragoon.HEALTH_PER_MATE)),
+                    "Against two it should have " + 400 * FightParty.healthMultiplier(2, KernacianDragoon.HEALTH_PER_MATE) + " health, has " + dragoon.getMaxHealth());
+        });
+        waitFor(context, server, 100, "The dragoon should kick again", minecraft -> first(minecraft).kickTicks() >= KernacianDragoon.KICK_WINDUP_TICKS);
+        waitFor(context, server, 40, "The second kick should finish", minecraft -> first(minecraft).kickTicks() == 0);
+        server.runOnServer(minecraft ->
+        {
+            int cooldown = kickCooldownOf(first(minecraft));
+            int paced = DragoonPace.kickCooldown(40, 2);
+            expect(cooldown > 0 && cooldown <= paced, "Against two its kick should come round within " + paced + " ticks, waits " + cooldown);
         });
         clearScene(server);
+    }
+
+    private static int kickCooldownOf(KernacianDragoon dragoon)
+    {
+        try
+        {
+            var field = KernacianDragoon.class.getDeclaredField("kickCooldown");
+            field.setAccessible(true);
+            return field.getInt(dragoon);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError(e);
+        }
     }
 
     // ---------------------------------------------------------------------------------------------

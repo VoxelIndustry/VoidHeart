@@ -69,12 +69,18 @@ public final class VoidFireBeam
     /** @return which way the beam points at this tick: straight at its target while charging, then turning after it no faster than it may */
     public static Vec3 aim(Vec3 current, Vec3 wanted, int ticks)
     {
+        return aim(current, wanted, ticks, TURN);
+    }
+
+    /** As {@link #aim(Vec3, Vec3, int)}, turning at most this many radians a tick once it fires. */
+    public static Vec3 aim(Vec3 current, Vec3 wanted, int ticks, double turn)
+    {
         if (ticks <= CHARGE_TICKS || current.lengthSqr() < 1e-6)
             return wanted;
         double angle = Math.acos(Mth.clamp(current.dot(wanted), -1, 1));
-        if (angle <= TURN)
+        if (angle <= turn)
             return wanted;
-        return current.lerp(wanted, TURN / angle).normalize();
+        return current.lerp(wanted, turn / angle).normalize();
     }
 
     /** @return where the beam stops: at its full range, or at the first block in its way */
