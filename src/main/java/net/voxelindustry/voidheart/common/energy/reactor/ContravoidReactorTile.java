@@ -204,8 +204,17 @@ public class ContravoidReactorTile extends TileBase
 
     private Situation situation(Fuel fuel)
     {
+        boolean fusion = fuel.essence() != null && fuel.essence().holdsAllicium();
         return new Situation(complete, powered, fuel.contravoid() == null ? 0 : fuel.contravoid().amount(),
-                fuel.essence() == null ? 0 : fuel.essence().fuel(), credit, fuel.essence() != null && fuel.essence().holdsAllicium());
+                essencePairs(fuel, fusion ? ReactorEssence.ALLICIUM : ReactorEssence.FIERY), credit, fusion);
+    }
+
+    /**
+     * Pairs the essence intake holds, an essence counted by the eight a Contravoid cancels.
+     */
+    private static int essencePairs(Fuel fuel, ReactorEssence essence)
+    {
+        return fuel.essence() == null ? 0 : fuel.essence().fuel() / essence.essencePerPair();
     }
 
     private void burn(ServerLevel level, Fuel fuel)
@@ -214,14 +223,14 @@ public class ContravoidReactorTile extends TileBase
         if (essence == null)
             essence = ReactorEssence.FIERY;
 
-        var step = ReactorBurn.step(essence, fuel.contravoid() == null ? 0 : fuel.contravoid().amount(), fuel.essence() == null ? 0 : fuel.essence().fuel(),
+        var step = ReactorBurn.step(essence, fuel.contravoid() == null ? 0 : fuel.contravoid().amount(), essencePairs(fuel, essence),
                 credit, amount -> VoidEnergy.offer(level, worldPosition, amount));
         if (step.pairs() > 0)
         {
             if (essence.consumesContravoid() && fuel.contravoid() != null)
                 fuel.contravoid().burn(step.pairs());
             if (fuel.essence() != null)
-                fuel.essence().burn(step.pairs());
+                fuel.essence().burn(step.pairs() * essence.essencePerPair());
         }
         if (step.pairs() > 0 || step.credit() != credit || essence != burning)
             setChanged();

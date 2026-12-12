@@ -29,6 +29,14 @@ public enum ReactorEssence
     }
 
     /**
+     * Essence one pair takes from the intake: {@link ReactorBalance#ESSENCE_PER_PAIR}, but allicium counts its own pairs.
+     */
+    public int essencePerPair()
+    {
+        return consumesContravoid() ? ReactorBalance.ESSENCE_PER_PAIR : 1;
+    }
+
+    /**
      * Void energy one pair gives with this essence.
      */
     public double pairEnergy()

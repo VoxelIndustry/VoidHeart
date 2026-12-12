@@ -1,15 +1,24 @@
 package net.voxelindustry.voidheart.common.energy.reactor;
 
 /**
- * Numbers owned by the Contravoid reactor, copied from docs/plans/energy-numbers.md (N0). A pair is one Contravoid cancelled against one essence.
- * Rows N0 doesn't give are marked as W10's own guesses.
+ * Numbers owned by the Contravoid reactor, first copied from docs/plans/energy-numbers.md (N0). A pair is one Contravoid cancelled against
+ * {@link #ESSENCE_PER_PAIR} essence. Rows N0 doesn't give are marked as W10's own guesses.
+ * <p>
+ * Retuned against the Contravoid players can gather: a fullest burn takes 18,000 Contravoid an hour and the least 4,500, which two spikes bleeding
+ * half their nodes and a fissure torn wide keep up with. It took eight times that before, more than any player made. The essence it draws, the
+ * energy it gives and how long a shard of allicium lasts are as they were.
  */
 public final class ReactorBalance
 {
     /**
-     * Sim: void energy one pair gives with Fiery, scaled by the essence's factor below.
+     * Retuned: essence one Contravoid cancels. Allicium, burning without Contravoid, counts its own pairs.
      */
-    public static final double PAIR_ENERGY = 200;
+    public static final int ESSENCE_PER_PAIR = 8;
+
+    /**
+     * Retuned: void energy one pair gives with Fiery, scaled by the essence's factor below; 200 for each essence it cancels, as before.
+     */
+    public static final double PAIR_ENERGY = 200 * ESSENCE_PER_PAIR;
 
     /**
      * Sim: factors on {@link #PAIR_ENERGY} for each essence cancelled against Contravoid.
@@ -30,7 +39,7 @@ public final class ReactorBalance
     /**
      * Ruled: pairs one allicium shard burns, a minute at the fullest burn.
      */
-    public static final int SHARD_PAIRS = 60 * 20 * 2;
+    public static final int SHARD_PAIRS = 60 * 20 * 2 / ESSENCE_PER_PAIR;
 
     /**
      * Guess: allicium shards an intake holds, an hour of the fullest burn.
@@ -38,9 +47,10 @@ public final class ReactorBalance
     public static final int INTAKE_SHARDS = 64;
 
     /**
-     * Sim: most pairs burned a tick, so 400 VE/t with Fiery (320 Stillness, 500 Suffering), which needs 3 large pylons.
+     * Retuned: most pairs burned a tick, so 400 VE/t with Fiery (320 Stillness, 500 Suffering), which needs 3 large pylons: a quarter of a Contravoid
+     * and two essence a tick.
      */
-    public static final double MAX_PAIRS = 2;
+    public static final double MAX_PAIRS = 2D / ESSENCE_PER_PAIR;
 
     /**
      * Sim: the least it burns while lit, as a share of {@link #MAX_PAIRS}, whatever the network takes.

@@ -40,10 +40,10 @@ public final class PearlBalance
     public static final int FIERY_TANK = 1_000;
 
     /**
-     * Guess: pairs a Contravoid reactor cancels for each seed it throws off. At its fullest burn of 2 pairs a tick that is one an hour, and one in
+     * Guess: pairs a Contravoid reactor cancels for each seed it throws off. At its fullest burn that is one an hour, and one in
      * four hours at its least.
      */
-    public static final double SEED_PAIRS = 2 * 60 * 60 * 20;
+    public static final double SEED_PAIRS = net.voxelindustry.voidheart.common.energy.reactor.ReactorBalance.MAX_PAIRS * 60 * 60 * 20;
 
     /** How far below a ripe pearl a Boundless Vessel can stand and be pressed onto: one to three blocks of air between, where the lens forms. */
     public static final int VESSEL_REACH = 4;
