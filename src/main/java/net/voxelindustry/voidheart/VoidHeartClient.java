@@ -242,6 +242,7 @@ public class VoidHeartClient implements ClientModInitializer
                 pillar -> pillar.isForgeSource() ? 1.2 : 1.1));
         BlockEntityRenderers.register(VoidHeartTiles.BLESSED_CRADLE, ctx -> new FloatingItemRender<BlessedCradleTile>(ctx, BlessedCradleTile::getContents, 0.85));
         BlockEntityRenderers.register(RuneContent.RUNE_PEDESTAL_TILE, RunePedestalRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonContent.CONTRAVOID_PYLON_TILE, net.voxelindustry.voidheart.client.render.underway.ContravoidPylonRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SHROUD_ALTAR, ShroudAltarRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.recollection.RecollectionContent.BUILD_PROJECTOR_TILE, BuildProjectorRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.FUNERARY_ORB, FuneraryOrbRender::new);
@@ -392,6 +393,7 @@ public class VoidHeartClient implements ClientModInitializer
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
         net.voxelindustry.voidheart.client.shores.ShoresClient.register();
+        net.voxelindustry.voidheart.client.underway.ConvoyClient.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
         net.voxelindustry.voidheart.client.SingingSway.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.SingingSway::tick);

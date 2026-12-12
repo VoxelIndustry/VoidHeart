@@ -68,6 +68,8 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(VoidSkeletonModel.LAYER, VoidSkeletonModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(VoidArmorModel.LAYER, VoidArmorModel::createLayer);
         ModelLayerRegistry.registerModelLayer(VoidGhoulModel.LAYER, VoidGhoulModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.ArmoredConvoyModel.HEAD, net.voxelindustry.voidheart.client.model.mob.ArmoredConvoyModel::createHeadLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.ArmoredConvoyModel.CAR, net.voxelindustry.voidheart.client.model.mob.ArmoredConvoyModel::createCarLayer);
         ModelLayerRegistry.registerModelLayer(WraithModel.LAYER, WraithModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(SentinelStatueModel.LAYER, SentinelStatueModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.ForemanModel.LAYER, net.voxelindustry.voidheart.client.model.mob.ForemanModel::createBodyLayer);
@@ -176,6 +178,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.DIVER, DiverRender::new);
         EntityRenderers.register(VoidHeartEntities.REGISTRAR, RegistrarRender::new);
         EntityRenderers.register(VoidHeartEntities.PENDULUM, PendulumRender::new);
+        EntityRenderers.register(VoidHeartEntities.ARMORED_CONVOY, ArmoredConvoyRender::new);
         EntityRenderers.register(VoidHeartEntities.KERNACIAN_MESS, net.voxelindustry.voidheart.client.render.atelier.KernacianMessRender::new);
         EntityRenderers.register(VoidHeartEntities.TREANT, TreantRender::new);
         EntityRenderers.register(VoidHeartEntities.MARIONETTE_SOLDIER,

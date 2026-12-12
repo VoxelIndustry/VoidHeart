@@ -14,6 +14,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
 import java.util.concurrent.CompletableFuture;
@@ -82,6 +83,12 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 .add(vanilla("ender_dragon"))
                 .add(vanilla("wither"));
 
+        // A Contravoid field sickens monsters, but no boss, warden, head mob or head unit, pilgrim or player's creature, so it never stands in for a fight
+        tag(VoidHeartTags.RESISTS_VOID_SICKNESS, ARMORED_CONVOY, STOKER, MARSHAL, GUNLAYER, TREANT, CANTOR, FOREMAN, SENESCHAL, UNDERTOW, CAP_MOTHER, COLONY_BELL,
+                AUROCHS, SANDCLAD, PENITENT, PEACOCK, UNDERSTUDY, LAMMERGEIER, WEEPER, FERRYMAN, LAMPLIGHTER, TALLYMAN, ALMONER, THURIFER, PRECENTOR,
+                AbominationContent.SMALL_ABOMINATION, AbominationContent.MEDIUM_ABOMINATION, AbominationContent.LARGE_ABOMINATION)
+                .addTag(VoidHeartTags.SHRUGS_OFF_CREATURES)
+                .addTag(VoidHeartTags.RUNE_BOSSES);
         // Bosses never rise for the scythe blight
         tag(HarvestWraith.UNHARVESTABLE, VILE_FLESH_MASS, KERNACIAN_DRAGOON)
                 .add(vanilla("ender_dragon"))

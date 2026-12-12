@@ -341,6 +341,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.underway.security.MachineRefits.register();
         net.voxelindustry.voidheart.common.content.underway.SteamClouds.register();
         net.voxelindustry.voidheart.common.content.underway.SurgeWaves.register();
+        net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyHauntings.register();
         Mausoleums.register();
         net.voxelindustry.voidheart.common.content.fight.FightParties.register();
         ServerTickEvents.END_SERVER_TICK.register(Curses::tickServer);

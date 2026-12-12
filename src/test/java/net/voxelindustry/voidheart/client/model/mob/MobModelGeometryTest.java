@@ -75,6 +75,8 @@ class MobModelGeometryTest
             new Model("stoker", StokerModel::createBodyLayer, "stoker"),
             new Model("marshal", MarshalModel::createBodyLayer, "marshal"),
             new Model("gunlayer", GunlayerModel::createBodyLayer, "gunlayer"),
+            new Model("armored_convoy_head", ArmoredConvoyModel::createHeadLayer, "armored_convoy"),
+            new Model("armored_convoy_car", ArmoredConvoyModel::createCarLayer, "armored_convoy"),
             new Model("kernacian_dragoon", KernacianDragoonModel::createBodyLayer, "kernacian_dragoon"),
             new Model("ingrown", IngrownModel::createBodyLayer, "ingrown"),
             new Model("conductor", ConductorModel::createBodyLayer, "conductor"),

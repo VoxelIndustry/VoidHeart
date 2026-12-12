@@ -72,6 +72,7 @@
   ],
   "client": [
     "client.MixinAtmosphericFogClarity",
+    "client.MixinFogRendererConvoy",
     "client.MixinGuiGraphicsAppetiteSparks",
     "client.MixinClientLevelWeeping",
     "client.MixinSkyRendererShores",

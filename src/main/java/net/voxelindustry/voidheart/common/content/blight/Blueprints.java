@@ -36,7 +36,9 @@ public final class Blueprints
     public static final Identifier HOARD_BAG    = Identifier.fromNamespaceAndPath(MODID, "hoard_bag");
     /** Learned on first holding a Portolan, never from a contraption. */
     public static final Identifier WORLD_TRAWLER = Identifier.fromNamespaceAndPath(MODID, "world_trawler");
-    public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS);
+    /** Learned on first meeting the Armored Convoy, never from a contraption. */
+    public static final Identifier CONTRAVOID_PYLON = Identifier.fromNamespaceAndPath(MODID, "contravoid_pylon");
+    public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS, CONTRAVOID_PYLON);
 
     /** The litany a mausoleum's sarcophagus favours. */
     public static final Identifier FUNERARY_FLAME = Identifier.fromNamespaceAndPath(MODID, "funerary_flame");
