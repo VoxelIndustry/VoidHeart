@@ -17,6 +17,9 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.client.screen.KernacianCarvings;
+import net.voxelindustry.voidheart.client.screen.RuneCarving;
+import net.voxelindustry.voidheart.common.content.rune.RuneScript;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.TallymanPattern;
 
@@ -33,6 +36,18 @@ public class TallyMarkRender extends EntityRenderer<TallyMark, TallyMarkRender.S
 {
     public static final Identifier  TEXTURE    = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/pilgrim/tally_mark.png");
     private static final RenderType TYPE       = RenderTypes.entityTranslucentEmissive(TEXTURE);
+    /** The Tallyman's Count, a litany's: the same strokes in Stillness blue, and its count a ring of the script's characters. */
+    public static final Identifier  LITANY_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/entity/litany/tallymans_count.png");
+    private static final RenderType LITANY_TYPE    = RenderTypes.entityTranslucentEmissive(LITANY_TEXTURE);
+    private static final RenderType SCRIPT_TYPE    = RenderTypes.entityTranslucentEmissive(KernacianCarvings.SCRIPT);
+    /** The script atlas: one row of characters this many pixels square, on a sheet this size. */
+    private static final int        SCRIPT_CELL    = RuneCarving.SOURCE;
+    private static final float      SCRIPT_W       = 96;
+    private static final float      SCRIPT_H       = 32;
+    /** The count's ring of characters over the head: its radius, how fast it turns in degrees a tick, and their tint. */
+    private static final float      RING_RADIUS    = 0.5F;
+    private static final float      RING_TURN      = 1.5F;
+    private static final int        STILLNESS_RGB  = 0x7FB8FF;
     public static final float       SHEET      = 64;
     private static final float      PIXEL      = 1 / 16F;
     private static final int        GLOW_LIGHT = LightCoordsUtil.pack(15, 15);
@@ -73,6 +88,8 @@ public class TallyMarkRender extends EntityRenderer<TallyMark, TallyMarkRender.S
 
     public static class State extends EntityRenderState
     {
+        boolean litany;
+        float   age;
         boolean falling;
         boolean hidden;
         int     strokes;
@@ -101,6 +118,8 @@ public class TallyMarkRender extends EntityRenderer<TallyMark, TallyMarkRender.S
     {
         super.extractRenderState(mark, state, partialTicks);
         state.falling = mark.falling();
+        state.litany = mark.isLitany();
+        state.age = mark.tickCount + partialTicks;
         state.strokes = mark.strokes();
         state.lost = mark.lostFade(partialTicks, LOST_TICKS);
         state.striking = Math.min(1, mark.striking() / (float) TallymanPattern.STRIKE_TICKS);
@@ -133,6 +152,8 @@ public class TallyMarkRender extends EntityRenderer<TallyMark, TallyMarkRender.S
         super.submit(state, poseStack, collector, camera);
         if (state.falling)
             submitBlow(state, poseStack, collector);
+        else if (!state.hidden && state.litany)
+            submitLitanyCount(state, poseStack, collector, camera);
         else if (!state.hidden)
             submitCount(state, poseStack, collector, camera);
     }
@@ -167,6 +188,35 @@ public class TallyMarkRender extends EntityRenderer<TallyMark, TallyMarkRender.S
         poseStack.popPose();
     }
 
+    /** The litany's count: a slowly turning ring of the script's characters over the head, each facing whoever looks, going out one by one. */
+    private static void submitLitanyCount(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
+    {
+        float turn = state.age * RING_TURN * Mth.DEG_TO_RAD;
+        float half = SCRIPT_CELL / 2F * PIXEL;
+        for (int i = 0; i < TallymanPattern.STROKES; i++)
+        {
+            float alpha = i < state.strokes ? COUNT_ALPHA : i == state.strokes ? COUNT_ALPHA * state.lost : 0;
+            if (alpha <= 0)
+                continue;
+            float angle = turn + i * Mth.TWO_PI / TallymanPattern.STROKES;
+            int character = Math.floorMod(i * 7 + 3, RuneScript.CHARACTERS);
+            float u = character * SCRIPT_CELL;
+            int color = ARGB.color((int) alpha, STILLNESS_RGB);
+            poseStack.pushPose();
+            poseStack.translate(state.headX + Mth.cos(angle) * RING_RADIUS, state.headY, state.headZ + Mth.sin(angle) * RING_RADIUS);
+            poseStack.rotate(camera.orientation);
+            collector.submitCustomGeometry(poseStack, SCRIPT_TYPE, (pose, buffer) ->
+            {
+                float u0 = u / SCRIPT_W, u1 = (u + SCRIPT_CELL) / SCRIPT_W, v1 = SCRIPT_CELL / SCRIPT_H;
+                vertex(pose, buffer, -half, -half, 0, u0, v1, color, 0, 0, 1);
+                vertex(pose, buffer, half, -half, 0, u1, v1, color, 0, 0, 1);
+                vertex(pose, buffer, half, half, 0, u1, 0, color, 0, 0, 1);
+                vertex(pose, buffer, -half, half, 0, u0, 0, color, 0, 0, 1);
+            });
+            poseStack.popPose();
+        }
+    }
+
     /** A quad facing +z from its bottom left, its sheet's region from its top left, y up. */
     private static void flat(PoseStack.Pose pose, VertexConsumer buffer, float x, float y, float w, float h, float u, float v, float uw, float vh, int color)
     {
@@ -179,6 +229,7 @@ public class TallyMarkRender extends EntityRenderer<TallyMark, TallyMarkRender.S
 
     private static void submitBlow(State state, PoseStack poseStack, SubmitNodeCollector collector)
     {
+        var type = state.litany ? LITANY_TYPE : TYPE;
         float age = state.blowAge;
         int beat = TallymanPattern.BLOW_BEAT;
         int down = beat + TallymanPattern.BLOW_FALL;
@@ -194,7 +245,7 @@ public class TallyMarkRender extends EntityRenderer<TallyMark, TallyMarkRender.S
             int ringAlpha = (int) Mth.lerp(Mth.clamp(age / beat, 0, 1), RING_LOW, RING_HIGH);
             poseStack.pushPose();
             poseStack.translate(0, RING_LIFT, 0);
-            collector.submitCustomGeometry(poseStack, TYPE, (pose, buffer) -> ring(pose, buffer, ARGB.color((int) (ringAlpha * appear), 0xFFFFFF)));
+            collector.submitCustomGeometry(poseStack, type, (pose, buffer) -> ring(pose, buffer, ARGB.color((int) (ringAlpha * appear), 0xFFFFFF)));
             poseStack.popPose();
         }
 
@@ -206,7 +257,7 @@ public class TallyMarkRender extends EntityRenderer<TallyMark, TallyMarkRender.S
         poseStack.translate(0, Mth.lerp(fallen, raised, thick + LIES_LIFT), 0);
         poseStack.rotate(Axis.XP.rotationDegrees(Mth.lerp(fallen, LEAN, 90)));
         int color = ARGB.color(strokeAlpha, 0xFFFFFF);
-        collector.submitCustomGeometry(poseStack, TYPE, (pose, buffer) -> stroke(pose, buffer, STROKE_W / 2F * PIXEL, half, thick, color));
+        collector.submitCustomGeometry(poseStack, type, (pose, buffer) -> stroke(pose, buffer, STROKE_W / 2F * PIXEL, half, thick, color));
         poseStack.popPose();
     }
 

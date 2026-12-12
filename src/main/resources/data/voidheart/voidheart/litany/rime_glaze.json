@@ -1,0 +1,13 @@
+{
+  "glyphs": [
+    "stillness",
+    "beam",
+    "still",
+    "deep"
+  ],
+  "touches": [
+    ["stillness", "deep"],
+    ["stillness", "beam"],
+    ["beam", "still"]
+  ]
+}

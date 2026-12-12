@@ -47,8 +47,8 @@ class DiscoveryCoverageTest
         }
     }
 
-    /** What nothing can slay, which is met rather than slain. */
-    private static final Set<String> NEVER_SLAIN = Set.of("ARMORED_CONVOY");
+    /** What nothing can slay, which is met rather than slain, and what only a litany calls up beside its caster, which no one goes out to slay. */
+    private static final Set<String> NEVER_SLAIN = Set.of("ARMORED_CONVOY", "BUDDED_BELL");
 
     /** Registered entity ids follow their field names, so the field tells both the id and the class. */
     private static Map<String, Class<?>> slayableEntities() throws ClassNotFoundException

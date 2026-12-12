@@ -196,8 +196,12 @@ public class PendulumRender extends MobRenderer<Pendulum, PendulumRenderState, P
     /** Two crossed strips of chain from the top of its shackle, where its body leans from, to the winch. */
     private static void submitChain(PendulumRenderState state, PoseStack poseStack, SubmitNodeCollector collector)
     {
-        var from = new Vec3(0, PendulumSwing.HEIGHT, 0);
-        var to = new Vec3(state.anchorX, state.anchorY, state.anchorZ);
+        submitChain(poseStack, collector, new Vec3(0, PendulumSwing.HEIGHT, 0), new Vec3(state.anchorX, state.anchorY, state.anchorZ), state.lightCoords);
+    }
+
+    /** Two crossed strips of chain between two points, as the Pendulum's own; Pendulum's Swing hangs its caster from one. */
+    public static void submitChain(PoseStack poseStack, SubmitNodeCollector collector, Vec3 from, Vec3 to, int light)
+    {
         var along = to.subtract(from);
         double length = along.length();
         if (length < 0.05)
@@ -206,7 +210,6 @@ public class PendulumRender extends MobRenderer<Pendulum, PendulumRenderState, P
         var helper = Math.abs(direction.z) < 0.9 ? new Vec3(0, 0, 1) : new Vec3(1, 0, 0);
         var first = direction.cross(helper).normalize().scale(CHAIN_HALF);
         var second = direction.cross(first).normalize().scale(CHAIN_HALF);
-        int light = state.lightCoords;
         collector.submitCustomGeometry(poseStack, CHAIN_TYPE, (pose, buffer) ->
         {
             for (double start = 0; start < length; start += 1)

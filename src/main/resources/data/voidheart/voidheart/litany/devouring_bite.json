@@ -1,0 +1,13 @@
+{
+  "glyphs": [
+    "hunger",
+    "touch",
+    "teeth",
+    "wrung"
+  ],
+  "touches": [
+    ["wrung", "hunger"],
+    ["touch", "hunger"],
+    ["touch", "teeth"]
+  ]
+}

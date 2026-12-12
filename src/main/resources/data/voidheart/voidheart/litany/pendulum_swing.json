@@ -1,0 +1,13 @@
+{
+  "glyphs": [
+    "void",
+    "chain",
+    "still",
+    "deep"
+  ],
+  "touches": [
+    ["void", "chain"],
+    ["void", "deep"],
+    ["chain", "still"]
+  ]
+}

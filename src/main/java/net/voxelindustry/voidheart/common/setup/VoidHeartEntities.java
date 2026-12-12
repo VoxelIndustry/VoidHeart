@@ -158,6 +158,11 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapSprout> CAP_SPROUT;
     public static EntityType<net.voxelindustry.voidheart.common.content.mycosis.CapSpore> CAP_SPORE;
     public static EntityType<net.voxelindustry.voidheart.common.content.depths.ColonyBell> COLONY_BELL;
+    public static EntityType<net.voxelindustry.voidheart.common.content.depths.BuddedBell> BUDDED_BELL;
+    public static EntityType<net.voxelindustry.voidheart.common.content.rune.DevouringMaw> DEVOURING_MAW;
+    public static EntityType<net.voxelindustry.voidheart.common.content.rune.RootSpread> ROOT_SPREAD;
+    public static EntityType<net.voxelindustry.voidheart.common.content.rune.RimeGlaze> RIME_GLAZE;
+    public static EntityType<net.voxelindustry.voidheart.common.content.rune.SwingChain> SWING_CHAIN;
     public static EntityType<net.voxelindustry.voidheart.common.content.monastery.Lammergeier> LAMMERGEIER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Taken> TAKEN;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Captive> CAPTIVE;
@@ -273,6 +278,43 @@ public class VoidHeartEntities
                 .eyeHeight(0.45F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(COLONY_BELL, net.voxelindustry.voidheart.common.content.depths.ColonyBell.createAttributes());
+        // A bell budded by a litany for its caster, two thirds the size of a wild one
+        BUDDED_BELL = register("budded_bell", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.depths.BuddedBell::new, MobCategory.MISC)
+                .sized(net.voxelindustry.voidheart.common.content.depths.ColonyBell.WIDTH * 0.67F, net.voxelindustry.voidheart.common.content.depths.ColonyBell.HEIGHT * 0.67F)
+                .eyeHeight(0.3F)
+                .clientTrackingRange(10)
+                .noSummon()
+                .noLootTable());
+        FabricDefaultAttributeRegistry.register(BUDDED_BELL, net.voxelindustry.voidheart.common.content.depths.ColonyBell.createAttributes());
+        // Follows its creature every tick until it shuts
+        DEVOURING_MAW = register("devouring_maw", EntityType.Builder.<net.voxelindustry.voidheart.common.content.rune.DevouringMaw>of(
+                        net.voxelindustry.voidheart.common.content.rune.DevouringMaw::new, MobCategory.MISC)
+                .sized(0.5F, 0.5F)
+                .clientTrackingRange(8)
+                .updateInterval(1)
+                .noSave()
+                .noSummon());
+        // Lies still under whoever took root
+        ROOT_SPREAD = register("root_spread", EntityType.Builder.<net.voxelindustry.voidheart.common.content.rune.RootSpread>of(
+                        net.voxelindustry.voidheart.common.content.rune.RootSpread::new, MobCategory.MISC)
+                .sized(0.5F, 0.1F)
+                .clientTrackingRange(8)
+                .noSave()
+                .noSummon());
+        // Lies still over the floor it glazes, which reaches well past it
+        RIME_GLAZE = register("rime_glaze", EntityType.Builder.<net.voxelindustry.voidheart.common.content.rune.RimeGlaze>of(
+                        net.voxelindustry.voidheart.common.content.rune.RimeGlaze::new, MobCategory.MISC)
+                .sized(0.5F, 0.1F)
+                .clientTrackingRange(10)
+                .noSave()
+                .noSummon());
+        // Hangs still where it binds, drawn down to its holder
+        SWING_CHAIN = register("swing_chain", EntityType.Builder.<net.voxelindustry.voidheart.common.content.rune.SwingChain>of(
+                        net.voxelindustry.voidheart.common.content.rune.SwingChain::new, MobCategory.MISC)
+                .sized(0.25F, 0.25F)
+                .clientTrackingRange(10)
+                .noSave()
+                .noSummon());
         // It circles high over the terraces and is watched from far across the cube
         LAMMERGEIER = register("lammergeier", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.monastery.Lammergeier::new, MobCategory.MONSTER)
                 .sized(net.voxelindustry.voidheart.common.content.monastery.Lammergeier.WIDTH, net.voxelindustry.voidheart.common.content.monastery.Lammergeier.HEIGHT)

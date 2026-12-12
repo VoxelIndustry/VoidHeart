@@ -1,0 +1,13 @@
+{
+  "glyphs": [
+    "suffering",
+    "beam",
+    "still",
+    "wrung"
+  ],
+  "touches": [
+    ["suffering", "wrung"],
+    ["suffering", "beam"],
+    ["beam", "still"]
+  ]
+}

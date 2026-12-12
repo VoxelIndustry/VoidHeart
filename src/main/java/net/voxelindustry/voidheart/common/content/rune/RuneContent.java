@@ -159,6 +159,7 @@ public final class RuneContent
         BloodInking.register();
         GravenMarks.register();
         BossLitanies.register();
+        FoughtLitanies.register();
         RuneTethers.register();
         ScouredTaint.register();
         RuneStrainSync.register();

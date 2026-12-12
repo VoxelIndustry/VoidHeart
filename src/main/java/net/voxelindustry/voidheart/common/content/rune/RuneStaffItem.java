@@ -121,6 +121,9 @@ public class RuneStaffItem extends Item
     public InteractionResult use(Level level, Player player, InteractionHand hand)
     {
         var stack = player.getItemInHand(hand);
+        // Used again while it swings its holder, Pendulum's Swing lets go, resting or not
+        if (SwingChain.letGo(player))
+            return InteractionResult.SUCCESS;
         if (resting(stack, level))
             return InteractionResult.PASS;
         var refusal = refusal(stack, player);

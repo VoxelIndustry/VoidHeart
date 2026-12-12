@@ -25,6 +25,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * A sprout the Cap Mother sowed: it takes root, grows and ripens, glowing brighter, and bursts eight seconds after it landed into a flash of burning spores
@@ -37,11 +38,17 @@ public class CapSprout extends Mob
     public static final float HEIGHT = 0.5F;
 
     private static final EntityDataAccessor<Long> DATA_BORN = SynchedEntityData.defineId(CapSprout.class, EntityDataSerializers.LONG);
+    /** How many ticks of its growth pass in one: 1 for the Cap Mother's, faster for a litany's. */
+    private static final EntityDataAccessor<Float> DATA_PACE = SynchedEntityData.defineId(CapSprout.class, EntityDataSerializers.FLOAT);
+    /** How far a litany's sprout's burst sets off the ripe sprouts round it. */
+    public static final double SET_OFF_REACH = 3;
     private static final long UNBORN = Long.MIN_VALUE;
     /** How far over its root a player's feet may be and still crush it. */
     private static final double TREAD_HEIGHT = 0.6;
 
     private @Nullable UUID mother;
+    /** For a sprout a litany sowed, what its burst does to each creature it reaches in place of the spores' own flash; never saved. */
+    private @Nullable Consumer<LivingEntity> sownFlash;
 
     public CapSprout(EntityType<? extends CapSprout> type, Level level)
     {
@@ -59,6 +66,7 @@ public class CapSprout extends Mob
     {
         super.defineSynchedData(builder);
         builder.define(DATA_BORN, UNBORN);
+        builder.define(DATA_PACE, 1F);
     }
 
     public void sowedBy(LivingEntity mother)
@@ -71,17 +79,27 @@ public class CapSprout extends Mob
         return mother.equals(this.mother);
     }
 
-    /** How long since it landed, in ticks. */
+    /**
+     * Makes it a litany's sprout: it grows at that pace, its burst does what the litany says to each creature it reaches and sets off the ripe sprouts round
+     * it, and it is never saved.
+     */
+    public void sowByLitany(float pace, Consumer<LivingEntity> flash)
+    {
+        entityData.set(DATA_PACE, pace);
+        sownFlash = flash;
+    }
+
+    /** How far along its growth is, in the Cap Mother's ticks. */
     public long age()
     {
         long born = entityData.get(DATA_BORN);
-        return born == UNBORN ? 0 : level().getGameTime() - born;
+        return born == UNBORN ? 0 : (long) ((level().getGameTime() - born) * entityData.get(DATA_PACE));
     }
 
-    /** Sets how long since it landed, for commands and tests. */
+    /** Sets how far along its growth is, for commands, tests and a neighbour's burst setting it off. */
     public void setAge(long age)
     {
-        entityData.set(DATA_BORN, level().getGameTime() - age);
+        entityData.set(DATA_BORN, level().getGameTime() - (long) Math.ceil(age / entityData.get(DATA_PACE)));
     }
 
     public Stage stage()
@@ -140,9 +158,20 @@ public class CapSprout extends Mob
             var chest = living.position().add(0, living.getBbHeight() * 0.5, 0);
             if (!PuffballCycle.inCloud(chest.x - middle.x, chest.y - middle.y, chest.z - middle.z, radius + living.getBbWidth() * 0.5))
                 continue;
+            if (sownFlash != null)
+            {
+                sownFlash.accept(living);
+                continue;
+            }
             living.hurtServer(level, source, CapSowing.BURST_DAMAGE);
             if (!living.fireImmune())
                 living.igniteForSeconds(CapSowing.BURST_FIRE_SECONDS);
+        }
+        // A litany's burst sets off whatever ripe sprout stands near, on the next tick
+        if (sownFlash != null)
+        {
+            for (var near : level.getEntitiesOfClass(CapSprout.class, getBoundingBox().inflate(SET_OFF_REACH), sprout -> sprout != this && sprout.isRipe()))
+                near.setAge(CapSowing.BURST_AT);
         }
 
         int reach = (int) Math.ceil(radius);
@@ -213,6 +242,12 @@ public class CapSprout extends Mob
     @Override
     protected void pushEntities()
     {
+    }
+
+    @Override
+    public boolean shouldBeSaved()
+    {
+        return sownFlash == null && super.shouldBeSaved();
     }
 
     @Override
