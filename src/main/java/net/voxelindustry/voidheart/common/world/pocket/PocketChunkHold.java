@@ -25,8 +25,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public final class PocketChunkHold
 {
-    // A ticket's radius counts fully loaded chunks, and block entities and random ticks run one chunk further in, so 1 keeps just its own chunk ticking
-    private static final int TICKET_RADIUS = 1;
+    // A ticket's radius counts fully loaded chunks. Block entities and scheduled ticks run one chunk further in, but random ticks and entities only
+    // two, so 2 keeps the pocket's own chunks wholly ticking, as they are with a player inside
+    private static final int TICKET_RADIUS = 2;
 
     public static final TicketType TICKET = new TicketType(TicketType.NO_TIMEOUT,
             TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE);
@@ -38,7 +39,8 @@ public final class PocketChunkHold
     public static void register()
     {
         Registry.register(BuiltInRegistries.TICKET_TYPE, Identifier.fromNamespaceAndPath(MODID, "pocket_hold"), TICKET);
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> hold(server, handler.getPlayer().getUUID()));
+        // JOIN fires before the player is in the player list, so it holds without asking whether they are online
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> holdPocket(server, handler.getPlayer().getUUID()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> release(server, handler.getPlayer().getUUID()));
     }
 
@@ -47,8 +49,14 @@ public final class PocketChunkHold
      */
     public static void hold(MinecraftServer server, UUID owner)
     {
+        if (server.getPlayerList().getPlayer(owner) != null)
+            holdPocket(server, owner);
+    }
+
+    private static void holdPocket(MinecraftServer server, UUID owner)
+    {
         var level = server.getLevel(VoidHeart.VOID_WORLD_KEY);
-        if (level == null || server.getPlayerList().getPlayer(owner) == null)
+        if (level == null)
             return;
         var state = VoidPocketState.getVoidPocketState(level);
         if (!state.hasPocket(owner))
