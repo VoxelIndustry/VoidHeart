@@ -383,6 +383,13 @@ public class ArmoredConvoy extends VoidMonster
         return false;
     }
 
+    /** Nothing of it is saved: a convoy left standing when its chunk closes is gone when it opens. */
+    @Override
+    public boolean shouldBeSaved()
+    {
+        return false;
+    }
+
     @Override
     public boolean canBeLeashed()
     {

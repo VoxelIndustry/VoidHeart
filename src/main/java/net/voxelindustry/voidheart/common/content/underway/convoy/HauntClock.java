@@ -59,6 +59,8 @@ public final class HauntClock
     private int emptyTicks;
     private boolean occupied;
     private boolean banished;
+    /** Set when the count was set by hand while nobody was inside, so entering doesn't set it back. */
+    private boolean skipped;
     private long emptiedAt = NEVER;
     private int elapsedWhenEmptied;
     private long leftAt = NEVER;
@@ -125,14 +127,16 @@ public final class HauntClock
     public void skipTo(int ticks)
     {
         elapsed = ticks;
+        skipped = true;
     }
 
     private Event quiet(boolean entered, boolean canForm, long now)
     {
         if (!occupied)
             return Event.NONE;
-        if (entered)
+        if (entered && !skipped)
             elapsed = resumeAt(now);
+        skipped = false;
 
         int before = elapsed++;
         if (elapsed >= FORM_AT)

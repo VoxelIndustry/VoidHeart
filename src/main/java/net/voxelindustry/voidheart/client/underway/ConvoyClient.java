@@ -110,6 +110,7 @@ public final class ConvoyClient
         {
             LAMPS.clear();
             nextReturn = 0;
+            dark = darkO = clear = clearO = 0;
             lampLevel = level;
         }
         var camera = minecraft.gameRenderer.mainCamera().position();
