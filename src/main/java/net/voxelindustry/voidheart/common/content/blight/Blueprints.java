@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.blight;
 
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.research.Research;
+import net.voxelindustry.voidheart.common.content.rune.FoughtLitanies;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -66,10 +67,10 @@ public final class Blueprints
                 .toList();
     }
 
-    /** The blueprints a contraption can teach. */
+    /** The blueprints a contraption can teach: none learned by study, nor the litanies learned by fighting their creatures. */
     public static List<Identifier> pool(Map<Identifier, Research> tree)
     {
-        return all(tree).stream().filter(blueprint -> !STUDIED.contains(blueprint)).toList();
+        return all(tree).stream().filter(blueprint -> !STUDIED.contains(blueprint) && !FoughtLitanies.ALL.contains(blueprint)).toList();
     }
 
     public static List<Identifier> unknown(List<Identifier> pool, Collection<Identifier> known)

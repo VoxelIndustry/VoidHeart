@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.rune.RuneAct;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import org.jspecify.annotations.Nullable;
@@ -37,14 +39,22 @@ public class TallyMark extends Entity
     private static final EntityDataAccessor<Integer> DATA_STRIKING = SynchedEntityData.defineId(TallyMark.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_FALLING  = SynchedEntityData.defineId(TallyMark.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_LEDGER   = SynchedEntityData.defineId(TallyMark.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_LITANY   = SynchedEntityData.defineId(TallyMark.class, EntityDataSerializers.BOOLEAN);
+
+    /** A litany's count: ticks a stroke lasts, and the blow it brings down. */
+    public static final int   LITANY_STROKE_TICKS = 16;
+    public static final float LITANY_DAMAGE       = 12;
 
     /** Green motes along the way from a struck-off count to the stone that took it, and dust thrown up where the blow lands. */
     private static final int    GLINT      = 0x9CF6B5;
+    private static final int    LITANY_GLINT = 0x7FB8FF;
     private static final int    TRAIL      = 12;
     private static final int    DUST       = 24;
     private static final double HEAD_ABOVE = 0.7;
 
     private @Nullable Tallyman keeper;
+    /** For a litany's count, the rune that laid it, which judges whom its blow reaches and how hard it lands. */
+    private @Nullable RuneAct  litany;
     /** For a ledger's count, whose it is, when their last counted blow landed, and when and how hard its fifth strikes again. */
     private @Nullable Player   carrier;
     private long               lastBlow;
@@ -92,6 +102,32 @@ public class TallyMark extends Entity
         return mark;
     }
 
+    /** The Tallyman's Count, a litany's mark on any creature: its count runs down on its own, then its blow falls from the caster's rune. */
+    public static TallyMark litany(ServerLevel level, RuneAct act, LivingEntity target)
+    {
+        var mark = new TallyMark(VoidHeartEntities.TALLY_MARK, level);
+        mark.litany = act;
+        mark.entityData.set(DATA_LITANY, true);
+        mark.entityData.set(DATA_TARGET, target.getId());
+        mark.strokeIn = LITANY_STROKE_TICKS;
+        mark.setPos(target.getX(), target.getY(), target.getZ());
+        level.addFreshEntity(mark);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(), VoidHeartSounds.TALLYMAN_MARK, SoundSource.PLAYERS, 1.2F, 1.3F);
+        return mark;
+    }
+
+    /** Whether it is the Tallyman's Count a litany laid rather than the Tallyman's own mark. */
+    public boolean isLitany()
+    {
+        return entityData.get(DATA_LITANY);
+    }
+
+    /** Whether a litany's count already hangs over this creature. */
+    public boolean countsDown(Entity creature)
+    {
+        return isLitany() && !falling() && !isRemoved() && entityData.get(DATA_TARGET) == creature.getId();
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
@@ -100,6 +136,7 @@ public class TallyMark extends Entity
         builder.define(DATA_STRIKING, 0);
         builder.define(DATA_FALLING, false);
         builder.define(DATA_LEDGER, false);
+        builder.define(DATA_LITANY, false);
     }
 
     /** Whether it is a ledger's count of its carrier's blows rather than the Tallyman's mark. */
@@ -155,7 +192,7 @@ public class TallyMark extends Entity
 
     public boolean marks(Player player)
     {
-        return !falling() && !isLedger() && entityData.get(DATA_TARGET) == player.getId();
+        return !falling() && !isLedger() && !isLitany() && entityData.get(DATA_TARGET) == player.getId();
     }
 
     /** How many strokes its count has left. */
@@ -208,6 +245,11 @@ public class TallyMark extends Entity
             tickLedger(level);
             return;
         }
+        if (isLitany())
+        {
+            tickLitany(level);
+            return;
+        }
         if (keeper == null || !keeper.isAlive() || !keeper.isAwake())
         {
             discard();
@@ -239,6 +281,40 @@ public class TallyMark extends Entity
             fall(level);
     }
 
+    /** A litany's count rides its creature until it runs out, then falls where the creature stands; a creature gone before then takes its count with it. */
+    private void tickLitany(ServerLevel level)
+    {
+        if (litany == null)
+        {
+            discard();
+            return;
+        }
+        if (falling())
+        {
+            blowAge++;
+            if (blowAge == TallymanPattern.BLOW_BEAT + TallymanPattern.BLOW_FALL)
+                slam(level);
+            if (blowAge >= TallymanPattern.BLOW_BEAT + TallymanPattern.BLOW_FALL + TallymanPattern.BLOW_LIES)
+                discard();
+            return;
+        }
+        if (!(target() instanceof LivingEntity living) || !living.isAlive() || living.isSpectator())
+        {
+            discard();
+            return;
+        }
+        setPos(living.getX(), living.getY(), living.getZ());
+        if (--strokeIn > 0)
+            return;
+        int strokes = strokes() - 1;
+        entityData.set(DATA_STROKES, strokes);
+        strokeIn = LITANY_STROKE_TICKS;
+        if (strokes > 0)
+            level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.TALLY_STROKE, SoundSource.PLAYERS, 0.9F, 1.6F - strokes * 0.08F);
+        else
+            fall(level);
+    }
+
     /** A ledger's count rides its foe until it lapses, or its fifth strikes again and it stays a moment closed. */
     private void tickLedger(ServerLevel level)
     {
@@ -265,12 +341,17 @@ public class TallyMark extends Entity
         entityData.set(DATA_FALLING, true);
         entityData.set(DATA_STRIKING, 0);
         blowAge = 0;
-        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.TALLY_FALL, SoundSource.HOSTILE, 2, 0.7F);
+        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.TALLY_FALL, isLitany() ? SoundSource.PLAYERS : SoundSource.HOSTILE, 2, 0.7F);
     }
 
     /** It comes down on every player still within its reach, from its keeper's hand. */
     private void slam(ServerLevel level)
     {
+        if (litany != null)
+        {
+            slamLitany(level, litany);
+            return;
+        }
         var box = new AABB(position(), position()).inflate(TallymanPattern.BLOW_REACH, TallymanPattern.BLOW_ABOVE, TallymanPattern.BLOW_REACH);
         DamageSource source = keeper != null && keeper.isAlive() ? level.damageSources().mobAttack(keeper) : level.damageSources().magic();
         for (var player : level.getEntitiesOfClass(Player.class, box, player -> player.isAlive() && !player.isSpectator() && !player.isCreative()))
@@ -288,6 +369,29 @@ public class TallyMark extends Entity
         level.sendParticles(new DustParticleOptions(GLINT, 1.2F), getX(), getY() + 0.3, getZ(), DUST, TallymanPattern.BLOW_REACH * 0.6, 0.2,
                 TallymanPattern.BLOW_REACH * 0.6, 0.02);
         level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.TALLY_SLAM, SoundSource.HOSTILE, 2.5F, 0.8F);
+    }
+
+    /** A litany's blow comes down on every creature its rune reaches still standing where its count ran out. */
+    private void slamLitany(ServerLevel level, RuneAct act)
+    {
+        var box = new AABB(position(), position()).inflate(TallymanPattern.BLOW_REACH, TallymanPattern.BLOW_ABOVE, TallymanPattern.BLOW_REACH);
+        for (var living : level.getEntitiesOfClass(LivingEntity.class, box, act::reaches))
+        {
+            if (!TallymanPattern.hits(getX(), getY(), getZ(), living.getX(), living.getY(), living.getZ()))
+                continue;
+            if (act.lands(living, this, LITANY_DAMAGE))
+            {
+                var away = new Vec3(living.getX() - getX(), 0, living.getZ() - getZ());
+                away = away.lengthSqr() < 0.01 ? Vec3.ZERO : away.normalize().scale(TallymanPattern.BLOW_THROW);
+                living.push(away.x, 0.3, away.z);
+                living.syncVelocity = true;
+            }
+        }
+        level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.1, getZ(), DUST, TallymanPattern.BLOW_REACH * 0.5, 0.05, TallymanPattern.BLOW_REACH * 0.5,
+                0.05);
+        level.sendParticles(new DustParticleOptions(LITANY_GLINT, 1.2F), getX(), getY() + 0.3, getZ(), DUST, TallymanPattern.BLOW_REACH * 0.6, 0.2,
+                TallymanPattern.BLOW_REACH * 0.6, 0.02);
+        level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.TALLY_SLAM, SoundSource.PLAYERS, 2, 0.95F);
     }
 
     /** Its keeper marked its player again: the count runs on a couple of strokes. */

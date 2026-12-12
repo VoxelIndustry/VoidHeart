@@ -80,6 +80,7 @@
       "net.voxelindustry.voidheart.gametest.RuneFormsClientTest",
       "net.voxelindustry.voidheart.gametest.ProfaneGlyphClientTest",
       "net.voxelindustry.voidheart.gametest.KleinStarLitanyClientTest",
+      "net.voxelindustry.voidheart.gametest.FoughtLitaniesClientTest",
       "net.voxelindustry.voidheart.gametest.RuneResearchClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchScreenClientTest",
       "net.voxelindustry.voidheart.gametest.ResonanceClientTest",

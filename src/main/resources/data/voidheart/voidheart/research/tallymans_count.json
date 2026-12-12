@@ -1,0 +1,16 @@
+{
+  "tier": 3,
+  "constellation": "runes",
+  "icon": "voidheart:tally_stone",
+  "insight_cost": 36,
+  "knowledge_cost": 6000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:ley_glyphs"
+  ],
+  "strain": 20,
+  "blueprint": "voidheart:tallymans_count",
+  "litanies": [
+    "voidheart:tallymans_count"
+  ]
+}

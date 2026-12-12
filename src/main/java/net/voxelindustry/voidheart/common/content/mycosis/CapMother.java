@@ -284,7 +284,7 @@ public class CapMother extends VoidMonster
     }
 
     /** A floor near a spot, from a little over it to a little under, with room for a sprout on it. */
-    private static @Nullable Vec3 floorNear(ServerLevel level, double x, double y, double z)
+    public static @Nullable Vec3 floorNear(ServerLevel level, double x, double y, double z)
     {
         var column = BlockPos.containing(x, y, z);
         for (int up = FLOOR_UP; up >= -FLOOR_DOWN; up--)
