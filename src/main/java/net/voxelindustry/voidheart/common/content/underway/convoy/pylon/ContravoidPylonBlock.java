@@ -68,6 +68,6 @@ public class ContravoidPylonBlock extends Block implements EntityBlock
     @Override
     public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type)
     {
-        return level.isClientSide() ? null : createTickerHelper(type, PylonContent.CONTRAVOID_PYLON_TILE, ContravoidPylonTile::tickServer);
+        return createTickerHelper(type, PylonContent.CONTRAVOID_PYLON_TILE, level.isClientSide() ? ContravoidPylonTile::tickClient : ContravoidPylonTile::tickServer);
     }
 }

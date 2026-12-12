@@ -186,7 +186,7 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
         server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(eye[0] + 3.5, haunt.feetY() + 4.5, eye[1] + 3.5, look[0], haunt.feetY() + 2, look[1]));
         context.waitTicks(10);
         hideGui(context, true);
-        context.takeScreenshot("armored-convoy-stand-in");
+        context.takeScreenshot("armored-convoy-portrait");
         hideGui(context, false);
         server.runCommand("effect clear @a");
         server.runCommand("gamemode survival @a");
@@ -326,7 +326,7 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
     }
 
     /** A pylon on the tunnel's floor, a creative well beside it against the wall. */
-    private static void placePylon(TestServerContext server, BlockPos pos, ConvoyHaunt haunt)
+    static void placePylon(TestServerContext server, BlockPos pos, ConvoyHaunt haunt)
     {
         server.runOnServer(minecraft ->
         {
@@ -336,19 +336,19 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
         });
     }
 
-    private static BlockPos floorAt(ConvoyHaunt haunt, double along)
+    static BlockPos floorAt(ConvoyHaunt haunt, double along)
     {
         double[] at = haunt.point(along);
         return BlockPos.containing(at[0], haunt.feetY(), at[1]);
     }
 
-    private static Direction sideOf(ConvoyHaunt haunt)
+    static Direction sideOf(ConvoyHaunt haunt)
     {
         int[] step = haunt.heading(0);
         return step[0] != 0 ? Direction.SOUTH : Direction.EAST;
     }
 
-    private static ContravoidPylonTile pylon(MinecraftServer minecraft, BlockPos pos)
+    static ContravoidPylonTile pylon(MinecraftServer minecraft, BlockPos pos)
     {
         return (ContravoidPylonTile) VoidDaedalus.level(minecraft).getBlockEntity(pos);
     }
@@ -358,7 +358,7 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
         return ConvoyHauntings.running(VoidDaedalus.level(minecraft)).get(haunt.id());
     }
 
-    private static ArmoredConvoy convoy(MinecraftServer minecraft)
+    static ArmoredConvoy convoy(MinecraftServer minecraft)
     {
         var level = VoidDaedalus.level(minecraft);
         var player = player(minecraft);
@@ -367,7 +367,7 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
     }
 
     /** A dry trunk tunnel from hall to hall with neither gate nor cave-in, near the middle of the world. */
-    private static ConvoyHaunt findHaunt(long seed)
+    static ConvoyHaunt findHaunt(long seed)
     {
         for (int radius = 0; radius < SEARCH; radius++)
         {
@@ -388,7 +388,7 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
         throw new AssertionError("No dry trunk tunnel within " + SEARCH + " districts");
     }
 
-    private static void load(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
+    static void load(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
     {
         double[] a = haunt.point(-20), b = haunt.point(haunt.length() + 20);
         int x0 = (int) Math.floor(Math.min(a[0], b[0])), x1 = (int) Math.ceil(Math.max(a[0], b[0]));
@@ -398,7 +398,7 @@ public class ArmoredConvoyClientTest implements FabricClientGameTest
         server.runCommand("execute in voidheart:daedalus run tp @a " + String.format(Locale.ROOT, "%.3f %d %.3f", middle[0], haunt.feetY(), middle[1]));
     }
 
-    private static void waitWritten(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
+    static void waitWritten(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
     {
         double[] middle = haunt.point(haunt.length() / 2);
         waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The tunnel was never written", minecraft ->

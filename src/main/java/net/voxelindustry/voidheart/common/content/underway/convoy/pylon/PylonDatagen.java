@@ -15,8 +15,9 @@ import static net.minecraft.client.data.models.BlockModelGenerators.plainVariant
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Datagen hand-off for the Contravoid Pylon, called through EnergyDatagen by each provider. Rerun runDatagen after changing it. Its block model is
- * hand-written in assets/voidheart/models, a stand-in until its look is agreed.
+ * Datagen hand-off for the Contravoid Pylon, called through EnergyDatagen by each provider. Rerun runDatagen after changing it. Its block models are
+ * hand-written in assets/voidheart/models: the foot and sleeve placed, under the legs and crystal its renderer draws, and the whole of it folded up
+ * for the item.
  */
 public final class PylonDatagen
 {
@@ -31,7 +32,7 @@ public final class PylonDatagen
 
     public static void itemModels(ItemModelGenerators generators)
     {
-        generators.itemModelOutput.accept(PylonContent.CONTRAVOID_PYLON.asItem(), ItemModelUtils.plainModel(model()));
+        generators.itemModelOutput.accept(PylonContent.CONTRAVOID_PYLON.asItem(), ItemModelUtils.plainModel(Identifier.fromNamespaceAndPath(MODID, "block/contravoid_pylon_folded")));
     }
 
     /**

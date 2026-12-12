@@ -73,7 +73,7 @@ final class ConvoyCommands
         var haunting = haunting(context);
         if (haunting == null)
             return 0;
-        haunting.clock().banish();
+        ConvoyHauntings.banish(haunting);
         context.getSource().sendSuccess(() -> Component.literal("The convoy comes apart and its haunt's clock starts over"), false);
         return 1;
     }

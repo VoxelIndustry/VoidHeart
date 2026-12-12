@@ -310,6 +310,14 @@ public final class ConvoyHauntings
             player.sendSystemMessage(Component.translatable(MODID + ".contravoid_pylon.recalled"));
     }
 
+    /** Breaks a haunt's convoy apart, if one stands, and sets its clock back to nothing, for review. */
+    public static void banish(Haunting haunting)
+    {
+        var convoy = haunting.convoy;
+        if (haunting.clock.banish() == Event.COME_APART && convoy != null && convoy.stage() != ArmoredConvoy.Stage.COMING_APART)
+            convoy.comeApart();
+    }
+
     /** Breaks a convoy apart as a Contravoid field rises round it, and sets its haunt's clock back to nothing. */
     static void banish(ServerLevel level, ArmoredConvoy convoy)
     {

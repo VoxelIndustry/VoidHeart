@@ -31,10 +31,15 @@ public class ContravoidPylonTile extends TileBase
 {
     /** How often the field's reach is sent to clients while it changes. */
     private static final int SYNC_EVERY = 10;
+    /** One tick in this many on average, a pylon that is up hums. */
+    private static final int HUM_EVERY = 50;
 
     private final DrawCredit credit = new DrawCredit();
     private PylonRise    rise  = new PylonRise();
     private MachinePower power = MachinePower.IDLE;
+    /** Whether its draw was met on its last tick, sent to clients so they can carry its rise on between syncs. */
+    private boolean      powered;
+    private long         ticks;
 
     public ContravoidPylonTile(BlockPos pos, BlockState state)
     {
@@ -47,12 +52,25 @@ public class ContravoidPylonTile extends TileBase
             pylon.tick(server);
     }
 
+    /** Carries its rise on as the server would while its draw holds as last sent, and files its field for this client's fog. */
+    public static void tickClient(Level level, BlockPos pos, BlockState state, ContravoidPylonTile pylon)
+    {
+        if (pylon.rise.stage() != PylonRise.Stage.FOLDED)
+            pylon.rise.tick(pylon.powered);
+        pylon.ticks++;
+        ContravoidFields.file(level, pos, pylon.rise.radius());
+        // Up, it hums now and then
+        if (pylon.rise.stage() == PylonRise.Stage.UP && level.getRandom().nextInt(HUM_EVERY) == 0)
+            level.playLocalSound(pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7F, 0.35F + level.getRandom().nextFloat() * 0.25F, false);
+    }
+
     private void tick(ServerLevel level)
     {
         var pos = getBlockPos();
         var before = rise.stage();
         double radiusBefore = rise.radius();
-        boolean powered = rise.draws() && credit.pay(DRAW, amount -> VoidEnergy.draw(level, pos, amount));
+        boolean poweredBefore = powered;
+        powered = rise.draws() && credit.pay(DRAW, amount -> VoidEnergy.draw(level, pos, amount));
         power = rise.draws() ? MachinePower.of(DRAW, powered ? DRAW : credit.lastDrawn()) : MachinePower.IDLE;
         var stage = rise.tick(powered);
 
@@ -69,7 +87,7 @@ public class ContravoidPylonTile extends TileBase
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5F, 0.6F);
         if (rise.radius() > 0 && level.getGameTime() % SICKNESS_EVERY == 0)
             sicken(level);
-        if (stage != before || (rise.radius() != radiusBefore && level.getGameTime() % SYNC_EVERY == 0))
+        if (stage != before || powered != poweredBefore || (rise.radius() != radiusBefore && level.getGameTime() % SYNC_EVERY == 0))
         {
             setChanged();
             sync();
@@ -105,12 +123,18 @@ public class ContravoidPylonTile extends TileBase
         return power;
     }
 
+    /** @return ticks this client has drawn it, for its motes and hum */
+    public long ticks()
+    {
+        return ticks;
+    }
+
     @Override
     public void setRemoved()
     {
         super.setRemoved();
-        if (getLevel() instanceof ServerLevel server)
-            ContravoidFields.drop(server, getBlockPos());
+        if (getLevel() != null)
+            ContravoidFields.drop(getLevel(), getBlockPos());
     }
 
     @Override
@@ -118,6 +142,7 @@ public class ContravoidPylonTile extends TileBase
     {
         super.loadAdditional(input);
         rise = new PylonRise(input.getIntOr("rise", 0), input.getIntOr("charge", 0), input.getBooleanOr("folding", false));
+        powered = input.getBooleanOr("powered", false);
     }
 
     @Override
@@ -127,5 +152,6 @@ public class ContravoidPylonTile extends TileBase
         output.putInt("rise", rise.rise());
         output.putInt("charge", rise.charge());
         output.putBoolean("folding", rise.folding());
+        output.putBoolean("powered", powered);
     }
 }

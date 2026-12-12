@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.common.content.underway.convoy;
 
-import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -24,7 +23,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
-import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
 import net.voxelindustry.voidheart.common.world.underway.ConvoyHaunt;
@@ -59,14 +57,17 @@ public class ArmoredConvoy extends VoidMonster
 
     private static final float VOLUME = 3;
     private static final int GRIND_EVERY = 16;
-    private static final int PARTS_EVERY = 2;
-    private static final int PARTS_REACH = 10;
     private static final double STILL = 1e-3;
+    /** The entity event that shows its bite, and how long its jaw gapes. */
+    private static final byte BITE_EVENT = 4;
+    private static final int BITE_SHOWN = 8;
 
     private @Nullable ConvoyHaunt haunt;
     private final ConvoyTrail trail = new ConvoyTrail();
     private final List<ServerPlayer> hunted = new ArrayList<>();
     private int biteCooldown;
+    /** On a client, how long its jaw has still to snap shut. */
+    private int biting;
     private final ServerBossEvent bossEvent = new ServerBossEvent(getUUID(), getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
 
     public ArmoredConvoy(EntityType<? extends ArmoredConvoy> type, Level level)
@@ -156,6 +157,21 @@ public class ArmoredConvoy extends VoidMonster
         shown.forEach(bossEvent::removePlayer);
     }
 
+    @Override
+    public void handleEntityEvent(byte event)
+    {
+        if (event == BITE_EVENT)
+            biting = BITE_SHOWN;
+        else
+            super.handleEntityEvent(event);
+    }
+
+    /** @return how wide its jaw gapes as it bites, from 0 shut to 1 */
+    public float bite(float partialTicks)
+    {
+        return biting <= 0 ? 0 : Mth.sin((1 - (biting - partialTicks) / BITE_SHOWN) * Mth.PI);
+    }
+
     public Stage stage()
     {
         return Stage.values()[Math.clamp(entityData.get(DATA_STAGE), 0, Stage.values().length - 1)];
@@ -194,6 +210,8 @@ public class ArmoredConvoy extends VoidMonster
         if (level().isClientSide())
         {
             trail.advance(getX(), getZ());
+            if (biting > 0)
+                biting--;
             return;
         }
         if (!(level() instanceof ServerLevel server) || haunt == null || !ConvoyHauntings.owns(server, this))
@@ -207,12 +225,9 @@ public class ArmoredConvoy extends VoidMonster
             ConvoyHauntings.banish(server, this);
             return;
         }
-        switch (stage())
-        {
-            case ASSEMBLING -> tearParts(server, true);
-            case HUNTING -> chase(server);
-            case COMING_APART -> tearParts(server, false);
-        }
+        // Its pieces tearing out of the walls and flying home, or back, are drawn by each client alone
+        if (stage() == Stage.HUNTING)
+            chase(server);
     }
 
     @Override
@@ -230,26 +245,6 @@ public class ArmoredConvoy extends VoidMonster
             super.move(type, delta);
     }
 
-    /** Plates, rails and ribs tear out of the walls round it and fly into its body, or out of it back into the walls. */
-    private void tearParts(ServerLevel level, boolean inward)
-    {
-        if (tickCount % PARTS_EVERY != 0)
-            return;
-        var parts = new BlockParticleOption(ParticleTypes.BLOCK, VoidHeartBlocks.UNDERWAY_ARMOUR.defaultBlockState());
-        for (var segment : segments())
-        {
-            double angle = random.nextDouble() * Math.PI * 2;
-            double wallX = segment[0] + Math.cos(angle) * PARTS_REACH * 0.5, wallZ = segment[1] + Math.sin(angle) * PARTS_REACH * 0.5;
-            double wallY = getY() + random.nextDouble() * HEIGHT * 1.5;
-            double toX = segment[0] - wallX, toY = getY() + HEIGHT / 2 - wallY, toZ = segment[1] - wallZ;
-            if (inward)
-                level.sendParticles(parts, wallX, wallY, wallZ, 0, toX, toY, toZ, 0.15);
-            else
-                level.sendParticles(parts, segment[0], getY() + HEIGHT / 2, segment[1], 0, -toX, -toY, -toZ, 0.15);
-            level.sendParticles(ParticleTypes.SQUID_INK, segment[0], getY() + HEIGHT / 2, segment[1], 2, 1.2, 1, 1.2, 0.02);
-        }
-    }
-
     /** Turns slowly toward its quarry, runs on when it faces them and keeps to its haunt; bites what its head reaches, and its cars shove what they pass. */
     private void chase(ServerLevel level)
     {
@@ -262,6 +257,7 @@ public class ArmoredConvoy extends VoidMonster
         if (target != null && biteCooldown == 0 && inBite(target) && doHurtTarget(level, target))
         {
             biteCooldown = BITE_EVERY;
+            level.broadcastEntityEvent(this, BITE_EVENT);
             if (target instanceof ServerPlayer player)
                 ConvoyHauntings.recall(player);
             level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.ARMORED_CONVOY_BITE, SoundSource.HOSTILE, VOLUME, 0.9F + random.nextFloat() * 0.2F);

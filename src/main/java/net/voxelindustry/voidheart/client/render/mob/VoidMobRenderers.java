@@ -68,6 +68,8 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(VoidSkeletonModel.LAYER, VoidSkeletonModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(VoidArmorModel.LAYER, VoidArmorModel::createLayer);
         ModelLayerRegistry.registerModelLayer(VoidGhoulModel.LAYER, VoidGhoulModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.ArmoredConvoyModel.HEAD, net.voxelindustry.voidheart.client.model.mob.ArmoredConvoyModel::createHeadLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.ArmoredConvoyModel.CAR, net.voxelindustry.voidheart.client.model.mob.ArmoredConvoyModel::createCarLayer);
         ModelLayerRegistry.registerModelLayer(WraithModel.LAYER, WraithModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(SentinelStatueModel.LAYER, SentinelStatueModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.ForemanModel.LAYER, net.voxelindustry.voidheart.client.model.mob.ForemanModel::createBodyLayer);
