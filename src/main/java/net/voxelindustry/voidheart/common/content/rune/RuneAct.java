@@ -401,8 +401,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         }
         if (carrier == null || carrier.isEmpty() || RuneHolders.element(carrier) != element())
             return;
-        // A Rune Mount is paid from the frame's battery, which charges only on its base, so what a mounted rune drinks back goes nowhere
-        if (RuneHolders.carrierOf(carrier) == RuneCarrier.VOID_ARMOR)
+        // A Rune Mount or Assault Staff is paid from the frame's battery, which charges only on its base, so what a mounted rune drinks back goes nowhere
+        if (RuneHolders.carrierOf(carrier) == RuneCarrier.VOID_ARMOR || RuneHolders.carrierOf(carrier) == RuneCarrier.ASSAULT_STAFF)
             return;
         // Charge left above a lowered capacity is spent down, never cut off by a refund
         int held = RuneHolders.charge(carrier);

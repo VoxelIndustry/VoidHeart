@@ -7,6 +7,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
+import net.voxelindustry.voidheart.common.content.rune.AssaultStaff;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.armor.LoadShedding;
@@ -21,13 +22,16 @@ import net.voxelindustry.voidheart.common.content.armor.WornArmor;
  * @param glow      how lit its lacing and slit are, 0 dark
  * @param tubes     battery tubes on its back, one for its own battery and one for each battery cell, up to three
  * @param litTubes  of those, how many still hold charge
+ * @param armed     whether its Assault Staff is raised in place of its main arm
+ * @param firing    how lit the staff's recoil cell is as it winds up and fires, 0 at rest
+ * @param recoil    how far back its barrels have run, 1 the moment it fires
  */
 public record VoidArmorLook(boolean worn, float closed, float glow, boolean limp, boolean nightVision, boolean nightOn, boolean spectral, boolean spectralOn,
-                            boolean exoskeleton, int tubes, int litTubes, boolean socket)
+                            boolean exoskeleton, int tubes, int litTubes, boolean socket, boolean armed, float firing, float recoil)
 {
     public static final RenderStateDataKey<VoidArmorLook> KEY = RenderStateDataKey.create(() -> "voidheart:void_armor_look");
 
-    public static final VoidArmorLook NONE = new VoidArmorLook(false, 0, 0, false, false, false, false, false, false, 0, 0, false);
+    public static final VoidArmorLook NONE = new VoidArmorLook(false, 0, 0, false, false, false, false, false, false, 0, 0, false, false, 0, 0);
 
     public static final int MOST_TUBES = 3;
 
@@ -76,7 +80,22 @@ public record VoidArmorLook(boolean worn, float closed, float glow, boolean limp
                 glow = stage.limp() ? 0 : 1;
             }
         }
-        return of(worn.frame(), worn, closed, glow, stage.limp());
+        var look = of(worn.frame(), worn, closed, glow, stage.limp());
+        if (worn.phase() != WornArmor.Phase.WORN || !AssaultStaff.armed(player))
+            return look;
+        var shot = player.getAttached(AssaultStaff.SHOT);
+        float firing = 0;
+        float recoil = 0;
+        if (shot != null)
+        {
+        // Winding up, the cell lights; fired, the barrels kick back at once and run out again over the recoil
+            float age = player.level().getGameTime() - shot + partialTicks;
+            float since = age - ArmorBalance.ASSAULT_WINDUP;
+            firing = age < 0 ? 0 : since < 0 ? age / ArmorBalance.ASSAULT_WINDUP : Math.max(0, 1 - since / ArmorBalance.ASSAULT_RECOIL);
+            recoil = since < 0 ? 0 : Mth.square(Math.max(0, 1 - since / ArmorBalance.ASSAULT_RECOIL));
+        }
+        return new VoidArmorLook(look.worn(), look.closed(), look.glow(), look.limp(), look.nightVision(), look.nightOn(), look.spectral(), look.spectralOn(),
+                look.exoskeleton(), look.tubes(), look.litTubes(), look.socket(), true, firing, recoil);
     }
 
     /** How far closed the frame is when its lacing starts to light. */
@@ -101,6 +120,6 @@ public record VoidArmorLook(boolean worn, float closed, float glow, boolean limp
         boolean nightOn = worn != null && worn.on().contains(ArmorModule.NIGHT_VISION) && stage.keeps(ArmorModule.NIGHT_VISION);
         boolean spectralOn = worn != null && worn.on().contains(ArmorModule.SPECTRAL_LENS) && stage.keeps(ArmorModule.SPECTRAL_LENS);
         return new VoidArmorLook(worn != null, closed, glow, limp, stats.nightVision(), nightOn, stats.spectralLens(), spectralOn, stats.exoskeleton(), tubes, lit,
-                !VoidArmorItem.socketed(frame).isEmpty());
+                !VoidArmorItem.socketed(frame).isEmpty(), false, 0, 0);
     }
 }

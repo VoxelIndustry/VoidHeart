@@ -208,6 +208,14 @@ public class ShieldingApparatusClientTest implements FabricClientGameTest
                 .getTooltipLines(Item.TooltipContext.of(minecraft.level), minecraft.player, TooltipFlag.NORMAL).stream().map(line -> line.getString()).toList());
         expect(lines.stream().anyMatch(line -> line.contains("Mending Core")) && lines.stream().anyMatch(line -> line.contains("2× Ward Cell")),
                 "Expected the tooltip to list the components set, got " + lines);
+        // Every component says what it belongs to first, under its name
+        for (var component : ApparatusComponent.values())
+        {
+            var componentLines = context.computeOnClient(minecraft -> new ItemStack(VoidHeartItems.APPARATUS_COMPONENTS.get(component))
+                    .getTooltipLines(Item.TooltipContext.of(minecraft.level), minecraft.player, TooltipFlag.NORMAL).stream().map(line -> line.getString()).toList());
+            expect(componentLines.size() > 1 && componentLines.get(1).equals("Shielding Apparatus component"),
+                    "Expected " + component + " to say it is an apparatus component, got " + componentLines);
+        }
         boolean image = context.computeOnClient(minecraft -> minecraft.player.getInventory().getItem(0).getTooltipImage().isPresent());
         expect(image, "Expected the tooltip to draw the grid");
 

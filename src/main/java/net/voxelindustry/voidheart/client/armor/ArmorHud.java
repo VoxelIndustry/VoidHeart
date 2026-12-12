@@ -12,7 +12,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.armor.ArmorHotbar;
+import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModuleItem;
+import net.voxelindustry.voidheart.common.content.rune.AssaultStaff;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorItem;
@@ -100,11 +102,13 @@ public final class ArmorHud
         int left = graphics.guiWidth() / 2 - BAR_W / 2;
         int top = graphics.guiHeight() - BAR_H;
         var inventory = player.getInventory();
+        // Raised, the Assault Staff's key holds the selection in its rack's place
+        boolean armed = AssaultStaff.armed(player);
 
         for (int i = 0; i < ArmorHotbar.RACKS; i++)
         {
             int x = left + i * SLOT_STEP + 1;
-            boolean selected = inventory.getSelectedSlot() == i;
+            boolean selected = !armed && inventory.getSelectedSlot() == i;
             plate(graphics, x, top + 1, selected ? SELECTED_RIM : PLATE_LINE, selected ? SELECTED_BACK : PLATE_BACK);
             var stack = inventory.getItem(i);
             if (stack.isEmpty())
@@ -132,8 +136,9 @@ public final class ArmorHud
             var capability = capabilities.get(j);
             var module = capability.module();
             boolean shed = !stage.keeps(module);
-            int rim = shed ? SHED_RIM : worn.on().contains(module) ? ON_RIM : READY_RIM;
-            plate(graphics, x, top + 1, rim, PLATE_BACK);
+            boolean raised = armed && module == ArmorModule.ASSAULT_STAFF;
+            int rim = shed ? SHED_RIM : raised ? SELECTED_RIM : worn.on().contains(module) ? ON_RIM : READY_RIM;
+            plate(graphics, x, top + 1, rim, raised ? SELECTED_BACK : PLATE_BACK);
             var mount = capability.mount();
             graphics.item(mount != null ? ArmorModuleItem.stackOf(mount) : new ItemStack(VoidArmorContent.MODULES.get(module)), x + 2, top + 3);
             // A mount's key is underlined in its rune's element, so two mounts tell apart

@@ -8,8 +8,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The items a slate is set into at the Graving Table: the Rune Staff, weapons, armor pieces and the Void Armor's Rune Mount. Each keeps the slate's rune, and
- * all but the mount a charge of its element: a mount's rune is paid from the frame it is set in.
+ * The items a slate is set into at the Graving Table: the Rune Staff, weapons, armor pieces and the Void Armor's Rune Mount and Assault Staff. Each keeps the
+ * slate's rune, and all but the frame's pieces a charge of its element: theirs is paid from the frame they are set in.
  */
 public final class RuneHolders
 {
@@ -35,6 +35,8 @@ public final class RuneHolders
             return RuneCarrier.ARMOR;
         if (stack.getItem() instanceof ArmorModuleItem module && module.module() == ArmorModule.RUNE_MOUNT)
             return RuneCarrier.VOID_ARMOR;
+        if (stack.getItem() instanceof ArmorModuleItem module && module.module() == ArmorModule.ASSAULT_STAFF)
+            return RuneCarrier.ASSAULT_STAFF;
         return null;
     }
 
@@ -65,7 +67,7 @@ public final class RuneHolders
         {
             case WEAPON -> RuneBalance.WEAPON_CHARGE;
             case ARMOR -> RuneBalance.ARMOR_CHARGE;
-            case VOID_ARMOR -> 0;
+            case VOID_ARMOR, ASSAULT_STAFF -> 0;
             default -> RuneBalance.STAFF_CHARGE;
         };
     }

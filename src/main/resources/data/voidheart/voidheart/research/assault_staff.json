@@ -1,0 +1,20 @@
+{
+  "tier": 3,
+  "constellation": "runes",
+  "icon": "voidheart:armor_assault_staff",
+  "insight_cost": 36,
+  "knowledge_cost": 5000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:inscribed_arms"
+  ],
+  "hidden_until": [
+    "voidheart:void_armor"
+  ],
+  "unlocks": [
+    "voidheart:armor_assault_staff"
+  ],
+  "recipes": [
+    "voidheart:altar/armor_assault_staff"
+  ]
+}

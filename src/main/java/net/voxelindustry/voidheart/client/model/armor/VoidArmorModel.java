@@ -12,6 +12,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.voxelindustry.voidheart.client.armor.VoidArmorLook;
 import net.voxelindustry.voidheart.client.model.armor.ArmorSkin.Material;
 
@@ -54,6 +55,9 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
     /** The rows sit a degree or so apart, so the stack doesn't look machined. */
     private static final float[] ROW_SKEW  = { 0.02F, -0.015F, 0.025F, -0.01F };
     private static final int     ROWS      = 4;
+    /** How far the Assault Staff's barrels run back into its breech as it fires, in pixels, and how far the raised cannon sits in from straight at the look. */
+    public static final float ASSAULT_RECOIL = 3.5F;
+    private static final float ASSAULT_TOE_IN = 0.1F;
 
     private final boolean glow;
     private final ModelPart mask;
@@ -71,6 +75,8 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
     private final ModelPart leftThigh;
     private final List<ModelPart> pistons;
     private final List<ModelPart> tubes;
+    private final ModelPart rightCannon;
+    private final ModelPart leftCannon;
 
     /** The band of the frame this glow draws, or -1 for all of it. */
     private final int band;
@@ -111,6 +117,8 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
         leftThigh = leftLeg.getChild("thigh");
         pistons = List.of(rightArm.getChild("piston"), leftArm.getChild("piston"), rightLeg.getChild("piston"), leftLeg.getChild("piston"));
         tubes = List.of(body.getChild("tube_0"), body.getChild("tube_1"), body.getChild("tube_2"));
+        rightCannon = rightArm.getChild("cannon");
+        leftCannon = leftArm.getChild("cannon");
     }
 
     public static LayerDefinition createLayer()
@@ -164,6 +172,10 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
         legParts(rightLeg, skin, "right_leg", 1, open);
         var leftLeg = root.addOrReplaceChild("left_leg", leg(skin, "left_leg", -1), PartPose.offset(1.9F, 12, 0));
         legParts(leftLeg, skin, "left_leg", -1, open);
+
+        // Last, so the boxes before it keep their place in the skin
+        assaultStaff(rightArm, skin, "right_arm", 1);
+        assaultStaff(leftArm, skin, "left_arm", -1);
         return new Built(mesh, skin);
     }
 
@@ -301,6 +313,31 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
         arm.addOrReplaceChild("piston", box(skin, CubeListBuilder.create(), part, side, PISTON, -4.5F, 4.2F, -0.8F, 0.8F, 3.8F, 1.6F), PartPose.ZERO);
     }
 
+    // The Assault Staff
+
+    /**
+     * A flak cannon that takes the arm's place while it is raised: a sleeve over the shoulder joint, a broad breech where the forearm was, a flange round its
+     * mouth, and twin barrels reaching on past where the hand was, with a recoil cell under them and muzzle brakes at their ends. Its barrels run back into
+     * the breech as it fires.
+     */
+    private static void assaultStaff(PartDefinition arm, ArmorSkin skin, String part, int side)
+    {
+        var breech = CubeListBuilder.create();
+        box(skin, breech, part, side, CORE, -3.9F, -1.7F, -2.85F, 5.4F, 5, 5.7F);
+        box(skin, breech, part, side, PLATE, -4.3F, 3, -3.3F, 6.2F, 4.6F, 6.6F);
+        box(skin, breech, part, side, LACQUER, -4.8F, 7.4F, -3.75F, 7.2F, 0.7F, 7.5F);
+        var cannon = arm.addOrReplaceChild("cannon", breech, PartPose.ZERO);
+
+        var barrels = CubeListBuilder.create();
+        for (float x : new float[] { -2.85F, -0.95F })
+        {
+            box(skin, barrels, part, side, PISTON, x, 8, -0.7F, 1.4F, 11.5F, 1.4F);
+            box(skin, barrels, part, side, GOLD, x - 0.2F, 18.4F, -0.9F, 1.8F, 1.6F, 1.8F);
+        }
+        cannon.addOrReplaceChild("barrels", barrels, PartPose.ZERO);
+        cannon.addOrReplaceChild("cell", box(skin, CubeListBuilder.create(), part, side, TUBE, -1.75F, 8.3F, 0.9F, 1.1F, 6.8F, 1.4F), PartPose.ZERO);
+    }
+
     // The legs
 
     private static CubeListBuilder leg(ArmorSkin skin, String part, int side)
@@ -388,6 +425,29 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
             piston.visible = look.exoskeleton() && !glow;
         for (int i = 0; i < tubes.size(); i++)
             tubes.get(i).visible = i < (glow ? look.litTubes() : look.tubes());
+
+        // Raised, the cannon takes the main arm's place and aims where the wearer looks; its recoil cell glows only as it winds up and fires
+        boolean right = state.mainArm == HumanoidArm.RIGHT;
+        rightArm.skipDraw = false;
+        leftArm.skipDraw = false;
+        rightCannon.visible = false;
+        leftCannon.visible = false;
+        if (look.armed())
+        {
+            var arm = right ? rightArm : leftArm;
+            var cannon = right ? rightCannon : leftCannon;
+            arm.skipDraw = true;
+            arm.getChild("piston").visible = false;
+            arm.xRot = head.xRot - Mth.HALF_PI;
+            arm.yRot = head.yRot + (right ? -ASSAULT_TOE_IN : ASSAULT_TOE_IN);
+            arm.zRot = 0;
+            cannon.visible = true;
+            var barrels = cannon.getChild("barrels");
+            barrels.y = -look.recoil() * ASSAULT_RECOIL;
+            var cell = cannon.getChild("cell");
+            cell.y = barrels.y * 0.5F;
+            cell.visible = !glow || look.firing() > 0;
+        }
 
         if (band >= 0)
             showBand();

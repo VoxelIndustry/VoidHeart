@@ -123,6 +123,7 @@ public final class ArmorWear
         });
         ArcConductor.register();
         InertialAnchor.register();
+        net.voxelindustry.voidheart.common.content.rune.AssaultStaff.register();
         ServerLivingEntityEvents.AFTER_DEATH.register(ArmorWear::onDeath);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(ArmorWear::onHurt);
         ArmorPayloads.register();
@@ -410,6 +411,8 @@ public final class ArmorWear
 
     private static void tick(ServerPlayer player)
     {
+        // Every tick, so a cannon raised as the frame steps out, parks or is lost is put down with it
+        net.voxelindustry.voidheart.common.content.rune.AssaultStaff.tick(player);
         var worn = player.getAttached(WORN);
         if (worn == null)
         {

@@ -14,7 +14,7 @@ import java.util.Locale;
 public final class ArmorSkin
 {
     public static final int WIDTH  = 128;
-    public static final int HEIGHT = 128;
+    public static final int HEIGHT = 160;
 
     /**
      * What a box is painted as, in the base texture and in the glow drawn over it.

@@ -264,6 +264,8 @@ public final class RuneForetelling
             case BODY -> Component.translatable(KEY + "cost.body", number(MarkRules.exhaustion(rune) / 4F),
                     seconds(rest(trigger == null ? GearTriggers.rest(Glyph.WOUND) : GearTriggers.rest(trigger), searing)));
             case VOID_ARMOR -> Component.translatable(KEY + "cost.void_armor", cost);
+            case ASSAULT_STAFF -> Component.translatable(KEY + "cost.assault_staff", net.voxelindustry.voidheart.common.content.armor.ArmorDrain.assaultCost(cost),
+                    seconds(RuneBalance.cooldown(rune)));
             // Planting and growing draw no charge: they spend what is planted and the bone meal from the container the rune lies on
             case FACE, COMPLEX_NODE -> Tending.paidInItems(rune) ? Component.translatable(KEY + "cost.face.items", seconds(FaceTriggers.rest(rune)))
                                                                  : Component.translatable(KEY + "cost.face", cost, seconds(FaceTriggers.rest(rune)));

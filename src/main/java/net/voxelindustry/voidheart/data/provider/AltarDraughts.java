@@ -35,7 +35,7 @@ final class AltarDraughts
                 "armor_night_vision", "void_key");
         stillness(1_500, "apparatus_pulse_core", "apparatus_blink_core", "apparatus_stasis_core", "apparatus_mending_core", "hoard_coffer", "fold", "aspect_fold", "hoard_bag", "void_door");
         stillness(3_000, "azurium_spike", "fouled_azurium_spike", "armor_levitation",
-                "wrought_anchor", "armor_rune_mount");
+                "wrought_anchor", "armor_rune_mount", "armor_assault_staff");
         stillness(4_000, "deep_siphon", "rift_key", "boundless_vessel", "armor_inertial_anchor", "armor_walking_pylon");
         // A Greater slate remembers a heavier rune; a Supreme one is cut for what the reactor's research teaches
         stillness(2_000, "greater_slate", "graven_tablet");
