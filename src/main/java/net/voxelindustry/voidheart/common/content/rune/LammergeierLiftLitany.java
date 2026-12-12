@@ -121,6 +121,7 @@ public final class LammergeierLiftLitany implements LitanyCast
         private final ServerLevel  level;
         private final LivingEntity prey;
         private int                age;
+        private boolean            ceiling;
 
         Lift(ServerLevel level, LivingEntity prey)
         {
@@ -136,8 +137,11 @@ public final class LammergeierLiftLitany implements LitanyCast
             age++;
             if (age > HAULS + HOLDS)
                 return false;
-            // Straight up, then hanging still: it moves by this before gravity is taken off, so none needs paying back. A ceiling stops the haul
-            double up = age <= HAULS && !prey.verticalCollision ? HEIGHT / HAULS : 0;
+            // Straight up, then hanging still: it moves by this before gravity is taken off, so none needs paying back. A ceiling stops the haul, the ground it
+            // starts on never does
+            if (age > 1 && prey.verticalCollision && !prey.onGround())
+                ceiling = true;
+            double up = age <= HAULS && !ceiling ? HEIGHT / HAULS : 0;
             prey.setDeltaMovement(0, up, 0);
             prey.fallDistance = 0;
             prey.syncVelocity = true;

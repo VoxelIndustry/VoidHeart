@@ -30,6 +30,8 @@ import java.util.WeakHashMap;
 public class RimeGlaze extends Entity
 {
     private static final EntityDataAccessor<Float> DATA_HEADING = SynchedEntityData.defineId(RimeGlaze.class, EntityDataSerializers.FLOAT);
+    /** The game time it was laid at, so every side ages it alike however late it starts tracking it. */
+    private static final EntityDataAccessor<Long>  DATA_LAID    = SynchedEntityData.defineId(RimeGlaze.class, EntityDataSerializers.LONG);
 
     /** How long it holds whole, and how long it takes to crack away. */
     public static final int   HOLDS  = 200;
@@ -61,6 +63,7 @@ public class RimeGlaze extends Entity
         var glaze = new RimeGlaze(VoidHeartEntities.RIME_GLAZE, level);
         glaze.setPos(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
         glaze.entityData.set(DATA_HEADING, heading);
+        glaze.entityData.set(DATA_LAID, level.getGameTime());
         level.addFreshEntity(glaze);
         return glaze;
     }
@@ -69,6 +72,7 @@ public class RimeGlaze extends Entity
     protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
         builder.define(DATA_HEADING, 0F);
+        builder.define(DATA_LAID, 0L);
     }
 
     /** The columns it covers, each on its floor block, worked out once it knows its heading. */
@@ -101,10 +105,16 @@ public class RimeGlaze extends Entity
         return null;
     }
 
+    /** How long ago it was laid, in ticks. */
+    public float age(float partialTicks)
+    {
+        return Math.max(0, level().getGameTime() - entityData.get(DATA_LAID) + partialTicks);
+    }
+
     /** How far through cracking it is, from 0 whole to 1 gone. */
     public float cracked(float partialTicks)
     {
-        return Math.max(0, (tickCount + partialTicks - HOLDS) / CRACKS);
+        return Math.max(0, (age(partialTicks) - HOLDS) / CRACKS);
     }
 
     /** Whether a floor block lies under the glaze where it still holds. */
@@ -136,7 +146,7 @@ public class RimeGlaze extends Entity
             SHEETS.computeIfAbsent(level(), key -> Collections.synchronizedList(new ArrayList<>())).add(this);
             filed = true;
         }
-        if (!level().isClientSide() && tickCount >= HOLDS + CRACKS)
+        if (!level().isClientSide() && age(0) >= HOLDS + CRACKS)
             discard();
     }
 

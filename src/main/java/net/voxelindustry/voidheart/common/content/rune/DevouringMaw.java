@@ -98,9 +98,9 @@ public class DevouringMaw extends Entity
         if (!(level() instanceof ServerLevel level))
             return;
         var target = level.getEntity(entityData.get(DATA_TARGET)) instanceof LivingEntity living && living.isAlive() ? living : null;
-        if (tickCount < CLOSES && target != null)
+        if (tickCount <= CLOSES && target != null)
             setPos(target.getX(), target.getY(), target.getZ());
-        else if (tickCount == CLOSES && target != null && bite != null)
+        if (tickCount == CLOSES && target != null && bite != null)
             entityData.set(DATA_DEVOURED, bite.test(target));
         if (tickCount >= lasts(devoured()) || bite == null)
             discard();

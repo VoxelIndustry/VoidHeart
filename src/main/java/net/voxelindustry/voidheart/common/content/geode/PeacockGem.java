@@ -31,6 +31,8 @@ import java.util.Set;
  */
 public class PeacockGem extends Projectile
 {
+    /** How many foes in a row a gem that runs on may strike within one step. */
+    private static final int MAX_HITS_IN_STEP = 4;
     private static final EntityDataAccessor<Boolean> DATA_RUBRUM = SynchedEntityData.defineId(PeacockGem.class, EntityDataSerializers.BOOLEAN);
 
     /** What a gem thrown by someone other than a Peacock does to what it strikes. */
@@ -92,12 +94,17 @@ public class PeacockGem extends Projectile
                 breakApart((ServerLevel) level());
                 return;
             }
-            var hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-            if (hit.getType() != HitResult.Type.MISS)
+            // A gem that runs on through a foe may meet another within the same step
+            for (int hits = 0; hits <= MAX_HITS_IN_STEP; hits++)
             {
+                var hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+                if (hit.getType() == HitResult.Type.MISS)
+                    break;
                 hitTargetOrDeflectSelf(hit);
                 if (isRemoved())
                     return;
+                if (hit.getType() != HitResult.Type.ENTITY || sting == null)
+                    break;
             }
         }
 

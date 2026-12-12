@@ -140,13 +140,15 @@ public final class PeacockFanLitany implements LitanyCast
             return;
         var from = caster.getEyePosition().add(0, -0.2, 0);
         var toward = caster.getLookAngle();
+        // Fanned across the view, about its own up, so it spreads looking straight up or down as it does looking ahead
+        var up = Vec3.directionFromRotation(caster.getXRot() - 90, caster.getYRot());
+        var across = up.cross(toward);
         var offsets = PeacockTrain.volleyYaws(shards.size());
         for (int i = 0; i < shards.size(); i++)
         {
             var shard = shards.get(i);
             double turn = Math.toRadians(offsets[i]);
-            double cos = Math.cos(turn), sin = Math.sin(turn);
-            var direction = new Vec3(toward.x * cos - toward.z * sin, toward.y, toward.x * sin + toward.z * cos).normalize();
+            var direction = toward.scale(Math.cos(turn)).subtract(across.scale(Math.sin(turn))).normalize();
             double speed = PeacockTrain.GEM_SPEED * (shard.habit() == CrystalHabit.CLEAR ? CLEAR_SPEED : 1);
             level.addFreshEntity(new PeacockGem(level, caster, from.add(direction.scale(0.6)), direction, shard.crystal(), speed, new Sting(act, shard.habit())));
         }

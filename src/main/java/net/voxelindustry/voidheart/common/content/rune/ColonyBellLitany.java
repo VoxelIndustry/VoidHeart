@@ -71,8 +71,6 @@ public final class ColonyBellLitany implements LitanyCast
         var act = BossLitanies.act(level, caster, hand);
         if (act == null)
             return;
-        for (var old : level.getEntitiesOfClass(BuddedBell.class, caster.getBoundingBox().inflate(64), bell -> bell.buddedBy(caster)))
-            old.discard();
         var at = caster.getEyePosition().add(caster.getLookAngle().scale(1.2)).add(0, 0.3, 0);
         BuddedBell.bud(level, caster, act, at);
         // It swells out of a Suffering glyph

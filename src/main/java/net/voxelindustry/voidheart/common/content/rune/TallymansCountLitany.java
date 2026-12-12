@@ -10,6 +10,9 @@ import net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static net.voxelindustry.voidheart.common.content.rune.Glyph.*;
 
@@ -36,6 +39,9 @@ public final class TallymansCountLitany implements LitanyCast
     public static final int    COST     = 80;
     public static final int    COOLDOWN = 60;
     public static final double REACH    = 16;
+
+    /** The count hanging over each creature. */
+    private static final Map<UUID, TallyMark> COUNTS = new ConcurrentHashMap<>();
 
     private TallymansCountLitany()
     {
@@ -70,9 +76,20 @@ public final class TallymansCountLitany implements LitanyCast
         var creature = BossLitanies.sight(level, caster, REACH).creature();
         if (creature == null || !creature.isAlive())
             return null;
-        // One count over a creature at a time
-        boolean counted = !level.getEntitiesOfClass(TallyMark.class, creature.getBoundingBox().inflate(2), mark -> mark.countsDown(creature)).isEmpty();
-        return counted ? null : creature;
+        // One count over a creature at a time, wherever it lags behind it
+        var count = COUNTS.get(creature.getUUID());
+        if (count != null && !count.countsDown(creature))
+        {
+            COUNTS.remove(creature.getUUID(), count);
+            count = null;
+        }
+        return count != null ? null : creature;
+    }
+
+    /** Forgets every count, as the server stops. */
+    static void forgetAll()
+    {
+        COUNTS.clear();
     }
 
     @Override
@@ -90,6 +107,6 @@ public final class TallymansCountLitany implements LitanyCast
             return;
         BossLitanies.drawLine(level, RuneCasting.rgb(STILLNESS), caster.getEyePosition().add(caster.getLookAngle().scale(0.6)),
                 target.getBoundingBox().getCenter().add(0, target.getBbHeight() * 0.5 + 0.5, 0), 0.6, 0.1F, 10);
-        TallyMark.litany(level, act, target);
+        COUNTS.put(target.getUUID(), TallyMark.litany(level, act, target));
     }
 }

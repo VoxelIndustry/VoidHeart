@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.rune;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
+import net.voxelindustry.voidheart.common.content.depths.BuddedBell;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,8 @@ public final class LitanyWorks
         {
             RUNNING.clear();
             TreantRootingLitany.forgetAll();
+            TallymansCountLitany.forgetAll();
+            BuddedBell.forgetAll();
         });
     }
 

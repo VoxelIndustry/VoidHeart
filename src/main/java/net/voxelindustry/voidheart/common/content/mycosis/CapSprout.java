@@ -167,11 +167,15 @@ public class CapSprout extends Mob
             if (!living.fireImmune())
                 living.igniteForSeconds(CapSowing.BURST_FIRE_SECONDS);
         }
-        // A litany's burst sets off whatever ripe sprout stands near, on the next tick
+        // A litany's burst sets off whatever ripe sprout stands near, on the next tick, and the caster's harm goes with it, sparing whom they spare
         if (sownFlash != null)
         {
             for (var near : level.getEntitiesOfClass(CapSprout.class, getBoundingBox().inflate(SET_OFF_REACH), sprout -> sprout != this && sprout.isRipe()))
+            {
+                if (near.sownFlash == null)
+                    near.sownFlash = sownFlash;
                 near.setAge(CapSowing.BURST_AT);
+            }
         }
 
         int reach = (int) Math.ceil(radius);

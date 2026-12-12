@@ -79,7 +79,10 @@ public final class DevouringBiteLitany implements LitanyCast
     @Override
     public @Nullable String refusal(ServerLevel level, Player caster)
     {
-        return prey(level, caster) == null ? "no_prey" : null;
+        // Refused before it is paid for when the rune could never reach what it would bite
+        var act = BossLitanies.act(level, caster, caster.getUsedItemHand());
+        var target = prey(level, caster);
+        return target == null || act != null && !act.reaches(target) ? "no_prey" : null;
     }
 
     @Override
@@ -103,7 +106,7 @@ public final class DevouringBiteLitany implements LitanyCast
         level.playSound(null, prey.getX(), prey.getY(), prey.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1, 0.5F);
         float lost = act.hurt(prey, caster, DAMAGE);
         act.devoured(lost);
-        if (!prey.isAlive() || !devourable(prey))
+        if (lost <= 0 || !prey.isAlive() || !devourable(prey))
             return false;
         float before = prey.getHealth();
         // Enough to see it through any armour, and past the grace the bite just left it
@@ -118,7 +121,7 @@ public final class DevouringBiteLitany implements LitanyCast
     /** What the bite may devour: what it left under a quarter of its health, never a boss nor a player. */
     static boolean devourable(LivingEntity prey)
     {
-        return !(prey instanceof Player) && !RuneAct.boss(prey) && prey.getHealth() <= prey.getMaxHealth() * DEVOURS_UNDER;
+        return !(prey instanceof Player) && !RuneAct.boss(prey) && prey.getHealth() < prey.getMaxHealth() * DEVOURS_UNDER;
     }
 
     /**

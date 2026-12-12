@@ -19,6 +19,10 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * A bell of the Colony budded from a staff by the Colony Bell litany. It drifts by its caster for a while and steers over the foes near them that move or
  * fight, its threads stinging what is under them with the litany's own harm. It is its caster's, so their runes and allies leave it be, and it is never
@@ -45,6 +49,9 @@ public class BuddedBell extends ColonyBell implements OwnableEntity
     private static final int   HEARD_WITHIN  = 40;
     private static final int   THREADS_EVERY = 10;
 
+    /** Each caster's one bell; budding another makes this one fade, however far off it is. */
+    private static final Map<UUID, BuddedBell> BUDDED = new ConcurrentHashMap<>();
+
     private @Nullable EntityReference<LivingEntity> caster;
     private @Nullable RuneAct                       act;
     private Vec3                                    drift = Vec3.ZERO;
@@ -62,8 +69,17 @@ public class BuddedBell extends ColonyBell implements OwnableEntity
         bell.caster = EntityReference.of(caster);
         bell.act = act;
         bell.snapTo(at.x, at.y, at.z, caster.getYRot(), 0);
+        var old = BUDDED.put(caster.getUUID(), bell);
+        if (old != null && !old.isRemoved())
+            old.discard();
         level.addFreshEntity(bell);
         return bell;
+    }
+
+    /** Forgets every caster's bell, as the server stops. */
+    public static void forgetAll()
+    {
+        BUDDED.clear();
     }
 
     @Override
@@ -87,7 +103,7 @@ public class BuddedBell extends ColonyBell implements OwnableEntity
     protected void customServerAiStep(ServerLevel level)
     {
         var owner = getOwner();
-        if (act == null || owner == null || !owner.isAlive() || owner.level() != level || tickCount >= LIFE)
+        if (act == null || owner == null || !owner.isAlive() || owner.level() != level || tickCount >= LIFE || BUDDED.get(owner.getUUID()) != this)
         {
             fade(level);
             return;
@@ -178,8 +194,26 @@ public class BuddedBell extends ColonyBell implements OwnableEntity
     @Override
     public boolean isInvulnerableTo(ServerLevel level, DamageSource source)
     {
-        // Its own caster's blows and runes pass it by
-        return caster != null && source.getEntity() != null && caster.getUUID().equals(source.getEntity().getUUID()) || super.isInvulnerableTo(level, source);
+        // Its own caster's and their allies' blows and runes pass it by
+        var by = source.getEntity();
+        boolean spared = caster != null && by != null
+                         && (caster.getUUID().equals(by.getUUID()) || act != null && by instanceof LivingEntity living && act.allied(living));
+        return spared || super.isInvulnerableTo(level, source);
+    }
+
+    @Override
+    protected boolean restsUnwatched()
+    {
+        // It must keep counting down to its end, with or without anyone near
+        return false;
+    }
+
+    @Override
+    public void onRemoval(RemovalReason reason)
+    {
+        super.onRemoval(reason);
+        if (caster != null)
+            BUDDED.remove(caster.getUUID(), this);
     }
 
     @Override

@@ -122,9 +122,11 @@ public final class FoughtLitanies
         var litany = taughtBy(entity.getType());
         if (litany == null || !(entity.level() instanceof ServerLevel level))
             return;
-        var fought = entity.getAttached(FOUGHT_BY);
-        if (fought == null)
-            return;
+        // The killing blow fires no after-damage event, so its striker is counted here
+        var fought = entity.getAttachedOrCreate(FOUGHT_BY, HashSet::new);
+        var killer = fighter(source);
+        if (killer != null)
+            fought.add(killer);
         for (var id : fought)
         {
             var player = level.getServer().getPlayerList().getPlayer(id);

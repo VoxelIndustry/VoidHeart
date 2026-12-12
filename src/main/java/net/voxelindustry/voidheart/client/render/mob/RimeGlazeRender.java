@@ -68,7 +68,7 @@ public class RimeGlazeRender extends EntityRenderer<RimeGlaze, RimeGlazeRender.S
     {
         super.extractRenderState(glaze, state, partialTicks);
         state.cells.clear();
-        float age = glaze.tickCount + partialTicks;
+        float age = glaze.age(partialTicks);
         float cracked = glaze.cracked(partialTicks);
         var origin = glaze.position();
         for (var cell : glaze.cells())

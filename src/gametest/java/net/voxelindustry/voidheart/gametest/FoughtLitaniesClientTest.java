@@ -40,6 +40,7 @@ public class FoughtLitaniesClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        boolean hudHidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -64,12 +65,11 @@ public class FoughtLitaniesClientTest implements FabricClientGameTest
             colonyBell(context, server);
             devouringBite(context, server);
             tallymansCount(context, server);
-
-            hideGui(context, false);
         }
         finally
         {
             context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            hideGui(context, hudHidden);
         }
     }
 

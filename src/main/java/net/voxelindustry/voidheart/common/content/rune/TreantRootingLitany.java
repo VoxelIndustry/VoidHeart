@@ -150,8 +150,8 @@ public final class TreantRootingLitany implements LitanyCast
             if (ended)
                 return false;
             age++;
-            double dx = caster.getX() - spot.x, dz = caster.getZ() - spot.z;
-            if (age > HOLDS || !caster.isAlive() || caster.isRemoved() || caster.level() != level || dx * dx + dz * dz > SWAY * SWAY)
+            double dx = caster.getX() - spot.x, dy = caster.getY() - spot.y, dz = caster.getZ() - spot.z;
+            if (age > HOLDS || !caster.isAlive() || caster.isRemoved() || caster.level() != level || dx * dx + dy * dy + dz * dz > SWAY * SWAY)
             {
                 ROOTINGS.remove(caster.getUUID(), this);
                 end();
