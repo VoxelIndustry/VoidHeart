@@ -37,7 +37,8 @@ import java.util.EnumSet;
 /**
  * What a breach sends out to feed it: a low, six-legged thing that is mostly a mouth. It grazes the land round the tear, grass to dirt and plants away,
  * and hunts the animals there, swelling with all it eats, and once full it hurries back and bursts beside the tear, which takes in its mass. Killed on
- * the way, it takes its mass with it. It leaves players be until one hurts it.
+ * the way, it takes its mass with it. It leaves players be until one hurts it. Sent out by a breach over water, it is a raider: it swims slowly across
+ * to the nearest coast in its raid range ({@link BreachCoasts}), grazes there, and swims home full.
  */
 public class Gorger extends VoidMonster
 {
@@ -73,6 +74,9 @@ public class Gorger extends VoidMonster
     // Whether review made it a spinner, so it spins however full its nest
     private boolean spinForced;
     private int     spinTicks;
+    // Sent out by a breach over water, it ranges as far as the coast it raids, and remembers the landings it failed to climb out at
+    private boolean raider;
+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet failedLandings = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
     private static final int VEIN_COLOR = 0x5E1028;
 
     public Gorger(EntityType<? extends Gorger> type, Level level)
@@ -102,6 +106,7 @@ public class Gorger extends VoidMonster
         goalSelector.addGoal(3, new ReturnGoal());
         goalSelector.addGoal(5, new GrazeGoal());
         goalSelector.addGoal(6, new RoamGoal());
+        goalSelector.addGoal(6, new RaidGoal());
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.7));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Animal.class, 10, true, false, (target, level) -> wantsToEat(target)));
     }
@@ -123,12 +128,30 @@ public class Gorger extends VoidMonster
         this.home = breach.core().immutable();
         this.node = breach.node();
         this.instance = breach.instance();
-        setHomeTo(home, InvasionBalance.GRAZE_RANGE);
+        // A raider only where water lies round it and a coast past the water to raid
+        this.raider = breach.wetShare() > 0 && level() instanceof ServerLevel server && !BreachCoasts.landings(server, breach).isEmpty();
+        setHomeTo(home, range());
     }
 
     public @Nullable BlockPos home()
     {
         return home;
+    }
+
+    /**
+     * How far from its tear it feeds: its grazing range, or for a raider the breach's raid range.
+     */
+    public int range()
+    {
+        return raider ? InvasionBalance.RAID_RANGE : InvasionBalance.GRAZE_RANGE;
+    }
+
+    /**
+     * Whether it was sent out by a breach over water, and swims to the coast to graze.
+     */
+    public boolean isRaider()
+    {
+        return raider;
     }
 
     /**
@@ -167,6 +190,14 @@ public class Gorger extends VoidMonster
         return entityData.get(DATA_CHEW);
     }
 
+    /**
+     * Fills it up, for review.
+     */
+    public void fill()
+    {
+        eat(InvasionBalance.GORGER_CAPACITY);
+    }
+
     void eat(float amount)
     {
         setMass(mass() + amount);
@@ -187,7 +218,7 @@ public class Gorger extends VoidMonster
     {
         if (isFull() || !(target instanceof Animal) || (target instanceof TamableAnimal tame && tame.isTame()))
             return false;
-        if (home != null && !home.closerToCenterThan(target.position(), InvasionBalance.GRAZE_RANGE))
+        if (home != null && !home.closerToCenterThan(target.position(), range()))
             return false;
         return !(level() instanceof ServerLevel server) || !FleshBlocks.warded(server, target.getBlockX(), target.getBlockY(), target.getBlockZ());
     }
@@ -352,6 +383,7 @@ public class Gorger extends VoidMonster
         output.putFloat("Mass", mass());
         output.putInt("Foraging", foraging);
         output.putInt("Hungry", hungry);
+        output.putBoolean("Raider", raider);
     }
 
     @Override
@@ -361,8 +393,9 @@ public class Gorger extends VoidMonster
         home = input.read("Home", BlockPos.CODEC).orElse(null);
         node = input.getLongOr("Node", 0);
         instance = input.getLongOr("Instance", input.getLongOr("BrokeAt", Breach.ANY_BREAK));
+        raider = input.getBooleanOr("Raider", false);
         if (home != null)
-            setHomeTo(home, InvasionBalance.GRAZE_RANGE);
+            setHomeTo(home, range());
         float mass = input.getFloatOr("Mass", 0);
         setMass(Float.isFinite(mass) ? mass : 0);
         foraging = Math.max(0, input.getIntOr("Foraging", 0));
@@ -570,7 +603,9 @@ public class Gorger extends VoidMonster
             if (--repath <= 0)
             {
                 repath = 10;
-                getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, RETURN_SPEED);
+                // Out on the water a path may not reach that far: it swims straight for it
+                if (!getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, RETURN_SPEED))
+                    getMoveControl().setWantedPosition(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, RETURN_SPEED);
             }
         }
     }
@@ -592,7 +627,7 @@ public class Gorger extends VoidMonster
         public boolean canUse()
         {
             if (isFull() || getTarget() != null || burstAge() >= 0 || wantsHome() || home == null || hungry < InvasionBalance.GORGER_ROAM_AFTER
-                    || random.nextInt(10) != 0 || !(level() instanceof ServerLevel server))
+                    || random.nextInt(10) != 0 || !(level() instanceof ServerLevel server) || raider && offShore())
                 return false;
             var breach = BreachState.get(server).breach(node);
             int reach = breach == null ? 0 : BreachGrowth.reach(breach.ribs());
@@ -622,6 +657,116 @@ public class Gorger extends VoidMonster
         public void stop()
         {
             getNavigation().stop();
+        }
+    }
+
+    /**
+     * Whether it is out on the water, the sea's ice or its breach's flesh, rather than on land it may graze.
+     */
+    private boolean offShore()
+    {
+        var on = getBlockStateOn();
+        return isInWater() || FleshBlocks.isFlesh(on) || on.is(BlockTags.ICE);
+    }
+
+    /**
+     * A raider gone a while without a bite while out on the water or its breach's raft swims for the nearest coast in its raid range, slowly, making for
+     * a spot a little inland, and grazes again as soon as it is ashore.
+     */
+    private class RaidGoal extends Goal
+    {
+        private CoastFinder.@Nullable Landing landing;
+        private int    age;
+        private int    repath;
+        private double best;
+        private int    stuck;
+
+        RaidGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            if (!raider || isFull() || getTarget() != null || burstAge() >= 0 || wantsHome() || home == null || hungry < InvasionBalance.GORGER_ROAM_AFTER
+                    || random.nextInt(10) != 0 || !(level() instanceof ServerLevel server) || !offShore())
+                return false;
+            var breach = BreachState.get(server).breach(node);
+            if (breach == null)
+                return false;
+            var landings = BreachCoasts.landings(server, breach);
+            if (landings.isEmpty())
+                return false;
+            // The nearest landing it hasn't already failed to climb out at
+            var open = landings.stream().filter(candidate -> !failedLandings.contains(BlockPos.asLong(candidate.x(), 0, candidate.z()))).toList();
+            if (open.isEmpty())
+            {
+                failedLandings.clear();
+                open = landings;
+            }
+            landing = CoastFinder.nearest(open, getX(), getZ());
+            return true;
+        }
+
+        @Override
+        public void start()
+        {
+            age = 0;
+            repath = 0;
+            best = Double.MAX_VALUE;
+            stuck = 0;
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return landing != null && age < 2400 && stuck < 200 && !arrived() && getTarget() == null && !wantsHome() && !isFull() && burstAge() < 0;
+        }
+
+        @Override
+        public void stop()
+        {
+            // Held off a landing, by a bank too steep or a wall, it tries another next time
+            if (landing != null && stuck >= 200)
+                failedLandings.add(BlockPos.asLong(landing.x(), 0, landing.z()));
+            landing = null;
+            getNavigation().stop();
+        }
+
+        private boolean arrived()
+        {
+            double dx = landing.x() + 0.5 - getX(), dz = landing.z() + 0.5 - getZ();
+            return dx * dx + dz * dz < 16 || !offShore() && dx * dx + dz * dz < 100;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick()
+        {
+            return true;
+        }
+
+        @Override
+        public void tick()
+        {
+            age++;
+            double dx = landing.x() + 0.5 - getX(), dz = landing.z() + 0.5 - getZ();
+            double distance = Math.sqrt(dx * dx + dz * dz);
+            if (distance < best - 1)
+            {
+                best = distance;
+                stuck = 0;
+            }
+            else
+                stuck++;
+            if (--repath > 0 || !(level() instanceof ServerLevel server))
+                return;
+            repath = 20;
+            var at = new BlockPos(landing.x(), 0, landing.z());
+            int y = server.isLoaded(at) ? server.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ())
+                    : (int) getY();
+            if (!getNavigation().moveTo(landing.x() + 0.5, y, landing.z() + 0.5, GRAZE_SPEED))
+                getMoveControl().setWantedPosition(landing.x() + 0.5, y, landing.z() + 0.5, GRAZE_SPEED);
         }
     }
 
@@ -729,10 +874,13 @@ public class Gorger extends VoidMonster
                 var pos = origin.offset(random.nextInt(GRAZE_REACH * 2 + 1) - GRAZE_REACH, random.nextInt(5) - 2, random.nextInt(GRAZE_REACH * 2 + 1) - GRAZE_REACH);
                 if (!server.isLoaded(pos) || massOf(server.getBlockState(pos)) <= 0)
                     continue;
+                // Nothing under water, which a gorger can't reach floating over it: the sea's plants are its lampreys'
+                if (!server.getBlockState(pos).getFluidState().isEmpty() || !server.getFluidState(pos.above()).isEmpty())
+                    continue;
                 // Grass only where its top lies open, so it isn't chewing at the ground under a plant it could eat first
                 if (server.getBlockState(pos).is(Blocks.GRASS_BLOCK) && !server.getBlockState(pos.above()).isAir())
                     continue;
-                if (home != null && !home.closerThan(pos, InvasionBalance.GRAZE_RANGE))
+                if (home != null && !home.closerThan(pos, range()))
                     continue;
                 if (FleshBlocks.warded(server, pos.getX(), pos.getY(), pos.getZ()))
                     continue;
@@ -747,6 +895,6 @@ public class Gorger extends VoidMonster
      */
     static int countFrom(ServerLevel level, BlockPos core)
     {
-        return level.getEntitiesOfClass(Gorger.class, new AABB(core).inflate(InvasionBalance.GRAZE_RANGE + 16), gorger -> core.equals(gorger.home())).size();
+        return level.getEntitiesOfClass(Gorger.class, new AABB(core).inflate(InvasionBalance.RAID_RANGE + 16), gorger -> core.equals(gorger.home())).size();
     }
 }

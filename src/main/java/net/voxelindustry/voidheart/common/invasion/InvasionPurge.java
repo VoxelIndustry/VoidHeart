@@ -219,13 +219,14 @@ public final class InvasionPurge
     }
 
     /**
-     * Discards every creature of the invasion wherever it is loaded, its gorgers, cocoons, spreaders and bile tentacles, and the shoggoths about its
+     * Discards every creature of the invasion wherever it is loaded, its gorgers, lampreys, cocoons, spreaders and bile tentacles, and the shoggoths about its
      * land but not on land another invasion holds.
      */
     private static int creatures(ServerLevel level, long node, List<double[]> areas, List<double[]> others)
     {
         var gone = new ArrayList<Entity>();
         gone.addAll(level.getEntities(InvasionContent.GORGER, gorger -> gorger.node() == node));
+        gone.addAll(level.getEntities(InvasionContent.LAMPREY, lamprey -> lamprey.node() == node));
         gone.addAll(level.getEntities(InvasionContent.COCOON, cocoon -> cocoon.node() == node));
         gone.addAll(level.getEntities(InvasionContent.BILE_TENTACLE, tentacle -> tentacle.node() == node));
         gone.addAll(level.getEntities(InvasionContent.SPREADER, spreader -> spreader.node() == node));

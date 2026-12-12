@@ -396,11 +396,12 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
     }
 
     /**
-     * Which wet columns round it its flesh lays raft over.
+     * Which wet columns round it its flesh lays raft over: all its raft front takes but its throat, where its lampreys come and go.
      */
     private FleshBlocks.RaftRule raft(Breach breach)
     {
-        return (x, z) -> RaftFront.rafted(breach.seed(), x - worldPosition.getX(), z - worldPosition.getZ());
+        return (x, z) -> RaftFront.rafted(breach.seed(), x - worldPosition.getX(), z - worldPosition.getZ())
+                && !BreachThroat.holds(breach.yaw(), x - worldPosition.getX(), z - worldPosition.getZ());
     }
 
     /**

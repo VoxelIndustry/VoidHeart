@@ -22,9 +22,10 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|lamprey [full]|coast|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
  * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|refit [legacy]|reset|delete [all], for review:
- * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or lay one grown so far where the
+ * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
+ * where a breach over water sends its gorgers ashore, lay a cocoon grown so far where the
  * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, break the rib nearest the caller
  * or every rib, pay a share of the suture, close a breach as if sutured, show or heal the nearest node's scar, refit the nearest breach for water now or
  * lay it back as one made before breaches knew of water, take a breach away again, and delete the
@@ -50,6 +51,9 @@ public final class InvasionCommands
                 .then(literal("gorger").executes(context -> gorger(context, false, false))
                         .then(literal("full").executes(context -> gorger(context, true, false)))
                         .then(literal("spin").executes(context -> gorger(context, true, true))))
+                .then(literal("lamprey").executes(context -> lamprey(context, false))
+                        .then(literal("full").executes(context -> lamprey(context, true))))
+                .then(literal("coast").executes(InvasionCommands::coast))
                 .then(literal("tentacles").executes(InvasionCommands::tentacles))
                 .then(literal("cocoon").executes(context -> cocoon(context, 0, false))
                         .then(argument("percent", IntegerArgumentType.integer(0, 100))
@@ -349,6 +353,50 @@ public final class InvasionCommands
             gorger.eat(InvasionBalance.GORGER_CAPACITY);
         context.getSource().sendSuccess(() -> Component.literal(spin ? "A gorger came out of the tear to spin a cocoon" : "A gorger came out of the tear"), true);
         return 1;
+    }
+
+    /**
+     * A lamprey out of the nearest breach's throat, full at once if asked, so it swims back to burst.
+     */
+    private static int lamprey(CommandContext<CommandSourceStack> context, boolean full)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null || !breach.isFormed())
+            return 0;
+        var lamprey = Gorgers.sendOutLamprey(level, breach);
+        if (lamprey == null)
+        {
+            context.getSource().sendFailure(Component.literal("No water lies under the breach's throat"));
+            return 0;
+        }
+        if (full)
+            lamprey.fill();
+        context.getSource().sendSuccess(() -> Component.literal("A lamprey came out of the throat"), true);
+        return 1;
+    }
+
+    /**
+     * Where the nearest breach's raiding gorgers swim ashore, and how its feeders are shared between the land and the sea.
+     */
+    private static int coast(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null || !breach.isFormed())
+            return 0;
+        var landings = BreachCoasts.landings(level, breach);
+        var split = FeederSplit.of(BreachGrowth.gorgerCap(breach.ribs()), breach.wetShare());
+        var nearest = landings.isEmpty() ? "none" : landings.stream().limit(3)
+                .map(landing -> String.format(Locale.ROOT, "%d, %d (%.0f blocks)", landing.x(), landing.z(), landing.distance())).toList().toString();
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "%d%% of its land wet: %d gorgers and %d lampreys at most; %d landings, nearest %s", Math.round(Math.max(0, breach.wetShare()) * 100),
+                split.gorgers(), split.lampreys(), landings.size(), nearest)), false);
+        return landings.size();
     }
 
     /**

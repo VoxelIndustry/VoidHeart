@@ -42,6 +42,7 @@ public final class Breaches
         ServerLifecycleEvents.SERVER_STOPPED.register(server ->
         {
             BreachShapes.clear();
+            BreachCoasts.clear();
             BreachWarnings.clear();
         });
         ServerPlayerEvents.LEAVE.register(BreachWarnings::onLeave);
@@ -187,7 +188,7 @@ public final class Breaches
      * The share of the land within a breach's raid range that lies under water, read from the world as it was made, so it needs nothing loaded and a
      * breach's own raft never hides the water from it.
      */
-    static float wetShare(ServerLevel level, int x, int z)
+    public static float wetShare(ServerLevel level, int x, int z)
     {
         var generator = level.getChunkSource().getGenerator();
         var randomState = level.getChunkSource().randomState();

@@ -62,6 +62,20 @@ public final class InvasionBalance
     public static final double GORGER_BURST_REACH  = 3;
     public static final float GORGER_BURST_DAMAGE  = 4;
 
+    // Lampreys, the sea's feeders: their health, bite and speed in water; what each drain of a creature they latch onto takes, every so often, and of a
+    // player who struck them, who is drawn down a little each tick; how long one struck off waits before latching on again; and what the sea's plants give
+    public static final float  LAMPREY_HEALTH        = 10;
+    public static final float  LAMPREY_DAMAGE        = 2;
+    public static final float  LAMPREY_SPEED         = 1.1F;
+    public static final int    LAMPREY_DRAIN_TICKS   = 20;
+    public static final float  LAMPREY_DRAIN         = 2;
+    public static final float  LAMPREY_PLAYER_DRAIN  = 1;
+    public static final double LAMPREY_PULL          = 0.03;
+    public static final int    LAMPREY_LATCH_REST    = 40;
+    public static final float  MASS_KELP             = 0.5F;
+    public static final float  MASS_SEAGRASS         = 1;
+    public static final float  MASS_CORAL            = 1;
+
     // Tentacles: how far from its rib's foot one looks for a hollow, and where it starts, outside the ribcage
     public static final int   TENTACLE_REACH   = 20;
     public static final float TENTACLE_FROM    = 9;

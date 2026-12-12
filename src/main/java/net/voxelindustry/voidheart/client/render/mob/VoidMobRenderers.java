@@ -119,6 +119,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(LesserShoggothModel.LAYER, LesserShoggothModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(VileFleshMassModel.LAYER, VileFleshMassModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.GorgerModel.LAYER, net.voxelindustry.voidheart.client.model.mob.GorgerModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.LampreyModel.LAYER, net.voxelindustry.voidheart.client.model.mob.LampreyModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.DevouringMawModel.LAYER, net.voxelindustry.voidheart.client.model.mob.DevouringMawModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.CocoonModel.CORE, net.voxelindustry.voidheart.client.model.mob.CocoonModel::createCoreLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.CocoonSacModel.SAC, net.voxelindustry.voidheart.client.model.mob.CocoonSacModel::createSacLayer);
@@ -159,6 +160,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.LESSER_SHOGGOTH, LesserShoggothRender::new);
         EntityRenderers.register(VoidHeartEntities.VILE_FLESH_MASS, VileFleshMassRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.GORGER, GorgerRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.LAMPREY, LampreyRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.COCOON, CocoonRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.BILE_TENTACLE, BileTentacleRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.SPREADER, SpreaderRender::new);

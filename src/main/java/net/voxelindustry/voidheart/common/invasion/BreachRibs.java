@@ -99,7 +99,7 @@ public final class BreachRibs
     }
 
     /**
-     * The breach answers a blow: its gorgers turn on whoever struck, its cocoons hear it the louder the nearer, and its pus clusters near the blow swell.
+     * The breach answers a blow: its gorgers and lampreys turn on whoever struck, its cocoons hear it the louder the nearer, and its pus clusters near the blow swell.
      */
     private static void answer(ServerLevel level, Breach breach, BlockPos pos, Player player)
     {
@@ -108,6 +108,9 @@ public final class BreachRibs
             for (var gorger : level.getEntitiesOfClass(Gorger.class, new AABB(pos).inflate(InvasionBalance.BLOW_GORGER_RANGE),
                     gorger -> gorger.home() != null && gorger.node() == breach.node() && gorger.getTarget() == null))
                 gorger.setTarget(player);
+            for (var lamprey : level.getEntitiesOfClass(Lamprey.class, new AABB(pos).inflate(InvasionBalance.BLOW_GORGER_RANGE),
+                    lamprey -> lamprey.home() != null && lamprey.node() == breach.node() && lamprey.getTarget() == null && lamprey.canAttack(player)))
+                lamprey.setTarget(player);
         }
 
         double range = InvasionBalance.BLOW_COCOON_RANGE;

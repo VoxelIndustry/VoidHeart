@@ -55,6 +55,7 @@ public final class InvasionContent
     public static BlockEntityType<FleshNexusTile> FLESH_NEXUS_TILE;
 
     public static EntityType<Gorger> GORGER;
+    public static EntityType<Lamprey> LAMPREY;
     public static EntityType<BreachCocoon> COCOON;
     public static EntityType<BileTentacle> BILE_TENTACLE;
     public static EntityType<Spreader> SPREADER;
@@ -181,6 +182,14 @@ public final class InvasionContent
                 .clientTrackingRange(10)
                 .build(gorgerKey));
         FabricDefaultAttributeRegistry.register(GORGER, Gorger.createAttributes());
+
+        var lampreyKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "lamprey"));
+        LAMPREY = Registry.register(BuiltInRegistries.ENTITY_TYPE, lampreyKey, EntityType.Builder.of(Lamprey::new, MobCategory.MONSTER)
+                .sized(0.7F, 0.45F)
+                .eyeHeight(0.25F)
+                .clientTrackingRange(10)
+                .build(lampreyKey));
+        FabricDefaultAttributeRegistry.register(LAMPREY, Lamprey.createAttributes());
 
         var cocoonKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "breach_cocoon"));
         COCOON = Registry.register(BuiltInRegistries.ENTITY_TYPE, cocoonKey, EntityType.Builder.of(BreachCocoon::new, MobCategory.MONSTER)
