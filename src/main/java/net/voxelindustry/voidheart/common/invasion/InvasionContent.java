@@ -235,6 +235,7 @@ public final class InvasionContent
                 .build(tentacleKey));
 
         Breaches.install();
+        BreachSkies.install();
         Swarm.install();
     }
 

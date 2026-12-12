@@ -81,6 +81,8 @@ public final class Breaches
         rollBreaks(level, now);
         // Every window, so a node that heals under the line between taint updates is forgotten and warns again
         BreachWarnings.warnOfBreakable(level);
+        // Before the early return, so the clients hear of the last breach going
+        BreachSkies.tick(level);
 
         var state = BreachState.get(level);
         if (state.isEmpty())

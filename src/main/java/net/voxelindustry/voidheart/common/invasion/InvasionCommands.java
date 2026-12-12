@@ -22,9 +22,9 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|stage gathering|call|descent|harvest|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
  * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|refit [legacy]|reset|delete [all], for review:
- * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
+ * they break a node at once, skip the gorgers' grazing and the slow growth, set the nearest breach's mass to where a stage of the harvest starts, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
  * where a breach over water sends its gorgers ashore, hang roe grown so far under the raft nearest the caller or let a skate out at them, lay a cocoon
  * grown so far where the
  * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, break the rib nearest the caller
@@ -49,6 +49,11 @@ public final class InvasionCommands
                 .then(literal("tp").executes(InvasionCommands::teleport))
                 .then(literal("mass").then(argument("amount", DoubleArgumentType.doubleArg()).executes(InvasionCommands::mass)))
                 .then(literal("grow").executes(InvasionCommands::grow))
+                .then(literal("stage")
+                        .then(literal("gathering").executes(context -> stage(context, HarvestStage.GATHERING)))
+                        .then(literal("call").executes(context -> stage(context, HarvestStage.CALL)))
+                        .then(literal("descent").executes(context -> stage(context, HarvestStage.DESCENT)))
+                        .then(literal("harvest").executes(context -> stage(context, HarvestStage.HARVEST))))
                 .then(literal("gorger").executes(context -> gorger(context, false, false))
                         .then(literal("full").executes(context -> gorger(context, true, false)))
                         .then(literal("spin").executes(context -> gorger(context, true, true))))
@@ -146,9 +151,11 @@ public final class InvasionCommands
         {
             double distance = Math.sqrt((breach.x() - position.x) * (breach.x() - position.x) + (breach.z() - position.z) * (breach.z() - position.z));
             context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                    "%s at %d, %s, %d (%.0f blocks): mass %.1f, ribs %d/%d (at most %d, %d broken), reach %d, %d columns taken, suture %d/%d%s, %s",
+                    "%s at %d, %s, %d (%.0f blocks): %s, mass %.1f%s, ribs %d/%d (at most %d, %d broken), reach %d, %d columns taken, suture %d/%d%s, %s",
                     breach.isFormed() ? "Breach" : "Unformed breach", breach.x(), breach.isFormed() ? String.valueOf(breach.y()) : "?", breach.z(),
-                    distance, breach.mass(), breach.ribs(), BreachGrowth.ribsDue(breach.mass()), breach.siege().maxRibs(),
+                    distance, breach.stage().name().toLowerCase(Locale.ROOT), breach.mass(),
+                    breach.stage().massToNext(breach.mass()) > 0 ? String.format(Locale.ROOT, " (%.0f to the next stage)", breach.stage().massToNext(breach.mass())) : "",
+                    breach.ribs(), BreachGrowth.ribsDue(breach.mass()), breach.siege().maxRibs(),
                     BreachClosing.broken(breach.ribs(), breach.siege().brokenMask()), BreachGrowth.reach(breach.ribs()), breach.front(),
                     breach.siege().paid(), breach.sutureCost(), breach.siege().isClosing() ? ", drawing shut" : "",
                     breach.isFitted() ? Math.round(breach.wetShare() * 100) + "% of its land wet" : "not yet refitted for water")), false);
@@ -213,6 +220,34 @@ public final class InvasionCommands
         }
         core.hurry();
         context.getSource().sendSuccess(() -> Component.literal("The breach grows all it is due at once"), true);
+        return 1;
+    }
+
+    /**
+     * Sets the nearest breach's mass to where a stage starts, growing every rib it may if its tear is loaded, and tells the clients at once.
+     */
+    private static int stage(CommandContext<CommandSourceStack> context, HarvestStage stage)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        int lastRib = InvasionBalance.RIB_MASS[breach.siege().maxRibs() - 1];
+        breach.setMass(Math.max(lastRib, stage.fromMass()));
+        BreachState.get(level).changed();
+        boolean grown = breach.ribs() >= breach.siege().maxRibs();
+        if (!grown && breach.isFormed() && level.getBlockEntity(breach.core()) instanceof BreachCoreTile core)
+        {
+            core.hurry();
+            grown = true;
+        }
+        BreachSkies.tick(level);
+        boolean ribsGrown = grown;
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "The breach holds %.0f mass, enough for the %s%s",
+                breach.mass(), stage.name().toLowerCase(Locale.ROOT),
+                ribsGrown ? "" : "; its ribs grow when its tear next loads")), true);
         return 1;
     }
 

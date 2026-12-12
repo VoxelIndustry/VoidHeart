@@ -106,6 +106,14 @@ public final class Breach
     }
 
     /**
+     * How far it has come toward the harvest.
+     */
+    public HarvestStage stage()
+    {
+        return HarvestStage.of(ribs, siege.maxRibs(), mass);
+    }
+
+    /**
      * Ribs grown and not broken.
      */
     public int ribsUnbroken()

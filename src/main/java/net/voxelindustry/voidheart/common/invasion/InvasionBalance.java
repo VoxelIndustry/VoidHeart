@@ -18,6 +18,13 @@ public final class InvasionBalance
     public static final int[] RIB_MASS = { 40, 120, 240, 400, 600, 840 };
     public static final int   RIBS     = RIB_MASS.length;
 
+    // The harvest's stages past the ribcage, gathering from its last rib on: the total mass at which the breach calls the sky tear, at which its
+    // tentacle descends, and at which the harvest starts. Unloaded, at UNLOADED_MASS_PER_MINUTE, a breach reaches the harvest after about a day and a
+    // half of game time; loaded, after a few hours
+    public static final int CALL_MASS    = 3000;
+    public static final int DESCENT_MASS = 6000;
+    public static final int HARVEST_MASS = 8000;
+
     // The tear, in blocks: as wide and tall at first, growing with each rib to the last
     public static final float TEAR_WIDTH_FIRST  = 1.6F;
     public static final float TEAR_HEIGHT_FIRST = 3.5F;
