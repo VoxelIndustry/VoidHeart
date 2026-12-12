@@ -1,0 +1,149 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_knot"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_arm"
+      },
+      "when": {
+        "flow": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_arm"
+      },
+      "when": {
+        "from": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_slant"
+      },
+      "when": {
+        "flow": "north_east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_slant"
+      },
+      "when": {
+        "from": "north_east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_arm",
+        "y": 90
+      },
+      "when": {
+        "flow": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_arm",
+        "y": 90
+      },
+      "when": {
+        "from": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_slant",
+        "y": 90
+      },
+      "when": {
+        "flow": "south_east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_slant",
+        "y": 90
+      },
+      "when": {
+        "from": "south_east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_arm",
+        "y": 180
+      },
+      "when": {
+        "flow": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_arm",
+        "y": 180
+      },
+      "when": {
+        "from": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_slant",
+        "y": 180
+      },
+      "when": {
+        "flow": "south_west"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_slant",
+        "y": 180
+      },
+      "when": {
+        "from": "south_west"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_arm",
+        "y": 270
+      },
+      "when": {
+        "flow": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_arm",
+        "y": 270
+      },
+      "when": {
+        "from": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_slant",
+        "y": 270
+      },
+      "when": {
+        "flow": "north_west"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_slant",
+        "y": 270
+      },
+      "when": {
+        "from": "north_west"
+      }
+    }
+  ]
+}

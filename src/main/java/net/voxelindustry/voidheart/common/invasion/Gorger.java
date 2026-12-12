@@ -60,6 +60,9 @@ public class Gorger extends VoidMonster
     private static final int    FLESH_COLOR  = 0x8C2030;
 
     private @Nullable BlockPos home;
+    // From the gathering on, the pool it makes for to be digested in rather than bursting at the tear, and how far into that it is
+    private @Nullable BlockPos pool;
+    private int digestAge = -1;
     private long node;
     // When its breach broke, so one broken again after a reset doesn't take it for its own
     private long instance = Breach.ANY_BREAK;
@@ -101,6 +104,7 @@ public class Gorger extends VoidMonster
     {
         addIdleGoals(7);
         goalSelector.addGoal(1, new BurstGoal());
+        goalSelector.addGoal(1, new DigestGoal());
         goalSelector.addGoal(1, new SpinGoal());
         goalSelector.addGoal(2, new MeleeAttackGoal(this, CHASE_SPEED, false));
         goalSelector.addGoal(3, new ReturnGoal());
@@ -344,6 +348,74 @@ public class Gorger extends VoidMonster
     }
 
     /**
+     * The nearest of its gathering breach's pools with acid at its top, where it goes to be digested, or null while its breach doesn't gather or has none.
+     */
+    private @Nullable BlockPos choosePool(ServerLevel level)
+    {
+        var breach = BreachState.get(level).breach(node);
+        if (breach == null || home == null || !breach.core().equals(home) || !breach.stage().atLeast(HarvestStage.GATHERING))
+            return null;
+        BlockPos best = null;
+        double bestDistance = (double) InvasionBalance.GRAZE_RANGE * InvasionBalance.GRAZE_RANGE;
+        for (var tentacle : breach.tentacles())
+        {
+            if (tentacle.stage() != Tentacle.Stage.DONE)
+                continue;
+            for (var acid : tentacle.fill())
+            {
+                if (!level.isLoaded(acid) || level.getFluidState(acid).getType() != InvasionContent.ACID || !level.getBlockState(acid.above()).isAir())
+                    continue;
+                double distance = acid.distToCenterSqr(position());
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = acid.immutable();
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Whether it is sinking into a pool to be digested.
+     */
+    public boolean isDigesting()
+    {
+        return digestAge >= 0;
+    }
+
+    private void startDigest()
+    {
+        if (digestAge < 0)
+        {
+            digestAge = 0;
+            getNavigation().stop();
+            playSound(SoundEvents.HONEY_DRINK.value(), 1.2F, 0.5F);
+        }
+    }
+
+    /**
+     * Digested in its pool: its mass, and a share more, goes to its breach, and the pool churns.
+     */
+    private void digest(ServerLevel level)
+    {
+        var center = position().add(0, getBbHeight() * 0.3, 0);
+        level.sendParticles(ParticleTypes.BUBBLE_POP, center.x, center.y + 0.5, center.z, 30, getBbWidth() * 0.6, 0.2, getBbWidth() * 0.6, 0.05);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()), center.x, center.y, center.z,
+                20, getBbWidth() * 0.4, 0.2, getBbWidth() * 0.4, 0.1);
+        level.playSound(null, blockPosition(), SoundEvents.LAVA_EXTINGUISH, getSoundSource(), 1.0F, 0.6F);
+        var breach = BreachState.get(level).breach(node);
+        if (isHomeOpen() && breach != null && breach.core().equals(home))
+        {
+            breach.addMass(mass() * InvasionBalance.DIGEST_MASS_SHARE);
+            BreachState.get(level).changed();
+            if (level.getBlockEntity(home) instanceof BreachCoreTile core)
+                core.fed(level);
+        }
+        discard();
+    }
+
+    /**
      * Makes it spin a cocoon as soon as it is full, for review.
      */
     public void spinWhenFull()
@@ -546,7 +618,48 @@ public class Gorger extends VoidMonster
     }
 
     /**
-     * Full, or long out with something in it, it hurries back to the tear and bursts on reaching it.
+     * Sinks into its pool, churning it, until it is digested. Holding the jump keeps it from swimming up out of the acid.
+     */
+    private class DigestGoal extends Goal
+    {
+        DigestGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            return digestAge >= 0;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick()
+        {
+            return true;
+        }
+
+        @Override
+        public void tick()
+        {
+            digestAge++;
+            if (pool != null)
+                getMoveControl().setWantedPosition(pool.getX() + 0.5, pool.getY(), pool.getZ() + 0.5, 0.6);
+            setDeltaMovement(getDeltaMovement().add(0, -0.02, 0));
+            if (level() instanceof ServerLevel server)
+            {
+                if (digestAge % 4 == 0)
+                    server.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + getBbHeight() * 0.6, getZ(), 4, getBbWidth() * 0.5, 0.1,
+                            getBbWidth() * 0.5, 0.02);
+                if (digestAge >= InvasionBalance.DIGEST_TICKS)
+                    digest(server);
+            }
+        }
+    }
+
+    /**
+     * Full, or long out with something in it, it hurries back to the tear and bursts on reaching it, or from the gathering on makes for a pool to be
+     * digested in, and failing to reach one goes on to the tear.
      */
     private class ReturnGoal extends Goal
     {
@@ -562,7 +675,7 @@ public class Gorger extends VoidMonster
         @Override
         public boolean canUse()
         {
-            return burstAge() < 0 && getTarget() == null && wantsHome();
+            return burstAge() < 0 && digestAge < 0 && getTarget() == null && wantsHome();
         }
 
         @Override
@@ -571,6 +684,7 @@ public class Gorger extends VoidMonster
             repath = 0;
             best = Double.MAX_VALUE;
             stuck = 0;
+            pool = level() instanceof ServerLevel server ? choosePool(server) : null;
         }
 
         @Override
@@ -582,9 +696,19 @@ public class Gorger extends VoidMonster
         @Override
         public void tick()
         {
-            double dx = getX() - home.getX() - 0.5, dz = getZ() - home.getZ() - 0.5;
+            if (pool != null)
+            {
+                double px = getX() - pool.getX() - 0.5, pz = getZ() - pool.getZ() - 0.5;
+                if (px * px + pz * pz <= InvasionBalance.DIGEST_REACH * InvasionBalance.DIGEST_REACH || level().getFluidState(blockPosition()).getType() == InvasionContent.ACID)
+                {
+                    startDigest();
+                    return;
+                }
+            }
+            var target = pool != null ? pool : home;
+            double dx = getX() - target.getX() - 0.5, dz = getZ() - target.getZ() - 0.5;
             double distance = Math.sqrt(dx * dx + dz * dz);
-            if (distance <= InvasionBalance.GORGER_BURST_RANGE)
+            if (pool == null && distance <= InvasionBalance.GORGER_BURST_RANGE)
             {
                 startBurst();
                 return;
@@ -597,6 +721,15 @@ public class Gorger extends VoidMonster
             }
             else if (++stuck > InvasionBalance.GORGER_STUCK_TICKS)
             {
+                // A pool it can't reach it gives up on for the tear
+                if (pool != null)
+                {
+                    pool = null;
+                    best = Double.MAX_VALUE;
+                    stuck = 0;
+                    repath = 0;
+                    return;
+                }
                 startBurst();
                 return;
             }
@@ -604,8 +737,8 @@ public class Gorger extends VoidMonster
             {
                 repath = 10;
                 // Out on the water a path may not reach that far: it swims straight for it
-                if (!getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, RETURN_SPEED))
-                    getMoveControl().setWantedPosition(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, RETURN_SPEED);
+                if (!getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, RETURN_SPEED))
+                    getMoveControl().setWantedPosition(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, RETURN_SPEED);
             }
         }
     }

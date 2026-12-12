@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,12 +24,13 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Tells every client in the overworld where each formed breach stands and how far it has come toward the harvest, whether or not its chunks are
- * loaded there: what it draws over a breach's region, its overcast, sky tear and tentacle, is seen from far beyond them. Sent whole on joining,
- * changing level or respawning, and to everyone in the overworld whenever any breach forms, changes stage or goes.
+ * loaded there: what it draws over a breach's region, its overcast, sky tear and tentacle, is seen from far beyond them. With them, the nexus of every
+ * infestation whose breach gathers, where the artery the client runs pulses along starts. Sent whole on joining, changing level or respawning, and to
+ * everyone in the overworld whenever any of it changes.
  */
 public final class BreachSkies
 {
-    private static List<Sky> sent = List.of();
+    private static Sync sent = new Sync(List.of(), List.of());
 
     private BreachSkies()
     {
@@ -48,12 +50,14 @@ public final class BreachSkies
                 Sky::new);
     }
 
-    public record Sync(List<Sky> skies) implements CustomPacketPayload
+    public record Sync(List<Sky> skies, List<BlockPos> arteries) implements CustomPacketPayload
     {
         public static final Type<Sync> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "breach_skies"));
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, Sync> STREAM_CODEC =
-                Sky.STREAM_CODEC.apply(ByteBufCodecs.list()).map(Sync::new, Sync::skies);
+        public static final StreamCodec<RegistryFriendlyByteBuf, Sync> STREAM_CODEC = StreamCodec.composite(
+                Sky.STREAM_CODEC.apply(ByteBufCodecs.list()), Sync::skies,
+                BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), Sync::arteries,
+                Sync::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type()
@@ -68,7 +72,7 @@ public final class BreachSkies
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> send(handler.getPlayer()));
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> send(player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> send(newPlayer));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> sent = List.of());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> sent = new Sync(List.of(), List.of()));
     }
 
     /**
@@ -88,22 +92,45 @@ public final class BreachSkies
     }
 
     /**
+     * The nexus of every infestation whose breach gathers and so runs arteries, in a fixed order.
+     */
+    public static List<BlockPos> arteries(ServerLevel level)
+    {
+        var state = BreachState.get(level);
+        if (state.isEmpty())
+            return List.of();
+        var nexuses = new ArrayList<BlockPos>();
+        for (var infestation : InfestationState.get(level).all())
+        {
+            var breach = state.breach(infestation.node());
+            if (breach != null && breach.isFormed() && breach.stage().atLeast(HarvestStage.GATHERING))
+                nexuses.add(infestation.nexus());
+        }
+        nexuses.sort(Comparator.comparingLong(BlockPos::asLong));
+        return List.copyOf(nexuses);
+    }
+
+    private static Sync sync(ServerLevel level)
+    {
+        return new Sync(skies(level), arteries(level));
+    }
+
+    /**
      * Sends the overworld's players what changed, if anything did. Cheap enough to run every breach window.
      */
     static void tick(ServerLevel level)
     {
-        var now = skies(level);
+        var now = sync(level);
         if (now.equals(sent))
             return;
         sent = now;
-        var payload = new Sync(now);
         for (var player : level.players())
-            ServerPlayNetworking.send(player, payload);
+            ServerPlayNetworking.send(player, now);
     }
 
     private static void send(ServerPlayer player)
     {
         var level = player.level();
-        ServerPlayNetworking.send(player, new Sync(level.dimension() == Level.OVERWORLD ? skies(level) : List.of()));
+        ServerPlayNetworking.send(player, level.dimension() == Level.OVERWORLD ? sync(level) : new Sync(List.of(), List.of()));
     }
 }

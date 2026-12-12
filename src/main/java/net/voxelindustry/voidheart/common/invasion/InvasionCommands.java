@@ -22,9 +22,10 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|stage gathering|call|descent|harvest|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|stage gathering|call|descent|harvest|artery [grow|cut]|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
  * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|refit [legacy]|reset|delete [all], for review:
- * they break a node at once, skip the gorgers' grazing and the slow growth, set the nearest breach's mass to where a stage of the harvest starts, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
+ * they break a node at once, skip the gorgers' grazing and the slow growth, set the nearest breach's mass to where a stage of the harvest starts,
+ * report its arteries, grow them whole at once or cut the one nearest the caller, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
  * where a breach over water sends its gorgers ashore, hang roe grown so far under the raft nearest the caller or let a skate out at them, lay a cocoon
  * grown so far where the
  * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, break the rib nearest the caller
@@ -70,6 +71,9 @@ public final class InvasionCommands
                                 .executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), false))
                                 .then(literal("spreader").executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), true)))))
                 .then(literal("spreader").executes(InvasionCommands::spreader))
+                .then(literal("artery").executes(InvasionCommands::arteryReport)
+                        .then(literal("grow").executes(InvasionCommands::arteryGrow))
+                        .then(literal("cut").executes(InvasionCommands::arteryCut)))
                 .then(literal("nexus").executes(context -> nexus(context, false))
                         .then(literal("grow").executes(context -> nexus(context, true))))
                 .then(literal("pustules").executes(context -> pustules(context, false))
@@ -569,6 +573,72 @@ public final class InvasionCommands
             return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal("A nexus took root"), true);
+        return 1;
+    }
+
+    /**
+     * Each of the nearest breach's infestations: how much of its artery is laid and whether it is cut.
+     */
+    private static int arteryReport(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        int count = 0;
+        for (var infestation : InfestationState.get(level).all())
+        {
+            if (infestation.node() != breach.node())
+                continue;
+            count++;
+            int length = Arteries.path(breach, infestation).size();
+            context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Nexus at %s: artery %d/%d%s",
+                    infestation.nexus().toShortString(), infestation.artery(), length,
+                    infestation.isCut() ? ", cut " + (level.getGameTime() - infestation.cutAt()) / 20 + " s ago" : "")), false);
+        }
+        if (count == 0)
+            context.getSource().sendSuccess(() -> Component.literal("The breach holds no infestation"), false);
+        else if (!breach.stage().atLeast(HarvestStage.GATHERING))
+            context.getSource().sendSuccess(() -> Component.literal("It runs no arteries before the gathering"), false);
+        return count;
+    }
+
+    private static int arteryGrow(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        Arteries.hurry(level, breach.node());
+        context.getSource().sendSuccess(() -> Component.literal("The breach's arteries grow whole where their ground is loaded"), true);
+        return 1;
+    }
+
+    /**
+     * Cuts the artery lying nearest the caller, as a blade would.
+     */
+    private static int arteryCut(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var at = BlockPos.containing(context.getSource().getPosition());
+        BlockPos nearest = null;
+        for (var pos : BlockPos.betweenClosed(at.offset(-16, -6, -16), at.offset(16, 6, 16)))
+            if (level.getBlockState(pos).is(InvasionContent.BREACH_ARTERY) && (nearest == null || pos.distSqr(at) < nearest.distSqr(at)))
+                nearest = pos.immutable();
+        if (nearest == null)
+        {
+            context.getSource().sendFailure(Component.literal("No artery lies within 16 blocks"));
+            return 0;
+        }
+        level.destroyBlock(nearest, false);
+        var cut = nearest;
+        context.getSource().sendSuccess(() -> Component.literal("Cut the artery at " + cut.toShortString()), true);
         return 1;
     }
 

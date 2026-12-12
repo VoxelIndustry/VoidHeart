@@ -45,6 +45,7 @@ public final class InvasionContent
     public static Block BREACH_TENTACLE;
     public static Block BREACH_ACID;
     public static Block BREACH_VEIN;
+    public static Block BREACH_ARTERY;
     public static Block BREACH_PUSTULE;
     public static Block FLESH_NEXUS;
 
@@ -133,6 +134,13 @@ public final class InvasionContent
                 .strength(0.2F)
                 .sound(SoundType.SCULK_VEIN)
                 .pushReaction(PushReaction.POPPED), true);
+
+        BREACH_ARTERY = VoidHeartBlocks.registerBlock("breach_artery", BreachArteryBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_NYLIUM)
+                .noOcclusion()
+                .strength(0.8F)
+                .sound(SoundType.SLIME_BLOCK)
+                .pushReaction(PushReaction.POPPED), false);
 
         var pustuleId = Identifier.fromNamespaceAndPath(MODID, "breach_pustule");
         BREACH_PUSTULE = Registry.register(BuiltInRegistries.BLOCK, pustuleId, new BreachPustuleBlock(BlockBehaviour.Properties.of()
@@ -236,6 +244,7 @@ public final class InvasionContent
 
         Breaches.install();
         BreachSkies.install();
+        Arteries.install();
         Swarm.install();
     }
 

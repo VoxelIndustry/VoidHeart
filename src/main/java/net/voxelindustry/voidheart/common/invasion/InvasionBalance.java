@@ -23,9 +23,18 @@ public final class InvasionBalance
     // half of game time; loaded, after a few hours
     public static final int CALL_MASS    = 3000;
     public static final int DESCENT_MASS = 6000;
-    public static final int HARVEST_MASS = 7000;
+    public static final int HARVEST_MASS = 7300;
     // How far round a gathering breach its overcast hangs, raising the corruption of whoever stands under it
     public static final int OVERCAST_RADIUS = 128;
+    // Arteries, from the gathering on: a column laid every so many ticks from each infestation's nexus toward its breach's flesh, and how long one cut
+    // waits before growing back, its infestation's mass reaching nothing meanwhile
+    public static final int ARTERY_TICKS        = 5;
+    public static final int ARTERY_REGROW_TICKS = 60 * 20;
+    // Digestion, from the gathering on: a gorger going home makes for the nearest pool instead of the tear, sinks in once this near it, and after this
+    // long is digested, giving its breach this share of what it held
+    public static final double DIGEST_REACH      = 1.8;
+    public static final int    DIGEST_TICKS      = 40;
+    public static final double DIGEST_MASS_SHARE = 1.25;
 
     // The tear, in blocks: as wide and tall at first, growing with each rib to the last
     public static final float TEAR_WIDTH_FIRST  = 1.6F;

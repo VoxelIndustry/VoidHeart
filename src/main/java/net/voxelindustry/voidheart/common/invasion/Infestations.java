@@ -92,6 +92,15 @@ public final class Infestations
     }
 
     /**
+     * Mass an infestation took in, passed on to its breach unless its artery is cut.
+     */
+    public static void feedFrom(ServerLevel level, InfestationState.Infestation infestation, float mass)
+    {
+        if (!infestation.isCut())
+            feed(level, infestation.node(), mass);
+    }
+
+    /**
      * The nexus at a spot was broken: its infestation stops, though its flesh stays.
      */
     static void lost(ServerLevel level, BlockPos nexus)

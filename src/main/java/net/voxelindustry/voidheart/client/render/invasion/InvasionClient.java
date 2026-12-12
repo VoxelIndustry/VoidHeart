@@ -27,5 +27,6 @@ public final class InvasionClient
         FluidRenderingRegistry.register(InvasionContent.ACID, InvasionContent.ACID_FLOWING, new FluidModel.Unbaked(still, flow, flow, state -> UNTINTED));
         SwarmClient.register();
         BreachSkiesClient.register();
+        ArteryPulseRender.register();
     }
 }

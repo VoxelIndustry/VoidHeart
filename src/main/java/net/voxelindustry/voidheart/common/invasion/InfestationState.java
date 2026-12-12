@@ -23,21 +23,75 @@ public class InfestationState extends SavedData
 {
     public static final class Infestation
     {
+        // An artery whole, or growing for the first time
+        public static final long NOT_CUT = Long.MIN_VALUE;
+
         public static final Codec<Infestation> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 BlockPos.CODEC.fieldOf("nexus").forGetter(Infestation::nexus),
                 Codec.LONG.fieldOf("node").forGetter(Infestation::node),
-                Codec.INT.optionalFieldOf("front", 0).forGetter(Infestation::front)
+                Codec.INT.optionalFieldOf("front", 0).forGetter(Infestation::front),
+                Codec.INT.optionalFieldOf("artery", 0).forGetter(Infestation::artery),
+                Codec.LONG.optionalFieldOf("cut_at", NOT_CUT).forGetter(Infestation::cutAt)
         ).apply(instance, Infestation::new));
 
         private final BlockPos nexus;
         private final long     node;
         private       int      front;
+        private       int      artery;
+        private       long     cutAt;
 
         public Infestation(BlockPos nexus, long node, int front)
+        {
+            this(nexus, node, front, 0, NOT_CUT);
+        }
+
+        private Infestation(BlockPos nexus, long node, int front, int artery, long cutAt)
         {
             this.nexus = nexus.immutable();
             this.node = node;
             this.front = Math.max(0, front);
+            this.artery = Math.max(0, artery);
+            this.cutAt = cutAt;
+        }
+
+        /**
+         * How many columns of its artery are laid, in the order {@link ArteryPath} gives them.
+         */
+        public int artery()
+        {
+            return artery;
+        }
+
+        void setArtery(int artery)
+        {
+            this.artery = Math.max(0, artery);
+        }
+
+        /**
+         * When its artery was last cut, or {@link #NOT_CUT} while it is whole or growing for the first time.
+         */
+        public long cutAt()
+        {
+            return cutAt;
+        }
+
+        /**
+         * Whether its artery is cut and not yet grown back, so nothing it gathers reaches its breach.
+         */
+        public boolean isCut()
+        {
+            return cutAt != NOT_CUT;
+        }
+
+        void cut(int at, long now)
+        {
+            artery = Math.min(artery, Math.max(0, at));
+            cutAt = now;
+        }
+
+        void heal()
+        {
+            cutAt = NOT_CUT;
         }
 
         public BlockPos nexus()

@@ -61,6 +61,7 @@ public final class InvasionDatagen
                 plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/breach_core"))));
         veins(generator);
         pustules(generator);
+        arteries(generator);
         generator.createTrivialBlock(InvasionContent.FLESH_NEXUS, TexturedModel.CUBE);
     }
 
@@ -75,6 +76,90 @@ public final class InvasionDatagen
         loot.dropSelf(InvasionContent.RIB_BONE);
         loot.dropSelf(InvasionContent.BREACH_TENTACLE);
         loot.add(InvasionContent.BREACH_VEIN, loot.createMultifaceBlockDrops(InvasionContent.BREACH_VEIN, loot.hasShears()));
+        // A cut cord is spilled, not gathered
+        loot.add(InvasionContent.BREACH_ARTERY, BlockLootSubProvider.noDrop());
+    }
+
+    /**
+     * An artery: a knot in the middle of its block and an arm out to each of the two sides it joins, the one its mass comes from and the one it flows
+     * to, a face or a corner. The texture holds the cord's top running north and south over its upper rows and its flank along its lowest five, so each
+     * arm turned to its side shows the cord running its way. An arm to a corner is the arm to the north made as long as the way to a corner and turned
+     * an eighth round to the north east, then a quarter at a time.
+     */
+    private static void arteries(BlockModelGenerators generator)
+    {
+        var texture = Identifier.fromNamespaceAndPath(MODID, "block/breach_artery");
+        var knot = Identifier.fromNamespaceAndPath(MODID, "block/breach_artery_knot");
+        var arm = Identifier.fromNamespaceAndPath(MODID, "block/breach_artery_arm");
+        var slant = Identifier.fromNamespaceAndPath(MODID, "block/breach_artery_slant");
+        float corner = (float) (8 * Math.sqrt(2));
+        generator.modelOutput.accept(knot, () -> cordModel(texture, new float[] { 4, 0, 4 }, new float[] { 12, 5, 12 }, 0));
+        generator.modelOutput.accept(arm, () -> cordModel(texture, new float[] { 5, 0, 0 }, new float[] { 11, 5, 8 }, 0));
+        generator.modelOutput.accept(slant, () -> cordModel(texture, new float[] { 5, 0, 8 - corner }, new float[] { 11, 5, 8 }, SLANT_ANGLE));
+        var parts = MultiPartGenerator.multiPart(InvasionContent.BREACH_ARTERY).with(plainVariant(knot));
+        for (var side : net.voxelindustry.voidheart.common.invasion.ArterySide.values())
+        {
+            var turned = plainVariant(side.isCorner() ? slant : arm);
+            turned = switch (side.quarterTurns())
+            {
+                case 1 -> turned.with(BlockModelGenerators.Y_ROT_90);
+                case 2 -> turned.with(BlockModelGenerators.Y_ROT_180);
+                case 3 -> turned.with(BlockModelGenerators.Y_ROT_270);
+                default -> turned;
+            };
+            parts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.invasion.BreachArteryBlock.FLOW, side), turned);
+            parts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.invasion.BreachArteryBlock.FROM, side), turned);
+        }
+        generator.blockStateOutput.accept(parts);
+    }
+
+    // The turn about the block's middle that takes an arm pointing north to the north east
+    private static final float SLANT_ANGLE = -45;
+
+    /**
+     * A box of cord: its top from the texture's upper rows, where the cord runs north and south, its flanks and ends from its lowest five rows; turned
+     * about the block's middle by an angle, if one is given.
+     */
+    private static JsonObject cordModel(Identifier texture, float[] from, float[] to, float angle)
+    {
+        var faces = new JsonObject();
+        for (var side : Direction.values())
+        {
+            float[] uv = switch (side)
+            {
+                case UP, DOWN -> new float[] { from[0], Math.max(0, from[2]) * 11 / 16F, to[0], to[2] * 11 / 16F };
+                case NORTH, SOUTH -> new float[] { from[0], 16 - to[1], to[0], 16 - from[1] };
+                default -> new float[] { Math.max(0, from[2]), 16 - to[1], to[2], 16 - from[1] };
+            };
+            // Its bottom lies on the ground and never shows
+            if (side == Direction.DOWN)
+                continue;
+            var quad = new JsonObject();
+            quad.add("uv", vector(uv));
+            quad.addProperty("texture", "#cord");
+            faces.add(side.getSerializedName(), quad);
+        }
+        var element = new JsonObject();
+        element.add("from", vector(from));
+        element.add("to", vector(to));
+        element.add("faces", faces);
+        if (angle != 0)
+        {
+            var rotation = new JsonObject();
+            rotation.add("origin", vector(new float[] { 8, 0, 8 }));
+            rotation.addProperty("axis", "y");
+            rotation.addProperty("angle", angle);
+            element.add("rotation", rotation);
+        }
+        var elements = new JsonArray();
+        elements.add(element);
+        var textures = new JsonObject();
+        textures.addProperty("particle", texture.toString());
+        textures.addProperty("cord", texture.toString());
+        var model = new JsonObject();
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
     }
 
     /**

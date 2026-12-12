@@ -57,7 +57,7 @@ public final class Breaches
                 // What dies on an infestation's flesh is its breach's
                 var infestation = InfestationState.get(level).covering(entity.getX(), entity.getZ());
                 if (infestation != null)
-                    Infestations.feed(level, infestation.node(), entity.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
+                    Infestations.feedFrom(level, infestation, entity.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
             }
         });
     }
