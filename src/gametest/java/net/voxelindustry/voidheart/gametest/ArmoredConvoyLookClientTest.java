@@ -226,6 +226,10 @@ public class ArmoredConvoyLookClientTest implements FabricClientGameTest
         hideGui(context, false);
         context.waitTicks(10);
         context.takeScreenshot("convoy-look-pylon-item");
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        context.waitTicks(5);
+        context.takeScreenshot("convoy-look-pylon-item-held");
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
     }
 
     /** Night vision and no fog, to see its body. */

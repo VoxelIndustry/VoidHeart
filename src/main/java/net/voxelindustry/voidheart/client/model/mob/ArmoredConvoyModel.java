@@ -32,7 +32,7 @@ public class ArmoredConvoyModel extends EntityModel<ArmoredConvoyRenderState.Seg
 
     private static final String[] HEAD_PIECES  = { "frame", "cab", "boiler", "smokebox", "jaw", "stack", "lamp" };
     private static final String[] CAR_PIECES   = { "frame", "hull", "roof", "coupler_front", "coupler_back", "torn_plate", "peeled_plate" };
-    private static final String[] HEAD_FLESH   = { "flesh_boiler", "flesh_face", "flesh_cab" };
+    private static final String[] HEAD_FLESH   = { "flesh_boiler", "flesh_brow", "flesh_cab" };
     private static final String[] CAR_FLESH    = { "flesh_side", "flesh_roof", "flesh_seam" };
 
     // Legs on the diagonals, front then back, the piston legs on one diagonal and the flesh limbs on the other
@@ -99,6 +99,11 @@ public class ArmoredConvoyModel extends EntityModel<ArmoredConvoyRenderState.Seg
                 .texOffs(240, 0).addBox(-2, -14, 14.5F, 4, 4, 3), PartPose.ZERO);
         root.addOrReplaceChild("boiler", CubeListBuilder.create().texOffs(0, 36).addBox(-10, -27, -14, 20, 16, 16), PartPose.ZERO);
         var smokebox = CubeListBuilder.create().texOffs(76, 77).addBox(-11, -28, -17, 22, 18, 4);
+        // Its door torn away, the rim left round the socket its lamp stares out of, broken at the lower right
+        smokebox.texOffs(204, 52).addBox(-7, -27, -18.5F, 14, 2, 2)
+                .texOffs(204, 52).addBox(-7, -15, -18.5F, 14, 2, 2)
+                .texOffs(224, 30).addBox(-7, -25.5F, -18.5F, 2, 11, 2, ModelBoxes.proud(-1, 0, -1))
+                .texOffs(224, 30).addBox(5, -25.5F, -18.5F, 2, 6, 2, ModelBoxes.proud(-1, 0, -1));
         // Its upper teeth hang from the caved-in smokebox's lip
         for (float x : new float[] { -9.5F, -6, -2.5F, 1, 4.5F, 8 })
             smokebox.texOffs(230, 0).addBox(x, -10.5F, -16.8F, 2, 4, 2);
@@ -108,10 +113,10 @@ public class ArmoredConvoyModel extends EntityModel<ArmoredConvoyRenderState.Seg
             jaw.texOffs(230, 0).addBox(x, -3.5F, -5.5F, 2, 4, 2);
         root.addOrReplaceChild("jaw", jaw, PartPose.offsetAndRotation(0, -10, -16, JAW_REST, 0, 0));
         root.addOrReplaceChild("stack", CubeListBuilder.create().texOffs(96, 36).addBox(-2, -8, -2, 4, 9, 4), PartPose.offsetAndRotation(0, -27, -8, -0.35F, 0, 0.12F));
-        root.addOrReplaceChild("lamp", CubeListBuilder.create().texOffs(76, 36).addBox(-3, -33.5F, -17.5F, 6, 6, 4), PartPose.ZERO);
+        root.addOrReplaceChild("lamp", CubeListBuilder.create().texOffs(76, 36).addBox(-3, -23, -18, 6, 6, 4), PartPose.ZERO);
 
         root.addOrReplaceChild("flesh_boiler", CubeListBuilder.create().texOffs(120, 105).addBox(-2.5F, -4.5F, -6, 5, 9, 12), PartPose.offset(10.5F, -19, -6));
-        root.addOrReplaceChild("flesh_face", CubeListBuilder.create().texOffs(76, 50).addBox(-4, -2.5F, -2, 8, 5, 4), PartPose.offset(-5, -22, -17.3F));
+        root.addOrReplaceChild("flesh_brow", CubeListBuilder.create().texOffs(76, 50).addBox(-4, -1.5F, -1.5F, 8, 3, 3), PartPose.offset(0, -22.5F, -17.5F));
         root.addOrReplaceChild("flesh_cab", CubeListBuilder.create().texOffs(154, 105).addBox(-4, -2, -4, 8, 4, 8), PartPose.offset(-7, -31, 8));
         legs(root);
         return LayerDefinition.create(mesh, 256, 128);

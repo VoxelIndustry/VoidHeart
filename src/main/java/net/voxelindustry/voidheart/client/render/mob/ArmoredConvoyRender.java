@@ -44,8 +44,8 @@ public class ArmoredConvoyRender extends EntityRenderer<ArmoredConvoy, ArmoredCo
     /** How high a piece arcs as it flies, in blocks. */
     private static final float ARC          = 1.2F;
     /** The headlamp's face, from the head's middle at its feet, in blocks. */
-    private static final float LAMP_FORWARD = 17.6F / ArmoredConvoyModel.UNITS;
-    private static final float LAMP_UP      = 30.5F / ArmoredConvoyModel.UNITS;
+    private static final float LAMP_FORWARD = 18.1F / ArmoredConvoyModel.UNITS;
+    private static final float LAMP_UP      = 20F / ArmoredConvoyModel.UNITS;
     private static final int   LAMP_COLOR   = 0xFFE6B0;
     private static final float FLARE_SIZE   = 0.45F;
     private static final int   FLARE_ALPHA  = 170;

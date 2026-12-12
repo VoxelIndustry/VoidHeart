@@ -162,7 +162,9 @@ local boxes = {
   { 0, 36, 20, 16, 16, "seamed" },    -- boiler
   { 76, 36, 6, 6, 4, "iron" },        -- headlamp
   { 96, 36, 4, 9, 4, "iron" },        -- stack
-  { 76, 50, 8, 5, 4, "flesh" },       -- flesh in the face
+  { 76, 50, 8, 3, 3, "flesh" },       -- brow over the lamp
+  { 204, 52, 14, 2, 2, "iron" },      -- door rim, across
+  { 224, 30, 2, 11, 2, "iron" },      -- door rim, upright
   { 116, 46, 18, 4, 26, "iron" },     -- frame
   { 204, 46, 10, 3, 3, "flesh" },     -- limb upper
   { 0, 70, 24, 20, 14, "seamed" },    -- cab
@@ -193,18 +195,34 @@ slit(14 + 13, 70 + 14 + 4, 8)
 tear(0 + 16 + 3, 36 + 16 + 6, 12, 41, false)
 tear(0 + 52 + 4, 36 + 16 + 4, 10, 43, false)
 
--- The smokebox's front caved in round a gaping split: its door's rim broken, its middle dented dark, flesh in the break
+-- The smokebox's front: its door torn off, the socket behind the rim raw flesh round the lamp, wet at the rim and dark in its depths,
+-- veins running out from it, and flesh welling out of the rim's break at the lower right
 local fx, fy, fw, fh = 76 + 4, 77 + 4, 22, 18
 for y = fy, fy + fh - 1 do
   for x = fx, fx + fw - 1 do
-    local dx, dy = (x - fx - fw / 2 + 0.5) / (fw / 2), (y - fy - fh / 2 + 0.5) / (fh / 2)
-    local r = math.sqrt(dx * dx + dy * dy)
-    if r > 0.78 and r < 0.92 and hash(x, y, 31) < 0.75 then put(x, y, RIVET) end
-    if r < 0.7 then put(x, y, mix(get(x, y), SOOT, 0.3 + (0.7 - r) * 0.6)) end
-    if r < 0.38 + math.sin(math.atan(dy, dx) * 5) * 0.1 then
-      put(x, y, hash(x, y, 33) < 0.5 and FLESH_DARK or FLESH)
+    local lx, ly = x - fx, y - fy
+    put(x, y, mix(get(x, y), SOOT, 0.25))
+    if lx >= 6 and lx <= 15 and ly >= 3 and ly <= 12 then
+      local dx, dy = (lx - 10.5) / 5, (ly - 7.5) / 5
+      local r = math.max(math.abs(dx), math.abs(dy))
+      local c = r > 0.8 and FLESH_MID or (r > 0.6 and FLESH or FLESH_DARK)
+      if hash(x, y, 51) < 0.12 then c = FLESH_LIGHT end
+      if math.abs(math.sin(math.atan(dy, dx) * 4)) < 0.15 and r > 0.55 then c = VEIN end
+      put(x, y, c)
     end
   end
+end
+tear(fx + 16, fy + 11, 5, 61, true)
+tear(fx + 15, fy + 13, 5, 62, false)
+-- The rim's iron a shade lighter than the plate it stands on, and its rivets
+for y = 52, 55 do for x = 204, 235 do put(x, y, shade(get(x, y), 18)) end end
+for y = 30, 42 do for x = 224, 231 do put(x, y, shade(get(x, y), 18)) end end
+for x = 204 + 2, 204 + 2 + 13 do if (x - 206) % 3 == 1 then put(x, 52 + 2, RIVET) end end
+for y = 30 + 2, 30 + 2 + 10 do if (y - 32) % 3 == 1 then put(224 + 2, y, RIVET) end end
+-- The brow's fold: lit along its top, shadowed where it hangs over the lamp
+for x = 76 + 3, 76 + 3 + 7 do
+  put(x, 50 + 3, shade(FLESH_LIGHT, -10))
+  put(x, 50 + 5, FLESH_DARK)
 end
 -- The cowcatcher's front, its bars
 for x = 0 + 5, 0 + 5 + 21 do
