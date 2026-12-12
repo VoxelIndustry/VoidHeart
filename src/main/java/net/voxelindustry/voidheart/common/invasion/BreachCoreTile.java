@@ -253,6 +253,15 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
     /**
      * Suturing a breach is a choice: Contravoid only goes in through a relay, never from a store or collector that merely stands by.
      */
+    /**
+     * Only a relay bound to it by hand feeds the suture, so one carrying its leak away never stills its breath by pouring it back in.
+     */
+    @Override
+    public boolean bindsDeliberately()
+    {
+        return true;
+    }
+
     @Override
     public boolean directlyFed()
     {

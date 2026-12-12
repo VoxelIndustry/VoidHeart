@@ -493,6 +493,16 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
     /**
      * Closing a fissure is a choice: Contravoid only goes in through a relay, never from a store or collector that merely stands by.
      */
+    /**
+     * A fissure is fed only by a relay bound to it by hand, never one standing by to carry its leak away. A wound leaks nothing, so any relay seeing it
+     * may close it, as those feeding a failed reactor's intakes do.
+     */
+    @Override
+    public boolean bindsDeliberately()
+    {
+        return !isWound();
+    }
+
     @Override
     public boolean directlyFed()
     {

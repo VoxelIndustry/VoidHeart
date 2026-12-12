@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
@@ -557,7 +558,7 @@ public class VoidFissureClientTest implements FabricClientGameTest
                 throw new AssertionError("No collector");
             collector.storage().attune(EssenceRegistry.CONTRAVOID);
             collector.storage().fill(EssenceRegistry.CONTRAVOID, 6000 - PREPAID + 500);
-            expect(RavenousRelayTile.scanLinks(level, scene.collector()).receivers().contains(scene.fissure()), "The collector should see the fissure");
+            expect(scene.collector().closerThan(scene.fissure(), RavenousRelayTile.RANGE), "The collector should stand within reach of the fissure");
         });
         // A collector that sees the fissure, with no relay between, pours nothing in: closing it is left to a relay. The open fissure leaks Contravoid
         // into it all the while
@@ -570,9 +571,27 @@ public class VoidFissureClientTest implements FabricClientGameTest
             expect(held >= 6000 - PREPAID + 500 + 5, "The open fissure should leak Contravoid into the collector by it, it holds " + held);
             minecraft.overworld().setBlockAndUpdate(scene.relay(), VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
         });
+        // A relay set by it, as one carrying its leak away to storage would be, links to it only once bound to it by hand
+        context.waitTicks(100);
+        server.runOnServer(minecraft ->
+        {
+            expect(minecraft.overworld().getBlockEntity(scene.relay()) instanceof RavenousRelayTile relay && !relay.linkedReceivers().contains(scene.fissure()),
+                    "A relay not bound to the fissure should not link to it");
+            expect(fissure(minecraft, scene).paid() == PREPAID, "A relay not bound to the fissure paid it: " + fissure(minecraft, scene).paid());
+
+            // Sneaking with an empty hand on the relay binds it
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setShiftKeyDown(true);
+            var at = Vec3.atCenterOf(scene.relay());
+            player.gameMode.useItemOn(player, minecraft.overworld(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(at, Direction.UP, scene.relay(), false));
+            player.setShiftKeyDown(false);
+            expect(minecraft.overworld().getBlockEntity(scene.relay()) instanceof RavenousRelayTile relay && relay.bound().contains(scene.fissure()),
+                    "Sneaking on the relay should bind it to the fissure");
+        });
         context.waitTicks(30);
         server.runOnServer(minecraft -> expect(minecraft.overworld().getBlockEntity(scene.relay()) instanceof RavenousRelayTile relay
-                && relay.linkedReceivers().contains(scene.fissure()), "The relay should link to the fissure"));
+                && relay.linkedReceivers().contains(scene.fissure()), "The bound relay should link to the fissure"));
 
         waitFor(context, server, 900, "The relay did not pay the fissure's cost", minecraft -> fissure(minecraft, scene).isClosing());
         context.getInput().pressKey(InputConstants.KEY_F1);

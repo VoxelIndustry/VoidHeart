@@ -287,6 +287,15 @@ public class BreachClosingClientTest implements FabricClientGameTest
             collector.storage().fill(EssenceRegistry.CONTRAVOID, breach.sutureCost() + 500);
             level.setBlockAndUpdate(relay, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
         });
+        // It feeds the suture only once bound to the breach by hand
+        context.waitTicks(50);
+        server.runOnServer(minecraft ->
+        {
+            expect(minecraft.overworld().getBlockEntity(relay) instanceof RavenousRelayTile tile && !tile.linkedReceivers().contains(core),
+                    "A relay not bound to the breach should not link to its core");
+            expect(BreachState.get(minecraft.overworld()).breach(node.id()).siege().paid() == 0, "A relay not bound to the breach paid its suture");
+            expect(((RavenousRelayTile) minecraft.overworld().getBlockEntity(relay)).toggleBound() == 1, "The relay should bind to the breach it sees");
+        });
         context.waitTicks(30);
         server.runOnServer(minecraft -> expect(minecraft.overworld().getBlockEntity(relay) instanceof RavenousRelayTile tile && tile.linkedReceivers().contains(core),
                 "The relay should link to the breach's core"));
