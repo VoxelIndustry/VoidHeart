@@ -76,6 +76,7 @@
     "client.MixinFogRendererConvoy",
     "client.MixinGuiGraphicsAppetiteSparks",
     "client.MixinClientLevelWeeping",
+    "client.MixinClientLevelOvercast",
     "client.MixinSkyRendererShores",
     "client.MixinWeatherEffectRendererWeeping",
     "client.MixinGuiReadingParent",

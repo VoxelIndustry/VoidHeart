@@ -416,6 +416,16 @@ public class Gorger extends VoidMonster
     }
 
     /**
+     * Makes it go home once full rather than ever spin a cocoon, for review.
+     */
+    public void goHomeWhenFull()
+    {
+        spinDecided = true;
+        spinner = false;
+        spinsSpreader = false;
+    }
+
+    /**
      * Makes it spin a cocoon as soon as it is full, for review.
      */
     public void spinWhenFull()

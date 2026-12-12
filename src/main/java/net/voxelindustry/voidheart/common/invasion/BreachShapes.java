@@ -27,6 +27,32 @@ public final class BreachShapes
         return RIBS.computeIfAbsent(key, k -> List.copyOf(RibPlan.rib(index, breach.yaw(), breach.seed())));
     }
 
+    private static final Long2ObjectOpenHashMap<List<RibPlan.Block>> SPIRES = new Long2ObjectOpenHashMap<>();
+
+    /**
+     * The spire a breach closes its ribcage into once it calls, from every rib it may grow.
+     */
+    public static synchronized List<RibPlan.Block> spire(Breach breach)
+    {
+        int ribs = breach.siege().maxRibs();
+        long key = breach.node() * 31 + ribs;
+        if (SPIRES.size() > MAX_KEPT)
+            SPIRES.clear();
+        return SPIRES.computeIfAbsent(key, k ->
+        {
+            var all = new java.util.ArrayList<List<RibPlan.Block>>();
+            var tips = new java.util.ArrayList<int[]>();
+            for (int rib = 0; rib < ribs; rib++)
+            {
+                var blocks = rib(breach, rib);
+                all.add(blocks);
+                var tip = blocks.getLast();
+                tips.add(new int[] { tip.dx(), tip.dy(), tip.dz() });
+            }
+            return List.copyOf(SpirePlan.plan(tips, SpirePlan.ribKeys(all), breach.yaw()));
+        });
+    }
+
     /**
      * Whether a block, as an offset from the core, belongs to one of a breach's ribs above its mound.
      */
@@ -72,6 +98,7 @@ public final class BreachShapes
         RIB_SETS.clear();
         FRONTS.clear();
         NEXUS_FRONTS.clear();
+        SPIRES.clear();
     }
 
     private static final Long2ObjectOpenHashMap<FleshFront> NEXUS_FRONTS = new Long2ObjectOpenHashMap<>();

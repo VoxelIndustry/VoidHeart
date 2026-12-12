@@ -28,5 +28,6 @@ public final class InvasionClient
         SwarmClient.register();
         BreachSkiesClient.register();
         ArteryPulseRender.register();
+        OvercastClient.register();
     }
 }

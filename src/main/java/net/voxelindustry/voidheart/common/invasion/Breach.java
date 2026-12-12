@@ -37,7 +37,8 @@ public final class Breach
             Regrow.CODEC.listOf().optionalFieldOf("regrow", List.of()).forGetter(Breach::regrowList),
             Codec.LONG.optionalFieldOf("instance", ANY_BREAK).forGetter(Breach::instance),
             BreachSiege.CODEC.optionalFieldOf("siege").forGetter(breach -> java.util.Optional.of(breach.siege)),
-            Codec.FLOAT.optionalFieldOf("wet_share", UNFITTED).forGetter(Breach::wetShare)
+            Codec.FLOAT.optionalFieldOf("wet_share", UNFITTED).forGetter(Breach::wetShare),
+            Codec.INT.optionalFieldOf("spire", 0).forGetter(Breach::spire)
     ).apply(instance, Breach::new));
 
 
@@ -66,10 +67,12 @@ public final class Breach
     private final Int2LongOpenHashMap regrowAt = new Int2LongOpenHashMap();
     private final BreachSiege siege;
     private float wetShare;
+    private int   spire;
 
     private Breach(long node, int x, int y, int z, long brokeAt, double mass, int ribs, int ribBlocks, int front, List<Tentacle> tentacles,
-            List<Regrow> regrow, long instance, java.util.Optional<BreachSiege> siege, float wetShare)
+            List<Regrow> regrow, long instance, java.util.Optional<BreachSiege> siege, float wetShare, int spire)
     {
+        this.spire = Math.max(0, spire);
         this.node = node;
         this.x = x;
         this.y = y;
@@ -94,7 +97,7 @@ public final class Breach
     public static Breach broken(long node, int x, int z, long now, long instance)
     {
         return new Breach(node, x, UNFORMED, z, now, 0, 0, 0, 0, List.of(), List.of(), instance == ANY_BREAK ? instance + 1 : instance,
-                java.util.Optional.empty(), UNFITTED);
+                java.util.Optional.empty(), UNFITTED, 0);
     }
 
     /**
@@ -103,6 +106,19 @@ public final class Breach
     public BreachSiege siege()
     {
         return siege;
+    }
+
+    /**
+     * How many blocks of its spire stand, in the order {@link SpirePlan} gives them.
+     */
+    public int spire()
+    {
+        return spire;
+    }
+
+    void setSpire(int spire)
+    {
+        this.spire = Math.max(0, spire);
     }
 
     /**

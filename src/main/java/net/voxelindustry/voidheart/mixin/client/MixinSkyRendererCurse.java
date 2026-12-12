@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.world.level.MoonPhase;
 import net.voxelindustry.voidheart.client.curse.CurseDirector;
+import net.voxelindustry.voidheart.client.render.invasion.SkyTearRender;
 import net.voxelindustry.voidheart.client.curse.CurseHooks;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -18,7 +19,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Curses reshape the night sky itself, so they must draw inside the sky pass for the world to stay in front of them. Fabric's events don't reach it.
+ * Curses reshape the night sky itself, and a calling breach tears it over its region, so they must draw inside the sky pass for the world to stay in
+ * front of them. Fabric's events don't reach it.
  */
 @Mixin(SkyRenderer.class)
 public class MixinSkyRendererCurse
@@ -39,6 +41,7 @@ public class MixinSkyRendererCurse
             state.shouldRenderDarkDisc = false;
         }
         CurseDirector.prepareSky(state);
+        SkyTearRender.prepareSky(state);
     }
 
     @Inject(method = "renderStars", at = @At("HEAD"), cancellable = true)
@@ -52,5 +55,6 @@ public class MixinSkyRendererCurse
     private void drawCurseSky(RenderPass renderPass, PoseStack poseStack, float sunAngle, float moonAngle, float starAngle, MoonPhase moonPhase, float rainBrightness, float starBrightness, CallbackInfo ci)
     {
         CurseDirector.drawSky(renderPass);
+        SkyTearRender.drawSky(renderPass);
     }
 }

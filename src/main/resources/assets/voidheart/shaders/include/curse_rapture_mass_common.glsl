@@ -8,6 +8,8 @@ layout(std140) uniform CurseBreach {
     vec4 BreachCore;
     // x, y: cosine and sine of the camera's yaw
     vec4 BreachTurn;
+    // From the still sky's frame, the tear overhead, to where it is drawn: the curse leaves it where it is, a breach's sky tear moves it over the breach
+    mat4 BreachPlace;
 };
 
 #endif

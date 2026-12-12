@@ -169,7 +169,8 @@ public class BreachGatheringClientTest implements FabricClientGameTest
     }
 
     /**
-     * A full gorger out of the tear makes for a pool, sinks into it, and is digested there for a share more than it held; the client churns the pools.
+     * A full gorger near a pool makes for it rather than the tear, sinks into it, and is digested there for a share more than it held; the client churns
+     * the pools.
      */
     private static void checkDigestion(ClientGameTestContext context, TestServerContext server, LeyNode node)
     {
@@ -179,6 +180,24 @@ public class BreachGatheringClientTest implements FabricClientGameTest
         server.runCommand("kill @e[type=voidheart:gorger]");
         double before = server.computeOnServer(minecraft -> breach(minecraft.overworld(), node).mass());
         server.runCommand("execute as @a at @a run voidheart invasion gorger full");
+        // Out past the ribcage a few blocks from a pool, so it isn't left to find its own way out round the ribs
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var breach = breach(level, node);
+            var gorger = level.getEntitiesOfClass(Gorger.class, new net.minecraft.world.phys.AABB(core).inflate(16)).getFirst();
+            BlockPos nearest = null;
+            for (var tentacle : breach.tentacles())
+                for (var acid : tentacle.fill())
+                    if (nearest == null || acid.distSqr(core) > nearest.distSqr(core))
+                        nearest = acid;
+            double dx = nearest.getX() - core.getX(), dz = nearest.getZ() - core.getZ(), length = Math.sqrt(dx * dx + dz * dz);
+            int x = (int) Math.round(nearest.getX() + dx / length * 4), z = (int) Math.round(nearest.getZ() + dz / length * 4);
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            gorger.teleportTo(x + 0.5, y, z + 0.5);
+            // A third of full gorgers spin a cocoon once every rib stands; this one goes home
+            gorger.goHomeWhenFull();
+        });
         waitFor(context, server, 900, "Expected the full gorger to sink into a pool", minecraft ->
                 !minecraft.overworld().getEntitiesOfClass(Gorger.class, new net.minecraft.world.phys.AABB(core).inflate(80), Gorger::isDigesting).isEmpty());
         var pool = server.computeOnServer(minecraft ->
