@@ -91,7 +91,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     private static final int REGEN_INTERVAL       = 20;
     private static final int CHIME_CHECK_INTERVAL = 40;
-    /** Ticks between looks at whether its maker dismissed it, the first on the tick it loads. */
+    /** Ticks between looks at whether its maker dismissed or renamed it, the first on the tick it loads. */
     private static final int DISMISSAL_CHECK_INTERVAL = 10;
     private static final int ALARM_INTERVAL       = 20;
     /** How much of the way its wings open or fold each tick. */
@@ -907,11 +907,36 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         return true;
     }
 
+    /**
+     * Gives it a name, cleaned as {@link AbominationRoster#cleanName} has it, or takes its name away if that leaves it blank. A name given from the organ
+     * while it was away is dropped, this one being the newer.
+     */
+    public void rename(String name)
+    {
+        var clean = AbominationRoster.cleanName(name);
+        setCustomName(clean.isEmpty() ? null : Component.literal(clean));
+        if (level() instanceof ServerLevel level)
+        {
+            AbominationRoster.get(level.getServer()).takeName(getUUID());
+            sight(false);
+        }
+    }
+
+    /** Takes the name its maker gave it from the organ while it was away, if any. */
+    private void takeGivenName(ServerLevel level)
+    {
+        AbominationRoster.get(level.getServer()).takeName(getUUID()).ifPresent(this::rename);
+    }
+
     @Override
     public void tick()
     {
-        if (level() instanceof ServerLevel level && tickCount % DISMISSAL_CHECK_INTERVAL == 0 && dieIfDismissed(level))
-            return;
+        if (level() instanceof ServerLevel level && tickCount % DISMISSAL_CHECK_INTERVAL == 0)
+        {
+            if (dieIfDismissed(level))
+                return;
+            takeGivenName(level);
+        }
         if (!level().isClientSide() && stunTicks > 0 && --stunTicks == 0)
             entityData.set(DATA_STUNNED, false);
         super.tick();

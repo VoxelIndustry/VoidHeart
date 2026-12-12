@@ -31,7 +31,11 @@ public final class LostJars
                 if (GlassJarItem.emptyIfDismissed(level, stack))
                     item.setItem(stack);
                 else
+                {
+                    if (GlassJarItem.renameIfNamed(level, stack))
+                        item.setItem(stack);
                     item.setUnlimitedLifetime();
+                }
             }
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) ->

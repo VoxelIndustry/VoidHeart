@@ -1,8 +1,10 @@
 package net.voxelindustry.voidheart.common.content.abomination.bell;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -18,6 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimes;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
@@ -25,9 +28,10 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import java.util.function.Consumer;
 
 /**
- * A hand bell of Listless Lead that its maker rings at a creature to tell it what to do. Rung at a creature, it turns its combat stance; rung while sneaking,
- * it turns a companion or mount's movement stance, or takes up a guardian or labourer's note, which it then binds to the next wind chime it rings at. Rung at
- * the chime a creature already keeps to, it frees it from that chime.
+ * A hand bell of Listless Lead that its maker rings at a creature to tell it what to do. Rung at a creature, it opens a ring of its stances on its maker's
+ * screen, where they pick how it fights and, for a companion or mount, where it keeps, and may name it; picked, each is sent back as a {@link
+ * BellPayloads.Tend}. A guardian or labourer's ring, or the bell rung at one while sneaking, takes up its note instead of a movement stance, which the bell
+ * then binds to the next wind chime it rings at. Rung at the chime a creature already keeps to, it frees it from that chime.
  */
 public class TendingBellItem extends Item
 {
@@ -52,31 +56,65 @@ public class TendingBellItem extends Item
                 player.sendOverlayMessage(Component.translatable("voidheart.jar.not_yours"));
             return InteractionResult.FAIL;
         }
-        if (!(player.level() instanceof ServerLevel level))
+        if (!(player.level() instanceof ServerLevel level) || !(player instanceof ServerPlayer viewer))
             return InteractionResult.SUCCESS;
 
-        if (!player.isSecondaryUseActive())
-        {
-            body.setCombat(body.combat().next());
-            var stance = "voidheart.abomination.combat." + body.combat().getSerializedName();
-            say(player, Component.translatable("voidheart.bell.combat", Component.translatable(stance), Component.translatable(stance + ".desc")));
-            ring(level, body.position(), 1.6F + body.combat().ordinal() * 0.15F);
-        }
-        else if (body.keepsHome())
-        {
-            // Held in the hand, so changed in place
-            var name = body.getCustomName() != null ? body.getCustomName().getString() : body.getName().getString();
-            player.getItemInHand(hand).set(VoidHeartDataComponents.BELL_NOTE, new BellNote(body.getUUID(), name));
-            say(player, Component.translatable("voidheart.bell.taken", name));
-            ring(level, body.position(), 1.3F);
-        }
+        if (player.isSecondaryUseActive() && body.keepsHome())
+            takeNote(level, player.getItemInHand(hand), player, body);
         else
         {
-            body.setMovement(body.movement().next());
-            say(player, Component.translatable("voidheart.abomination.movement." + body.movement().getSerializedName()));
-            ring(level, body.position(), 1.4F + body.movement().ordinal() * 0.15F);
+            // Cleaned to what the ring can hold, since a name from an anvil or a command may run past it
+            var name = body.getCustomName() != null ? AbominationRoster.cleanName(body.getCustomName().getString()) : "";
+            ServerPlayNetworking.send(viewer, new BellPayloads.Open(body.getId(), body.combat(), body.movement(), body.keepsHome(), name));
+            ring(level, body.position(), 1.2F);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /** Takes up a guardian or labourer's note on the bell, to bind it to the next wind chime the bell rings at. */
+    private static void takeNote(ServerLevel level, ItemStack bell, Player player, Abomination body)
+    {
+        // Held in the hand, so changed in place
+        var name = body.getCustomName() != null ? body.getCustomName().getString() : body.getName().getString();
+        bell.set(VoidHeartDataComponents.BELL_NOTE, new BellNote(body.getUUID(), name));
+        say(player, Component.translatable("voidheart.bell.taken", name));
+        ring(level, body.position(), 1.3F);
+    }
+
+    /**
+     * What its maker picked on the ring for a creature, which still has to answer to them, stand within {@link AbominationBalance#TEND_REACH} of them,
+     * and be tended with a bell in either hand.
+     */
+    public static void tend(ServerPlayer player, BellPayloads.Tend tend)
+    {
+        var level = player.level();
+        var bell = isBell(player.getMainHandItem()) ? player.getMainHandItem() : player.getOffhandItem();
+        if (!isBell(bell) || !(level.getEntity(tend.entity()) instanceof Abomination body) || !body.isAlive() || !body.answersTo(player)
+            || body.distanceTo(player) > AbominationBalance.TEND_REACH)
+            return;
+
+        tend.combat().ifPresent(combat ->
+        {
+            body.setCombat(combat);
+            var stance = "voidheart.abomination.combat." + combat.getSerializedName();
+            say(player, Component.translatable("voidheart.bell.combat", Component.translatable(stance), Component.translatable(stance + ".desc")));
+            ring(level, body.position(), 1.6F + combat.ordinal() * 0.15F);
+        });
+        tend.movement().filter(movement -> !body.keepsHome()).ifPresent(movement ->
+        {
+            body.setMovement(movement);
+            say(player, Component.translatable("voidheart.abomination.movement." + movement.getSerializedName()));
+            ring(level, body.position(), 1.4F + movement.ordinal() * 0.15F);
+        });
+        tend.name().ifPresent(name ->
+        {
+            body.rename(name);
+            say(player, body.getCustomName() == null ? Component.translatable("voidheart.bell.unnamed")
+                    : Component.translatable("voidheart.bell.named", body.getCustomName()));
+            ring(level, body.position(), 1.0F);
+        });
+        if (tend.note() && body.keepsHome())
+            takeNote(level, bell, player, body);
     }
 
     @Override
@@ -161,7 +199,6 @@ public class TendingBellItem extends Item
         if (note != null)
             tooltip.accept(Component.translatable("voidheart.bell.carries", note.name()).withStyle(ChatFormatting.GOLD));
         tooltip.accept(Component.translatable("voidheart.tending_bell.combat").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.accept(Component.translatable("voidheart.tending_bell.movement").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.accept(Component.translatable("voidheart.tending_bell.chime").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

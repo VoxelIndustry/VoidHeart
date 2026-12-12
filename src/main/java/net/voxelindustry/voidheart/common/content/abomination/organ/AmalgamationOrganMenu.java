@@ -196,6 +196,14 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         rosterShown = shown;
     }
 
+    /** Shows a new name on a creature's line of the roster, as the server gives it; a line with no sighting has nowhere to show it. */
+    public void renameKept(FrameSize size, String name)
+    {
+        var clean = AbominationRoster.cleanName(name);
+        kept.replaceAll(line -> line.size() == size && line.seen().isPresent()
+                                ? new AbominationRoster.Kept(size, line.seen().map(seen -> seen.named(clean)), line.borrower()) : line);
+    }
+
     /** Drops a dismissed creature's line from the roster shown, as the server frees its place. */
     public void forgetKept(FrameSize size)
     {

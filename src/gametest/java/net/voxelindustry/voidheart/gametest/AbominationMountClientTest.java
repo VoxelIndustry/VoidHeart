@@ -21,12 +21,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.screen.TendingBellScreen;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
+import net.voxelindustry.voidheart.common.content.abomination.MovementStance;
+import net.voxelindustry.voidheart.common.content.abomination.bell.BellPayloads;
+import net.voxelindustry.voidheart.common.content.abomination.bell.TendingBellItem;
 import net.voxelindustry.voidheart.common.content.abomination.organ.AmalgamationOrganTile;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganLayout;
 import net.voxelindustry.voidheart.common.content.abomination.organ.OrganPipeBlock;
@@ -191,7 +195,7 @@ public class AbominationMountClientTest implements FabricClientGameTest
         waitFor(context, server, 40, "Expected the mount back on the ground", minecraft -> body(minecraft, FrameSize.MEDIUM).onGround());
         server.runOnServer(minecraft -> expect(body(minecraft, FrameSize.MEDIUM).getUUID().equals(mount), "Expected the same mount"));
 
-        // Off its back, told to stay with a sneaking click, and mounting again lets it go
+        // Off its back, told to stay on the Tending Bell's ring, and mounting again lets it go
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
@@ -201,8 +205,9 @@ public class AbominationMountClientTest implements FabricClientGameTest
             player.setShiftKeyDown(true);
             player.interactOn(body, InteractionHand.MAIN_HAND, body.position());
             player.setShiftKeyDown(false);
-            expect(body.isStaying(), "Expected the Tending Bell rung sneaking to tell the mount to stay");
             expect(!player.isPassenger(), "Expected a sneaking ring not to mount it");
+            TendingBellItem.tend(player, BellPayloads.Tend.movement(body.getId(), MovementStance.STAY));
+            expect(body.isStaying(), "Expected Stay picked on the Tending Bell's ring to tell the mount to stay");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             player.interactOn(body, InteractionHand.MAIN_HAND, body.position());
             expect(player.getVehicle() == body, "Expected a click to mount it again");
@@ -210,6 +215,9 @@ public class AbominationMountClientTest implements FabricClientGameTest
             player.stopRiding();
             player.teleportTo(RIDE_X, FLAT_FEET, body.getZ() + 12);
         });
+        // Rung sneaking at a mount, the bell opened its ring, left closed here as the stance was picked above
+        waitForClient(context, 20, "Expected the bell rung at the mount to open its ring", minecraft -> minecraft.gui.screen() instanceof TendingBellScreen);
+        context.setScreen(() -> null);
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
         waitFor(context, server, 300, () -> "Expected the unridden mount to follow its maker, at " + where(server, FrameSize.MEDIUM),
                 minecraft -> body(minecraft, FrameSize.MEDIUM).distanceTo(player(minecraft)) < AbominationBalance.FOLLOW_START + 1);

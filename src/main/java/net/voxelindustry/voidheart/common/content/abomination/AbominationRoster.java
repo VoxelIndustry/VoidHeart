@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.players.NameAndId;
+import net.minecraft.util.StringUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -32,7 +33,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * Which body of each size every maker keeps, so a maker keeps one Small, one Medium and one Large at a time. A place frees when its body dies or is otherwise
  * removed for good; an operator can free a place whose body was lost some other way. Each kept body's last sighting is kept beside it for the organ's roster,
  * and rosters saved before sightings load with none. A maker may also dismiss a body from the organ: its place frees at once and the body is doomed, dying
- * the moment it is found loaded, in the world or in a jar, wherever that is.
+ * the moment it is found loaded, in the world or in a jar, wherever that is. A name given from the organ waits here for its body, which takes it the next
+ * time it is found loaded.
  */
 public final class AbominationRoster extends SavedData
 {
@@ -41,8 +43,12 @@ public final class AbominationRoster extends SavedData
     public static final Codec<AbominationRoster> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, PLACES).fieldOf("kept").forGetter(roster -> roster.kept),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Sighting.CODEC).lenientOptionalFieldOf("seen", Map.of()).forGetter(roster -> roster.seen),
-            UUIDUtil.STRING_CODEC.listOf().lenientOptionalFieldOf("doomed", List.of()).forGetter(roster -> List.copyOf(roster.doomed))
+            UUIDUtil.STRING_CODEC.listOf().lenientOptionalFieldOf("doomed", List.of()).forGetter(roster -> List.copyOf(roster.doomed)),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.STRING).lenientOptionalFieldOf("named", Map.of()).forGetter(roster -> roster.named)
     ).apply(instance, AbominationRoster::new));
+
+    /** The longest name a creature may be given. */
+    public static final int NAME_LENGTH = 32;
 
     public static final SavedDataType<AbominationRoster> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(MODID, "abomination_roster"),
@@ -53,13 +59,15 @@ public final class AbominationRoster extends SavedData
     private final Map<UUID, Map<FrameSize, UUID>> kept;
     private final Map<UUID, Sighting>             seen;
     private final Set<UUID>                       doomed;
+    /** Names given from the organ to bodies not loaded then, an empty one taking its name away. */
+    private final Map<UUID, String>               named;
 
     public AbominationRoster()
     {
-        this(Map.of(), Map.of(), List.of());
+        this(Map.of(), Map.of(), List.of(), Map.of());
     }
 
-    private AbominationRoster(Map<UUID, Map<FrameSize, UUID>> kept, Map<UUID, Sighting> seen, List<UUID> doomed)
+    private AbominationRoster(Map<UUID, Map<FrameSize, UUID>> kept, Map<UUID, Sighting> seen, List<UUID> doomed, Map<UUID, String> named)
     {
         this.kept = new HashMap<>();
         kept.forEach((maker, places) ->
@@ -70,6 +78,7 @@ public final class AbominationRoster extends SavedData
         });
         this.seen = new HashMap<>(seen);
         this.doomed = new HashSet<>(doomed);
+        this.named = new HashMap<>(named);
     }
 
     public static AbominationRoster get(MinecraftServer server)
@@ -91,7 +100,10 @@ public final class AbominationRoster extends SavedData
     {
         var previous = kept.computeIfAbsent(maker, key -> new EnumMap<>(FrameSize.class)).put(size, body);
         if (previous != null && !previous.equals(body))
+        {
             seen.remove(previous);
+            named.remove(previous);
+        }
         setDirty();
     }
 
@@ -141,6 +153,7 @@ public final class AbominationRoster extends SavedData
         if (places.isEmpty())
             kept.remove(maker);
         seen.remove(body);
+        named.remove(body);
         setDirty();
     }
 
@@ -154,6 +167,7 @@ public final class AbominationRoster extends SavedData
         if (places.isEmpty())
             kept.remove(maker);
         seen.remove(body);
+        named.remove(body);
         setDirty();
         return true;
     }
@@ -169,6 +183,47 @@ public final class AbominationRoster extends SavedData
             setDirty();
         });
         return body;
+    }
+
+    /** A name as a creature may bear it: printable, trimmed and at most {@link #NAME_LENGTH} long, empty for none. */
+    public static String cleanName(String name)
+    {
+        var clean = StringUtil.filterText(name).strip();
+        return clean.length() > NAME_LENGTH ? clean.substring(0, NAME_LENGTH).strip() : clean;
+    }
+
+    /**
+     * Gives a maker's body of this size a name, shown on the roster at once and taken by the body the next time it is found loaded; an empty name takes
+     * its name away. The body named, if the place is held.
+     */
+    public Optional<UUID> rename(UUID maker, FrameSize size, String name)
+    {
+        var body = keptBy(maker, size);
+        body.ifPresent(id ->
+        {
+            var clean = cleanName(name);
+            named.put(id, clean);
+            var sighting = seen.get(id);
+            if (sighting != null)
+                seen.put(id, sighting.named(clean));
+            setDirty();
+        });
+        return body;
+    }
+
+    /** The name given this body from the organ while it was away, left for the body to take; blank to take its name away. */
+    public Optional<String> givenName(UUID body)
+    {
+        return Optional.ofNullable(named.get(body));
+    }
+
+    /** The name given this body from the organ while it was away, taken once; empty for none to take, blank to take its name away. */
+    public Optional<String> takeName(UUID body)
+    {
+        var name = named.remove(body);
+        if (name != null)
+            setDirty();
+        return Optional.ofNullable(name);
     }
 
     /** Whether its maker dismissed this body. A doomed body stays doomed, so a copy of its jar can't bring it back either. */
@@ -190,6 +245,12 @@ public final class AbominationRoster extends SavedData
                 UUIDUtil.CODEC.optionalFieldOf("borrower").forGetter(Sighting::borrower),
                 Codec.STRING.optionalFieldOf("name").forGetter(Sighting::name)
         ).apply(instance, Sighting::new));
+
+        /** The same sighting under another name, none if it is blank. */
+        public Sighting named(String name)
+        {
+            return new Sighting(design, jarred, dimension, pos, wound, borrower, name.isBlank() ? Optional.empty() : Optional.of(name));
+        }
     }
 
     /** A place as the organ's roster shows it to its maker. */

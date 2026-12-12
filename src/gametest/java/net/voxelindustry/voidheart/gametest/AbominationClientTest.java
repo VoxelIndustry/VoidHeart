@@ -22,6 +22,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.voxelindustry.voidheart.client.render.abomination.KnittingRender;
 import net.voxelindustry.voidheart.client.screen.AmalgamationOrganScreen;
+import net.voxelindustry.voidheart.client.screen.TendingBellScreen;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
@@ -262,6 +263,27 @@ public class AbominationClientTest implements FabricClientGameTest
         context.getInput().setCursorPos(2 * scale, 2 * scale);
         context.waitTicks(2);
         context.takeScreenshot("abomination-roster");
+
+        // Its Name plate turns its name into a field, and Enter names it, loose as it is, at once
+        var rename = panelPoint(context, 170, 20 + 13);
+        click(context, rename[0], rename[1], 3);
+        context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+        context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+        context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+        context.getInput().typeChars("ub");
+        context.getInput().setCursorPos(2 * scale, 2 * scale);
+        context.waitTicks(2);
+        context.takeScreenshot("abomination-roster-naming");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        waitFor(context, server, 20, "Expected the roster's Name plate to name the loose creature Grub", minecraft ->
+        {
+            var name = bodies(minecraft, FrameSize.SMALL).getFirst().getCustomName();
+            return name != null && name.getString().equals("Grub");
+        });
+        waitForClient(context, 5, "Expected the roster to show the new name", minecraft ->
+                minecraft.gui.screen() instanceof AmalgamationOrganScreen screen && screen.getMenu().getKept().stream()
+                        .anyMatch(line -> line.size() == FrameSize.SMALL && line.seen().flatMap(AbominationRoster.Sighting::name).filter("Grub"::equals).isPresent()));
+        context.takeScreenshot("abomination-roster-named");
         context.setScreen(() -> null);
         context.waitTicks(2);
     }
@@ -431,8 +453,9 @@ public class AbominationClientTest implements FabricClientGameTest
     }
 
     /**
-     * A sneaking touch with an empty hand only tells where the creature keeps. The Tending Bell, rung sneaking at it, makes it stay, then wander about
-     * where it stands, then follow its maker again; rung plainly, it turns its combat stance round its three rings.
+     * A sneaking touch with an empty hand only tells where the creature keeps. The Tending Bell, rung at it, opens its ring: a click on the outer ring makes
+     * it stay, then wander about where it stands, then follow its maker again, each on the inner ring sets its combat stance, the number keys pick on
+     * either ring, and a name written in the plate under them, kept with Enter, names it.
      */
     private static void stances(ClientGameTestContext context, TestServerContext server)
     {
@@ -441,8 +464,15 @@ public class AbominationClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> small(minecraft).movement() == MovementStance.FOLLOW),
                 "Expected a sneaking touch with an empty hand only to tell where it keeps");
 
-        server.runOnServer(minecraft -> bell(minecraft, small(minecraft), true));
-        expect(server.computeOnServer(minecraft -> small(minecraft).isStaying()), "Expected the bell rung sneaking to make it stay");
+        var ring = ring(context, server);
+        hover(context, ring, ring.sectorCenter(true, MovementStance.STAY.ordinal()));
+        context.takeScreenshot("abomination-bell-ring");
+        clickRing(context, ring.sectorCenter(true, MovementStance.STAY.ordinal()));
+        waitFor(context, server, 20, "Expected Stay picked on the ring to make it stay", minecraft -> small(minecraft).isStaying());
+        hover(context, ring, new int[] {2, 2});
+        context.takeScreenshot("abomination-bell-ring-stay");
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        waitForClient(context, 10, "Expected Escape to close the ring", minecraft -> minecraft.gui.screen() == null);
         hideGui(context, false);
         context.waitTicks(5);
         context.takeScreenshot("abomination-bell-in-hand");
@@ -453,26 +483,67 @@ public class AbominationClientTest implements FabricClientGameTest
         var after = server.computeOnServer(minecraft -> small(minecraft).position());
         expect(after.distanceTo(before) < 1, "Expected a staying creature to keep its place, moved from " + before + " to " + after);
 
-        server.runOnServer(minecraft -> bell(minecraft, small(minecraft), true));
-        expect(server.computeOnServer(minecraft -> small(minecraft).movement() == MovementStance.WANDER), "Expected the bell rung again to make it wander");
+        ring = ring(context, server);
+        clickRing(context, ring.sectorCenter(true, MovementStance.WANDER.ordinal()));
+        waitFor(context, server, 20, "Expected Wander picked on the ring to make it wander", minecraft -> small(minecraft).movement() == MovementStance.WANDER);
+        context.setScreen(() -> null);
         context.waitTicks(200);
         var wandered = server.computeOnServer(minecraft -> small(minecraft).position());
         expect(Math.hypot(wandered.x - before.x, wandered.z - before.z) <= AbominationBalance.GUARD_HOME + 1.5,
                 "Expected a wandering creature to keep about where it was told, strayed to " + wandered + " from " + before);
 
-        var stance = server.computeOnServer(minecraft -> small(minecraft).combat());
-        for (int ring = 1; ring <= CombatStance.values().length; ring++)
+        ring = ring(context, server);
+        for (var stance : CombatStance.values())
         {
-            server.runOnServer(minecraft -> bell(minecraft, small(minecraft), false));
-            var expected = CombatStance.values()[(stance.ordinal() + ring) % CombatStance.values().length];
-            var now = server.computeOnServer(minecraft -> small(minecraft).combat());
-            expect(now == expected, "Expected the bell rung plainly to turn its combat stance to " + expected + ", is " + now);
+            clickRing(context, ring.sectorCenter(false, stance.ordinal()));
+            waitFor(context, server, 20, "Expected " + stance + " picked on the ring to set its combat stance", minecraft -> small(minecraft).combat() == stance);
         }
+        // The number keys pick on the inner ring, and with Shift on the outer
+        context.getInput().pressKey(InputConstants.KEY_1);
+        waitFor(context, server, 20, "Expected 1 to pick the inner ring's first stance", minecraft -> small(minecraft).combat() == CombatStance.AGGRESSIVE);
+        context.getInput().holdShift();
+        context.getInput().pressKey(InputConstants.KEY_2);
+        context.getInput().releaseShift();
+        waitFor(context, server, 20, "Expected Shift+2 to pick the outer ring's second stance", minecraft -> small(minecraft).movement() == MovementStance.STAY);
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof TendingBellScreen), "Expected the ring to stay open after a key pick");
+        clickRing(context, ring.sectorCenter(false, CombatStance.DEFENSIVE.ordinal()));
 
-        server.runOnServer(minecraft -> bell(minecraft, small(minecraft), true));
-        expect(server.computeOnServer(minecraft -> small(minecraft).movement() == MovementStance.FOLLOW), "Expected a third sneaking ring to make it follow");
+        clickRing(context, ring.nameCenter());
+        // It bears the name the roster gave it, the cursor after it
+        for (int key = 0; key < 8; key++)
+            context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+        context.getInput().typeChars("Quillback");
+        context.waitTicks(2);
+        context.takeScreenshot("abomination-bell-naming");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        waitFor(context, server, 20, "Expected Enter to name it from the ring", minecraft ->
+                small(minecraft).getCustomName() != null && small(minecraft).getCustomName().getString().equals("Quillback"));
+
+        clickRing(context, ring.sectorCenter(true, MovementStance.FOLLOW.ordinal()));
+        waitFor(context, server, 20, "Expected Follow picked on the ring to make it follow", minecraft -> small(minecraft).movement() == MovementStance.FOLLOW);
+        context.setScreen(() -> null);
         waitFor(context, server, 300, "Expected the creature to follow its maker", minecraft -> small(minecraft).distanceTo(player(minecraft)) < 4);
         server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+    }
+
+    /** Rings the Tending Bell plainly at the Small creature, and waits for its ring to open. */
+    private static TendingBellScreen ring(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> bell(minecraft, small(minecraft), false));
+        waitForClient(context, 20, "Expected the bell rung at a creature to open its ring", minecraft -> minecraft.gui.screen() instanceof TendingBellScreen);
+        return context.computeOnClient(minecraft -> (TendingBellScreen) minecraft.gui.screen());
+    }
+
+    private static void clickRing(ClientGameTestContext context, int[] at)
+    {
+        click(context, at[0], at[1], 3);
+    }
+
+    private static void hover(ClientGameTestContext context, TendingBellScreen ring, int[] at)
+    {
+        double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
+        context.getInput().setCursorPos(at[0] * scale, at[1] * scale);
+        context.waitTicks(3);
     }
 
     /** One body of each size and form stands in a row, still, for the eye. */
@@ -570,8 +641,21 @@ public class AbominationClientTest implements FabricClientGameTest
             bell(minecraft, guardian, true);
             useOn(player, CHIME);
             expect(guardian.chime() == null, "Expected the bell rung at its own chime to unbind the guardian, keeps to " + guardian.chime());
-            bell(minecraft, guardian, true);
-            useOn(player, CHIME);
+            bell(minecraft, guardian, false);
+        });
+        // Rung plainly, a guardian's ring takes its note in place of a movement stance
+        waitForClient(context, 20, "Expected the bell rung at the guardian to open its ring", minecraft -> minecraft.gui.screen() instanceof TendingBellScreen);
+        var ring = context.computeOnClient(minecraft -> (TendingBellScreen) minecraft.gui.screen());
+        hover(context, ring, ring.sectorCenter(true, 0));
+        context.takeScreenshot("abomination-bell-ring-guardian");
+        clickRing(context, ring.sectorCenter(true, 0));
+        waitFor(context, server, 20, "Expected the guardian's ring to take its note", minecraft -> player(minecraft).getMainHandItem().has(VoidHeartDataComponents.BELL_NOTE));
+        context.setScreen(() -> null);
+        context.waitTicks(2);
+        server.runOnServer(minecraft ->
+        {
+            var guardian = bodies(minecraft, FrameSize.MEDIUM).getFirst();
+            useOn(player(minecraft), CHIME);
             expect(CHIME.equals(guardian.chime()), "Expected the guardian bound again, keeps to " + guardian.chime());
         });
         waitForClient(context, 20, "Expected the client to see the guardian's chime", minecraft ->
@@ -672,8 +756,13 @@ public class AbominationClientTest implements FabricClientGameTest
             var player = player(minecraft);
             var level = minecraft.overworld();
             var guardian = bodies(minecraft, FrameSize.MEDIUM).getFirst();
+            guardian.rename("Sentry");
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbominationContent.GLASS_JAR));
             player.interactOn(guardian, InteractionHand.MAIN_HAND, guardian.position());
+            var jarred = GlassJarItem.jarred(player.getMainHandItem());
+            expect(jarred != null && jarred.name().filter("Sentry"::equals).isPresent(), "Expected the jar to keep the guardian's name, has " + jarred);
+            expect(player.getMainHandItem().getHoverName().getString().contains("Sentry"),
+                    "Expected the jar to be called by its creature's name, is " + player.getMainHandItem().getHoverName().getString());
             var drop = new ItemEntity(level, -4.5, FLAT_FEET + 0.1, 3.5, player.getMainHandItem().copy());
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             drop.setNeverPickUp();
@@ -726,6 +815,22 @@ public class AbominationClientTest implements FabricClientGameTest
                 minecraft.gui.screen() instanceof AmalgamationOrganScreen screen && screen.getMenu().rosterShown()
                         && screen.getMenu().getKept().stream().anyMatch(line -> line.size() == FrameSize.SMALL)
                         && screen.getMenu().getKept().stream().anyMatch(line -> line.size() == FrameSize.MEDIUM));
+        // Named from the roster while it rests in its jar, the jar takes up the name
+        var mediumName = panelPoint(context, 170, 20 + 26 + 8);
+        click(context, mediumName[0], mediumName[1], 3);
+        context.getInput().typeChars("Mire");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        waitFor(context, server, 60, "Expected the jar in its maker's inventory to take up the name given from the roster", minecraft ->
+        {
+            var inventory = player(minecraft).getInventory();
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++)
+            {
+                var jarred = GlassJarItem.jarred(inventory.getItem(slot));
+                if (jarred != null && jarred.name().filter("Mire"::equals).isPresent() && inventory.getItem(slot).getHoverName().getString().contains("Mire"))
+                    return true;
+            }
+            return false;
+        });
         // Hovered, a row shows its creature's body, the jarred one beside its jar
         hover(context, new int[] {60, 20 + 13});
         context.takeScreenshot("abomination-kept-loose");

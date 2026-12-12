@@ -36,6 +36,7 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -79,7 +80,7 @@ public class GlassJarItem extends Item
             body.saveWithoutId(output);
             var makerId = body.makerId();
             stack.set(VoidHeartDataComponents.JARRED, new JarredAbomination(body.design(), makerId == null ? body.getUUID() : makerId, body.getUUID(),
-                    CustomData.of(output.buildResult())));
+                    CustomData.of(output.buildResult()), Optional.ofNullable(body.getCustomName()).map(Component::getString)));
         }
         stack.set(DataComponents.MAX_STACK_SIZE, 1);
         return stack;
@@ -238,11 +239,31 @@ public class GlassJarItem extends Item
         return true;
     }
 
+    /**
+     * A jar whose creature was named from the organ while it rested inside takes up the name it will come out bearing; whether it changed. The name stays
+     * in the roster until the creature is let out and takes it itself.
+     */
+    public static boolean renameIfNamed(ServerLevel level, ItemStack stack)
+    {
+        var jarred = jarred(stack);
+        if (jarred == null || jarred.saved().isEmpty())
+            return false;
+        var given = AbominationRoster.get(level.getServer()).givenName(jarred.body());
+        if (given.isEmpty() || given.filter(name -> !name.isBlank()).equals(jarred.name()))
+            return false;
+        stack.set(VoidHeartDataComponents.JARRED, jarred.named(given.get()));
+        return true;
+    }
+
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot)
     {
-        if (owner.tickCount % DISMISSAL_CHECK_INTERVAL == 0 && emptyIfDismissed(level, stack))
+        if (owner.tickCount % DISMISSAL_CHECK_INTERVAL != 0)
+            return;
+        if (emptyIfDismissed(level, stack))
             level.playSound(null, owner.blockPosition(), SoundEvents.SAND_BREAK, SoundSource.PLAYERS, 0.6F, 0.6F);
+        else
+            renameIfNamed(level, stack);
     }
 
     // A jar broken -------------------------------------------------------------------------------------------------------
@@ -263,7 +284,8 @@ public class GlassJarItem extends Item
         var jarred = jarred(stack);
         if (jarred == null)
             return super.getName(stack);
-        return Component.translatable("item.voidheart.glass_jar.filled", Component.translatable(Abomination.typeOf(jarred.design().size()).getDescriptionId()));
+        return Component.translatable("item.voidheart.glass_jar.filled", jarred.name().<Component>map(Component::literal)
+                .orElseGet(() -> Component.translatable(Abomination.typeOf(jarred.design().size()).getDescriptionId())));
     }
 
     @Override

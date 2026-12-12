@@ -302,6 +302,8 @@ public final class AbominationBalance
     public static final double CHIME_REACH          = 16;
     /** How far from a chime's ring a creature may stand to be bound to it by a Tending Bell. */
     public static final double BELL_REACH           = 48;
+    /** How far a creature may stand from whoever tends it on the Tending Bell's ring, which closes past it. */
+    public static final double TEND_REACH           = 16;
     /** How far around its chime a guardian fights or a labourer works, and how far a Vigilant one does. */
     public static final double RING                 = 10;
     public static final double VIGIL_RING           = 14;
