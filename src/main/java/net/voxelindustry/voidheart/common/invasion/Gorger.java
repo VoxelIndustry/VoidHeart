@@ -737,7 +737,8 @@ public class Gorger extends VoidMonster
         private boolean arrived()
         {
             double dx = landing.x() + 0.5 - getX(), dz = landing.z() + 0.5 - getZ();
-            return dx * dx + dz * dz < 16 || !offShore() && dx * dx + dz * dz < 100;
+            // Ashore, near enough: still in the water by a narrow spit's landing, it swims on until it climbs out
+            return !offShore() && dx * dx + dz * dz < 100;
         }
 
         @Override

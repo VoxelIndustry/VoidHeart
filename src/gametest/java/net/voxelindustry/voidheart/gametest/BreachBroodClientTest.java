@@ -154,7 +154,14 @@ public class BreachBroodClientTest implements FabricClientGameTest
     {
         double fx = at.x + offX, fy = at.y + offY, fz = at.z + offZ;
         var pose = GameTestKit.aimedPose(fx, fy, fz, at.x, at.y, at.z).split(" ");
-        GameTestKit.player(minecraft).teleportTo(minecraft.overworld(), fx, fy, fz, Set.of(), Float.parseFloat(pose[3]), Float.parseFloat(pose[4]), true);
+        var player = GameTestKit.player(minecraft);
+        player.teleportTo(minecraft.overworld(), fx, fy, fz, Set.of(), Float.parseFloat(pose[3]), Float.parseFloat(pose[4]), true);
+        // A creative camera hangs where it is put, as a landing earlier may have ended its flight
+        if (player.isCreative())
+        {
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        }
     }
 
     private static void survival(TestServerContext server, boolean on)

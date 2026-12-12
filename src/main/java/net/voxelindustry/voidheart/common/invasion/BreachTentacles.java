@@ -260,22 +260,7 @@ public final class BreachTentacles
         }
 
         if (pool == null)
-        {
-            // Nothing dry to dig: over water, a cyst raised on it
-            for (int turn : DIG_TURNS)
-            {
-                double angle = bearing + Math.toRadians(turn);
-                int cx = fromX + (int) Math.round(-Math.sin(angle) * InvasionBalance.DIG_DISTANCE);
-                int cz = fromZ + (int) Math.round(Math.cos(angle) * InvasionBalance.DIG_DISTANCE);
-                var cyst = CystPlan.plan(heights, wet, SIZE, cx, cz, InvasionBalance.CYST_RADIUS, seed, allowed);
-                if (cyst != null)
-                    return cyst(rib, cyst, heights, originX, originZ, fromX, fromZ, seed);
-            }
-            // Nowhere to make a pool: it still crawls a little way out and stops
-            int toX = fromX + (int) Math.round(dirX * 6), toZ = fromZ + (int) Math.round(dirZ * 6);
-            var body = toWorld(TentaclePath.path(heights, SIZE, fromX, fromZ, toX, toZ, seed), originX, originZ);
-            return new Tentacle(rib, Tentacle.Stage.GROWING, 0, body, List.of(), List.of());
-        }
+            return overWater(rib, heights, wet, allowed, originX, originZ, fromX, fromZ, bearing, dirX, dirZ, seed);
 
         // It reaches the hollow's edge, and its tip lies over the pool
         int near = pool.nearestTo(SIZE, fromX, fromZ);
@@ -301,12 +286,35 @@ public final class BreachTentacles
             for (int y = floors[cell] + 1; y <= pool.level(); y++)
                 fill.add(new BlockPos(x, y, z));
         }
+        // A pool whose acid would stand against water anywhere, as one dug through dry ground over water a block or two down, is no pool
+        if (PoolContainment.touchesWater(fill, (x, y, z) -> level.getFluidState(new BlockPos(x, y, z)).is(net.minecraft.tags.FluidTags.WATER)))
+            return overWater(rib, heights, wet, allowed, originX, originZ, fromX, fromZ, bearing, dirX, dirZ, seed);
         // From the bottom up, nearest the tip first on each level
         var tip = body.getLast();
         var laid = List.copyOf(body);
         fill.sort(Comparator.<BlockPos>comparingInt(BlockPos::getY).thenComparingDouble(pos -> pos.distSqr(tip)));
         dug.sort(Comparator.<BlockPos>comparingInt(pos -> -pos.getY()).thenComparingDouble(pos -> pos.distSqr(tip)));
         return new Tentacle(rib, Tentacle.Stage.GROWING, 0, laid, dug, fill);
+    }
+
+    /**
+     * Where no dry pool will do: a cyst raised over open water, or with none, a tentacle that crawls a little way out and stops.
+     */
+    private static Tentacle overWater(int rib, int[] heights, boolean[] wet, java.util.function.IntPredicate allowed, int originX, int originZ, int fromX,
+            int fromZ, double bearing, double dirX, double dirZ, long seed)
+    {
+        for (int turn : DIG_TURNS)
+        {
+            double angle = bearing + Math.toRadians(turn);
+            int cx = fromX + (int) Math.round(-Math.sin(angle) * InvasionBalance.DIG_DISTANCE);
+            int cz = fromZ + (int) Math.round(Math.cos(angle) * InvasionBalance.DIG_DISTANCE);
+            var cyst = CystPlan.plan(heights, wet, SIZE, cx, cz, InvasionBalance.CYST_RADIUS, seed, allowed);
+            if (cyst != null)
+                return cyst(rib, cyst, heights, originX, originZ, fromX, fromZ, seed);
+        }
+        int toX = fromX + (int) Math.round(dirX * 6), toZ = fromZ + (int) Math.round(dirZ * 6);
+        var body = toWorld(TentaclePath.path(heights, SIZE, fromX, fromZ, toX, toZ, seed), originX, originZ);
+        return new Tentacle(rib, Tentacle.Stage.GROWING, 0, body, List.of(), List.of());
     }
 
     /**

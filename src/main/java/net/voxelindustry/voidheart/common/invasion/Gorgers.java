@@ -30,12 +30,28 @@ public final class Gorgers
             return;
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.isSpawningMonsters())
             return;
-        // Its places are shared between gorgers for the land and lampreys for the sea, by how much of its land lies under water
-        var split = FeederSplit.of(BreachGrowth.gorgerCap(breach.ribs()), breach.wetShare());
-        if (Gorger.countFrom(level, core.getBlockPos()) < split.gorgers())
+        // Its places are shared between gorgers for the land and lampreys for the sea, by how much of its land lies under water; with no water under its
+        // throat for lampreys to come out into, as on dry ground by the coast, every place is the gorgers'
+        int cap = BreachGrowth.gorgerCap(breach.ribs());
+        var split = hasThroat(level, breach) ? FeederSplit.of(cap, breach.wetShare()) : FeederSplit.of(cap, 0);
+        int gorgers = Gorger.countFrom(level, core.getBlockPos()), lampreys = Lamprey.countFrom(level, core.getBlockPos());
+        // Never more out than its places, as after a refit shares them anew between the kinds already out
+        if (gorgers + lampreys >= cap)
+            return;
+        if (gorgers < split.gorgers())
             sendOut(level, breach);
-        else if (Lamprey.countFrom(level, core.getBlockPos()) < split.lampreys())
+        else if (lampreys < split.lampreys())
             sendOutLamprey(level, breach);
+    }
+
+    /**
+     * Whether water lies under a breach's throat for its lampreys to come and go by.
+     */
+    static boolean hasThroat(ServerLevel level, Breach breach)
+    {
+        var middle = BreachThroat.middle(breach.yaw());
+        var under = breach.core().offset(middle[0], -3, middle[1]);
+        return level.isLoaded(under) && BreachTethers.isWater(level.getBlockState(under));
     }
 
     /**

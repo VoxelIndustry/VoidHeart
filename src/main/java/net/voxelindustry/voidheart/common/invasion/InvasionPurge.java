@@ -166,7 +166,7 @@ public final class InvasionPurge
 
     /**
      * Clears one column from its top down: flesh in the ground to grass where it lies open, or coarse dirt where it died back and leaves the land barren,
-     * and dirt under; under the sea, flesh in the sea floor to the floor its biome lays ({@link SeaFloor}); everything else of the invasion to air, or to
+     * and dirt under; under the sea, flesh in the sea floor to the floor its biome lays ({@link SeaFloor}), clay where it hangs over a hollow; everything else of the invasion to air, or to
      * water under the water's top.
      */
     static int column(ServerLevel level, int x, int z, boolean barren)
@@ -213,6 +213,10 @@ public final class InvasionPurge
 
     private static BlockState seaFloor(ServerLevel level, BlockPos pos)
     {
+        // Over a hollow, water or air under it, sand and gravel would fall in: such a floor rots to clay, which holds
+        var under = level.getBlockState(pos.below());
+        if (under.isAir() || !under.getFluidState().isEmpty())
+            return Blocks.CLAY.defaultBlockState();
         String biome = level.getBiome(pos).unwrapKey().map(key -> key.identifier().getPath()).orElse("ocean");
         var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(
                 net.minecraft.resources.Identifier.withDefaultNamespace(SeaFloor.floor(biome, pos.getX(), pos.getZ())));

@@ -92,9 +92,17 @@ public class FleshNexusTile extends BlockEntity
 
     private void spread(ServerLevel level, InfestationState.Infestation infestation)
     {
-        // A buoy ties itself to the sea floor first, if it isn't already
-        if (infestation.front() == 0 && level.getBlockState(worldPosition.below()).getFluidState().is(net.minecraft.tags.FluidTags.WATER))
+        // A buoy ties itself to the sea floor whenever it is found untied, as one planted before breaches knew of water, or loaded only after its
+        // breach's refit; one that had already grown walks its ground again to lay its islet
+        if (level.getBlockState(worldPosition.below()).getFluidState().is(net.minecraft.tags.FluidTags.WATER))
+        {
             BreachTethers.layUnder(level, worldPosition);
+            if (infestation.front() > 0)
+            {
+                infestation.setFront(0);
+                InfestationState.get(level).changed();
+            }
+        }
         var front = BreachShapes.nexusFront(worldPosition);
         int target = front.within(InvasionBalance.NEXUS_RADIUS);
         if (infestation.front() >= target)

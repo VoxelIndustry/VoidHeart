@@ -86,7 +86,7 @@ public final class BreachRefit
         // Over dry land nothing is laid, but a pool dug beside a pond is still drained
         int tethers = BreachTethers.layAll(level, breach);
         // The front takes its columns again from the start, laying the raft as it goes; ground already flesh is left as it is
-        if (share > 0)
+        if (share > 0 && !breach.isFitted())
             breach.setFront(0);
 
         int pools = 0, acid = 0;

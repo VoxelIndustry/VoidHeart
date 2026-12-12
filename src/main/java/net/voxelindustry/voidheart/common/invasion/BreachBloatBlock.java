@@ -25,7 +25,8 @@ public class BreachBloatBlock extends BreachFleshBlock
     public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack destroyedWith)
     {
         super.playerDestroy(level, player, pos, state, blockEntity, destroyedWith);
-        if (BreachTethers.floatsOn(level.getBlockState(pos.below())))
+        // Over water, or where the world was made with water, as shallows whose floor under the raft turned to flesh
+        if (BreachTethers.floatsOn(level.getBlockState(pos.below())) || Breaches.underWater(level, pos))
             level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
     }
 }

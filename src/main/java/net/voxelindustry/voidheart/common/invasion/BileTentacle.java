@@ -222,7 +222,8 @@ public class BileTentacle extends Entity
                 if (moodTicks < InvasionBalance.BILE_TENTACLE_LASH)
                     break;
                 var victim = victim();
-                if (victim != null && victim.isAlive() && withinReach(victim, 1))
+                // One beside a tether holds only a swimmer, as it is when the lash lands
+                if (victim != null && victim.isAlive() && withinReach(victim, 1) && (!isTether() || victim.isInWater() && !victim.isPassenger()))
                 {
                     setMood(Mood.HOLDING);
                     level.playSound(null, blockPosition(), VoidHeartSounds.TENTACLE_WRAP, SoundSource.HOSTILE, 1.2F, 0.7F);
@@ -293,7 +294,7 @@ public class BileTentacle extends Entity
     private void hold(ServerLevel level)
     {
         var victim = victim();
-        if (victim == null || !victim.isAlive() || moodTicks > InvasionBalance.BILE_TENTACLE_HOLD || !withinReach(victim, 3) || isTether() && victim.isPassenger()
+        if (victim == null || !victim.isAlive() || moodTicks > InvasionBalance.BILE_TENTACLE_HOLD || !withinReach(victim, 3) || isTether() && (victim.isPassenger() || !victim.isInWater())
                 || victim instanceof Player player && (player.isCreative() || player.isSpectator()))
         {
             letGo();

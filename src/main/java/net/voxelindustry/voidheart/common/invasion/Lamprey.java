@@ -812,7 +812,9 @@ public class Lamprey extends VoidMonster
                 playSound(SoundEvents.SLIME_SQUISH_SMALL, 0.8F, 0.5F + random.nextFloat() * 0.2F);
             if (laying < InvasionBalance.COCOON_SPIN_TICKS)
                 return;
-            if (!Cocoons.nestHasRoom(server, node, false) || !Cocoons.counted(server, node, target)
+            // The spot still water and what it hangs from still there, or it goes back to burst
+            if (!server.isLoaded(spot) || !BreachTethers.isWater(server.getBlockState(spot)) || support(server, spot) != cling
+                    || !Cocoons.nestHasRoom(server, node, false) || !Cocoons.counted(server, node, target)
                     || BreachCocoon.layRoe(server, target, getYRot(), node, 0, cling) == null)
             {
                 spinner = false;
@@ -948,11 +950,16 @@ public class Lamprey extends VoidMonster
                 return;
             }
             server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), spot.getX() + 0.5, spot.getY() + 0.5, spot.getZ() + 0.5, 10, 0.3, 0.3, 0.3, 0.05);
-            // Tall seagrass goes whole, both its halves
+            // Tall seagrass goes whole, both its halves, or not at all where a ward holds either
             if (state.is(Blocks.TALL_SEAGRASS))
             {
                 var other = state.getValue(net.minecraft.world.level.block.DoublePlantBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER
                         ? spot.above() : spot.below();
+                if (FleshBlocks.warded(server, other.getX(), other.getY(), other.getZ()))
+                {
+                    spot = null;
+                    return;
+                }
                 if (server.getBlockState(other).is(Blocks.TALL_SEAGRASS))
                     server.setBlock(other, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
@@ -974,14 +981,19 @@ public class Lamprey extends VoidMonster
                 cursor.set(x, origin.getY() + CROP_ABOVE, z);
                 if (!server.isLoaded(cursor) || home != null && !home.closerThan(cursor, InvasionBalance.RAID_RANGE))
                     continue;
+                boolean inWater = false;
                 for (int y = origin.getY() + CROP_ABOVE; y >= origin.getY() - CROP_BELOW; y--)
                 {
                     cursor.setY(y);
                     var state = server.getBlockState(cursor);
                     if (massOf(server, cursor, state) > 0 && !FleshBlocks.warded(server, x, y, z))
                         return cursor.immutable();
-                    // Down to the first thing that isn't water: the plants stand on the floor, and nothing under it is reached
-                    if (!state.getFluidState().is(net.minecraft.tags.FluidTags.WATER))
+                    boolean water = state.getFluidState().is(net.minecraft.tags.FluidTags.WATER);
+                    if (water)
+                        inWater = true;
+                    // Over the water, air or raft, it looks on down into it, though not below itself through land; once in it, down to the first thing that
+                    // isn't water: the plants stand on the floor, and nothing under it is reached
+                    else if (inWater || y < origin.getY() - 2)
                         break;
                 }
             }

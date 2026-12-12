@@ -38,6 +38,9 @@ public class BreachRefitClientTest implements FabricClientGameTest
 {
     private static final int PAID = 500;
 
+    // The indices of the legacy breach's pools that stood in the water
+    private final java.util.List<Integer> wetPools = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     @Override
     public void runTest(ClientGameTestContext context)
     {
@@ -114,6 +117,7 @@ public class BreachRefitClientTest implements FabricClientGameTest
                     if (minecraft.overworld().getBlockEntity(breach.core()) instanceof net.voxelindustry.voidheart.common.invasion.BreachCoreTile core)
                         core.pay(PAID);
                 });
+                expect(server.computeOnServer(minecraft -> breach(minecraft, found).siege().isBroken(2)), "Rib 2 should be broken before the save");
 
                 // Laid back as the old code left it, and saved so
                 BreachRefit.hold(true);
@@ -125,8 +129,18 @@ public class BreachRefitClientTest implements FabricClientGameTest
                     expect(pools > 0, "Laying the breach back should dig its pools into the sea");
                     expect(!level.getBlockState(breach.core().below(2)).is(InvasionContent.RIB_SINEW), "The legacy breach should have no tether under its core");
                     expect(level.getBlockState(buoy.below()).is(Blocks.WATER), "The legacy breach's buoy should float untied");
+                    // The pools now standing in the water, each of which the refit must plan anew as a cyst
+                    for (int index = 0; index < breach.tentacles().size(); index++)
+                        for (var pos : breach.tentacles().get(index).fill())
+                            if (level.getBlockState(pos).is(InvasionContent.BREACH_ACID)
+                                    && java.util.Arrays.stream(Direction.values()).anyMatch(side -> level.getFluidState(pos.relative(side)).is(FluidTags.WATER)))
+                            {
+                                wetPools.add(index);
+                                break;
+                            }
                     return new double[] { breach.mass(), breach.ribs(), breach.siege().brokenMask(), breach.siege().paid() };
                 });
+                expect(!wetPools.isEmpty(), "The legacy breach should have pools standing in the water");
                 mass = before[0];
                 ribs = (int) before[1];
                 broken = (int) before[2];
@@ -170,9 +184,9 @@ public class BreachRefitClientTest implements FabricClientGameTest
                     }
                     if (!level.getBlockState(buoy.below()).is(InvasionContent.RIB_SINEW))
                         return "the refit should tie the buoy down";
-                    long cysts = breach.tentacles().stream().filter(tentacle -> !tentacle.build().isEmpty()).count();
-                    if (cysts == 0)
-                        return "the refit should plan the pools in the sea anew as cysts";
+                    for (int index : wetPools)
+                        if (breach.tentacles().get(index).build().isEmpty())
+                            return "the refit should plan pool " + index + ", which stood in the water, anew as a cyst";
                     int around = InvasionBalance.POOL_REACH + 2;
                     for (int dx = -around; dx <= around; dx++)
                         for (int dz = -around; dz <= around; dz++)
@@ -185,12 +199,22 @@ public class BreachRefitClientTest implements FabricClientGameTest
                                     if (level.getBlockState(pos.relative(side)).getFluidState().is(FluidTags.WATER))
                                         return "acid at " + pos.toShortString() + " still touches water";
                             }
-                    var again = BreachRefit.refit(level, breach);
-                    if (again == null || again.tethers() != 0 || again.pools() != 0 || again.acid() != 0 || again.nexuses() != 0)
-                        return "a second refit should change nothing, did " + again;
                     return null;
                 });
                 expect(failure == null, "Breach refit from a save: " + failure);
+
+                // Refitted again once its front has walked on, it changes nothing and keeps the front where it stands
+                waitFor(context, server, 400, "The refitted breach's front should walk on", minecraft -> breach(minecraft, found).front() > 100);
+                var again = server.computeOnServer(minecraft ->
+                {
+                    var breach = breach(minecraft, found);
+                    int front = breach.front();
+                    var refit = BreachRefit.refit(minecraft.overworld(), breach);
+                    return refit == null || refit.tethers() != 0 || refit.pools() != 0 || refit.acid() != 0 || refit.nexuses() != 0
+                            ? "a second refit should change nothing, did " + refit
+                            : breach.front() != front ? "a second refit should keep the front, " + front + " became " + breach.front() : null;
+                });
+                expect(again == null, "Breach refit from a save: " + again);
             }
         }
         finally

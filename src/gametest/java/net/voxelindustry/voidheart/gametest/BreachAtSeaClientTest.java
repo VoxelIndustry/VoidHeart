@@ -182,6 +182,14 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
         return null;
     }
 
+    /**
+     * The first y over the sea floor where the world was made.
+     */
+    private static int seaFloor(ServerLevel level, int x, int z)
+    {
+        return level.getChunkSource().getGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, level.getChunkSource().randomState());
+    }
+
     private static int waterTop(ServerLevel level, int x, int z)
     {
         var generator = level.getChunkSource().getGenerator();
@@ -239,10 +247,12 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
                     if (water != core.getY() - 1)
                         continue;
                     var top = level.getBlockState(new BlockPos(x, water, z));
-                    if (dx * dx + dz * dz <= RaftFront.CAGE * RaftFront.CAGE)
+                    // Of the ribcage's columns open to the raft, its water's top or raft, not those a mound, a rib or a tentacle took
+                    boolean bloat = top.is(InvasionContent.BREACH_BLOAT);
+                    if (dx * dx + dz * dz <= RaftFront.CAGE * RaftFront.CAGE && (bloat || top.getFluidState().is(FluidTags.WATER)))
                     {
                         caged++;
-                        if (!top.getFluidState().is(FluidTags.WATER))
+                        if (bloat)
                             cagedRafted++;
                     }
                     for (int y = water - 1; y > water - 40; y--)
@@ -321,7 +331,25 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
             if (!player.gameMode.destroyBlock(raft))
                 return "the player couldn't mine the raft at " + raft.toShortString();
             var left = level.getBlockState(raft);
-            return left.is(Blocks.WATER) ? null : "mined raft should leave water, left " + left;
+            if (!left.is(Blocks.WATER))
+                return "mined raft should leave water, left " + left;
+            // Over shallows, where the floor under the raft turned to flesh, it leaves water too
+            BlockPos shallow = null;
+            for (int dx = 4; dx <= 12 && shallow == null; dx++)
+                for (int dz = -6; dz <= 6 && shallow == null; dz++)
+                {
+                    var pos = core.offset(-dx, -1, dz);
+                    if (level.getBlockState(pos).is(InvasionContent.BREACH_BLOAT) && level.getBlockState(pos.above()).isAir())
+                        shallow = pos;
+                }
+            if (shallow == null)
+                return "no second raft to mine";
+            level.setBlockAndUpdate(shallow.below(), InvasionContent.BREACH_FLESH.defaultBlockState());
+            player.teleportTo(shallow.getX() + 0.5, shallow.getY() + 1, shallow.getZ() + 2.5);
+            if (!player.gameMode.destroyBlock(shallow))
+                return "the player couldn't mine the raft at " + shallow.toShortString();
+            left = level.getBlockState(shallow);
+            return left.is(Blocks.WATER) ? null : "mined raft over a flesh floor should leave water, left " + left;
         });
         server.runCommand("gamemode creative @a");
         server.runOnServer(minecraft ->
@@ -356,6 +384,8 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
         expect(nexus != null, "Expected open water to plant a nexus on");
         waitFor(context, server, 100, "A nexus planted on the water should tether itself as a buoy",
                 minecraft -> minecraft.overworld().getBlockState(nexus.below()).is(InvasionContent.RIB_SINEW));
+        // Held until the old state is seen, so the core doesn't refit it while the shot is taken
+        BreachRefit.hold(true);
         var before = server.computeOnServer(minecraft ->
         {
             var level = minecraft.overworld();
@@ -376,9 +406,17 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
         expect((boolean) before[1], "The legacy pools should stand in the sea");
         expect(!(boolean) before[2], "The legacy breach should have no tether under its core");
         expect(!(boolean) before[3], "The legacy breach should have forgotten its fitting");
-        hideGui(context, true);
-        view(context, server, node, "breach-at-sea-legacy");
-        hideGui(context, false);
+        try
+        {
+            hideGui(context, true);
+            view(context, server, node, "breach-at-sea-legacy");
+            hideGui(context, false);
+            expect(!server.computeOnServer(minecraft -> breach(minecraft, node).isFitted()), "A held refit should wait while the old state is seen");
+        }
+        finally
+        {
+            BreachRefit.hold(false);
+        }
 
         waitFor(context, server, 200, "The legacy breach should refit itself", minecraft -> breach(minecraft, node).isFitted());
         var after = server.computeOnServer(minecraft -> new Object[] { breach(minecraft, node).mass(), breach(minecraft, node).ribs() });
@@ -388,20 +426,30 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> tether(minecraft.overworld(), nexus.below(), "the buoy") == null),
                 "The refit should tether the breach's nexus on the water as a buoy");
 
-        var again = server.computeOnServer(minecraft -> BreachRefit.refit(minecraft.overworld(), breach(minecraft, node)));
-        expect(again != null && again.tethers() == 0 && again.pools() == 0 && again.acid() == 0 && again.nexuses() == 0,
-                "A second refit should change nothing, did " + again);
+        // Refitted again once its front has walked on, it changes nothing and keeps the front where it stands
+        waitFor(context, server, 400, "The refitted breach's front should walk on", minecraft -> breach(minecraft, node).front() > 100);
+        var again = server.computeOnServer(minecraft ->
+        {
+            var breach = breach(minecraft, node);
+            int front = breach.front();
+            var refit = BreachRefit.refit(minecraft.overworld(), breach);
+            return new Object[] { refit, front, breach.front() };
+        });
+        var refit = (BreachRefit.Refit) again[0];
+        expect(refit != null && refit.tethers() == 0 && refit.pools() == 0 && refit.acid() == 0 && refit.nexuses() == 0,
+                "A second refit should change nothing, did " + refit);
+        expect(again[1].equals(again[2]), "A second refit should keep the front, " + again[1] + " became " + again[2]);
     }
 
     /** Closed, everything it laid under the water's top dies back to water, not air, and its sea floor rots to sand, gravel or clay. */
     private static void checkClosingGivesWater(ClientGameTestContext context, TestServerContext server, LeyNode node)
     {
         var core = server.computeOnServer(minecraft -> breach(minecraft, node).core());
-        // The columns whose sea floor the flesh took, to see what they rot to
+        // The top of each sea floor the flesh took within the floor the world made, to see what it rots to
         var fleshFloor = server.computeOnServer(minecraft ->
         {
             var level = minecraft.overworld();
-            var taken = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            var taken = new ArrayList<BlockPos>();
             int reach = InvasionBalance.REACH_LAST;
             for (int dx = -reach; dx <= reach; dx += 2)
                 for (int dz = -reach; dz <= reach; dz += 2)
@@ -415,8 +463,9 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
                         var state = level.getBlockState(new BlockPos(x, y, z));
                         if (state.getFluidState().is(FluidTags.WATER) || state.is(InvasionContent.RIB_SINEW))
                             continue;
-                        if (state.is(InvasionContent.BREACH_FLESH) || state.is(InvasionContent.BREACH_GRISTLE))
-                            taken.add(BlockPos.asLong(x, 0, z));
+                        // Only flesh within the floor as the world made it rots to the floor; what stood on it, as a wreck turned to flesh, goes to water
+                        if ((state.is(InvasionContent.BREACH_FLESH) || state.is(InvasionContent.BREACH_GRISTLE)) && y < seaFloor(level, x, z))
+                            taken.add(new BlockPos(x, y, z));
                         break;
                     }
                 }
@@ -448,14 +497,28 @@ public class BreachAtSeaClientTest implements FabricClientGameTest
                         }
                         if (!state.getFluidState().is(FluidTags.WATER))
                         {
-                            // The sea floor the flesh took rotted to sand, gravel or clay, never to land's grass or dirt, and nothing of the flesh is left
-                            if (fleshFloor.contains(BlockPos.asLong(x, 0, z)) && (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.COARSE_DIRT))
-                                    || FleshBlocks.isFlesh(state))
-                                wrong.add("sea floor of " + state + " at " + x + " " + y + " " + z);
+                            // Nothing of the flesh is left anywhere under the water
+                            if (FleshBlocks.isFlesh(state))
+                                wrong.add("flesh of " + state + " at " + x + " " + y + " " + z);
                             break;
                         }
                     }
                 }
+            // Each sea floor the flesh took rotted in place to sand, gravel or clay, with water over it to the water's top
+            for (var floor : fleshFloor)
+            {
+                if (wrong.size() >= 6)
+                    break;
+                var state = level.getBlockState(floor);
+                if (!state.is(Blocks.SAND) && !state.is(Blocks.GRAVEL) && !state.is(Blocks.CLAY))
+                    wrong.add("sea floor of " + state + " at " + floor.toShortString());
+                for (int y = floor.getY() + 1; y <= core.getY() - 1; y++)
+                    if (!level.getBlockState(floor.atY(y)).getFluidState().is(FluidTags.WATER))
+                    {
+                        wrong.add(level.getBlockState(floor.atY(y)) + " over the sea floor at " + floor.atY(y).toShortString());
+                        break;
+                    }
+            }
             return wrong.isEmpty() ? null : String.join(", ", wrong);
         });
         expect(failure == null, "Closing the breach should give the sea back as water, found " + failure);

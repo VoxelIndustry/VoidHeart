@@ -205,7 +205,8 @@ public class Skate extends VoidMonster
         if (hunted != null && (!hunted.isAlive() || distanceToSqr(hunted) > HUNT_RANGE * HUNT_RANGE * 2 || !canAttack(hunted)
                 || hunted instanceof Player player && (player.isCreative() || player.isSpectator())))
             setTarget(null);
-        if (getTarget() == null && (tickCount + getId()) % 10 == 0)
+        // Mid-leap it keeps to whom it leapt at, so its landing never strikes another
+        if (getTarget() == null && !isLeaping() && (tickCount + getId()) % 10 == 0)
         {
             var nearest = level.getNearestPlayer(getX(), getY(), getZ(), HUNT_RANGE, found -> found instanceof Player player && !player.isCreative()
                     && !player.isSpectator() && nearWater(player));
@@ -334,10 +335,13 @@ public class Skate extends VoidMonster
             {
                 if (bite <= 0)
                 {
+                    swingForAttack(net.minecraft.world.InteractionHand.MAIN_HAND);
                     doHurtTarget(server, target);
                     playSound(SoundEvents.SLIME_ATTACK, 1, 0.6F);
                     bite = BITE_TICKS;
                     circling = CIRCLE_TICKS;
+                    // Its chase path gives way to its wheel off
+                    getNavigation().stop();
                     circleSide = random.nextBoolean() ? 1 : -1;
                 }
                 return;

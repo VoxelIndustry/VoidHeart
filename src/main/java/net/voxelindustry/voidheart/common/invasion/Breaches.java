@@ -208,6 +208,18 @@ public final class Breaches
                 generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState));
     }
 
+    /**
+     * Whether a block lies at or under the water's top where the world was made with water over its floor.
+     */
+    public static boolean underWater(ServerLevel level, BlockPos pos)
+    {
+        var generator = level.getChunkSource().getGenerator();
+        var randomState = level.getChunkSource().randomState();
+        int surface = generator.getBaseHeight(pos.getX(), pos.getZ(), Heightmap.Types.WORLD_SURFACE_WG, level, randomState);
+        int floor = generator.getBaseHeight(pos.getX(), pos.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, level, randomState);
+        return BreachWaters.wet(surface, floor) && pos.getY() <= BreachWaters.waterTop(surface) && pos.getY() >= floor;
+    }
+
     private static void placeCore(ServerLevel level, Breach breach)
     {
         var core = breach.core();

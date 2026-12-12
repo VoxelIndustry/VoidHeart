@@ -60,6 +60,7 @@ public class BreachPaceClientTest implements FabricClientGameTest
 
             var spawn = server.computeOnServer(minecraft -> GameTestKit.player(minecraft).blockPosition());
             String kind = System.getenv().getOrDefault("BREACH_PACE_GROUND", "land");
+            expect(kind.equals("land") || kind.equals("sea") || kind.equals("coast"), "BREACH_PACE_GROUND should be land, sea or coast, was " + kind);
             // The node nearest the spawn standing in grassland or woods, where a breach finds the most to graze; or over open sea, or in the sea off a
             // coast its gorgers raid, as BREACH_PACE_GROUND asks
             var found = server.computeOnServer(minecraft ->

@@ -92,19 +92,20 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             return;
         }
 
-        // Saved before breaches knew of water, it is refitted once before it grows on, waiting until all it covers is loaded
-        if (!breach.isFitted())
-        {
-            if (!BreachRefit.isHeld() && BreachRefit.refit(level, breach) != null)
-                state.changed();
-            return;
-        }
-
+        // One already drawing shut closes on time, whether or not it was ever refitted
         var siege = breach.siege();
         if (siege.isClosing())
         {
             if (level.getGameTime() - siege.closingSince() >= InvasionBalance.SUTURE_CLOSE_TICKS)
                 Breaches.close(level, node);
+            return;
+        }
+
+        // Saved before breaches knew of water, it is refitted once before it grows on, waiting until all it covers is loaded
+        if (!breach.isFitted())
+        {
+            if (!BreachRefit.isHeld() && BreachRefit.refit(level, breach) != null)
+                state.changed();
             return;
         }
         if (BreachClosing.sutured(breach.ribs(), siege.brokenMask(), siege.paid()))
