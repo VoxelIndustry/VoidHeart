@@ -4,7 +4,10 @@ import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -432,10 +435,31 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     }
 
     /**
+     * A ring of light lifting off the bed and a chime, once, as the bundle finishes growing, so that whoever stands by knows it is ready.
+     */
+    private void celebrate(ServerLevel server)
+    {
+        double x = worldPosition.getX() + 0.5;
+        double y = worldPosition.getY() + READY_BURST_HEIGHT;
+        double z = worldPosition.getZ() + 0.5;
+        server.sendParticles(ParticleTypes.END_ROD, x, y, z, READY_BURST_COUNT, 0.25, 0.1, 0.25, READY_BURST_SPEED);
+        server.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1F, 1.2F);
+    }
+
+    /**
+     * Whether a bundle has grown whole and waits to be harvested.
+     */
+    public boolean ready()
+    {
+        return growth.target() != null && !growth.isGrowing();
+    }
+
+    /**
      * Once fully grown, a Deep memoriam records the place it grew in, which an Oculus Table can then show.
      */
     private void onFinished(ServerLevel server)
     {
+        celebrate(server);
         var grown = growth.habit(CradleResearch.settles(server.getServer(), owner));
         if (grown != CrystalHabit.NONE && grown != CrystalHabit.PLAIN)
             Milestone.CRYSTAL_HABIT.reach(server.getServer(), thinker());
@@ -549,6 +573,13 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         {
             var from = repository.tabletCenter();
             level.addParticle(VoidHeart.KNOWLEDGE_MOTE_PARTICLE, from.x, from.y, from.z, pos.getX() + 0.5, pos.getY() + THOUGHT_BED_HEIGHT, pos.getZ() + 0.5);
+        }
+        // A finished bundle keeps glinting until it is taken, so it reads as done from across a room
+        if (cradle.ready() && cradle.pourTarget == null && level.getRandom().nextFloat() < READY_GLINT_CHANCE)
+        {
+            var random = level.getRandom();
+            level.addParticle(ParticleTypes.END_ROD, pos.getX() + 0.5 + (random.nextDouble() - 0.5) * READY_GLINT_SPREAD,
+                    pos.getY() + READY_GLINT_HEIGHT, pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * READY_GLINT_SPREAD, 0, READY_GLINT_RISE, 0);
         }
         cradle.previousPourShown = cradle.pourShown;
         if (cradle.pourTarget != null)
@@ -822,6 +853,13 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     private static final float THOUGHT_MOTE_CHANCE = 0.25F;
     /** How high above the cradle's floor the motes sink into its bed. */
     private static final double THOUGHT_BED_HEIGHT = 0.6;
+    private static final double READY_BURST_HEIGHT = 0.8;
+    private static final int    READY_BURST_COUNT  = 24;
+    private static final double READY_BURST_SPEED  = 0.04;
+    private static final float  READY_GLINT_CHANCE = 0.06F;
+    private static final double READY_GLINT_SPREAD = 0.6;
+    private static final double READY_GLINT_HEIGHT = 0.9;
+    private static final double READY_GLINT_RISE   = 0.01;
 
     /** Ticks the stream takes to reach the pearl, and to fade once the pour stops. */
     public static final int POUR_FORM_TICKS = 20;

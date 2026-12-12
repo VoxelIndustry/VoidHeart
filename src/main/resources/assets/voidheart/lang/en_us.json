@@ -937,7 +937,7 @@
   "voidheart.crystal_cradle.refused.soaked": "It still holds the taint it drew in",
   "voidheart.jade.cradle.empty": "Empty: feed it shards or a bundle",
   "voidheart.jade.cradle.growing": "Growing a %s bundle",
-  "voidheart.jade.cradle.grown": "Grown: %s bundle",
+  "voidheart.jade.cradle.grown": "Done: harvest the %s bundle",
   "voidheart.jade.cradle.waiting": "%s shard(s) waiting for more",
   "voidheart.jade.cradle.habit": "Comes out: %s",
   "voidheart.jade.cradle.plain": "plain",
