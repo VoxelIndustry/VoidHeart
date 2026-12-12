@@ -42,6 +42,9 @@ import java.util.function.BiConsumer;
  * and toughening, and ripe it bursts and lets the shoggoth out. It listens for vibrations as sculk does: what a player makes near it builds up as noise
  * and fades, and once enough has built up in one that holds a shoggoth it breaks at once and flings the shoggoth, as strong as the cocoon was grown, at
  * whoever woke it. It can be killed, and the shoggoth with it, but every blow is noise.
+ * <p>
+ * Roe, its own kind of entity on the same body, is what a lamprey lays instead under its breach's raft or on a tether: it hangs in the water, hears a
+ * boat rowed past as whoever rows it, and hatches a {@link Skate} rather than a shoggoth.
  */
 public class BreachCocoon extends VoidMonster implements VibrationSystem
 {
@@ -183,7 +186,46 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
     private void setCling(@Nullable Direction cling)
     {
         entityData.set(DATA_CLING, cling == null ? -1 : cling.get3DDataValue());
-        setNoGravity(cling != null);
+        // Roe floats where it was laid, held up by the water even once what it hung from is gone
+        setNoGravity(cling != null || isRoe());
+    }
+
+    /**
+     * Whether it is roe a lamprey laid under the raft or on a tether, which hatches a skate, rather than a cocoon a gorger spun on land.
+     */
+    public boolean isRoe()
+    {
+        return getType() == InvasionContent.ROE;
+    }
+
+    /**
+     * Roe laid by a lamprey, hanging from the raft over it or the tether beside it, toward a direction, under water.
+     */
+    public static @Nullable BreachCocoon layRoe(ServerLevel level, Vec3 at, float yaw, long node, float growth, Direction cling)
+    {
+        var roe = InvasionContent.ROE.create(level, EntitySpawnReason.MOB_SUMMONED);
+        if (roe == null)
+            return null;
+        roe.snapTo(at.x, at.y, at.z, yaw, 0);
+        roe.node = node;
+        roe.bound = true;
+        var breach = BreachState.get(level).breach(node);
+        if (breach != null)
+            roe.instance = breach.instance();
+        roe.setCling(cling);
+        roe.setGrowth(growth);
+        roe.setHealth(roe.getMaxHealth());
+        level.addFreshEntity(roe);
+        return roe;
+    }
+
+    /**
+     * Roe lies under water for good.
+     */
+    @Override
+    public boolean canBreatheUnderwater()
+    {
+        return isRoe() || super.canBreatheUnderwater();
     }
 
     public long node()
@@ -303,7 +345,9 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
         level.playSound(null, blockPosition(), SoundEvents.SNIFFER_EGG_HATCH, getSoundSource(), 1.6F, 0.6F);
 
         float share = CocoonGrowth.shoggothShare(growth());
-        if (share > 0)
+        if (share > 0 && isRoe())
+            Skate.hatch(level, this, share, waker == null ? null : level.getPlayerByUUID(waker));
+        else if (share > 0)
         {
             // A spreader's cocoon opening once its breach is full holds a shoggoth instead, so no spreader is born past the limit
             if (holdsSpreader() && Infestations.roomForSpreader(level, node, false))
@@ -464,6 +508,9 @@ public class BreachCocoon extends VoidMonster implements VibrationSystem
 
         private @Nullable Player player(@Nullable Entity source, @Nullable Entity owner)
         {
+            // A boat rowed past is heard as whoever rows it
+            if (source != null && source.getControllingPassenger() instanceof Player rower && !rower.isSpectator())
+                return rower;
             if (owner instanceof Player player && !player.isSpectator())
                 return player;
             if (source instanceof Player player && !player.isSpectator())

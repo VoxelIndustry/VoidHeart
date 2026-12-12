@@ -37,6 +37,8 @@ public final class InvasionBalance
     public static final int GORGER_SPAWN_TICKS = 40 * 20;
     // How far from the tear they graze
     public static final int GRAZE_RANGE      = 64;
+    // How far round the tear a breach over water reckons its share of wet land
+    public static final int RAID_RANGE       = 96;
     public static final float GORGER_HEALTH  = 12;
     public static final float GORGER_DAMAGE  = 3;
     public static final float GORGER_SPEED   = 0.24F;
@@ -60,6 +62,40 @@ public final class InvasionBalance
     public static final double GORGER_BURST_REACH  = 3;
     public static final float GORGER_BURST_DAMAGE  = 4;
 
+    // Lampreys, the sea's feeders: their health, bite and speed in water; what each drain of a creature they latch onto takes, every so often, and of a
+    // player who struck them, who is drawn down a little each tick; how long one struck off waits before latching on again; and what the sea's plants give
+    public static final float  LAMPREY_HEALTH        = 10;
+    public static final float  LAMPREY_DAMAGE        = 2;
+    public static final float  LAMPREY_SPEED         = 1.1F;
+    public static final int    LAMPREY_DRAIN_TICKS   = 20;
+    public static final float  LAMPREY_DRAIN         = 2;
+    public static final float  LAMPREY_PLAYER_DRAIN  = 1;
+    public static final double LAMPREY_PULL          = 0.03;
+    public static final int    LAMPREY_LATCH_REST    = 40;
+    public static final float  MASS_KELP             = 0.5F;
+    public static final float  MASS_SEAGRASS         = 1;
+    public static final float  MASS_CORAL            = 1;
+
+    // The raft filter-feeding its breach once a rib stands, while loaded: mass a minute per block of it and at most, and how many of the columns its front
+    // took are looked at each second and how far each look leans the share it keeps
+    public static final double RAFT_MASS_PER_BLOCK   = 0.02;
+    public static final double RAFT_MASS_CAP         = 12;
+    public static final int    RAFT_SAMPLES          = 16;
+    public static final float  RAFT_SAMPLE_WEIGHT    = 0.1F;
+
+    // Skates, out of roe: their health ripe, bite and speed in water; how far from the water's edge they leap at someone out of it, how hard they land
+    // and how long before the next leap; how hard a stranded one slaps with its tail and how often
+    public static final float  SKATE_HEALTH          = 24;
+    public static final float  SKATE_DAMAGE          = 4;
+    public static final float  SKATE_SPEED           = 1.3F;
+    public static final double SKATE_LEAP_RANGE      = 6;
+    public static final float  SKATE_LEAP_DAMAGE     = 5;
+    public static final int    SKATE_LEAP_REST       = 60;
+    public static final float  SKATE_SLAP_DAMAGE     = 3;
+    public static final int    SKATE_SLAP_TICKS      = 20;
+    // Tether tentacles once every rib stands: how deep under the raft each roots beside its rib's tether
+    public static final int    TETHER_TENTACLE_DEPTH = 3;
+
     // Tentacles: how far from its rib's foot one looks for a hollow, and where it starts, outside the ribcage
     public static final int   TENTACLE_REACH   = 20;
     public static final float TENTACLE_FROM    = 9;
@@ -70,6 +106,8 @@ public final class InvasionBalance
     public static final int   DIG_DISTANCE     = 9;
     public static final float DIG_RADIUS       = 2.6F;
     public static final int   DIG_DEPTH        = 2;
+    // Raised where it reaches only water: a cyst this wide round its middle
+    public static final float CYST_RADIUS      = 2.2F;
     // Ticks between each block a tentacle grows, digs or fills
     public static final int   TENTACLE_TICKS   = 4;
     public static final int   DIG_TICKS        = 3;

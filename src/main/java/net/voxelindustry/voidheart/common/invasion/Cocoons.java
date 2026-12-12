@@ -54,10 +54,10 @@ public final class Cocoons
     }
 
     /**
-     * How many cocoons and shoggoths stand round a breach.
+     * How many cocoons, roe, shoggoths and skates stand round a breach.
      */
     public static int nested(ServerLevel level, Breach breach)
     {
-        return level.getEntitiesOfClass(Mob.class, area(breach), mob -> mob.isAlive() && (mob instanceof BreachCocoon || mob instanceof LesserShoggoth)).size();
+        return level.getEntitiesOfClass(Mob.class, area(breach), mob -> mob.isAlive() && (mob instanceof BreachCocoon || mob instanceof LesserShoggoth || mob instanceof Skate)).size();
     }
 }

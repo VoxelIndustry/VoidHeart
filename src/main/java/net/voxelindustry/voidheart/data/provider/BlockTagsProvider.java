@@ -148,7 +148,7 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         // A breach's flesh: heightmaps only see blocks in this tag since 26.3, and the breach plans its pools on them
         var motion = builder(BlockTags.BLOCKS_MOTION_NO_LEAVES).setReplace(false);
         for (var block : java.util.List.of(InvasionContent.BREACH_FLESH, InvasionContent.BREACH_GRISTLE, InvasionContent.BREACH_BONE,
-                InvasionContent.BREACH_MEMBRANE, InvasionContent.RIB_SINEW, InvasionContent.RIB_BONE, InvasionContent.BREACH_TENTACLE))
+                InvasionContent.BREACH_MEMBRANE, InvasionContent.BREACH_BLOAT, InvasionContent.RIB_SINEW, InvasionContent.RIB_BONE, InvasionContent.BREACH_TENTACLE))
             motion.add(block.builtInRegistryHolder().key());
         // Seared ground is the overworld's surface, so rain, snow and spawning should stand on it as on the soil it replaced
         for (var block : java.util.List.of(VoidHeartBlocks.LEY_SEARED_SOIL, VoidHeartBlocks.LEY_SEARED_STONE, VoidHeartBlocks.LEY_SEARED_SAND,
@@ -189,8 +189,8 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
             motion.add(block.builtInRegistryHolder().key());
         pickaxeMineable.add(SaltPitsContent.SALT_CHANDELIER.builtInRegistryHolder().key());
         var hoe = builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false);
-        for (var block : java.util.List.of(InvasionContent.BREACH_FLESH, InvasionContent.BREACH_MEMBRANE, InvasionContent.RIB_SINEW, InvasionContent.BREACH_TENTACLE,
-                InvasionContent.BREACH_VEIN, InvasionContent.BREACH_PUSTULE, InvasionContent.FLESH_NEXUS))
+        for (var block : java.util.List.of(InvasionContent.BREACH_FLESH, InvasionContent.BREACH_MEMBRANE, InvasionContent.BREACH_BLOAT, InvasionContent.RIB_SINEW,
+                InvasionContent.BREACH_TENTACLE, InvasionContent.BREACH_VEIN, InvasionContent.BREACH_PUSTULE, InvasionContent.FLESH_NEXUS))
             hoe.add(block.builtInRegistryHolder().key());
         for (var block : java.util.List.of(InvasionContent.BREACH_GRISTLE, InvasionContent.BREACH_BONE, InvasionContent.RIB_BONE))
             pickaxeMineable.add(block.builtInRegistryHolder().key());

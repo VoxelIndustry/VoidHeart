@@ -39,6 +39,7 @@ public final class InvasionContent
     public static Block BREACH_GRISTLE;
     public static Block BREACH_BONE;
     public static Block BREACH_MEMBRANE;
+    public static Block BREACH_BLOAT;
     public static Block RIB_SINEW;
     public static Block RIB_BONE;
     public static Block BREACH_TENTACLE;
@@ -54,7 +55,10 @@ public final class InvasionContent
     public static BlockEntityType<FleshNexusTile> FLESH_NEXUS_TILE;
 
     public static EntityType<Gorger> GORGER;
+    public static EntityType<Lamprey> LAMPREY;
     public static EntityType<BreachCocoon> COCOON;
+    public static EntityType<BreachCocoon> ROE;
+    public static EntityType<Skate> SKATE;
     public static EntityType<BileTentacle> BILE_TENTACLE;
     public static EntityType<Spreader> SPREADER;
     // A gnat of the swarm over infested ground, spawned by each client for its own clouds
@@ -102,6 +106,11 @@ public final class InvasionContent
                 .isValidSpawn((state, level, pos, type) -> false)
                 .isRedstoneConductor((state, level, pos) -> false)
                 .isSuffocating((state, level, pos) -> false), true);
+        // The raft laid over water: mined, it leaves water behind
+        BREACH_BLOAT = VoidHeartBlocks.registerBlock("breach_bloat", BreachBloatBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.TERRACOTTA_PINK)
+                .sound(SoundType.MUD)
+                .strength(0.6F, 2F), true);
         // Ribs can't be mined: blows harm the whole rib, which falls once broken
         RIB_SINEW = VoidHeartBlocks.registerBlock("rib_sinew", BreachRibBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.CRIMSON_STEM)
@@ -162,7 +171,7 @@ public final class InvasionContent
                 .noLootTable()
                 .setId(ResourceKey.create(Registries.BLOCK, nexusId))));
 
-        flesh = Set.of(BREACH_CORE, BREACH_FLESH, BREACH_GRISTLE, BREACH_BONE, BREACH_MEMBRANE, RIB_SINEW, RIB_BONE, BREACH_TENTACLE, BREACH_VEIN,
+        flesh = Set.of(BREACH_CORE, BREACH_FLESH, BREACH_GRISTLE, BREACH_BONE, BREACH_MEMBRANE, BREACH_BLOAT, RIB_SINEW, RIB_BONE, BREACH_TENTACLE, BREACH_VEIN,
                 BREACH_PUSTULE, FLESH_NEXUS);
 
         VoidHeartTiles.registerTile(BREACH_CORE_TILE = FabricBlockEntityTypeBuilder.create(BreachCoreTile::new, BREACH_CORE).build(), "breach_core");
@@ -176,6 +185,14 @@ public final class InvasionContent
                 .build(gorgerKey));
         FabricDefaultAttributeRegistry.register(GORGER, Gorger.createAttributes());
 
+        var lampreyKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "lamprey"));
+        LAMPREY = Registry.register(BuiltInRegistries.ENTITY_TYPE, lampreyKey, EntityType.Builder.of(Lamprey::new, MobCategory.MONSTER)
+                .sized(0.7F, 0.45F)
+                .eyeHeight(0.25F)
+                .clientTrackingRange(10)
+                .build(lampreyKey));
+        FabricDefaultAttributeRegistry.register(LAMPREY, Lamprey.createAttributes());
+
         var cocoonKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "breach_cocoon"));
         COCOON = Registry.register(BuiltInRegistries.ENTITY_TYPE, cocoonKey, EntityType.Builder.of(BreachCocoon::new, MobCategory.MONSTER)
                 .sized(0.9F, 1.1F)
@@ -183,6 +200,23 @@ public final class InvasionContent
                 .clientTrackingRange(10)
                 .build(cocoonKey));
         FabricDefaultAttributeRegistry.register(COCOON, BreachCocoon.createAttributes());
+
+        // Roe is a cocoon's body under water, its own kind so it is drawn as roe and hatches a skate
+        var roeKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "breach_roe"));
+        ROE = Registry.register(BuiltInRegistries.ENTITY_TYPE, roeKey, EntityType.Builder.of(BreachCocoon::new, MobCategory.MONSTER)
+                .sized(0.9F, 0.9F)
+                .eyeHeight(0.45F)
+                .clientTrackingRange(10)
+                .build(roeKey));
+        FabricDefaultAttributeRegistry.register(ROE, BreachCocoon.createAttributes());
+
+        var skateKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "skate"));
+        SKATE = Registry.register(BuiltInRegistries.ENTITY_TYPE, skateKey, EntityType.Builder.of(Skate::new, MobCategory.MONSTER)
+                .sized(1.3F, 0.45F)
+                .eyeHeight(0.3F)
+                .clientTrackingRange(10)
+                .build(skateKey));
+        FabricDefaultAttributeRegistry.register(SKATE, Skate.createAttributes());
 
         var spreaderKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "spreader"));
         SPREADER = Registry.register(BuiltInRegistries.ENTITY_TYPE, spreaderKey, EntityType.Builder.of(Spreader::new, MobCategory.MONSTER)

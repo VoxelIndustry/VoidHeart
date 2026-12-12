@@ -18,7 +18,8 @@ import java.util.List;
 /**
  * Deletes an invasion for review: its breach and its infestations, every block they grew and every creature of theirs. The flesh doesn't remember the
  * land it took, so flesh lying in the ground turns to dirt under grass, and the rest, ribs, veins, clusters, tentacles, acid, the core and whatever it
- * turned that stood over the ground, is cleared to air. Land another invasion still holds is left to it.
+ * turned that stood over the ground, is cleared to air, or to water under the water's top where the world was made with water. Land another invasion
+ * still holds is left to it.
  */
 public final class InvasionPurge
 {
@@ -165,7 +166,8 @@ public final class InvasionPurge
 
     /**
      * Clears one column from its top down: flesh in the ground to grass where it lies open, or coarse dirt where it died back and leaves the land barren,
-     * and dirt under; everything else of the invasion to air.
+     * and dirt under; under the sea, flesh in the sea floor to the floor its biome lays ({@link SeaFloor}), clay where it hangs over a hollow; everything else of the invasion to air, or to
+     * water under the water's top.
      */
     static int column(ServerLevel level, int x, int z, boolean barren)
     {
@@ -174,6 +176,9 @@ public final class InvasionPurge
         var chunks = level.getChunkSource();
         // Where the land lay when the world was made, as the flesh reckons its depth
         int land = chunks.getGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, chunks.randomState()) - 1;
+        // Over water, what it laid under the water's top, raft and tethers, gives way to water rather than air
+        int surface = chunks.getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, chunks.randomState());
+        int waterTop = BreachWaters.wet(surface, land + 1) ? BreachWaters.waterTop(surface) : Integer.MIN_VALUE;
         int bottom = Math.max(level.getMinY(), Math.min(top - DEPTH, Math.min(land, top) - UNDER));
         var pos = new BlockPos.MutableBlockPos(x, top, z);
         boolean covered = false;
@@ -189,18 +194,33 @@ public final class InvasionPurge
                 continue;
             }
             BlockState with;
-            if (y <= land && ground(state))
+            if (y <= land && ground(state) && waterTop != Integer.MIN_VALUE)
+                // The sea floor rots back to the floor its biome lays, never to grass or dirt
+                with = seaFloor(level, pos);
+            else if (y <= land && ground(state))
             {
                 with = covered ? Blocks.DIRT.defaultBlockState() : barren ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState();
                 covered = true;
             }
             else
-                with = Blocks.AIR.defaultBlockState();
+                with = y <= waterTop ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
             // Bile is cleared telling its neighbours, so what flowed from it drains rather than standing stale
             level.setBlock(pos, with, state.is(InvasionContent.BREACH_ACID) ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS);
             changed++;
         }
         return changed;
+    }
+
+    private static BlockState seaFloor(ServerLevel level, BlockPos pos)
+    {
+        // Over a hollow, water or air under it, sand and gravel would fall in: such a floor rots to clay, which holds
+        var under = level.getBlockState(pos.below());
+        if (under.isAir() || !under.getFluidState().isEmpty())
+            return Blocks.CLAY.defaultBlockState();
+        String biome = level.getBiome(pos).unwrapKey().map(key -> key.identifier().getPath()).orElse("ocean");
+        var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(
+                net.minecraft.resources.Identifier.withDefaultNamespace(SeaFloor.floor(biome, pos.getX(), pos.getZ())));
+        return block == Blocks.AIR ? Blocks.SAND.defaultBlockState() : block.defaultBlockState();
     }
 
     private static boolean invasion(BlockState state)
@@ -215,14 +235,16 @@ public final class InvasionPurge
     }
 
     /**
-     * Discards every creature of the invasion wherever it is loaded, its gorgers, cocoons, spreaders and bile tentacles, and the shoggoths about its
-     * land but not on land another invasion holds.
+     * Discards every creature of the invasion wherever it is loaded, its gorgers, lampreys, cocoons, roe, spreaders and bile tentacles, and the shoggoths
+     * and skates about its land but not on land another invasion holds.
      */
     private static int creatures(ServerLevel level, long node, List<double[]> areas, List<double[]> others)
     {
         var gone = new ArrayList<Entity>();
         gone.addAll(level.getEntities(InvasionContent.GORGER, gorger -> gorger.node() == node));
+        gone.addAll(level.getEntities(InvasionContent.LAMPREY, lamprey -> lamprey.node() == node));
         gone.addAll(level.getEntities(InvasionContent.COCOON, cocoon -> cocoon.node() == node));
+        gone.addAll(level.getEntities(InvasionContent.ROE, roe -> roe.node() == node));
         gone.addAll(level.getEntities(InvasionContent.BILE_TENTACLE, tentacle -> tentacle.node() == node));
         gone.addAll(level.getEntities(InvasionContent.SPREADER, spreader -> spreader.node() == node));
         if (!areas.isEmpty())
@@ -236,7 +258,8 @@ public final class InvasionPurge
                 maxZ = Math.max(maxZ, area[1] + area[2]);
             }
             // The box spans every area and the land between, so only those in one are taken
-            for (var shoggoth : level.getEntitiesOfClass(LesserShoggoth.class, new AABB(minX, level.getMinY(), minZ, maxX, level.getMaxY(), maxZ)))
+            for (var shoggoth : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(minX, level.getMinY(), minZ, maxX, level.getMaxY(), maxZ),
+                    mob -> mob instanceof LesserShoggoth || mob instanceof Skate))
             {
                 int x = shoggoth.getBlockX(), z = shoggoth.getBlockZ();
                 if (within(areas, x, z, 0) && !within(others, x, z, 0))
