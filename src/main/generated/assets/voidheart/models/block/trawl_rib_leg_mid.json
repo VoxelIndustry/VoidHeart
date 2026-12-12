@@ -1,0 +1,75 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#void"
+        },
+        "east": {
+          "texture": "#void"
+        },
+        "north": {
+          "texture": "#void"
+        },
+        "south": {
+          "texture": "#void"
+        },
+        "up": {
+          "texture": "#void"
+        },
+        "west": {
+          "texture": "#void"
+        }
+      },
+      "from": [
+        6,
+        0,
+        6
+      ],
+      "to": [
+        12,
+        8,
+        12
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#void"
+        },
+        "east": {
+          "texture": "#void"
+        },
+        "north": {
+          "texture": "#void"
+        },
+        "south": {
+          "texture": "#void"
+        },
+        "up": {
+          "texture": "#void"
+        },
+        "west": {
+          "texture": "#void"
+        }
+      },
+      "from": [
+        7,
+        8,
+        7
+      ],
+      "to": [
+        13,
+        16,
+        13
+      ]
+    }
+  ],
+  "textures": {
+    "glint": "voidheart:block/trawler_glint",
+    "gold": "voidheart:block/cut_ravenous_gold",
+    "particle": "voidheart:block/trawl_cage",
+    "void": "voidheart:block/trawl_cage"
+  }
+}

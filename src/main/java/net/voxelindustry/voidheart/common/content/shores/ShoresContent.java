@@ -1,0 +1,107 @@
+package net.voxelindustry.voidheart.common.content.shores;
+
+import net.minecraft.world.level.block.Block;
+import net.voxelindustry.voidheart.common.block.CustomStairsBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+
+/**
+ * The blocks of the Shores' coast: bone sand on the strand, the black glass the surf leaves where it licks it, the ash soil inland and the dark violet rock
+ * of the cliffs and of the land's underside, from {@code .claude/tools/shores_textures.lua}; and the pale stone the pilgrims build their ways and citadels of,
+ * from {@code .claude/tools/shores_citadel.lua}.
+ */
+public final class ShoresContent
+{
+    public static Block BONE_SAND;
+    public static Block BLACK_GLASS;
+    public static Block ASH_SOIL;
+    public static Block SHORE_ROCK;
+
+    public static Block PALE_ASHLAR;
+    public static Block PALE_ASHLAR_STAIRS;
+    public static Block BLED_ASHLAR;
+    public static Block RUNE_CUT_ASHLAR;
+    public static Block PALE_FLAGSTONE;
+    public static Block PALE_NICHE;
+
+    // The same stone as a citadel is built of, which nothing breaks: a throne hall is entered by its gate
+    public static Block CITADEL_ASHLAR;
+    public static Block CITADEL_ASHLAR_STAIRS;
+    public static Block CITADEL_BLED_ASHLAR;
+    public static Block CITADEL_RUNE_ASHLAR;
+    public static Block CITADEL_FLAGSTONE;
+    public static Block CITADEL_NICHE;
+
+    /** The light a rune panel's lit lines give the hall around them. */
+    public static final int RUNE_LIGHT = 7;
+
+    private ShoresContent()
+    {
+    }
+
+    public static void register()
+    {
+        BONE_SAND = VoidHeartBlocks.registerBlock("bone_sand", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.SAND)
+                .instrument(NoteBlockInstrument.SNARE)
+                .sound(SoundType.SAND)
+                .strength(0.5F), true);
+        // Glass breaks to any tool and drops by hand, as the mod's other glass does, but a pickaxe takes it fastest
+        BLACK_GLASS = VoidHeartBlocks.registerBlock("black_glass", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.HAT)
+                .sound(SoundType.GLASS)
+                .strength(0.9F), true);
+        ASH_SOIL = VoidHeartBlocks.registerBlock("ash_soil", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_GRAY)
+                .sound(SoundType.GRAVEL)
+                .strength(0.6F), true);
+        SHORE_ROCK = VoidHeartBlocks.registerBlock("shore_rock", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.TERRACOTTA_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.TUFF)
+                .strength(1.5F, 6.0F), true);
+
+        PALE_ASHLAR = VoidHeartBlocks.registerBlock("pale_ashlar", CoursedBlock::new, paleStone(), true);
+        PALE_ASHLAR_STAIRS = VoidHeartBlocks.registerBlock("pale_ashlar_stairs",
+                properties -> new CustomStairsBlock(PALE_ASHLAR.defaultBlockState(), properties), paleStone(), true);
+        BLED_ASHLAR = VoidHeartBlocks.registerBlock("bled_ashlar", BledAshlarBlock::new, paleStone(), true);
+        RUNE_CUT_ASHLAR = VoidHeartBlocks.registerBlock("rune_cut_ashlar", Block::new, paleStone().lightLevel(state -> RUNE_LIGHT), true);
+        PALE_FLAGSTONE = VoidHeartBlocks.registerBlock("pale_flagstone", Block::new, paleStone(), true);
+        PALE_NICHE = VoidHeartBlocks.registerBlock("pale_niche", PaleNicheBlock::new, paleStone(), true);
+
+        CITADEL_ASHLAR = VoidHeartBlocks.registerBlock("citadel_ashlar", CoursedBlock::new, citadelStone(), false);
+        CITADEL_ASHLAR_STAIRS = VoidHeartBlocks.registerBlock("citadel_ashlar_stairs",
+                properties -> new CustomStairsBlock(CITADEL_ASHLAR.defaultBlockState(), properties), citadelStone(), false);
+        CITADEL_BLED_ASHLAR = VoidHeartBlocks.registerBlock("citadel_bled_ashlar", BledAshlarBlock::new, citadelStone(), false);
+        CITADEL_RUNE_ASHLAR = VoidHeartBlocks.registerBlock("citadel_rune_ashlar", Block::new, citadelStone().lightLevel(state -> RUNE_LIGHT), false);
+        CITADEL_FLAGSTONE = VoidHeartBlocks.registerBlock("citadel_flagstone", Block::new, citadelStone(), false);
+        CITADEL_NICHE = VoidHeartBlocks.registerBlock("citadel_niche", PaleNicheBlock::new, citadelStone(), false);
+    }
+
+    private static BlockBehaviour.Properties citadelStone()
+    {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.QUARTZ)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .sound(SoundType.CALCITE)
+                .strength(-1.0F, 3600000.0F)
+                .noLootTable()
+                .pushReaction(PushReaction.IMMOVEABLE);
+    }
+
+    private static BlockBehaviour.Properties paleStone()
+    {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.QUARTZ)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.CALCITE)
+                .strength(3.0F, 9.0F);
+    }
+}

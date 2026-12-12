@@ -231,6 +231,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.rime.RimeContent.register();
         net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.register();
         net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent.register();
+        net.voxelindustry.voidheart.common.content.shores.ShoresContent.register();
         net.voxelindustry.voidheart.common.content.geode.GeodeContent.register();
         net.voxelindustry.voidheart.common.content.theatre.TheatreContent.register();
         net.voxelindustry.voidheart.common.content.foundry.FoundryContent.register();
@@ -245,6 +246,7 @@ public class VoidHeart implements ModInitializer
         VoidArmorContent.register();
         HoardContent.register();
         AtelierContent.register();
+        net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.register();
         WorksContent.register();
         net.voxelindustry.voidheart.common.invasion.InvasionContent.register();
 
@@ -350,9 +352,15 @@ public class VoidHeart implements ModInitializer
         ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusReinforcements::onDeath);
         ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.world.daedalus.DaedalusGarrisonState::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(ArmillaryConnections::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.trawler.TrawlHauls::tickServer);
+        ServerLivingEntityEvents.AFTER_DEATH.register(net.voxelindustry.voidheart.common.content.trawler.TrawlHauls::onDeath);
         ServerTickEvents.END_SERVER_TICK.register(DaedalusConnections::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.armillary.ShoresConnections::tickServer);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ArmillaryConnections.onJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> DaedalusConnections.onJoin(handler.getPlayer()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.armillary.ShoresConnections.onJoin(handler.getPlayer()));
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(
+                (player, origin, destination) -> net.voxelindustry.voidheart.common.content.armillary.ShoresConnections.onChangeLevel(player, origin));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.voxelindustry.voidheart.common.content.covenant.CovenantPayloads.sendMates(handler.getPlayer()));
         UseItemCallback.EVENT.register(DungeonTeleportLock::onUseItem);
         ServerPlayerEvents.LEAVE.register(Curses::onLeave);

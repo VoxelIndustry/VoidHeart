@@ -3,10 +3,13 @@ package net.voxelindustry.voidheart.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -18,6 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryLayout;
@@ -72,6 +76,17 @@ public class ArmillaryRender implements BlockEntityRenderer<ArmillaryTile, Armil
 
     private static final int VIEW_DISTANCE = 128;
 
+    // The Portolan set in the core lies on its top, under the rings, its own small rings turning over it
+    private static final float   CORE_TOP           = 11 / 16F;
+    private static final float   PORTOLAN_SCALE     = 0.5F;
+    private static final float   PORTOLAN_LIFT      = 0.02F;
+    private static final float[] PORTOLAN_RADII     = { 0.2F, 0.155F, 0.11F };
+    private static final float   PORTOLAN_HALF      = 0.012F;
+    private static final int     PORTOLAN_LINKS     = 14;
+    private static final float   PORTOLAN_RING_LIFT = 0.07F;
+    private static final float[] PORTOLAN_TILT      = { 0.32F, -0.38F, 0.26F };
+    private static final float   PORTOLAN_SPIN      = 1.6F;
+
     private record Hint(BlockPos offset, BlockState block, boolean conflict)
     {
     }
@@ -88,12 +103,18 @@ public class ArmillaryRender implements BlockEntityRenderer<ArmillaryTile, Armil
         float   portalOpened;
         int     portalRgb;
         Vec3    toCamera = Vec3.ZERO;
+        boolean hasPortolan;
+        int     portolanLight;
+        final ItemStackRenderState portolan = new ItemStackRenderState();
         final List<Hint> hints = new ArrayList<>();
         final ArmillaryDialRender.Dial dial = new ArmillaryDialRender.Dial();
     }
 
+    private final ItemModelResolver itemModelResolver;
+
     public ArmillaryRender(BlockEntityRendererProvider.Context context)
     {
+        this.itemModelResolver = context.itemModelResolver();
     }
 
     @Override
@@ -125,6 +146,13 @@ public class ArmillaryRender implements BlockEntityRenderer<ArmillaryTile, Armil
 
         ArmillaryDialRender.extract(armillary, state.dial, state.time, partialTicks, cameraPosition);
 
+        state.hasPortolan = !armillary.getPortolan().isEmpty() && armillary.isFormed();
+        if (state.hasPortolan)
+        {
+            state.portolanLight = LightCoordsUtil.getLightCoords(level, armillary.getBlockPos().above());
+            itemModelResolver.updateForTopItem(state.portolan, armillary.getPortolan(), ItemDisplayContext.FIXED, level, null, (int) armillary.getBlockPos().asLong());
+        }
+
         state.hints.clear();
         if (armillary.isPreviewActive())
             collectHints(armillary, state.hints);
@@ -151,6 +179,39 @@ public class ArmillaryRender implements BlockEntityRenderer<ArmillaryTile, Armil
                 state.portal ? state.portalOpened : 0, state.portalRgb, state.toCamera);
         if (state.formation > 0 && state.dial.alpha > 0)
             ArmillaryDialRender.submit(state.dial, poseStack, collector);
+        if (state.hasPortolan)
+            submitPortolan(state, poseStack, collector);
+    }
+
+    /**
+     * The Portolan lying face up on the core's top, and over it a small gimbal of the rings' own metals, nearly flat, turning at the rings' speeds. All of it stays
+     * under the lowest sweep of the outer ring.
+     */
+    private static void submitPortolan(State state, PoseStack poseStack, SubmitNodeCollector collector)
+    {
+        poseStack.pushPose();
+        poseStack.translate(0.5F, CORE_TOP + PORTOLAN_LIFT, 0.5F);
+        poseStack.pushPose();
+        poseStack.rotate(Axis.XP.rotationDegrees(-90));
+        poseStack.scale(PORTOLAN_SCALE, PORTOLAN_SCALE, PORTOLAN_SCALE);
+        state.portolan.submit(poseStack, collector, state.portolanLight, OverlayTexture.NO_OVERLAY, 0);
+        poseStack.popPose();
+
+        Identifier[] textures = { OUTER_TEXTURE, MIDDLE_TEXTURE, INNER_TEXTURE };
+        poseStack.translate(0, PORTOLAN_RING_LIFT, 0);
+        for (int ring = 0; ring < PORTOLAN_RADII.length; ring++)
+        {
+            float radius = PORTOLAN_RADII[ring];
+            poseStack.pushPose();
+            poseStack.rotate(new Quaternionf().rotationY(state.time * ArmillaryTile.ringSpeed(ring) * PORTOLAN_SPIN).rotateX(Mth.HALF_PI + PORTOLAN_TILT[ring]));
+            collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(textures[ring]), (pose, buffer) ->
+            {
+                for (int link = 0; link < PORTOLAN_LINKS; link++)
+                    link(pose, buffer, link * Mth.TWO_PI / PORTOLAN_LINKS, (link + 1) * Mth.TWO_PI / PORTOLAN_LINKS, radius, PORTOLAN_HALF, -1, state.portolanLight);
+            });
+            poseStack.popPose();
+        }
+        poseStack.popPose();
     }
 
     /**

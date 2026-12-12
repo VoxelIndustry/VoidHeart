@@ -11,6 +11,7 @@ import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
+import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
@@ -173,6 +174,16 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         for (var block : java.util.List.of(SaltPitsContent.ROTTEN_TIMBER, SaltPitsContent.ORE_CART, SaltPitsContent.CART_WRECK))
             axe.add(block.builtInRegistryHolder().key());
         builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false).add(SaltPitsContent.SPILLED_ORE.builtInRegistryHolder().key());
+        // The Shores: sand and ash to a shovel, glass fastest to a pickaxe though any tool breaks it, and all of it ground heightmaps stand on
+        builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false)
+                .add(ShoresContent.BONE_SAND.builtInRegistryHolder().key())
+                .add(ShoresContent.ASH_SOIL.builtInRegistryHolder().key());
+        pickaxeMineable.add(ShoresContent.BLACK_GLASS.builtInRegistryHolder().key());
+        for (var block : java.util.List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
+                ShoresContent.PALE_ASHLAR, ShoresContent.PALE_ASHLAR_STAIRS, ShoresContent.BLED_ASHLAR, ShoresContent.RUNE_CUT_ASHLAR, ShoresContent.PALE_FLAGSTONE,
+                ShoresContent.PALE_NICHE, ShoresContent.CITADEL_ASHLAR, ShoresContent.CITADEL_ASHLAR_STAIRS, ShoresContent.CITADEL_BLED_ASHLAR,
+                ShoresContent.CITADEL_RUNE_ASHLAR, ShoresContent.CITADEL_FLAGSTONE, ShoresContent.CITADEL_NICHE))
+            motion.add(block.builtInRegistryHolder().key());
         pickaxeMineable.add(SaltPitsContent.SALT_CHANDELIER.builtInRegistryHolder().key());
         var hoe = builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false);
         for (var block : java.util.List.of(InvasionContent.BREACH_FLESH, InvasionContent.BREACH_MEMBRANE, InvasionContent.RIB_SINEW, InvasionContent.BREACH_TENTACLE,

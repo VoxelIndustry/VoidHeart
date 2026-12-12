@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "voidheart:block/trawler_crown"
+    },
+    "formed=true": {
+      "model": "voidheart:block/trawler_crown_crown"
+    }
+  }
+}

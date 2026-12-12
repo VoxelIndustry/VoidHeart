@@ -44,6 +44,9 @@ public final class DungeonReinforcements
      */
     public static int arrive(MinecraftServer server, UUID player, DungeonAddress address)
     {
+        // A bubble being hauled brings no more of its mobs
+        if (ArmillaryConnections.get(server).isHauled(address))
+            return 0;
         var level = VoidDungeons.level(server);
         var state = VoidDungeons.state(server);
         var plan = VoidDungeons.plan(level.getSeed(), address);
@@ -127,7 +130,7 @@ public final class DungeonReinforcements
         {
             var address = entry.getKey();
             var players = playersInside(level, address);
-            if (players.isEmpty())
+            if (players.isEmpty() || ArmillaryConnections.get(level.getServer()).isHauled(address))
                 continue;
 
             var plan = VoidDungeons.plan(level.getSeed(), address);

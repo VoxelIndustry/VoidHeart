@@ -327,6 +327,16 @@ public class VoidHeartConfig
     public int armillaryDaedalusPearls = 8;
 
     @AutoGen(category = ARMILLARY)
+    @IntSlider(min = 1, max = 60, step = 1)
+    @SerialEntry(value = "armillary_shores_search_minutes", comment = "Minutes the search for a path down to the Shores takes")
+    public int armillaryShoresSearchMinutes = 10;
+
+    @AutoGen(category = ARMILLARY)
+    @IntSlider(min = 0, max = 64, step = 1)
+    @SerialEntry(value = "armillary_shores_pearls", comment = "Void pearls it takes to open the way onto the Shores")
+    public int armillaryShoresPearls = 12;
+
+    @AutoGen(category = ARMILLARY)
     @TickBox
     @SerialEntry(value = "armillary_camera_shake", comment = "Shake the camera while a connection collapses")
     public boolean armillaryCameraShake = true;
@@ -392,6 +402,8 @@ public class VoidHeartConfig
         get().armillaryOpeningsPerDepth = Mth.clamp(get().armillaryOpeningsPerDepth, 1, 10);
         get().armillaryDaedalusSearchMinutes = Mth.clamp(get().armillaryDaedalusSearchMinutes, 1, 60);
         get().armillaryDaedalusPearls = Mth.clamp(get().armillaryDaedalusPearls, 0, 64);
+        get().armillaryShoresSearchMinutes = Mth.clamp(get().armillaryShoresSearchMinutes, 1, 60);
+        get().armillaryShoresPearls = Mth.clamp(get().armillaryShoresPearls, 0, 64);
         get().leyLineTravelAnchorInactiveRate = Mth.clamp(get().leyLineTravelAnchorInactiveRate, 0, 1);
         get().oculusTableFollowRange = Mth.clamp(get().oculusTableFollowRange, 16, 512);
         get().oculusTableSightRange = Mth.clamp(get().oculusTableSightRange, 0, 64);

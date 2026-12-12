@@ -51,6 +51,7 @@ import net.voxelindustry.voidheart.common.content.research.KnowledgeMath;
 import net.voxelindustry.voidheart.common.content.research.KnowledgePayloads;
 import net.voxelindustry.voidheart.common.content.research.KnowledgePayloads.Action;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryMenu;
+import net.voxelindustry.voidheart.common.content.research.Offering;
 import net.voxelindustry.voidheart.common.content.research.RecipeSheet;
 import net.voxelindustry.voidheart.common.content.research.Research;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
@@ -609,7 +610,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     static boolean canReveal(Research research, Map<Identifier, Research> tree)
     {
-        return snapshot.insights() >= snapshot.insightPrice(research, tree);
+        return snapshot.insights() >= snapshot.insightPrice(research, tree) && lackingOfferings(research).isEmpty();
+    }
+
+    /** The offerings revealing it asks that the player does not carry yet. */
+    static List<Offering> lackingOfferings(Research research)
+    {
+        if (research.offerings().isEmpty())
+            return List.of();
+        var player = Minecraft.getInstance().player;
+        if (player == null)
+            return research.offerings();
+        return Offering.lacking(research.offerings(), item -> Offering.held(player.getInventory(), item));
     }
 
     /**
@@ -2041,6 +2053,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             missingGlyphs(research).ifPresent(missing -> font.split(marked(missing, LACK_COLOR), inner).forEach(line -> lines.add(new Line(line, LACK_COLOR))));
         if (unknown && snapshot.resonantPrice(research, tree) < research.insightCost())
             font.split(Component.translatable("voidheart.research.resonance"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
+        if (unknown)
+            offeringLines(research).forEach(offering -> font.split(marked(offering.text(), offering.color()), inner).forEach(line -> lines.add(new Line(line, offering.color()))));
         if (state != NodeState.DONE && snapshot.mateKnows(selected))
             font.split(Component.translatable("voidheart.research.mate_known"), inner).forEach(line -> lines.add(new Line(line, FRONTIER_COLOR)));
         if (!unknown && state != NodeState.DONE && research.strain() > 0)
@@ -2057,6 +2071,23 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         boolean named = PAD * 2 + text + footer + unlockSpace(unlocks.size(), UNLOCK_ROW, 1) <= room;
         int unlockHeight = named ? unlockSpace(unlocks.size(), UNLOCK_ROW, 1) : unlockSpace(unlocks.size(), UNLOCK_PITCH, columns);
         return new DetailLayout(boxWidth, inner, lines, spaced, unlocksAt, unlocks, named, columns, text + unlockHeight, footer);
+    }
+
+    private record OfferingLine(Component text, int color)
+    {
+    }
+
+    /** One line for each item revealing it asks, in the rose of what is lacking until the player carries them all. */
+    private static List<OfferingLine> offeringLines(Research research)
+    {
+        var lacking = lackingOfferings(research).stream().map(Offering::item).toList();
+        return research.offerings().stream().map(offering ->
+        {
+            var stack = offering.shown();
+            var name = stack.isEmpty() ? Component.literal(offering.item().toString()) : stack.getHoverName();
+            int color = lacking.contains(offering.item()) ? LACK_COLOR : FRONTIER_COLOR;
+            return new OfferingLine(Component.translatable("voidheart.research.offering", name, offering.count()), color);
+        }).toList();
     }
 
     private static List<Given> unlocksOf(Identifier id, Research research)
@@ -2209,7 +2240,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             case UNKNOWN -> canReveal(research, tree)
                     ? Component.translatable("voidheart.research.reveal", priced(research.insightCost(), price))
-                    : heldOf(snapshot.insights(), research.insightCost(), price);
+                    : snapshot.insights() >= price ? Component.translatable("voidheart.research.offering_lacking") : heldOf(snapshot.insights(), research.insightCost(), price);
             case ACTIVE -> Component.translatable("voidheart.research.pause");
             case DONE -> Component.translatable("voidheart.research.see_scene");
             default -> refused ? Component.translatable("voidheart.research.too_strained") : Component.translatable(snapshot.progress().getOrDefault(selected, 0D) > 0 ? "voidheart.research.resume" : "voidheart.research.begin");

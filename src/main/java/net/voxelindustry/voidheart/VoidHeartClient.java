@@ -285,6 +285,8 @@ public class VoidHeartClient implements ClientModInitializer
                 net.voxelindustry.voidheart.client.render.atelier.AtelierOrreryRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.hoard.HoardContent.HOARD_COFFER_TILE,
                 net.voxelindustry.voidheart.client.render.HoardCofferRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.TRAWLER_CROWN_TILE,
+                net.voxelindustry.voidheart.client.render.TrawlerCrownRender::new);
         // The tool floats where the void altar's item does, the mending altar being its shape in amber
         BlockEntityRenderers.register(VoidHeartTiles.MENDING_ALTAR, ctx -> new FloatingItemRender<MendingAltarTile>(ctx, MendingAltarTile::getTool, 1 + 2 / 16D));
         BlockEntityRenderers.register(VoidHeartTiles.DORMANT_TREANT, DormantTreantRender::new);
@@ -326,6 +328,10 @@ public class VoidHeartClient implements ClientModInitializer
         MenuScreens.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN_MENU, net.voxelindustry.voidheart.client.screen.AmalgamationOrganScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.View.TYPE, (payload, context) -> ArmillaryScreen.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(ArmillaryPayloads.Tremor.TYPE, (payload, context) -> ArmillaryTremor.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.trawler.TrawlPayloads.Loosen.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.render.HaulTearRender.receive(payload));
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.HaulTearRender::collectSubmits);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> net.voxelindustry.voidheart.client.render.HaulTearRender.clear());
         ClientPlayNetworking.registerGlobalReceiver(ComplexPayloads.Laid.TYPE, (payload, context) -> ComplexRender.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.rune.RuneStrainSync.Strain.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.common.content.rune.RuneText.bearable = payload::bearable);
@@ -424,6 +430,9 @@ public class VoidHeartClient implements ClientModInitializer
         MenuScreens.register(HoardContent.HOARD_MENU, HoardScreen::new);
         MenuScreens.register(net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceContent.VOID_FURNACE_MENU,
                 net.voxelindustry.voidheart.client.screen.VoidFurnaceScreen::new);
+        net.voxelindustry.voidheart.client.render.AnchorDepthProperty.register();
+        MenuScreens.register(net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.TRAWLER_MENU,
+                net.voxelindustry.voidheart.client.screen.TrawlerScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(HoardPayloads.Page.TYPE, (payload, context) ->
         {
             if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == payload.containerId())

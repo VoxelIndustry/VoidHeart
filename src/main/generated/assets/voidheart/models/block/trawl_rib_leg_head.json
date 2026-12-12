@@ -1,0 +1,279 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#void"
+        },
+        "east": {
+          "texture": "#void"
+        },
+        "north": {
+          "texture": "#void"
+        },
+        "south": {
+          "texture": "#void"
+        },
+        "up": {
+          "texture": "#void"
+        },
+        "west": {
+          "texture": "#void"
+        }
+      },
+      "from": [
+        10,
+        0,
+        10
+      ],
+      "to": [
+        16,
+        4,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#void",
+          "uv": [
+            0,
+            0,
+            4,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#void",
+          "uv": [
+            0,
+            12,
+            6,
+            15
+          ]
+        },
+        "north": {
+          "texture": "#void",
+          "uv": [
+            12,
+            12,
+            16,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#void",
+          "uv": [
+            0,
+            12,
+            4,
+            15
+          ]
+        },
+        "up": {
+          "texture": "#void",
+          "uv": [
+            0,
+            10,
+            4,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#void",
+          "uv": [
+            10,
+            12,
+            16,
+            15
+          ]
+        }
+      },
+      "from": [
+        16,
+        1,
+        10
+      ],
+      "to": [
+        20,
+        4,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#void",
+          "uv": [
+            10,
+            12,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#void",
+          "uv": [
+            12,
+            12,
+            16,
+            15
+          ]
+        },
+        "north": {
+          "texture": "#void",
+          "uv": [
+            0,
+            12,
+            6,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#void",
+          "uv": [
+            10,
+            12,
+            16,
+            15
+          ]
+        },
+        "up": {
+          "texture": "#void",
+          "uv": [
+            10,
+            0,
+            16,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#void",
+          "uv": [
+            0,
+            12,
+            4,
+            15
+          ]
+        }
+      },
+      "from": [
+        10,
+        1,
+        16
+      ],
+      "to": [
+        16,
+        4,
+        20
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#void",
+          "uv": [
+            0,
+            12,
+            4,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#void",
+          "uv": [
+            12,
+            12,
+            16,
+            15
+          ]
+        },
+        "north": {
+          "texture": "#void",
+          "uv": [
+            12,
+            12,
+            16,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#void",
+          "uv": [
+            0,
+            12,
+            4,
+            15
+          ]
+        },
+        "up": {
+          "texture": "#void",
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#void",
+          "uv": [
+            0,
+            12,
+            4,
+            15
+          ]
+        }
+      },
+      "from": [
+        16,
+        1,
+        16
+      ],
+      "to": [
+        20,
+        4,
+        20
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#gold"
+        },
+        "east": {
+          "texture": "#gold"
+        },
+        "north": {
+          "texture": "#gold"
+        },
+        "south": {
+          "texture": "#gold"
+        },
+        "up": {
+          "texture": "#gold"
+        },
+        "west": {
+          "texture": "#gold"
+        }
+      },
+      "from": [
+        12,
+        4,
+        12
+      ],
+      "to": [
+        15,
+        5,
+        15
+      ]
+    }
+  ],
+  "textures": {
+    "glint": "voidheart:block/trawler_glint",
+    "gold": "voidheart:block/cut_ravenous_gold",
+    "particle": "voidheart:block/trawl_cage",
+    "void": "voidheart:block/trawl_cage"
+  }
+}

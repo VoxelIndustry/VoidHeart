@@ -4,6 +4,7 @@ import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.palace.PalaceContent;
 import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
+import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreProp;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -137,6 +138,10 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropDepths();
         dropGlassed();
         dropSaltPits();
+        for (var block : List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
+                ShoresContent.PALE_ASHLAR, ShoresContent.PALE_ASHLAR_STAIRS, ShoresContent.BLED_ASHLAR, ShoresContent.RUNE_CUT_ASHLAR, ShoresContent.PALE_FLAGSTONE,
+                ShoresContent.PALE_NICHE))
+            dropSelf(block);
         dropGeode();
         dropTheatre();
         dropFoundry();

@@ -205,6 +205,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.LammergeierModel.LAYER, net.voxelindustry.voidheart.client.model.mob.LammergeierModel::createBodyLayer);
         EntityRenderers.register(VoidHeartEntities.LAMMERGEIER, LammergeierRender::new);
         EntityRenderers.register(VoidHeartEntities.UNDERWAY_KEY, UnderwayKeyRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.SET_ANCHOR, net.voxelindustry.voidheart.client.render.TrawlAnchorRender::new);
         UnderwaySecurityRenderers.register();
 
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) ->

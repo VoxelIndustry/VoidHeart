@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "G": "voidheart:ravenous_gold_ingot",
+    "V": "voidheart:voidstone_polished"
+  },
+  "pattern": [
+    "V  ",
+    "VG ",
+    " VV"
+  ],
+  "result": {
+    "count": 4,
+    "id": "voidheart:trawl_rib"
+  }
+}

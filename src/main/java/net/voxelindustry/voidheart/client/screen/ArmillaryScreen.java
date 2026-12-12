@@ -73,6 +73,10 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
     private static final long FADE_MILLIS   = 1200;
     private static final long REVEAL_MILLIS = 2600;
 
+    // The chart scrolls down past the strata to the Shores once their mosaic has been read
+    private static final int   SCROLL_STEP = 28;
+    private static final float SCROLL_EASE = 0.35F;
+
     private static final Identifier VOID_A = Identifier.fromNamespaceAndPath(MODID, "dynamic/armillary_void");
     private static final Identifier VOID_B = Identifier.fromNamespaceAndPath(MODID, "dynamic/armillary_void_previous");
 
@@ -110,6 +114,12 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
 
     private Identifier    voidCurrent = VOID_A;
     private Identifier    voidPrevious = VOID_B;
+    private int           heightA;
+    private int           heightB;
+    private float         scroll;
+    private int           scrollTarget;
+    private int           scrollOffset;
+    private long          lastScrollFrame = Util.getMillis();
     private boolean       hasPrevious;
     private long          bakedAt;
     private List<Integer> bakedKey;
@@ -185,7 +195,40 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
     private void bake(Identifier target, int rootStep, boolean strataKnown)
     {
         var strata = new ArmillaryChartBackground.Strata(strataKnown, map.strataTop());
-        ArmillaryChartBackground.bake(minecraft, target, width, height, left, right, map.chartTop(), map.chartBottom(), map.scale(), map.lights(view, rootStep), seed(), strata);
+        var coast = map.coast(view);
+        ArmillaryChartBackground.bake(minecraft, target, width, left, right, map.chartTop(), map.chartBottom(), map.scale(), map.lights(view, rootStep), seed(), strata, coast);
+        if (target == VOID_A)
+            heightA = coast.imageHeight();
+        else
+            heightB = coast.imageHeight();
+    }
+
+    private int heightOf(Identifier target)
+    {
+        return target == VOID_A ? heightA : heightB;
+    }
+
+    /**
+     * Eases toward where the wheel or the selection asked the chart to be, and never past what the chart holds.
+     */
+    private void easeScroll()
+    {
+        int max = Math.max(0, Math.min(map.scrollMax(view), heightOf(voidCurrent) - height));
+        scrollTarget = Math.clamp(scrollTarget, 0, max);
+        long now = Util.getMillis();
+        float ticks = Math.min(5, (now - lastScrollFrame) / 50F);
+        lastScrollFrame = now;
+        scroll += (scrollTarget - scroll) * Math.min(1, SCROLL_EASE * ticks);
+        if (Math.abs(scrollTarget - scroll) < 0.5F)
+            scroll = scrollTarget;
+        scrollOffset = Math.clamp(Math.round(scroll), 0, max);
+    }
+
+    private void scrollTo(int target, boolean at)
+    {
+        scrollTarget = Math.clamp(target, 0, Math.max(0, map.scrollMax(view)));
+        if (at)
+            scroll = scrollTarget;
     }
 
     private static void send(ActionKind kind, int bubble)
@@ -206,9 +249,19 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
             if (!opening)
                 celebrate(before);
             if (opening && view.phaseValue() == Phase.REACHED || before.phaseValue() != Phase.REACHED && view.phaseValue() == Phase.REACHED)
+            {
                 selected = view.target();
+                // The Shores lie past the bottom of the screen, so the chart goes down to them, at once on opening
+                if (selected == ArmillaryChart.SHORES)
+                    scrollTo(map.scrollMax(view), opening);
+            }
+            // Reached or held, the Shores are where the chart opens
+            if (opening && view.targetsShores() && view.phaseValue().ordinal() >= Phase.REACHED.ordinal())
+                scrollTo(map.scrollMax(view), true);
             var looked = bubble(selected);
-            if (selected != ArmillaryChart.STRATA && (looked == null || looked.broken()))
+            if (selected != ArmillaryChart.STRATA && selected != ArmillaryChart.SHORES && (looked == null || looked.broken()))
+                selected = -1;
+            if (selected == ArmillaryChart.SHORES && !view.shores().known())
                 selected = -1;
         }
 
@@ -261,6 +314,17 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
             map.collapse(spent);
         if (before.phaseValue() == Phase.CONNECTED && view.phaseValue() != Phase.CONNECTED && before.targetsStrata())
             map.collapseStrata(before);
+        if (before.phaseValue() == Phase.CONNECTED && view.phaseValue() != Phase.CONNECTED && before.targetsShores())
+            map.collapseShores(before);
+
+        if (view.targetsShores() && before.phaseValue() != view.phaseValue())
+        {
+            if (view.phaseValue() == Phase.REACHED)
+                map.bloomShores(view, true, ArmillaryMapView.SHORES_RGB);
+            else if (view.phaseValue() == Phase.CONNECTED)
+                map.bloomShores(view, true, ResearchScreen.ACTIVE_RGB);
+            return;
+        }
 
         if (view.targetsStrata() && before.phaseValue() != view.phaseValue())
         {
@@ -336,22 +400,32 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a)
     {
         syncView();
+        easeScroll();
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, voidCurrent, 0, 0, 0, 0, width, height, width, height);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, voidCurrent, 0, 0, 0, scrollOffset, width, height, width, heightOf(voidCurrent));
         if (hasPrevious)
         {
             float fade = (Util.getMillis() - bakedAt) / (float) fadeMillis;
-            if (fade < 1)
-                graphics.blit(RenderPipelines.GUI_TEXTURED, voidPrevious, 0, 0, 0, 0, width, height, width, height, ARGB.white(1 - fade));
-            else
+            // A chart that has just grown taller has nothing to fade from down there
+            if (fade < 1 && scrollOffset + height <= heightOf(voidPrevious))
+                graphics.blit(RenderPipelines.GUI_TEXTURED, voidPrevious, 0, 0, 0, scrollOffset, width, height, width, heightOf(voidPrevious), ARGB.white(1 - fade));
+            else if (fade >= 1)
                 hasPrevious = false;
         }
 
-        var over = overTablet(mouseX, mouseY) ? null : map.bubbleAt(view, mouseX, mouseY);
-        boolean overStrata = over == null && !overTablet(mouseX, mouseY) && map.isOverStrata(mouseX, mouseY);
+        int chartY = mouseY + scrollOffset;
+        boolean onTablet = overTablet(mouseX, mouseY);
+        var over = onTablet ? null : map.bubbleAt(view, mouseX, chartY);
+        boolean overShores = over == null && !onTablet && map.isOverShores(view, mouseX, chartY);
+        boolean overStrata = over == null && !onTablet && !overShores && map.isOverStrata(mouseX, chartY);
         boolean strataSelected = selected == ArmillaryChart.STRATA;
+        boolean shoresSelected = selected == ArmillaryChart.SHORES;
         map.setStrataSelected(strataSelected);
-        map.extract(graphics, view, searchProgress(), elapsedTicks(), bubble(selected), over, strataSelected || overStrata && selected == -1, strataSelected ? strataLookX : mouseX, mouseX, mouseY);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(0, -scrollOffset);
+        map.extract(graphics, view, searchProgress(), elapsedTicks(), bubble(selected), over, strataSelected || overStrata && selected == -1, strataSelected ? strataLookX : mouseX,
+                shoresSelected || overShores && selected == -1, shoresSelected, mouseX, chartY);
+        graphics.pose().popMatrix();
 
         extractReadout(graphics);
         extractWhisper(graphics);
@@ -426,10 +500,10 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
             }
             case CONNECTED ->
             {
-                boolean holds = view.targetsStrata() && view.isStable();
+                boolean holds = (view.targetsStrata() || view.targetsShores()) && view.isStable();
                 boolean starved = holds && view.powerValue().isStarved();
-                text = Component.translatable(starved ? "voidheart.armillary.screen.connected.daedalus.starved"
-                        : holds ? "voidheart.armillary.screen.connected.daedalus" : "voidheart.armillary.screen.connected." + view.stageValue().name().toLowerCase(Locale.ROOT));
+                var held = "voidheart.armillary.screen.connected." + (view.targetsShores() ? "shores" : "daedalus");
+                text = Component.translatable(starved ? held + ".starved" : holds ? held : "voidheart.armillary.screen.connected." + view.stageValue().name().toLowerCase(Locale.ROOT));
                 color = starved || ArmillaryMapView.failing(view) ? ResearchScreen.LACK_COLOR : ResearchScreen.KNOWN_COLOR;
             }
         }
@@ -474,7 +548,16 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         if (selected == ArmillaryChart.STRATA)
         {
             var content = strataTablet(inner);
-            extractTablet(graphics, content, strataTabletX(boxWidth, tabletHeight(content)), strataTabletY(tabletHeight(content), boxWidth), boxWidth, tabletHeight(content), inner);
+            int boxHeight = tabletHeight(content);
+            int y = Math.max(EDGE, strataTabletY(boxHeight, boxWidth) - scrollOffset);
+            extractTablet(graphics, content, strataTabletX(boxWidth, boxHeight), y, boxWidth, boxHeight, inner);
+            return;
+        }
+        if (selected == ArmillaryChart.SHORES)
+        {
+            var content = shoresTablet(inner);
+            int boxHeight = tabletHeight(content);
+            extractTablet(graphics, content, shoresTabletX(boxWidth), shoresTabletY(boxHeight, boxWidth), boxWidth, boxHeight, inner);
             return;
         }
 
@@ -495,7 +578,7 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         int center = (left + right) / 2;
         boolean overWhisper = whisperHalf > 0 && x < center + whisperHalf && x + boxWidth > center - whisperHalf;
         int lowest = (overWhisper ? height - PAD - LINE - SECTION_GAP : height - EDGE) - boxHeight;
-        int y = Math.clamp(map.bubbleY(bubble) - boxHeight / 2, EDGE, Math.max(EDGE, lowest));
+        int y = Math.clamp(map.bubbleY(bubble) - scrollOffset - boxHeight / 2, EDGE, Math.max(EDGE, lowest));
         extractTablet(graphics, content, x, y, boxWidth, boxHeight, inner);
     }
 
@@ -594,6 +677,110 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
     }
 
     /**
+     * Seaward of the landing, so the cliffs and their thrones stay in view, or past it when the sea has no room.
+     */
+    private int shoresTabletX(int boxWidth)
+    {
+        int glintX = map.shoresX(view);
+        int reach = map.glintReach() + DETAIL_GAP;
+        int x = glintX - reach - boxWidth;
+        if (!fits(x, boxWidth))
+            x = glintX + reach;
+        return Math.clamp(x, left + EDGE, Math.max(left + EDGE, right - EDGE - boxWidth));
+    }
+
+    /**
+     * Its foot level with the landing, as low as the whisper lets it.
+     */
+    private int shoresTabletY(int boxHeight, int boxWidth)
+    {
+        int center = (left + right) / 2;
+        int x = shoresTabletX(boxWidth);
+        boolean overWhisper = whisperHalf > 0 && x < center + whisperHalf && x + boxWidth > center - whisperHalf;
+        int lowest = (overWhisper ? height - PAD - LINE - SECTION_GAP : height - EDGE) - boxHeight;
+        int y = map.shoresY(view) - scrollOffset + map.glintReach() - boxHeight;
+        return Math.clamp(y, EDGE, Math.max(EDGE, lowest));
+    }
+
+    /**
+     * The Shores are only ever seen once their mosaic has been read, so their tablet always knows them. What it waits on is the Portolan, which steers the rings there.
+     */
+    private Tablet shoresTablet(int inner)
+    {
+        var shores = view.shores();
+        var phase = view.phaseValue();
+        boolean isTarget = view.targetsShores();
+        boolean connected = phase == Phase.CONNECTED;
+        boolean steered = shores.portolan();
+
+        var head = new ArrayList<Line>();
+        heading(head, Component.translatable("voidheart.armillary.shores.name"), inner, ARGB.opaque(ArmillaryMapView.shoresStateRgb(view)));
+        split(head, Component.translatable("voidheart.armillary.shores.landing"), inner, ARGB.opaque(ArmillaryMapView.SHORES_RGB));
+
+        var body = new ArrayList<Line>();
+        split(body, Component.translatable("voidheart.armillary.shores.danger"), inner, ResearchScreen.TEXT_COLOR);
+        split(body, Component.translatable("voidheart.armillary.shores.size"), inner, ResearchScreen.MUTED_COLOR);
+
+        var status = new ArrayList<Line>();
+        float bar = -1;
+        int barColor = ResearchScreen.ACTIVE_COLOR;
+        if (isTarget && phase == Phase.SEARCHING)
+        {
+            split(status, Component.translatable("voidheart.research.left", ResearchScreen.duration(secondsOfSearchLeft())), inner, ResearchScreen.MUTED_COLOR);
+            searchPower(status, inner);
+            bar = searchProgress();
+        }
+        else if (isTarget && phase == Phase.REACHED && !view.isCharged())
+            bar = charging(status, inner);
+        else if (isTarget && connected && view.isStable() && view.powerValue().isStarved())
+            split(status, Component.translatable("voidheart.armillary.strata.starved"), inner, ResearchScreen.LACK_COLOR);
+        else if (isTarget && connected && view.isStable())
+            split(status, Component.translatable("voidheart.armillary.strata.holds"), inner, ResearchScreen.MUTED_COLOR);
+        else if (isTarget && connected)
+        {
+            split(status, Component.translatable("voidheart.research.left", ResearchScreen.duration(secondsOfConnectionLeft())), inner, ResearchScreen.LACK_COLOR);
+            bar = view.connectionDuration() > 0 ? Math.min(1, secondsOfConnectionLeft() * 20 / view.connectionDuration()) : 0;
+            barColor = ResearchScreen.LACK_COLOR;
+        }
+        else if (connected)
+            split(status, Component.translatable("voidheart.armillary.screen.busy"), inner, ResearchScreen.MUTED_COLOR);
+        else if (!steered)
+            split(status, Component.translatable("voidheart.armillary.shores.no_portolan"), inner, ResearchScreen.LACK_COLOR);
+        else if (phase == Phase.SEARCHING)
+            split(status, Component.translatable("voidheart.armillary.screen.lose_search"), inner, ResearchScreen.LACK_COLOR);
+        else if (phase == Phase.REACHED)
+            split(status, Component.translatable("voidheart.armillary.screen.lose_path"), inner, ResearchScreen.LACK_COLOR);
+        else
+            split(status, Component.translatable("voidheart.armillary.screen.search_takes", ResearchScreen.duration(shores.searchDuration() / 20D)), inner, ResearchScreen.MUTED_COLOR);
+
+        Component primaryText = null;
+        boolean primaryActive = true;
+        if (steered && !connected && !isTarget)
+            primaryText = Component.translatable(phase == Phase.SCANNING ? "voidheart.armillary.screen.search" : "voidheart.armillary.screen.search_instead");
+        else if (isTarget && phase == Phase.REACHED)
+        {
+            primaryText = openText(shores.cost());
+            primaryActive = canPay(shores.cost()) && view.isCharged();
+        }
+
+        Component quietText = null;
+        if (isTarget && !connected)
+            quietText = Component.translatable(phase == Phase.REACHED ? "voidheart.armillary.screen.abandon_path" : "voidheart.armillary.screen.abandon_search");
+        else if (isTarget && connected && view.isStable() && view.mayCommand())
+            quietText = severText();
+        else if (isTarget && connected && view.isStable())
+            split(status, Component.translatable("voidheart.armillary.strata.sever_refused"), inner, ResearchScreen.MUTED_COLOR);
+
+        if (!view.mayCommand() && (primaryText != null || quietText != null))
+        {
+            primaryText = quietText = null;
+            split(status, Component.translatable("voidheart.armillary.screen.covenant_only"), inner, ResearchScreen.MUTED_COLOR);
+        }
+
+        return new Tablet(head, body, connected ? -1 : shores.cost(), canPay(shores.cost()), status, bar, barColor, primaryText, primaryActive, quietText);
+    }
+
+    /**
      * What is known of the Daedalus depends on who looks: a player who has not studied it only learns that it is there, and what would make it out.
      */
     private Tablet strataTablet(int inner)
@@ -602,6 +789,8 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         var phase = view.phaseValue();
         boolean known = strata.known();
         boolean isTarget = view.targetsStrata();
+        // A mate may hold the Shores open for someone who has not read their mosaic: the way goes down through the strata, so it is severed from here
+        boolean holdsUnreadShores = view.targetsShores() && !view.shores().known();
         boolean connected = phase == Phase.CONNECTED;
         int nameColor = ARGB.opaque(known ? ArmillaryMapView.strataStateRgb(view) : ResearchScreen.MUTED_COLOR);
 
@@ -673,9 +862,9 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         Component quietText = null;
         if (known && isTarget && !connected)
             quietText = Component.translatable(phase == Phase.REACHED ? "voidheart.armillary.screen.abandon_path" : "voidheart.armillary.screen.abandon_search");
-        else if (isTarget && connected && view.isStable() && view.mayCommand())
+        else if ((isTarget || holdsUnreadShores) && connected && view.isStable() && view.mayCommand())
             quietText = severText();
-        else if (isTarget && connected && view.isStable())
+        else if ((isTarget || holdsUnreadShores) && connected && view.isStable())
             split(status, Component.translatable("voidheart.armillary.strata.sever_refused"), inner, ResearchScreen.MUTED_COLOR);
 
         if (!view.mayCommand() && (primaryText != null || quietText != null))
@@ -867,6 +1056,16 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
     {
         if (!view.mayCommand())
             return;
+        if (selected == ArmillaryChart.SHORES)
+        {
+            if (!view.shores().known() || view.phaseValue() == Phase.CONNECTED)
+                return;
+            if (!view.targetsShores() && view.shores().portolan())
+                send(ActionKind.TARGET, ArmillaryChart.SHORES);
+            else if (view.targetsShores() && view.phaseValue() == Phase.REACHED && canPay(view.shores().cost()))
+                send(ActionKind.OPEN, -1);
+            return;
+        }
         if (selected == ArmillaryChart.STRATA)
         {
             if (!view.strata().known() || view.phaseValue() == Phase.CONNECTED)
@@ -902,17 +1101,20 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
     }
 
     /**
-     * The strata comes last, the deepest of all.
+     * The strata comes after the bubbles, the deepest of them, and the Shores under it last. The chart scrolls to what is chosen.
      */
     private void moveSelection(int by)
     {
         var order = new ArrayList<>(view.bubbles().stream().filter(bubble -> !bubble.broken()).sorted(Comparator.comparingInt(map::bubbleY)).map(BubbleView::id).toList());
         order.add(ArmillaryChart.STRATA);
+        if (view.shores().known())
+            order.add(ArmillaryChart.SHORES);
 
         int at = order.indexOf(selected);
         selected = order.get(Math.clamp(at == -1 && by < 0 ? order.size() - 1 : at + by, 0, order.size() - 1));
         if (selected == ArmillaryChart.STRATA && !view.targetsStrata())
             strataLookX = (left + right) / 2;
+        scrollTo(selected == ArmillaryChart.SHORES ? map.scrollMax(view) : 0, false);
     }
 
     @Override
@@ -935,7 +1137,8 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
         if (overTablet(event.x(), event.y()))
             return true;
 
-        var bubble = map.bubbleAt(view, event.x(), event.y());
+        double chartY = event.y() + scrollOffset;
+        var bubble = map.bubbleAt(view, event.x(), chartY);
         if (bubble != null)
         {
             // The game calls any two quick clicks a double click, wherever they landed
@@ -948,7 +1151,17 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
             return true;
         }
 
-        if (map.isOverStrata(event.x(), event.y()))
+        if (map.isOverShores(view, event.x(), chartY))
+        {
+            boolean again = lastClicked == ArmillaryChart.SHORES;
+            lastClicked = ArmillaryChart.SHORES;
+            selected = ArmillaryChart.SHORES;
+            if (doubleClick && again && (view.target() == -1 || view.targetsShores()))
+                pressPrimary();
+            return true;
+        }
+
+        if (map.isOverStrata(event.x(), chartY))
         {
             boolean again = lastClicked == ArmillaryChart.STRATA;
             lastClicked = ArmillaryChart.STRATA;
@@ -961,6 +1174,20 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
 
         stepBack();
         return super.mouseClicked(event, doubleClick);
+    }
+
+    /**
+     * Once the Shores are known, the wheel takes the chart down past the strata to them and back.
+     */
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY)
+    {
+        if (map.scrollMax(view) > 0 && scrollY != 0 && !overTablet(mouseX, mouseY))
+        {
+            scrollTo(scrollTarget - (int) Math.signum(scrollY) * SCROLL_STEP, false);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     /**
@@ -1021,13 +1248,13 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
      */
     public float[] strataSpot()
     {
-        return new float[] { (left + right) / 2F + (right - left) / 5F, map.strataTop() + (height - map.strataTop()) / 2F };
+        return new float[] { (left + right) / 2F + (right - left) / 5F, map.strataTop() + (height - map.strataTop()) / 2F - scrollOffset };
     }
 
     public float[] bubbleCenter(int id)
     {
         var bubble = bubble(id);
-        return bubble == null ? null : new float[] { map.bubbleX(bubble), map.bubbleY(bubble) };
+        return bubble == null ? null : new float[] { map.bubbleX(bubble), map.bubbleY(bubble) - scrollOffset };
     }
 
     public int[] primaryCenter()
@@ -1055,7 +1282,25 @@ public class ArmillaryScreen extends AbstractContainerScreen<ArmillaryMenu>
      */
     public float[] strataDoor()
     {
-        return new float[] { map.strataX(view), map.doorY(view) + 2 * map.scale() };
+        return new float[] { map.strataX(view), map.doorY(view) + 2 * map.scale() - scrollOffset };
+    }
+
+    /**
+     * The landing on the strand, where the chart now stands.
+     */
+    public float[] shoresGlint()
+    {
+        return new float[] { map.shoresX(view), map.shoresY(view) - scrollOffset };
+    }
+
+    public int scrollOffset()
+    {
+        return scrollOffset;
+    }
+
+    public int scrollMax()
+    {
+        return Math.max(0, map.scrollMax(view));
     }
 
     public boolean primaryVisible()
