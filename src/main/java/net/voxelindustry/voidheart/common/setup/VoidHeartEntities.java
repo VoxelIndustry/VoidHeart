@@ -120,6 +120,7 @@ public class VoidHeartEntities
     public static EntityType<Diver> DIVER;
     public static EntityType<net.voxelindustry.voidheart.common.content.mob.Registrar> REGISTRAR;
     public static EntityType<net.voxelindustry.voidheart.common.content.mob.Pendulum> PENDULUM;
+    public static EntityType<net.voxelindustry.voidheart.common.content.underway.convoy.ArmoredConvoy> ARMORED_CONVOY;
     public static EntityType<net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess> KERNACIAN_MESS;
     public static EntityType<Treant> TREANT;
     public static EntityType<UnderwayKeyEntity> UNDERWAY_KEY;
@@ -829,6 +830,15 @@ public class VoidHeartEntities
                 .clientTrackingRange(16)
                 .updateInterval(1));
         FabricDefaultAttributeRegistry.register(PENDULUM, net.voxelindustry.voidheart.common.content.mob.Pendulum.createAttributes());
+        // It runs the length of a tunnel and is moved by hand each tick, so the client hears of it from far and every tick
+        ARMORED_CONVOY = register("armored_convoy", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.underway.convoy.ArmoredConvoy::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyBalance.WIDTH, net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyBalance.HEIGHT)
+                .eyeHeight(2.5F)
+                .clientTrackingRange(16)
+                .updateInterval(1)
+                .fireImmune()
+                .noSummon());
+        FabricDefaultAttributeRegistry.register(ARMORED_CONVOY, net.voxelindustry.voidheart.common.content.underway.convoy.ArmoredConvoy.createAttributes());
         KERNACIAN_MESS = register("kernacian_mess", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.atelier.mess.KernacianMess::new, MobCategory.MONSTER)
                 .sized(1.4F, 4.5F)
                 .eyeHeight(4F)

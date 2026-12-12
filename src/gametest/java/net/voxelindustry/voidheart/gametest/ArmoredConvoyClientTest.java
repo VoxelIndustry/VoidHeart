@@ -1,0 +1,292 @@
+package net.voxelindustry.voidheart.gametest;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.CameraType;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.content.underway.convoy.ArmoredConvoy;
+import net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyBalance;
+import net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyHauntings;
+import net.voxelindustry.voidheart.common.content.underway.convoy.HauntClock.Phase;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
+import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
+import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.underway.ConvoyHaunt;
+import net.voxelindustry.voidheart.common.world.underway.ConvoyHaunts;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayNetwork;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayRuin;
+
+import java.util.Locale;
+
+import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
+
+/**
+ * The Armored Convoy in a dry trunk tunnel: a survival player in it hears the close whistle, then darkness falls on them at the minute and the convoy
+ * assembles down the tunnel, then hunts them at nine tenths of a sprint. Its bite takes 50 and no blow harms it. Once the player steps into the next hall
+ * it keeps to its tunnel and comes apart; back in at once, the clock starts at half a minute.
+ */
+public class ArmoredConvoyClientTest implements FabricClientGameTest
+{
+    private static final int SEARCH = 20;
+    private static final int CHUNK_TIMEOUT_TICKS = 1200;
+    private static final int SECOND = 20;
+    private static final int HEALTH = 200;
+    private static final double SPEED_SLACK = 0.1;
+
+    @Override
+    public void runTest(ClientGameTestContext context)
+    {
+        try (var world = context.worldBuilder().create())
+        {
+            var server = world.getServer();
+            world.getConnection().waitForChunksRender();
+            server.runCommand("difficulty normal");
+            server.runCommand("gamerule advance_time false");
+            var saved = context.computeOnClient(minecraft -> minecraft.options.showSubtitles().get());
+            context.runOnClient(minecraft ->
+            {
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                minecraft.options.showSubtitles().set(true);
+            });
+            hideGui(context, false);
+
+            var haunt = server.computeOnServer(minecraft -> findHaunt(VoidDaedalus.level(minecraft).getSeed()));
+            System.out.println("[ArmoredConvoy] haunt " + haunt.id() + ", " + haunt.length() + " blocks long");
+            load(context, server, haunt);
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            waitWritten(context, server, haunt);
+
+            double[] start = haunt.point(4);
+            double[] far = haunt.point(haunt.length() - 1);
+            server.runCommand("gamemode survival @a");
+            server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(start[0], haunt.feetY(), start[1], far[0], haunt.feetY() + 1.6, far[1]));
+            server.runOnServer(minecraft ->
+            {
+                player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
+                heal(minecraft);
+            });
+            context.waitTicks(5);
+            waitFor(context, server, 40, "The player never counted as inside the haunt", minecraft -> haunting(minecraft, haunt) != null);
+
+            whistles(context, server, haunt);
+            forms(context, server, haunt);
+            hunts(context, server, haunt);
+            unharmed(server, haunt);
+            portrait(context, server, haunt);
+            keepsToItsHaunt(context, server, haunt);
+            leaves(context, server, haunt);
+
+            server.runCommand("effect clear @a");
+            server.runOnServer(minecraft -> player(minecraft).getAttribute(Attributes.MAX_HEALTH).setBaseValue(20));
+            server.runCommand("gamemode creative @a");
+            server.runCommand("execute in voidheart:daedalus run forceload remove all");
+            context.runOnClient(minecraft -> minecraft.options.showSubtitles().set(saved));
+        }
+    }
+
+    /** At 54 seconds counted, the next second brings the close whistle, which the subtitles show. */
+    private static void whistles(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
+    {
+        var heard = new java.util.concurrent.atomic.AtomicBoolean();
+        net.minecraft.client.sounds.SoundEventListener listener = (sound, events, range) ->
+        {
+            if (sound.getIdentifier().equals(net.voxelindustry.voidheart.common.setup.VoidHeartSounds.ARMORED_CONVOY_WHISTLE.location()))
+                heard.set(true);
+        };
+        context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
+        server.runCommand("execute as @a run voidheart underway convoy clock 54");
+        waitForClient(context, 2 * SECOND, "No whistle was heard", minecraft -> heard.get());
+        context.waitTicks(5);
+        context.takeScreenshot("armored-convoy-whistle");
+        context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
+    }
+
+    /** At the minute darkness falls on the player, then the convoy assembles out of their reach down the tunnel. */
+    private static void forms(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
+    {
+        waitFor(context, server, 8 * SECOND, "Darkness never fell on the player", minecraft -> player(minecraft).hasEffect(MobEffects.DARKNESS));
+        waitFor(context, server, 4 * SECOND, "The convoy never began to assemble", minecraft -> convoy(minecraft) != null);
+        server.runOnServer(minecraft ->
+        {
+            var convoy = convoy(minecraft);
+            var player = player(minecraft);
+            double apart = Math.abs(haunt.along(convoy.getX(), convoy.getZ()) - haunt.along(player.getX(), player.getZ()));
+            expect(convoy.stage() == ArmoredConvoy.Stage.ASSEMBLING, "The convoy came in " + convoy.stage() + ", not assembling");
+            expect(apart >= ConvoyBalance.FORM_LEAST, "The convoy formed only " + apart + " blocks from the player");
+            expect(haunt.holds(convoy.getX(), convoy.getY(), convoy.getZ()), "The convoy formed outside its haunt");
+            System.out.println("[ArmoredConvoy] forming " + String.format(Locale.ROOT, "%.1f", apart) + " blocks down the tunnel");
+        });
+        context.waitTicks(ConvoyBalance.ASSEMBLING / 2);
+        context.takeScreenshot("armored-convoy-assembling");
+    }
+
+    /** It hunts at nine tenths of a sprint and its bite takes 50 from an unarmoured player. */
+    private static void hunts(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
+    {
+        waitFor(context, server, ConvoyBalance.ASSEMBLING + SECOND, "The convoy never began to hunt", minecraft -> convoy(minecraft).stage() == ArmoredConvoy.Stage.HUNTING);
+        context.waitTicks(5);
+        double[] from = server.computeOnServer(minecraft -> new double[] { convoy(minecraft).getX(), convoy(minecraft).getZ() });
+        int ticks = 10;
+        context.waitTicks(ticks);
+        double[] to = server.computeOnServer(minecraft -> new double[] { convoy(minecraft).getX(), convoy(minecraft).getZ() });
+        double speed = Math.hypot(to[0] - from[0], to[1] - from[1]) / ticks;
+        System.out.println("[ArmoredConvoy] runs " + String.format(Locale.ROOT, "%.3f", speed) + " blocks a tick, a sprint being " + ConvoyBalance.SPRINT_PER_TICK);
+        expect(Math.abs(speed - ConvoyBalance.SPEED) <= ConvoyBalance.SPEED * SPEED_SLACK, "The convoy ran " + speed + " blocks a tick, not " + ConvoyBalance.SPEED);
+
+        context.takeScreenshot("armored-convoy-coming");
+        float before = server.computeOnServer(minecraft ->
+        {
+            heal(minecraft);
+            System.out.println("[ArmoredConvoy] the player stands at " + player(minecraft).getHealth() + " of " + player(minecraft).getMaxHealth());
+            return player(minecraft).getHealth();
+        });
+        waitFor(context, server, 10 * SECOND, "The convoy never bit the player", minecraft -> player(minecraft).getHealth() < before);
+        server.runOnServer(minecraft ->
+        {
+            float taken = before - player(minecraft).getHealth();
+            expect(Math.abs(taken - ConvoyBalance.BITE_DAMAGE) < 0.5 || Math.abs(taken - ConvoyBalance.BITE_DAMAGE - ConvoyBalance.CAR_DAMAGE) < 0.5,
+                    "The bite took " + taken + ", not " + ConvoyBalance.BITE_DAMAGE);
+            System.out.println("[ArmoredConvoy] the first blow took " + taken);
+        });
+        context.takeScreenshot("armored-convoy-bite");
+    }
+
+    /** The convoy held still and seen without its darkness, from above its flank, to show its body along the tunnel. */
+    private static void portrait(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
+    {
+        server.runCommand("tick freeze");
+        double[] look = server.computeOnServer(minecraft ->
+        {
+            var segment = convoy(minecraft).segments()[1];
+            return new double[] { segment[0], segment[1] };
+        });
+        double along = haunt.along(look[0], look[1]);
+        double[] eye = haunt.point(Math.max(0, along - 12));
+        server.runCommand("gamemode spectator @a");
+        server.runCommand("effect clear @a");
+        server.runCommand("effect give @a minecraft:night_vision 30 0 true");
+        server.runCommand("execute in voidheart:daedalus run tp @a " + aimedPose(eye[0] + 3.5, haunt.feetY() + 4.5, eye[1] + 3.5, look[0], haunt.feetY() + 2, look[1]));
+        context.waitTicks(10);
+        hideGui(context, true);
+        context.takeScreenshot("armored-convoy-stand-in");
+        hideGui(context, false);
+        server.runCommand("effect clear @a");
+        server.runCommand("gamemode survival @a");
+        double[] back = haunt.point(4);
+        server.runCommand("execute in voidheart:daedalus run tp @a " + String.format(Locale.ROOT, "%.3f %d %.3f", back[0], haunt.feetY(), back[1]));
+        server.runCommand("tick unfreeze");
+    }
+
+    /** Nothing a player deals harms it. */
+    private static void unharmed(TestServerContext server, ConvoyHaunt haunt)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var convoy = convoy(minecraft);
+            var sources = level.damageSources();
+            expect(!convoy.hurtServer(level, sources.playerAttack(player(minecraft)), 100), "A player's blow harmed the convoy");
+            expect(!convoy.hurtServer(level, sources.magic(), 100), "Magic harmed the convoy");
+            expect(!convoy.hurtServer(level, sources.onFire(), 100), "Fire harmed the convoy");
+            expect(!convoy.hurtServer(level, sources.explosion(null, null), 100), "A blast harmed the convoy");
+            expect(convoy.getHealth() == convoy.getMaxHealth() && convoy.getMaxHealth() == (float) ConvoyBalance.HEALTH,
+                    "The convoy stands at " + convoy.getHealth() + " of " + convoy.getMaxHealth());
+        });
+    }
+
+    /** A player stepping into the hall past the tunnel's end draws it toward the end, but never out of the tunnel. */
+    private static void keepsToItsHaunt(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
+    {
+        server.runOnServer(GameTestKit::heal);
+        double[] hall = haunt.point(-6);
+        int[] step = haunt.heading(0);
+        server.runCommand("execute in voidheart:daedalus run tp @a " + String.format(Locale.ROOT, "%.3f %d %.3f", hall[0] - step[0] * 6.0, haunt.feetY(), hall[1] - step[1] * 6.0));
+        context.waitTicks(ConvoyBalance.LEAVE_GRACE - 10);
+        server.runOnServer(minecraft ->
+        {
+            var convoy = convoy(minecraft);
+            expect(convoy != null && convoy.stage() == ArmoredConvoy.Stage.HUNTING, "The convoy left before its grace was up");
+            for (var segment : convoy.segments())
+            {
+                expect(haunt.holds(segment[0], haunt.feetY(), segment[1]), "A segment of the convoy stood at " + segment[0] + " " + segment[1] + ", outside its haunt");
+            }
+        });
+    }
+
+    /** The player is in the hall, not the tunnel: it comes apart and is gone; back in at once, the clock starts at half a minute. */
+    private static void leaves(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
+    {
+        waitFor(context, server, ConvoyBalance.LEAVE_GRACE + ConvoyBalance.COMING_APART + SECOND, "The convoy never left its empty haunt",
+                minecraft -> convoy(minecraft) == null);
+        double[] start = haunt.point(4);
+        server.runCommand("execute in voidheart:daedalus run tp @a " + String.format(Locale.ROOT, "%.3f %d %.3f", start[0], haunt.feetY(), start[1]));
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var haunting = haunting(minecraft, haunt);
+            expect(haunting.clock().phase() == Phase.QUIET, "The haunt's clock stands " + haunting.clock().phase() + " after its convoy left");
+            expect(haunting.clock().elapsed() >= ConvoyBalance.REENTRY_START, "Back in at once, the clock started at " + haunting.clock().elapsed() + " ticks");
+        });
+        server.runCommand("gamemode creative @a");
+    }
+
+    private static ConvoyHauntings.Haunting haunting(MinecraftServer minecraft, ConvoyHaunt haunt)
+    {
+        return ConvoyHauntings.running(VoidDaedalus.level(minecraft)).get(haunt.id());
+    }
+
+    private static ArmoredConvoy convoy(MinecraftServer minecraft)
+    {
+        var level = VoidDaedalus.level(minecraft);
+        var player = player(minecraft);
+        var found = level.getEntities(VoidHeartEntities.ARMORED_CONVOY, new AABB(player.blockPosition()).inflate(256, 32, 256), convoy -> convoy.isAlive());
+        return found.isEmpty() ? null : found.getFirst();
+    }
+
+    /** A dry trunk tunnel from hall to hall with neither gate nor cave-in, near the middle of the world. */
+    private static ConvoyHaunt findHaunt(long seed)
+    {
+        for (int radius = 0; radius < SEARCH; radius++)
+        {
+            for (int z = -radius; z <= radius; z++)
+            {
+                for (int x = -radius; x <= radius; x++)
+                {
+                    var pos = new DistrictPos(x, z);
+                    var next = new DistrictPos(x + 1, z);
+                    if (!UnderwayNetwork.isLineRow(seed, z) || UnderwayNetwork.regionRuin(seed, pos) != UnderwayRuin.DRY || UnderwayNetwork.regionRuin(seed, next) != UnderwayRuin.DRY)
+                        continue;
+                    var haunts = ConvoyHaunts.trunkAfter(seed, pos, true);
+                    if (haunts.size() == 1)
+                        return haunts.getFirst();
+                }
+            }
+        }
+        throw new AssertionError("No dry trunk tunnel within " + SEARCH + " districts");
+    }
+
+    private static void load(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
+    {
+        double[] a = haunt.point(-20), b = haunt.point(haunt.length() + 20);
+        int x0 = (int) Math.floor(Math.min(a[0], b[0])), x1 = (int) Math.ceil(Math.max(a[0], b[0]));
+        int z0 = (int) Math.floor(Math.min(a[1], b[1])) - 8, z1 = (int) Math.ceil(Math.max(a[1], b[1])) + 8;
+        server.runCommand("execute in voidheart:daedalus run forceload add " + x0 + " " + z0 + " " + x1 + " " + z1);
+        double[] middle = haunt.point(haunt.length() / 2);
+        server.runCommand("execute in voidheart:daedalus run tp @a " + String.format(Locale.ROOT, "%.3f %d %.3f", middle[0], haunt.feetY(), middle[1]));
+    }
+
+    private static void waitWritten(ClientGameTestContext context, TestServerContext server, ConvoyHaunt haunt)
+    {
+        double[] middle = haunt.point(haunt.length() / 2);
+        waitFor(context, server, CHUNK_TIMEOUT_TICKS, "The tunnel was never written", minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var pos = net.minecraft.core.BlockPos.containing(middle[0], haunt.feetY() + 2, middle[1]);
+            return level.isLoaded(pos) && level.getBlockState(pos).isAir() && !level.getBlockState(pos.below(3)).isAir();
+        });
+    }
+}

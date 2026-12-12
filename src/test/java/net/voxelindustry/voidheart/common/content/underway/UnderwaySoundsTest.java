@@ -24,7 +24,7 @@ class UnderwaySoundsTest
     private static final Path SOUNDS = Path.of("src/main/resources/assets/voidheart/sounds.json");
     private static final List<String> CALM = List.of("ambient.underway.loop", "ambient.underway.mood", "ambient.underway.additions", "block.underway_cabinet.hum",
             "block.underway_machine.throb");
-    private static final Pattern WARNING = Pattern.compile("^(block\\.underway_(?!cabinet\\.hum|machine\\.throb)|entity\\.(stoker|marshal|gunlayer)\\.|block\\.(stoker_whistle|marshal_lamp|gunlayer_rangefinder)\\.)");
+    private static final Pattern WARNING = Pattern.compile("^(block\\.underway_(?!cabinet\\.hum|machine\\.throb)|entity\\.(stoker|marshal|gunlayer|armored_convoy)\\.|block\\.(stoker_whistle|marshal_lamp|gunlayer_rangefinder)\\.)");
     /** What the Underway's code plays straight from vanilla as a warning: the klaxon and pings, the steam, the whine, the bursts, doors and shutters. */
     private static final List<String> VANILLA_WARNINGS = List.of("minecraft:note/", "minecraft:random/fizz", "minecraft:mob/guardian/", "minecraft:random/explode",
             "minecraft:mob/breeze/", "minecraft:block/iron_door/", "minecraft:block/iron_trapdoor/", "minecraft:event/raid/", "minecraft:ambient/underwater/enter",
@@ -49,6 +49,20 @@ class UnderwaySoundsTest
                 assertThat(warnings.get(file)).as("the warnings sounding %s, which %s borrows", file, key).isNull();
                 assertThat(VANILLA_WARNINGS).as("the vanilla warnings %s takes after", key).noneMatch(file::startsWith);
             }
+        }
+    }
+
+    /** The convoy's whistle is its own warning: no other warning of the Underway sounds like it. */
+    @Test
+    void theConvoysWhistleIsItsOwn() throws IOException
+    {
+        var sounds = JsonParser.parseString(Files.readString(SOUNDS)).getAsJsonObject();
+        var whistle = files(sounds, "entity.armored_convoy.whistle");
+        assertThat(whistle).isNotEmpty();
+        for (var key : sounds.keySet())
+        {
+            if (WARNING.matcher(key).find() && !key.startsWith("entity.armored_convoy."))
+                assertThat(files(sounds, key)).as("what %s sounds", key).doesNotContainAnyElementsOf(whistle);
         }
     }
 

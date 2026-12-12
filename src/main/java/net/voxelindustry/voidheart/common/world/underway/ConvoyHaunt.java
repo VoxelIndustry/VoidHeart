@@ -105,6 +105,35 @@ public record ConvoyHaunt(String id, List<Span> spans, int feetY, int height)
         return along;
     }
 
+    /**
+     * @param margin how far from the walls and the closed ends the point must stay, as half a body's width
+     * @return the nearest point to {x, z} that lies in the haunt at least that far from its walls and its two ends, as {x, z}
+     */
+    public double[] clamp(double x, double z, double margin)
+    {
+        double[] best = null;
+        double nearest = Double.MAX_VALUE;
+        for (int i = 0; i < spans.size(); i++)
+        {
+            var span = spans.get(i);
+            double side = Math.max(0, span.halfWidth() - margin);
+            double low = span.openStart() ? -side : i == 0 ? margin : 0;
+            double high = span.length() + (span.openEnd() ? side : i == spans.size() - 1 ? -margin : 0);
+            double t = Math.clamp(span.project(x, z), low, Math.max(low, high));
+            double across = (x - span.startX()) * span.stepZ() - (z - span.startZ()) * span.stepX();
+            across = Math.clamp(across, -side, side);
+            double px = span.startX() + span.stepX() * t + span.stepZ() * across;
+            double pz = span.startZ() + span.stepZ() * t - span.stepX() * across;
+            double away = (px - x) * (px - x) + (pz - z) * (pz - z);
+            if (away < nearest)
+            {
+                nearest = away;
+                best = new double[] { px, pz };
+            }
+        }
+        return best;
+    }
+
     /** @return the point of the middle line that far down the haunt, as {x, z} */
     public double[] point(double along)
     {

@@ -31,6 +31,35 @@ public final class ConvoyBalance
     /** It never forms nearer than this to a player. */
     public static final int FORM_LEAST   = 16;
 
+    public static final double HEALTH = 1000;
+    /** Its bite, before armour: an unarmoured player dies of one. */
+    public static final double BITE_DAMAGE = 50;
+    public static final float  CAR_DAMAGE  = 8;
+    /** A sprinting player covers 5.612 blocks a second; it runs at nine tenths of that. */
+    public static final double SPRINT_PER_TICK = 5.612 / SECOND;
+    public static final double SPEED = SPRINT_PER_TICK * 0.9;
+    /** How far its head turns in a tick, so a U-turn takes it about two and a half seconds. */
+    public static final float  TURN_DEGREES = 3.6F;
+    /** Half its head's width, which it keeps from the tunnel's walls. */
+    public static final double HEAD_HALF = 2;
+    public static final float  WIDTH = 4;
+    public static final float  HEIGHT = 4;
+    /** The head and its cars, each this long, the cars following where the head went. */
+    public static final int    SEGMENTS = 4;
+    public static final double SEGMENT_LENGTH = (double) BODY_LENGTH / SEGMENTS;
+    /** How far past its snout its bite reaches. */
+    public static final double BITE_REACH = 2;
+    public static final int    BITE_EVERY = 30;
+    public static final int    CAR_EVERY  = 10;
+    public static final double CAR_SHOVE  = 0.6;
+    /** How long the darkness it brings lasts on a player, renewed while it stands. */
+    public static final int    DARKNESS_TICKS   = 3 * SECOND;
+    public static final int    DARKNESS_RENEW   = SECOND;
+    /** How loud each whistle is: the far one barely heard. */
+    public static final float  FAR_VOLUME   = 0.35F;
+    public static final float  NEAR_VOLUME  = 0.7F;
+    public static final float  CLOSE_VOLUME = 1.2F;
+
     private ConvoyBalance()
     {
     }

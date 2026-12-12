@@ -176,6 +176,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.DIVER, DiverRender::new);
         EntityRenderers.register(VoidHeartEntities.REGISTRAR, RegistrarRender::new);
         EntityRenderers.register(VoidHeartEntities.PENDULUM, PendulumRender::new);
+        EntityRenderers.register(VoidHeartEntities.ARMORED_CONVOY, ArmoredConvoyRender::new);
         EntityRenderers.register(VoidHeartEntities.KERNACIAN_MESS, net.voxelindustry.voidheart.client.render.atelier.KernacianMessRender::new);
         EntityRenderers.register(VoidHeartEntities.TREANT, TreantRender::new);
         EntityRenderers.register(VoidHeartEntities.MARIONETTE_SOLDIER,

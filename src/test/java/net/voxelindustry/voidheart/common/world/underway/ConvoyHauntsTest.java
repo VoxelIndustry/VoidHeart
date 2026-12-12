@@ -130,6 +130,36 @@ class ConvoyHauntsTest
         }
     }
 
+    /** Held to the haunt, a body half as wide as the margin keeps clear of its walls and its ends, round the gallery's bends too. */
+    @Test
+    void aBodyHeldToTheHauntStaysInsideIt()
+    {
+        for (long seed : SEEDS)
+        {
+            var site = AtelierSite.ofRegion(seed, 1, -1);
+            var haunts = List.of(ConvoyHaunts.gallery(site), ConvoyHaunts.trunkAfter(seed, lineColumn(seed, 2), false).getFirst());
+            for (var haunt : haunts)
+            {
+                double[] first = haunt.point(0);
+                for (int dz = -40; dz <= 40; dz += 3)
+                {
+                    for (int dx = -40; dx <= 40; dx += 3)
+                    {
+                        double[] held = haunt.clamp(first[0] + dx * 3, first[1] + dz * 3, 2);
+                        for (int corner = 0; corner < 4; corner++)
+                        {
+                            double cx = held[0] + ((corner & 1) == 0 ? -1.9 : 1.9), cz = held[1] + ((corner & 2) == 0 ? -1.9 : 1.9);
+                            assertThat(haunt.holds(cx, haunt.feetY(), cz)).as("%s holding %f %f", haunt.id(), cx, cz).isTrue();
+                        }
+                        double[] again = haunt.clamp(held[0], held[1], 2);
+                        assertThat(again[0]).isCloseTo(held[0], within(1e-6));
+                        assertThat(again[1]).isCloseTo(held[1], within(1e-6));
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     void aFieldCoversTwiceItsRadiusOfTunnel()
     {
