@@ -185,7 +185,10 @@ public class Knowledge
             sendUnlocked(player, data);
             // Whoever visited the Underway before it taught this learns it too, wherever they stand now
             if (data.getDiscovered().contains(DiscoveryPlaces.UNDERWAY))
+            {
                 BlessedContraptionItem.learn(player, Blueprints.WIDE_COFFERS);
+                BlessedContraptionItem.learn(player, Blueprints.IMPURE_REINCARNATION);
+            }
             // As above, for whoever walked the Daedalus before the Deities waited on it
             if (data.getDiscovered().contains(DiscoveryPlaces.DAEDALUS))
                 BlessedContraptionItem.learn(player, Blueprints.HUNGER_BENEATH);
@@ -205,6 +208,8 @@ public class Knowledge
                     net.voxelindustry.voidheart.common.content.sin.appetite.LoyalTools.find(player);
                 if (place.equals(DiscoveryPlaces.UNDERWAY))
                     BlessedContraptionItem.learn(player, Blueprints.WIDE_COFFERS);
+                if (place.equals(DiscoveryPlaces.UNDERWAY) && BlessedContraptionItem.learn(player, Blueprints.IMPURE_REINCARNATION))
+                    player.sendSystemMessage(Component.translatable(MODID + ".impure_reincarnation.found"));
             });
             if (player.containerMenu instanceof KnowledgeRepositoryMenu)
             {

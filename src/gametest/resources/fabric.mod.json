@@ -33,6 +33,7 @@
       "net.voxelindustry.voidheart.gametest.AbominationScenesClientTest",
       "net.voxelindustry.voidheart.gametest.LevitationBeltClientTest",
       "net.voxelindustry.voidheart.gametest.SecondHeartClientTest",
+      "net.voxelindustry.voidheart.gametest.ImpureReincarnationClientTest",
       "net.voxelindustry.voidheart.gametest.TwinVentricleClientTest",
       "net.voxelindustry.voidheart.gametest.AvengingReachClientTest",
       "net.voxelindustry.voidheart.gametest.PocketHoldClientTest",
