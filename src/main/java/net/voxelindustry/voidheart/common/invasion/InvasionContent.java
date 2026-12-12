@@ -256,6 +256,17 @@ public final class InvasionContent
         return flesh.contains(block);
     }
 
+    /**
+     * Whether a block is anything a breach grew: its flesh in all its forms, its arteries, or its bile.
+     */
+    public static boolean isWork(net.minecraft.world.level.block.state.BlockState state)
+    {
+        if (flesh.contains(state.getBlock()) || state.is(BREACH_ARTERY))
+            return true;
+        var fluid = state.getFluidState().getType();
+        return fluid == ACID || fluid == ACID_FLOWING;
+    }
+
     public static BlockState ribState(RibPlan.Part part)
     {
         return switch (part)

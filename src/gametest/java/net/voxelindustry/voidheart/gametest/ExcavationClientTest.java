@@ -139,6 +139,7 @@ public class ExcavationClientTest implements FabricClientGameTest
 
             gnawerKeeps(context, server);
             gnawerErases(context, server);
+            gnawerChokes(context, server);
             gnawerDropsItsPickaxe(context, server);
             clearScene(server);
         }
@@ -1215,6 +1216,35 @@ public class ExcavationClientTest implements FabricClientGameTest
         expect(erased == 3 * 3 * 2, "Expected the second box erased, got " + erased + " air");
         var after = server.computeOnServer(minecraft -> count(chest(minecraft), Items.STONE));
         expect(after == chestStone, "Expected nothing kept while erasing, the chest went from " + chestStone + " to " + after + " stone");
+    }
+
+    /**
+     * Reaching what a breach grew, it chokes: the flesh stays, the box is dropped and its stakes taken up, and only a box staked anew sets it eating again.
+     */
+    private static void gnawerChokes(ClientGameTestContext context, TestServerContext server)
+    {
+        var top = new BlockPos(GX + 2, FLAT_FEET + 2, -10);
+        var low = new BlockPos(GX + 4, FLAT_FEET, -8);
+        server.runCommand("fill " + top.getX() + " " + FLAT_FEET + " " + top.getZ() + " " + low.getX() + " " + (top.getY() - 1) + " " + low.getZ() + " stone");
+        var flesh = new BlockPos(GX + 3, FLAT_FEET, -9);
+        setBlock(server, flesh, "voidheart:breach_flesh");
+
+        placeStakesAndLink(context, server, low, top);
+        waitFor(context, server, 1200, () -> "Expected the Gnawer to choke on the breach's flesh", minecraft -> gnawer(minecraft).isChoked());
+        expect(server.computeOnServer(minecraft -> gnawer(minecraft).box() == null), "Expected the Gnawer to give up its box on choking");
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(flesh).is(net.voxelindustry.voidheart.common.invasion.InvasionContent.BREACH_FLESH)),
+                "Expected the flesh it choked on left standing");
+        expect(server.computeOnServer(minecraft -> !minecraft.overworld().getBlockState(low).is(GnawerContent.GNAWING_STAKE)
+                && !minecraft.overworld().getBlockState(top).is(GnawerContent.GNAWING_STAKE)), "Expected both stakes taken up on choking");
+        // The layer over the flesh went first, the top one down
+        var eaten = server.computeOnServer(minecraft -> airIn(minecraft, new BlockPos(low.getX(), FLAT_FEET + 1, low.getZ()), new BlockPos(top.getX(), top.getY() - 1, top.getZ())));
+        expect(eaten == 3 * 3, "Expected the layer over the flesh eaten before it choked, got " + eaten + " air");
+
+        // Staked anew over clean ground, it eats again
+        server.runCommand("fill " + top.getX() + " " + FLAT_FEET + " " + top.getZ() + " " + low.getX() + " " + (top.getY() - 1) + " " + low.getZ() + " stone");
+        placeStakesAndLink(context, server, low, top);
+        expect(!server.computeOnServer(minecraft -> gnawer(minecraft).isChoked()), "Expected a new box to clear its choking");
+        waitFor(context, server, 1200, () -> "Expected the Gnawer to finish the clean box", minecraft -> gnawer(minecraft).isFinished());
     }
 
     private static void gnawerDropsItsPickaxe(ClientGameTestContext context, TestServerContext server)
