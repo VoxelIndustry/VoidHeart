@@ -64,11 +64,41 @@ public final class ShoresCitadel implements ShoresStructure
     static final int FIRST_BAY     = 26, BAY = 8, LAST_BAY = 82;
     static final int LANCET_LOW    = 10, LANCET_HIGH = 21;
     static final int TURRET_TOP    = 44;
-    static final int DAIS_V0       = 73, DAIS_V1 = 82, DAIS_HALF = 8, DAIS_STAIR_HALF = 6, DAIS_RISE = 3;
+    static final int DAIS_V0       = 73, DAIS_V1 = 82, DAIS_HALF = 8, DAIS_STAIR_HALF = 6;
+    /** How high the dais stands over the hall's floor. */
+    public static final int DAIS_RISE = 3;
     public static final int THRONE_V = 78;
     static final int SPIRE_V0      = 86, SPIRE_V1 = 96, SPIRE_HALF = 6, SPIRE_TOP = 62;
     /** How far under the spire's cap throne sight looks out from. */
     static final int EYE_UNDER_TOP = 4;
+    /** Where its pilgrim hovers in the nave: how far either side of the aisle, the rows along it and the one in the aisle itself. */
+    static final int    STATION_U     = 6;
+    static final int[]  STATION_ROWS  = { 36, 56 };
+    static final int    STATION_AISLE = 46;
+    /** How far over the floor its hem hangs. */
+    static final double STATION_HOVER = 1;
+    /**
+     * Raised slabs standing a block out of the nave clear of its stations, which stay dry when the floor floods: each the u0, u1, v0, v1 of its top, climbed by
+     * a stair along each end.
+     */
+    static final int[][] SLABS = { { -9, -7, 29, 31 }, { 7, 9, 29, 31 }, { -9, -7, 45, 47 }, { 7, 9, 45, 47 }, { -9, -7, 62, 64 }, { 7, 9, 62, 64 } };
+    /**
+     * The Lamplighter's lamps, only in its hall: each the u and v of its stand and the height the stand rises from, one on each raised slab's middle, a
+     * pair against the side walls between the slabs' last rows and a pair flanking the dais's stairs. All stand clear of the way's lanes up the nave and
+     * of every line its keeper drifts along between its stations, so the middle of the nave is left dark between them.
+     */
+    public static final int[][] LAMPS = { { -8, 30, 1 }, { 8, 30, 1 }, { -8, 46, 1 }, { 8, 46, 1 }, { -8, 63, 1 }, { 8, 63, 1 }, { -10, 54, 0 }, { 10, 54, 0 },
+            { -9, 70, 0 }, { 9, 70, 0 } };
+    /** How many blocks of ashlar a lamp stands on. */
+    public static final int LAMP_STAND = 2;
+    /**
+     * The Tallyman's tally stones, only in its hall, laid as the lamps are: one on each raised slab's middle and a pair flanking the dais's stairs, so no
+     * place on its floor lies far from one.
+     */
+    public static final int[][] TALLIES = { { -8, 30, 1 }, { 8, 30, 1 }, { -8, 46, 1 }, { 8, 46, 1 }, { -8, 63, 1 }, { 8, 63, 1 }, { -9, 70, 0 },
+            { 9, 70, 0 } };
+    /** How many blocks of ashlar a tally stone stands on. */
+    public static final int TALLY_STAND = 1;
 
     private static final long WAY_SALT = 0x3A7_5E1L;
 
@@ -162,6 +192,107 @@ public final class ShoresCitadel implements ShoresStructure
     public int[] beforeThrone()
     {
         return new int[] { axis, level + DAIS_RISE, -(forecourt + THRONE_V - 3) };
+    }
+
+    /** The throne hall's open inside in world coordinates, x0, y0, z0, x1, y1, z1 inclusive, its floor under y0. */
+    public int[] hall()
+    {
+        int lift = grand ? GRAND_LIFT : 0;
+        return new int[] { axis - HALL_INNER, level, -(forecourt + HALL_V1 - 2), axis + HALL_INNER, level + WALL_TOP + lift, -(forecourt + HALL_V0 + 2) };
+    }
+
+    /** Whether a place lies in the throne hall's open inside. */
+    public boolean inHall(double x, double y, double z)
+    {
+        int[] hall = hall();
+        return x >= hall[0] && x < hall[3] + 1 && y >= hall[1] && y < hall[4] + 1 && z >= hall[2] && z < hall[5] + 1;
+    }
+
+    /**
+     * Where its pilgrim hovers in the hall, in world coordinates x, the height its hem hangs at and z, each the middle of a block: its throne first, over
+     * the dais before the seat, then the nave's, two rows either side of the aisle and one in it.
+     */
+    public List<double[]> stations()
+    {
+        var stations = new ArrayList<double[]>();
+        stations.add(station(0, THRONE_V - 3, DAIS_RISE));
+        for (int v : STATION_ROWS)
+        {
+            stations.add(station(-STATION_U, v, 0));
+            stations.add(station(STATION_U, v, 0));
+        }
+        stations.add(station(0, STATION_AISLE, 0));
+        return stations;
+    }
+
+    private double[] station(int u, int v, int floor)
+    {
+        return new double[] { axis + u + 0.5, level + floor + STATION_HOVER, -(forecourt + v) + 0.5 };
+    }
+
+    /** The raised slabs' tops in world coordinates x0, z0, x1, z1 inclusive, a block over the hall's floor. */
+    public List<int[]> slabs()
+    {
+        var slabs = new ArrayList<int[]>();
+        for (int[] slab : SLABS)
+            slabs.add(new int[] { axis + slab[0], -(forecourt + slab[3]), axis + slab[1], -(forecourt + slab[2]) });
+        return slabs;
+    }
+
+    /** Whether its hall is the Lamplighter's, lit by lamps on stands. */
+    public boolean lamplit()
+    {
+        return plan.pilgrim(dominion) == ShoresPilgrim.LAMPLIGHTER;
+    }
+
+    /** Whether its hall is the Tallyman's, with tally stones on stands. */
+    public boolean tallied()
+    {
+        return plan.pilgrim(dominion) == ShoresPilgrim.TALLYMAN;
+    }
+
+    /** The Tallyman's tally stones in world coordinates x, y, z, each the stone itself on top of its stand; none in any other hall. */
+    public List<int[]> tallies()
+    {
+        var tallies = new ArrayList<int[]>();
+        if (!tallied())
+            return tallies;
+        for (int[] tally : TALLIES)
+            tallies.add(new int[] { axis + tally[0], level + tally[2] + TALLY_STAND, -(forecourt + tally[1]) });
+        return tallies;
+    }
+
+    /** The Lamplighter's lamps in world coordinates x, y, z, each the lamp itself on top of its stand; none in any other hall. */
+    public List<int[]> lamps()
+    {
+        var lamps = new ArrayList<int[]>();
+        if (!lamplit())
+            return lamps;
+        for (int[] lamp : LAMPS)
+            lamps.add(new int[] { axis + lamp[0], level + lamp[2] + LAMP_STAND, -(forecourt + lamp[1]) });
+        return lamps;
+    }
+
+    /** The throne hall's open floor in world coordinates x and z, each a block of air over the floor: not the dais, its stairs, the pilasters or the slabs. */
+    public List<int[]> hallFloor()
+    {
+        var cells = new ArrayList<int[]>();
+        for (int v = HALL_V0 + 2; v <= HALL_V1 - 2; v++)
+            for (int u = -HALL_INNER; u <= HALL_INNER; u++)
+                if (citadelAt(u, v, 0) == AIR && citadelAt(u, v, -1).solid())
+                    cells.add(new int[] { axis + u, -(forecourt + v) });
+        return cells;
+    }
+
+    /** The blocks of the hall's way in, in world coordinates x, y, z: the passage through its south wall at its inner face, which a veil closes. */
+    public List<int[]> wayIn()
+    {
+        var cells = new ArrayList<int[]>();
+        int v = HALL_V0 + 1;
+        for (int u = -PAVED_HALF; u <= PAVED_HALF; u++)
+            for (int h = 0; h < GATE_SPRING + PAVED_HALF - Math.abs(u); h++)
+                cells.add(new int[] { axis + u, level + h, -(forecourt + v) });
+        return cells;
     }
 
     // ---- The land under them
@@ -549,6 +680,34 @@ public final class ShoresCitadel implements ShoresStructure
             for (int u = -PAVED_HALF; u <= PAVED_HALF; u++)
                 if (h < GATE_SPRING + PAVED_HALF - Math.abs(u))
                     box(u, u, GATEHOUSE_V0, HALL_V0 + 1, h, h, AIR);
+
+        // Raised slabs in the nave, a stair up at each end
+        for (int[] slab : SLABS)
+        {
+            box(slab[0], slab[1], slab[2], slab[3], 0, 0, FLAGSTONE);
+            box(slab[0], slab[1], slab[2] - 1, slab[2] - 1, 0, 0, STAIR);
+            box(slab[0], slab[1], slab[3] + 1, slab[3] + 1, 0, 0, STAIR_SOUTH);
+        }
+
+        // The Lamplighter's lamps, each on a short stand of ashlar
+        if (lamplit())
+        {
+            for (int[] lamp : LAMPS)
+            {
+                box(lamp[0], lamp[0], lamp[1], lamp[1], lamp[2], lamp[2] + LAMP_STAND - 1, ASHLAR);
+                box(lamp[0], lamp[0], lamp[1], lamp[1], lamp[2] + LAMP_STAND, lamp[2] + LAMP_STAND, LAMP);
+            }
+        }
+
+        // The Tallyman's tally stones, each on a block of ashlar
+        if (tallied())
+        {
+            for (int[] tally : TALLIES)
+            {
+                box(tally[0], tally[0], tally[1], tally[1], tally[2], tally[2] + TALLY_STAND - 1, ASHLAR);
+                box(tally[0], tally[0], tally[1], tally[1], tally[2] + TALLY_STAND, tally[2] + TALLY_STAND, TALLY);
+            }
+        }
 
         // The dais, climbed by three stairs, and the throne on it
         box(-DAIS_HALF, DAIS_HALF, DAIS_V0, DAIS_V1, 0, DAIS_RISE - 2, ASHLAR);

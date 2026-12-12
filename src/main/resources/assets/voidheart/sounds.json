@@ -5061,6 +5061,153 @@
       }
     ]
   },
+  "entity.backwash.ambient": {
+    "subtitle": "subtitles.voidheart.entity.backwash.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.drowned.ambient_water",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.backwash.hurt": {
+    "subtitle": "subtitles.voidheart.entity.backwash.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.drowned.hurt_water",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.backwash.death": {
+    "subtitle": "subtitles.voidheart.entity.backwash.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.drowned.death_water",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.backwash.step": {
+    "subtitle": "subtitles.voidheart.entity.backwash.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.sand.step",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 0.1
+      }
+    ]
+  },
+  "entity.backwash.rise": {
+    "subtitle": "subtitles.voidheart.entity.backwash.rise",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.emerge",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.backwash.rear": {
+    "subtitle": "subtitles.voidheart.entity.backwash.rear",
+    "sounds": [
+      {
+        "name": "minecraft:entity.drowned.shoot",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.backwash.seize": {
+    "subtitle": "subtitles.voidheart.entity.backwash.seize",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.bite",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.backwash.sink": {
+    "subtitle": "subtitles.voidheart.entity.backwash.sink",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.dig",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.wreckbound.ambient": {
+    "subtitle": "subtitles.voidheart.entity.wreckbound.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.ambient",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.wreckbound.hurt": {
+    "subtitle": "subtitles.voidheart.entity.wreckbound.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.wreckbound.death": {
+    "subtitle": "subtitles.voidheart.entity.wreckbound.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.wreckbound.step": {
+    "subtitle": "subtitles.voidheart.entity.wreckbound.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.wreckbound.bind": {
+    "subtitle": "subtitles.voidheart.entity.wreckbound.bind",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.wreckbound.loose": {
+    "subtitle": "subtitles.voidheart.entity.wreckbound.loose",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.break",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.7
+      }
+    ]
+  },
   "block.void_altar.ignite": {
     "subtitle": "subtitles.voidheart.block.void_altar.ignite",
     "sounds": [
@@ -7942,6 +8089,446 @@
         "name": "minecraft:note/bd",
         "pitch": 0.5,
         "volume": 0.3
+      }
+    ]
+  },
+  "entity.pilgrim.ambient": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.listening",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.pilgrim.hurt": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.allay.hurt",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 0.9
+      }
+    ]
+  },
+  "entity.pilgrim.death": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.death",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.2
+      }
+    ]
+  },
+  "entity.pilgrim.step": {
+    "sounds": [
+      {
+        "name": "minecraft:intentionally_empty",
+        "type": "event"
+      }
+    ]
+  },
+  "entity.pilgrim.wake": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.wake",
+    "sounds": [
+      {
+        "name": "minecraft:block.sculk_shrieker.shriek",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.pilgrim.rune_break": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.rune_break",
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:block.honey_block.break",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.pilgrim.muster": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.muster",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.emerge",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.pilgrim.relic": {
+    "subtitle": "subtitles.voidheart.entity.pilgrim.relic",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.blood_veil.fall": {
+    "subtitle": "subtitles.voidheart.block.blood_veil.fall",
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.slide",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.blood_veil.lift": {
+    "subtitle": "subtitles.voidheart.block.blood_veil.lift",
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.break",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.weeper.weep": {
+    "subtitle": "subtitles.voidheart.entity.weeper.weep",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ghast.ambient",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.weeper.sweep": {
+    "subtitle": "subtitles.voidheart.entity.weeper.sweep",
+    "sounds": [
+      {
+        "name": "minecraft:weather.rain",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block.honey_block.slide",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.weeper.flood": {
+    "subtitle": "subtitles.voidheart.entity.weeper.flood",
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.upwards_ambient",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "item.weepers_veil.spill": {
+    "subtitle": "subtitles.voidheart.item.weepers_veil.spill",
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.slide",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:entity.slime.squish_small",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.weeper.tear": {
+    "subtitle": "subtitles.voidheart.entity.weeper.tear",
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.fall",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.ferryman.sweep": {
+    "subtitle": "subtitles.voidheart.entity.ferryman.sweep",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "pitch": 0.45,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.ferryman.call": {
+    "subtitle": "subtitles.voidheart.entity.ferryman.call",
+    "sounds": [
+      {
+        "name": "minecraft:ambient.underwater.enter",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.ferryman.current": {
+    "subtitle": "subtitles.voidheart.entity.ferryman.current",
+    "sounds": [
+      {
+        "name": "minecraft:ambient.underwater.exit",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:entity.player.splash.high_speed",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.ferryman.flood": {
+    "subtitle": "subtitles.voidheart.entity.ferryman.flood",
+    "sounds": [
+      {
+        "name": "minecraft:ambient/nether/basalt_deltas/long_debris1",
+        "pitch": 0.28,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:ambient/nether/basalt_deltas/long_debris2",
+        "pitch": 0.28,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.lamplighter.gutter": {
+    "subtitle": "subtitles.voidheart.entity.lamplighter.gutter",
+    "sounds": [
+      {
+        "name": "minecraft:fire/fire",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.lamplighter.snuff": {
+    "subtitle": "subtitles.voidheart.entity.lamplighter.snuff",
+    "sounds": [
+      {
+        "name": "minecraft:block/candle/extinguish1",
+        "pitch": 0.5,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:block/candle/extinguish2",
+        "pitch": 0.5,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 0.6,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.lamplighter.kindle": {
+    "subtitle": "subtitles.voidheart.entity.lamplighter.kindle",
+    "sounds": [
+      {
+        "name": "minecraft:fire/ignite",
+        "pitch": 0.8,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.dark_hand.rise": {
+    "subtitle": "subtitles.voidheart.entity.dark_hand.rise",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.dig",
+        "type": "event",
+        "pitch": 1.7,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.dark_hand.grasp": {
+    "subtitle": "subtitles.voidheart.entity.dark_hand.grasp",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.bite",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.9
+      }
+    ]
+  },
+  "item.lamplighters_snuffer.shade": {
+    "subtitle": "subtitles.voidheart.item.lamplighters_snuffer.shade",
+    "sounds": [
+      {
+        "name": "minecraft:block.candle.extinguish",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.tallyman.mark": {
+    "subtitle": "subtitles.voidheart.entity.tallyman.mark",
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.work_cartographer",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.tally_mark.stroke": {
+    "subtitle": "subtitles.voidheart.entity.tally_mark.stroke",
+    "sounds": [
+      {
+        "name": "minecraft:ui.cartography_table.take_result",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.tally_mark.struck": {
+    "subtitle": "subtitles.voidheart.entity.tally_mark.struck",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.tally_mark.fall": {
+    "subtitle": "subtitles.voidheart.entity.tally_mark.fall",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.return",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.tally_mark.slam": {
+    "subtitle": "subtitles.voidheart.entity.tally_mark.slam",
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.attack_impact",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 1.0
+      }
+    ]
+  },
+  "item.tallymans_ledger.again": {
+    "subtitle": "subtitles.voidheart.item.tallymans_ledger.again",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.crit",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.almoner.fling": {
+    "subtitle": "subtitles.voidheart.entity.almoner.fling",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_gold",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.almoner.drift": {
+    "subtitle": "subtitles.voidheart.entity.almoner.drift",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.biting_coin.land": {
+    "subtitle": "subtitles.voidheart.entity.biting_coin.land",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.hit",
+        "type": "event",
+        "pitch": 1.8,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.biting_coin.open": {
+    "subtitle": "subtitles.voidheart.entity.biting_coin.open",
+    "sounds": [
+      {
+        "name": "minecraft:block.copper_trapdoor.open",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.biting_coin.snap": {
+    "subtitle": "subtitles.voidheart.entity.biting_coin.snap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker_fangs.attack",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 1.0
       }
     ]
   }

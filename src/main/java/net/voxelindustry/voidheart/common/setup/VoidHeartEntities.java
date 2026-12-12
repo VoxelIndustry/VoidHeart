@@ -168,6 +168,20 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckEngine> WRECK_ENGINE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris> WRECK_DEBRIS;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Gleaner> GLEANER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Backwash> BACKWASH;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound> WRECKBOUND;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Weeper> WEEPER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear> WEEPER_TEAR;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep> WEEPER_SWEEP;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman> FERRYMAN;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent> FERRYMAN_CURRENT;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Lamplighter> LAMPLIGHTER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.DarkHand> DARK_HAND;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Tallyman> TALLYMAN;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark> TALLY_MARK;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Almoner> ALMONER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin> BITING_COIN;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.PurseCoin>  PURSE_COIN;
 
     public static void registerEntities()
     {
@@ -312,6 +326,96 @@ public class VoidHeartEntities
                 .eyeHeight(1.15F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(GLEANER, net.voxelindustry.voidheart.common.content.shores.natives.Gleaner.createAttributes());
+        // Raised out of the tide near a player and gone when it sinks, never kept with the world
+        BACKWASH = register("backwash", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.natives.Backwash::new, MobCategory.MONSTER)
+                .sized(0.8F, 3.4F)
+                .eyeHeight(3.0F)
+                .clientTrackingRange(10)
+                .noSave());
+        FabricDefaultAttributeRegistry.register(BACKWASH, net.voxelindustry.voidheart.common.content.shores.natives.Backwash.createAttributes());
+        WRECKBOUND = register("wreckbound", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound::new, MobCategory.MONSTER)
+                .sized(1.2F, 2.4F)
+                .eyeHeight(1.9F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(WRECKBOUND, net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound.createAttributes());
+        WEEPER = register("weeper", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Weeper::new, MobCategory.MONSTER)
+                .sized(1.2F, 3.5F)
+                .eyeHeight(3.0F)
+                .fireImmune()
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(WEEPER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        WEEPER_TEAR = register("weeper_tear", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear::new, MobCategory.MISC)
+                .sized(0.5F, 0.1F)
+                .clientTrackingRange(8)
+                .updateInterval(20));
+        WEEPER_SWEEP = register("weeper_sweep", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep::new, MobCategory.MISC)
+                .sized(0.5F, 0.5F)
+                .clientTrackingRange(12)
+                .updateInterval(2));
+        FERRYMAN = register("ferryman", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman::new, MobCategory.MONSTER)
+                .sized(1.2F, 3.5F)
+                .eyeHeight(3.0F)
+                .fireImmune()
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(FERRYMAN, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        // Never moves once sent: its lane is synced in its data
+        LAMPLIGHTER = register("lamplighter", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Lamplighter::new,
+                        MobCategory.MONSTER)
+                .sized(1.2F, 3.5F)
+                .eyeHeight(3.0F)
+                .fireImmune()
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(LAMPLIGHTER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        DARK_HAND = register("dark_hand", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.DarkHand>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.DarkHand::new, MobCategory.MISC)
+                .sized(0.8F, 1.2F)
+                .clientTrackingRange(8)
+                .updateInterval(20)
+                .noSave()
+                .noSummon());
+        TALLYMAN = register("tallyman", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Tallyman::new,
+                        MobCategory.MONSTER)
+                .sized(1.2F, 3.5F)
+                .eyeHeight(3.0F)
+                .fireImmune()
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(TALLYMAN, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        // Follows its player every tick while it counts
+        TALLY_MARK = register("tally_mark", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyMark::new, MobCategory.MISC)
+                .sized(0.5F, 0.5F)
+                .clientTrackingRange(8)
+                .updateInterval(1)
+                .noSave()
+                .noSummon());
+        ALMONER = register("almoner", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Almoner::new,
+                        MobCategory.MONSTER)
+                .sized(1.2F, 3.5F)
+                .eyeHeight(3.0F)
+                .fireImmune()
+                .clientTrackingRange(12));
+        FabricDefaultAttributeRegistry.register(ALMONER, net.voxelindustry.voidheart.common.content.shores.pilgrim.Pilgrim.createAttributes());
+        BITING_COIN = register("biting_coin", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.BitingCoin::new, MobCategory.MISC)
+                .sized(0.75F, 0.15F)
+                .clientTrackingRange(8)
+                .updateInterval(20)
+                .noSave()
+                .noSummon());
+        PURSE_COIN = register("purse_coin", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.PurseCoin>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.PurseCoin::new, MobCategory.MISC)
+                .sized(0.75F, 0.15F)
+                .clientTrackingRange(8)
+                .updateInterval(20)
+                .noSave()
+                .noSummon());
+        FERRYMAN_CURRENT = register("ferryman_current", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent>of(
+                        net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent::new, MobCategory.MISC)
+                .sized(0.5F, 0.5F)
+                .clientTrackingRange(12)
+                .updateInterval(20));
         WRECK_DEBRIS = register("wreck_debris", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.army.WreckDebris>of(
                         net.voxelindustry.voidheart.common.content.shores.army.WreckDebris::new, MobCategory.MISC)
                 .sized(0.9F, 0.9F)

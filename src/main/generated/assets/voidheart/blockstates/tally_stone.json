@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "voidheart:block/tally_stone_dark"
+    },
+    "lit=true": {
+      "model": "voidheart:block/tally_stone_lit"
+    }
+  }
+}

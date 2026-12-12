@@ -27,7 +27,11 @@ public enum ShoresBuild
     /** The crucible on a kiln's hearth, where captives are made Taken. */
     KILN,
     /** A block of a wreck, which the wreck itself says the block of. */
-    WRECK;
+    WRECK,
+    /** One of the Lamplighter's lamps, lit, on the stand its hall raises for it. */
+    LAMP,
+    /** One of the Tallyman's tally stones, lit, on the stand its hall raises for it. */
+    TALLY;
 
     private static final ShoresBuild[] VALUES = values();
 

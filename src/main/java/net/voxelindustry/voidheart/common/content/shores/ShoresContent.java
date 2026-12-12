@@ -38,9 +38,15 @@ public final class ShoresContent
 
     // What the Weeping leaves on open ground, drying once it stops
     public static Block BLACK_BLOOD_POOL;
+    public static Block BLOOD_VEIL;
 
     // What stands on each muster kiln's hearth, where captives are made Taken
     public static Block KILN_CRUCIBLE;
+
+    // The Lamplighter's lamps in its hall, snuffed and kindled in its fight
+    public static Block NAVE_LAMP;
+    public static Block TALLY_STONE;
+    public static Block COIN_DRIFT;
 
     /** The light a rune panel's lit lines give the hall around them. */
     public static final int RUNE_LIGHT = 7;
@@ -105,6 +111,16 @@ public final class ShoresContent
                 .noLootTable()
                 .pushReaction(PushReaction.POPPED), false);
 
+        BLOOD_VEIL = VoidHeartBlocks.registerBlock("blood_veil", net.voxelindustry.voidheart.common.content.shores.pilgrim.BloodVeilBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BLACK)
+                        .sound(SoundType.HONEY_BLOCK)
+                        .strength(-1, 3600000)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), false);
+
         KILN_CRUCIBLE = VoidHeartBlocks.registerBlock("kiln_crucible", net.voxelindustry.voidheart.common.content.shores.army.KilnCrucibleBlock::new,
                 BlockBehaviour.Properties.of()
                         .mapColor(MapColor.TERRACOTTA_BLACK)
@@ -115,6 +131,45 @@ public final class ShoresContent
                         .lightLevel(state -> net.voxelindustry.voidheart.common.content.shores.army.KilnCrucibleBlock.LIGHT)
                         .noOcclusion()
                         .noLootTable()
+                        .pushReaction(PushReaction.IMMOVEABLE), true);
+        registerLamps();
+        registerDrifts();
+    }
+
+    private static void registerDrifts()
+    {
+        COIN_DRIFT = VoidHeartBlocks.registerBlock("coin_drift", net.voxelindustry.voidheart.common.content.shores.pilgrim.CoinDriftBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.GOLD)
+                        .sound(net.voxelindustry.voidheart.common.content.shores.pilgrim.CoinDriftBlock.CLINKING)
+                        .strength(-1, 3600000)
+                        .speedFactor(net.voxelindustry.voidheart.common.content.shores.pilgrim.CoinDriftBlock.SLOWING)
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), false);
+    }
+
+    private static void registerLamps()
+    {
+        NAVE_LAMP = VoidHeartBlocks.registerBlock("nave_lamp", net.voxelindustry.voidheart.common.content.shores.pilgrim.NaveLampBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_GREEN)
+                        .sound(SoundType.LANTERN)
+                        .strength(-1, 3600000)
+                        .lightLevel(net.voxelindustry.voidheart.common.content.shores.pilgrim.NaveLampBlock::light)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), true);
+        TALLY_STONE = VoidHeartBlocks.registerBlock("tally_stone", net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyStoneBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.QUARTZ)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .sound(SoundType.STONE)
+                        .strength(-1, 3600000)
+                        .lightLevel(net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyStoneBlock::light)
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
                         .pushReaction(PushReaction.IMMOVEABLE), true);
     }
 

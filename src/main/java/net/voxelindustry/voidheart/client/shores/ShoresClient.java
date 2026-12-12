@@ -4,23 +4,30 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.voxelindustry.voidheart.client.render.shores.ShoresMobRenderers;
 import net.voxelindustry.voidheart.client.render.shores.ShoresSkyRender;
 import net.voxelindustry.voidheart.client.render.shores.ThroneSightRender;
+import net.voxelindustry.voidheart.client.render.shores.HallTideRender;
+import net.voxelindustry.voidheart.client.render.shores.LampDarkRender;
 import net.voxelindustry.voidheart.client.render.shores.TideRender;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ShoresTideEffects;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymansOar;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
 /**
- * The client's side of the Shores' weather: the clocks as the server last sent them, the tide drawing the player seaward, the tide's sounds, a swell
- * growing through the minute before it rises and its surf breaking near the front while it is in, and the Weeping's rain ({@link WeepingWeather}).
+ * The client's side of the Shores' weather: the clocks as the server last sent them, the tide drawing the player seaward, a Ferryman's current toward
+ * it and its hall's tide toward the side walls, the tide's sounds, a swell growing through the minute before it rises and its surf breaking near the front while it is in, and the Weeping's rain
+ * ({@link WeepingWeather}).
  */
 public final class ShoresClient
 {
@@ -34,6 +41,8 @@ public final class ShoresClient
     private static final int   SURF_REACH    = 40;
     private static final int   SURF_LEAST    = 50;
     private static final int   SURF_MOST     = 110;
+    /** How far off a Ferryman's current may start and still reach the player: down the whole of its hall. */
+    private static final double CURRENT_REACH = 64;
 
     private static ShoresClocks.Times times = ShoresClocks.Times.NONE;
     private static boolean            synced;
@@ -49,14 +58,18 @@ public final class ShoresClient
         {
             times = payload.times();
             synced = true;
+            ShoresClocks.seenByClient(times);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ShoresClient::forget));
         ClientTickEvents.END_CLIENT_TICK.register(ShoresClient::tick);
         TideRender.register();
+        HallTideRender.register();
+        LampDarkRender.register();
         WeepingWeather.register();
         ThroneSightRender.register();
         ShoresSkyRender.register();
         ShoresMobRenderers.register();
+        TallyHud.register();
     }
 
     public static ShoresClocks.Times times()
@@ -74,7 +87,27 @@ public final class ShoresClient
     {
         times = ShoresClocks.Times.NONE;
         synced = false;
+        ShoresClocks.seenByClient(times);
         WeepingWeather.forget();
+    }
+
+    /** The tide drawing the player seaward, a Ferryman's current toward it and its hall's tide toward the side walls. */
+    private static void drawn(Minecraft minecraft, LocalPlayer player, double time)
+    {
+        if (ShoresTide.inTide(time, player.getY(), player.getZ()) && !player.isSpectator() && !player.getAbilities().flying)
+            player.setDeltaMovement(player.getDeltaMovement().add(0, 0, ShoresTideEffects.PULL));
+        for (var current : minecraft.level.getEntitiesOfClass(FerrymanCurrent.class, player.getBoundingBox().inflate(CURRENT_REACH)))
+        {
+            var pull = current.pull(player);
+            if (pull != null)
+                player.setDeltaMovement(player.getDeltaMovement().add(pull));
+        }
+        for (var ferryman : minecraft.level.getEntitiesOfClass(Ferryman.class, player.getBoundingBox().inflate(CURRENT_REACH)))
+        {
+            var pull = ferryman.tidePull(player);
+            if (pull != null)
+                player.setDeltaMovement(player.getDeltaMovement().add(pull));
+        }
     }
 
     private static void tick(Minecraft minecraft)
@@ -83,11 +116,14 @@ public final class ShoresClient
         if (!synced || player == null || minecraft.level == null || minecraft.isPaused() || minecraft.level.dimension() != VoidShores.WORLD_KEY)
             return;
         WeepingWeather.tick(minecraft.level, player.getX());
+        PilgrimBlood.tick(minecraft);
         long gameTime = minecraft.level.getGameTime();
         double time = times.tide(gameTime);
 
-        if (ShoresTide.inTide(time, player.getY(), player.getZ()) && !player.isSpectator() && !player.getAbilities().flying)
-            player.setDeltaMovement(player.getDeltaMovement().add(0, 0, ShoresTideEffects.PULL));
+        // The Ferryman's Oar keeps its carrier from every draw of the tide, and bears them over it while they sprint
+        FerrymansOar.tickClient(player);
+        if (!FerrymansOar.undrawn(player))
+            drawn(minecraft, player, time);
 
         double inland = -player.getZ();
         long tideTime = (long) time;

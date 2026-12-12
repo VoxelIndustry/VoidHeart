@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.client.render.shores;
 
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.voxelindustry.voidheart.client.model.mob.BackwashModel;
 import net.voxelindustry.voidheart.client.model.mob.CaptiveModel;
 import net.voxelindustry.voidheart.client.model.mob.GleanerModel;
 import net.voxelindustry.voidheart.client.model.mob.HeraldModel;
@@ -10,6 +11,7 @@ import net.voxelindustry.voidheart.client.model.mob.RuneBannerModel;
 import net.voxelindustry.voidheart.client.model.mob.StandardModel;
 import net.voxelindustry.voidheart.client.model.mob.TakenModel;
 import net.voxelindustry.voidheart.client.model.mob.WreckEngineModel;
+import net.voxelindustry.voidheart.client.model.mob.WreckboundModel;
 import net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
@@ -22,6 +24,21 @@ public final class ShoresMobRenderers
 
     public static void register()
     {
+        ModelLayerRegistry.registerModelLayer(WeepersVeilWornRender.LAYER, WeepersVeilWornRender::createLayer);
+        eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.WEEPERS_VEIL,
+                WeepersVeilWornRender::new);
+        ModelLayerRegistry.registerModelLayer(FerrymansOarWornRender.LAYER, FerrymansOarWornRender::createLayer);
+        eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.FERRYMANS_OAR,
+                FerrymansOarWornRender::new);
+        ModelLayerRegistry.registerModelLayer(LamplightersSnufferWornRender.LAYER, LamplightersSnufferWornRender::createLayer);
+        eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.LAMPLIGHTERS_SNUFFER,
+                LamplightersSnufferWornRender::new);
+        ModelLayerRegistry.registerModelLayer(TallymansLedgerWornRender.LAYER, TallymansLedgerWornRender::createLayer);
+        eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.TALLYMANS_LEDGER,
+                TallymansLedgerWornRender::new);
+        ModelLayerRegistry.registerModelLayer(AlmonersPurseWornRender.LAYER, AlmonersPurseWornRender::createLayer);
+        eu.pb4.trinkets.api.client.TrinketRendererRegistry.registerRenderer(net.voxelindustry.voidheart.common.setup.VoidHeartItems.ALMONERS_PURSE,
+                AlmonersPurseWornRender::new);
         for (var weapon : TakenOrigin.Weapon.values())
             ModelLayerRegistry.registerModelLayer(TakenModel.LAYERS[weapon.ordinal()], () -> TakenModel.createLayer(weapon));
         EntityRenderers.register(VoidHeartEntities.TAKEN, TakenRender::new);
@@ -41,5 +58,21 @@ public final class ShoresMobRenderers
         EntityRenderers.register(VoidHeartEntities.WRECK_DEBRIS, WreckDebrisRender::new);
         ModelLayerRegistry.registerModelLayer(GleanerModel.LAYER, GleanerModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.GLEANER, GleanerRender::new);
+        ModelLayerRegistry.registerModelLayer(BackwashModel.LAYER, BackwashModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.BACKWASH, BackwashRender::new);
+        ModelLayerRegistry.registerModelLayer(WreckboundModel.LAYER, WreckboundModel::createLayer);
+        EntityRenderers.register(VoidHeartEntities.WRECKBOUND, WreckboundRender::new);
+        EntityRenderers.register(VoidHeartEntities.WEEPER, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.WEEPER_TEAR, WeeperTearRender::new);
+        EntityRenderers.register(VoidHeartEntities.WEEPER_SWEEP, WeeperSweepRender::new);
+        EntityRenderers.register(VoidHeartEntities.FERRYMAN, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.FERRYMAN_CURRENT, FerrymanCurrentRender::new);
+        EntityRenderers.register(VoidHeartEntities.LAMPLIGHTER, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.DARK_HAND, DarkHandRender::new);
+        EntityRenderers.register(VoidHeartEntities.TALLYMAN, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.TALLY_MARK, TallyMarkRender::new);
+        EntityRenderers.register(VoidHeartEntities.ALMONER, PilgrimRender::new);
+        EntityRenderers.register(VoidHeartEntities.BITING_COIN, BitingCoinRender::new);
+        EntityRenderers.register(VoidHeartEntities.PURSE_COIN, BitingCoinRender::new);
     }
 }

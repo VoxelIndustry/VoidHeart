@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.voxelindustry.voidheart.client.model.mob.ModelBoxes;
 import org.joml.Vector3f;
 
 import java.util.Set;
@@ -32,6 +33,17 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     public static final int   RUNES  = 11;
     // The glyphs are as wide as the narrow chest otherwise, leaving no room for their halo
     private static final float RUNE_SCALE = 0.85F;
+    private static final float RUNE_Y     = 7.2F;
+    private static final float RUNE_Z     = -3.2F;
+
+    // The veil: its box's corner on the texture, its size, and where it hangs from the cowl
+    private static final int   VEIL_U      = 100;
+    private static final int   VEIL_V      = 100;
+    public static final int    VEIL_WIDTH  = 10;
+    public static final int    VEIL_LENGTH = 15;
+    private static final float VEIL_TOP    = -8.2F;
+    private static final float VEIL_Z      = -6.7F;
+    private static final float VEIL_TILT   = -0.08F;
     public static final float HEM_Y  = 36;
     public static final float NECK_Y = 1.6F;
 
@@ -84,6 +96,14 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     private static final float GRIP_Y       = 9;
     private static final float GRIP_BAND    = 1.05F;
     private static final int   GRIP_BANDS   = 3;
+    /** The oar's length past the fist toward its blade's end and back to its handle's knob, and its blade's breadth. */
+    public static final float  OAR_REACH    = 58;
+    private static final float OAR_HANDLE   = 14;
+    private static final float BLADE_LENGTH = 14;
+    private static final float BLADE_WIDTH  = 7;
+    /** How the lantern, ledger or purse hanging from the fist sways, in radians and radians a tick. */
+    private static final float LANTERN_SWAY      = 0.07F;
+    private static final float LANTERN_SWAY_RATE = 0.06F;
 
     private static final float COWL_TILT        = 0.14F;
     // The lower edge of the fold under the chin, from the neck
@@ -129,6 +149,14 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     private final ModelPart   hoodCore;
     private final ModelPart   hoodHalo;
     private final ModelPart   baton;
+    private final ModelPart   oar;
+    private final ModelPart   lantern;
+    private final ModelPart   lanternFlame;
+    private final ModelPart   ledger;
+    private final ModelPart   ledgerMarks;
+    private final ModelPart   purse;
+    private final ModelPart   purseMarks;
+    private final ModelPart   veil;
     private final ModelPart   runes;
     private final ModelPart[] runeParts = new ModelPart[RUNES];
     private final ModelPart[] strips    = new ModelPart[STRIPS.length];
@@ -150,6 +178,14 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         hoodCore = cowl.getChild("hood_core");
         hoodHalo = cowl.getChild("hood_halo");
         baton = root.getChild("baton");
+        oar = root.getChild("oar");
+        lantern = root.getChild("lantern");
+        lanternFlame = lantern.getChild("flame");
+        ledger = root.getChild("ledger");
+        ledgerMarks = ledger.getChild("marks");
+        purse = root.getChild("purse");
+        purseMarks = purse.getChild("marks");
+        veil = cowl.getChild("veil");
         runes = root.getChild("runes");
         for (int i = 0; i < RUNES; i++)
             runeParts[i] = runes.getChild("rune" + i);
@@ -264,6 +300,10 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         cowl.addOrReplaceChild("hood_halo",
                 CubeListBuilder.create().texOffs(64, 72).addBox(-10, -10, 0, 20, 20, 0, Set.of(Direction.NORTH)),
                 PartPose.offset(0, -4, -7));
+        // A veil hanging from the brim over the opening, only ever drawn in its own pass, from a texture of its own laid out on this one's free corner
+        cowl.addOrReplaceChild("veil",
+                CubeListBuilder.create().texOffs(VEIL_U, VEIL_V).addBox(-VEIL_WIDTH / 2F, 0, 0, VEIL_WIDTH, VEIL_LENGTH, 0, Set.of(Direction.NORTH)),
+                PartPose.offsetAndRotation(0, VEIL_TOP, VEIL_Z, VEIL_TILT, 0, 0));
 
         var baton = root.addOrReplaceChild("baton",
                 CubeListBuilder.create()
@@ -278,7 +318,61 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
                 CubeListBuilder.create().texOffs(108, 72).addBox(-1.5F, 25, -1.5F, 3, 1, 3, new CubeDeformation(-0.3F)),
                 PartPose.ZERO);
 
-        var runes = root.addOrReplaceChild("runes", CubeListBuilder.create(), PartPose.offset(0, 7.2F, -3.2F));
+        // The oar, turned about the fist: its shaft running toward its blade along +y, the blade thin across x so it cuts edge first when held up and
+        // meets the air flat as it sweeps, drawn only in its own pass from a texture of its own
+        float bladeFrom = OAR_REACH - BLADE_LENGTH;
+        root.addOrReplaceChild("oar",
+                CubeListBuilder.create()
+                        .texOffs(10, 0).addBox(-1.5F, -OAR_HANDLE - 2, -1.5F, 3, 2, 3, new CubeDeformation(-0.2F))
+                        .texOffs(0, 0).addBox(-1, -OAR_HANDLE, -1, 2, OAR_HANDLE + bladeFrom - 4, 2, new CubeDeformation(-0.1F))
+                        .texOffs(10, 6).addBox(-1.5F, bladeFrom - 5, -1.5F, 3, 1, 3, new CubeDeformation(-0.15F))
+                        .texOffs(24, 0).addBox(-0.5F, bladeFrom - 4, -2, 1, 4, 4, ModelBoxes.SUNK)
+                        .texOffs(24, 10).addBox(-0.5F, bladeFrom, -BLADE_WIDTH / 2, 1, BLADE_LENGTH - 1, BLADE_WIDTH)
+                        .texOffs(24, 32).addBox(-0.5F, OAR_REACH - 1, -3, 1, 1, 6, ModelBoxes.SUNK),
+                PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND / 2, BATON_Z));
+
+        // The lantern, hanging by its bail from the fist: a cap and roof over four posts, a base under them and the flame between, which is only ever drawn
+        // glowing in a pass of its own; all from a texture of its own. The posts are sunk a hair so none of their faces lies on the roof's or the base's
+        var lantern = root.addOrReplaceChild("lantern",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-0.5F, -2, -0.5F, 1, 4, 1)
+                        .texOffs(8, 0).addBox(-1.5F, 2, -1.5F, 3, 1, 3, ModelBoxes.SUNK)
+                        .texOffs(0, 8).addBox(-3, 3, -3, 6, 1, 6)
+                        .texOffs(24, 0).addBox(-3, 4, -3, 1, 6, 1, ModelBoxes.SUNK)
+                        .texOffs(24, 0).addBox(2, 4, -3, 1, 6, 1, ModelBoxes.SUNK)
+                        .texOffs(24, 0).addBox(-3, 4, 2, 1, 6, 1, ModelBoxes.SUNK)
+                        .texOffs(24, 0).addBox(2, 4, 2, 1, 6, 1, ModelBoxes.SUNK)
+                        .texOffs(0, 16).addBox(-3, 10, -3, 6, 1, 6),
+                PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND, BATON_Z));
+        lantern.addOrReplaceChild("flame", CubeListBuilder.create().texOffs(32, 0).addBox(-1, 5.5F, -1, 2, 4, 2), PartPose.ZERO);
+
+        // The ledger, hanging shut by a chain from the fist, its front cover to the fore: two boards over the block of its pages, a spine down its left,
+        // and over the front board the tallies cut in it, which are only ever drawn glowing in a pass of their own; all from a texture of its own
+        var ledger = root.addOrReplaceChild("ledger",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-0.5F, -2, -0.5F, 1, 5, 1)
+                        .texOffs(0, 8).addBox(-4, 3, 1, 8, 11, 1)
+                        .texOffs(20, 8).addBox(-3.5F, 3.5F, -1, 7, 10, 2, ModelBoxes.SUNK)
+                        .texOffs(0, 24).addBox(-4, 3, -2, 8, 11, 1)
+                        .texOffs(40, 8).addBox(-5, 3, -2, 1, 11, 4),
+                PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND, BATON_Z));
+        ledger.addOrReplaceChild("marks", CubeListBuilder.create().texOffs(0, 40).addBox(-4, 4, -2.05F, 8, 8, 0, ModelBoxes.FRONT), PartPose.ZERO);
+
+        // The purse, hanging by its cord from the fist: a frill of leather over the neck its drawstring gathers, a belly bulging under it and its bottom
+        // drawn in, and over the belly's front the sigil stitched in it, which is only ever drawn glowing in a pass of its own; all from a texture of its own.
+        // The cord, neck and the belly's top and bottom are sunk a hair so none of their faces lies on another's
+        var purse = root.addOrReplaceChild("purse",
+                CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-0.5F, -2, -0.5F, 1, 3, 1, ModelBoxes.SUNK)
+                        .texOffs(8, 0).addBox(-2, 1, -2, 4, 1, 4)
+                        .texOffs(24, 0).addBox(-1.5F, 2, -1.5F, 3, 1, 3, ModelBoxes.SUNK)
+                        .texOffs(0, 8).addBox(-2.5F, 3, -2.5F, 5, 1, 5, ModelBoxes.SUNK)
+                        .texOffs(0, 16).addBox(-3.5F, 4, -3.5F, 7, 5, 7)
+                        .texOffs(32, 8).addBox(-2.5F, 9, -2.5F, 5, 1, 5, ModelBoxes.SUNK),
+                PartPose.offset(BATON_X, GRIP_Y + GRIP_BANDS * GRIP_BAND, BATON_Z));
+        purse.addOrReplaceChild("marks", CubeListBuilder.create().texOffs(0, 40).addBox(-2.5F, 4, -3.55F, 5, 5, 0, ModelBoxes.FRONT), PartPose.ZERO);
+
+        var runes = root.addOrReplaceChild("runes", CubeListBuilder.create(), PartPose.offset(0, RUNE_Y, RUNE_Z));
         for (int i = 0; i < RUNES; i++)
         {
             runes.addOrReplaceChild("rune" + i,
@@ -298,11 +392,30 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         var pass = state.pass;
 
         clothing.visible = pass == Pass.BODY;
-        head.visible = pass == Pass.BODY || pass == Pass.HOOD;
+        head.visible = pass == Pass.BODY || pass == Pass.HOOD || pass == Pass.EMBLEM && pose.emblem == Emblem.VEIL;
         hoodCore.visible = pass == Pass.HOOD;
         hoodHalo.visible = pass == Pass.HOOD;
         baton.visible = pose.leader && (pass == Pass.BODY || pass == Pass.BATON);
         runes.visible = pass == Pass.RUNE;
+        veil.visible = pass == Pass.EMBLEM && pose.emblem == Emblem.VEIL;
+        oar.visible = pass == Pass.EMBLEM && pose.emblem == Emblem.OAR;
+        if (oar.visible)
+            poseOar(pose);
+        lantern.visible = pose.emblem == Emblem.LANTERN && (pass == Pass.EMBLEM || pass == Pass.EMBLEM_LIGHT);
+        lantern.skipDraw = pass == Pass.EMBLEM_LIGHT;
+        lanternFlame.visible = pass == Pass.EMBLEM_LIGHT;
+        if (lantern.visible)
+            sway(lantern, pose);
+        ledger.visible = pose.emblem == Emblem.LEDGER && (pass == Pass.EMBLEM || pass == Pass.EMBLEM_LIGHT);
+        ledger.skipDraw = pass == Pass.EMBLEM_LIGHT;
+        ledgerMarks.visible = pass == Pass.EMBLEM_LIGHT;
+        if (ledger.visible)
+            sway(ledger, pose);
+        purse.visible = pose.emblem == Emblem.PURSE && (pass == Pass.EMBLEM || pass == Pass.EMBLEM_LIGHT);
+        purse.skipDraw = pass == Pass.EMBLEM_LIGHT;
+        purseMarks.visible = pass == Pass.EMBLEM_LIGHT;
+        if (purse.visible)
+            sway(purse, pose);
 
         head.yRot = pose.headYaw;
         head.xRot = pose.headPitch;
@@ -310,8 +423,11 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
 
         if (pass == Pass.RUNE)
         {
-            runes.xScale = RUNE_SCALE;
-            runes.yScale = RUNE_SCALE;
+            runes.x = pose.runeX;
+            runes.y = pose.runeY;
+            runes.z = pose.runeZ;
+            runes.xScale = pose.runeScale;
+            runes.yScale = pose.runeScale;
             for (int i = 0; i < RUNES; i++)
                 runeParts[i].visible = i == pose.rune;
         }
@@ -326,11 +442,20 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         }
 
         poseLeft(pose);
-        rightFist.visible = pose.leader;
-        if (pose.leader)
+        boolean grips = pose.leader || pose.emblem == Emblem.OAR || pose.emblem == Emblem.LANTERN || pose.emblem == Emblem.LEDGER
+                        || pose.emblem == Emblem.PURSE;
+        rightFist.visible = grips;
+        if (grips)
             poseGrip();
         else
             poseRest(rightArm, pose);
+    }
+
+    /** Swings what hangs from the fist a little on its own clock. */
+    private static void sway(ModelPart hanging, Pose pose)
+    {
+        hanging.zRot = Mth.sin(pose.time * LANTERN_SWAY_RATE + pose.phase) * LANTERN_SWAY;
+        hanging.xRot = Mth.cos(pose.time * LANTERN_SWAY_RATE * 0.8F + pose.phase) * LANTERN_SWAY * 0.7F;
     }
 
     /**
@@ -481,6 +606,16 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
     }
 
     /**
+     * The oar turns about the fist: its blade heads to the bearing, from straight ahead toward the figure's right, leaning that far from straight up.
+     */
+    private void poseOar(Pose pose)
+    {
+        oar.xRot = Mth.PI - pose.oarLean;
+        oar.yRot = pose.oarBearing - Mth.PI;
+        oar.zRot = 0;
+    }
+
+    /**
      * The sleeve keeps hanging straight down from a raised arm: one curtain under the upper arm and a shorter one under the forearm. Both stay out of sight while the arm hangs.
      */
     private void placeDrapes(Arm arm, float elbowX, float elbowY, float elbowZ, float wing, float cuff)
@@ -532,7 +667,15 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
      */
     public enum Pass
     {
-        BODY, RUNE, HOOD, BATON
+        BODY, RUNE, HOOD, BATON, EMBLEM,
+        /** What glows of the emblem, only ever drawn glowing: the flame in the Lamplighter's lantern, the tallies on the Tallyman's ledger, the sigil on the Almoner's purse. */
+        EMBLEM_LIGHT
+    }
+
+    /** What a figure carries of its own, drawn in the {@link Pass#EMBLEM} pass from its own texture. */
+    public enum Emblem
+    {
+        NONE, VEIL, OAR, LANTERN, LEDGER, PURSE
     }
 
     /**
@@ -552,6 +695,15 @@ public class VigilFigureModel extends Model<VigilFigureModel.State>
         public float raise;
         public boolean leader;
         public int rune;
+        /** Where its rune is drawn and how large: on the chest unless moved. */
+        public float runeX = 0;
+        public float runeY = RUNE_Y;
+        public float runeZ = RUNE_Z;
+        public float runeScale = RUNE_SCALE;
+        public Emblem emblem = Emblem.NONE;
+        /** Where its oar's blade heads, a bearing from straight ahead toward its right, and how far it leans from straight up, both in radians. */
+        public float oarBearing = Mth.HALF_PI;
+        public float oarLean;
     }
 
     public record State(Pose pose, Pass pass)

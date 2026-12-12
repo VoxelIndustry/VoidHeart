@@ -40,6 +40,8 @@ final class ShoresModels
     private static final int RUNE_EMISSION = 15;
     /** A pool's plain variants and its glossy one, as {@code .claude/tools/shores_weeping.lua} draws them. */
     private static final int[] POOL_WEIGHTS = { 4, 4, 1 };
+    /** How often each of the coin drift's tops lies, each turned any of four ways. */
+    private static final int[] DRIFT_WEIGHTS = { 4, 4, 2 };
     /** How far over the ground a pool's film lies, a tenth of a pixel as vanilla lays sculk veins. */
     private static final double POOL_LIFT   = 0.1;
 
@@ -62,6 +64,189 @@ final class ShoresModels
         niche(generator);
         bloodPool(generator);
         kilnCrucible(generator);
+        bloodVeil(generator);
+        naveLamp(generator);
+        tallyStone(generator);
+        coinDrift(generator);
+    }
+
+    /**
+     * A tally stone: the hall's pale stone cut with tally marks on every side and dressed on its ends, its marks lit in full whatever the light round them
+     * while it is lit, and only cut while it is dark.
+     */
+    private static void tallyStone(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.TALLY_STONE;
+        var dispatch = PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.shores.pilgrim.TallyStoneBlock.LIT);
+        Identifier lit = null;
+        for (boolean on : new boolean[] { false, true })
+        {
+            var model = ModelLocationUtils.getModelLocation(block, on ? "_lit" : "_dark");
+            generator.modelOutput.accept(model, () -> tallyModel(on));
+            dispatch.select(on, BlockModelGenerators.plainVariant(model));
+            if (on)
+                lit = model;
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+        generator.registerSimpleItemModel(block, lit);
+    }
+
+    private static JsonObject tallyModel(boolean lit)
+    {
+        var textures = new JsonObject();
+        textures.addProperty("particle", MODID + ":block/shores/tally_stone");
+        textures.addProperty("face", MODID + ":block/shores/tally_stone");
+        textures.addProperty("end", MODID + ":block/shores/pale_ashlar_c0_0");
+        textures.addProperty("glow", MODID + ":block/shores/tally_stone_glow");
+
+        var elements = new JsonArray();
+        elements.add(cube(false));
+        if (lit)
+            elements.add(cube(true));
+        var model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
+    }
+
+    /** How tall a nave lamp's flame stands at each flame, in pixels, guttering to full; out, only its wick shows. */
+    private static final int[] FLAME_HEIGHTS = { 0, 3, 6, 7, 8 };
+
+    /**
+     * A nave lamp: a cage of verdigrised bronze, a plate under four posts and a cap with a roof and finial, and inside it a wick and the flame its state
+     * says, two crossed planes of {@code .claude/tools/shores_lamps.lua}'s flicker lit whatever the light round them. Out, only the wick shows.
+     */
+    private static void naveLamp(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.NAVE_LAMP;
+        var dispatch = PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.shores.pilgrim.NaveLampBlock.FLAME);
+        Identifier full = null;
+        for (int flame = 0; flame < FLAME_HEIGHTS.length; flame++)
+        {
+            var model = ModelLocationUtils.getModelLocation(block, "_" + flame);
+            int lit = flame;
+            generator.modelOutput.accept(model, () -> lampModel(lit));
+            dispatch.select(flame, BlockModelGenerators.plainVariant(model));
+            full = model;
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+        generator.registerSimpleItemModel(block, full);
+    }
+
+    private static JsonObject lampModel(int flame)
+    {
+        var textures = new JsonObject();
+        textures.addProperty("particle", MODID + ":block/shores/nave_lamp_frame");
+        textures.addProperty("frame", MODID + ":block/shores/nave_lamp_frame");
+        textures.addProperty("wick", MODID + ":block/shores/nave_lamp_wick");
+        if (flame > 0)
+            textures.addProperty("flame", MODID + ":block/shores/nave_lamp_flame_" + flame);
+
+        var elements = new JsonArray();
+        elements.add(lampBox(decimals(3, 0, 3), decimals(13, 1, 13), "#frame"));
+        for (int[] corner : new int[][] { { 3, 3 }, { 12, 3 }, { 3, 12 }, { 12, 12 } })
+            elements.add(lampBox(decimals(corner[0], 1, corner[1]), decimals(corner[0] + 1, 10, corner[1] + 1), "#frame"));
+        elements.add(lampBox(decimals(2.5, 10, 2.5), decimals(13.5, 11.5, 13.5), "#frame"));
+        elements.add(lampBox(decimals(4.5, 11.5, 4.5), decimals(11.5, 13, 11.5), "#frame"));
+        elements.add(lampBox(decimals(7, 13, 7), decimals(9, 15, 9), "#frame"));
+        elements.add(lampBox(decimals(7.5, 1, 7.5), decimals(8.5, 2, 8.5), "#wick"));
+        if (flame > 0)
+        {
+            int height = FLAME_HEIGHTS[flame];
+            elements.add(flamePlane(true, height));
+            elements.add(flamePlane(false, height));
+        }
+        var model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.addProperty("ambientocclusion", false);
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
+    }
+
+    /** A box of the lamp, every face of one texture laid by where the face lies in the block. */
+    private static JsonObject lampBox(JsonArray from, JsonArray to, String texture)
+    {
+        var faces = new JsonObject();
+        for (var face : Direction.values())
+        {
+            var json = new JsonObject();
+            json.addProperty("texture", texture);
+            faces.add(face.getSerializedName(), json);
+        }
+        var element = new JsonObject();
+        element.add("from", from);
+        element.add("to", to);
+        element.add("faces", faces);
+        return element;
+    }
+
+    /** One of the flame's two crossed planes, turned an eighth about the block's middle, its bottom rows of the flame's texture standing on the wick. */
+    private static JsonObject flamePlane(boolean alongZ, int height)
+    {
+        var element = new JsonObject();
+        element.add("from", alongZ ? decimals(8, 1.5, 4) : decimals(4, 1.5, 8));
+        element.add("to", alongZ ? decimals(8, 1.5 + height, 12) : decimals(12, 1.5 + height, 8));
+        element.addProperty("shade", false);
+        element.addProperty("light_emission", RUNE_EMISSION);
+        var rotation = new JsonObject();
+        rotation.add("origin", vector(8, 8, 8));
+        rotation.addProperty("axis", "y");
+        rotation.addProperty("angle", 45);
+        element.add("rotation", rotation);
+        var faces = new JsonObject();
+        for (var face : alongZ ? new Direction[] { Direction.EAST, Direction.WEST } : new Direction[] { Direction.NORTH, Direction.SOUTH })
+        {
+            var json = new JsonObject();
+            json.addProperty("texture", "#flame");
+            json.add("uv", vector(4, 16 - height, 12, 16));
+            faces.add(face.getSerializedName(), json);
+        }
+        element.add("faces", faces);
+        return element;
+    }
+
+    /** A pilgrim's blood veil: a sheet of falling black blood a pixel thick across the way in, both its faces flowing. */
+    private static void bloodVeil(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.BLOOD_VEIL;
+        var texture = MODID + ":block/shores/blood_veil";
+        var model = ModelLocationUtils.getModelLocation(block);
+        generator.modelOutput.accept(model, () ->
+        {
+            var textures = new JsonObject();
+            textures.addProperty("particle", texture);
+            textures.addProperty("veil", texture);
+            var faces = new JsonObject();
+            for (var face : new Direction[] { Direction.NORTH, Direction.SOUTH })
+            {
+                var json = new JsonObject();
+                json.addProperty("texture", "#veil");
+                json.add("uv", vector(0, 0, 16, 16));
+                faces.add(face.getSerializedName(), json);
+            }
+            var element = new JsonObject();
+            element.add("from", decimals(0, 0, 7.5));
+            element.add("to", decimals(16, 16, 8.5));
+            element.add("faces", faces);
+            var elements = new JsonArray();
+            elements.add(element);
+            var json = new JsonObject();
+            json.add("textures", textures);
+            json.add("elements", elements);
+            return json;
+        });
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(model)));
+        generator.registerSimpleItemModel(block, generator.createFlatItemModel(block.asItem(), texture("blood_veil")));
+    }
+
+    private static JsonArray decimals(double... values)
+    {
+        var array = new JsonArray();
+        for (double value : values)
+            array.add(value);
+        return array;
     }
 
     /**
@@ -135,7 +320,9 @@ final class ShoresModels
     private static void bloodPool(BlockModelGenerators generator)
     {
         var block = ShoresContent.BLACK_BLOOD_POOL;
-        var dispatch = PropertyDispatch.initial(BlackBloodPoolBlock.NORTH, BlackBloodPoolBlock.EAST, BlackBloodPoolBlock.SOUTH, BlackBloodPoolBlock.WEST);
+        // Spilled blood looks as any other
+        var dispatch = PropertyDispatch.initial(BlackBloodPoolBlock.NORTH, BlackBloodPoolBlock.EAST, BlackBloodPoolBlock.SOUTH, BlackBloodPoolBlock.WEST,
+                BlackBloodPoolBlock.SPILLED);
         for (int mask = 0; mask < 16; mask++)
         {
             var variants = new ArrayList<Weighted<Variant>>();
@@ -146,7 +333,9 @@ final class ShoresModels
                 generator.modelOutput.accept(model, () -> poolModel(texture));
                 variants.add(new Weighted<>(new Variant(model), POOL_WEIGHTS[index]));
             }
-            dispatch.select((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, (mask & 8) != 0, new MultiVariant(WeightedList.of(variants)));
+            var multi = new MultiVariant(WeightedList.of(variants));
+            dispatch.select((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, (mask & 8) != 0, false, multi);
+            dispatch.select((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, (mask & 8) != 0, true, multi);
         }
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
         generator.registerSimpleItemModel(block, generator.createFlatItemModel(block.asItem(), texture("black_blood_pool_0_0")));
@@ -318,6 +507,65 @@ final class ShoresModels
         }
         element.add("faces", faces);
         return element;
+    }
+
+    /** Drifts of gold coin, a model for each depth and top, the tops turned any of four ways so the heaps never line up. */
+    private static void coinDrift(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.COIN_DRIFT;
+        var dispatch = PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.shores.pilgrim.CoinDriftBlock.DEPTH);
+        Identifier first = null;
+        for (int depth = 1; depth <= net.voxelindustry.voidheart.common.content.shores.pilgrim.AlmonerDrifts.DEPTHS; depth++)
+        {
+            int height = net.voxelindustry.voidheart.common.content.shores.pilgrim.CoinDriftBlock.height(depth);
+            var variants = new ArrayList<Weighted<Variant>>();
+            for (int index = 0; index < DRIFT_WEIGHTS.length; index++)
+            {
+                var model = ModelLocationUtils.getModelLocation(block, "_" + depth + "_" + index);
+                var top = MODID + ":block/shores/coin_drift_" + index;
+                generator.modelOutput.accept(model, () -> driftModel(top, height));
+                var plain = new Variant(model);
+                variants.add(new Weighted<>(plain, DRIFT_WEIGHTS[index]));
+                variants.add(new Weighted<>(plain.with(BlockModelGenerators.Y_ROT_90), DRIFT_WEIGHTS[index]));
+                variants.add(new Weighted<>(plain.with(BlockModelGenerators.Y_ROT_180), DRIFT_WEIGHTS[index]));
+                variants.add(new Weighted<>(plain.with(BlockModelGenerators.Y_ROT_270), DRIFT_WEIGHTS[index]));
+                if (first == null)
+                    first = model;
+            }
+            dispatch.select(depth, new MultiVariant(WeightedList.of(variants)));
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
+        generator.registerSimpleItemModel(block, first);
+    }
+
+    private static JsonObject driftModel(String top, int height)
+    {
+        var textures = new JsonObject();
+        textures.addProperty("particle", top);
+        textures.addProperty("top", top);
+        textures.addProperty("side", MODID + ":block/shores/coin_drift_side");
+
+        var faces = new JsonObject();
+        for (var face : Direction.values())
+        {
+            var json = new JsonObject();
+            json.addProperty("texture", face.getAxis().isHorizontal() ? "#side" : "#top");
+            json.add("uv", face.getAxis().isHorizontal() ? vector(0, 16 - height, 16, 16) : vector(0, 0, 16, 16));
+            if (face != Direction.UP)
+                json.addProperty("cullface", face.getSerializedName());
+            faces.add(face.getSerializedName(), json);
+        }
+        var element = new JsonObject();
+        element.add("from", vector(0, 0, 0));
+        element.add("to", vector(16, height, 16));
+        element.add("faces", faces);
+        var elements = new JsonArray();
+        elements.add(element);
+
+        var model = new JsonObject();
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
     }
 
     private static JsonArray vector(int... values)

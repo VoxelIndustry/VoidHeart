@@ -1,9 +1,12 @@
 package net.voxelindustry.voidheart.common.content.shores.army;
 
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -33,6 +36,17 @@ public class Taken extends ArmyMob
 {
     private static final EntityDataAccessor<Byte>    DATA_ORIGIN = SynchedEntityData.defineId(Taken.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> DATA_SECOND = SynchedEntityData.defineId(Taken.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte>    DATA_EMERGE = SynchedEntityData.defineId(Taken.class, EntityDataSerializers.BYTE);
+
+    /** Standing, rising out of black blood or sinking back into it. */
+    private static final byte STANDING = 0, RISING = 1, SINKING = 2;
+    /** How long it takes to stand up out of black blood, and to sink back into it. */
+    public static final int  RISE_TICKS = 30;
+    public static final int  SINK_TICKS = 24;
+    private static final int BLOOD      = 0x1A0E10;
+
+    /** How long it has been rising or sinking, counted on each side from when it sees it start. */
+    private int emergeAge;
 
     private static final int    EXPERIENCE   = 12;
     private static final double HEALTH       = 60;
@@ -62,6 +76,7 @@ public class Taken extends ArmyMob
         super.defineSynchedData(builder);
         builder.define(DATA_ORIGIN, (byte) 0);
         builder.define(DATA_SECOND, false);
+        builder.define(DATA_EMERGE, STANDING);
     }
 
     @Override
@@ -106,6 +121,78 @@ public class Taken extends ArmyMob
         entityData.set(DATA_SECOND, secondWeapon);
     }
 
+    /** Stands it up out of black blood: it can't act until it has risen. */
+    public void rise()
+    {
+        entityData.set(DATA_EMERGE, RISING);
+        emergeAge = 0;
+    }
+
+    /** Lets it sink back into black blood, gone once it has. */
+    public void sink()
+    {
+        if (entityData.get(DATA_EMERGE) == SINKING)
+            return;
+        entityData.set(DATA_EMERGE, SINKING);
+        emergeAge = 0;
+        setTarget(null);
+    }
+
+    public boolean isSinking()
+    {
+        return entityData.get(DATA_EMERGE) == SINKING;
+    }
+
+    /** How far under the blood it stands this frame, 0 standing to 1 gone under. */
+    public float sunk(float partialTicks)
+    {
+        byte emerge = entityData.get(DATA_EMERGE);
+        if (emerge == RISING)
+            return 1 - Math.min(1, (emergeAge + partialTicks) / RISE_TICKS);
+        if (emerge == SINKING)
+            return Math.min(1, (emergeAge + partialTicks) / SINK_TICKS);
+        return 0;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor)
+    {
+        super.onSyncedDataUpdated(accessor);
+        if (DATA_EMERGE.equals(accessor))
+            emergeAge = 0;
+    }
+
+    @Override
+    public void tick()
+    {
+        super.tick();
+        byte emerge = entityData.get(DATA_EMERGE);
+        if (emerge == STANDING)
+            return;
+        emergeAge++;
+        if (!(level() instanceof ServerLevel level))
+            return;
+        if (emergeAge % 3 == 0)
+            level.sendParticles(new DustParticleOptions(BLOOD, 1.4F), getX(), getY() + 0.1, getZ(), 4, getBbWidth() * 0.6, 0.05, getBbWidth() * 0.6, 0.02);
+        if (emerge == RISING && emergeAge >= RISE_TICKS)
+            entityData.set(DATA_EMERGE, STANDING);
+        else if (emerge == SINKING && emergeAge >= SINK_TICKS)
+            discard();
+    }
+
+    /** Rising or sinking, it does nothing else. */
+    @Override
+    protected boolean isImmobile()
+    {
+        return super.isImmobile() || entityData.get(DATA_EMERGE) != STANDING;
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
+    {
+        return !isSinking() && super.hurtServer(level, source, damage);
+    }
+
     @Override
     public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData groupData)
     {
@@ -120,6 +207,8 @@ public class Taken extends ArmyMob
         super.addAdditionalSaveData(output);
         output.putByte("origin", entityData.get(DATA_ORIGIN));
         output.putBoolean("second_weapon", entityData.get(DATA_SECOND));
+        output.putByte("emerge", entityData.get(DATA_EMERGE));
+        output.putInt("emerge_age", emergeAge);
     }
 
     @Override
@@ -128,6 +217,8 @@ public class Taken extends ArmyMob
         super.readAdditionalSaveData(input);
         entityData.set(DATA_ORIGIN, input.getByteOr("origin", (byte) 0));
         entityData.set(DATA_SECOND, input.getBooleanOr("second_weapon", false));
+        entityData.set(DATA_EMERGE, input.getByteOr("emerge", STANDING));
+        emergeAge = input.getIntOr("emerge_age", 0);
     }
 
     @Override

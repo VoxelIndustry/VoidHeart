@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.shores.army;
 
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
+
 import java.util.Locale;
 
 /**
@@ -69,6 +71,37 @@ public enum TakenOrigin
     public static TakenOrigin byIndex(int index)
     {
         return VALUES[Math.floorMod(index, VALUES.length)];
+    }
+
+    /** The world a wreck was torn from: the overworld, the Daedalus, or the dungeon theme its hall was cut from. */
+    public static TakenOrigin ofWreck(net.voxelindustry.voidheart.common.world.shores.ShoresWreck wreck)
+    {
+        return switch (wreck.kind())
+        {
+            case OVERWORLD -> OVERWORLD;
+            case DAEDALUS -> DAEDALUS;
+            case DUNGEON -> ofTheme(DungeonTheme.values()[wreck.theme()]);
+        };
+    }
+
+    private static TakenOrigin ofTheme(DungeonTheme theme)
+    {
+        return switch (theme)
+        {
+            case CATHEDRAL -> CATHEDRAL;
+            case FOUNDRY -> FOUNDRY;
+            case PALACE -> PALACE;
+            case TEMPLE -> TEMPLE;
+            case FOREST -> FOREST;
+            case MYCOSIS -> MYCOSIS;
+            case DEPTHS -> DEPTHS;
+            case RIME -> RIME;
+            case GLASSED -> GLASSED;
+            case SALT_PITS -> SALT_PITS;
+            case GEODE -> GEODE;
+            case THEATRE -> THEATRE;
+            case MONASTERY -> MONASTERY;
+        };
     }
 
     /**

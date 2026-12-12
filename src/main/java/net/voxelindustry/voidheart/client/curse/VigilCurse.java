@@ -545,7 +545,7 @@ public final class VigilCurse extends ClientCurse
 
         var sprite = minecraft.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES).getSprite(DROP_SPRITES[random.nextInt(DROP_SPRITES.length)]);
         double surface = landingBelow(level, new BlockPos.MutableBlockPos(), from.x, from.y, from.z);
-        var drop = new VigilDropParticle(level, from.x, from.y, from.z, surface, Mth.lerp(random.nextFloat(), BLOOD_SIZE_MIN, BLOOD_SIZE_MAX), sprite, this);
+        var drop = new VigilDropParticle(level, from.x, from.y, from.z, surface, Mth.lerp(random.nextFloat(), BLOOD_SIZE_MIN, BLOOD_SIZE_MAX), sprite, this::land);
         minecraft.particleEngine.add(drop);
         blood.add(drop);
     }

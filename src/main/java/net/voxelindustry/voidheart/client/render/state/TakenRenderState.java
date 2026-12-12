@@ -10,4 +10,6 @@ public class TakenRenderState extends LivingEntityRenderState
     public boolean            aggressive;
     public boolean            atAttention;
     public float              attack;
+    /** How far under the floor it stands, rising out of black blood or sinking back into it. */
+    public float              sunk;
 }

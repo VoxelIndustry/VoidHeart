@@ -7,7 +7,8 @@ import java.util.SplittableRandom;
 
 /**
  * Where the natives of the coast stand when the strand generates: Gleaners on the ring of fallen pieces round each wreck, one at a wreck inland and two at
- * one in the tide zone, each facing the wreck it picks over. They are placed once and never come back. Pure, so it can be tested without a world.
+ * one in the tide zone, each facing the wreck it picks over, and in about one wreck in three a Wreckbound inside it, on the sand drifted over its floor
+ * near its chest. They are placed once and never come back. Pure, so it can be tested without a world.
  */
 public final class ShoresNatives
 {
@@ -17,13 +18,19 @@ public final class ShoresNatives
     static final int APART         = 4;
     /** The air a native needs over where it stands. */
     static final int HEADROOM = 3;
+    /** One wreck in how many keeps a Wreckbound, and how near its chest it stands at least. */
+    static final int BOUND_ONE_IN  = 3;
+    static final int BOUND_OFF_CHEST = 2;
 
-    private static final long SALT = 0x61EA_4E25L;
+    private static final long SALT       = 0x61EA_4E25L;
+    private static final long BOUND_SALT = 0x3B0D_5EA1L;
 
     public enum Kind
     {
         /** A scavenger of the wrecks, neutral until someone loots near it. */
-        GLEANER
+        GLEANER,
+        /** The last of a wreck's world, bound inside it, hostile to everyone. */
+        WRECKBOUND
     }
 
     /**
@@ -61,6 +68,64 @@ public final class ShoresNatives
                 stands.add(new Stand(spot[0], spot[1], spot[2], facing(wreck, spot[0], spot[2]), Kind.GLEANER, number));
             }
         }
+        // Drawn apart from the Gleaners, so adding them moved none
+        var bound = new SplittableRandom(plan.seed() ^ BOUND_SALT ^ dominion * 0x9E37_79B9L);
+        for (int number = 0; number < wrecks.size(); number++)
+        {
+            var wreck = wrecks.get(number);
+            if (bound.nextInt(BOUND_ONE_IN) != 0)
+                continue;
+            int[] spot = boundSpot(wreck);
+            if (spot != null)
+                stands.add(new Stand(spot[0], spot[1], spot[2], facing(wreck, spot[0], spot[2]), Kind.WRECKBOUND, number));
+        }
+    }
+
+    /**
+     * Where a wreck's Wreckbound stands: on the sand inside its footprint with headroom over it and its sides, at least {@link #BOUND_OFF_CHEST} from its
+     * first chest and otherwise as near it as it can, or null if the wreck holds no such place.
+     */
+    static int[] boundSpot(ShoresWreck wreck)
+    {
+        if (wreck.chests().isEmpty())
+            return null;
+        int[] chest = wreck.chests().getFirst();
+        int[] best = null;
+        int bestAway = Integer.MAX_VALUE;
+        int[] footprint = wreck.footprint();
+        for (int z = footprint[1]; z <= footprint[3]; z++)
+        {
+            for (int x = footprint[0]; x <= footprint[2]; x++)
+            {
+                int land = wreck.land(x, z);
+                if (land == ShoresTerrain.NONE || !clear(wreck, x, land + 1, z))
+                    continue;
+                boolean sides = true;
+                for (int[] side : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })
+                {
+                    int sideLand = wreck.land(x + side[0], z + side[1]);
+                    sides &= sideLand != ShoresTerrain.NONE && sideLand <= land && clear(wreck, x + side[0], land + 1, z + side[1]);
+                }
+                if (!sides)
+                    continue;
+                int away = Math.max(Math.abs(x - chest[0]), Math.abs(z - chest[2]));
+                if (away < BOUND_OFF_CHEST || away >= bestAway)
+                    continue;
+                bestAway = away;
+                best = new int[] { x, land + 1, z };
+            }
+        }
+        return best;
+    }
+
+    private static boolean clear(ShoresWreck wreck, int x, int from, int z)
+    {
+        for (int up = 0; up < HEADROOM; up++)
+        {
+            if (wreck.code(x, from + up, z) != 0)
+                return false;
+        }
+        return true;
     }
 
     /** Every column of a wreck's ring with bare land under it and nothing of the wreck over it, as the x, feet y and z standing on it. */

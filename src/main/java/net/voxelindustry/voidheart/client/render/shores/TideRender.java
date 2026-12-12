@@ -56,16 +56,16 @@ public final class TideRender
     private static final double CREST_TILE     = 2;
     private static final int    EDGE_ALPHA     = 235;
     /** The least block light the foam takes, so the dusk doesn't grey it into the dark it lies on. */
-    private static final int    FOAM_LIGHT     = 9;
+    public static final int     FOAM_LIGHT     = 9;
     private static final int    CREST_ALPHA    = 200;
     /** A cool cast on the foam, so the dusk's warm light leaves it bone white rather than sand. */
-    private static final int    FOAM_TINT      = 0xD4D8F4;
+    public static final int     FOAM_TINT      = 0xD4D8F4;
     /** How far inland of the strand's edge the shoreline is searched for, past the seaward slack. */
     private static final int    SHORE_SEARCH   = 12;
     private static final int    NO_LAND        = Integer.MIN_VALUE;
 
-    private static final Identifier EDGE_TEXTURE  = Identifier.fromNamespaceAndPath(MODID, "textures/environment/shores_surf_edge.png");
-    private static final Identifier CREST_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/environment/shores_surf.png");
+    public static final Identifier EDGE_TEXTURE  = Identifier.fromNamespaceAndPath(MODID, "textures/environment/shores_surf_edge.png");
+    public static final Identifier CREST_TEXTURE = Identifier.fromNamespaceAndPath(MODID, "textures/environment/shores_surf.png");
 
     private static final RenderPipeline TIDE_PIPELINE = RenderPipeline.builder(RenderPipelines.END_PORTAL_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/shores_tide"))
@@ -74,7 +74,8 @@ public final class TideRender
             .withCull(false)
             .build();
 
-    private static final RenderType TIDE = RenderType.create(MODID + "_shores_tide", RenderSetup.builder(TIDE_PIPELINE)
+    /** The tide's sheet, positions only, opaque and unculled; the Ferryman's current is drawn in it too. */
+    public static final RenderType TIDE = RenderType.create(MODID + "_shores_tide", RenderSetup.builder(TIDE_PIPELINE)
             .withTexture("Sampler0", AbstractEndPortalRenderer.END_SKY_LOCATION)
             .withTexture("Sampler1", AbstractEndPortalRenderer.END_PORTAL_LOCATION)
             .createRenderSetup());

@@ -106,6 +106,11 @@ public class VoidHeartItems
     public static Item MEMORIAM_SHARD;
     public static Item KERNACIAN_CORE;
     public static Item PORTOLAN;
+    public static Item WEEPERS_VEIL;
+    public static Item FERRYMANS_OAR;
+    public static Item LAMPLIGHTERS_SNUFFER;
+    public static Item TALLYMANS_LEDGER;
+    public static Item ALMONERS_PURSE;
     public static Item DAEDALUS_CARVING_FRAGMENT;
     public static Item SHORES_MOSAIC_FRAGMENT;
     public static Item STUDY_LEAF;
@@ -196,6 +201,11 @@ public class VoidHeartItems
         KERNACIAN_CORE = registerItem("kernacian_core", properties -> new KernacianCoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC)));
         PORTOLAN = registerItem("portolan", properties -> new net.voxelindustry.voidheart.common.content.trawler.PortolanItem(properties.stacksTo(1)
                 .rarity(net.minecraft.world.item.Rarity.EPIC)));
+        WEEPERS_VEIL = registerItem("weepers_veil", net.voxelindustry.voidheart.common.content.shores.pilgrim.WeepersVeilItem::new);
+        FERRYMANS_OAR = registerItem("ferrymans_oar", net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymansOarItem::new);
+        LAMPLIGHTERS_SNUFFER = registerItem("lamplighters_snuffer", net.voxelindustry.voidheart.common.content.shores.pilgrim.LamplightersSnufferItem::new);
+        TALLYMANS_LEDGER = registerItem("tallymans_ledger", net.voxelindustry.voidheart.common.content.shores.pilgrim.TallymansLedgerItem::new);
+        ALMONERS_PURSE = registerItem("almoners_purse", net.voxelindustry.voidheart.common.content.shores.pilgrim.AlmonersPurseItem::new);
         DAEDALUS_CARVING_FRAGMENT = registerItem("daedalus_carving_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
                 properties.rarity(net.minecraft.world.item.Rarity.RARE), net.voxelindustry.voidheart.common.content.carving.CarvingKind.DAEDALUS));
         SHORES_MOSAIC_FRAGMENT = registerItem("shores_mosaic_fragment", properties -> new net.voxelindustry.voidheart.common.content.carving.CarvingFragmentItem(
@@ -284,6 +294,8 @@ public class VoidHeartItems
         registerSpawnEgg("novice", VoidHeartEntities.NOVICE);
         registerSpawnEgg("wreck_engine", VoidHeartEntities.WRECK_ENGINE);
         registerSpawnEgg("gleaner", VoidHeartEntities.GLEANER);
+        registerSpawnEgg("backwash", VoidHeartEntities.BACKWASH);
+        registerSpawnEgg("wreckbound", VoidHeartEntities.WRECKBOUND);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)

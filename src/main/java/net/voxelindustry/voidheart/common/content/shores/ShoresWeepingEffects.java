@@ -51,7 +51,10 @@ public final class ShoresWeepingEffects
         {
             if (player.isSpectator())
                 continue;
-            if (now % POOL_TAINT_EVERY == 0 && level.getBlockState(player.blockPosition()).is(ShoresContent.BLACK_BLOOD_POOL))
+            // No black blood taints the Weeper's Veil's wearer, and the blood it spilled taints nobody
+            var wading = level.getBlockState(player.blockPosition());
+            if (now % POOL_TAINT_EVERY == 0 && wading.is(ShoresContent.BLACK_BLOOD_POOL) && !wading.getValue(BlackBloodPoolBlock.SPILLED)
+                && !net.voxelindustry.voidheart.common.content.shores.pilgrim.WeepersVeil.wearing(player))
                 Corruption.raise(player, POOL_TAINT);
             float rain = weeping(player.getBlockX());
             var random = player.getRandom();
