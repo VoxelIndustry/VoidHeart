@@ -186,8 +186,14 @@ public class Knowledge
             // Whoever visited the Underway before it taught this learns it too, wherever they stand now
             if (data.getDiscovered().contains(DiscoveryPlaces.UNDERWAY))
                 BlessedContraptionItem.learn(player, Blueprints.WIDE_COFFERS);
+            // As above, for whoever walked the Daedalus before the Deities waited on it
+            if (data.getDiscovered().contains(DiscoveryPlaces.DAEDALUS))
+                BlessedContraptionItem.learn(player, Blueprints.HUNGER_BENEATH);
             DiscoveryPlaces.at(player).forEach(place ->
             {
+                if (place.equals(DiscoveryPlaces.DAEDALUS) && BlessedContraptionItem.learn(player, Blueprints.HUNGER_BENEATH))
+                    // In chat, since the Daedalus' own discovery notice takes the overlay on the same tick
+                    player.sendSystemMessage(Component.translatable(MODID + ".hunger_beneath.heard"));
                 Discoveries.visit(player, place);
                 if (place.equals(DiscoveryPlaces.TEMPLE_BAY))
                     Milestone.TEMPLE_FOUND.reach(player);
