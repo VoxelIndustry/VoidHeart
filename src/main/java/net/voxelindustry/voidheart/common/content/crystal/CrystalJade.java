@@ -126,7 +126,8 @@ public final class CrystalJade
             var bundle = Component.translatable(MODID + ".crystal." + data.getStringOr("size", "small"),
                     Component.translatable(MODID + ".crystal." + data.getStringOr("kind", "azurium")));
             boolean growing = data.getBooleanOr("growing", false);
-            tooltip.add(Component.translatable(MODID + (growing ? ".jade.cradle.growing" : ".jade.cradle.grown"), bundle));
+            var state = Component.translatable(MODID + (growing ? ".jade.cradle.growing" : ".jade.cradle.grown"), bundle);
+            tooltip.add(growing ? state : state.withStyle(ChatFormatting.GREEN));
             int waiting = data.getIntOr("waiting", 0);
             if (waiting > 0)
                 tooltip.add(Component.translatable(MODID + ".jade.cradle.waiting", waiting).withStyle(ChatFormatting.GRAY));
