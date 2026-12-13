@@ -103,6 +103,14 @@ final class OculusPalette
         states.count((state, count) -> ENTRIES.computeIfAbsent(state, OculusPalette::compute));
     }
 
+    /**
+     * The colors of one state, computed now if no section held it yet. Main thread only.
+     */
+    static Entry of(BlockState state)
+    {
+        return ENTRIES.computeIfAbsent(state, OculusPalette::compute);
+    }
+
     static Entry get(BlockState state)
     {
         return ENTRIES.getOrDefault(state, Entry.EMPTY);

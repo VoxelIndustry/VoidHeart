@@ -15,11 +15,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
-import net.voxelindustry.voidheart.common.content.crystal.CrystalRecordings;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.fold.FoldContent;
 import net.voxelindustry.voidheart.common.energy.fold.ReverseFieldFoldTile;
@@ -32,8 +31,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * The Reverse Field Fold in a real world: a fold in the overworld, fed by a source in its pylon's field, holding a Deep memoriam that recorded a place on
- * the Nether's roof.
+ * The Reverse Field Fold in a real world: a fold in the overworld, fed by a source in its pylon's field, holding a plain memoriam grown in a cradle on
+ * the Nether's roof, which keeps where it grew. The globe shows that land, looked at while it is loaded.
  * <ul>
  *     <li>Set in by hand, the memoriam has the far pylon, the far lantern and the pylon beyond it feed machines in their fields from the overworld,
  *     each pylon up to its own cap, together more than any one pylon passes. A pylon outside the recorded radius gets nothing.</li>
@@ -55,7 +54,8 @@ public class ReverseFieldFoldClientTest implements FabricClientGameTest
     private static final int      NY        = 128;
     private static final BlockPos CENTER    = new BlockPos(12, NY, 0);
     private static final BlockPos FAR_A     = new BlockPos(0, NY, 0);
-    private static final BlockPos LANTERN   = new BlockPos(12, NY + 1, 0);
+    // Beside the middle, where the memoriam's cradle stands
+    private static final BlockPos LANTERN   = new BlockPos(12, NY + 1, 2);
     private static final BlockPos FAR_B     = new BlockPos(24, NY, 0);
     private static final BlockPos FAR_OUT   = new BlockPos(70, NY, 0);
     private static final BlockPos MACHINE_A = new BlockPos(2, NY, 1);
@@ -219,11 +219,28 @@ public class ReverseFieldFoldClientTest implements FabricClientGameTest
         expectLast(server, MACHINE_A, 0, "With no memoriam set in the fold");
     }
 
+    /**
+     * A plain memoriam grown in a cradle on the Nether roof, as a player would grow one there, the cradle then taken away.
+     */
     private static ItemStack memoriam(MinecraftServer minecraft)
     {
-        var ref = CrystalRecordings.record(minecraft.getLevel(Level.NETHER), CENTER);
-        var memory = CrystalBundles.bundleItem(CrystalKind.MEMORIAM, BundleSize.MEDIUM, CrystalHabit.DEEP);
-        memory.set(VoidHeartDataComponents.CRYSTAL_RECORDING, ref);
+        var nether = minecraft.getLevel(Level.NETHER);
+        var grass = nether.getBlockState(CENTER);
+        nether.setBlockAndUpdate(CENTER, net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart", "crystal_cradle")).defaultBlockState());
+        if (!(nether.getBlockEntity(CENTER) instanceof CrystalCradleTile cradle))
+            throw new AssertionError("Expected a cradle at " + CENTER);
+        cradle.claim(player(minecraft).getUUID());
+        cradle.seed(CrystalKind.MEMORIAM, 1, CrystalHabit.NONE);
+        cradle.finish(CrystalHabit.PLAIN);
+        var memory = cradle.harvest().stream().filter(item -> CrystalBundles.bundleOf(item) != null).findFirst()
+                .orElseThrow(() -> new AssertionError("The cradle should give a memoriam bundle"));
+        nether.setBlockAndUpdate(CENTER, grass);
+        var place = memory.get(VoidHeartDataComponents.CRYSTAL_PLACE);
+        expect(place != null && place.dimension().equals(Level.NETHER) && place.center().equals(CENTER),
+                "A memoriam grown in a Nether cradle should keep where it grew, keeps " + place);
+        expect(CrystalBundles.habitOf(memory) != CrystalHabit.DEEP && !memory.has(VoidHeartDataComponents.CRYSTAL_RECORDING),
+                "A memoriam grown outside the void should be no Deep recording, got " + memory.getComponents());
         return memory;
     }
 
@@ -238,7 +255,7 @@ public class ReverseFieldFoldClientTest implements FabricClientGameTest
             useOn(player, FOLD);
             expect(player.getMainHandItem().isEmpty(), "The memoriam should leave the hand, holding " + player.getMainHandItem());
             var fold = (ReverseFieldFoldTile) minecraft.overworld().getBlockEntity(FOLD);
-            expect(fold.memory().isPresent(), "The fold should hold the memoriam");
+            expect(!fold.memory().isEmpty(), "The fold should hold the memoriam");
             expect(fold.target().map(target -> target.dimension().equals(Level.NETHER) && target.center().equals(CENTER)).orElse(false),
                     "The fold should reach the recorded place, reaches " + fold.target());
         });
@@ -269,6 +286,20 @@ public class ReverseFieldFoldClientTest implements FabricClientGameTest
         });
         waitForClient(context, 100, "The client's fold should know what it reaches", minecraft ->
                 minecraft.level.getBlockEntity(FOLD) instanceof ReverseFieldFoldTile fold && fold.reached().size() == 3 && fold.rate() > 0);
+        server.runOnServer(minecraft ->
+        {
+            var relief = ((ReverseFieldFoldTile) minecraft.overworld().getBlockEntity(FOLD)).relief();
+            expect(relief != null, "The fold should have looked at the far land");
+            int filled = 0;
+            for (int x = 0; x < net.voxelindustry.voidheart.common.energy.fold.FoldRelief.CELLS; x++)
+                for (int z = 0; z < net.voxelindustry.voidheart.common.energy.fold.FoldRelief.CELLS; z++)
+                    filled += relief.filled(x, z) ? 1 : 0;
+            // The disc covers about pi/4 of the grid's 576 cells
+            expect(filled > 400, "The far land should fill the disc, filled " + filled + " cells");
+            expect(relief.surface() == NY + 1, "The far land should rest on the lawn's top, rests on " + relief.surface());
+        });
+        waitForClient(context, 100, "The client's fold should be sent the far land", minecraft ->
+                minecraft.level.getBlockEntity(FOLD) instanceof ReverseFieldFoldTile fold && fold.relief() != null);
     }
 
     private static void screenshots(ClientGameTestContext context, TestServerContext server)
@@ -325,8 +356,8 @@ public class ReverseFieldFoldClientTest implements FabricClientGameTest
             expect(fold.memory().isEmpty(), "Sneaking with an empty hand should take the memoriam back");
             boolean returned = false;
             for (var stack : player.getInventory().getNonEquipmentItems())
-                returned |= stack.has(VoidHeartDataComponents.CRYSTAL_RECORDING) && CrystalBundles.habitOf(stack) == CrystalHabit.DEEP;
-            expect(returned, "The memoriam should come back to the player with its recording");
+                returned |= stack.has(VoidHeartDataComponents.CRYSTAL_PLACE);
+            expect(returned, "The memoriam should come back to the player still knowing where it grew");
         });
         context.waitTicks(20);
         expectLast(server, MACHINE_A, 0, "With the memoriam taken back");
@@ -337,7 +368,7 @@ public class ReverseFieldFoldClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
-            var stack = player.getInventory().getNonEquipmentItems().stream().filter(item -> item.has(VoidHeartDataComponents.CRYSTAL_RECORDING)).findFirst()
+            var stack = player.getInventory().getNonEquipmentItems().stream().filter(item -> item.has(VoidHeartDataComponents.CRYSTAL_PLACE)).findFirst()
                     .orElseThrow();
             player.setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
             stack.setCount(0);
@@ -354,11 +385,11 @@ public class ReverseFieldFoldClientTest implements FabricClientGameTest
             var items = minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(FOLD).inflate(3));
             expect(items.stream().anyMatch(item -> item.getItem().is(FoldContent.REVERSE_FIELD_FOLD.asItem())),
                     "A broken fold should drop itself, dropped " + items.stream().map(item -> item.getItem().toString()).toList());
-            expect(items.stream().anyMatch(item -> item.getItem().has(VoidHeartDataComponents.CRYSTAL_RECORDING)),
+            expect(items.stream().anyMatch(item -> item.getItem().has(VoidHeartDataComponents.CRYSTAL_PLACE)),
                     "A broken fold should drop its memoriam, dropped " + items.stream().map(item -> item.getItem().toString()).toList());
             // Set down again with its memoriam, for the reload
             var player = player(minecraft);
-            var memory = items.stream().map(ItemEntity::getItem).filter(item -> item.has(VoidHeartDataComponents.CRYSTAL_RECORDING)).findFirst().orElseThrow().copy();
+            var memory = items.stream().map(ItemEntity::getItem).filter(item -> item.has(VoidHeartDataComponents.CRYSTAL_PLACE)).findFirst().orElseThrow().copy();
             minecraft.overworld().setBlockAndUpdate(FOLD, FoldContent.REVERSE_FIELD_FOLD.defaultBlockState());
             player.setItemInHand(InteractionHand.MAIN_HAND, memory);
             useOn(player, FOLD);

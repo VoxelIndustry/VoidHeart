@@ -26,7 +26,31 @@ public final class CrystalHabitTooltip
 
     public static void register()
     {
-        ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> append(stack, lines));
+        ItemTooltipCallback.EVENT.register((stack, context, flag, lines) ->
+        {
+            append(stack, lines);
+            appendPlace(stack, lines);
+        });
+    }
+
+    /**
+     * Where a memoriam grew, which a Reverse Field Fold reaches, whatever its habit.
+     */
+    private static void appendPlace(ItemStack stack, List<Component> lines)
+    {
+        var place = stack.get(VoidHeartDataComponents.CRYSTAL_PLACE);
+        if (place == null)
+            return;
+        lines.add(Component.translatable(MODID + ".crystal.place", where(place.dimension().identifier()).withStyle(ChatFormatting.WHITE),
+                place.center().toShortString()).withStyle(ChatFormatting.GRAY));
+    }
+
+    /**
+     * A level's name as a recording gives it, such as "the Nether", or its id for a level it has no name for.
+     */
+    public static net.minecraft.network.chat.MutableComponent where(net.minecraft.resources.Identifier dimension)
+    {
+        return Component.translatableWithFallback(MODID + ".recording.where." + dimension.toLanguageKey(), dimension.toString());
     }
 
     private static void append(ItemStack stack, List<Component> lines)
@@ -66,8 +90,7 @@ public final class CrystalHabitTooltip
             var recording = stack.get(VoidHeartDataComponents.CRYSTAL_RECORDING);
             lines.add(recording == null
                     ? Component.translatable(MODID + ".habit.deep.unrecorded").withStyle(ChatFormatting.GRAY)
-                    : Component.translatable(MODID + ".habit.deep.recorded", Component.translatableWithFallback(MODID + ".recording.where."
-                            + recording.dimension().identifier().toLanguageKey(), recording.dimension().identifier().toString()).withStyle(ChatFormatting.WHITE))
+                    : Component.translatable(MODID + ".habit.deep.recorded", where(recording.dimension().identifier()).withStyle(ChatFormatting.WHITE))
                             .withStyle(ChatFormatting.GRAY));
         }
         if (kind == CrystalKind.MEMORIAM && habit == CrystalHabit.SCOURED)
