@@ -136,12 +136,26 @@ public final class WormEnds
                 Discoveries.credit(server, uuid, entry.getKey(), entry.getValue());
             ServerPlayer player = server.getPlayerList().getPlayer(uuid);
             if (player != null)
-            {
-                BloodClots.gild(player);
-                // Whoever fought only one of its two halves still learns its gulp
-                net.voxelindustry.voidheart.common.content.rune.FoughtLitanies.teach(player, net.voxelindustry.voidheart.common.content.rune.FoughtLitanies.WORMS_GULP);
-            }
+                pay(player, 1);
+            else
+                state.owe(uuid);
         }
+    }
+
+    /** Pays a fighter who was away at a worm's end what they are owed, as they come back. */
+    static void payOwed(ServerPlayer player)
+    {
+        int clots = BellyState.get(player.level().getServer()).takeOwed(player.getUUID());
+        if (clots > 0)
+            pay(player, clots);
+    }
+
+    private static void pay(ServerPlayer player, int clots)
+    {
+        for (int i = 0; i < clots; i++)
+            BloodClots.gild(player);
+        // Whoever fought only one of its two halves still learns its gulp
+        net.voxelindustry.voidheart.common.content.rune.FoughtLitanies.teach(player, net.voxelindustry.voidheart.common.content.rune.FoughtLitanies.WORMS_GULP);
     }
 
     /** @return whether a place lies in a belly the plan says is hollow, for review */

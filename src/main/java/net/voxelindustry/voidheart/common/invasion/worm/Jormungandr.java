@@ -88,6 +88,8 @@ public class Jormungandr extends Monster implements PartyBoss
     private @Nullable Vec3 strikeAt;
     private int   sprayRest;
     private int   wander;
+    // The heading it wanders toward, turned to at its turn rate; NaN when it isn't wandering, so it never turns back to a stale one
+    private float wanderYaw = Float.NaN;
     // Whom a review set it on, creative or not
     private java.util.@Nullable UUID forcedPrey;
 
@@ -358,7 +360,12 @@ public class Jormungandr extends Monster implements PartyBoss
 
         // Out of its range it turns home, and never onto ground it can't go
         if (home != null && horizontal(centre, Vec3.atCenterOf(home)) > ROAM_RANGE + LEASH_MARGIN)
+        {
             wantYaw = yawTo(centre, Vec3.atCenterOf(home));
+            wanderYaw = Float.NaN;
+        }
+        if (phase() != Phase.ROAM)
+            wanderYaw = Float.NaN;
         course = turnFree ? wantYaw : approachAngle(course, wantYaw, TURN_RATE * (phase() == Phase.CHASE ? 1.4F : 1));
         float heading = course + swing();
         double rad = Math.toRadians(heading);
@@ -367,6 +374,7 @@ public class Jormungandr extends Monster implements PartyBoss
         {
             // Blocked: it turns about where it is
             course = approachAngle(course, course + 90, TURN_RATE * 2);
+            wanderYaw = Float.NaN;
             nx = centre.x;
             nz = centre.z;
         }
@@ -386,6 +394,7 @@ public class Jormungandr extends Monster implements PartyBoss
         Vec3 next = length <= STRIKE_SPEED ? strikeAt : centre.add(toward.scale(STRIKE_SPEED / length));
         float heading = length > 1e-3 && Math.hypot(toward.x, toward.z) > 0.2 ? (float) yawTo(centre, strikeAt) : course;
         course = heading;
+        wanderYaw = Float.NaN;
         moveHeadTo(next.x, next.y, next.z, heading);
         if (swallowInMaw(level))
         {
@@ -420,13 +429,17 @@ public class Jormungandr extends Monster implements PartyBoss
             return course;
         double away = horizontal(centre, Vec3.atCenterOf(home));
         if (away > ROAM_RANGE * 0.75)
+        {
+            wanderYaw = Float.NaN;
             return (float) yawTo(centre, Vec3.atCenterOf(home));
+        }
+        // A new wander is a heading to turn toward at its turn rate, never a snap of the course itself
         if (--wander <= 0)
         {
             wander = 80 + random.nextInt(120);
-            course += (random.nextFloat() - 0.5F) * 120;
+            wanderYaw = course + (random.nextFloat() - 0.5F) * 120;
         }
-        return course;
+        return Float.isNaN(wanderYaw) ? course : wanderYaw;
     }
 
     private double cruiseY(ServerLevel level, double x, double z)

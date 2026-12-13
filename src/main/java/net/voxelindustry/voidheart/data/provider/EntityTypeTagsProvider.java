@@ -94,7 +94,8 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 .addTag(VoidHeartTags.SHRUGS_OFF_CREATURES)
                 .addTag(VoidHeartTags.RUNE_BOSSES);
         // Bosses never rise for the scythe blight
-        tag(HarvestWraith.UNHARVESTABLE, VILE_FLESH_MASS, KERNACIAN_DRAGOON)
+        tag(HarvestWraith.UNHARVESTABLE)
+                .addTag(VoidHeartTags.MOBS_BOSSES)
                 .add(vanilla("ender_dragon"))
                 .add(vanilla("wither"))
                 .add(vanilla("warden"))

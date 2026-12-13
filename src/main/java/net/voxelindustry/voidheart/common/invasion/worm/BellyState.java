@@ -25,7 +25,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Every worm a breach sent out and its belly, kept with the dungeons' dimension: which worm each belly belongs to, where that worm was last seen, how
- * far its end has gone and who fought it; and for each breach, when its next worm may come. A belly's index is its place in this list, and is never
+ * far its end has gone and who fought it; for each breach, when its next worm may come; and what fighters away at a worm's end are still owed. A belly's index is its place in this list, and is never
  * given twice.
  */
 public final class BellyState extends SavedData
@@ -164,26 +164,38 @@ public final class BellyState extends SavedData
         ).apply(instance, Next::new));
     }
 
+    private record Owed(UUID player, int clots)
+    {
+        static final Codec<Owed> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                UUIDUtil.CODEC.fieldOf("player").forGetter(Owed::player),
+                Codec.INT.fieldOf("clots").forGetter(Owed::clots)
+        ).apply(instance, Owed::new));
+    }
+
     public static final Codec<BellyState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Belly.CODEC.listOf().optionalFieldOf("bellies", List.of()).forGetter(state -> state.bellies),
-            Next.CODEC.listOf().optionalFieldOf("next", List.of()).forGetter(state -> state.next.entrySet().stream().map(e -> new Next(e.getKey(), e.getValue())).toList())
+            Next.CODEC.listOf().optionalFieldOf("next", List.of()).forGetter(state -> state.next.entrySet().stream().map(e -> new Next(e.getKey(), e.getValue())).toList()),
+            Owed.CODEC.listOf().optionalFieldOf("owed", List.of()).forGetter(state -> state.owed.entrySet().stream().map(e -> new Owed(e.getKey(), e.getValue())).toList())
     ).apply(instance, BellyState::new));
 
     public static final SavedDataType<BellyState> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "bellies"), BellyState::new, CODEC, null);
 
     private final List<Belly>     bellies;
     private final Map<Long, Long> next = new HashMap<>();
+    private final Map<UUID, Integer> owed = new HashMap<>();
 
     public BellyState()
     {
         bellies = new ArrayList<>();
     }
 
-    private BellyState(List<Belly> bellies, List<Next> next)
+    private BellyState(List<Belly> bellies, List<Next> next, List<Owed> owed)
     {
         this.bellies = new ArrayList<>(bellies);
         for (var entry : next)
             this.next.put(entry.instance(), entry.at());
+        for (var entry : owed)
+            this.owed.merge(entry.player(), entry.clots(), Integer::sum);
     }
 
     public static BellyState get(MinecraftServer server)
@@ -294,6 +306,23 @@ public final class BellyState extends SavedData
             belly.rewarded = true;
             setDirty();
         }
+    }
+
+    /** A fighter was away when a worm they fought came to its end: they are owed its clot and its litany when they come back. */
+    public void owe(UUID player)
+    {
+        owed.merge(player, 1, Integer::sum);
+        setDirty();
+    }
+
+    /** @return how many worms' clots a player is owed, now theirs to be paid, or 0 */
+    public int takeOwed(UUID player)
+    {
+        Integer clots = owed.remove(player);
+        if (clots == null)
+            return 0;
+        setDirty();
+        return clots;
     }
 
     /** Lets a review run a breach's next worm at once. */

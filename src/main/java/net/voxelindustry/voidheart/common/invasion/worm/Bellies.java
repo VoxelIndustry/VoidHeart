@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.invasion.worm;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -40,6 +41,7 @@ public final class Bellies
     public static void install()
     {
         ServerPlayerEvents.AFTER_RESPAWN.register(Bellies::respawned);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> WormEnds.payOwed(handler.getPlayer()));
         ServerTickEvents.END_LEVEL_TICK.register(level ->
         {
             if (level.dimension() == VoidDungeons.WORLD_KEY)

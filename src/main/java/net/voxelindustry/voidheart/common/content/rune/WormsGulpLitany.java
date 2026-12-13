@@ -154,7 +154,8 @@ public final class WormsGulpLitany implements LitanyCast
      */
     static boolean gulp(ServerLevel level, RuneAct act, Player caster, LivingEntity prey)
     {
-        if (!act.reaches(prey) || caster.distanceToSqr(prey) > (REACH + 3) * (REACH + 3))
+        // Two maws may close on one creature: the second finds it already gone into the first
+        if (prey.hasAttached(HELD) || !act.reaches(prey) || caster.distanceToSqr(prey) > (REACH + 3) * (REACH + 3))
             return false;
         if (swallowable(prey))
         {
@@ -228,7 +229,9 @@ public final class WormsGulpLitany implements LitanyCast
             var standing = new BlockPos.MutableBlockPos(column.getX(), top, column.getZ());
             for (int up = 0; up < 8 && !level.getBlockState(standing).getCollisionShape(level, standing).isEmpty(); up++)
                 standing.move(0, 1, 0);
-            if (!level.getBlockState(standing).getCollisionShape(level, standing).isEmpty())
+            // Its whole body must fit there, not only its feet
+            var box = prey.getBoundingBox().move(x - prey.getX(), standing.getY() - prey.getY(), z - prey.getZ());
+            if (!level.noCollision(prey, box))
                 continue;
             return new Vec3(x, standing.getY(), z);
         }

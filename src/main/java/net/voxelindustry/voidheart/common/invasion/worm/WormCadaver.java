@@ -74,8 +74,11 @@ public final class WormCadaver
         if (!level.isLoaded(pos) || FleshBlocks.warded(level, pos.getX(), pos.getY(), pos.getZ()))
             return;
         var there = level.getBlockState(pos);
+        // A waterlogged chest holds source water too
+        if (there.hasBlockEntity())
+            return;
         boolean water = there.getFluidState().is(FluidTags.WATER) && there.getFluidState().isSource();
-        boolean loose = there.isAir() || there.canBeReplaced() && there.getFluidState().isEmpty() || WormBlood.eaten(there) && !there.hasBlockEntity();
+        boolean loose = there.isAir() || there.canBeReplaced() && there.getFluidState().isEmpty() || WormBlood.eaten(there);
         if (!water && !loose)
             return;
         level.setBlock(pos, state, Block.UPDATE_ALL);

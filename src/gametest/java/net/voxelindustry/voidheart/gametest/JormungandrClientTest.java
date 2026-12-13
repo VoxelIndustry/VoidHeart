@@ -47,6 +47,20 @@ public class JormungandrClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        // All tests share one client: put its camera back as it was, even after a failure
+        var incoming = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+        try
+        {
+            scenes(context);
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(incoming));
+        }
+    }
+
+    private static void scenes(ClientGameTestContext context)
+    {
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -178,7 +192,6 @@ public class JormungandrClientTest implements FabricClientGameTest
             waitFor(context, server, 100, "Expected the maw to lead back into the belly", minecraft -> player(minecraft).level().dimension() == VoidDungeons.WORLD_KEY);
 
             sea(context, server, world, x, z);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
         }
     }
 
