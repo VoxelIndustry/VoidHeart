@@ -48,7 +48,8 @@ public final class BreachDescent
      */
     static boolean tick(ServerLevel level, BlockPos core, Breach breach)
     {
-        if (!breach.stage().atLeast(HarvestStage.DESCENT))
+        // Its sky tear closed, no tentacle lowers from it again
+        if (!breach.stage().atLeast(HarvestStage.DESCENT) || breach.isTearClosed())
             return false;
         long now = level.getGameTime();
         // Torn loose, a new one lowers once the breach has waited long enough

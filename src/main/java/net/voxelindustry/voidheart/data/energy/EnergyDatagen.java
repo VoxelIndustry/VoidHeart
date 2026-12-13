@@ -61,6 +61,7 @@ public final class EnergyDatagen
         GnawerDatagen.blockModels(generators);
         net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.blockModels(generators);
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.blockModels(generators);
+        net.voxelindustry.voidheart.common.invasion.cannon.CannonDatagen.blockModels(generators);
         VoidFurnaceDatagen.blockModels(generators);
         PearlDatagen.blockModels(generators);
         CrystalDatagen.blockModels(generators);
@@ -86,6 +87,7 @@ public final class EnergyDatagen
         GnawerDatagen.itemModels(generators);
         net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.itemModels(generators);
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.itemModels(generators);
+        net.voxelindustry.voidheart.common.invasion.cannon.CannonDatagen.itemModels(generators);
         VoidFurnaceDatagen.itemModels(generators);
         PearlDatagen.itemModels(generators);
         SuperfluidDatagen.itemModels(generators);
@@ -105,6 +107,7 @@ public final class EnergyDatagen
         GnawerDatagen.recipes(recipes);
         net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.recipes(recipes);
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.recipes(recipes);
+        net.voxelindustry.voidheart.common.invasion.cannon.CannonDatagen.recipes(recipes);
         VoidFurnaceDatagen.recipes(recipes);
         PearlDatagen.recipes(recipes);
         SuperfluidDatagen.recipes(recipes);
@@ -132,6 +135,7 @@ public final class EnergyDatagen
         GnawerDatagen.loot(loot);
         net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.loot(loot);
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.loot(loot);
+        net.voxelindustry.voidheart.common.invasion.cannon.CannonDatagen.loot(loot);
         VoidFurnaceDatagen.loot(loot);
         PearlDatagen.loot(loot);
         CrystalDatagen.loot(loot);

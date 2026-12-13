@@ -244,6 +244,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(RuneContent.RUNE_PEDESTAL_TILE, RunePedestalRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonContent.CONTRAVOID_PYLON_TILE, net.voxelindustry.voidheart.client.render.underway.ContravoidPylonRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.energy.fold.FoldContent.REVERSE_FIELD_FOLD_TILE, net.voxelindustry.voidheart.client.render.fold.ReverseFieldFoldRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.cannon.CannonContent.CONTRAVOID_CANNON_TILE, net.voxelindustry.voidheart.client.render.invasion.ContravoidCannonRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.SHROUD_ALTAR, ShroudAltarRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.recollection.RecollectionContent.BUILD_PROJECTOR_TILE, BuildProjectorRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.FUNERARY_ORB, FuneraryOrbRender::new);

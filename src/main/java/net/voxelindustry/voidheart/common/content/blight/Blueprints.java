@@ -39,6 +39,8 @@ public final class Blueprints
     public static final Identifier WORLD_TRAWLER = Identifier.fromNamespaceAndPath(MODID, "world_trawler");
     /** Learned on first meeting the Armored Convoy, never from a contraption. */
     public static final Identifier CONTRAVOID_PYLON = Identifier.fromNamespaceAndPath(MODID, "contravoid_pylon");
+    /** Learned on first standing near an opened breach, never from a contraption. */
+    public static final Identifier CONTRAVOID_CANNON = Identifier.fromNamespaceAndPath(MODID, "contravoid_cannon");
     /** Learned on first setting foot in the Daedalus, never from a contraption. */
     public static final Identifier HUNGER_BENEATH = Identifier.fromNamespaceAndPath(MODID, "hunger_beneath");
     /** Learned on first setting foot in the Underway, never from a contraption. */
@@ -46,7 +48,7 @@ public final class Blueprints
     /** Learned on first setting foot in the Underway, never from a contraption. */
     public static final Identifier REVERSE_FIELD_FOLD = Identifier.fromNamespaceAndPath(MODID, "reverse_field_fold");
     public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS, CONTRAVOID_PYLON, HUNGER_BENEATH,
-            IMPURE_REINCARNATION, REVERSE_FIELD_FOLD);
+            IMPURE_REINCARNATION, REVERSE_FIELD_FOLD, CONTRAVOID_CANNON);
 
     /** The litany a mausoleum's sarcophagus favours. */
     public static final Identifier FUNERARY_FLAME = Identifier.fromNamespaceAndPath(MODID, "funerary_flame");

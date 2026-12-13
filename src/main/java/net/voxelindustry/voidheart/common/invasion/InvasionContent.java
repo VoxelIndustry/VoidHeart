@@ -277,6 +277,7 @@ public final class InvasionContent
         BreachHarvest.install();
         HarvestLift.install();
         TentacleValves.install();
+        net.voxelindustry.voidheart.common.invasion.cannon.CannonContent.register();
         Swarm.install();
     }
 

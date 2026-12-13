@@ -46,10 +46,10 @@ public final class Breach
      * Its tentacle's descent: when it began, or {@link #NOT_BEGUN}, and whether its tip docked in the spire; and how far its harvest's front has eaten
      * out, the ring it is on and how far round it, 0 before the harvest.
      */
-    record Descent(long from, boolean docked, int harvestRadius, int harvestIndex, int valvesBurst, long severedAt)
+    record Descent(long from, boolean docked, int harvestRadius, int harvestIndex, int valvesBurst, long severedAt, int tearBeam)
     {
         static final long    NOT_BEGUN = Long.MIN_VALUE;
-        static final Descent NONE      = new Descent(NOT_BEGUN, false, 0, 0, 0, NOT_BEGUN);
+        static final Descent NONE      = new Descent(NOT_BEGUN, false, 0, 0, 0, NOT_BEGUN, 0);
 
         static final Codec<Descent> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.LONG.optionalFieldOf("from", NOT_BEGUN).forGetter(Descent::from),
@@ -57,12 +57,13 @@ public final class Breach
                 Codec.INT.optionalFieldOf("harvest_radius", 0).forGetter(Descent::harvestRadius),
                 Codec.INT.optionalFieldOf("harvest_index", 0).forGetter(Descent::harvestIndex),
                 Codec.INT.optionalFieldOf("valves_burst", 0).forGetter(Descent::valvesBurst),
-                Codec.LONG.optionalFieldOf("severed_at", NOT_BEGUN).forGetter(Descent::severedAt)
+                Codec.LONG.optionalFieldOf("severed_at", NOT_BEGUN).forGetter(Descent::severedAt),
+                Codec.INT.optionalFieldOf("tear_beam", 0).forGetter(Descent::tearBeam)
         ).apply(instance, Descent::new));
 
         Descent with(long from, boolean docked)
         {
-            return new Descent(from, docked, harvestRadius, harvestIndex, valvesBurst, severedAt);
+            return new Descent(from, docked, harvestRadius, harvestIndex, valvesBurst, severedAt, tearBeam);
         }
     }
 
@@ -175,7 +176,7 @@ public final class Breach
 
     void beginDescent(long now)
     {
-        descent = new Descent(now, false, descent.harvestRadius(), descent.harvestIndex(), 0, Descent.NOT_BEGUN);
+        descent = new Descent(now, false, descent.harvestRadius(), descent.harvestIndex(), 0, Descent.NOT_BEGUN, descent.tearBeam());
     }
 
     void dock()
@@ -194,7 +195,7 @@ public final class Breach
     void burstValve(int valve)
     {
         descent = new Descent(descent.from(), descent.docked(), descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst() | 1 << valve,
-                descent.severedAt());
+                descent.severedAt(), descent.tearBeam());
     }
 
     /**
@@ -215,7 +216,7 @@ public final class Breach
      */
     void sever(long now)
     {
-        descent = new Descent(Descent.NOT_BEGUN, false, descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), now);
+        descent = new Descent(Descent.NOT_BEGUN, false, descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), now, descent.tearBeam());
     }
 
     /**
@@ -233,12 +234,34 @@ public final class Breach
 
     void setHarvest(int radius, int index)
     {
-        descent = new Descent(descent.from(), descent.docked(), Math.max(0, radius), Math.max(0, index), descent.valvesBurst(), descent.severedAt());
+        descent = new Descent(descent.from(), descent.docked(), Math.max(0, radius), Math.max(0, index), descent.valvesBurst(), descent.severedAt(), descent.tearBeam());
+    }
+
+    /**
+     * How many ticks of a Contravoid Cannon's beam its sky tear has taken.
+     */
+    public int tearBeam()
+    {
+        return descent.tearBeam();
+    }
+
+    /**
+     * Whether its sky tear is closed for good, so no tentacle lowers from it again and no spores fall from it.
+     */
+    public boolean isTearClosed()
+    {
+        return descent.tearBeam() >= InvasionBalance.TEAR_CLOSE_TICKS;
+    }
+
+    void beamTear(int ticks)
+    {
+        descent = new Descent(descent.from(), descent.docked(), descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), descent.severedAt(),
+                Math.min(InvasionBalance.TEAR_CLOSE_TICKS, descent.tearBeam() + ticks));
     }
 
     void setSeveredAt(long at)
     {
-        descent = new Descent(descent.from(), descent.docked(), descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), at);
+        descent = new Descent(descent.from(), descent.docked(), descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), at, descent.tearBeam());
     }
 
     /**
