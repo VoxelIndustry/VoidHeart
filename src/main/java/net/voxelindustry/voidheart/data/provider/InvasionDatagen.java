@@ -22,6 +22,7 @@ import net.minecraft.util.random.Weighted;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.MultifaceBlock;
+import net.voxelindustry.voidheart.common.invasion.BreachCapillaryBlock;
 import net.voxelindustry.voidheart.common.invasion.BreachFleshBlock;
 import net.voxelindustry.voidheart.common.invasion.BreachPustuleBlock;
 import net.voxelindustry.voidheart.common.invasion.PustuleSacs;
@@ -54,6 +55,8 @@ public final class InvasionDatagen
         weighted(generator, InvasionContent.BREACH_MEMBRANE, "breach_membrane", 2, 2, 1);
         weighted(generator, InvasionContent.RIB_SINEW, "rib_sinew", 2, 2, 1);
         weighted(generator, InvasionContent.RIB_BONE, "rib_bone", 2, 2);
+        // Keep the weights matching .claude/tools/harvested_ground.lua
+        weighted(generator, InvasionContent.HARVESTED_GROUND, "harvested_ground", 3, 3, 2, 1);
         generator.createRotatedPillarWithHorizontalVariant(InvasionContent.BREACH_TENTACLE, TexturedModel.COLUMN, TexturedModel.COLUMN_HORIZONTAL);
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.BREACH_ACID,
                 plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/breach_acid"))));
@@ -62,6 +65,7 @@ public final class InvasionDatagen
         veins(generator);
         pustules(generator);
         arteries(generator);
+        capillaries(generator);
         generator.createTrivialBlock(InvasionContent.FLESH_NEXUS, TexturedModel.CUBE);
     }
 
@@ -75,9 +79,11 @@ public final class InvasionDatagen
         loot.dropSelf(InvasionContent.RIB_SINEW);
         loot.dropSelf(InvasionContent.RIB_BONE);
         loot.dropSelf(InvasionContent.BREACH_TENTACLE);
+        loot.dropSelf(InvasionContent.HARVESTED_GROUND);
         loot.add(InvasionContent.BREACH_VEIN, loot.createMultifaceBlockDrops(InvasionContent.BREACH_VEIN, loot.hasShears()));
         // A cut cord is spilled, not gathered
         loot.add(InvasionContent.BREACH_ARTERY, BlockLootSubProvider.noDrop());
+        loot.add(InvasionContent.BREACH_CAPILLARY, BlockLootSubProvider.noDrop());
     }
 
     /**
@@ -111,6 +117,57 @@ public final class InvasionDatagen
             parts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.invasion.BreachArteryBlock.FROM, side), turned);
         }
         generator.blockStateOutput.accept(parts);
+    }
+
+    /**
+     * A capillary tower's length: a stalk of the breach's tentacle flesh a little over a third of a block thick, or the bulb swelling at its top.
+     */
+    private static void capillaries(BlockModelGenerators generator)
+    {
+        var side = Identifier.fromNamespaceAndPath(MODID, "block/breach_tentacle_side");
+        var end = Identifier.fromNamespaceAndPath(MODID, "block/breach_tentacle_top");
+        var stalk = Identifier.fromNamespaceAndPath(MODID, "block/breach_capillary");
+        var bulb = Identifier.fromNamespaceAndPath(MODID, "block/breach_capillary_bulb");
+        generator.modelOutput.accept(stalk, () -> boxModel(side, end, new float[] { 5, 0, 5 }, new float[] { 11, 16, 11 }));
+        generator.modelOutput.accept(bulb, () -> boxModel(side, end, new float[] { 3, 0, 3 }, new float[] { 13, 12, 13 }));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.BREACH_CAPILLARY).with(PropertyDispatch.initial(BreachCapillaryBlock.BULB)
+                .select(false, plainVariant(stalk))
+                .select(true, plainVariant(bulb))));
+    }
+
+    /**
+     * One box, its sides from one texture and its ends from another, each face showing the part of its texture it covers.
+     */
+    private static JsonObject boxModel(Identifier side, Identifier end, float[] from, float[] to)
+    {
+        var faces = new JsonObject();
+        for (var face : Direction.values())
+        {
+            float[] uv = switch (face)
+            {
+                case UP, DOWN -> new float[] { from[0], from[2], to[0], to[2] };
+                case NORTH, SOUTH -> new float[] { from[0], 16 - to[1], to[0], 16 - from[1] };
+                default -> new float[] { from[2], 16 - to[1], to[2], 16 - from[1] };
+            };
+            var quad = new JsonObject();
+            quad.add("uv", vector(uv));
+            quad.addProperty("texture", face.getAxis() == Direction.Axis.Y ? "#end" : "#side");
+            faces.add(face.getSerializedName(), quad);
+        }
+        var element = new JsonObject();
+        element.add("from", vector(from));
+        element.add("to", vector(to));
+        element.add("faces", faces);
+        var elements = new JsonArray();
+        elements.add(element);
+        var textures = new JsonObject();
+        textures.addProperty("particle", side.toString());
+        textures.addProperty("side", side.toString());
+        textures.addProperty("end", end.toString());
+        var model = new JsonObject();
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
     }
 
     // The turn about the block's middle that takes an arm pointing north to the north east

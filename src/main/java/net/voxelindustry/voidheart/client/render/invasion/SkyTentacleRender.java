@@ -63,6 +63,7 @@ public final class SkyTentacleRender
     private static final float SWALLOW_SWELL = 0.28F;
     private static final float SWALLOW_SPAN  = 0.05F;
     private static final float SWALLOW_RED   = 0.35F;
+    private static final float HARVEST_SWELL = 0.4F;
     // The least light it is ever drawn in, how much the overcast darkens it, and its faces' shades
     private static final float LEAST_LIGHT  = 0.22F;
     private static final float OVERCAST_DIM = 0.3F;
@@ -178,7 +179,10 @@ public final class SkyTentacleRender
         double step = whole / TentacleShape.SEGMENTS;
         boolean docked = moment.phase() == TentacleDescent.Phase.DOCKED;
         float search = moment.phase() == TentacleDescent.Phase.SEARCHING ? moment.within() : -1;
-        float swallow = docked ? TentacleDescent.swallow(moment.within()) : -1;
+        // Docked, a swallow runs up it now and then; during the harvest one after another, swelling more
+        float[] swallows = !docked ? new float[0] : sky.stage() == HarvestStage.HARVEST ? TentacleDescent.harvestSwallows(moment.within())
+                : new float[] { TentacleDescent.swallow(moment.within()) };
+        float swell = sky.stage() == HarvestStage.HARVEST ? HARVEST_SWELL : SWALLOW_SWELL;
 
         int last = segments.size() - 1;
         for (int index = 0; index <= last; index++)
@@ -193,13 +197,15 @@ public final class SkyTentacleRender
             float[] sway = TentacleShape.sway(s, now, seed, docked, search);
             float width = segment.width();
             float red = 0;
-            if (swallow >= 0)
+            for (float swallow : swallows)
             {
+                if (swallow < 0)
+                    continue;
                 // A swallow runs from its foot up to the tear
                 float at = 1 - swallow;
                 float near = (float) Math.exp(-((s - at) * (s - at)) / (SWALLOW_SPAN * SWALLOW_SPAN));
-                width *= 1 + SWALLOW_SWELL * near;
-                red = SWALLOW_RED * near;
+                width *= 1 + swell * near;
+                red = Math.max(red, SWALLOW_RED * near);
             }
             double x = cx + sway[0] + segment.offX(), z = cz + sway[1] + segment.offZ();
             double half = step * (1 + OVERLAP) / 2;

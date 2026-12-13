@@ -46,6 +46,8 @@ public final class InvasionContent
     public static Block BREACH_ACID;
     public static Block BREACH_VEIN;
     public static Block BREACH_ARTERY;
+    public static Block HARVESTED_GROUND;
+    public static Block BREACH_CAPILLARY;
     public static Block BREACH_PUSTULE;
     public static Block FLESH_NEXUS;
 
@@ -145,6 +147,17 @@ public final class InvasionContent
                 .strength(0.8F)
                 .sound(SoundType.SLIME_BLOCK)
                 .pushReaction(PushReaction.POPPED), false);
+
+        HARVESTED_GROUND = VoidHeartBlocks.registerBlock("harvested_ground", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                .strength(0.6F)
+                .sound(SoundType.SUSPICIOUS_GRAVEL), true);
+
+        BREACH_CAPILLARY = VoidHeartBlocks.registerBlock("breach_capillary", BreachCapillaryBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_STEM)
+                .noOcclusion()
+                .strength(1F)
+                .sound(SoundType.SCULK), false);
 
         var pustuleId = Identifier.fromNamespaceAndPath(MODID, "breach_pustule");
         BREACH_PUSTULE = Registry.register(BuiltInRegistries.BLOCK, pustuleId, new BreachPustuleBlock(BlockBehaviour.Properties.of()
@@ -250,6 +263,9 @@ public final class InvasionContent
         BreachSkies.install();
         Arteries.install();
         SporeClumps.install();
+        CapillaryTowers.install();
+        BreachHarvest.install();
+        HarvestLift.install();
         Swarm.install();
     }
 
@@ -266,7 +282,7 @@ public final class InvasionContent
      */
     public static boolean isWork(net.minecraft.world.level.block.state.BlockState state)
     {
-        if (flesh.contains(state.getBlock()) || state.is(BREACH_ARTERY))
+        if (flesh.contains(state.getBlock()) || state.is(BREACH_ARTERY) || state.is(BREACH_CAPILLARY))
             return true;
         var fluid = state.getFluidState().getType();
         return fluid == ACID || fluid == ACID_FLOWING;

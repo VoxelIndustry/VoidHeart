@@ -43,16 +43,19 @@ public final class Breach
     ).apply(instance, Breach::new));
 
     /**
-     * Its tentacle's descent: when it began, or {@link #NOT_BEGUN}, and whether its tip docked in the spire.
+     * Its tentacle's descent: when it began, or {@link #NOT_BEGUN}, and whether its tip docked in the spire; and how far its harvest's front has eaten
+     * out, the ring it is on and how far round it, 0 before the harvest.
      */
-    record Descent(long from, boolean docked)
+    record Descent(long from, boolean docked, int harvestRadius, int harvestIndex)
     {
         static final long    NOT_BEGUN = Long.MIN_VALUE;
-        static final Descent NONE      = new Descent(NOT_BEGUN, false);
+        static final Descent NONE      = new Descent(NOT_BEGUN, false, 0, 0);
 
         static final Codec<Descent> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.LONG.optionalFieldOf("from", NOT_BEGUN).forGetter(Descent::from),
-                Codec.BOOL.optionalFieldOf("docked", false).forGetter(Descent::docked)
+                Codec.BOOL.optionalFieldOf("docked", false).forGetter(Descent::docked),
+                Codec.INT.optionalFieldOf("harvest_radius", 0).forGetter(Descent::harvestRadius),
+                Codec.INT.optionalFieldOf("harvest_index", 0).forGetter(Descent::harvestIndex)
         ).apply(instance, Descent::new));
     }
 
@@ -165,12 +168,30 @@ public final class Breach
 
     void beginDescent(long now)
     {
-        descent = new Descent(now, false);
+        descent = new Descent(now, false, descent.harvestRadius(), descent.harvestIndex());
     }
 
     void dock()
     {
-        descent = new Descent(descent.from(), true);
+        descent = new Descent(descent.from(), true, descent.harvestRadius(), descent.harvestIndex());
+    }
+
+    /**
+     * The ring its harvest's front is on, 0 before the harvest, and how far round it.
+     */
+    public int harvestRadius()
+    {
+        return descent.harvestRadius();
+    }
+
+    public int harvestIndex()
+    {
+        return descent.harvestIndex();
+    }
+
+    void setHarvest(int radius, int index)
+    {
+        descent = new Descent(descent.from(), descent.docked(), Math.max(0, radius), Math.max(0, index));
     }
 
     /**

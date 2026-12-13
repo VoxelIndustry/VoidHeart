@@ -16,6 +16,9 @@ public final class TentacleDescent
     // A swallow's beat once docked, and how long one takes to run up it
     public static final int   SWALLOW_TICKS = 4 * 20;
     public static final int   SWALLOW_RISE  = 3 * 20;
+    // During the harvest, swallow after swallow runs up it
+    public static final int   HARVEST_SWALLOW_TICKS = 30;
+    public static final int   HARVEST_SWALLOW_RISE  = 40;
 
     public enum Phase
     {
@@ -85,5 +88,23 @@ public final class TentacleDescent
             return -1;
         double into = docked % SWALLOW_TICKS;
         return into < SWALLOW_RISE ? (float) (into / SWALLOW_RISE) : -1;
+    }
+
+    /**
+     * During the harvest, how far up each of the swallows following one another has run, from its foot to the tear: the newest first.
+     */
+    public static float[] harvestSwallows(double docked)
+    {
+        if (!(docked >= 0))
+            return new float[0];
+        int count = (int) Math.ceil(HARVEST_SWALLOW_RISE / (double) HARVEST_SWALLOW_TICKS);
+        var swallows = new float[count];
+        double into = docked % HARVEST_SWALLOW_TICKS;
+        for (int i = 0; i < count; i++)
+        {
+            double age = into + i * HARVEST_SWALLOW_TICKS;
+            swallows[i] = age < HARVEST_SWALLOW_RISE && age <= docked ? (float) (age / HARVEST_SWALLOW_RISE) : -1;
+        }
+        return swallows;
     }
 }

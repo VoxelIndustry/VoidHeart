@@ -323,6 +323,7 @@
       "net.voxelindustry.voidheart.gametest.BreachSkyClientTest",
       "net.voxelindustry.voidheart.gametest.BreachSporesClientTest",
       "net.voxelindustry.voidheart.gametest.BreachTentacleClientTest",
+      "net.voxelindustry.voidheart.gametest.BreachHarvestClientTest",
       "net.voxelindustry.voidheart.gametest.VoidWarningsClientTest",
       "net.voxelindustry.voidheart.gametest.CocoonClientTest",
       "net.voxelindustry.voidheart.gametest.BileTentacleClientTest",

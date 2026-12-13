@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "bulb=false": {
+      "model": "voidheart:block/breach_capillary"
+    },
+    "bulb=true": {
+      "model": "voidheart:block/breach_capillary_bulb"
+    }
+  }
+}

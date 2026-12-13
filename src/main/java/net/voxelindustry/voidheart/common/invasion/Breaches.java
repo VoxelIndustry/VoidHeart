@@ -359,7 +359,16 @@ public final class Breaches
      */
     public static @Nullable HarvestStage fleshUnder(ServerLevel level, ServerPlayer player)
     {
-        if (BreachState.get(level).isEmpty() || !FleshBlocks.isFlesh(level.getBlockState(player.getOnPos())))
+        if (BreachState.get(level).isEmpty())
+            return null;
+        var under = level.getBlockState(player.getOnPos());
+        // Harvested ground is the harvest's own while its breach lives
+        if (under.is(InvasionContent.HARVESTED_GROUND))
+        {
+            var harvesting = BreachHarvest.harvesting(level, player.getX(), player.getZ());
+            return harvesting == null ? null : harvesting.stage();
+        }
+        if (!FleshBlocks.isFlesh(under))
             return null;
         var breach = reaching(level, player.getX(), player.getZ());
         if (breach != null)
