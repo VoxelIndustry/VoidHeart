@@ -71,12 +71,21 @@ public final class BloodClots
         for (var id : boss.fightParty().participants())
         {
             var player = server.getPlayerList().getPlayer(id);
-            if (player == null || !Knowledge.hasCompleted(server, id, ICHOR))
-                continue;
-            player.getInventory().placeItemBackInInventory(new ItemStack(AbominationContent.GILDED_CLOT, AbominationBalance.GILDED_CLOTS), net.minecraft.util.Prediction.SERVER_ONLY);
-            player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 0.5F);
-            player.sendOverlayMessage(Component.translatable("voidheart.abomination.gilded_clot"));
+            if (player != null)
+                gild(player);
         }
+    }
+
+    /**
+     * Gives a player their Gilded Clots for a great fall they took part in, if they know Ichor.
+     */
+    public static void gild(ServerPlayer player)
+    {
+        if (!Knowledge.hasCompleted(player.level().getServer(), player.getUUID(), ICHOR))
+            return;
+        player.getInventory().placeItemBackInInventory(new ItemStack(AbominationContent.GILDED_CLOT, AbominationBalance.GILDED_CLOTS), net.minecraft.util.Prediction.SERVER_ONLY);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8F, 0.5F);
+        player.sendOverlayMessage(Component.translatable("voidheart.abomination.gilded_clot"));
     }
 
     private static void clot(ServerLevel level, LivingEntity entity, DamageSource source)

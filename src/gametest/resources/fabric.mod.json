@@ -326,6 +326,7 @@
       "net.voxelindustry.voidheart.gametest.BreachHarvestClientTest",
       "net.voxelindustry.voidheart.gametest.BreachSeverClientTest",
       "net.voxelindustry.voidheart.gametest.BreachCannonClientTest",
+      "net.voxelindustry.voidheart.gametest.BreachClearClientTest",
       "net.voxelindustry.voidheart.gametest.VoidWarningsClientTest",
       "net.voxelindustry.voidheart.gametest.CocoonClientTest",
       "net.voxelindustry.voidheart.gametest.BileTentacleClientTest",

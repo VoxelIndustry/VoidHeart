@@ -74,6 +74,7 @@ public final class InvasionCommands
                 .then(literal("spreader").executes(InvasionCommands::spreader))
                 .then(literal("valve").then(literal("burst").executes(context -> burstValves(context, false))
                         .then(literal("all").executes(context -> burstValves(context, true)))))
+                .then(literal("tear").then(literal("close").executes(InvasionCommands::closeTear)))
                 .then(literal("harvest").executes(InvasionCommands::harvestReport)
                         .then(literal("jump").then(argument("radius", IntegerArgumentType.integer(0, 4096))
                                 .executes(context -> harvestJump(context, IntegerArgumentType.getInteger(context, "radius"))))))
@@ -645,6 +646,35 @@ public final class InvasionCommands
         context.getSource().sendSuccess(() -> Component.literal(done == 0 ? "No valve hangs loaded" : "Burst " + done + " valves"
                 + (breach.isSevered() ? ", and its tentacle tore loose" : "")), true);
         return done;
+    }
+
+    /**
+     * Beams the nearest breach's sky tear shut at once, as a cannon would over a minute, rewarding whoever is near.
+     */
+    private static int closeTear(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.holdsSkyTearOpen())
+        {
+            context.getSource().sendFailure(Component.literal("No sky tear hangs open over it"));
+            return 0;
+        }
+        if (breach.isDocked() || breach.descentFrom() != Long.MIN_VALUE)
+        {
+            context.getSource().sendFailure(Component.literal("A tentacle hangs from it: sever it first"));
+            return 0;
+        }
+        breach.beamTear(InvasionBalance.TEAR_CLOSE_TICKS);
+        BreachState.get(level).changed();
+        BreachRewards.tearClosed(level, breach);
+        BreachSkies.syncNow(level);
+        context.getSource().sendSuccess(() -> Component.literal("Beamed its sky tear shut"), true);
+        return 1;
     }
 
     private static int harvestReport(CommandContext<CommandSourceStack> context)

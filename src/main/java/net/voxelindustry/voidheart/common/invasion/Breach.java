@@ -253,6 +253,14 @@ public final class Breach
         return descent.tearBeam() >= InvasionBalance.TEAR_CLOSE_TICKS;
     }
 
+    /**
+     * Whether a sky tear hangs open over it, which holds its ground tear open too: no suture draws it shut until a cannon has beamed the sky's.
+     */
+    public boolean holdsSkyTearOpen()
+    {
+        return stage().atLeast(HarvestStage.CALL) && !isTearClosed();
+    }
+
     void beamTear(int ticks)
     {
         descent = new Descent(descent.from(), descent.docked(), descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), descent.severedAt(),

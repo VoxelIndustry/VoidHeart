@@ -291,6 +291,8 @@ public final class AbominationBodyPlan
                 SEAM_BAND));
         if (design.has(AbominationPart.EYES))
             eyes(random, headCubes, shape);
+        if (design.has(AbominationPart.FEEDING_MOUTH))
+            feedingMouth(frame, headCubes, shape);
         bones.add(new Bone("head", "torso", Role.HEAD, 0, -lift, -length / 2, 0, List.copyOf(headCubes), 0, 0));
 
         if (!maw)
@@ -311,6 +313,30 @@ public final class AbominationBodyPlan
         }
         bones.add(new Bone("jaw", "head", Role.JAW, 0, headHeight / 2 - 0.5F, 1, 0, cubes, 0, 0));
         return shape;
+    }
+
+    /**
+     * A feeding mouth: a tube jutting from the lower face, its back half a pixel inside the head, and a ring of four teeth standing out round its tip,
+     * each set off its faces by more than a tenth of a pixel so none shares a plane with it.
+     */
+    private static void feedingMouth(Frame frame, List<Cube> cubes, Head head)
+    {
+        // Within the head's width, and below where eyes may sit on the upper face, hanging under a small head's chin if it must
+        float tube = Math.max(1.2F, Math.min(3.2F, head.width() - 1.4F));
+        float length = Math.max(2.5F, head.depth() * 0.6F);
+        float y = head.top() + Math.max(2.2F, head.height() * 0.55F) + 0.25F;
+        float x = -tube / 2 + 0.05F;
+        float front = head.front() - length;
+        cubes.add(new Cube(Region.HIDE, x, y, front, tube, tube, length + 0.5F));
+        float tooth = frame.tooth();
+        float out = 0.35F;
+        for (int corner = 0; corner < 4; corner++)
+        {
+            float tx = (corner & 1) == 0 ? x - out : x + tube + out - tooth;
+            float ty = (corner & 2) == 0 ? y - out : y + tube + out - tooth;
+            // As deep as wide, so it unwraps within the tooth's region, standing out of the tube's tip
+            cubes.add(new Cube(Region.TOOTH, tx, ty, front - tooth * 0.6F, tooth, tooth, tooth));
+        }
     }
 
     /**

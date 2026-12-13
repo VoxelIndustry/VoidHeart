@@ -79,6 +79,7 @@ public final class AbominationContent
     public static Item KNEADED_EARTH;
     public static Item VOID_CLOT;
     public static Item GILDED_CLOT;
+    public static Item TENTACLE_TISSUE;
     public static Item QUICKENED_BLOOD;
     public static Item ICHOR;
     public static GlassJarItem GLASS_JAR;
@@ -171,6 +172,7 @@ public final class AbominationContent
         WRAITH_WITHERS = VoidHeartItems.registerItem("wraith_withers", properties -> new ReagentItem(properties, AbominationPart.SADDLE_BACK));
         KNURLED_HORN = VoidHeartItems.registerItem("knurled_horn", properties -> new ReagentItem(properties, AbominationPart.HORNS));
         BARBED_ELYTRON = VoidHeartItems.registerItem("barbed_elytron", properties -> new ReagentItem(properties, AbominationPart.SPINES));
+        TENTACLE_TISSUE = VoidHeartItems.registerItem("tentacle_tissue", properties -> new ReagentItem(properties, AbominationPart.FEEDING_MOUTH));
         ACRID_GLAND = VoidHeartItems.registerItem("acrid_gland", properties -> new ReagentItem(properties, AbominationPart.SPIT));
         UNLIDDED_EYE = VoidHeartItems.registerItem("unlidded_eye", properties -> new ReagentItem(properties, AbominationPart.EYES));
         WHORLED_COCHLEA = VoidHeartItems.registerItem("whorled_cochlea", properties -> new ReagentItem(properties, AbominationPart.EARS));
