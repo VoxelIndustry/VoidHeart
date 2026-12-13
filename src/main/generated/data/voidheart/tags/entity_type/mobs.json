@@ -2,6 +2,8 @@
   "values": [
     "#voidheart:mobs/void_dungeon",
     "#voidheart:mobs/daedalus",
-    "#voidheart:mobs/sanctum"
+    "#voidheart:mobs/sanctum",
+    "voidheart:jormungandr",
+    "voidheart:jormungandr_heart"
   ]
 }

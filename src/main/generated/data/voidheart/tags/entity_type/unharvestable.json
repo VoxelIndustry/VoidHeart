@@ -1,7 +1,6 @@
 {
   "values": [
-    "voidheart:vile_flesh_mass",
-    "voidheart:kernacian_dragoon",
+    "#voidheart:mobs/bosses",
     "minecraft:ender_dragon",
     "minecraft:wither",
     "minecraft:warden",

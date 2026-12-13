@@ -1,0 +1,15 @@
+{
+  "glyphs": [
+    "hunger",
+    "gullet",
+    "deep",
+    "wrung"
+  ],
+  "touches": [
+    ["hunger", "gullet"],
+    ["deep", "gullet"],
+    ["wrung", "hunger"],
+    ["wrung", "gullet"],
+    ["wrung", "deep"]
+  ]
+}

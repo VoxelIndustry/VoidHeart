@@ -36,7 +36,8 @@ class FoughtLitaniesTest
             Map.entry(FoughtLitanies.TREANT_ROOTING, new Arranged(TreantRootingLitany.ARRANGEMENT, Glyph.OFFERING)),
             Map.entry(FoughtLitanies.COLONY_BELL, new Arranged(ColonyBellLitany.ARRANGEMENT, Glyph.SUFFERING)),
             Map.entry(FoughtLitanies.DEVOURING_BITE, new Arranged(DevouringBiteLitany.ARRANGEMENT, Glyph.HUNGER)),
-            Map.entry(FoughtLitanies.TALLYMANS_COUNT, new Arranged(TallymansCountLitany.ARRANGEMENT, Glyph.STILLNESS)));
+            Map.entry(FoughtLitanies.TALLYMANS_COUNT, new Arranged(TallymansCountLitany.ARRANGEMENT, Glyph.STILLNESS)),
+            Map.entry(FoughtLitanies.WORMS_GULP, new Arranged(WormsGulpLitany.ARRANGEMENT, Glyph.HUNGER)));
 
     private static Map<String, Litany> shipped() throws IOException
     {

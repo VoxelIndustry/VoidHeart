@@ -120,6 +120,10 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(VileFleshMassModel.LAYER, VileFleshMassModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.GorgerModel.LAYER, net.voxelindustry.voidheart.client.model.mob.GorgerModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.LampreyModel.LAYER, net.voxelindustry.voidheart.client.model.mob.LampreyModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.JormungandrModel.LAYER, net.voxelindustry.voidheart.client.model.mob.JormungandrModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.WormSegmentModel.LAYER, net.voxelindustry.voidheart.client.model.mob.WormSegmentModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.JormungandrHeartModel.LAYER, net.voxelindustry.voidheart.client.model.mob.JormungandrHeartModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.MawGateModel.LAYER, net.voxelindustry.voidheart.client.model.mob.MawGateModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.RoeModel.LAYER, net.voxelindustry.voidheart.client.model.mob.RoeModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.SkateModel.LAYER, net.voxelindustry.voidheart.client.model.mob.SkateModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.DevouringMawModel.LAYER, net.voxelindustry.voidheart.client.model.mob.DevouringMawModel::createBodyLayer);
@@ -163,6 +167,10 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.VILE_FLESH_MASS, VileFleshMassRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.GORGER, GorgerRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.LAMPREY, LampreyRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.worm.WormContent.JORMUNGANDR, JormungandrRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.worm.WormContent.SEGMENT, WormSegmentRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.worm.WormContent.HEART, JormungandrHeartRender::new);
+        EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.worm.WormContent.MAW_GATE, MawGateRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.ROE, RoeRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.SKATE, SkateRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.COCOON, CocoonRender::new);

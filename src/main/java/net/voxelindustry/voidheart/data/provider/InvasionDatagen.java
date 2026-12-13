@@ -52,6 +52,8 @@ public final class InvasionDatagen
         sheetCube(generator, InvasionContent.BREACH_BLOAT, "breach_bloat", SheetTiling.BLOAT_WEIGHTS);
         weighted(generator, InvasionContent.BREACH_GRISTLE, "breach_gristle", 3, 3, 2);
         weighted(generator, InvasionContent.BREACH_BONE, "breach_bone", 3, 3, 2);
+        // A worm's belly lining looks as its gristle does, only nothing breaks it
+        weighted(generator, net.voxelindustry.voidheart.common.invasion.worm.WormContent.BELLY_LINING, "breach_gristle", 3, 3, 2);
         weighted(generator, InvasionContent.BREACH_MEMBRANE, "breach_membrane", 2, 2, 1);
         weighted(generator, InvasionContent.RIB_SINEW, "rib_sinew", 2, 2, 1);
         weighted(generator, InvasionContent.RIB_BONE, "rib_bone", 2, 2);

@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/belly_lining_0",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/belly_lining_1",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/belly_lining_2",
+        "weight": 2
+      }
+    ]
+  }
+}

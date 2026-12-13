@@ -39,6 +39,8 @@ final class DungeonPlacer
             return;
         if (MausoleumPlacer.place(level, chunk))
             return;
+        if (net.voxelindustry.voidheart.common.world.belly.BellyPlacer.place(level, chunk))
+            return;
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
         var address = DungeonAddress.at(minX, minZ);
