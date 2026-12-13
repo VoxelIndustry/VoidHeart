@@ -42,11 +42,21 @@ public class CellSocketBlock extends Block implements EntityBlock
     {
         if (!stack.is(RubrumContent.RUBRUM_CELL))
             return stack.isEmpty() ? InteractionResult.TRY_WITH_EMPTY_HAND : InteractionResult.PASS;
-        if (!(level.getBlockEntity(pos) instanceof CellSocketTile socket) || !socket.getCell().isEmpty())
+        if (!(level.getBlockEntity(pos) instanceof CellSocketTile socket))
+            return InteractionResult.PASS;
+
+        var held = socket.getCell();
+        if (!held.isEmpty() && ItemStack.isSameItemSameComponents(held, stack))
             return InteractionResult.PASS;
 
         if (!level.isClientSide())
+        {
+            // Hot swap: the cell in the plinth goes back to the player's pack, or drops, as the new one goes in
+            var old = held.copy();
             socket.setCell(stack.consumeAndReturn(1, player));
+            if (!old.isEmpty())
+                player.getInventory().placeItemBackInInventory(old, Prediction.SERVER_ONLY);
+        }
         return InteractionResult.SUCCESS;
     }
 

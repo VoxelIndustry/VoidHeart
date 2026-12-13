@@ -337,6 +337,30 @@ public class RubrumStorageClientTest implements FabricClientGameTest
         context.takeScreenshot("cell-socket-charging");
         context.getInput().pressKey(InputConstants.KEY_F1);
 
+        // Hot swap: a cell used on a held one trades places with it
+        var swappedSocket = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var inside = socket(minecraft).getCell().copy();
+            var fresh = cellOf(1_234);
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, fresh.copy());
+            useAt(minecraft, SOCKET, Vec3.atCenterOf(SOCKET));
+            if (!ItemStack.matches(socket(minecraft).getCell(), fresh))
+                return "the socket holds " + socket(minecraft).getCell();
+            var back = 0;
+            for (var stack : player.getInventory())
+                if (ItemStack.matches(stack, inside))
+                    back++;
+            return back == 1 ? null : "the old cell came back " + back + " times";
+        });
+        expect(swappedSocket == null, "A cell used on a full socket should swap, but " + swappedSocket);
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).getInventory().clearContent();
+            socket(minecraft).setCell(cellOf(charged));
+        });
+
         // Taken out, the cell carries its charge
         var carried = server.computeOnServer(minecraft ->
         {
@@ -400,23 +424,30 @@ public class RubrumStorageClientTest implements FabricClientGameTest
         var signal = server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(WALL).getAnalogOutputSignal(minecraft.overworld(), WALL, Direction.NORTH));
         expect(signal >= 6 && signal <= 7, "A comparator should read nearly half full, reads " + signal);
 
-        // A full wall takes no fifth cell, and leaves the four it holds as they were, compared in one tick
-        var refused = server.computeOnServer(minecraft ->
+        // A full wall takes no fifth cell, but a cell pressed into a taken niche swaps with it, the rest left as they were
+        var swapped = server.computeOnServer(minecraft ->
         {
             var held = wall(minecraft, WALL);
+            var player = player(minecraft);
             var before = new java.util.ArrayList<ItemStack>();
             for (var slot = 0; slot < SocketWallGeometry.SLOTS; slot++)
                 before.add(held.getCell(slot).copy());
-            var fifth = cellOf(RubrumBalance.CELL_CAPACITY / 2);
-            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, fifth.copy());
+            var fifth = cellOf(RubrumBalance.CELL_CAPACITY / 2 + 1);
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, fifth.copy());
             useOnFace(minecraft, WALL, nicheFront(WALL, Direction.NORTH, 0), Direction.NORTH);
-            for (var slot = 0; slot < SocketWallGeometry.SLOTS; slot++)
+            if (!ItemStack.matches(held.getCell(0), fifth))
+                return "niche 0 holds " + held.getCell(0) + " instead of the pressed cell";
+            for (var slot = 1; slot < SocketWallGeometry.SLOTS; slot++)
                 if (!ItemStack.matches(before.get(slot), held.getCell(slot)))
                     return "niche " + slot + " changed from " + before.get(slot) + " to " + held.getCell(slot);
-            var hand = player(minecraft).getMainHandItem();
-            return ItemStack.matches(hand, fifth) ? null : "the hand holds " + hand + " at " + RubrumCellItem.charge(hand);
+            var back = 0;
+            for (var stack : player.getInventory())
+                if (ItemStack.matches(stack, before.get(0)))
+                    back++;
+            return back == 1 ? null : "the old cell came back " + back + " times";
         });
-        expect(refused == null, "A full wall should not take a fifth cell, but " + refused);
+        expect(swapped == null, "A cell pressed into a taken niche should swap, but " + swapped);
 
         // Unpowered inside the well's field, the cells empty into it
         var before = server.computeOnServer(minecraft -> wall(minecraft, WALL).totalCharge());
