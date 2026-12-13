@@ -18,9 +18,20 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
+import net.voxelindustry.voidheart.client.render.energy.grid.PylonSpill;
+import net.voxelindustry.voidheart.client.render.energy.grid.VoidGridRender;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.energy.grid.AzuriumPylonTile;
+import net.voxelindustry.voidheart.common.energy.grid.VoidGridLedger;
+import net.voxelindustry.voidheart.common.energy.storage.CellSocketTile;
+import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
+import net.voxelindustry.voidheart.common.energy.storage.RubrumCellItem;
+import net.voxelindustry.voidheart.common.energy.storage.RubrumContent;
+import net.voxelindustry.voidheart.common.energy.storage.SocketWallBlock;
+import net.voxelindustry.voidheart.common.energy.storage.SocketWallTile;
 import net.voxelindustry.voidheart.common.energy.spike.AzuriumSpikeBlock;
 import net.voxelindustry.voidheart.common.energy.spike.AzuriumSpikeTile;
 import net.voxelindustry.voidheart.common.energy.spike.LeySpikeBalance;
@@ -91,6 +102,7 @@ public class LeySpikeClientTest implements FabricClientGameTest
             buildGrid(context, server, scene);
 
             checkLightConversion(context, server, scene);
+            checkCellsWaitBehindTheSpike(context, server, scene);
             checkNothingTakenNothingConverted(context, server, scene);
             setHeavyWithRealClicks(context, server, scene);
             checkHeavyTaints(context, server, scene);
@@ -288,6 +300,101 @@ public class LeySpikeClientTest implements FabricClientGameTest
             expect(taint == 0, "Light bleeding should never taint the node, it holds " + taint);
             expect(collector(minecraft, scene).storage().amount() == 0, "A clean node should give no Contravoid");
         });
+    }
+
+    /**
+     * A socket wall of four full cells joins the field, able to give twice what the medium pylon passes. Its cells are stored energy, drawn on only
+     * behind the spike: the spike keeps converting its whole share, the machine gets the pylon's cap, and the wall gives just the rest. The pylon,
+     * running at its cap, says so in Jade.
+     */
+    private static void checkCellsWaitBehindTheSpike(ClientGameTestContext context, TestServerContext server, Scene scene)
+    {
+        var wallPos = new BlockPos(scene.node.x() + 4, FLAT_FEET, scene.node.z() + 6);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlock(wallPos, RubrumContent.SOCKET_WALL.defaultBlockState().setValue(SocketWallBlock.FACING, net.minecraft.core.Direction.NORTH),
+                    net.minecraft.world.level.block.Block.UPDATE_ALL);
+            if (!(level.getBlockEntity(wallPos) instanceof SocketWallTile wall))
+                throw new AssertionError("The socket wall has no block entity");
+            for (int slot = 0; slot < 4; slot++)
+            {
+                var cell = new ItemStack(RubrumContent.RUBRUM_CELL);
+                RubrumCellItem.setCharge(cell, RubrumBalance.CELL_CAPACITY);
+                wall.setCell(slot, cell);
+            }
+        });
+        // The grid finds the wall at its next rebuild, and the display window refills
+        context.waitTicks(60);
+
+        long cap = 128;
+        long[] start = server.computeOnServer(minecraft ->
+        {
+            drawn = 0;
+            return new long[]{ minecraft.overworld().getGameTime(), wallCharge(minecraft, wallPos) };
+        });
+        context.waitTicks(MEASURED);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            long ticks = level.getGameTime() - start[0];
+            double machine = drawn / (double) ticks;
+            double fromWall = (start[1] - wallCharge(minecraft, wallPos)) / (double) ticks;
+            var spike = spike(minecraft, scene);
+            double share = Ley.lineFlowAt(level, scene.spike) * 0.25;
+            double spikeOut = share * LeySpikeBalance.VE_PER_LEY;
+
+            expect(Math.abs(spike.lastLey() - share) < share * 1.0E-3,
+                    "Beside discharging cells the spike should still convert its whole share, " + share + ", converted " + spike.lastLey());
+            expect(Math.abs(machine - cap) <= 2, "The machine should get all the medium pylon passes, " + cap + " a tick, got " + machine);
+            expect(Math.abs(fromWall - (cap - spikeOut)) <= 2,
+                    "The wall should give only what the spike can't, " + (cap - spikeOut) + " a tick, gave " + fromWall);
+            if (!(level.getBlockEntity(wallPos) instanceof SocketWallTile wall))
+                throw new AssertionError("The socket wall is gone");
+            int discharging = 0;
+            for (int slot = 0; slot < 4; slot++)
+                if (wall.activity(slot) == CellSocketTile.Activity.DISCHARGING)
+                    discharging++;
+            expect(discharging > 0, "Cells the grid draws on should show discharging");
+            if (!(level.getBlockEntity(scene.pylon) instanceof AzuriumPylonTile pylon))
+                throw new AssertionError("The pylon has no block entity");
+            expect(VoidGridLedger.saturated(pylon.throughput(), cap), "The pylon should count as full, passing " + pylon.throughput() + " of " + cap);
+        });
+
+        aimFrom(context, server, scene.pylon.getX() + 0.5, FLAT_FEET, scene.pylon.getZ() - 2.2, scene.pylon.getX() + 0.5, FLAT_FEET + 0.5, scene.pylon.getZ() + 0.5, 30);
+        expectClient(context, "The player is not looking at the pylon", minecraft -> minecraft.hitResult instanceof BlockHitResult hit
+                && hit.getBlockPos().equals(scene.pylon));
+        context.takeScreenshot("spike-pylon-full-jade");
+
+        // Overloaded, it spills sparks off its crystals: a few frames close by, then one from across the field
+        var tip = Vec3.atCenterOf(scene.pylon).add(0, 1.2, 0);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        aimFrom(context, server, tip.x + 1.6, FLAT_FEET + 0.6, tip.z - 1.6, tip.x, tip.y, tip.z, 10);
+        waitForClient(context, 40, "The overloaded pylon spilled no sparks on the client", minecraft ->
+                VoidGridRender.spillAt(scene.pylon) instanceof PylonSpill spill && !spill.sparks().isEmpty());
+        for (int frame = 0; frame < 4; frame++)
+        {
+            context.takeScreenshot("pylon-overload-" + frame);
+            context.waitTicks(2);
+        }
+        aimFrom(context, server, tip.x + 5, FLAT_FEET + 1.5, tip.z - 6, tip.x, tip.y - 0.5, tip.z, 10);
+        context.takeScreenshot("pylon-overload-far");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+
+        server.runOnServer(minecraft ->
+        {
+            if (minecraft.overworld().getBlockEntity(wallPos) instanceof SocketWallTile wall)
+                for (int slot = 0; slot < 4; slot++)
+                    wall.setCell(slot, ItemStack.EMPTY);
+            minecraft.overworld().removeBlock(wallPos, false);
+        });
+        waitForClient(context, 200, "A pylon under its cap again should stop spilling", minecraft ->
+                !(VoidGridRender.spillAt(scene.pylon) instanceof PylonSpill spill) || spill.sparks().isEmpty() && !spill.droppedOut());
+    }
+
+    private static long wallCharge(MinecraftServer minecraft, BlockPos pos)
+    {
+        return minecraft.overworld().getBlockEntity(pos) instanceof SocketWallTile wall ? wall.totalCharge() : 0;
     }
 
     /**

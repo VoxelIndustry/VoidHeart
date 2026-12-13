@@ -54,6 +54,7 @@ public final class VoidGridJade
             tag.putLong("cap", bundle.cap());
             tag.putInt("radius", bundle.radius());
             tag.putLong("throughput", pylon.throughput());
+            tag.putBoolean("full", VoidGridLedger.saturated(pylon.throughput(), bundle.cap()));
             tag.putInt("arcs", pylon.arcs().size());
             tag.putInt("fed", pylon.fed().size());
             if (bundle == PylonBundle.LANTERN)
@@ -89,6 +90,8 @@ public final class VoidGridJade
             if (data.getBooleanOr("lantern", false))
             {
                 tooltip.add(Component.translatable(MODID + ".jade.pylon.load", data.getLongOr("throughput", 0), cap));
+                if (data.getBooleanOr("full", false))
+                    tooltip.add(Component.translatable(MODID + ".jade.pylon.full").withStyle(ChatFormatting.GOLD));
                 tooltip.add(Component.translatable(MODID + ".jade.lantern.arcs", data.getIntOr("arcs", 0)));
                 return;
             }
@@ -102,6 +105,8 @@ public final class VoidGridJade
             else
             {
                 tooltip.add(Component.translatable(MODID + ".jade.pylon.load", data.getLongOr("throughput", 0), cap));
+                if (data.getBooleanOr("full", false))
+                    tooltip.add(Component.translatable(MODID + ".jade.pylon.full").withStyle(ChatFormatting.GOLD));
                 tooltip.add(Component.translatable(MODID + ".jade.pylon.field", data.getIntOr("radius", 0), data.getIntOr("arcs", 0), data.getIntOr("fed", 0)));
             }
 

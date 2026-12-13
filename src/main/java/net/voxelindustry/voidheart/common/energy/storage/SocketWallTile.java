@@ -14,6 +14,8 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.energy.IVoidHolder;
+import net.voxelindustry.voidheart.common.energy.creative.CreativeSources;
 import net.voxelindustry.voidheart.common.energy.storage.CellSocketTile.Activity;
 import org.jspecify.annotations.Nullable;
 
@@ -23,7 +25,7 @@ import java.util.Arrays;
  * Four rubrum cells set in a wall, each moving its energy like a cell socket's: out into the field covering it, or in
  * from that field while the wall is powered. Habits change them as in a socket, and Wrung cells drink harm nearby.
  */
-public class SocketWallTile extends TileBase implements HarmDrinker
+public class SocketWallTile extends TileBase implements HarmDrinker, IVoidHolder
 {
     private static final int SYNC_PERIOD   = 10;
     private static final int TARGET_RESCAN = 100;
@@ -34,6 +36,16 @@ public class SocketWallTile extends TileBase implements HarmDrinker
     private final long[]      wrungBanks = new long[SocketWallGeometry.SLOTS];
     /** Each cell's charge as last sent to clients: cells can charge and discharge at once and leave the total unchanged. */
     private final long[]      syncedCharges = new long[SocketWallGeometry.SLOTS];
+
+    // Server only
+    /** Whether the wall was powered at its last tick, read by the grid drawing on it between ticks. */
+    private boolean      powered;
+    private boolean      poweredKnown;
+    /** What the grid drew from each cell since the wall last ticked. */
+    private final long[] drained   = new long[SocketWallGeometry.SLOTS];
+    /** What the grid drew from each cell in the tick of {@link #drawTick}, so no cell gives past its rate in a tick. */
+    private final long[] drawnThisTick = new long[SocketWallGeometry.SLOTS];
+    private long         drawTick  = Long.MIN_VALUE;
 
     // Client only
     private @Nullable Vec3 moteTarget;
@@ -57,7 +69,8 @@ public class SocketWallTile extends TileBase implements HarmDrinker
 
     private void serverTick(ServerLevel level)
     {
-        var powered = level.hasNeighborSignal(worldPosition);
+        powered = level.hasNeighborSignal(worldPosition);
+        poweredKnown = true;
         var changedActivity = false;
         var wrung = false;
         for (var slot = 0; slot < cells.length; slot++)
@@ -79,6 +92,9 @@ public class SocketWallTile extends TileBase implements HarmDrinker
                 wrungBanks[slot] = 0;
 
             var next = CellTransfer.step(level, worldPosition, cells[slot], powered, RubrumBalance.SOCKET_WALL_RATE);
+            if (next == Activity.IDLE && drained[slot] > 0)
+                next = Activity.DISCHARGING;
+            drained[slot] = 0;
             changedActivity |= next != activities[slot];
             activities[slot] = next;
         }
@@ -190,9 +206,114 @@ public class SocketWallTile extends TileBase implements HarmDrinker
         cells[slot] = cell.copy();
         activities[slot] = Activity.IDLE;
         wrungBanks[slot] = 0;
+        drained[slot] = 0;
+        drawnThisTick[slot] = 0;
         noteSyncedCharges();
         setChanged();
         sync();
+    }
+
+    //
+    // Stored energy the grid draws on
+    //
+
+    /**
+     * What each cell may still give the grid this tick.
+     */
+    private long[] room()
+    {
+        var room = new long[cells.length];
+        // A creative well's field has the cells pushed into it each tick instead, so they never give twice
+        if (!(level instanceof ServerLevel serverLevel) || CreativeSources.wells(serverLevel).covers(worldPosition))
+            return room;
+        if (!poweredKnown)
+        {
+            powered = serverLevel.hasNeighborSignal(worldPosition);
+            poweredKnown = true;
+        }
+        var time = serverLevel.getGameTime();
+        if (time != drawTick)
+        {
+            drawTick = time;
+            Arrays.fill(drawnThisTick, 0);
+        }
+        for (var slot = 0; slot < cells.length; slot++)
+        {
+            if (cells[slot].isEmpty())
+                continue;
+            var rate = CellDischarge.rate(CrystalBundles.habitOf(cells[slot]), powered, RubrumCellItem.charge(cells[slot]), RubrumBalance.SOCKET_WALL_RATE);
+            room[slot] = Math.max(0, Math.min(rate - drawnThisTick[slot], RubrumCellItem.charge(cells[slot])));
+        }
+        return room;
+    }
+
+    @Override
+    public long stored()
+    {
+        var stored = 0L;
+        var room = room();
+        for (var slot = 0; slot < cells.length; slot++)
+            if (room[slot] > 0)
+                stored += RubrumCellItem.charge(cells[slot]);
+        return stored;
+    }
+
+    @Override
+    public long capacity()
+    {
+        return RubrumBalance.CELL_CAPACITY * cellCount();
+    }
+
+    /**
+     * What the discharging cells give together in a tick. The ledger counts its own use against it, and each cell keeps its own rate too.
+     */
+    @Override
+    public long maxRate()
+    {
+        var rate = 0L;
+        if (!(level instanceof ServerLevel serverLevel) || CreativeSources.wells(serverLevel).covers(worldPosition))
+            return 0;
+        if (!poweredKnown)
+        {
+            powered = serverLevel.hasNeighborSignal(worldPosition);
+            poweredKnown = true;
+        }
+        for (var cell : cells)
+            if (!cell.isEmpty())
+                rate += CellDischarge.rate(CrystalBundles.habitOf(cell), powered, RubrumCellItem.charge(cell), RubrumBalance.SOCKET_WALL_RATE);
+        return rate;
+    }
+
+    /**
+     * Charging stays each cell's own draw, as a machine's, so the grid never fills the wall as a holder.
+     */
+    @Override
+    public long maxRateIn()
+    {
+        return 0;
+    }
+
+    @Override
+    public long insert(long amount, boolean simulate)
+    {
+        return 0;
+    }
+
+    @Override
+    public long extract(long amount, boolean simulate)
+    {
+        var taken = CellDischarge.split(room(), amount);
+        var total = 0L;
+        for (var slot = 0; slot < cells.length; slot++)
+        {
+            total += taken[slot];
+            if (simulate || taken[slot] <= 0)
+                continue;
+            RubrumCellItem.setCharge(cells[slot], RubrumCellItem.charge(cells[slot]) - taken[slot]);
+            drained[slot] += taken[slot];
+            drawnThisTick[slot] += taken[slot];
+        }
+        return total;
     }
 
     public Activity activity(int slot)
