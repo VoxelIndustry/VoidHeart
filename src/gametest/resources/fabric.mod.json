@@ -320,6 +320,7 @@
       "net.voxelindustry.voidheart.gametest.BreachClosingClientTest",
       "net.voxelindustry.voidheart.gametest.BreachStagesClientTest",
       "net.voxelindustry.voidheart.gametest.JormungandrClientTest",
+      "net.voxelindustry.voidheart.gametest.BreachWormRaftClientTest",
       "net.voxelindustry.voidheart.gametest.BreachGatheringClientTest",
       "net.voxelindustry.voidheart.gametest.BreachSkyClientTest",
       "net.voxelindustry.voidheart.gametest.BreachSporesClientTest",
