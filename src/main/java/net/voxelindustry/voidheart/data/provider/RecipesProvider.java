@@ -642,6 +642,17 @@ public class RecipesProvider extends FabricRecipeProvider
                 }
 
                 @Override
+                public void altarWith(String name, ItemLike output, ItemLike catalyst, ItemStack exact, ItemLike... ingredients)
+                {
+                    var ingredientList = new ItemStackRecipeIngredient[ingredients.length + 1];
+                    ingredientList[0] = new ItemStackRecipeIngredient(exact, true);
+                    for (var i = 0; i < ingredients.length; i++)
+                        ingredientList[i + 1] = ingredient(ingredients[i]);
+                    saveAltarRecipe(new AltarRecipe(altarRecipeId(name), new ItemStackRecipeIngredient(new ItemStack(output), false),
+                            ingredient(catalyst), ALTAR_TIME, ingredientList), catalyst);
+                }
+
+                @Override
                 public void altarTransform(String name, ItemLike output, ItemStack catalyst, ItemLike... ingredients)
                 {
                     saveAltarRecipe(new AltarRecipe(altarRecipeId(name), ItemStackTransformIngredient.transmuting(output.asItem()),

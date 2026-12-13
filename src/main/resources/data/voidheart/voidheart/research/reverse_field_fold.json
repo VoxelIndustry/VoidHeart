@@ -1,0 +1,18 @@
+{
+  "tier": 3,
+  "constellation": "travel",
+  "icon": "voidheart:reverse_field_fold",
+  "insight_cost": 36,
+  "knowledge_cost": 6000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:superfluid_azurium"
+  ],
+  "blueprint": "voidheart:reverse_field_fold",
+  "unlocks": [
+    "voidheart:reverse_field_fold"
+  ],
+  "recipes": [
+    "voidheart:altar/reverse_field_fold"
+  ]
+}

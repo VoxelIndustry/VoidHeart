@@ -308,6 +308,7 @@
       "net.voxelindustry.voidheart.gametest.EnergyFoundationClientTest",
       "net.voxelindustry.voidheart.gametest.VoidGridClientTest",
       "net.voxelindustry.voidheart.gametest.AzuriumLanternClientTest",
+      "net.voxelindustry.voidheart.gametest.ReverseFieldFoldClientTest",
       "net.voxelindustry.voidheart.gametest.RubrumStorageClientTest",
       "net.voxelindustry.voidheart.gametest.LargeRubrumCellClientTest",
       "net.voxelindustry.voidheart.gametest.LeyFlowClientTest",
