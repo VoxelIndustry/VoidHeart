@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -27,7 +28,8 @@ public final class CapillaryTowers
     public static final int TOWERS_PER_TICK = 4;
     public static final int REGROW_TICKS    = 2 * 60 * 20;
 
-    private static final Map<Long, List<CapillarySites.Site>> SITES   = new HashMap<>();
+    // By nexus, with the artery plan they were scattered along, so a plan made again (its breach's reach grown) scatters them again
+    private static final Map<Long, Scattered>                 SITES   = new HashMap<>();
     private static final Map<Long, Integer>                   TURN    = new HashMap<>();
     // Towers whole when last looked at, and those cut down with when they may grow again, by column
     private static final LongOpenHashSet                      WHOLE   = new LongOpenHashSet();
@@ -58,15 +60,28 @@ public final class CapillaryTowers
      */
     static List<CapillarySites.Site> sites(ServerLevel level, Breach breach)
     {
-        var sites = new ArrayList<CapillarySites.Site>();
+        // One tower to a column, however many nexuses scatter one there: the tallest asked of it
+        var byColumn = new LinkedHashMap<Long, CapillarySites.Site>();
         for (var infestation : InfestationState.get(level).all())
         {
             if (infestation.node() != breach.node())
                 continue;
             var nexus = infestation.nexus();
-            sites.addAll(SITES.computeIfAbsent(nexus.asLong(), key -> CapillarySites.of(nexus.getX(), nexus.getZ(), Arteries.path(breach, infestation))));
+            var path = Arteries.path(breach, infestation);
+            var scattered = SITES.get(nexus.asLong());
+            if (scattered == null || scattered.path() != path)
+            {
+                scattered = new Scattered(path, CapillarySites.of(nexus.getX(), nexus.getZ(), path));
+                SITES.put(nexus.asLong(), scattered);
+            }
+            for (var site : scattered.sites())
+                byColumn.merge(column(site.x(), site.z()), site, (kept, other) -> other.height() > kept.height() ? other : kept);
         }
-        return sites;
+        return new ArrayList<>(byColumn.values());
+    }
+
+    private record Scattered(List<ArteryPath.Column> path, List<CapillarySites.Site> sites)
+    {
     }
 
     /**

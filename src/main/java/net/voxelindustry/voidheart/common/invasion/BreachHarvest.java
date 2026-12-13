@@ -126,8 +126,7 @@ public final class BreachHarvest
         if (queue == null || queue.isEmpty())
             return;
         int budget = CATCH_UP_PER_TICK;
-        var ring = ring(breach.harvestRadius());
-        int[] front = breach.harvestIndex() < ring.size() ? ring.get(breach.harvestIndex()) : null;
+        int[] front = front(breach);
         while (budget > 0 && !queue.isEmpty())
         {
             var entry = queue.peek();
@@ -172,13 +171,30 @@ public final class BreachHarvest
      */
     public static @org.jspecify.annotations.Nullable Breach harvesting(ServerLevel level, double x, double z)
     {
+        return harvesting(level, x, z, false);
+    }
+
+    /**
+     * Whether a spot lies in land a breach's front has passed over, the breach whose harvest runs if {@code running}, else any that ever harvested.
+     */
+    public static @org.jspecify.annotations.Nullable Breach harvesting(ServerLevel level, double x, double z, boolean running)
+    {
         var state = BreachState.get(level);
         if (state.isEmpty())
             return null;
         for (var breach : state.all())
-            if (breach.harvestRadius() > 0
-                && HarvestRing.passed((int) Math.floor(x) - breach.x(), (int) Math.floor(z) - breach.z(), breach.harvestRadius() + 1))
+            if (breach.harvestRadius() > 0 && (!running || breach.stage() == HarvestStage.HARVEST)
+                && HarvestRing.passed((int) Math.floor(x) - breach.x(), (int) Math.floor(z) - breach.z(), breach.harvestRadius(), front(breach)))
                 return breach;
         return null;
+    }
+
+    /**
+     * The column of its current ring a breach's front stands at, or null once it has gone all round it.
+     */
+    private static int @org.jspecify.annotations.Nullable [] front(Breach breach)
+    {
+        var ring = ring(breach.harvestRadius());
+        return breach.harvestIndex() < ring.size() ? ring.get(breach.harvestIndex()) : null;
     }
 }

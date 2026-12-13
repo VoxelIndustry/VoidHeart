@@ -48,10 +48,11 @@ public final class HarvestLift
                 tick(level);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> LIFTED.clear());
-        // Saved mid-lift, unloaded or with the server stopping, a creature comes back with no lift holding it: it falls free again
+        // Saved mid-lift, unloaded or with the server stopping, a creature comes back with no lift holding it: it falls free again. So does one
+        // carried out of the overworld, where no lift reaches, whatever still names it
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) ->
         {
-            if (entity.entityTags().contains(LIFTED_TAG) && !LIFTED.containsKey(entity.getUUID()))
+            if (entity.entityTags().contains(LIFTED_TAG) && (level.dimension() != Level.OVERWORLD || !LIFTED.containsKey(entity.getUUID())))
                 release(entity);
         });
     }
@@ -131,7 +132,7 @@ public final class HarvestLift
         {
             if (LIFTED.containsKey(mob.getUUID()) || !mob.onGround() || !level.getBlockState(mob.getOnPos()).is(InvasionContent.HARVESTED_GROUND))
                 continue;
-            if (BreachHarvest.harvesting(level, mob.getX(), mob.getZ()) != breach)
+            if (BreachHarvest.harvesting(level, mob.getX(), mob.getZ(), true) != breach)
                 continue;
             LIFTED.put(mob.getUUID(), breach.node());
             mob.setNoGravity(true);

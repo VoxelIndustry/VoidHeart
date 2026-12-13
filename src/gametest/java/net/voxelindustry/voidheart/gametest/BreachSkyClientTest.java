@@ -114,13 +114,18 @@ public class BreachSkyClientTest implements FabricClientGameTest
             context.takeScreenshot("breach-sky-tear-far");
 
             // A rib broken brings the spire down
+            var crown = server.computeOnServer(minecraft ->
+            {
+                var breach = BreachState.get(minecraft.overworld()).breach(node.id());
+                return breach.core().above(net.voxelindustry.voidheart.common.invasion.SpirePlan.crownTop(BreachShapes.spire(breach)));
+            });
+            expect(server.computeOnServer(minecraft -> !minecraft.overworld().getBlockState(crown).isAir()), "Expected the spire's crown standing at " + crown);
             server.runCommand("tp @a " + (x + 0.5) + " " + (FLAT_FEET + 2) + " " + (z + 12.5));
             context.waitTicks(5);
             server.runCommand("execute as @a at @a run voidheart invasion ribs break");
             waitFor(context, server, 100, "Expected the spire to fall with a rib", minecraft ->
                     BreachState.get(minecraft.overworld()).breach(node.id()).spire() == 0);
-            expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(new net.minecraft.core.BlockPos(x, top, z)).isAir()),
-                    "Expected the spire's crown gone");
+            expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(crown).isAir()), "Expected the spire's crown gone");
         }
         finally
         {

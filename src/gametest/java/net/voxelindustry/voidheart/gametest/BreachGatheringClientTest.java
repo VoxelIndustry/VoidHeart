@@ -42,8 +42,10 @@ public class BreachGatheringClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         boolean hidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
         try (var world = context.worldBuilder().create())
         {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
             freezeTime(server, "noon");
@@ -55,6 +57,7 @@ public class BreachGatheringClientTest implements FabricClientGameTest
             int x = node.x(), z = node.z();
             server.runCommand("forceload add " + (x - 64) + " " + (z - 64) + " " + (x + NEXUS_OUT + 16) + " " + (z + 64));
             server.runCommand("tp @a " + (x + 14.5) + " " + (FLAT_FEET + 4) + " " + (z + 14.5));
+            keepFlying(server);
             world.getConnection().waitForChunksRender();
 
             server.runCommand("execute as @a run voidheart invasion break");
@@ -77,8 +80,22 @@ public class BreachGatheringClientTest implements FabricClientGameTest
         }
         finally
         {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
             hideGui(context, hidden);
         }
+    }
+
+    /**
+     * Keeps the player flying where they were just put in the air, or they fall during the waits.
+     */
+    private static void keepFlying(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var player = GameTestKit.player(minecraft);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        });
     }
 
     private static net.voxelindustry.voidheart.common.invasion.Breach breach(net.minecraft.server.level.ServerLevel level, LeyNode node)
@@ -181,6 +198,7 @@ public class BreachGatheringClientTest implements FabricClientGameTest
     {
         var core = server.computeOnServer(minecraft -> breach(minecraft.overworld(), node).core());
         server.runCommand("tp @a " + (core.getX() + 0.5) + " " + (core.getY() + 12) + " " + (core.getZ() + 0.5));
+        keepFlying(server);
         context.waitTicks(10);
         server.runCommand("kill @e[type=voidheart:gorger]");
         double before = server.computeOnServer(minecraft -> breach(minecraft.overworld(), node).mass());

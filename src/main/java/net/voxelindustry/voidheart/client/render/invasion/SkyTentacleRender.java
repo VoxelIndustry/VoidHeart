@@ -82,6 +82,13 @@ public final class SkyTentacleRender
     public static void register()
     {
         LevelRenderEvents.COLLECT_SUBMITS.register(SkyTentacleRender::collectSubmits);
+        // Left for the title screen, no frame comes to drop the old level: let it go now
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
+        {
+            SHAPES.clear();
+            seen = null;
+            lastDrawn = 0;
+        }));
     }
 
     private record Drawn(BreachSkies.Sky sky, TentacleDescent.Moment moment, double elapsed)

@@ -125,6 +125,10 @@ public final class SporeClumps
         // Its breach closed while it fell, its land unloaded or was taken since: it only scatters
         if (breach == null || !breach.stage().atLeast(HarvestStage.CALL) || !level.isLoaded(ground) || !Infestations.untainted(level, clump.x() + 0.5, clump.z() + 0.5))
             return;
-        Infestations.plant(level, ground, clump.node());
+        // The ground it was dropped over may have been dug away or built on while it fell: it takes root on the column's ground as it is now
+        int now = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, clump.x(), clump.z()) - 1;
+        if (now < level.getMinY())
+            return;
+        Infestations.plant(level, new BlockPos(clump.x(), now, clump.z()), clump.node());
     }
 }

@@ -77,13 +77,14 @@ public class BreachSeverClientTest implements FabricClientGameTest
                 waitFor(context, server, 40, () -> "Expected " + expected + " valves burst", minecraft -> Integer.bitCount(breach(minecraft, node).valvesBurst()) == expected);
                 expect(server.computeOnServer(minecraft -> breach(minecraft, node).stage()) == HarvestStage.HARVEST, "Expected the harvest on while a valve holds");
             }
-            int radius = server.computeOnServer(minecraft -> breach(minecraft, node).harvestRadius());
             long fleshBefore = flesh(server, x, z, dockY);
 
             // The last bursts, and the tentacle tears loose
             strike(context, server, node, TentacleValves.HEIGHTS.length);
             waitFor(context, server, 40, "Expected the tentacle torn loose", minecraft -> breach(minecraft, node).isSevered());
             expect(server.computeOnServer(minecraft -> breach(minecraft, node).stage()) == HarvestStage.DESCENT, "Expected the harvest halted");
+            // Where the front stands, its ring and how far round it, to see it go no further
+            int[] front = server.computeOnServer(minecraft -> new int[] { breach(minecraft, node).harvestRadius(), breach(minecraft, node).harvestIndex() });
             expect(server.computeOnServer(minecraft -> valves(minecraft, node).isEmpty()), "Expected no valve left hanging");
             waitForClient(context, 100, "Expected the client to see it torn loose", minecraft ->
                     BreachSkiesClient.skies().stream().anyMatch(sky -> sky.severedAt() != Long.MIN_VALUE));
@@ -91,7 +92,9 @@ public class BreachSeverClientTest implements FabricClientGameTest
             aimFrom(context, server, x + 0.5, FLAT_FEET + 4, z + 30.5, x + 0.5, dockY + 30, z + 0.5, 1);
             context.takeScreenshot("breach-sever-torn");
             context.waitTicks(200);
-            expect(server.computeOnServer(minecraft -> breach(minecraft, node).harvestRadius()) == radius, "Expected the harvest's front halted");
+            int[] frontAfter = server.computeOnServer(minecraft -> new int[] { breach(minecraft, node).harvestRadius(), breach(minecraft, node).harvestIndex() });
+            expect(java.util.Arrays.equals(front, frontAfter), "Expected the harvest's front halted, it went from " + java.util.Arrays.toString(front) + " to "
+                                                              + java.util.Arrays.toString(frontAfter));
             long fleshAfter = flesh(server, x, z, dockY);
             expect(fleshAfter > fleshBefore + 3, "Expected its lowest reach fallen by the spire, flesh went from " + fleshBefore + " to " + fleshAfter);
             aimFrom(context, server, x + 0.5, FLAT_FEET + 6, z + 18.5, x + 0.5, FLAT_FEET + 4, z + 0.5, 5);

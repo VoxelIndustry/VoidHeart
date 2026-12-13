@@ -54,9 +54,9 @@ public final class HarvestStrip
                 }
                 break;
             }
-            // Bile over the land is water turned before: the harvest stops there as it did at the water, so a column done twice changes nothing.
-            // Bile in the land, a digestion pool, is only spared
-            if (state.is(InvasionContent.BREACH_ACID) && y > land)
+            // Bile is water turned before, at any height: the harvest stops there as it did at the water, so a column done twice changes nothing.
+            // The breach's own digestion pools lie inside the ring the front starts from (HarvestRing.START), so no bile it meets is one
+            if (state.is(InvasionContent.BREACH_ACID))
                 break;
             if (spared(level, cursor, state))
             {
