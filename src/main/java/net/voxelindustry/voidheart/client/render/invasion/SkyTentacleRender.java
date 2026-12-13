@@ -216,8 +216,20 @@ public final class SkyTentacleRender
 
         // It comes from the gullet's depths: its throat reaches on up past the mouth, narrowing and darkening away
         var throat = THROATS.computeIfAbsent(sky.node(), node -> TentacleShape.throat(seed));
-        // Its first segment overlaps the top of the one at the mouth, however short the tentacle's segments are
-        double throatFoot = rootY + step * (1 + OVERLAP) / 2 - TentacleShape.THROAT_STEP * OVERLAP;
+        // Its first segment overlaps the top of the uppermost one drawn below, however short the tentacle's segments are. Lowered all the way, the
+        // tentacle's top lies a step under the mouth, and the throat comes down to meet it
+        int last = segments.size() - 1;
+        double topDown = 0;
+        for (int index = 0; index <= last; index++)
+        {
+            double down = length - (last - index) * step;
+            if (down >= -step * 0.5)
+            {
+                topDown = Math.max(0, down);
+                break;
+            }
+        }
+        double throatFoot = rootY - topDown + step * (1 + OVERLAP) / 2 - TentacleShape.THROAT_STEP * OVERLAP;
         for (int index = 0; index < throat.size(); index++)
         {
             var segment = throat.get(index);
@@ -231,7 +243,6 @@ public final class SkyTentacleRender
                     light * (1 + (THROAT_DARK - 1) * depth), 0);
         }
 
-        int last = segments.size() - 1;
         for (int index = 0; index <= last; index++)
         {
             // The tip comes out first: each segment lies so far down as it stands from the tip

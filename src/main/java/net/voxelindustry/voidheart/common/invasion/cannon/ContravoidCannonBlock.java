@@ -46,8 +46,14 @@ public class ContravoidCannonBlock extends Block implements EntityBlock
         var pos = context.getClickedPos();
         for (int dx = -1; dx <= 1; dx++)
             for (int dz = -1; dz <= 1; dz++)
-                if ((dx != 0 || dz != 0) && !level.getBlockState(pos.offset(dx, 0, dz)).canBeReplaced())
-                    return null;
+                if (dx != 0 || dz != 0)
+                {
+                    var ring = pos.offset(dx, 0, dz);
+                    // Its frame would close on whatever stands in the ring
+                    if (!level.getBlockState(ring).canBeReplaced()
+                        || !level.isUnobstructed(CannonContent.CANNON_FRAME.defaultBlockState(), ring, net.minecraft.world.phys.shapes.CollisionContext.empty()))
+                        return null;
+                }
         return defaultBlockState();
     }
 
@@ -83,6 +89,11 @@ public class ContravoidCannonBlock extends Block implements EntityBlock
         if (player.isShiftKeyDown())
         {
             fold((ServerLevel) level, master);
+            return InteractionResult.SUCCESS;
+        }
+        if (!cannon.answersTo((ServerLevel) level, player))
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".contravoid_cannon.not_yours"));
             return InteractionResult.SUCCESS;
         }
         var target = cannon.cycleTarget();

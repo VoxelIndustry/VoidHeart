@@ -54,6 +54,13 @@ public final class RibPlan
     private static final float MOUND_RADIUS   = 2.2F;
     private static final float STEP           = 0.2F;
 
+    /**
+     * No rib's tip lies farther than this from its core, so what looks for tips may first pass over breaches out of reach. Generous: the tallest arch
+     * over the widest root, checked in RibPlanTest.
+     */
+    public static final int TIP_REACH = (int) Math.ceil(InvasionBalance.TEAR_HEIGHT_LAST + InvasionBalance.TEAR_LIFT + RISE_OVER + RISE_JITTER
+                                                        + ROOT_RADIUS + RADIUS_JITTER + BULGE + 2);
+
     private RibPlan()
     {
     }

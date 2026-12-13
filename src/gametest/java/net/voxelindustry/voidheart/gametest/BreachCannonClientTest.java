@@ -47,8 +47,10 @@ public class BreachCannonClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         boolean hidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
         try (var world = context.worldBuilder().create())
         {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
             freezeTime(server, "noon");
@@ -160,6 +162,7 @@ public class BreachCannonClientTest implements FabricClientGameTest
         }
         finally
         {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
             hideGui(context, hidden);
         }
     }

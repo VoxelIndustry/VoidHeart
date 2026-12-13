@@ -146,7 +146,8 @@ public final class BreachSkies
      */
     public static void syncNow(ServerLevel level)
     {
-        tick(level);
+        // The breaches and their skies are the overworld's, so are the players to tell, whichever level asked
+        tick(level.getServer().overworld());
     }
 
     private static void send(ServerPlayer player)

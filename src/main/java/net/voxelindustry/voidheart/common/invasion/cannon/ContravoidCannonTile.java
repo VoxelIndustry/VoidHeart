@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -29,6 +30,7 @@ import net.voxelindustry.voidheart.common.invasion.BreachState;
 import net.voxelindustry.voidheart.common.invasion.HarvestStage;
 import net.voxelindustry.voidheart.common.invasion.InvasionBalance;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
+import net.voxelindustry.voidheart.common.invasion.RibPlan;
 import net.voxelindustry.voidheart.common.invasion.SporeClumps;
 import net.voxelindustry.voidheart.common.invasion.TentacleValve;
 import org.jspecify.annotations.Nullable;
@@ -57,6 +59,9 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
     private float          pitch = 30;
     private boolean        firing;
     private @Nullable Vec3 aim;
+
+    // Server only: whether its barrel turned last tick, to sync where it comes to rest
+    private boolean turning;
 
     // Client only, for its barrel's turn between syncs
     private float lastYaw;
@@ -94,6 +99,9 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
         }
         var turned = CannonAim.slew(yaw, pitch, wantYaw, wantPitch, CannonBalance.SLEW_PER_TICK);
         boolean moved = turned[0] != yaw || turned[1] != pitch;
+        // Come to rest between syncs, it still sends where it settled
+        boolean settled = turning && !moved;
+        turning = moved;
         yaw = turned[0];
         pitch = turned[1];
 
@@ -106,6 +114,7 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
         if (firing)
         {
             contravoid -= CannonBalance.CONTRAVOID_PER_TICK;
+            setChanged();
             shot.hit().run();
             if (level.getGameTime() % 10 == 0)
                 level.playSound(null, getBlockPos(), SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 2F, 0.5F);
@@ -115,7 +124,7 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
         var newAim = firing ? shot.at() : null;
         boolean aimChanged = (newAim == null) != (aim == null) || (newAim != null && newAim.distanceToSqr(aim) > 0.25);
         aim = newAim;
-        if (firing != wasFiring || aimChanged || (moved && level.getGameTime() % SYNC_EVERY == 0))
+        if (firing != wasFiring || aimChanged || settled || (moved && level.getGameTime() % SYNC_EVERY == 0))
         {
             setChanged();
             sync();
@@ -145,6 +154,9 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
      */
     private @Nullable Shot aim(ServerLevel level)
     {
+        // Breaches open in the overworld alone: a cannon anywhere else has nothing to fire on
+        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD)
+            return null;
         var state = BreachState.get(level);
         if (state.isEmpty())
             return null;
@@ -175,7 +187,7 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
                 for (var valve : level.getEntities(InvasionContent.TENTACLE_VALVE, valve -> valve.isAlive()))
                 {
                     double distance = valve.distanceToSqr(here);
-                    if (distance <= best)
+                    if (distance <= best && reachable(valve.position().add(0, valve.getBbHeight() / 2, 0)))
                     {
                         best = distance;
                         TentacleValve aimed = valve;
@@ -186,9 +198,11 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
             }
             case RIBS ->
             {
+                // Measured from the core first, so the ribs of breaches out of reach are never laid out
+                double near = CannonBalance.RANGE + RibPlan.TIP_REACH;
                 for (var breach : state.all())
                 {
-                    if (!breach.isFormed() || breach.siege().isClosing())
+                    if (!breach.isFormed() || breach.siege().isClosing() || Vec3.atCenterOf(breach.core()).distanceToSqr(here) > near * near)
                         continue;
                     for (int rib = 0; rib < breach.ribs(); rib++)
                     {
@@ -197,7 +211,7 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
                         var tip = BreachShapes.rib(breach, rib).getLast();
                         var at = Vec3.atCenterOf(breach.core().offset(tip.dx(), tip.dy(), tip.dz()));
                         double distance = at.distanceToSqr(here);
-                        if (distance <= best)
+                        if (distance <= best && reachable(at))
                         {
                             best = distance;
                             int aimed = rib;
@@ -208,6 +222,14 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
             }
         }
         return shot;
+    }
+
+    /**
+     * Whether the barrel can be brought to bear on a spot: it never drops below level, so nothing under its pivot.
+     */
+    private boolean reachable(Vec3 at)
+    {
+        return at.y >= pivot().y;
     }
 
     /**
@@ -242,6 +264,14 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
         }
         SporeClumps.dropAt(level, breach, getBlockPos().getX() + random.nextInt(spread * 2 + 1) - spread,
                 getBlockPos().getZ() + random.nextInt(spread * 2 + 1) - spread);
+    }
+
+    /**
+     * Whether a player may choose what it fires on: whoever set it down and their covenant, or anyone if nobody is recorded.
+     */
+    boolean answersTo(ServerLevel level, Player player)
+    {
+        return owner == null || net.voxelindustry.voidheart.common.content.covenant.Covenants.allied(level.getServer(), owner, player.getUUID());
     }
 
     CannonTarget cycleTarget()
@@ -302,6 +332,13 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
     }
 
     // Essence: it takes Contravoid alone, into a tank of its own
+
+    /** Only a relay brings Contravoid: a collector or store standing by does not feed it. */
+    @Override
+    public boolean directlyFed()
+    {
+        return false;
+    }
 
     @Override
     public int spaceFor(EssenceType type)
