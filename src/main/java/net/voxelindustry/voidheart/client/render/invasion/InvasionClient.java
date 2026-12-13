@@ -29,5 +29,6 @@ public final class InvasionClient
         BreachSkiesClient.register();
         ArteryPulseRender.register();
         OvercastClient.register();
+        SporeRainClient.register();
     }
 }

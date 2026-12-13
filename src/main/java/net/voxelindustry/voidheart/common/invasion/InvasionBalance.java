@@ -35,6 +35,13 @@ public final class InvasionBalance
     public static final double DIGEST_REACH      = 1.8;
     public static final int    DIGEST_TICKS      = 40;
     public static final double DIGEST_MASS_SHARE = 1.25;
+    // Spore rain, from the call on: every so long each breach drops a clump of spores from this high over a spot of untainted land under its overcast,
+    // falling for so long before it bursts into a nexus; and how many more infestations it may hold at the call, the descent and the harvest
+    public static final int    SPORE_CLUMP_TICKS  = 3 * 60 * 20;
+    public static final int    SPORE_FALL_HEIGHT  = 40;
+    public static final int    SPORE_FALL_TICKS   = 80;
+    public static final int    SPORE_SPOT_TRIES   = 16;
+    public static final int[]  SPORE_EXTRA_INFESTATIONS = { 4, 8, 12 };
 
     // The tear, in blocks: as wide and tall at first, growing with each rib to the last
     public static final float TEAR_WIDTH_FIRST  = 1.6F;

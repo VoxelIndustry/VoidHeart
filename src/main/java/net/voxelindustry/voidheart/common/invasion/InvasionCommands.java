@@ -22,10 +22,11 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|stage gathering|call|descent|harvest|artery [grow|cut]|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|stage gathering|call|descent|harvest|spore [anywhere]|artery [grow|cut]|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
  * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|refit [legacy]|reset|delete [all], for review:
  * they break a node at once, skip the gorgers' grazing and the slow growth, set the nearest breach's mass to where a stage of the harvest starts,
- * report its arteries, grow them whole at once or cut the one nearest the caller, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
+ * drop a clump of spores from the nearest breach on the caller's column or anywhere under its overcast, report its arteries, grow them whole at once
+ * or cut the one nearest the caller, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
  * where a breach over water sends its gorgers ashore, hang roe grown so far under the raft nearest the caller or let a skate out at them, lay a cocoon
  * grown so far where the
  * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, break the rib nearest the caller
@@ -71,6 +72,8 @@ public final class InvasionCommands
                                 .executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), false))
                                 .then(literal("spreader").executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), true)))))
                 .then(literal("spreader").executes(InvasionCommands::spreader))
+                .then(literal("spore").executes(context -> spore(context, true))
+                        .then(literal("anywhere").executes(context -> spore(context, false))))
                 .then(literal("artery").executes(InvasionCommands::arteryReport)
                         .then(literal("grow").executes(InvasionCommands::arteryGrow))
                         .then(literal("cut").executes(InvasionCommands::arteryCut)))
@@ -603,6 +606,25 @@ public final class InvasionCommands
         else if (!breach.stage().atLeast(HarvestStage.GATHERING))
             context.getSource().sendSuccess(() -> Component.literal("It runs no arteries before the gathering"), false);
         return count;
+    }
+
+    private static int spore(CommandContext<CommandSourceStack> context, boolean here)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null || !breach.isFormed())
+            return 0;
+        var at = BlockPos.containing(context.getSource().getPosition());
+        var spot = here ? SporeClumps.dropAt(level, breach, at.getX(), at.getZ()) : SporeClumps.drop(level, breach);
+        if (spot == null)
+        {
+            context.getSource().sendFailure(Component.literal(here ? "The land here is taken or not loaded" : "No untainted, loaded land under its overcast"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("A clump of spores falls toward " + spot.toShortString()), true);
+        return 1;
     }
 
     private static int arteryGrow(CommandContext<CommandSourceStack> context)

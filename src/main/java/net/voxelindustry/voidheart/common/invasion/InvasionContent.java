@@ -64,6 +64,8 @@ public final class InvasionContent
     public static EntityType<Spreader> SPREADER;
     // A gnat of the swarm over infested ground, spawned by each client for its own clouds
     public static SimpleParticleType SWARM_GNAT;
+    public static SimpleParticleType SPORE;
+    public static SimpleParticleType SPORE_CLUMP;
 
     public static final ResourceKey<DamageType> PUSTULE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "pustule"));
 
@@ -76,6 +78,8 @@ public final class InvasionContent
     public static void register()
     {
         SWARM_GNAT = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "swarm_gnat"), FabricParticleTypes.simple(true));
+        SPORE = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "spore"), FabricParticleTypes.simple(false));
+        SPORE_CLUMP = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "spore_clump"), FabricParticleTypes.simple(true));
         var coreId = Identifier.fromNamespaceAndPath(MODID, "breach_core");
         BREACH_CORE = Registry.register(BuiltInRegistries.BLOCK, coreId, new BreachCoreBlock(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
@@ -245,6 +249,7 @@ public final class InvasionContent
         Breaches.install();
         BreachSkies.install();
         Arteries.install();
+        SporeClumps.install();
         Swarm.install();
     }
 
