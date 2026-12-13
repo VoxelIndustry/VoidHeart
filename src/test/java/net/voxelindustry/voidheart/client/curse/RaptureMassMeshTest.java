@@ -43,6 +43,19 @@ class RaptureMassMeshTest
     }
 
     @Test
+    void aMassPlacedInTheWorldKeepsTheFacesTheOriginNeverSees()
+    {
+        var random = new Random(9);
+        for (int i = 0; i < 4; i++)
+        {
+            long seed = random.nextLong();
+            int trimmed = RaptureMassMesh.build(seed).quads(), whole = RaptureMassMesh.build(seed, true).quads();
+            assertThat(whole).isGreaterThan(trimmed);
+            assertThat(whole).isLessThan(MOST_QUADS * 4);
+        }
+    }
+
+    @Test
     void opensUnevenlyWithinItsRange()
     {
         var random = new Random(6);

@@ -103,13 +103,25 @@ public abstract class BreachAcidFluid extends FlowingFluid
     }
 
     /**
-     * Slow bubbles rise and pop on its surface, with a little sickly mist hanging over it.
+     * Whether the pool at a spot belongs to a gathering breach and so churns, answered by the client, which alone knows the stages from afar.
+     */
+    public static java.util.function.Predicate<BlockPos> CHURNING = pos -> false;
+    // How many times as often a churning pool bubbles
+    private static final int CHURN = 4;
+
+    /**
+     * Slow bubbles rise and pop on its surface, with a little sickly mist hanging over it, many more over a gathering breach's pools.
      */
     @Override
     protected void animateTick(Level level, BlockPos pos, FluidState state, RandomSource random)
     {
         if (!state.isSource() || !level.getBlockState(pos.above()).isAir())
             return;
+        // A gathering breach's pools digest, and churn: they bubble several times as often
+        if (CHURNING.test(pos))
+            for (int i = 0; i < CHURN - 1; i++)
+                if (random.nextInt(14) == 0)
+                    level.addParticle(ParticleTypes.BUBBLE_POP, pos.getX() + random.nextDouble(), pos.getY() + 0.9, pos.getZ() + random.nextDouble(), 0, 0.03, 0);
         if (random.nextInt(14) == 0)
         {
             level.addParticle(ParticleTypes.BUBBLE_POP, pos.getX() + random.nextDouble(), pos.getY() + 0.9, pos.getZ() + random.nextDouble(), 0, 0.01, 0);

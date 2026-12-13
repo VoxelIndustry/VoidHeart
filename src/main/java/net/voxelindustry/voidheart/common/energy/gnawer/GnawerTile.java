@@ -30,6 +30,7 @@ import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.voxelindustry.voidheart.common.energy.machine.MachinePower;
 import net.voxelindustry.voidheart.common.energy.machine.PowerMeter;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
@@ -49,6 +50,9 @@ import java.util.UUID;
  * <p>
  * It breaks as a fake player named for whoever placed it, so claim protection applies, and never takes block entities, unbreakable blocks or its own
  * stakes. It refuses to run in the dungeons and the Daedalus, and pauses while any block it reaches next is unloaded.
+ * <p>
+ * What a breach grew, its flesh, ribs, veins, raft, arteries and bile, it can't stomach: reaching it, it chokes, spitting up flesh, and drops its box as
+ * if a stake were pulled, giving both back. It runs again only on a box staked anew, so clearing an invasion stays work for players' own hands.
  */
 public class GnawerTile extends TileBase
 {
@@ -67,6 +71,8 @@ public class GnawerTile extends TileBase
     private final List<BlockPos> stakes = new ArrayList<>();
     private long      cursor;
     private boolean   finished;
+    // Choked on what a breach grew, until a new box is staked
+    private boolean   choked;
     private long      credit;
     private double    essence;
     private ItemStack pickaxe = ItemStack.EMPTY;
@@ -148,6 +154,12 @@ public class GnawerTile extends TileBase
                 return;
             }
             state = level.getBlockState(pos);
+            if (InvasionContent.isWork(state))
+            {
+                choke(level, pos, state);
+                record(level, 0, 0, null);
+                return;
+            }
             if (edible(level, pos, state))
                 break;
             stopBiting(level);
@@ -209,6 +221,33 @@ public class GnawerTile extends TileBase
             level.destroyBlockProgress(breakerId(), pos, bite * 10 / ticks);
         setChanged();
         record(level, want, got, pos);
+    }
+
+    /**
+     * It reached what a breach grew and can't stomach it: it gags, spits up flesh, and gives up its box.
+     */
+    private void choke(ServerLevel level, BlockPos pos, BlockState state)
+    {
+        finish(level, false);
+        choked = true;
+        var mouth = Vec3.atCenterOf(worldPosition);
+        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()),
+                mouth.x, mouth.y + 0.6, mouth.z, 30, 0.25, 0.2, 0.25, 0.15);
+        var at = Vec3.atCenterOf(pos);
+        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, state), at.x, at.y, at.z, 12, 0.3, 0.3, 0.3, 0.05);
+        level.playSound(null, worldPosition, SoundEvents.GENERIC_EAT.value(), SoundSource.BLOCKS, 1F, 0.35F);
+        level.playSound(null, worldPosition, SoundEvents.PLAYER_HURT_DROWN, SoundSource.BLOCKS, 1F, 0.5F);
+        level.playSound(null, worldPosition, SoundEvents.SLIME_SQUISH, SoundSource.BLOCKS, 1F, 0.6F);
+        setChanged();
+        sync();
+    }
+
+    /**
+     * Whether it choked on what a breach grew and waits for a new box.
+     */
+    public boolean isChoked()
+    {
+        return choked;
     }
 
     /**
@@ -401,6 +440,7 @@ public class GnawerTile extends TileBase
         pending = null;
         cursor = 0;
         finished = false;
+        choked = false;
         setChanged();
         sync();
     }
@@ -558,6 +598,7 @@ public class GnawerTile extends TileBase
         if (box != null && cursor > box.volume())
             cursor = box.volume();
         finished = nbt.getBooleanOr("finished", false);
+        choked = nbt.getBooleanOr("choked", false);
         credit = Math.max(0, nbt.getLongOr("credit", 0));
         essence = Math.clamp(nbt.getDoubleOr("essence", 0), 0, 1);
         pickaxe = nbt.read("pickaxe", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
@@ -581,6 +622,7 @@ public class GnawerTile extends TileBase
         nbt.store("stakes", BlockPos.CODEC.listOf(), List.copyOf(stakes));
         nbt.putLong("cursor", cursor);
         nbt.putBoolean("finished", finished);
+        nbt.putBoolean("choked", choked);
         nbt.putLong("credit", credit);
         nbt.putDouble("essence", essence);
         if (!pickaxe.isEmpty())

@@ -20,7 +20,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
 
 /**
  * Measures how fast a breach grows on generated land with a player nearby keeping it loaded, from the break on, a line a game minute: its mass and
- * ribs, its gorgers, cocoons and spreaders, and the infestations it seeds. Only runs with BREACH_PACE=true, as it sprints hours of game time; the
+ * ribs and its stage toward the harvest, its gorgers, cocoons and spreaders, and the infestations it seeds. Only runs with BREACH_PACE=true, as it sprints hours of game time; the
  * lines start with PACE in the log. BREACH_PACE_SEED and BREACH_PACE_MINUTES pick the world and how long to run, BREACH_PACE_GROUND whether the
  * breach stands on land (the default), over open sea or in the sea off a coast.
  */
@@ -107,7 +107,7 @@ public class BreachPaceClientTest implements FabricClientGameTest
             float wet = server.computeOnServer(minecraft -> net.voxelindustry.voidheart.common.invasion.Breaches.wetShare(minecraft.overworld(), x, z));
             System.out.println("PACE,seed," + seed + ",node," + x + "," + z + ",ground," + ground + ",kind," + kind
                     + ",wet," + wet + ",biome," + biome);
-            System.out.println("PACE,minute,mass,ribs,front,gorgers,cocoons,spreaders,infestations,infested_columns,shoggoths,lampreys,raft");
+            System.out.println("PACE,minute,stage,mass,ribs,front,gorgers,cocoons,spreaders,infestations,infested_columns,shoggoths,lampreys,raft");
 
             server.runCommand("execute as @a at @a run voidheart invasion break");
             sampled = 0;
@@ -197,7 +197,7 @@ public class BreachPaceClientTest implements FabricClientGameTest
         int lampreys = level.getEntitiesOfClass(net.voxelindustry.voidheart.common.invasion.Lamprey.class, around).size();
         float raft = breach.isFormed() && level.getBlockEntity(breach.core()) instanceof net.voxelindustry.voidheart.common.invasion.BreachCoreTile core
                 ? core.raftBlocks(breach) : 0;
-        System.out.printf(java.util.Locale.ROOT, "PACE,%d,%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.0f%n", elapsed / MINUTE, breach.mass(), breach.ribs(), breach.front(), gorgers,
+        System.out.printf(java.util.Locale.ROOT, "PACE,%d,%s,%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.0f%n", elapsed / MINUTE, breach.stage().name().toLowerCase(java.util.Locale.ROOT), breach.mass(), breach.ribs(), breach.front(), gorgers,
                 cocoons, spreaders, infestations.size(), columns, shoggoths, lampreys, raft);
         // Only once its row is out, so the run waits on the row and not just the minute
         sampled = elapsed / MINUTE;

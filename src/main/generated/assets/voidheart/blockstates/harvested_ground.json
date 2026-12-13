@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/harvested_ground_0",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/harvested_ground_1",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/harvested_ground_2",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/harvested_ground_3"
+      }
+    ]
+  }
+}

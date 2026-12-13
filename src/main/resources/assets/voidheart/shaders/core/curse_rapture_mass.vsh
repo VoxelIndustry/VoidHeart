@@ -63,7 +63,7 @@ void main() {
 
     vUv = UV0;
     vColor = Color.rgb;
-    gl_Position = ProjMat * SkyView * vec4(world, 1.0);
+    gl_Position = ProjMat * SkyView * (BreachPlace * vec4(world, 1.0));
 #ifdef RENDERPEARL_DEPTH_IS_ZERO_TO_ONE
     gl_Position.z = SQUEEZE;
 #else

@@ -219,6 +219,48 @@ sinew("rib_sinew_2", 137, 1)
 ribBone("rib_bone_0", 141, 2)
 ribBone("rib_bone_1", 153, 2)
 
+-- An artery, the cord a gathering breach runs from each infestation home: its top over rows 0 to 10, a swollen vessel running north and south, rounded
+-- toward its edges at columns 4 and 11 and lit along its crest, ringed every few pixels by a tighter band; its flank over rows 11 to 15, the same
+-- vessel seen from the side, lit along the top and shadowed where it meets the ground. Both run off the tile's ends unchanged, so arms join knots.
+local ARTERY = ramp({ "2E0A12", "48101C", "621826", "78202E", "8E2A38", "A83A46", "C05058" })
+local function artery(name, seed)
+  local img = Image(16, 16, ColorMode.RGB)
+  local n = torusNoise(seed, 4)
+  local r = random(seed + 2)
+  -- Bands round the cord, where it is pinched a little darker, at rows the same on every block so a run of them stays even
+  local band = {}
+  for y = 0, 15 do band[y] = (y % 5 == 2) end
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local t
+      if y <= 10 then
+        -- Across the cord, from its edge to its crest; outside its width the knot's wider box still shows it, so the whole width is cord
+        local across = 1 - math.abs(x + 0.5 - 8) / 8
+        t = 0.15 + across * 0.75 + (n(x, y) - 0.5) * 0.25
+        if band[y] then t = t - 0.22 end
+      else
+        -- The flank: lit on top, dark down to the ground
+        local down = (y - 11) / 4
+        t = 0.85 - down * 0.7 + (n(x, y) - 0.5) * 0.2
+        if band[x % 16] and x % 5 == 2 then t = t - 0.15 end
+      end
+      img:drawPixel(x, y, pick(ARTERY, t))
+    end
+  end
+  -- A few thin dark vessels winding along the top
+  for _ = 1, 3 do
+    local x = 5 + r(6)
+    for y = 0, 10 do
+      if r(3) ~= 0 then img:drawPixel(x, y, ARTERY[2]) end
+      x = math.max(5, math.min(10, x + r(3) - 1))
+    end
+  end
+  -- Wet glints on the crest
+  for _ = 1, 3 do img:drawPixel(7 + r(2), r(11), hex("D8707A")) end
+  save(name, img, 1)
+end
+artery("breach_artery", 171)
+
 -- Sheets: flesh and veins are drawn on a 64 pixel torus, four blocks a side, each face showing its part of the sheet by where it stands (SheetTiling),
 -- so a stretch of them doesn't repeat every block. Each sheet has several drawings, picked at random face by face, which all keep the same two pixels
 -- round every block's edge so any of them meets any other; SheetTextureTest checks they do.

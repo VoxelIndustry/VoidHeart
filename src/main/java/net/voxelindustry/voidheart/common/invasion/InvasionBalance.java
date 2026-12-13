@@ -18,6 +18,37 @@ public final class InvasionBalance
     public static final int[] RIB_MASS = { 40, 120, 240, 400, 600, 840 };
     public static final int   RIBS     = RIB_MASS.length;
 
+    // The harvest's stages past the ribcage, gathering from its last rib on: the total mass at which the breach calls the sky tear, at which its
+    // tentacle descends, and at which the harvest starts. Unloaded, at UNLOADED_MASS_PER_MINUTE, a breach reaches the harvest after about a day and a
+    // half of game time; loaded, after a few hours
+    public static final int CALL_MASS    = 3000;
+    public static final int DESCENT_MASS = 6000;
+    public static final int HARVEST_MASS = 7300;
+    // How far round a gathering breach its overcast hangs, raising the corruption of whoever stands under it
+    public static final int OVERCAST_RADIUS = 128;
+    // Arteries, from the gathering on: a column laid every so many ticks from each infestation's nexus toward its breach's flesh, and how long one cut
+    // waits before growing back, its infestation's mass reaching nothing meanwhile
+    public static final int ARTERY_TICKS        = 5;
+    public static final int ARTERY_REGROW_TICKS = 60 * 20;
+    // Digestion, from the gathering on: a gorger going home makes for the nearest pool instead of the tear, sinks in once this near it, and after this
+    // long is digested, giving its breach this share of what it held
+    public static final double DIGEST_REACH      = 1.8;
+    public static final int    DIGEST_TICKS      = 40;
+    public static final double DIGEST_MASS_SHARE = 1.25;
+    // The sky tear's height over the world, where the tentacle hangs from
+    public static final float  SKY_TEAR_HEIGHT   = 234;
+    // A docked tentacle's valves: their health, how much bigger than a cocoon they swell, and how long after it is torn loose a new one starts to lower
+    public static final float  VALVE_HEALTH      = 60;
+    public static final double VALVE_SCALE       = 4.5;
+    public static final int    REDESCENT_TICKS   = 10 * 60 * 20;
+    // Spore rain, from the call on: every so long each breach drops a clump of spores from this high over a spot of untainted land under its overcast,
+    // falling for so long before it bursts into a nexus; and how many more infestations it may hold at the call, the descent and the harvest
+    public static final int    SPORE_CLUMP_TICKS  = 3 * 60 * 20;
+    public static final int    SPORE_FALL_HEIGHT  = 40;
+    public static final int    SPORE_FALL_TICKS   = 80;
+    public static final int    SPORE_SPOT_TRIES   = 16;
+    public static final int[]  SPORE_EXTRA_INFESTATIONS = { 4, 8, 12 };
+
     // The tear, in blocks: as wide and tall at first, growing with each rib to the last
     public static final float TEAR_WIDTH_FIRST  = 1.6F;
     public static final float TEAR_HEIGHT_FIRST = 3.5F;

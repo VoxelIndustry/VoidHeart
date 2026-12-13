@@ -57,7 +57,7 @@ public final class Breaches
                 // What dies on an infestation's flesh is its breach's
                 var infestation = InfestationState.get(level).covering(entity.getX(), entity.getZ());
                 if (infestation != null)
-                    Infestations.feed(level, infestation.node(), entity.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
+                    Infestations.feedFrom(level, infestation, entity.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
             }
         });
     }
@@ -81,6 +81,8 @@ public final class Breaches
         rollBreaks(level, now);
         // Every window, so a node that heals under the line between taint updates is forgotten and warns again
         BreachWarnings.warnOfBreakable(level);
+        // Before the early return, so the clients hear of the last breach going
+        BreachSkies.tick(level);
 
         var state = BreachState.get(level);
         if (state.isEmpty())
@@ -350,6 +352,54 @@ public final class Breaches
     public static boolean inFlesh(ServerLevel level, ServerPlayer player)
     {
         return FleshBlocks.isFlesh(level.getBlockState(player.getOnPos())) && reaches(level, player.getX(), player.getZ());
+    }
+
+    /**
+     * The stage of the breach whose flesh a player stands on, within its own reach or an infestation it planted, or null off any.
+     */
+    public static @Nullable HarvestStage fleshUnder(ServerLevel level, ServerPlayer player)
+    {
+        if (BreachState.get(level).isEmpty())
+            return null;
+        var under = level.getBlockState(player.getOnPos());
+        // Harvested ground is the harvest's own while its breach lives
+        if (under.is(InvasionContent.HARVESTED_GROUND))
+        {
+            var harvesting = BreachHarvest.harvesting(level, player.getX(), player.getZ());
+            return harvesting == null ? null : harvesting.stage();
+        }
+        if (!FleshBlocks.isFlesh(under))
+            return null;
+        var breach = reaching(level, player.getX(), player.getZ());
+        if (breach != null)
+            return breach.stage();
+        var infestation = InfestationState.get(level).covering(player.getX(), player.getZ());
+        var owner = infestation == null ? null : BreachState.get(level).breach(infestation.node());
+        return owner == null ? null : owner.stage();
+    }
+
+    /**
+     * The furthest stage of the gathering breaches whose overcast hangs over a spot, or null under none.
+     */
+    public static @Nullable HarvestStage overcastOver(ServerLevel level, double x, double z)
+    {
+        var state = BreachState.get(level);
+        if (state.isEmpty() || level.dimension() != Level.OVERWORLD)
+            return null;
+        HarvestStage furthest = null;
+        double radius = InvasionBalance.OVERCAST_RADIUS;
+        for (var breach : state.all())
+        {
+            if (!breach.isFormed())
+                continue;
+            var stage = breach.stage();
+            if (!stage.atLeast(HarvestStage.GATHERING) || (furthest != null && furthest.atLeast(stage)))
+                continue;
+            double dx = x - breach.x() - 0.5, dz = z - breach.z() - 0.5;
+            if (dx * dx + dz * dz <= radius * radius)
+                furthest = stage;
+        }
+        return furthest;
     }
 
     /**

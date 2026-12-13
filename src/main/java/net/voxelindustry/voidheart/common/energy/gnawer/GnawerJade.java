@@ -62,6 +62,7 @@ public final class GnawerJade
 
             tag.putBoolean("box", gnawer.box() != null);
             tag.putBoolean("finished", gnawer.isFinished());
+            tag.putBoolean("choked", gnawer.isChoked());
             tag.putBoolean("pending", gnawer.pending() != null);
             tag.putFloat("progress", gnawer.progress());
             tag.putInt("power", gnawer.power().ordinal());
@@ -101,6 +102,8 @@ public final class GnawerJade
             }
             else if (data.getBooleanOr("pending", false))
                 tooltip.add(Component.translatable(MODID + ".jade.gnawer.pending"));
+            else if (data.getBooleanOr("choked", false))
+                tooltip.add(Component.translatable(MODID + ".jade.gnawer.choked"));
             else if (data.getBooleanOr("finished", false))
                 tooltip.add(Component.translatable(MODID + ".jade.gnawer.finished"));
             else

@@ -26,5 +26,11 @@ public final class InvasionClient
         var flow = new Material(Identifier.fromNamespaceAndPath(MODID, "block/breach_acid_flow"));
         FluidRenderingRegistry.register(InvasionContent.ACID, InvasionContent.ACID_FLOWING, new FluidModel.Unbaked(still, flow, flow, state -> UNTINTED));
         SwarmClient.register();
+        BreachSkiesClient.register();
+        ArteryPulseRender.register();
+        OvercastClient.register();
+        SporeRainClient.register();
+        SkyTentacleRender.register();
+        SkyTearRender.register();
     }
 }
