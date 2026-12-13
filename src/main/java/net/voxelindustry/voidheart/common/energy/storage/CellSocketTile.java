@@ -14,7 +14,9 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.energy.IVoidHolder;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.energy.creative.CreativeSources;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
@@ -26,7 +28,7 @@ import java.util.WeakHashMap;
  * Holds a rubrum cell and moves its energy: out into the field covering it, or in from that field while powered. The cell's habit changes how, as
  * {@link CellHabits} says, and a Wrung cell drinks the harm done to living things around it.
  */
-public class CellSocketTile extends TileBase implements HarmDrinker
+public class CellSocketTile extends TileBase implements HarmDrinker, IVoidHolder
 {
     public enum Activity
     {
@@ -48,6 +50,13 @@ public class CellSocketTile extends TileBase implements HarmDrinker
     private long      syncedCharge;
     private long      wrungBank;
 
+    // Server only
+    /** Whether the socket was powered at its last tick, read by the grid drawing on it between ticks. */
+    private boolean powered;
+    private boolean poweredKnown;
+    /** What the grid drew from the cell since the socket last ticked. */
+    private long    drained;
+
     // Client only
     private @Nullable Vec3 moteTarget;
     private long           targetScannedAt = Long.MIN_VALUE;
@@ -68,6 +77,8 @@ public class CellSocketTile extends TileBase implements HarmDrinker
 
     private void serverTick(ServerLevel level)
     {
+        powered = level.hasNeighborSignal(worldPosition);
+        poweredKnown = true;
         var next = Activity.IDLE;
         var habit = CrystalBundles.habitOf(cell);
         var wrung = !cell.isEmpty() && habit == CrystalHabit.WRUNG;
@@ -86,7 +97,7 @@ public class CellSocketTile extends TileBase implements HarmDrinker
                 RubrumCellItem.setCharge(cell, charge);
                 setChanged();
             }
-            switch (CellHabits.way(habit, level.hasNeighborSignal(worldPosition), charge))
+            switch (CellHabits.way(habit, powered, charge))
             {
                 case CHARGE ->
                 {
@@ -100,18 +111,26 @@ public class CellSocketTile extends TileBase implements HarmDrinker
                 }
                 case DISCHARGE ->
                 {
-                    var offered = VoidEnergy.offer(level, worldPosition, Math.min(CellHabits.dischargeRate(habit), charge));
-                    if (offered > 0)
+                    // Otherwise the grid draws on it as stored energy, behind every source
+                    if (habit == CrystalHabit.SEARING || CreativeSources.wells(level).covers(worldPosition))
                     {
-                        RubrumCellItem.setCharge(cell, charge - offered);
-                        next = habit == CrystalHabit.SEARING ? Activity.BURSTING : Activity.DISCHARGING;
+                        var offered = VoidEnergy.offer(level, worldPosition, Math.min(CellHabits.dischargeRate(habit), charge));
+                        if (offered > 0)
+                        {
+                            RubrumCellItem.setCharge(cell, charge - offered);
+                            next = habit == CrystalHabit.SEARING ? Activity.BURSTING : Activity.DISCHARGING;
+                        }
                     }
+                    else if (drained > 0)
+                        next = Activity.DISCHARGING;
                 }
                 case IDLE ->
                 {
                 }
             }
         }
+
+        drained = 0;
 
         var charge = RubrumCellItem.charge(cell);
         if (charge != syncedCharge)
@@ -245,10 +264,73 @@ public class CellSocketTile extends TileBase implements HarmDrinker
         return cell;
     }
 
+    //
+    // Stored energy the grid draws on
+    //
+
+    private long dischargeRate()
+    {
+        // A creative well's field has the cell pushed into it each tick instead, so it never gives twice
+        if (cell.isEmpty() || !(level instanceof ServerLevel serverLevel) || CreativeSources.wells(serverLevel).covers(worldPosition))
+            return 0;
+        if (!poweredKnown)
+        {
+            powered = serverLevel.hasNeighborSignal(worldPosition);
+            poweredKnown = true;
+        }
+        return CellDischarge.rate(CrystalBundles.habitOf(cell), powered, RubrumCellItem.charge(cell), RubrumBalance.CELL_SOCKET_RATE);
+    }
+
+    @Override
+    public long stored()
+    {
+        return dischargeRate() > 0 ? RubrumCellItem.charge(cell) : 0;
+    }
+
+    @Override
+    public long capacity()
+    {
+        return cell.isEmpty() ? 0 : RubrumBalance.CELL_CAPACITY;
+    }
+
+    @Override
+    public long maxRate()
+    {
+        return dischargeRate();
+    }
+
+    /**
+     * Charging stays the socket's own draw, as a machine's, so the grid never fills it as a holder.
+     */
+    @Override
+    public long maxRateIn()
+    {
+        return 0;
+    }
+
+    @Override
+    public long insert(long amount, boolean simulate)
+    {
+        return 0;
+    }
+
+    @Override
+    public long extract(long amount, boolean simulate)
+    {
+        var taken = Math.max(0, Math.min(amount, dischargeRate()));
+        if (!simulate && taken > 0)
+        {
+            RubrumCellItem.setCharge(cell, RubrumCellItem.charge(cell) - taken);
+            drained += taken;
+        }
+        return taken;
+    }
+
     public void setCell(ItemStack cell)
     {
         this.cell = cell.copy();
         wrungBank = 0;
+        drained = 0;
         syncedCharge = RubrumCellItem.charge(this.cell);
         activity = Activity.IDLE;
         setChanged();

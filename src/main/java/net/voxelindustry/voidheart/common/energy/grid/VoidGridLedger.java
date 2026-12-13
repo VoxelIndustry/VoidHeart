@@ -354,6 +354,15 @@ public final class VoidGridLedger
         return displays;
     }
 
+    /**
+     * Whether a pylon passing this much on average runs at its cap, so what more its field asks for waits. A twentieth short still counts, since
+     * a pylon full only some ticks of the window averages under its cap.
+     */
+    public static boolean saturated(long throughput, long cap)
+    {
+        return cap > 0 && throughput >= cap - cap / 20;
+    }
+
     public long transitAt(BlockPos pos)
     {
         return transit.getOrDefault(pos, 0L);

@@ -10,17 +10,19 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.energy.IVoidHolder;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.energy.creative.CreativeSources;
 import net.voxelindustry.voidheart.common.energy.storage.CellSocketTile.Activity;
 import org.jspecify.annotations.Nullable;
 
 /**
  * The charge of a Large Rubrum Cell, held by its lower half. Each tick it charges from the field while powered, or
- * discharges into it otherwise, and every tick it isn't charging loses a little, as {@link LargeCellCharge#decay} says.
+ * otherwise gives to it as stored energy the grid draws on behind its sources, and every tick it isn't charging loses a little, as {@link LargeCellCharge#decay} says.
  * Ticks passed while its chunk was unloaded count as not charging, so a forgotten cell drains away. A full cell on a
  * signal draws just what it would lose, so a field holds it full.
  */
-public class LargeRubrumCellTile extends TileBase
+public class LargeRubrumCellTile extends TileBase implements IVoidHolder
 {
     private static final int  SYNC_PERIOD   = 10;
     private static final int  TARGET_RESCAN = 100;
@@ -33,6 +35,13 @@ public class LargeRubrumCellTile extends TileBase
     private Activity activity = Activity.IDLE;
     private long     syncedCharge;
     private int      lastSignal;
+
+    // Server only
+    /** Whether the cell was powered at its last tick, read by the grid drawing on it between ticks. */
+    private boolean  powered;
+    private boolean  poweredKnown;
+    /** What the grid drew from it since it last ticked. */
+    private long     drained;
 
     // Client only
     private @Nullable Vec3 moteTarget;
@@ -62,7 +71,9 @@ public class LargeRubrumCellTile extends TileBase
         lastTick = now;
 
         var next = Activity.IDLE;
-        if (level.hasNeighborSignal(worldPosition) || level.hasNeighborSignal(worldPosition.above()))
+        powered = isPowered(level);
+        poweredKnown = true;
+        if (powered)
         {
             // A full cell draws only what this tick would fade, which holds it full while the field can feed it
             var room = charge >= capacity ? LargeCellCharge.decay(decayCarry, 1, capacity).loss() : capacity - charge;
@@ -73,8 +84,11 @@ public class LargeRubrumCellTile extends TileBase
                 next = Activity.CHARGING;
             }
         }
-        else if (charge > 0)
+        else if (drained > 0)
+            next = Activity.DISCHARGING;
+        else if (charge > 0 && CreativeSources.wells(level).covers(worldPosition))
         {
+            // A creative well's field takes any offer; anywhere else the grid draws on the cell behind its sources
             var offered = VoidEnergy.offer(level, worldPosition, Math.min(RubrumBalance.LARGE_CELL_RATE, charge));
             if (offered > 0)
             {
@@ -82,6 +96,7 @@ public class LargeRubrumCellTile extends TileBase
                 next = Activity.DISCHARGING;
             }
         }
+        drained = 0;
         if (next != Activity.CHARGING)
             fade(1, capacity);
         setChanged();
@@ -93,6 +108,73 @@ public class LargeRubrumCellTile extends TileBase
             syncedCharge = charge;
             sync();
         }
+    }
+
+    private boolean isPowered(ServerLevel level)
+    {
+        return level.hasNeighborSignal(worldPosition) || level.hasNeighborSignal(worldPosition.above());
+    }
+
+    //
+    // Stored energy the grid draws on
+    //
+
+    private long dischargeRate()
+    {
+        // A creative well's field has the cell pushed into it each tick instead, so it never gives twice
+        if (!(level instanceof ServerLevel serverLevel) || CreativeSources.wells(serverLevel).covers(worldPosition))
+            return 0;
+        if (!poweredKnown)
+        {
+            powered = isPowered(serverLevel);
+            poweredKnown = true;
+        }
+        return powered ? 0 : Math.max(0, Math.min(RubrumBalance.LARGE_CELL_RATE, charge));
+    }
+
+    @Override
+    public long stored()
+    {
+        return dischargeRate() > 0 ? charge : 0;
+    }
+
+    @Override
+    public long capacity()
+    {
+        return RubrumBalance.LARGE_CELL_CAPACITY;
+    }
+
+    @Override
+    public long maxRate()
+    {
+        return dischargeRate();
+    }
+
+    /**
+     * Charging stays the cell's own draw, as a machine's, so the grid never fills it as a holder.
+     */
+    @Override
+    public long maxRateIn()
+    {
+        return 0;
+    }
+
+    @Override
+    public long insert(long amount, boolean simulate)
+    {
+        return 0;
+    }
+
+    @Override
+    public long extract(long amount, boolean simulate)
+    {
+        var taken = Math.max(0, Math.min(amount, dischargeRate()));
+        if (!simulate && taken > 0)
+        {
+            charge -= taken;
+            drained += taken;
+        }
+        return taken;
     }
 
     private void fade(long ticks, long capacity)

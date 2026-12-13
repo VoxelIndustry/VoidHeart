@@ -27,18 +27,19 @@ public final class ForgeSelection
     }
 
     /**
-     * @param error null when a recipe was chosen, else why none could run
+     * @param error  null when a recipe was chosen, else why none could run
+     * @param unpaid when short of essence, the least demanding recipe the build could otherwise run, whose lack is the one to report
      */
-    public record Choice(@Nullable ShatterForgeRecipe recipe, @Nullable FormationError error)
+    public record Choice(@Nullable ShatterForgeRecipe recipe, @Nullable FormationError error, @Nullable ShatterForgeRecipe unpaid)
     {
         static Choice of(ShatterForgeRecipe recipe)
         {
-            return new Choice(recipe, null);
+            return new Choice(recipe, null, null);
         }
 
         static Choice none(@Nullable FormationError error)
         {
-            return new Choice(null, error);
+            return new Choice(null, error, null);
         }
     }
 
@@ -85,6 +86,6 @@ public final class ForgeSelection
             if (hasEssence.test(recipe))
                 return Choice.of(recipe);
         }
-        return Choice.none(FormationError.NOT_ENOUGH_ESSENCE);
+        return new Choice(null, FormationError.NOT_ENOUGH_ESSENCE, passing.getLast());
     }
 }

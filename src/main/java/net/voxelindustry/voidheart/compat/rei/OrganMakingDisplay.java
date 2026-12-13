@@ -97,6 +97,23 @@ public class OrganMakingDisplay extends BasicDisplay
         return displays;
     }
 
+    /** The research the page waits on, in the mod's namespace: the organ's own for frames and the maker's blood, else the part's or blood's. */
+    public String research()
+    {
+        var parts = subject.split("/");
+        return switch (parts[0])
+        {
+            case "part" -> AbominationPart.valueOf(parts[1].toUpperCase(Locale.ROOT)).research();
+            case "blood" -> switch (BloodTier.valueOf(parts[1].toUpperCase(Locale.ROOT)))
+            {
+                case QUICKENED -> "quickened_blood";
+                case ICHOR -> "ichor";
+                default -> "maker_of_life";
+            };
+            default -> "maker_of_life";
+        };
+    }
+
     static String name(Enum<?> value)
     {
         return value.name().toLowerCase(Locale.ROOT);

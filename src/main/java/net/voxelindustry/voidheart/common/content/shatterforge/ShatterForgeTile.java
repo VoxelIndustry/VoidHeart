@@ -32,6 +32,7 @@ import net.voxelindustry.steamlayer.network.tilesync.PartialTileSync;
 import net.voxelindustry.steamlayer.network.tilesync.TileSyncElement;
 import net.voxelindustry.steamlayer.recipe.state.RecipeState;
 import net.voxelindustry.steamlayer.tile.TileBase;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
@@ -54,6 +55,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -101,6 +103,10 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
     private final List<BlockPos> connectedBlocks = new ArrayList<>();
     private FormationError formationError;
+    /**
+     * While short of essence, the aspects its collectors and the relays linked to them cannot gather enough of.
+     */
+    private List<EssenceType> unreachedAspects = List.of();
     @Getter
     private List<BeamSegment> beamSegments = List.of();
     private BeamComposition beamComposition = BeamComposition.EMPTY;
@@ -421,7 +427,9 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         var selected = choice.recipe();
         if (selected == null)
         {
-            updateBeamState(resolution.segments(), resolution.result(), choice.error());
+            var unpaid = choice.unpaid();
+            updateBeamState(resolution.segments(), resolution.result(), choice.error(),
+                    unpaid == null ? List.of() : unreachedAspects(unpaid, resolution.collectorContributions()));
             return false;
         }
 
@@ -465,7 +473,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         else if (!essencePaid() && !hasEnoughEssence(currentRecipe, resolution.collectorContributions()))
             error = FormationError.NOT_ENOUGH_ESSENCE;
 
-        updateBeamState(segmentsFor(currentRecipe, resolution.segments()), resolution.result(), error);
+        updateBeamState(segmentsFor(currentRecipe, resolution.segments()), resolution.result(), error,
+                error == FormationError.NOT_ENOUGH_ESSENCE ? unreachedAspects(currentRecipe, resolution.collectorContributions()) : List.of());
         if (error != null)
             return false;
 
@@ -678,6 +687,28 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         return planSupply(computeDrains(recipe, contributions)) != null;
     }
 
+    /**
+     * The aspects a craft lacks: those whose collectors, with every store and collector their relays reach, can't pay their share. Aspects never share a
+     * supply, so each is planned alone.
+     */
+    private List<EssenceType> unreachedAspects(ShatterForgeRecipe recipe, Map<BlockPos, Integer> contributions)
+    {
+        var byAspect = new LinkedHashMap<EssenceType, List<CollectorDrain>>();
+        for (var drain : computeDrains(recipe, contributions))
+            byAspect.computeIfAbsent(drain.type(), type -> new ArrayList<>()).add(drain);
+
+        return byAspect.entrySet().stream()
+                .filter(entry -> planSupply(entry.getValue()) == null)
+                .map(Map.Entry::getKey)
+                .sorted(Comparator.comparing(type -> type.identifier().toString()))
+                .toList();
+    }
+
+    public List<EssenceType> getUnreachedAspects()
+    {
+        return unreachedAspects;
+    }
+
     private void drainEssence(ShatterForgeRecipe recipe, Map<BlockPos, Integer> contributions)
     {
         var supply = planSupply(computeDrains(recipe, contributions));
@@ -737,11 +768,18 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
     private void updateBeamState(List<BeamSegment> segments, BeamComposition composition, FormationError error)
     {
-        var changed = !segments.equals(beamSegments) || !composition.equals(beamComposition) || error != formationError;
+        updateBeamState(segments, composition, error, List.of());
+    }
+
+    private void updateBeamState(List<BeamSegment> segments, BeamComposition composition, FormationError error, List<EssenceType> unreached)
+    {
+        var changed = !segments.equals(beamSegments) || !composition.equals(beamComposition) || error != formationError
+                || !unreached.equals(unreachedAspects);
 
         beamSegments = segments;
         beamComposition = composition;
         formationError = error;
+        unreachedAspects = unreached;
 
         if (changed && isServer())
         {
@@ -1114,7 +1152,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                 if (shatterResolution.error().isPresent() || !forge.hasEnoughEssence(forge.currentRecipe, shatterResolution.collectorContributions()))
                 {
                     var error = shatterResolution.error().orElse(FormationError.NOT_ENOUGH_ESSENCE);
-                    forge.updateBeamState(List.of(), BeamComposition.EMPTY, error);
+                    forge.updateBeamState(List.of(), BeamComposition.EMPTY, error, shatterResolution.error().isPresent() ? List.of()
+                            : forge.unreachedAspects(forge.currentRecipe, shatterResolution.collectorContributions()));
                     forge.failCrafting();
                     forge.sync();
                     return;
@@ -1178,6 +1217,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         beamComposition = tag.read("beamComposition", BeamComposition.CODEC).orElse(BeamComposition.EMPTY);
         drainingCollectors = tag.read("drainingCollectors", BlockPos.CODEC.listOf()).orElse(List.of());
         formationError = tag.getStringOr("formationError", "").isEmpty() ? null : parseError(tag.getStringOr("formationError", ""));
+        unreachedAspects = tag.read("unreachedAspects", EssenceRegistry.ASPECT_CODEC.listOf()).orElse(List.of());
         isCrafting = tag.getBooleanOr("isCrafting", false);
         hasOutputtedResult = tag.getBooleanOr("hasOutputtedResult", false);
 
@@ -1217,6 +1257,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         tag.store("beamComposition", BeamComposition.CODEC, beamComposition);
         tag.store("drainingCollectors", BlockPos.CODEC.listOf(), drainingCollectors);
         tag.putString("formationError", formationError == null ? "" : formationError.name());
+        tag.store("unreachedAspects", EssenceRegistry.ASPECT_CODEC.listOf(), unreachedAspects);
         tag.putBoolean("isCrafting", isCrafting);
         tag.putInt("connectedMonolithCount", connectedMonolithCount);
         tag.putBoolean("hasOutputtedResult", hasOutputtedResult);

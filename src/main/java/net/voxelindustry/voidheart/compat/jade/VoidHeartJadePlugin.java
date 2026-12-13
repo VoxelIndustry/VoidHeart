@@ -37,6 +37,7 @@ import net.voxelindustry.voidheart.common.content.oculus.OculusTableBlock;
 import net.voxelindustry.voidheart.common.content.research.MeatProxyTile;
 import net.voxelindustry.voidheart.common.content.research.RepositoryUpgradeBlock;
 import net.voxelindustry.voidheart.common.content.research.VoidLoomTile;
+import net.voxelindustry.voidheart.common.content.pillar.VoidPillarBlock;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeBlock;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
 import net.voxelindustry.voidheart.common.content.tormenter.MalignantTormenterBlock;
@@ -121,6 +122,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.addRayTraceCallback(new ArmillaryBaseRedirect(registration));
         registration.addRayTraceCallback(JadeRedirects.upperHalves(registration));
         registration.registerBlockComponent(new BeamFocusProvider(), BeamFocusBlock.class);
+        registration.registerBlockComponent(new VoidPillarProvider(), VoidPillarBlock.class);
         registration.registerBlockComponent(new ShroudAltarProvider(), ShroudAltarBlock.class);
         registration.registerBlockComponent(new DaedalusStrongboxProvider(), DaedalusStrongboxBlock.class);
         registration.registerBlockComponent(new UnderwayLockerProvider(), net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock.class);

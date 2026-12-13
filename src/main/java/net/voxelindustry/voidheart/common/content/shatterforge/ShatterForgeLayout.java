@@ -177,6 +177,8 @@ public final class ShatterForgeLayout
     public static boolean isEmitter(BeamWorldView view, BlockPos slot)
     {
         var kind = view.kindAt(slot);
-        return kind == BeamNodeKind.PILLAR || kind == BeamNodeKind.FOCUS || view.kindAt(slot.above()) == BeamNodeKind.COLLECTOR;
+        // Over a conduit, a collector only retunes a track that runs on under it, as BeamResolver reads it
+        return kind == BeamNodeKind.PILLAR || kind == BeamNodeKind.FOCUS
+               || view.kindAt(slot.above()) == BeamNodeKind.COLLECTOR && view.kindAt(slot.below()) != BeamNodeKind.CONDUIT;
     }
 }

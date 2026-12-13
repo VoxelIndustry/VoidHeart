@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.voxelindustry.voidheart.common.content.beam.FormationError;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
@@ -28,6 +29,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * A Shatter Forge whose collectors hold nothing draws its whole craft from what their relays reach: one track fed by a storage, one fed by another
  * collector with no storage on its network, then two tracks merged by a focus, each collector's relays reaching a storage of its own aspect only.
+ * Last, a collector set beside the beam rather than over a pair, whose relay at first reaches no Fiery: the forge and its pillar name the aspect
+ * out of reach until a storage comes within it.
  */
 public class ForgeRelaySupplyClientTest implements FabricClientGameTest
 {
@@ -47,6 +50,13 @@ public class ForgeRelaySupplyClientTest implements FabricClientGameTest
     private static final BlockPos  REMOTE_COLLECTOR = ShatterForgeLayout.optionalCollectors(REMOTE_FORGE, Direction.NORTH, 2).get(1);
     private static final BlockPos  REMOTE_RELAY     = REMOTE_COLLECTOR.offset(5, 0, 0);
     private static final BlockPos  FAR_COLLECTOR    = REMOTE_RELAY.offset(5, -3, 0);
+
+    // One track whose collector stands beside the beam between the pairs, its relay reaching no storage until one is set
+    private static final BlockPos LOOSE_FORGE     = new BlockPos(180, FEET, 40);
+    private static final BlockPos LOOSE_SOURCE    = ShatterForgeLayout.endSlot(LOOSE_FORGE, Direction.NORTH, 2);
+    private static final BlockPos LOOSE_COLLECTOR = at(LOOSE_FORGE, Direction.NORTH, 2, 1, 0);
+    private static final BlockPos LOOSE_RELAY     = LOOSE_COLLECTOR.offset(5, 0, 0);
+    private static final BlockPos LOOSE_STORAGE   = LOOSE_RELAY.offset(5, 0, 0);
 
     // A forge, one pair, then a focus merging a Fiery track carrying the item and a Stillness track ending on its collector
     private static final BlockPos FORGE        = new BlockPos(60, FEET, 40);
@@ -74,6 +84,7 @@ public class ForgeRelaySupplyClientTest implements FabricClientGameTest
             loneTrack(context, server);
             collectorOnly(context, server);
             mergedTracks(context, server);
+            looseCollector(context, server);
         }
     }
 
@@ -192,6 +203,57 @@ public class ForgeRelaySupplyClientTest implements FabricClientGameTest
         });
     }
 
+    private static void looseCollector(ClientGameTestContext context, TestServerContext server)
+    {
+        tp(server, 170, FEET, 50);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            forge(level, LOOSE_FORGE);
+            for (var expected : ShatterForgeLayout.expected(LOOSE_FORGE, Direction.NORTH, 2))
+                level.setBlockAndUpdate(expected.pos(), switch (expected.part())
+                {
+                    case CONDUIT -> VoidHeartBlocks.VOID_CONDUIT.defaultBlockState();
+                    case PILLAR -> VoidHeartBlocks.VOID_PILLAR.defaultBlockState();
+                    default -> VoidHeartBlocks.VOID_MONOLITH.defaultBlockState();
+                });
+            collector(level, LOOSE_COLLECTOR, EssenceRegistry.FIERY);
+            level.setBlockAndUpdate(LOOSE_RELAY, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
+        });
+        context.waitTicks(60);
+        server.runOnServer(minecraft ->
+                ((VoidPillarTile) minecraft.overworld().getBlockEntity(LOOSE_SOURCE)).setStack(new ItemStack(Items.RAW_IRON), player(minecraft).getUUID()));
+
+        waitForClient(context, 400, "the client's forge and pillar never named Fiery as out of reach", minecraft ->
+        {
+            var level = minecraft.level;
+            if (!(level.getBlockEntity(LOOSE_FORGE) instanceof ShatterForgeTile forge) || !(level.getBlockEntity(LOOSE_SOURCE) instanceof VoidPillarTile pillar))
+                return false;
+            return forge.getFormationError() == FormationError.NOT_ENOUGH_ESSENCE
+                    && forge.getUnreachedAspects().equals(java.util.List.of(EssenceRegistry.FIERY))
+                    && LOOSE_FORGE.equals(pillar.getSourceOfForge());
+        });
+        // Jade names the aspect out of reach over the forge, then over its pillar
+        aimFrom(context, server, LOOSE_FORGE.getX() + 0.5, FEET, LOOSE_FORGE.getZ() + 3.5, LOOSE_FORGE.getX() + 0.5, FEET + 0.5, LOOSE_FORGE.getZ() + 0.5);
+        context.waitTicks(10);
+        context.takeScreenshot("forge-unreached-jade");
+        aimFrom(context, server, LOOSE_SOURCE.getX() + 0.5, FEET, LOOSE_SOURCE.getZ() - 2.5, LOOSE_SOURCE.getX() + 0.5, FEET + 0.5, LOOSE_SOURCE.getZ() + 0.5);
+        context.waitTicks(10);
+        context.takeScreenshot("forge-unreached-pillar-jade");
+
+        server.runOnServer(minecraft ->
+        {
+            var forge = forgeAt(minecraft, LOOSE_FORGE);
+            expect(forge.getBeamComposition().amount(EssenceRegistry.FIERY) == 2, "the collector beside the beam left it " + forge.getBeamComposition());
+            storage(minecraft.overworld(), LOOSE_STORAGE, EssenceRegistry.FIERY, HELD);
+        });
+
+        waitFor(context, server, 600, () -> "the forge made nothing once a storage came within its relay's reach: " + describe(server, LOOSE_FORGE),
+                minecraft -> forgeAt(minecraft, LOOSE_FORGE).getStack().is(Items.IRON_INGOT));
+        server.runOnServer(minecraft -> expect(forgeAt(minecraft, LOOSE_FORGE).getUnreachedAspects().isEmpty(),
+                "the forge still names " + forgeAt(minecraft, LOOSE_FORGE).getUnreachedAspects() + " out of reach after its craft"));
+    }
+
     private static String describe(TestServerContext server, BlockPos pos)
     {
         var out = new StringBuilder[]{new StringBuilder()};
@@ -199,7 +261,7 @@ public class ForgeRelaySupplyClientTest implements FabricClientGameTest
         {
             var forge = forgeAt(minecraft, pos);
             out[0].append("crafting ").append(forge.isCrafting()).append(", error ").append(forge.getFormationError())
-                    .append(", beam ").append(forge.getBeamComposition()).append(", output ").append(forge.getStack());
+                    .append(", unreached ").append(forge.getUnreachedAspects()).append(", beam ").append(forge.getBeamComposition()).append(", output ").append(forge.getStack());
         });
         return out[0].toString();
     }

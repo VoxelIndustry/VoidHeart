@@ -23,12 +23,12 @@ import java.util.Set;
  * <li>A track runs from an endpoint (forge or focus input face) along a direction d. Segment i has conduits at y-1 on
  * f = 3i+1..3i+3 and, at f = 3i+3, a sideways conduit row r-2..r+2 at y-1 with 3-high monolith columns at r±2.</li>
  * <li>The emitter of a track sits at f = 3k+1 (k = complete segments) and is either a PILLAR at y0 (item source),
- * a FOCUS at y0 whose output faces the endpoint, or a COLLECTOR at y+1 with no pillar at y0 under it.
- * A collector at y+1 above a pillar is an INVALID_COLLECTOR_PLACEMENT.</li>
+ * a FOCUS at y0 whose output faces the endpoint, or a COLLECTOR at y+1 with neither a pillar at y0 nor a conduit at y-1 under it.</li>
  * <li>A track adds k unattuned energy to the beam of its emitter (pillar and collector start from nothing, a focus
  * starts from the sum of its input tracks).</li>
- * <li>A collector retunes the whole beam to its aspect: the emitter collector, or a collector centred on top of a
- * pair (f = 3i+3, r 0, y+3). The collector nearest the endpoint wins and owns the whole contribution.</li>
+ * <li>A collector retunes the whole beam to its aspect: the emitter collector, or any collector within the track's
+ * reach: f 1 to one past the emitter (short of an emitting collector), r -2..2, y-1 to y+3, off every beam's path and not taken by
+ * a track upstream. The collector nearest the endpoint wins and owns the whole contribution.</li>
  * <li>A focus has inputs on its back, left and right faces; each input face may start a track. An input track with
  * nothing at its end sources neither an item nor an essence and is left unused.</li>
  * <li>The forge needs its own monolith pair and exactly one track (front or back); exactly one item pillar in the
@@ -38,6 +38,8 @@ import java.util.Set;
 public final class BeamResolver
 {
     public static final int MAX_TRACK_LENGTH = 32;
+
+    private static final int[] ROW_ORDER = {0, -1, 1, -2, 2};
 
     private BeamResolver()
     {
@@ -84,6 +86,8 @@ public final class BeamResolver
         private final List<BlockPos> itemSources = new ArrayList<>();
         private final Set<BlockPos> visitedFoci = new HashSet<>();
         private final List<BeamTrack> tracks = new ArrayList<>();
+        private final Set<BlockPos> beamPaths = new HashSet<>();
+        private final Set<BlockPos> claimedCollectors = new HashSet<>();
         private int totalPairs = 0;
 
         private Run(BeamWorldView view)
@@ -166,10 +170,8 @@ public final class BeamResolver
             {
                 var base = at(origin, d, f, 0, 0);
                 var baseKind = view.kindAt(base);
-                var collectorAbove = is(base.above(), BeamNodeKind.COLLECTOR);
-
-                if (baseKind == BeamNodeKind.PILLAR && collectorAbove)
-                    throw new FormationException(FormationError.INVALID_COLLECTOR_PLACEMENT);
+                // Over a conduit, the track runs on under it, and a collector there only retunes it
+                var collectorAbove = is(base.above(), BeamNodeKind.COLLECTOR) && !is(base.below(), BeamNodeKind.CONDUIT);
 
                 if (baseKind == BeamNodeKind.PILLAR || baseKind == BeamNodeKind.FOCUS)
                 {
@@ -231,16 +233,20 @@ public final class BeamResolver
                 }
             }
 
-            for (var i = 0; i < k; i++)
+            for (var f = 0; f < emitterF; f++)
+                beamPaths.add(at(origin, d, f, 0, 0));
+            if (retunePos != null)
+                claimedCollectors.add(retunePos);
+
+            // An emitting collector is itself the retuner nearest its far end, so only one nearer the endpoint takes over from it
+            var retuner = findRetuner(origin, d, emitterKind == BeamNodeKind.COLLECTOR ? emitterF - 1 : emitterF + 1);
+            if (retuner != null)
             {
-                var candidate = at(origin, d, 3 * i + 3, 0, 3);
-                if (is(candidate, BeamNodeKind.COLLECTOR))
-                {
-                    retunePos = candidate;
-                    retuneIsMidTrack = true;
-                    structure.add(candidate);
-                    break;
-                }
+                retunePos = retuner;
+                // One over or past the emitter tunes the beam from its start, which it then leaves whole
+                retuneIsMidTrack = alongTrack(origin, d, retuner) < emitterF;
+                claimedCollectors.add(retuner);
+                structure.add(retuner);
             }
 
             beam = beam.plusUnattuned(k);
@@ -268,6 +274,32 @@ public final class BeamResolver
                 segments.add(new BeamSegment(emitterPos, origin, beam));
 
             return new TrackResult(beam, contributions);
+        }
+
+        /**
+         * The collector nearest the endpoint within the track's reach, row by row from the endpoint out, the spot over the pairs' centre first.
+         */
+        private BlockPos findRetuner(BlockPos origin, Direction d, int lastF)
+        {
+            for (var f = 1; f <= lastF; f++)
+            {
+                for (var y = 3; y >= -1; y--)
+                {
+                    for (var r : ROW_ORDER)
+                    {
+                        var pos = at(origin, d, f, r, y);
+                        if (is(pos, BeamNodeKind.COLLECTOR) && !beamPaths.contains(pos) && !claimedCollectors.contains(pos))
+                            return pos;
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static int alongTrack(BlockPos origin, Direction d, BlockPos pos)
+        {
+            var offset = pos.subtract(origin);
+            return offset.getX() * d.getStepX() + offset.getZ() * d.getStepZ();
         }
 
         private TrackResult resolveFocus(BlockPos focusPos, Direction d)
