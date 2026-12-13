@@ -129,7 +129,7 @@ public final class Arteries
         if (!state.canBeReplaced() || !state.getFluidState().isEmpty() || state.hasBlockEntity())
             return false;
         var artery = (BreachArteryBlock) InvasionContent.BREACH_ARTERY;
-        var laid = artery.laid(from(infestation, path, index), flow(path, index), false);
+        var laid = artery.laid(from(infestation, path, index), flow(infestation, path, index), false);
         if (!laid.canSurvive(level, pos))
             return false;
         level.setBlock(pos, laid, 2);
@@ -153,14 +153,15 @@ public final class Arteries
         return side(px - column.x(), pz - column.z());
     }
 
-    private static ArterySide flow(List<ArteryPath.Column> path, int index)
+    private static ArterySide flow(InfestationState.Infestation infestation, List<ArteryPath.Column> path, int index)
     {
         var column = path.get(index);
         if (index + 1 < path.size())
             return side(path.get(index + 1).x() - column.x(), path.get(index + 1).z() - column.z());
-        // The last flows on into the flesh, the way it came
-        var before = index == 0 ? column : path.get(index - 1);
-        return side(column.x() - before.x(), column.z() - before.z());
+        // The last flows on into the flesh, the way it came: from the column before, or from the nexus for a cord one column long
+        int bx = index == 0 ? infestation.nexus().getX() : path.get(index - 1).x();
+        int bz = index == 0 ? infestation.nexus().getZ() : path.get(index - 1).z();
+        return side(column.x() - bx, column.z() - bz);
     }
 
     private static ArterySide side(int dx, int dz)
@@ -169,7 +170,7 @@ public final class Arteries
     }
 
     /**
-     * The artery lying at a spot is gone: the infestation whose cord it was stops feeding its breach until the cord grows back over the cut.
+     * The artery lying at a spot is gone: every infestation whose cord ran through it stops feeding its breach until the cord grows back over the cut.
      */
     static void cut(ServerLevel level, BlockPos pos)
     {
@@ -186,7 +187,6 @@ public final class Arteries
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()), pos.getX() + 0.5, pos.getY() + 0.2,
                     pos.getZ() + 0.5, 30, 0.3, 0.1, 0.3, 0.25);
             level.playSound(null, pos, SoundEvents.SLIME_SQUISH, SoundSource.HOSTILE, 1.2F, 0.6F);
-            return;
         }
     }
 

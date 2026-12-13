@@ -100,6 +100,10 @@ public final class SkyTentacleRender
         if (sky.docked())
             return TentacleDescent.at(Math.max(elapsed, TentacleDescent.TOTAL_TICKS));
         double searchEnds = TentacleDescent.LOWER_TICKS + TentacleDescent.SEARCH_TICKS;
+        // Its first search done, it plunges into the crown as the server docks it; only when the server holds it back past that, the spire not whole,
+        // does it go on searching
+        if (elapsed >= searchEnds && elapsed < TentacleDescent.TOTAL_TICKS)
+            return TentacleDescent.at(elapsed);
         if (elapsed >= searchEnds)
             elapsed = TentacleDescent.LOWER_TICKS + (elapsed - TentacleDescent.LOWER_TICKS) % TentacleDescent.SEARCH_TICKS;
         return TentacleDescent.at(elapsed);
@@ -279,51 +283,73 @@ public final class SkyTentacleRender
         float vc0 = (float) (c0 - Math.floor(c0)), vc1 = (float) (c1 - Math.floor(c0));
         float u0 = sprite.getU(ua0), u1 = sprite.getU(ua1);
         float v0 = sprite.getV(1 - vc1), v1 = sprite.getV(1 - vc0);
-        double[][] corners;
-        float[][] uv;
+        // Taken from the camera in double before narrowing, or it jitters far from the world's origin
+        double x = camera.x, y = camera.y, z = camera.z;
         if (ny != 0)
         {
             // a is x, c is z; seen from above, counter-clockwise is west north, west south, east south, east north, and from below the other way round
-            corners = new double[][] { { a0, at, c0 }, { a0, at, c1 }, { a1, at, c1 }, { a1, at, c0 } };
-            uv = new float[][] { { u0, v1 }, { u0, v0 }, { u1, v0 }, { u1, v1 } };
-            if (ny < 0)
-                reverse(corners, uv);
+            float h = (float) (at - y);
+            float xa = (float) (a0 - x), xb = (float) (a1 - x), za = (float) (c0 - z), zb = (float) (c1 - z);
+            if (ny > 0)
+            {
+                vertex(pose, buffer, xa, h, za, u0, v1, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, xa, h, zb, u0, v0, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, xb, h, zb, u1, v0, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, xb, h, za, u1, v1, r, g, b, nx, ny, nz);
+            }
+            else
+            {
+                vertex(pose, buffer, xb, h, za, u1, v1, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, xb, h, zb, u1, v0, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, xa, h, zb, u0, v0, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, xa, h, za, u0, v1, r, g, b, nx, ny, nz);
+            }
         }
         else if (nz != 0)
         {
             // a is x, c is y; facing north, counter-clockwise is east top, east bottom, west bottom, west top
-            corners = new double[][] { { a1, c1, at }, { a1, c0, at }, { a0, c0, at }, { a0, c1, at } };
-            uv = new float[][] { { u1, v0 }, { u1, v1 }, { u0, v1 }, { u0, v0 } };
-            if (nz > 0)
-                reverse(corners, uv);
+            float d = (float) (at - z);
+            float xa = (float) (a0 - x), xb = (float) (a1 - x), ya = (float) (c0 - y), yb = (float) (c1 - y);
+            if (nz < 0)
+            {
+                vertex(pose, buffer, xb, yb, d, u1, v0, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, xb, ya, d, u1, v1, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, xa, ya, d, u0, v1, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, xa, yb, d, u0, v0, r, g, b, nx, ny, nz);
+            }
+            else
+            {
+                vertex(pose, buffer, xa, yb, d, u0, v0, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, xa, ya, d, u0, v1, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, xb, ya, d, u1, v1, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, xb, yb, d, u1, v0, r, g, b, nx, ny, nz);
+            }
         }
         else
         {
             // a is z, c is y; facing west, counter-clockwise is north top, north bottom, south bottom, south top
-            corners = new double[][] { { at, c1, a0 }, { at, c0, a0 }, { at, c0, a1 }, { at, c1, a1 } };
-            uv = new float[][] { { u0, v0 }, { u0, v1 }, { u1, v1 }, { u1, v0 } };
-            if (nx > 0)
-                reverse(corners, uv);
+            float d = (float) (at - x);
+            float za = (float) (a0 - z), zb = (float) (a1 - z), ya = (float) (c0 - y), yb = (float) (c1 - y);
+            if (nx < 0)
+            {
+                vertex(pose, buffer, d, yb, za, u0, v0, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, d, ya, za, u0, v1, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, d, ya, zb, u1, v1, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, d, yb, zb, u1, v0, r, g, b, nx, ny, nz);
+            }
+            else
+            {
+                vertex(pose, buffer, d, yb, zb, u1, v0, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, d, ya, zb, u1, v1, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, d, ya, za, u0, v1, r, g, b, nx, ny, nz);
+                vertex(pose, buffer, d, yb, za, u0, v0, r, g, b, nx, ny, nz);
+            }
         }
-        for (int i = 0; i < 4; i++)
-            buffer.addVertex(pose, (float) (corners[i][0] - camera.x), (float) (corners[i][1] - camera.y), (float) (corners[i][2] - camera.z))
-                    .setColor(r, g, b, 1)
-                    .setUv(uv[i][0], uv[i][1])
-                    .setUv1(0, 10)
-                    .setLight(0xF000F0)
-                    .setNormal(pose, nx, ny, nz);
     }
 
-    private static void reverse(double[][] corners, float[][] uv)
+    private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, float x, float y, float z, float u, float v, float r, float g, float b, int nx,
+            int ny, int nz)
     {
-        for (int i = 0; i < 2; i++)
-        {
-            var c = corners[i];
-            corners[i] = corners[3 - i];
-            corners[3 - i] = c;
-            var t = uv[i];
-            uv[i] = uv[3 - i];
-            uv[3 - i] = t;
-        }
+        buffer.addVertex(pose, x, y, z).setColor(r, g, b, 1).setUv(u, v).setUv1(0, 10).setLight(0xF000F0).setNormal(pose, nx, ny, nz);
     }
 }

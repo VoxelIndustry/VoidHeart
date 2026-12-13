@@ -80,6 +80,18 @@ public final class SkyTearRender
     }
 
     /**
+     * Lets go of the tears' meshes and the level once the client leaves its world, rather than when the sky next draws.
+     */
+    public static void register()
+    {
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
+        {
+            forget();
+            seen = null;
+        }));
+    }
+
+    /**
      * Works out this frame's tears and writes their uniforms. Called at the start of the sky pass, with no render pass open.
      */
     public static void prepareSky(SkyRenderState state)

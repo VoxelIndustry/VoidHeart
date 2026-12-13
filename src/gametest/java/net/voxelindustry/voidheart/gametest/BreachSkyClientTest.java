@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.gametest;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.minecraft.client.CameraType;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.voxelindustry.voidheart.client.render.invasion.BreachSkiesClient;
 import net.voxelindustry.voidheart.client.render.invasion.OvercastClient;
@@ -33,6 +34,7 @@ public class BreachSkyClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         boolean hidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
+        var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -54,6 +56,7 @@ public class BreachSkyClientTest implements FabricClientGameTest
             });
 
             hideGui(context, true);
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             aimFrom(context, server, x + 0.5, FLAT_FEET + 2, z + 40.5, x + 0.5, FLAT_FEET + 30, z - 60, 20);
             context.takeScreenshot("breach-sky-clear");
 
@@ -121,6 +124,7 @@ public class BreachSkyClientTest implements FabricClientGameTest
         }
         finally
         {
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
             hideGui(context, hidden);
         }
     }

@@ -58,6 +58,8 @@ public class Gorger extends VoidMonster
     private static final int    HUNT_RANGE   = 16;
     private static final int    MOTES        = 24;
     private static final int    FLESH_COLOR  = 0x8C2030;
+    // How far above or below its pool a returning gorger may stand and still be taken in at its edge
+    private static final double DIGEST_RISE  = 2.5;
 
     private @Nullable BlockPos home;
     // From the gathering on, the pool it makes for to be digested in rather than bursting at the tear, and how far into that it is
@@ -709,7 +711,9 @@ public class Gorger extends VoidMonster
             if (pool != null)
             {
                 double px = getX() - pool.getX() - 0.5, pz = getZ() - pool.getZ() - 0.5;
-                if (px * px + pz * pz <= InvasionBalance.DIGEST_REACH * InvasionBalance.DIGEST_REACH || level().getFluidState(blockPosition()).getType() == InvasionContent.ACID)
+                // At the pool's edge, not under it in a tunnel or over it on a ledge, or in its acid
+                boolean beside = Math.abs(getY() - pool.getY()) <= DIGEST_RISE;
+                if (beside && px * px + pz * pz <= InvasionBalance.DIGEST_REACH * InvasionBalance.DIGEST_REACH || level().getFluidState(blockPosition()).getType() == InvasionContent.ACID)
                 {
                     startDigest();
                     return;

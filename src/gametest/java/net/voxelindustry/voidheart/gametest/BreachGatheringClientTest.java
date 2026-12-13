@@ -41,6 +41,7 @@ public class BreachGatheringClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        boolean hidden = context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden());
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -73,6 +74,10 @@ public class BreachGatheringClientTest implements FabricClientGameTest
             var nexus = checkArtery(context, server, node, x, z);
             checkCut(context, server, node, nexus);
             checkDigestion(context, server, node);
+        }
+        finally
+        {
+            hideGui(context, hidden);
         }
     }
 

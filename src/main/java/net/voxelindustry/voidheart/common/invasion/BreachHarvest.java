@@ -126,6 +126,8 @@ public final class BreachHarvest
         if (queue == null || queue.isEmpty())
             return;
         int budget = CATCH_UP_PER_TICK;
+        var ring = ring(breach.harvestRadius());
+        int[] front = breach.harvestIndex() < ring.size() ? ring.get(breach.harvestIndex()) : null;
         while (budget > 0 && !queue.isEmpty())
         {
             var entry = queue.peek();
@@ -139,7 +141,7 @@ public final class BreachHarvest
             {
                 int local = (int) entry[2]++;
                 int x = chunk.getMinBlockX() + (local & 15), z = chunk.getMinBlockZ() + (local >> 4);
-                if (HarvestRing.passed(x - core.getX(), z - core.getZ(), breach.harvestRadius()))
+                if (HarvestRing.passed(x - core.getX(), z - core.getZ(), breach.harvestRadius(), front))
                 {
                     HarvestStrip.column(level, x, z);
                     budget--;

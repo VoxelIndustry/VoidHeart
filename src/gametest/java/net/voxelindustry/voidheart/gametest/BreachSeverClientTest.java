@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.voxelindustry.voidheart.client.render.invasion.BreachSkiesClient;
 import net.voxelindustry.voidheart.common.invasion.Breach;
 import net.voxelindustry.voidheart.common.invasion.BreachShapes;
@@ -24,7 +25,6 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
-import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitForClient;
 
@@ -67,15 +67,12 @@ public class BreachSeverClientTest implements FabricClientGameTest
             aimFrom(context, server, x + 0.5, dockY + 8, z + 22.5, x + 0.5, dockY + 14, z + 0.5, 20);
             context.takeScreenshot("breach-sever-valves");
 
+            server.runCommand("item replace entity @a weapon.mainhand with netherite_sword");
+            server.runCommand("effect give @a strength 600 4 true");
             // Each valve takes a player's blows and bursts; the harvest goes on until the last
             for (int burst = 1; burst < TentacleValves.HEIGHTS.length; burst++)
             {
-                server.runOnServer(minecraft ->
-                {
-                    var valve = valves(minecraft, node).getFirst();
-                    var player = player(minecraft);
-                    valve.hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().playerAttack(player), InvasionBalance.VALVE_HEALTH + 1);
-                });
+                strike(context, server, node, burst);
                 int expected = burst;
                 waitFor(context, server, 40, () -> "Expected " + expected + " valves burst", minecraft -> Integer.bitCount(breach(minecraft, node).valvesBurst()) == expected);
                 expect(server.computeOnServer(minecraft -> breach(minecraft, node).stage()) == HarvestStage.HARVEST, "Expected the harvest on while a valve holds");
@@ -84,11 +81,7 @@ public class BreachSeverClientTest implements FabricClientGameTest
             long fleshBefore = flesh(server, x, z, dockY);
 
             // The last bursts, and the tentacle tears loose
-            server.runOnServer(minecraft ->
-            {
-                var valve = valves(minecraft, node).getFirst();
-                valve.hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().playerAttack(player(minecraft)), InvasionBalance.VALVE_HEALTH + 1);
-            });
+            strike(context, server, node, TentacleValves.HEIGHTS.length);
             waitFor(context, server, 40, "Expected the tentacle torn loose", minecraft -> breach(minecraft, node).isSevered());
             expect(server.computeOnServer(minecraft -> breach(minecraft, node).stage()) == HarvestStage.DESCENT, "Expected the harvest halted");
             expect(server.computeOnServer(minecraft -> valves(minecraft, node).isEmpty()), "Expected no valve left hanging");
@@ -136,6 +129,30 @@ public class BreachSeverClientTest implements FabricClientGameTest
             return net.minecraft.core.BlockPos.betweenClosedStream(around).filter(pos -> level.getBlockState(pos).is(InvasionContent.BREACH_FLESH)).count();
         });
     }
+
+    /**
+     * Strikes the nearest valve by hand, aiming at it and pressing attack between swings, until as many valves have burst as asked.
+     */
+    private static void strike(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, LeyNode node,
+            int burst)
+    {
+        for (int swing = 0; swing < STRIKE_SWINGS; swing++)
+        {
+            if (server.computeOnServer(minecraft -> Integer.bitCount(breach(minecraft, node).valvesBurst()) >= burst))
+                return;
+            var at = server.computeOnServer(minecraft -> valves(minecraft, node).getFirst().getBoundingBox().getCenter());
+            aimFrom(context, server, at.x, at.y - 1.6, at.z + 3.2, at.x, at.y, at.z, 2);
+            expect(context.computeOnClient(minecraft -> minecraft.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof TentacleValve),
+                    "Expected the crosshair on a valve");
+            context.getInput().pressKey(options -> options.keyAttack);
+            context.waitTicks(STRIKE_COOLDOWN);
+        }
+        expect(false, "Expected " + burst + " valves burst by hand within " + STRIKE_SWINGS + " swings");
+    }
+
+    // How many swings a valve may take at most, and how long a swing waits for the sword to come back up
+    private static final int STRIKE_SWINGS   = 40;
+    private static final int STRIKE_COOLDOWN = 14;
 
     private static List<TentacleValve> valves(MinecraftServer minecraft, LeyNode node)
     {

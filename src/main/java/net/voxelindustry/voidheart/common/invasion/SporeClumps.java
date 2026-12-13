@@ -122,8 +122,8 @@ public final class SporeClumps
         level.sendParticles(InvasionContent.SPORE, true, false, clump.x() + 0.5, clump.ground() + 1.2, clump.z() + 0.5, 40, 1.2, 0.4, 1.2, 0);
         level.playSound(null, ground, SoundEvents.SLIME_BLOCK_FALL, SoundSource.HOSTILE, 1.5F, 0.5F);
         var breach = BreachState.get(level).breach(clump.node());
-        // Its breach closed while it fell, or the land was taken since: it only scatters
-        if (breach == null || !breach.stage().atLeast(HarvestStage.CALL) || !Infestations.untainted(level, clump.x() + 0.5, clump.z() + 0.5))
+        // Its breach closed while it fell, its land unloaded or was taken since: it only scatters
+        if (breach == null || !breach.stage().atLeast(HarvestStage.CALL) || !level.isLoaded(ground) || !Infestations.untainted(level, clump.x() + 0.5, clump.z() + 0.5))
             return;
         Infestations.plant(level, ground, clump.node());
     }

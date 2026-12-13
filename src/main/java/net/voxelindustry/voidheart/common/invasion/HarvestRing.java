@@ -43,4 +43,20 @@ public final class HarvestRing
         double distance = Math.sqrt(dx * dx + dz * dz);
         return distance >= START && distance < radius;
     }
+
+    /**
+     * Whether a column lies in land a front has passed over, counting the part of its current ring it has gone round: the rings within its radius, and
+     * in the ring at its radius every column before the one it stands at. No two columns of a ring share a bearing, so the bearing alone places one.
+     *
+     * @param front the column of the ring at its radius the front stands at, as {dx, dz}, or null once it has gone all round it
+     */
+    public static boolean passed(int dx, int dz, int radius, int @org.jspecify.annotations.Nullable [] front)
+    {
+        if (passed(dx, dz, radius))
+            return true;
+        double distance = Math.sqrt(dx * dx + dz * dz);
+        if (distance < radius || distance >= radius + 1)
+            return false;
+        return front == null || Math.atan2(dz, dx) < Math.atan2(front[1], front[0]);
+    }
 }

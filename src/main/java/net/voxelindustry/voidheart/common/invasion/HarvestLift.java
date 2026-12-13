@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.invasion;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -47,6 +48,21 @@ public final class HarvestLift
                 tick(level);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> LIFTED.clear());
+        // Saved mid-lift, unloaded or with the server stopping, a creature comes back with no lift holding it: it falls free again
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) ->
+        {
+            if (entity.entityTags().contains(LIFTED_TAG) && !LIFTED.containsKey(entity.getUUID()))
+                release(entity);
+        });
+    }
+
+    // Marks a lifted creature on itself, saved with it, so one saved mid-lift is let go when it loads again
+    private static final String LIFTED_TAG = "voidheart_lifted";
+
+    private static void release(net.minecraft.world.entity.Entity entity)
+    {
+        entity.setNoGravity(false);
+        entity.removeTag(LIFTED_TAG);
     }
 
     /**
@@ -75,6 +91,12 @@ public final class HarvestLift
         var state = BreachState.get(level);
         if (state.isEmpty())
         {
+            for (var lifted : LIFTED.keySet())
+            {
+                var entity = level.getEntity(lifted);
+                if (entity != null)
+                    release(entity);
+            }
             LIFTED.clear();
             return;
         }
@@ -92,7 +114,7 @@ public final class HarvestLift
             if (!(entity instanceof Mob mob) || !mob.isAlive() || breach == null || breach.stage() != HarvestStage.HARVEST)
             {
                 if (entity != null)
-                    entity.setNoGravity(false);
+                    release(entity);
                 gone.add(entry.getKey());
                 continue;
             }
@@ -113,6 +135,7 @@ public final class HarvestLift
                 continue;
             LIFTED.put(mob.getUUID(), breach.node());
             mob.setNoGravity(true);
+            mob.addTag(LIFTED_TAG);
             mob.getNavigation().stop();
             level.playSound(null, mob.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.6F, 0.4F);
         }

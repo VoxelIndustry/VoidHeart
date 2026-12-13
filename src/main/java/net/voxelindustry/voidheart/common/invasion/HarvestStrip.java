@@ -54,6 +54,10 @@ public final class HarvestStrip
                 }
                 break;
             }
+            // Bile over the land is water turned before: the harvest stops there as it did at the water, so a column done twice changes nothing.
+            // Bile in the land, a digestion pool, is only spared
+            if (state.is(InvasionContent.BREACH_ACID) && y > land)
+                break;
             if (spared(level, cursor, state))
             {
                 // Standing on the land, what is spared shelters nothing: the ground under it is still the land's

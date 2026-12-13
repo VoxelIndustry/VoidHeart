@@ -32,8 +32,6 @@ public final class CapillaryTowers
     // Towers whole when last looked at, and those cut down with when they may grow again, by column
     private static final LongOpenHashSet                      WHOLE   = new LongOpenHashSet();
     private static final Long2LongOpenHashMap                 CUT     = new Long2LongOpenHashMap();
-    // Every tower's column of every harvesting breach, for its lengths to know they are carried
-    private static final LongOpenHashSet                      COLUMNS = new LongOpenHashSet();
 
     private CapillaryTowers()
     {
@@ -47,7 +45,6 @@ public final class CapillaryTowers
             TURN.clear();
             WHOLE.clear();
             CUT.clear();
-            COLUMNS.clear();
         });
     }
 
@@ -78,8 +75,6 @@ public final class CapillaryTowers
     static int tick(ServerLevel level, Breach breach)
     {
         var sites = sites(level, breach);
-        for (var site : sites)
-            COLUMNS.add(column(site.x(), site.z()));
         if (sites.isEmpty())
             return 0;
         int turn = TURN.getOrDefault(breach.node(), 0);
@@ -107,6 +102,9 @@ public final class CapillaryTowers
             return;
         int base = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, site.x(), site.z());
         var cursor = new BlockPos.MutableBlockPos(site.x(), base, site.z());
+        // The heightmap may stand on the tower itself: step down its length to the land it rises from
+        for (int down = 0; down < site.height() && level.getBlockState(cursor.below()).is(InvasionContent.BREACH_CAPILLARY); down++)
+            cursor.move(0, -1, 0);
         int standing = 0;
         while (standing < site.height() && level.getBlockState(cursor).is(InvasionContent.BREACH_CAPILLARY))
         {
@@ -149,9 +147,7 @@ public final class CapillaryTowers
      */
     static boolean carried(ServerLevel level, BlockPos pos)
     {
-        long key = column(pos.getX(), pos.getZ());
-        if (!COLUMNS.contains(key))
-            return false;
+        // Asked of the breaches themselves, not of what ticking has seen, so a tower loaded before its breach's core isn't taken for an orphan
         for (var breach : BreachState.get(level).all())
             if (breach.stage() == HarvestStage.HARVEST)
                 for (var site : sites(level, breach))

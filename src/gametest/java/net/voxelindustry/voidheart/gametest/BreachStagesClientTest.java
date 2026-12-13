@@ -40,6 +40,13 @@ public class BreachStagesClientTest implements FabricClientGameTest
             int x = node.x(), z = node.z();
             server.runCommand("forceload add " + (x - 32) + " " + (z - 32) + " " + (x + 32) + " " + (z + 32));
             server.runCommand("tp @a " + (x + 14.5) + " " + (FLAT_FEET + 4) + " " + (z + 14.5));
+            // Kept flying where it was put in the air, or it falls during the waits
+            server.runOnServer(minecraft ->
+            {
+                var player = GameTestKit.player(minecraft);
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+            });
             world.getConnection().waitForChunksRender();
 
             server.runCommand("execute as @a run voidheart invasion break");

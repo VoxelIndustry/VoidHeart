@@ -48,6 +48,8 @@ public final class ArteryPulseRender
     private static final double DRAW_DISTANCE = 160;
     private static final int    RETRACE_TICKS = 20;
     private static final int    MAX_LENGTH    = 400;
+    // How far up or down from the last length the next is looked for: a cord lies on its land's surface, which may step far between columns
+    private static final int    MAX_STEP      = 24;
 
     private static final Map<BlockPos, List<BlockPos>> CHAINS = new HashMap<>();
     private static ClientLevel traced;
@@ -60,6 +62,13 @@ public final class ArteryPulseRender
     public static void register()
     {
         LevelRenderEvents.COLLECT_SUBMITS.register(ArteryPulseRender::collectSubmits);
+        // Lets go of the level it followed cords in once the client leaves its world
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
+        {
+            CHAINS.clear();
+            traced = null;
+            tracedAt = Long.MIN_VALUE;
+        }));
     }
 
     private static void collectSubmits(LevelRenderContext context)
@@ -127,11 +136,15 @@ public final class ArteryPulseRender
      */
     private static BlockPos arteryFrom(ClientLevel level, BlockPos near, BlockPos from)
     {
-        for (int dy = -2; dy <= 2; dy++)
+        if (!level.hasChunkAt(near))
+            return null;
+        // Nearest heights first, the cord most often keeping level
+        for (int step = 0; step <= MAX_STEP * 2; step++)
         {
+            int dy = (step & 1) == 0 ? step / 2 : -(step + 1) / 2;
             var pos = near.above(dy);
-            if (!level.isLoaded(pos))
-                return null;
+            if (level.isOutsideBuildHeight(pos))
+                continue;
             var state = level.getBlockState(pos);
             if (!state.is(InvasionContent.BREACH_ARTERY))
                 continue;

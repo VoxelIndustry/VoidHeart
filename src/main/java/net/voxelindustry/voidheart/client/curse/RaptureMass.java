@@ -136,16 +136,24 @@ public final class RaptureMass implements AutoCloseable
 
     RaptureMass(long seed, int endTick)
     {
-        this.endTick = endTick;
-        building = CompletableFuture.supplyAsync(() -> Built.of(seed), Util.backgroundExecutor());
+        this(seed, endTick, false);
     }
 
     /**
-     * A mass drawn wherever its owner places it, for as long as it likes.
+     * @param anyView whether it is kept whole for being seen from anywhere, as a mass placed in the world is, rather than only from the origin
+     */
+    private RaptureMass(long seed, int endTick, boolean anyView)
+    {
+        this.endTick = endTick;
+        building = CompletableFuture.supplyAsync(() -> Built.of(seed, anyView), Util.backgroundExecutor());
+    }
+
+    /**
+     * A mass drawn wherever its owner places it, for as long as it likes, and so seen from any side.
      */
     public RaptureMass(long seed)
     {
-        this(seed, Integer.MAX_VALUE);
+        this(seed, Integer.MAX_VALUE, true);
     }
 
     /**
@@ -358,9 +366,9 @@ public final class RaptureMass implements AutoCloseable
 
     private record Built(RaptureMassMesh mesh, int[] tear)
     {
-        private static Built of(long seed)
+        private static Built of(long seed, boolean anyView)
         {
-            var mesh = RaptureMassMesh.build(seed);
+            var mesh = RaptureMassMesh.build(seed, anyView);
             return new Built(mesh, mesh.shape().bakeTear());
         }
     }

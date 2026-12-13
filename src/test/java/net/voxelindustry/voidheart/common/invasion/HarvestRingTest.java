@@ -41,6 +41,22 @@ class HarvestRingTest
     }
 
     @Test
+    void theFrontCountsTheColumnsItHasGoneRoundInItsRing()
+    {
+        int radius = HarvestRing.START + 20;
+        var ring = HarvestRing.ring(radius);
+        int index = ring.size() / 3;
+        for (int i = 0; i < ring.size(); i++)
+        {
+            var column = ring.get(i);
+            assertThat(HarvestRing.passed(column[0], column[1], radius, ring.get(index))).as("column %d of %d", i, index).isEqualTo(i < index);
+            assertThat(HarvestRing.passed(column[0], column[1], radius, null)).isTrue();
+        }
+        assertThat(HarvestRing.passed(radius + 2, 0, radius, null)).isFalse();
+        assertThat(HarvestRing.passed(radius - 2, 0, radius, ring.get(0))).isTrue();
+    }
+
+    @Test
     void itStartsPastThePools()
     {
         assertThat(HarvestRing.START).isGreaterThan(InvasionBalance.POOL_REACH);

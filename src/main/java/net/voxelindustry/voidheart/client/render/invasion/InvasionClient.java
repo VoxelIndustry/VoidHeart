@@ -31,5 +31,6 @@ public final class InvasionClient
         OvercastClient.register();
         SporeRainClient.register();
         SkyTentacleRender.register();
+        SkyTearRender.register();
     }
 }
