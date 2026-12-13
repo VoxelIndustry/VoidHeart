@@ -396,4 +396,158 @@ class VoidGridLedgerTest
         assertThat(VoidGridLedger.saturated(150, 192)).isFalse();
         assertThat(VoidGridLedger.saturated(0, 0)).isFalse();
     }
+
+    /**
+     * A feed's far source, counting what was drawn from it.
+     */
+    private static final class Far implements java.util.function.LongUnaryOperator
+    {
+        long left;
+        long drawn;
+
+        Far(long left)
+        {
+            this.left = left;
+        }
+
+        @Override
+        public long applyAsLong(long amount)
+        {
+            long got = Math.min(left, amount);
+            left -= got;
+            drawn += got;
+            return got;
+        }
+    }
+
+    @Test
+    void aFeedPowersAMachineWithNoSourceInItsGrid()
+    {
+        var ledger = ledger(chain(1), Map.of());
+        var far = new Far(Long.MAX_VALUE / 4);
+        ledger.setFeeds(List.of(new VoidGridLedger.Feed("fold", new int[] { 0 }, far)));
+        var machine = near(0);
+
+        long drawn = 0;
+        for (int tick = 1; tick <= 40; tick++)
+        {
+            ledger.startTick(tick);
+            drawn += ledger.draw(machine, 30);
+        }
+
+        assertThat(drawn).isEqualTo(30 * 40);
+        // Nothing made or lost on the way: what was drawn far off is what the machine got, and what the feed still holds
+        assertThat(far.drawn).isEqualTo(drawn + ledger.feedHeld("fold") + ledger.readyAt(machine));
+    }
+
+    @Test
+    void aFeedIntoOnePylonReachesMachinesAlongItsArcs()
+    {
+        var ledger = ledger(chain(3), Map.of());
+        var far = new Far(Long.MAX_VALUE / 4);
+        ledger.setFeeds(List.of(new VoidGridLedger.Feed("fold", new int[] { 0 }, far)));
+
+        long drawn = 0;
+        for (int tick = 1; tick <= 20; tick++)
+        {
+            ledger.startTick(tick);
+            drawn += ledger.draw(near(2), 50);
+        }
+
+        assertThat(drawn).isEqualTo(50 * 20);
+    }
+
+    @Test
+    void aFeedHasNoCapOfItsOwnBeyondThePylonsItReaches()
+    {
+        var ledger = ledger(chain(3), Map.of());
+        var far = new Far(Long.MAX_VALUE / 4);
+        ledger.setFeeds(List.of(new VoidGridLedger.Feed("fold", new int[] { 0, 1, 2 }, far)));
+
+        long drawn = 0;
+        for (int tick = 1; tick <= 20; tick++)
+        {
+            ledger.startTick(tick);
+            for (int pylon = 0; pylon < 3; pylon++)
+                drawn += ledger.draw(near(pylon), VoidGridBalance.SMALL_CAP);
+        }
+
+        // Every pylon passes all its cap, each fed straight
+        assertThat(drawn).isEqualTo(3 * VoidGridBalance.SMALL_CAP * 20);
+    }
+
+    @Test
+    void aFeedNothingDrawsOnTakesOnlyATicksWorthOnce()
+    {
+        var ledger = ledger(chain(2), Map.of());
+        var far = new Far(Long.MAX_VALUE / 4);
+        ledger.setFeeds(List.of(new VoidGridLedger.Feed("fold", new int[] { 0, 1 }, far)));
+
+        for (int tick = 1; tick <= 40; tick++)
+            ledger.startTick(tick);
+
+        assertThat(far.drawn).isEqualTo(2 * VoidGridBalance.SMALL_CAP);
+    }
+
+    @Test
+    void aFeedNeverFillsAHolder()
+    {
+        var storage = new VoidBuffer(10_000, 64);
+        var ledger = ledger(chain(1), Map.of(near(0), storage));
+        var far = new Far(Long.MAX_VALUE / 4);
+        ledger.setFeeds(List.of(new VoidGridLedger.Feed("fold", new int[] { 0 }, far)));
+
+        for (int tick = 1; tick <= 40; tick++)
+            ledger.startTick(tick);
+
+        assertThat(storage.stored()).isZero();
+    }
+
+    @Test
+    void aFeedGivesOnlyWhatItsSourceHas()
+    {
+        var ledger = ledger(chain(1), Map.of());
+        var far = new Far(100);
+        ledger.setFeeds(List.of(new VoidGridLedger.Feed("fold", new int[] { 0 }, far)));
+
+        long drawn = 0;
+        for (int tick = 1; tick <= 20; tick++)
+        {
+            ledger.startTick(tick);
+            drawn += ledger.draw(near(0), 30);
+        }
+
+        assertThat(drawn).isEqualTo(100);
+    }
+
+    @Test
+    void aFeedCountsWhatItHandedOn()
+    {
+        var ledger = ledger(chain(1), Map.of());
+        ledger.setFeeds(List.of(new VoidGridLedger.Feed("fold", new int[] { 0 }, new Far(Long.MAX_VALUE / 4))));
+        for (int tick = 1; tick <= 10; tick++)
+        {
+            ledger.startTick(tick);
+            ledger.draw(near(0), 12);
+        }
+
+        assertThat(ledger.takeFeedTaken("fold")).isEqualTo(120);
+        assertThat(ledger.takeFeedTaken("fold")).isZero();
+    }
+
+    @Test
+    void pylonsJoinedByArcsAreTheGroupOfThoseCoveringAPosition()
+    {
+        var pylons = new java.util.ArrayList<GridLayout.Pylon>();
+        for (int i = 0; i < 2; i++)
+            pylons.add(new GridLayout.Pylon(new BlockPos(i * 10, Y, 0), new BlockPos(i * 10, Y + 1, 0), VoidGridBalance.SMALL_RADIUS, VoidGridBalance.SMALL_CAP));
+        pylons.add(new GridLayout.Pylon(new BlockPos(500, Y, 0), new BlockPos(500, Y + 1, 0), VoidGridBalance.SMALL_RADIUS, VoidGridBalance.SMALL_CAP));
+        var ledger = ledger(GridLayout.link(pylons, (a, b) -> true), Map.of());
+
+        var joined = ledger.joinedByArcs(near(0));
+
+        assertThat(joined.get(0)).isTrue();
+        assertThat(joined.get(1)).isTrue();
+        assertThat(joined.get(2)).isFalse();
+    }
 }

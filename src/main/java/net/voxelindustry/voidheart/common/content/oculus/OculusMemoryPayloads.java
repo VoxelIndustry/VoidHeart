@@ -126,7 +126,10 @@ public final class OculusMemoryPayloads
             || !player.level().isLoaded(request.table()))
             return;
         var tile = OculusTableStructure.getTile(player.level(), request.table());
-        boolean shown = tile != null && tile.getView().memory().map(memory -> memory.recording().id().equals(request.recording())).orElse(false);
+        // A Reverse Field Fold holds the place it reaches in its globe, so it may ask too
+        boolean shown = tile != null && tile.getView().memory().map(memory -> memory.recording().id().equals(request.recording())).orElse(false)
+                        || player.level().getBlockEntity(request.table()) instanceof net.voxelindustry.voidheart.common.energy.fold.ReverseFieldFoldTile fold
+                           && fold.shows(request.recording());
         if (!shown)
             return;
         var recording = CrystalRecordings.find(player.level().getServer(), request.recording());

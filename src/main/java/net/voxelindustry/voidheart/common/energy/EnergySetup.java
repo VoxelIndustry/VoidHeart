@@ -43,6 +43,7 @@ public final class EnergySetup
         net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceContent.register();
         PearlContent.register();
         SuperfluidContent.register();
+        net.voxelindustry.voidheart.common.energy.fold.FoldContent.register();
 
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> CreativeSources.clear());
     }

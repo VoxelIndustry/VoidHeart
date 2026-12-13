@@ -1,0 +1,18 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "voidheart:block/reverse_field_fold"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "voidheart:block/reverse_field_fold",
+        "model": {
+          "type": "voidheart:reverse_field_fold"
+        }
+      }
+    ]
+  }
+}
