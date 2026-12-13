@@ -88,6 +88,10 @@ public final class SkyTentacleRender
     {
     }
 
+    // Torn loose, how long what is left of it takes to draw back up into the tear, and the share of it that fell
+    private static final float RETRACT_TICKS = 15 * 20;
+    private static final float TORN_SHARE    = 0.15F;
+
     /**
      * Where a calling breach's tentacle stands at a time, the server's moment held in a search while the spire isn't whole to dock in.
      */
@@ -129,6 +133,14 @@ public final class SkyTentacleRender
         var drawn = new ArrayList<Drawn>();
         for (var sky : BreachSkiesClient.skies())
         {
+            if (sky.severedAt() != Long.MIN_VALUE)
+            {
+                // Torn loose, what is left of it draws back up into the tear, swaying free
+                float retract = (float) ((now - sky.severedAt()) / RETRACT_TICKS);
+                if (retract >= 0 && retract < 1)
+                    drawn.add(new Drawn(sky, new TentacleDescent.Moment(TentacleDescent.Phase.LOWERING, (1 - TORN_SHARE) * (1 - retract * retract), 0), -1));
+                continue;
+            }
             if (!sky.stage().atLeast(HarvestStage.DESCENT) || sky.descentFrom() == Long.MIN_VALUE)
                 continue;
             double elapsed = now - sky.descentFrom();

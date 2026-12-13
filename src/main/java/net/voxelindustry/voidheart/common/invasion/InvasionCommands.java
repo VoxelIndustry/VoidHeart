@@ -22,10 +22,10 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|stage gathering|call|descent|harvest|harvest [jump <radius>]|descent skip <seconds>|dock|spore [anywhere]|artery [grow|cut]|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|stage gathering|call|descent|harvest|valve burst [all]|harvest [jump <radius>]|descent skip <seconds>|dock|spore [anywhere]|artery [grow|cut]|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
  * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|refit [legacy]|reset|delete [all], for review:
  * they break a node at once, skip the gorgers' grazing and the slow growth, set the nearest breach's mass to where a stage of the harvest starts,
- * report its harvest or jump its front out, move its tentacle's descent on or dock it at once, drop a clump of spores from the nearest breach on the caller's column or anywhere under its overcast, report its arteries, grow them whole at once
+ * burst its tentacle's next valve or every one, report its harvest or jump its front out, move its tentacle's descent on or dock it at once, drop a clump of spores from the nearest breach on the caller's column or anywhere under its overcast, report its arteries, grow them whole at once
  * or cut the one nearest the caller, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
  * where a breach over water sends its gorgers ashore, hang roe grown so far under the raft nearest the caller or let a skate out at them, lay a cocoon
  * grown so far where the
@@ -72,6 +72,8 @@ public final class InvasionCommands
                                 .executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), false))
                                 .then(literal("spreader").executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), true)))))
                 .then(literal("spreader").executes(InvasionCommands::spreader))
+                .then(literal("valve").then(literal("burst").executes(context -> burstValves(context, false))
+                        .then(literal("all").executes(context -> burstValves(context, true)))))
                 .then(literal("harvest").executes(InvasionCommands::harvestReport)
                         .then(literal("jump").then(argument("radius", IntegerArgumentType.integer(0, 4096))
                                 .executes(context -> harvestJump(context, IntegerArgumentType.getInteger(context, "radius"))))))
@@ -616,6 +618,33 @@ public final class InvasionCommands
         else if (!breach.stage().atLeast(HarvestStage.GATHERING))
             context.getSource().sendSuccess(() -> Component.literal("It runs no arteries before the gathering"), false);
         return count;
+    }
+
+    private static int burstValves(CommandContext<CommandSourceStack> context, boolean all)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.isDocked() || breach.isSevered())
+        {
+            context.getSource().sendFailure(Component.literal("Its tentacle isn't docked"));
+            return 0;
+        }
+        int burst = 0;
+        for (var valve : level.getEntities(InvasionContent.TENTACLE_VALVE, valve -> valve.isAlive() && valve.node() == breach.node()))
+        {
+            valve.hurtServer(level, level.damageSources().genericKill(), Float.MAX_VALUE);
+            burst++;
+            if (!all)
+                break;
+        }
+        int done = burst;
+        context.getSource().sendSuccess(() -> Component.literal(done == 0 ? "No valve hangs loaded" : "Burst " + done + " valves"
+                + (breach.isSevered() ? ", and its tentacle tore loose" : "")), true);
+        return done;
     }
 
     private static int harvestReport(CommandContext<CommandSourceStack> context)

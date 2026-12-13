@@ -24,6 +24,12 @@ public final class BreachDescent
      */
     public static void skip(Breach breach, long now, long ticks)
     {
+        // Torn loose, it is the wait for a new one that is moved on
+        if (breach.isSevered())
+        {
+            breach.setSeveredAt(breach.severedAt() - ticks);
+            return;
+        }
         long from = breach.descentFrom() == Long.MIN_VALUE ? now : breach.descentFrom();
         breach.beginDescent(from - ticks);
     }
@@ -45,6 +51,15 @@ public final class BreachDescent
         if (!breach.stage().atLeast(HarvestStage.DESCENT))
             return false;
         long now = level.getGameTime();
+        // Torn loose, a new one lowers once the breach has waited long enough
+        if (breach.isSevered())
+        {
+            if (now - breach.severedAt() < InvasionBalance.REDESCENT_TICKS)
+                return false;
+            breach.beginDescent(now);
+            level.playSound(null, core.above(60), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 16F, 0.3F);
+            return true;
+        }
         if (breach.descentFrom() == Long.MIN_VALUE)
         {
             breach.beginDescent(now);

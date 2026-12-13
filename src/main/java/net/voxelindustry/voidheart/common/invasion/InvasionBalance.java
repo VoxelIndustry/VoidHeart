@@ -35,6 +35,12 @@ public final class InvasionBalance
     public static final double DIGEST_REACH      = 1.8;
     public static final int    DIGEST_TICKS      = 40;
     public static final double DIGEST_MASS_SHARE = 1.25;
+    // The sky tear's height over the world, where the tentacle hangs from
+    public static final float  SKY_TEAR_HEIGHT   = 234;
+    // A docked tentacle's valves: their health, how much bigger than a cocoon they swell, and how long after it is torn loose a new one starts to lower
+    public static final float  VALVE_HEALTH      = 60;
+    public static final double VALVE_SCALE       = 4.5;
+    public static final int    REDESCENT_TICKS   = 10 * 60 * 20;
     // Spore rain, from the call on: every so long each breach drops a clump of spores from this high over a spot of untainted land under its overcast,
     // falling for so long before it bursts into a nexus; and how many more infestations it may hold at the call, the descent and the harvest
     public static final int    SPORE_CLUMP_TICKS  = 3 * 60 * 20;

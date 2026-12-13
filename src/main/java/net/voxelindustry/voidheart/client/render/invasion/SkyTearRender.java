@@ -33,7 +33,7 @@ import java.util.Set;
 public final class SkyTearRender
 {
     // Its height over the world, a little over forty blocks above the overworld's clouds
-    public static final float HEIGHT     = 234;
+    public static final float HEIGHT     = net.voxelindustry.voidheart.common.invasion.InvasionBalance.SKY_TEAR_HEIGHT;
     // How far across the rapture's sheet reaches at its widest, in blocks: the tear opens in its middle
     public static final float SHEET_HALF = 80;
     // How long it takes to open, in ticks

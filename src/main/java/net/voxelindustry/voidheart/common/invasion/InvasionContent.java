@@ -60,6 +60,7 @@ public final class InvasionContent
     public static EntityType<Gorger> GORGER;
     public static EntityType<Lamprey> LAMPREY;
     public static EntityType<BreachCocoon> COCOON;
+    public static EntityType<TentacleValve> TENTACLE_VALVE;
     public static EntityType<BreachCocoon> ROE;
     public static EntityType<Skate> SKATE;
     public static EntityType<BileTentacle> BILE_TENTACLE;
@@ -226,6 +227,15 @@ public final class InvasionContent
                 .build(cocoonKey));
         FabricDefaultAttributeRegistry.register(COCOON, BreachCocoon.createAttributes());
 
+        var valveKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "tentacle_valve"));
+        TENTACLE_VALVE = Registry.register(BuiltInRegistries.ENTITY_TYPE, valveKey, EntityType.Builder.of(TentacleValve::new, MobCategory.MISC)
+                .sized(0.9F, 1.1F)
+                .eyeHeight(0.7F)
+                .clientTrackingRange(16)
+                .updateInterval(1)
+                .build(valveKey));
+        FabricDefaultAttributeRegistry.register(TENTACLE_VALVE, TentacleValve.createAttributes());
+
         // Roe is a cocoon's body under water, its own kind so it is drawn as roe and hatches a skate
         var roeKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "breach_roe"));
         ROE = Registry.register(BuiltInRegistries.ENTITY_TYPE, roeKey, EntityType.Builder.of(BreachCocoon::new, MobCategory.MONSTER)
@@ -266,6 +276,7 @@ public final class InvasionContent
         CapillaryTowers.install();
         BreachHarvest.install();
         HarvestLift.install();
+        TentacleValves.install();
         Swarm.install();
     }
 

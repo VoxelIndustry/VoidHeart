@@ -43,8 +43,9 @@ public final class BreachSkies
      * @param descentFrom when its tentacle began to descend, or {@link Long#MIN_VALUE}
      * @param docked      whether its tip is docked in the spire
      * @param dockY       where it docks, the top of the spire's crown, or the core's height before it has a spire
+     * @param severedAt   when its tentacle was torn loose, or {@link Long#MIN_VALUE}
      */
-    public record Sky(long node, int x, int y, int z, HarvestStage stage, long descentFrom, boolean docked, int dockY)
+    public record Sky(long node, int x, int y, int z, HarvestStage stage, long descentFrom, boolean docked, int dockY, long severedAt)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Sky> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_LONG, Sky::node,
@@ -55,6 +56,7 @@ public final class BreachSkies
                 ByteBufCodecs.LONG, Sky::descentFrom,
                 ByteBufCodecs.BOOL, Sky::docked,
                 ByteBufCodecs.VAR_INT, Sky::dockY,
+                ByteBufCodecs.LONG, Sky::severedAt,
                 Sky::new);
     }
 
@@ -95,7 +97,7 @@ public final class BreachSkies
         for (var breach : state.all())
             if (breach.isFormed())
                 skies.add(new Sky(breach.node(), breach.x(), breach.y(), breach.z(), breach.stage(), breach.descentFrom(), breach.isDocked(),
-                        breach.y() + SpirePlan.crownTop(BreachShapes.spire(breach)) + 1));
+                        breach.y() + SpirePlan.crownTop(BreachShapes.spire(breach)) + 1, breach.severedAt()));
         skies.sort(Comparator.comparingLong(Sky::node));
         return List.copyOf(skies);
     }

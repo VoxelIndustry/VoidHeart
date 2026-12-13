@@ -46,17 +46,24 @@ public final class Breach
      * Its tentacle's descent: when it began, or {@link #NOT_BEGUN}, and whether its tip docked in the spire; and how far its harvest's front has eaten
      * out, the ring it is on and how far round it, 0 before the harvest.
      */
-    record Descent(long from, boolean docked, int harvestRadius, int harvestIndex)
+    record Descent(long from, boolean docked, int harvestRadius, int harvestIndex, int valvesBurst, long severedAt)
     {
         static final long    NOT_BEGUN = Long.MIN_VALUE;
-        static final Descent NONE      = new Descent(NOT_BEGUN, false, 0, 0);
+        static final Descent NONE      = new Descent(NOT_BEGUN, false, 0, 0, 0, NOT_BEGUN);
 
         static final Codec<Descent> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.LONG.optionalFieldOf("from", NOT_BEGUN).forGetter(Descent::from),
                 Codec.BOOL.optionalFieldOf("docked", false).forGetter(Descent::docked),
                 Codec.INT.optionalFieldOf("harvest_radius", 0).forGetter(Descent::harvestRadius),
-                Codec.INT.optionalFieldOf("harvest_index", 0).forGetter(Descent::harvestIndex)
+                Codec.INT.optionalFieldOf("harvest_index", 0).forGetter(Descent::harvestIndex),
+                Codec.INT.optionalFieldOf("valves_burst", 0).forGetter(Descent::valvesBurst),
+                Codec.LONG.optionalFieldOf("severed_at", NOT_BEGUN).forGetter(Descent::severedAt)
         ).apply(instance, Descent::new));
+
+        Descent with(long from, boolean docked)
+        {
+            return new Descent(from, docked, harvestRadius, harvestIndex, valvesBurst, severedAt);
+        }
     }
 
 
@@ -147,7 +154,7 @@ public final class Breach
     public HarvestStage stage()
     {
         var stage = HarvestStage.of(ribs, siege.maxRibs(), mass);
-        return stage == HarvestStage.HARVEST && !descent.docked() ? HarvestStage.DESCENT : stage;
+        return stage == HarvestStage.HARVEST && (!descent.docked() || isSevered()) ? HarvestStage.DESCENT : stage;
     }
 
     /**
@@ -168,12 +175,47 @@ public final class Breach
 
     void beginDescent(long now)
     {
-        descent = new Descent(now, false, descent.harvestRadius(), descent.harvestIndex());
+        descent = new Descent(now, false, descent.harvestRadius(), descent.harvestIndex(), 0, Descent.NOT_BEGUN);
     }
 
     void dock()
     {
-        descent = new Descent(descent.from(), true, descent.harvestRadius(), descent.harvestIndex());
+        descent = descent.with(descent.from(), true);
+    }
+
+    /**
+     * Which of its tentacle's valves are burst, a bit for each.
+     */
+    public int valvesBurst()
+    {
+        return descent.valvesBurst();
+    }
+
+    void burstValve(int valve)
+    {
+        descent = new Descent(descent.from(), descent.docked(), descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst() | 1 << valve,
+                descent.severedAt());
+    }
+
+    /**
+     * When its tentacle was torn loose, or {@link Long#MIN_VALUE} while it holds or has grown again.
+     */
+    public long severedAt()
+    {
+        return descent.severedAt();
+    }
+
+    public boolean isSevered()
+    {
+        return descent.severedAt() != Descent.NOT_BEGUN;
+    }
+
+    /**
+     * Its tentacle torn loose: it is no longer descending or docked until a new one lowers.
+     */
+    void sever(long now)
+    {
+        descent = new Descent(Descent.NOT_BEGUN, false, descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), now);
     }
 
     /**
@@ -191,7 +233,12 @@ public final class Breach
 
     void setHarvest(int radius, int index)
     {
-        descent = new Descent(descent.from(), descent.docked(), Math.max(0, radius), Math.max(0, index));
+        descent = new Descent(descent.from(), descent.docked(), Math.max(0, radius), Math.max(0, index), descent.valvesBurst(), descent.severedAt());
+    }
+
+    void setSeveredAt(long at)
+    {
+        descent = new Descent(descent.from(), descent.docked(), descent.harvestRadius(), descent.harvestIndex(), descent.valvesBurst(), at);
     }
 
     /**
