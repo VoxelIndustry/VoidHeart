@@ -14,6 +14,7 @@ import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Every loaded Reverse Field Fold, and the feeds they make into the grids of the places their memories recorded. A fold reaches each azurium pylon and
@@ -31,6 +32,15 @@ public final class ReverseFieldFolds
     private static final Map<Key, ReverseFieldFoldTile> FOLDS = new HashMap<>();
     // When each fold last reported, in server ticks, so its rate is averaged over the ticks that passed even while game time stands still
     private static final Map<Key, Integer>              REPORTED = new HashMap<>();
+    // What each fold last found it reaches, kept until the grid it reaches lays itself out again or the fold is aimed elsewhere
+    private static final Map<Key, Reach>                REACHES  = new HashMap<>();
+
+    /**
+     * The pylons a fold reached in one layout of the grid its target lies in, aimed at one target.
+     */
+    record Reach(GridLayout layout, ReverseFieldFoldTile.Target target, int[] pylons)
+    {
+    }
 
     private ReverseFieldFolds()
     {
@@ -45,13 +55,17 @@ public final class ReverseFieldFolds
     {
         var key = new Key(level.dimension(), fold.getBlockPos());
         if (FOLDS.remove(key, fold))
+        {
             REPORTED.remove(key);
+            REACHES.remove(key);
+        }
     }
 
     public static void clear()
     {
         FOLDS.clear();
         REPORTED.clear();
+        REACHES.clear();
     }
 
     /**
@@ -101,8 +115,25 @@ public final class ReverseFieldFolds
         var target = fold.target().orElse(null);
         if (target == null || !target.dimension().equals(level.dimension()))
             return new int[0];
-        var own = key.level().equals(level.dimension()) ? ledger.joinedByArcs(key.pos()) : new BitSet();
-        return reachedPylons(ledger.layout(), target.center(), own);
+        return cachedReach(REACHES, key, ledger.layout(), target, () ->
+        {
+            var own = key.level().equals(level.dimension()) ? ledger.joinedByArcs(key.pos()) : new BitSet();
+            return reachedPylons(ledger.layout(), target.center(), own);
+        });
+    }
+
+    /**
+     * What a fold reaches, worked out again only when the grid was laid out anew, a new layout instance, or the fold was aimed at another target. A
+     * rebuild finding the same pylons still makes a new layout, so nothing kept outlives the numbering it was taken in. Pure, so it is unit tested.
+     */
+    static int[] cachedReach(Map<Key, Reach> cache, Key key, GridLayout layout, ReverseFieldFoldTile.Target target, Supplier<int[]> compute)
+    {
+        var kept = cache.get(key);
+        if (kept != null && kept.layout() == layout && kept.target().equals(target))
+            return kept.pylons();
+        int[] pylons = compute.get();
+        cache.put(key, new Reach(layout, target, pylons));
+        return pylons;
     }
 
     /**
