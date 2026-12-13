@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 
 /**
  * What the repository knows about one thing: what it is for, how it is made, and what it goes into. Whatever else has a page is one click away from here.
@@ -185,7 +186,11 @@ final class ResearchItemPage
         /** A recipe of the crafting table with no shape, which the table can lay out from the inventory. */
         static Section crafting(Component label, List<RecipeSheet.Part> parts, Optional<Component> note)
         {
-            return new Section(label, parts.stream().map(Optional::of).toList(), note.stream().toList(), 0, Shape.FLOW, true);
+            // One cell per item, since each takes a slot of its own, and a stacked count reads as a single slot holding several
+            var slots = parts.stream()
+                    .flatMap(part -> IntStream.range(0, part.count()).mapToObj(slot -> Optional.of(new RecipeSheet.Part(part.item(), 1))))
+                    .toList();
+            return new Section(label, slots, note.stream().toList(), 0, Shape.FLOW, true);
         }
 
         static Section grid(Component label, List<Optional<Identifier>> cells)
