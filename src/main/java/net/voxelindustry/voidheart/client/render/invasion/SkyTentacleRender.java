@@ -90,6 +90,7 @@ public final class SkyTentacleRender
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
         {
             SHAPES.clear();
+            THROATS.clear();
             seen = null;
             lastDrawn = 0;
         }));
