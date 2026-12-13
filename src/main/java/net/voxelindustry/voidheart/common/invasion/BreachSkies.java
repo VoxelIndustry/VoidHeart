@@ -39,7 +39,12 @@ public final class BreachSkies
     /**
      * One formed breach as the clients know it.
      */
-    public record Sky(long node, int x, int y, int z, HarvestStage stage)
+    /**
+     * @param descentFrom when its tentacle began to descend, or {@link Long#MIN_VALUE}
+     * @param docked      whether its tip is docked in the spire
+     * @param dockY       where it docks, the top of the spire's crown, or the core's height before it has a spire
+     */
+    public record Sky(long node, int x, int y, int z, HarvestStage stage, long descentFrom, boolean docked, int dockY)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Sky> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_LONG, Sky::node,
@@ -47,6 +52,9 @@ public final class BreachSkies
                 ByteBufCodecs.VAR_INT, Sky::y,
                 ByteBufCodecs.VAR_INT, Sky::z,
                 ByteBufCodecs.VAR_INT.map(HarvestStage::byOrdinal, HarvestStage::ordinal), Sky::stage,
+                ByteBufCodecs.LONG, Sky::descentFrom,
+                ByteBufCodecs.BOOL, Sky::docked,
+                ByteBufCodecs.VAR_INT, Sky::dockY,
                 Sky::new);
     }
 
@@ -86,7 +94,8 @@ public final class BreachSkies
         var skies = new ArrayList<Sky>();
         for (var breach : state.all())
             if (breach.isFormed())
-                skies.add(new Sky(breach.node(), breach.x(), breach.y(), breach.z(), breach.stage()));
+                skies.add(new Sky(breach.node(), breach.x(), breach.y(), breach.z(), breach.stage(), breach.descentFrom(), breach.isDocked(),
+                        breach.y() + SpirePlan.crownTop(BreachShapes.spire(breach)) + 1));
         skies.sort(Comparator.comparingLong(Sky::node));
         return List.copyOf(skies);
     }

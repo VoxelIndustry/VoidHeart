@@ -90,6 +90,42 @@ public final class SpirePlan
     }
 
     /**
+     * The top of the spire's crown over its middle, where the tentacle docks, relative to the core; or 0 for no spire.
+     */
+    public static int crownTop(List<RibPlan.Block> spire)
+    {
+        int top = Integer.MIN_VALUE;
+        for (var block : spire)
+            if (block.dx() == 0 && block.dz() == 0)
+                top = Math.max(top, block.dy());
+        return top == Integer.MIN_VALUE ? 0 : top;
+    }
+
+    /**
+     * The sinew that grows round the docked tip to clamp it: two rings round the crown's top, where nothing of the spire stands.
+     */
+    public static List<RibPlan.Block> clamp(List<RibPlan.Block> spire)
+    {
+        if (spire.isEmpty())
+            return List.of();
+        int top = crownTop(spire);
+        var taken = new HashSet<Long>();
+        for (var block : spire)
+            taken.add(key(block.dx(), block.dy(), block.dz()));
+        var clamp = new ArrayList<RibPlan.Block>();
+        for (int dy = top - 1; dy <= top + 1; dy++)
+            for (int dx = -2; dx <= 2; dx++)
+                for (int dz = -2; dz <= 2; dz++)
+                {
+                    int ring = dx * dx + dz * dz;
+                    if (ring < 2 || ring > 5 || taken.contains(key(dx, dy, dz)))
+                        continue;
+                    clamp.add(new RibPlan.Block(dx, dy, dz, RibPlan.Part.SINEW));
+                }
+        return clamp;
+    }
+
+    /**
      * The highest of a breach's blocks of the tear, from its foot up, its last height and lift included: the spire stays above it.
      */
     public static int tearTop()

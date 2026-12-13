@@ -30,5 +30,6 @@ public final class InvasionClient
         ArteryPulseRender.register();
         OvercastClient.register();
         SporeRainClient.register();
+        SkyTentacleRender.register();
     }
 }

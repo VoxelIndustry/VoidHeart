@@ -22,10 +22,10 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|stage gathering|call|descent|harvest|spore [anywhere]|artery [grow|cut]|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|stage gathering|call|descent|harvest|descent skip <seconds>|dock|spore [anywhere]|artery [grow|cut]|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
  * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|refit [legacy]|reset|delete [all], for review:
  * they break a node at once, skip the gorgers' grazing and the slow growth, set the nearest breach's mass to where a stage of the harvest starts,
- * drop a clump of spores from the nearest breach on the caller's column or anywhere under its overcast, report its arteries, grow them whole at once
+ * move its tentacle's descent on or dock it at once, drop a clump of spores from the nearest breach on the caller's column or anywhere under its overcast, report its arteries, grow them whole at once
  * or cut the one nearest the caller, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
  * where a breach over water sends its gorgers ashore, hang roe grown so far under the raft nearest the caller or let a skate out at them, lay a cocoon
  * grown so far where the
@@ -72,6 +72,10 @@ public final class InvasionCommands
                                 .executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), false))
                                 .then(literal("spreader").executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), true)))))
                 .then(literal("spreader").executes(InvasionCommands::spreader))
+                .then(literal("descent")
+                        .then(literal("skip").then(argument("seconds", IntegerArgumentType.integer(0))
+                                .executes(context -> descent(context, IntegerArgumentType.getInteger(context, "seconds"), false))))
+                        .then(literal("dock").executes(context -> descent(context, 0, true))))
                 .then(literal("spore").executes(context -> spore(context, true))
                         .then(literal("anywhere").executes(context -> spore(context, false))))
                 .then(literal("artery").executes(InvasionCommands::arteryReport)
@@ -243,6 +247,9 @@ public final class InvasionCommands
             return 0;
         int lastRib = InvasionBalance.RIB_MASS[breach.siege().maxRibs() - 1];
         breach.setMass(Math.max(lastRib, stage.fromMass()));
+        // The harvest waits for the tentacle to dock: it docks at once
+        if (stage == HarvestStage.HARVEST && !breach.isDocked())
+            BreachDescent.dockNow(breach, level.getGameTime());
         BreachState.get(level).changed();
         boolean grown = breach.ribs() >= breach.siege().maxRibs();
         if (!grown && breach.isFormed() && level.getBlockEntity(breach.core()) instanceof BreachCoreTile core)
@@ -606,6 +613,31 @@ public final class InvasionCommands
         else if (!breach.stage().atLeast(HarvestStage.GATHERING))
             context.getSource().sendSuccess(() -> Component.literal("It runs no arteries before the gathering"), false);
         return count;
+    }
+
+    private static int descent(CommandContext<CommandSourceStack> context, int seconds, boolean dock)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.stage().atLeast(HarvestStage.DESCENT))
+        {
+            context.getSource().sendFailure(Component.literal("Its tentacle descends only from the descent on"));
+            return 0;
+        }
+        if (dock)
+            BreachDescent.dockNow(breach, level.getGameTime());
+        else
+            BreachDescent.skip(breach, level.getGameTime(), seconds * 20L);
+        BreachState.get(level).changed();
+        BreachSkies.tick(level);
+        long elapsed = level.getGameTime() - breach.descentFrom();
+        context.getSource().sendSuccess(() -> Component.literal(dock ? "Its tentacle docks" : String.format(Locale.ROOT, "Its tentacle is %d s into its descent, %s",
+                elapsed / 20, TentacleDescent.at(elapsed).phase().name().toLowerCase(Locale.ROOT))), true);
+        return 1;
     }
 
     private static int spore(CommandContext<CommandSourceStack> context, boolean here)

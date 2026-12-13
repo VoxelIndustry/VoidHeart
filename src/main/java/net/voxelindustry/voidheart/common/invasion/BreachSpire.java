@@ -87,10 +87,38 @@ public final class BreachSpire
     }
 
     /**
+     * Whether the spire stands whole, for the tentacle to dock in.
+     */
+    public static boolean whole(Breach breach)
+    {
+        return due(breach) && breach.spire() >= BreachShapes.spire(breach).size();
+    }
+
+    /**
+     * Grows the clamp round a docked tip: sinew over the crown's top, where nothing stands.
+     */
+    static void clamp(ServerLevel level, BlockPos core, Breach breach)
+    {
+        for (var block : SpirePlan.clamp(BreachShapes.spire(breach)))
+        {
+            var pos = core.offset(block.dx(), block.dy(), block.dz());
+            if (level.isLoaded(pos) && level.getBlockState(pos).isAir())
+                level.setBlock(pos, BreachFleshBlock.at(InvasionContent.ribState(block.part()), pos), 3);
+        }
+    }
+
+    /**
      * Brings the spire down: every block of it still standing falls away in a shower of bone.
      */
     private static void fall(ServerLevel level, BlockPos core, java.util.List<RibPlan.Block> plan, int standing)
     {
+        // The clamp round a docked tip falls with it
+        for (var block : SpirePlan.clamp(plan))
+        {
+            var pos = core.offset(block.dx(), block.dy(), block.dz());
+            if (level.isLoaded(pos) && level.getBlockState(pos).is(InvasionContent.RIB_SINEW))
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        }
         for (int index = 0; index < Math.min(standing, plan.size()); index++)
         {
             var block = plan.get(index);

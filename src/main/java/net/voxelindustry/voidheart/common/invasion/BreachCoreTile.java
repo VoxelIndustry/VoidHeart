@@ -128,6 +128,7 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
             retake(level, breach);
         changed |= BreachTentacles.tick(level, worldPosition, breach, hurry);
         changed |= BreachSpire.tick(level, worldPosition, breach, hurry);
+        changed |= BreachDescent.tick(level, worldPosition, breach);
         Gorgers.tick(level, this, breach);
         if (level.getGameTime() % InvasionBalance.BILE_TENTACLE_CHECK == 0)
         {

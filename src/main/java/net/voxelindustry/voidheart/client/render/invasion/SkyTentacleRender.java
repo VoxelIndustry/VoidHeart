@@ -1,0 +1,311 @@
+package net.voxelindustry.voidheart.client.render.invasion;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.invasion.Breach;
+import net.voxelindustry.voidheart.common.invasion.BreachSkies;
+import net.voxelindustry.voidheart.common.invasion.HarvestStage;
+import net.voxelindustry.voidheart.common.invasion.TentacleDescent;
+import net.voxelindustry.voidheart.common.invasion.TentacleShape;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * The tentacle a breach lowers out of its sky tear from the descent on: a chain of chunky cubes of the rapture's meat, knots and bone spurs
+ * ({@link TentacleShape}), its tip pushing out of the tear and lowering to the spire, searching over the crown, plunging in and docked there, a slow
+ * swallow swelling up it on a beat ({@link TentacleDescent}). Every face is cut at the block grid so the sprites keep a texel to a block pixel. Drawn
+ * opaque, writing depth and culling the faces turned away, its light worked out here from the sky's and the overcast's, and with no fog, so it shows
+ * from as far as the tear does. Rebuilt each frame from a segment list kept per breach; a docked one is about six thousand quads.
+ */
+public final class SkyTentacleRender
+{
+    private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/sky_tentacle"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/sky_tentacle"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/sky_tentacle"))
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(true)
+            .build();
+
+    private static final RenderType TYPE = RenderType.create(MODID + "_sky_tentacle",
+            RenderSetup.builder(PIPELINE).withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS).createRenderSetup());
+
+    // Its root hangs this far under the sky tear's sheet
+    private static final float ROOT_UNDER   = 2;
+    // How much each segment overlaps the next along it, as a share of a segment's length
+    private static final float OVERLAP      = 0.15F;
+    // A spur: how far it juts and how thick, as shares of its segment's width
+    private static final float SPUR_OUT     = 0.45F;
+    private static final float SPUR_THICK   = 0.22F;
+    // A swallow: how much wider it swells a segment, over how much of the length, and how red it lights the joints
+    private static final float SWALLOW_SWELL = 0.28F;
+    private static final float SWALLOW_SPAN  = 0.05F;
+    private static final float SWALLOW_RED   = 0.35F;
+    // The least light it is ever drawn in, how much the overcast darkens it, and its faces' shades
+    private static final float LEAST_LIGHT  = 0.22F;
+    private static final float OVERCAST_DIM = 0.3F;
+    private static final float SHADE_UP     = 1;
+    private static final float SHADE_DOWN   = 0.5F;
+    private static final float SHADE_NS     = 0.8F;
+    private static final float SHADE_EW     = 0.62F;
+
+    private static final Map<Long, List<TentacleShape.Segment>> SHAPES = new HashMap<>();
+    private static ClientLevel seen;
+
+    private SkyTentacleRender()
+    {
+    }
+
+    public static void register()
+    {
+        LevelRenderEvents.COLLECT_SUBMITS.register(SkyTentacleRender::collectSubmits);
+    }
+
+    private record Drawn(BreachSkies.Sky sky, TentacleDescent.Moment moment, double elapsed)
+    {
+    }
+
+    /**
+     * Where a calling breach's tentacle stands at a time, the server's moment held in a search while the spire isn't whole to dock in.
+     */
+    static TentacleDescent.Moment moment(BreachSkies.Sky sky, double elapsed)
+    {
+        if (sky.docked())
+            return TentacleDescent.at(Math.max(elapsed, TentacleDescent.TOTAL_TICKS));
+        double searchEnds = TentacleDescent.LOWER_TICKS + TentacleDescent.SEARCH_TICKS;
+        if (elapsed >= searchEnds)
+            elapsed = TentacleDescent.LOWER_TICKS + (elapsed - TentacleDescent.LOWER_TICKS) % TentacleDescent.SEARCH_TICKS;
+        return TentacleDescent.at(elapsed);
+    }
+
+    /**
+     * How many tentacles were drawn last frame, for tests.
+     */
+    public static int drawn()
+    {
+        return lastDrawn;
+    }
+
+    private static int lastDrawn;
+
+    private static void collectSubmits(LevelRenderContext context)
+    {
+        var minecraft = Minecraft.getInstance();
+        var level = minecraft.level;
+        if (level != seen)
+        {
+            SHAPES.clear();
+            seen = level;
+        }
+        lastDrawn = 0;
+        if (level == null || level.dimension() != Level.OVERWORLD)
+            return;
+        var levelState = context.levelState();
+        float partialTicks = levelState.worldPartialTicks;
+        double now = level.getGameTime() + partialTicks;
+        var drawn = new ArrayList<Drawn>();
+        for (var sky : BreachSkiesClient.skies())
+        {
+            if (!sky.stage().atLeast(HarvestStage.DESCENT) || sky.descentFrom() == Long.MIN_VALUE)
+                continue;
+            double elapsed = now - sky.descentFrom();
+            var moment = moment(sky, elapsed);
+            if (moment.phase() == TentacleDescent.Phase.NONE || moment.reached() <= 0)
+                continue;
+            drawn.add(new Drawn(sky, moment, elapsed));
+        }
+        SHAPES.keySet().removeIf(node -> drawn.stream().noneMatch(entry -> entry.sky().node() == node));
+        if (drawn.isEmpty())
+            return;
+        lastDrawn = drawn.size();
+
+        var camera = levelState.cameraRenderState.pos;
+        var atlas = minecraft.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
+        var meat = new TextureAtlasSprite[TentacleShape.MEAT_SPRITES];
+        for (int i = 0; i < meat.length; i++)
+            meat[i] = atlas.getSprite(Identifier.fromNamespaceAndPath(MODID, "block/curse_rapture_mass" + i));
+        var knots = new TextureAtlasSprite[TentacleShape.KNOT_SPRITES];
+        for (int i = 0; i < knots.length; i++)
+            knots[i] = atlas.getSprite(Identifier.fromNamespaceAndPath(MODID, "block/curse_rapture_knot" + i));
+        var spurs = new TextureAtlasSprite[TentacleShape.SPUR_SPRITES];
+        for (int i = 0; i < spurs.length; i++)
+            spurs[i] = atlas.getSprite(Identifier.fromNamespaceAndPath(MODID, "block/curse_rapture_spur" + i));
+        float day = minecraft.gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.SKY_LIGHT_FACTOR, partialTicks);
+        float light = Mth.clamp(day * (1 - OVERCAST_DIM * OvercastClient.thickness(partialTicks)), LEAST_LIGHT, 1);
+
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), TYPE, (pose, buffer) ->
+        {
+            for (var entry : drawn)
+                drawTentacle(pose, buffer, camera, entry, now, light, meat, knots, spurs);
+        });
+    }
+
+    private static void drawTentacle(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, Drawn entry, double now, float light,
+            TextureAtlasSprite[] meat, TextureAtlasSprite[] knots, TextureAtlasSprite[] spurs)
+    {
+        var sky = entry.sky();
+        var moment = entry.moment();
+        var segments = SHAPES.computeIfAbsent(sky.node(), node -> TentacleShape.segments(Breach.seedOf(node)));
+        long seed = Breach.seedOf(sky.node());
+        double rootY = SkyTearRender.HEIGHT - ROOT_UNDER;
+        double cx = sky.x() + 0.5, cz = sky.z() + 0.5;
+        double whole = rootY - sky.dockY();
+        if (whole <= 1)
+            return;
+        double length = whole * moment.reached();
+        double step = whole / TentacleShape.SEGMENTS;
+        boolean docked = moment.phase() == TentacleDescent.Phase.DOCKED;
+        float search = moment.phase() == TentacleDescent.Phase.SEARCHING ? moment.within() : -1;
+        float swallow = docked ? TentacleDescent.swallow(moment.within()) : -1;
+
+        int last = segments.size() - 1;
+        for (int index = 0; index <= last; index++)
+        {
+            // The tip comes out first: each segment lies so far down as it stands from the tip
+            double down = length - (last - index) * step;
+            if (down < -step * 0.5)
+                continue;
+            down = Math.max(0, down);
+            float s = (float) (down / whole);
+            var segment = segments.get(index);
+            float[] sway = TentacleShape.sway(s, now, seed, docked, search);
+            float width = segment.width();
+            float red = 0;
+            if (swallow >= 0)
+            {
+                // A swallow runs from its foot up to the tear
+                float at = 1 - swallow;
+                float near = (float) Math.exp(-((s - at) * (s - at)) / (SWALLOW_SPAN * SWALLOW_SPAN));
+                width *= 1 + SWALLOW_SWELL * near;
+                red = SWALLOW_RED * near;
+            }
+            double x = cx + sway[0] + segment.offX(), z = cz + sway[1] + segment.offZ();
+            double half = step * (1 + OVERLAP) / 2;
+            double y = rootY - down;
+            var sprite = segment.knot() ? knots[segment.sprite()] : meat[segment.sprite()];
+            box(pose, buffer, camera, sprite, x - width / 2, y - half, z - width / 2, x + width / 2, y + half, z + width / 2, light, red);
+            if (segment.spur() >= 0)
+            {
+                double out = width * SPUR_OUT, thick = Math.max(0.5, width * SPUR_THICK);
+                int side = segment.spur();
+                double dx = side == 1 ? 1 : side == 3 ? -1 : 0, dz = side == 0 ? -1 : side == 2 ? 1 : 0;
+                double sx = x + dx * (width / 2 + out / 2), sz = z + dz * (width / 2 + out / 2);
+                double hx = dx != 0 ? out / 2 : thick / 2, hz = dz != 0 ? out / 2 : thick / 2;
+                box(pose, buffer, camera, spurs[segment.spurSprite()], sx - hx, y - thick / 2, sz - hz, sx + hx, y + thick / 2, sz + hz, light, 0);
+            }
+        }
+    }
+
+    /**
+     * A box, each of its six faces cut at the block grid so its sprite keeps a texel to a block pixel, wound counter-clockwise seen from outside.
+     */
+    private static void box(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, TextureAtlasSprite sprite, double x0, double y0, double z0,
+            double x1, double y1, double z1, float light, float red)
+    {
+        // Up and down, across x and z
+        face(pose, buffer, camera, sprite, light * SHADE_UP, red, 0, 1, 0, x0, x1, z0, z1, y1);
+        face(pose, buffer, camera, sprite, light * SHADE_DOWN, red, 0, -1, 0, x0, x1, z0, z1, y0);
+        // North and south, across x and y
+        face(pose, buffer, camera, sprite, light * SHADE_NS, red, 0, 0, -1, x0, x1, y0, y1, z0);
+        face(pose, buffer, camera, sprite, light * SHADE_NS, red, 0, 0, 1, x0, x1, y0, y1, z1);
+        // West and east, across z and y
+        face(pose, buffer, camera, sprite, light * SHADE_EW, red, -1, 0, 0, z0, z1, y0, y1, x0);
+        face(pose, buffer, camera, sprite, light * SHADE_EW, red, 1, 0, 0, z0, z1, y0, y1, x1);
+    }
+
+    /**
+     * One face of a box, lying at {@code at} along its normal, spanning a0 to a1 and b0 to b1 across it, cut into cells at whole blocks.
+     */
+    private static void face(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, TextureAtlasSprite sprite, float shade, float red, int nx, int ny,
+            int nz, double a0, double a1, double b0, double b1, double at)
+    {
+        float r = Math.min(1, shade + red), g = shade * (1 - red), b = shade * (1 - red);
+        for (double a = a0; a < a1 - 1e-4; a = Math.floor(a) + 1)
+        {
+            double aEnd = Math.min(a1, Math.floor(a) + 1);
+            for (double c = b0; c < b1 - 1e-4; c = Math.floor(c) + 1)
+            {
+                double cEnd = Math.min(b1, Math.floor(c) + 1);
+                cell(pose, buffer, camera, sprite, r, g, b, nx, ny, nz, a, aEnd, c, cEnd, at);
+            }
+        }
+    }
+
+    private static void cell(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, TextureAtlasSprite sprite, float r, float g, float b, int nx, int ny,
+            int nz, double a0, double a1, double c0, double c1, double at)
+    {
+        // Where in its block the cell lies, for its share of the sprite
+        float ua0 = (float) (a0 - Math.floor(a0)), ua1 = (float) (a1 - Math.floor(a0));
+        float vc0 = (float) (c0 - Math.floor(c0)), vc1 = (float) (c1 - Math.floor(c0));
+        float u0 = sprite.getU(ua0), u1 = sprite.getU(ua1);
+        float v0 = sprite.getV(1 - vc1), v1 = sprite.getV(1 - vc0);
+        double[][] corners;
+        float[][] uv;
+        if (ny != 0)
+        {
+            // a is x, c is z; seen from above, counter-clockwise is west north, west south, east south, east north, and from below the other way round
+            corners = new double[][] { { a0, at, c0 }, { a0, at, c1 }, { a1, at, c1 }, { a1, at, c0 } };
+            uv = new float[][] { { u0, v1 }, { u0, v0 }, { u1, v0 }, { u1, v1 } };
+            if (ny < 0)
+                reverse(corners, uv);
+        }
+        else if (nz != 0)
+        {
+            // a is x, c is y; facing north, counter-clockwise is east top, east bottom, west bottom, west top
+            corners = new double[][] { { a1, c1, at }, { a1, c0, at }, { a0, c0, at }, { a0, c1, at } };
+            uv = new float[][] { { u1, v0 }, { u1, v1 }, { u0, v1 }, { u0, v0 } };
+            if (nz > 0)
+                reverse(corners, uv);
+        }
+        else
+        {
+            // a is z, c is y; facing west, counter-clockwise is north top, north bottom, south bottom, south top
+            corners = new double[][] { { at, c1, a0 }, { at, c0, a0 }, { at, c0, a1 }, { at, c1, a1 } };
+            uv = new float[][] { { u0, v0 }, { u0, v1 }, { u1, v1 }, { u1, v0 } };
+            if (nx > 0)
+                reverse(corners, uv);
+        }
+        for (int i = 0; i < 4; i++)
+            buffer.addVertex(pose, (float) (corners[i][0] - camera.x), (float) (corners[i][1] - camera.y), (float) (corners[i][2] - camera.z))
+                    .setColor(r, g, b, 1)
+                    .setUv(uv[i][0], uv[i][1])
+                    .setUv1(0, 10)
+                    .setLight(0xF000F0)
+                    .setNormal(pose, nx, ny, nz);
+    }
+
+    private static void reverse(double[][] corners, float[][] uv)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            var c = corners[i];
+            corners[i] = corners[3 - i];
+            corners[3 - i] = c;
+            var t = uv[i];
+            uv[i] = uv[3 - i];
+            uv[3 - i] = t;
+        }
+    }
+}

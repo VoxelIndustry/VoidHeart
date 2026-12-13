@@ -1,0 +1,74 @@
+package net.voxelindustry.voidheart.common.invasion;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+
+/**
+ * A breach's tentacle on the server: its descent begins the first tick the breach stands at the descent, a groan out of the sky over it, and once the
+ * whole descent has passed ({@link TentacleDescent}) its tip docks in the spire, if the spire stands whole: the ribs clamp it in sinew and the ground
+ * shakes with the slam. Without a whole spire it hangs searching over the crown until one stands. The clients draw it from when it began and whether it
+ * docked ({@link BreachSkies}).
+ */
+public final class BreachDescent
+{
+    private BreachDescent()
+    {
+    }
+
+    /**
+     * Moves a descending tentacle on by so many ticks, for review, beginning its descent if it hasn't.
+     */
+    public static void skip(Breach breach, long now, long ticks)
+    {
+        long from = breach.descentFrom() == Long.MIN_VALUE ? now : breach.descentFrom();
+        breach.beginDescent(from - ticks);
+    }
+
+    /**
+     * Docks its tentacle at once, for review: its clamp grows once the spire stands whole.
+     */
+    public static void dockNow(Breach breach, long now)
+    {
+        breach.beginDescent(now - TentacleDescent.TOTAL_TICKS);
+        breach.dock();
+    }
+
+    /**
+     * @return whether the breach changed
+     */
+    static boolean tick(ServerLevel level, BlockPos core, Breach breach)
+    {
+        if (!breach.stage().atLeast(HarvestStage.DESCENT))
+            return false;
+        long now = level.getGameTime();
+        if (breach.descentFrom() == Long.MIN_VALUE)
+        {
+            breach.beginDescent(now);
+            level.playSound(null, core.above(60), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 16F, 0.3F);
+            level.playSound(null, core.above(60), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.HOSTILE, 8F, 0.3F);
+            return true;
+        }
+        // Docked, it keeps its clamp grown, as when review docks it before the spire has grown
+        if (breach.isDocked())
+        {
+            if (now % 100 == 0 && BreachSpire.whole(breach))
+                BreachSpire.clamp(level, core, breach);
+            return false;
+        }
+        if (!TentacleDescent.docked(now - breach.descentFrom()) || !BreachSpire.whole(breach))
+            return false;
+        breach.dock();
+        BreachSpire.clamp(level, core, breach);
+        var dock = core.above(SpirePlan.crownTop(BreachShapes.spire(breach)) + 1);
+        level.playSound(null, dock, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 8F, 0.4F);
+        level.playSound(null, dock, SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 8F, 0.4F);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.RIB_SINEW.defaultBlockState()), dock.getX() + 0.5, dock.getY(),
+                dock.getZ() + 0.5, 80, 2, 1, 2, 0.3);
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, dock.getX() + 0.5, dock.getY(), dock.getZ() + 0.5, 1, 0, 0, 0, 0);
+        return true;
+    }
+}

@@ -38,8 +38,23 @@ public final class Breach
             Codec.LONG.optionalFieldOf("instance", ANY_BREAK).forGetter(Breach::instance),
             BreachSiege.CODEC.optionalFieldOf("siege").forGetter(breach -> java.util.Optional.of(breach.siege)),
             Codec.FLOAT.optionalFieldOf("wet_share", UNFITTED).forGetter(Breach::wetShare),
-            Codec.INT.optionalFieldOf("spire", 0).forGetter(Breach::spire)
+            Codec.INT.optionalFieldOf("spire", 0).forGetter(Breach::spire),
+            Descent.CODEC.optionalFieldOf("descent", Descent.NONE).forGetter(breach -> breach.descent)
     ).apply(instance, Breach::new));
+
+    /**
+     * Its tentacle's descent: when it began, or {@link #NOT_BEGUN}, and whether its tip docked in the spire.
+     */
+    record Descent(long from, boolean docked)
+    {
+        static final long    NOT_BEGUN = Long.MIN_VALUE;
+        static final Descent NONE      = new Descent(NOT_BEGUN, false);
+
+        static final Codec<Descent> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.LONG.optionalFieldOf("from", NOT_BEGUN).forGetter(Descent::from),
+                Codec.BOOL.optionalFieldOf("docked", false).forGetter(Descent::docked)
+        ).apply(instance, Descent::new));
+    }
 
 
     /**
@@ -68,10 +83,12 @@ public final class Breach
     private final BreachSiege siege;
     private float wetShare;
     private int   spire;
+    private Descent descent;
 
     private Breach(long node, int x, int y, int z, long brokeAt, double mass, int ribs, int ribBlocks, int front, List<Tentacle> tentacles,
-            List<Regrow> regrow, long instance, java.util.Optional<BreachSiege> siege, float wetShare, int spire)
+            List<Regrow> regrow, long instance, java.util.Optional<BreachSiege> siege, float wetShare, int spire, Descent descent)
     {
+        this.descent = descent;
         this.spire = Math.max(0, spire);
         this.node = node;
         this.x = x;
@@ -97,7 +114,7 @@ public final class Breach
     public static Breach broken(long node, int x, int z, long now, long instance)
     {
         return new Breach(node, x, UNFORMED, z, now, 0, 0, 0, 0, List.of(), List.of(), instance == ANY_BREAK ? instance + 1 : instance,
-                java.util.Optional.empty(), UNFITTED, 0);
+                java.util.Optional.empty(), UNFITTED, 0, Descent.NONE);
     }
 
     /**
@@ -122,11 +139,38 @@ public final class Breach
     }
 
     /**
-     * How far it has come toward the harvest.
+     * How far it has come toward the harvest, which waits for its tentacle to dock however much mass it has.
      */
     public HarvestStage stage()
     {
-        return HarvestStage.of(ribs, siege.maxRibs(), mass);
+        var stage = HarvestStage.of(ribs, siege.maxRibs(), mass);
+        return stage == HarvestStage.HARVEST && !descent.docked() ? HarvestStage.DESCENT : stage;
+    }
+
+    /**
+     * When its tentacle began to descend, or {@link Long#MIN_VALUE} before it has.
+     */
+    public long descentFrom()
+    {
+        return descent.from();
+    }
+
+    /**
+     * Whether its tentacle's tip is docked in its spire.
+     */
+    public boolean isDocked()
+    {
+        return descent.docked();
+    }
+
+    void beginDescent(long now)
+    {
+        descent = new Descent(now, false);
+    }
+
+    void dock()
+    {
+        descent = new Descent(descent.from(), true);
     }
 
     /**
