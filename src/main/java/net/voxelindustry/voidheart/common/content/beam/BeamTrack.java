@@ -15,7 +15,7 @@ import java.util.List;
  * @param pairs      the monolith pairs along it, the forge's own excluded
  * @param emitter    what starts its beam: a pillar, a focus or a collector
  * @param emitterPos where that emitter stands, one block up for a collector
- * @param collector  the collector that tunes its beam, the emitter itself or one over a pair, none when the track runs untuned
+ * @param collector  the collector that tunes its beam, the emitter itself or one within the track's reach, none when the track runs untuned
  */
 public record BeamTrack(BlockPos origin, Direction direction, int pairs, BeamNodeKind emitter, BlockPos emitterPos, @Nullable BlockPos collector)
 {

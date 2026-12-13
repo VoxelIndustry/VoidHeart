@@ -55,6 +55,17 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
         return Data.STREAM_CODEC;
     }
 
+    /**
+     * While the forge is short of essence, each aspect its collectors and their relays can't gather enough of.
+     */
+    static void appendUnreached(ITooltip tooltip, ShatterForgeTile forge)
+    {
+        if (forge.getFormationError() != FormationError.NOT_ENOUGH_ESSENCE)
+            return;
+        for (var aspect : forge.getUnreachedAspects())
+            tooltip.add(Component.translatable("voidheart.jade.shatter_forge.unreached", aspect.named()).withStyle(ChatFormatting.RED));
+    }
+
     private static final int STALL_NONE      = 0;
     private static final int STALL_OUTPUT    = 1;
     private static final int STALL_NO_RECIPE = 2;
@@ -110,6 +121,8 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
                 else if (!data.error().isEmpty())
                 {
                     tooltip.add(Component.translatable(FormationError.valueOf(data.error()).translationKey()).withStyle(ChatFormatting.RED));
+                    if (accessor.getBlockEntity() instanceof ShatterForgeTile forge)
+                        appendUnreached(tooltip, forge);
                 }
                 else if (data.stall() == STALL_NO_RECIPE)
                     tooltip.add(Component.translatable("voidheart.jade.shatter_forge.no_recipe").withStyle(ChatFormatting.RED));
