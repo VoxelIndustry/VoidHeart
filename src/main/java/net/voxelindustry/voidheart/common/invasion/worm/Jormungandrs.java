@@ -127,8 +127,8 @@ public final class Jormungandrs
         int tx = core.getX() + middle[0], tz = core.getZ() + middle[1];
         double[] best = null;
         int bestDistance = Integer.MAX_VALUE;
-        for (int dx = -SEA_SEARCH; dx <= SEA_SEARCH; dx += 2)
-            for (int dz = -SEA_SEARCH; dz <= SEA_SEARCH; dz += 2)
+        for (int dx = -SEA_SEARCH; dx <= SEA_SEARCH; dx++)
+            for (int dz = -SEA_SEARCH; dz <= SEA_SEARCH; dz++)
             {
                 int distance = dx * dx + dz * dz;
                 if (distance >= bestDistance || distance > SEA_SEARCH * SEA_SEARCH)

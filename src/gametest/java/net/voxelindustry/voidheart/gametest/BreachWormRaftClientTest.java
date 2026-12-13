@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.gametest;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.GameType;
@@ -42,6 +43,7 @@ public class BreachWormRaftClientTest implements FabricClientGameTest
             int x = node.x(), z = node.z();
             server.runCommand("forceload add " + (x - 112) + " " + (z - 112) + " " + (x + 112) + " " + (z + 112));
             server.runCommand("tp @a " + (x + 20.5) + " " + (FLAT_FEET + 6) + " " + (z + 20.5));
+            fly(server);
             world.getConnection().waitForChunksRender();
             server.runCommand("execute as @a run voidheart invasion break");
             waitFor(context, server, 200, "Expected the breach to form", minecraft ->
@@ -103,17 +105,31 @@ public class BreachWormRaftClientTest implements FabricClientGameTest
             server.runCommand("effect clear @a");
             waitFor(context, server, 100, "Expected the player out of the belly", minecraft -> player(minecraft).level().dimension() == net.minecraft.world.level.Level.OVERWORLD);
             server.runCommand("execute in minecraft:overworld run tp @a " + (stand.getX() - 9.5) + " " + (raftY + 12) + " " + (stand.getZ() - 9.5));
-            server.runOnServer(minecraft ->
-            {
-                player(minecraft).getAbilities().flying = true;
-                player(minecraft).onUpdateAbilities();
-            });
+            fly(server);
             context.waitFor(minecraft -> minecraft.level != null && minecraft.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, 200);
             context.waitTicks(20);
             world.getConnection().waitForChunksRender();
-            aimFrom(context, server, stand.getX() - 10, raftY + 12, stand.getZ() - 10, stand.getX(), raftY, stand.getZ(), 5);
-            context.takeScreenshot("breach-worm-raft-hole");
+            var camera = context.computeOnClient(minecraft -> minecraft.options.getCameraType());
+            try
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                aimFrom(context, server, stand.getX() - 10, raftY + 12, stand.getZ() - 10, stand.getX(), raftY, stand.getZ(), 5);
+                context.takeScreenshot("breach-worm-raft-hole");
+            }
+            finally
+            {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+            }
         }
+    }
+
+    private static void fly(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).getAbilities().flying = true;
+            player(minecraft).onUpdateAbilities();
+        });
     }
 
     private static Jormungandr worm(MinecraftServer minecraft)
