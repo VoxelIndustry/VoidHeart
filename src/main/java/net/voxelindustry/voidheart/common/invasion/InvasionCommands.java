@@ -104,6 +104,7 @@ public final class InvasionCommands
                         .then(literal("heal").executes(context -> scar(context, true))))
                 .then(literal("refit").executes(InvasionCommands::refit)
                         .then(literal("legacy").executes(InvasionCommands::unfit)))
+                .then(net.voxelindustry.voidheart.common.invasion.worm.WormCommands.tree())
                 .then(literal("reset").executes(InvasionCommands::reset))
                 .then(literal("delete").executes(context -> delete(context, false))
                         .then(literal("all").executes(context -> delete(context, true)))));

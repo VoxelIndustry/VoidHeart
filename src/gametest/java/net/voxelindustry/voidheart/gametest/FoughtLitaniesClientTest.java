@@ -26,10 +26,11 @@ import java.util.List;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * The eleven litanies a fight teaches. Slaying an Aurochs teaches its blueprint, and its research the litany; then each is cast from a staff by a survival
+ * The twelve litanies a fight teaches. Slaying an Aurochs teaches its blueprint, and its research the litany; then each is cast from a staff by a survival
  * player at husks, and what it leaves in the world is checked and captured: the glaze sliding what stands on it, the ridge rising and crumbling, the fan's
  * shards leaving the pack, the swing carrying its caster under the chain and striking at the bottom, the lift, the sprouts, the ram, the rooting holding
- * until its caster steps off, the budded bell, the bite devouring a weakened husk and only biting a whole one, and the count bringing its stroke down.
+ * until its caster steps off, the budded bell, the bite devouring a weakened husk and only biting a whole one, the count bringing its stroke down, and the
+ * worm's gulp swallowing a pig to spit it out far off and only biting an iron golem.
  */
 public class FoughtLitaniesClientTest implements FabricClientGameTest
 {
@@ -65,6 +66,7 @@ public class FoughtLitaniesClientTest implements FabricClientGameTest
             colonyBell(context, server);
             devouringBite(context, server);
             tallymansCount(context, server);
+            wormsGulp(context, server);
         }
         finally
         {
@@ -297,6 +299,41 @@ public class FoughtLitaniesClientTest implements FabricClientGameTest
         context.waitTicks(TallyMark.LITANY_STROKE_TICKS * 3);
         context.takeScreenshot("fought-litany-tallymans-count-late");
         waitFor(context, server, TallyMark.LITANY_STROKE_TICKS * 6 + 60, "Expected the stroke to come down on the husk", minecraft -> healthIn(minecraft, target) < HEALTH);
+    }
+
+    private static void wormsGulp(ClientGameTestContext context, TestServerContext server)
+    {
+        reset(context, server);
+        int pig = server.computeOnServer(minecraft ->
+        {
+            var spawned = spawn(minecraft, EntityTypes.PIG, 0.5, Y, 6.5);
+            spawned.setNoAi(true);
+            spawned.setPersistenceRequired();
+            return spawned.getId();
+        });
+        cast(context, server, WormsGulpLitany.ARRANGEMENT, Glyph.HUNGER, 0.5, Y + 0.5, 6.5, false);
+        waitFor(context, server, 5, "Expected the maw to rise round the pig", minecraft -> count(minecraft, VoidHeartEntities.DEVOURING_MAW) == 1);
+        context.waitTicks(DevouringMaw.GAPE);
+        context.takeScreenshot("fought-litany-worms-gulp-gape");
+        waitFor(context, server, DevouringMaw.CLOSES + 4, "Expected the pig swallowed, held far off", minecraft ->
+                minecraft.overworld().getEntity(pig) instanceof net.minecraft.world.entity.LivingEntity held && WormsGulpLitany.isHeld(held) && held.isInvisible()
+                && held.position().distanceTo(new net.minecraft.world.phys.Vec3(0.5, Y, 6.5)) > WormsGulpLitany.SPIT_NEAR - 2);
+        waitFor(context, server, WormsGulpLitany.HOLD_TICKS + 20, "Expected the pig spat out as it was", minecraft ->
+                minecraft.overworld().getEntity(pig) instanceof net.minecraft.world.entity.Mob spat && !WormsGulpLitany.isHeld(spat) && !spat.isInvisible()
+                && spat.isNoAi() && !spat.isInvulnerable() && spat.getHealth() == spat.getMaxHealth());
+
+        reset(context, server);
+        int golem = server.computeOnServer(minecraft ->
+        {
+            var spawned = spawn(minecraft, EntityTypes.IRON_GOLEM, 0.5, Y, 6.5);
+            spawned.setNoAi(true);
+            spawned.setPersistenceRequired();
+            return spawned.getId();
+        });
+        cast(context, server, WormsGulpLitany.ARRANGEMENT, Glyph.HUNGER, 0.5, Y + 1, 6.5, false);
+        waitFor(context, server, DevouringMaw.CLOSES + 6, "Expected the iron golem only bitten", minecraft ->
+                minecraft.overworld().getEntity(golem) instanceof net.minecraft.world.entity.LivingEntity bitten && bitten.getHealth() < bitten.getMaxHealth()
+                && !WormsGulpLitany.isHeld(bitten));
     }
 
     // Helpers

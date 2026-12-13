@@ -19,6 +19,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
 import java.util.concurrent.CompletableFuture;
 
+import net.voxelindustry.voidheart.common.invasion.worm.WormContent;
+
 import static net.voxelindustry.voidheart.common.setup.VoidHeartEntities.*;
 
 public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsProvider
@@ -34,7 +36,9 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
         builder(VoidHeartTags.MOBS)
                 .addTag(VoidHeartTags.MOBS_VOID_DUNGEON)
                 .addTag(VoidHeartTags.MOBS_DAEDALUS)
-                .addTag(VoidHeartTags.MOBS_SANCTUM);
+                .addTag(VoidHeartTags.MOBS_SANCTUM)
+                .add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(WormContent.JORMUNGANDR).orElseThrow())
+                .add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(WormContent.HEART).orElseThrow());
 
         tag(VoidHeartTags.MOBS_VOID_DUNGEON,
                 VOID_SKELETON, VOID_GHOUL, WRAITH, WRAITH_SCARAB, WRAITH_BEAST,
@@ -58,7 +62,7 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
         tag(VoidHeartTags.MOBS_UNDEAD, VOID_SKELETON, VOID_GHOUL)
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addTag(VoidHeartTags.MOBS_FALLEN);
-        tag(VoidHeartTags.MOBS_BOSSES, KERNACIAN_DRAGOON, VILE_FLESH_MASS);
+        tag(VoidHeartTags.MOBS_BOSSES, KERNACIAN_DRAGOON, VILE_FLESH_MASS, WormContent.JORMUNGANDR, WormContent.HEART);
         tag(VoidHeartTags.SHRUGS_OFF_CREATURES, INGROWN, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM, DULLAHAN, KERNACIAN_MESS)
                 .addTag(VoidHeartTags.MOBS_BOSSES);
         // Every boss, the mod's own, vanilla's and other mods', takes a rune's pin as a brief slow

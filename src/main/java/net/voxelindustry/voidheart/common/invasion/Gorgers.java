@@ -47,7 +47,7 @@ public final class Gorgers
     /**
      * Whether water lies under a breach's throat for its lampreys to come and go by.
      */
-    static boolean hasThroat(ServerLevel level, Breach breach)
+    public static boolean hasThroat(ServerLevel level, Breach breach)
     {
         var middle = BreachThroat.middle(breach.yaw());
         var under = breach.core().offset(middle[0], -3, middle[1]);

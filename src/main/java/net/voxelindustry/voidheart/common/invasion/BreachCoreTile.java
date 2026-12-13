@@ -132,6 +132,7 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
         changed |= BreachDescent.tick(level, worldPosition, breach);
         changed |= BreachHarvest.tick(level, worldPosition, breach);
         Gorgers.tick(level, this, breach);
+        net.voxelindustry.voidheart.common.invasion.worm.Jormungandrs.tick(level, breach);
         if (level.getGameTime() % InvasionBalance.BILE_TENTACLE_CHECK == 0)
         {
             BileTentacles.tick(level, breach, breach.regrowAt(), false);
