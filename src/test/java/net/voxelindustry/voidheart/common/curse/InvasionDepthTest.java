@@ -1,0 +1,57 @@
+package net.voxelindustry.voidheart.common.curse;
+
+import net.voxelindustry.voidheart.common.invasion.HarvestStage;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class InvasionDepthTest
+{
+    @Test
+    void outOfEveryInvasionNothingClimbs()
+    {
+        assertThat(InvasionDepth.of(null, null)).isNull();
+    }
+
+    @Test
+    void aYoungBreachsFleshKeepsItsOldDepth()
+    {
+        assertThat(InvasionDepth.of(HarvestStage.RIBCAGE, null)).isEqualTo(CorruptionBalance.BREACH);
+        assertThat(InvasionDepth.of(HarvestStage.GATHERING, null)).isEqualTo(CorruptionBalance.BREACH);
+    }
+
+    @Test
+    void fleshDeepensWithEveryStage()
+    {
+        int last = 0;
+        for (var stage : new HarvestStage[] { HarvestStage.GATHERING, HarvestStage.CALL, HarvestStage.DESCENT, HarvestStage.HARVEST })
+        {
+            int ceiling = InvasionDepth.of(stage, null).ceiling();
+            assertThat(ceiling).isGreaterThanOrEqualTo(last);
+            last = ceiling;
+        }
+        assertThat(last).isEqualTo(CorruptionBalance.SANCTUM.ceiling());
+    }
+
+    @Test
+    void theOvercastReachesOffTheFleshFromTheGatheringOn()
+    {
+        assertThat(InvasionDepth.overcast(HarvestStage.RIBCAGE)).isNull();
+        assertThat(InvasionDepth.of(null, HarvestStage.GATHERING)).isEqualTo(CorruptionBalance.OVERCAST);
+        assertThat(InvasionDepth.of(null, HarvestStage.HARVEST)).isEqualTo(CorruptionBalance.OVERCAST_CALLED);
+    }
+
+    @Test
+    void underBothTheDeeperHolds()
+    {
+        assertThat(InvasionDepth.of(HarvestStage.CALL, HarvestStage.CALL)).isEqualTo(CorruptionBalance.BREACH_CALL);
+        // Off a young infestation's flesh under an older breach's overcast, the flesh is still deeper
+        assertThat(InvasionDepth.of(HarvestStage.RIBCAGE, HarvestStage.HARVEST)).isEqualTo(CorruptionBalance.BREACH);
+    }
+
+    @Test
+    void theOvercastStaysShallowerThanTheFlesh()
+    {
+        assertThat(CorruptionBalance.OVERCAST_CALLED.ceiling()).isLessThan(CorruptionBalance.BREACH.ceiling());
+    }
+}

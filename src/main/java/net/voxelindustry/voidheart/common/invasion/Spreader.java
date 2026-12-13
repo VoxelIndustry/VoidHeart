@@ -162,7 +162,8 @@ public class Spreader extends VoidMonster
     private boolean plant(ServerLevel level, BlockPos ground)
     {
         // One born before its breach was full but come down after it filled, or after its breach was closed, withers where it lands
-        if (BreachState.get(level).breach(node) != null && Infestations.planted(level, node) < InvasionBalance.INFESTATIONS_MAX
+        var breach = BreachState.get(level).breach(node);
+        if (breach != null && Infestations.planted(level, node) < SporeRain.cap(breach.stage())
                 && !Infestations.plant(level, ground, node))
             return false;
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_FLESH.defaultBlockState()), getX(), getY() + 0.5, getZ(), 40,

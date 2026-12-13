@@ -27,7 +27,7 @@ public final class CurseSkyUniform
 
     private static final int SIZE = new Std140SizeCalculator().putMat4f().putMat4f().putVec4().putVec4().putVec4().get();
 
-    private static @Nullable DynamicGpuDataStorageMapped<Data> storage;
+    private static final Writer CURSE = new Writer("Curse sky UBO");
 
     private CurseSkyUniform()
     {
@@ -38,10 +38,33 @@ public final class CurseSkyUniform
      */
     public static GpuBufferSlice write(SkyFrame frame, float seconds, Vector4fc stateA, Vector4fc stateB)
     {
-        if (storage == null)
-            storage = new DynamicGpuDataStorageMapped<>("Curse sky UBO", SIZE, GpuBuffer.USAGE_UNIFORM, 4);
-        storage.endFrame();
-        return storage.writeData(new Data(frame.skyView(), frame.starView(), seconds, frame.starBrightness(), stateA, stateB));
+        return CURSE.write(frame, seconds, stateA, stateB);
+    }
+
+    /**
+     * A sky uniform of its own for something other than the curse drawing in the sky, such as a breach's sky tear, so the two never roll each other's
+     * frames over.
+     */
+    public static final class Writer
+    {
+        private final String                              name;
+        private @Nullable DynamicGpuDataStorageMapped<Data> storage;
+
+        public Writer(String name)
+        {
+            this.name = name;
+        }
+
+        /**
+         * Must be called once a frame with no render pass open.
+         */
+        public GpuBufferSlice write(SkyFrame frame, float seconds, Vector4fc stateA, Vector4fc stateB)
+        {
+            if (storage == null)
+                storage = new DynamicGpuDataStorageMapped<>(name, SIZE, GpuBuffer.USAGE_UNIFORM, 4);
+            storage.endFrame();
+            return storage.writeData(new Data(frame.skyView(), frame.starView(), seconds, frame.starBrightness(), stateA, stateB));
+        }
     }
 
     private record Data(Matrix4fc skyView, Matrix4fc starView, float seconds, float starBrightness, Vector4fc stateA, Vector4fc stateB)

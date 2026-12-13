@@ -22,9 +22,11 @@ import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
+ * /voidheart invasion break|where|tp|mass &lt;amount&gt;|grow|stage gathering|call|descent|harvest|valve burst [all]|harvest [jump <radius>]|descent skip <seconds>|dock|spore [anywhere]|artery [grow|cut]|gorger [full|spin]|lamprey [full]|coast|roe [percent]|skate|cocoon [percent [spreader]]|spreader|nexus [grow]|tentacles|pustules [ripe]|
  * breaking on|off|ribs break [all]|suture [percent]|close|scar [heal]|refit [legacy]|reset|delete [all], for review:
- * they break a node at once, skip the gorgers' grazing and the slow growth, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
+ * they break a node at once, skip the gorgers' grazing and the slow growth, set the nearest breach's mass to where a stage of the harvest starts,
+ * burst its tentacle's next valve or every one, report its harvest or jump its front out, move its tentacle's descent on or dock it at once, drop a clump of spores from the nearest breach on the caller's column or anywhere under its overcast, report its arteries, grow them whole at once
+ * or cut the one nearest the caller, send out a gorger that spins a cocoon or a lamprey out of the throat, tell
  * where a breach over water sends its gorgers ashore, hang roe grown so far under the raft nearest the caller or let a skate out at them, lay a cocoon
  * grown so far where the
  * caller stands, bud pus clusters on the veins round the caller and ripen them, hold off or let Breached nodes break, break the rib nearest the caller
@@ -49,6 +51,11 @@ public final class InvasionCommands
                 .then(literal("tp").executes(InvasionCommands::teleport))
                 .then(literal("mass").then(argument("amount", DoubleArgumentType.doubleArg()).executes(InvasionCommands::mass)))
                 .then(literal("grow").executes(InvasionCommands::grow))
+                .then(literal("stage")
+                        .then(literal("gathering").executes(context -> stage(context, HarvestStage.GATHERING)))
+                        .then(literal("call").executes(context -> stage(context, HarvestStage.CALL)))
+                        .then(literal("descent").executes(context -> stage(context, HarvestStage.DESCENT)))
+                        .then(literal("harvest").executes(context -> stage(context, HarvestStage.HARVEST))))
                 .then(literal("gorger").executes(context -> gorger(context, false, false))
                         .then(literal("full").executes(context -> gorger(context, true, false)))
                         .then(literal("spin").executes(context -> gorger(context, true, true))))
@@ -65,6 +72,20 @@ public final class InvasionCommands
                                 .executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), false))
                                 .then(literal("spreader").executes(context -> cocoon(context, IntegerArgumentType.getInteger(context, "percent"), true)))))
                 .then(literal("spreader").executes(InvasionCommands::spreader))
+                .then(literal("valve").then(literal("burst").executes(context -> burstValves(context, false))
+                        .then(literal("all").executes(context -> burstValves(context, true)))))
+                .then(literal("harvest").executes(InvasionCommands::harvestReport)
+                        .then(literal("jump").then(argument("radius", IntegerArgumentType.integer(0, 4096))
+                                .executes(context -> harvestJump(context, IntegerArgumentType.getInteger(context, "radius"))))))
+                .then(literal("descent")
+                        .then(literal("skip").then(argument("seconds", IntegerArgumentType.integer(0))
+                                .executes(context -> descent(context, IntegerArgumentType.getInteger(context, "seconds"), false))))
+                        .then(literal("dock").executes(context -> descent(context, 0, true))))
+                .then(literal("spore").executes(context -> spore(context, true))
+                        .then(literal("anywhere").executes(context -> spore(context, false))))
+                .then(literal("artery").executes(InvasionCommands::arteryReport)
+                        .then(literal("grow").executes(InvasionCommands::arteryGrow))
+                        .then(literal("cut").executes(InvasionCommands::arteryCut)))
                 .then(literal("nexus").executes(context -> nexus(context, false))
                         .then(literal("grow").executes(context -> nexus(context, true))))
                 .then(literal("pustules").executes(context -> pustules(context, false))
@@ -146,9 +167,11 @@ public final class InvasionCommands
         {
             double distance = Math.sqrt((breach.x() - position.x) * (breach.x() - position.x) + (breach.z() - position.z) * (breach.z() - position.z));
             context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
-                    "%s at %d, %s, %d (%.0f blocks): mass %.1f, ribs %d/%d (at most %d, %d broken), reach %d, %d columns taken, suture %d/%d%s, %s",
+                    "%s at %d, %s, %d (%.0f blocks): %s, mass %.1f%s, ribs %d/%d (at most %d, %d broken), reach %d, %d columns taken, suture %d/%d%s, %s",
                     breach.isFormed() ? "Breach" : "Unformed breach", breach.x(), breach.isFormed() ? String.valueOf(breach.y()) : "?", breach.z(),
-                    distance, breach.mass(), breach.ribs(), BreachGrowth.ribsDue(breach.mass()), breach.siege().maxRibs(),
+                    distance, breach.stage().name().toLowerCase(Locale.ROOT), breach.mass(),
+                    breach.stage().massToNext(breach.mass()) > 0 ? String.format(Locale.ROOT, " (%.0f to the next stage)", breach.stage().massToNext(breach.mass())) : "",
+                    breach.ribs(), BreachGrowth.ribsDue(breach.mass()), breach.siege().maxRibs(),
                     BreachClosing.broken(breach.ribs(), breach.siege().brokenMask()), BreachGrowth.reach(breach.ribs()), breach.front(),
                     breach.siege().paid(), breach.sutureCost(), breach.siege().isClosing() ? ", drawing shut" : "",
                     breach.isFitted() ? Math.round(breach.wetShare() * 100) + "% of its land wet" : "not yet refitted for water")), false);
@@ -213,6 +236,37 @@ public final class InvasionCommands
         }
         core.hurry();
         context.getSource().sendSuccess(() -> Component.literal("The breach grows all it is due at once"), true);
+        return 1;
+    }
+
+    /**
+     * Sets the nearest breach's mass to where a stage starts, growing every rib it may if its tear is loaded, and tells the clients at once.
+     */
+    private static int stage(CommandContext<CommandSourceStack> context, HarvestStage stage)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        int lastRib = InvasionBalance.RIB_MASS[breach.siege().maxRibs() - 1];
+        breach.setMass(Math.max(lastRib, stage.fromMass()));
+        // The harvest waits for the tentacle to dock: it docks at once
+        if (stage == HarvestStage.HARVEST && !breach.isDocked())
+            BreachDescent.dockNow(breach, level.getGameTime());
+        BreachState.get(level).changed();
+        boolean grown = breach.ribs() >= breach.siege().maxRibs();
+        if (!grown && breach.isFormed() && level.getBlockEntity(breach.core()) instanceof BreachCoreTile core)
+        {
+            core.hurry();
+            grown = true;
+        }
+        BreachSkies.tick(level);
+        boolean ribsGrown = grown;
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "The breach holds %.0f mass, enough for the %s%s",
+                breach.mass(), stage.name().toLowerCase(Locale.ROOT),
+                ribsGrown ? "" : "; its ribs grow when its tear next loads")), true);
         return 1;
     }
 
@@ -534,6 +588,176 @@ public final class InvasionCommands
             return 0;
         }
         context.getSource().sendSuccess(() -> Component.literal("A nexus took root"), true);
+        return 1;
+    }
+
+    /**
+     * Each of the nearest breach's infestations: how much of its artery is laid and whether it is cut.
+     */
+    private static int arteryReport(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        int count = 0;
+        for (var infestation : InfestationState.get(level).all())
+        {
+            if (infestation.node() != breach.node())
+                continue;
+            count++;
+            int length = Arteries.path(breach, infestation).size();
+            context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Nexus at %s: artery %d/%d%s",
+                    infestation.nexus().toShortString(), infestation.artery(), length,
+                    infestation.isCut() ? ", cut " + (level.getGameTime() - infestation.cutAt()) / 20 + " s ago" : "")), false);
+        }
+        if (count == 0)
+            context.getSource().sendSuccess(() -> Component.literal("The breach holds no infestation"), false);
+        else if (!breach.stage().atLeast(HarvestStage.GATHERING))
+            context.getSource().sendSuccess(() -> Component.literal("It runs no arteries before the gathering"), false);
+        return count;
+    }
+
+    private static int burstValves(CommandContext<CommandSourceStack> context, boolean all)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.isDocked() || breach.isSevered())
+        {
+            context.getSource().sendFailure(Component.literal("Its tentacle isn't docked"));
+            return 0;
+        }
+        int burst = 0;
+        for (var valve : level.getEntities(InvasionContent.TENTACLE_VALVE, valve -> valve.isAlive() && valve.node() == breach.node()))
+        {
+            valve.hurtServer(level, level.damageSources().genericKill(), Float.MAX_VALUE);
+            burst++;
+            if (!all)
+                break;
+        }
+        int done = burst;
+        context.getSource().sendSuccess(() -> Component.literal(done == 0 ? "No valve hangs loaded" : "Burst " + done + " valves"
+                + (breach.isSevered() ? ", and its tentacle tore loose" : "")), true);
+        return done;
+    }
+
+    private static int harvestReport(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        int towers = CapillaryTowers.sites(level, breach).size();
+        context.getSource().sendSuccess(() -> Component.literal(breach.harvestRadius() <= 0 ? "It has not begun its harvest"
+                : String.format(Locale.ROOT, "Its harvest has eaten out to %d blocks, %d columns round that ring; %d towers planned", breach.harvestRadius(),
+                        breach.harvestIndex(), towers)), false);
+        return breach.harvestRadius();
+    }
+
+    private static int harvestJump(CommandContext<CommandSourceStack> context, int radius)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (breach.stage() != HarvestStage.HARVEST)
+        {
+            context.getSource().sendFailure(Component.literal("It is not harvesting"));
+            return 0;
+        }
+        BreachHarvest.jump(level, breach, radius);
+        context.getSource().sendSuccess(() -> Component.literal("Its harvest's front jumps out to " + breach.harvestRadius() + " blocks"), true);
+        return 1;
+    }
+
+    private static int descent(CommandContext<CommandSourceStack> context, int seconds, boolean dock)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        if (!breach.stage().atLeast(HarvestStage.DESCENT))
+        {
+            context.getSource().sendFailure(Component.literal("Its tentacle descends only from the descent on"));
+            return 0;
+        }
+        if (dock)
+            BreachDescent.dockNow(breach, level.getGameTime());
+        else
+            BreachDescent.skip(breach, level.getGameTime(), seconds * 20L);
+        BreachState.get(level).changed();
+        BreachSkies.tick(level);
+        long elapsed = level.getGameTime() - breach.descentFrom();
+        context.getSource().sendSuccess(() -> Component.literal(dock ? "Its tentacle docks" : String.format(Locale.ROOT, "Its tentacle is %d s into its descent, %s",
+                elapsed / 20, TentacleDescent.at(elapsed).phase().name().toLowerCase(Locale.ROOT))), true);
+        return 1;
+    }
+
+    private static int spore(CommandContext<CommandSourceStack> context, boolean here)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null || !breach.isFormed())
+            return 0;
+        var at = BlockPos.containing(context.getSource().getPosition());
+        var spot = here ? SporeClumps.dropAt(level, breach, at.getX(), at.getZ()) : SporeClumps.drop(level, breach);
+        if (spot == null)
+        {
+            context.getSource().sendFailure(Component.literal(here ? "The land here is taken or not loaded" : "No untainted, loaded land under its overcast"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("A clump of spores falls toward " + spot.toShortString()), true);
+        return 1;
+    }
+
+    private static int arteryGrow(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var breach = nearest(context, level);
+        if (breach == null)
+            return 0;
+        Arteries.hurry(level, breach.node());
+        context.getSource().sendSuccess(() -> Component.literal("The breach's arteries grow whole where their ground is loaded"), true);
+        return 1;
+    }
+
+    /**
+     * Cuts the artery lying nearest the caller, as a blade would.
+     */
+    private static int arteryCut(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return 0;
+        var at = BlockPos.containing(context.getSource().getPosition());
+        BlockPos nearest = null;
+        for (var pos : BlockPos.betweenClosed(at.offset(-16, -6, -16), at.offset(16, 6, 16)))
+            if (level.getBlockState(pos).is(InvasionContent.BREACH_ARTERY) && (nearest == null || pos.distSqr(at) < nearest.distSqr(at)))
+                nearest = pos.immutable();
+        if (nearest == null)
+        {
+            context.getSource().sendFailure(Component.literal("No artery lies within 16 blocks"));
+            return 0;
+        }
+        level.destroyBlock(nearest, false);
+        var cut = nearest;
+        context.getSource().sendSuccess(() -> Component.literal("Cut the artery at " + cut.toShortString()), true);
         return 1;
     }
 

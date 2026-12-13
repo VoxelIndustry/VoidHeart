@@ -22,7 +22,7 @@ import java.util.UUID;
 
 /**
  * Once a second, each player's corruption drifts with where they stand: it climbs in the dungeons, the Daedalus, the Underway and the Shores, each to a ceiling of
- * its own, holds in a fissure's seep, climbs on a breach's flesh, and fades anywhere else, the pockets included.
+ * its own, holds in a fissure's seep, climbs on a breach's flesh and under its overcast, deeper as it nears the harvest, and fades anywhere else, the pockets included.
  */
 public final class VoidExposure
 {
@@ -107,9 +107,7 @@ public final class VoidExposure
             return CorruptionBalance.SHORES;
         if (VoidFissures.strengthAt(level, player.getX(), player.getY(), player.getZ()) > 0)
             return CorruptionBalance.SEEP;
-        if (Breaches.inFlesh(level, player))
-            return CorruptionBalance.BREACH;
-        return null;
+        return InvasionDepth.of(Breaches.fleshUnder(level, player), Breaches.overcastOver(level, player.getX(), player.getZ()));
     }
 
     public static void onLeave(ServerPlayer player)

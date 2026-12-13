@@ -15,7 +15,8 @@ import java.util.Random;
 
 /**
  * The blocks of meat and bone around the breach, in a still sky with +y straight up and the player at the origin. Built once from the seed, off the render thread.
- * The camera never leaves the origin, so what faces it and what is hidden is settled here once and for all.
+ * For the curse the camera never leaves the origin, so what faces it and what is hidden is settled here once and for all; a mass placed in the world is
+ * kept whole, as it may be seen from anywhere.
  * <p>
  * The flesh is a heap of lumps. Each lump is a small rough voxel blob on a grid of its own, so that its cubes line up as blocks do while no line carries on from one lump into the next.
  * Bone grows out of the lumps as stacks of tapering cuboids.
@@ -211,15 +212,24 @@ final class RaptureMassMesh
     private byte[]  sprites;
     private int     quads;
 
-    private RaptureMassMesh(long seed)
+    // Kept whole for any view, as a mass placed in the world is, rather than trimmed to what the origin sees
+    private final boolean anyView;
+
+    private RaptureMassMesh(long seed, boolean anyView)
     {
+        this.anyView = anyView;
         shape = new RaptureMassShape(seed);
         random = new Random(seed * 31 + 7);
     }
 
     static RaptureMassMesh build(long seed)
     {
-        var mesh = new RaptureMassMesh(seed);
+        return build(seed, false);
+    }
+
+    static RaptureMassMesh build(long seed, boolean anyView)
+    {
+        var mesh = new RaptureMassMesh(seed, anyView);
         mesh.placeLumps();
         mesh.placeCubes();
         mesh.growBone();
@@ -443,6 +453,14 @@ final class RaptureMassMesh
         return false;
     }
 
+    /**
+     * Whether a face is turned from the origin, where the curse's camera stays, and so never seen; for a mass seen from anywhere, none is.
+     */
+    private boolean turnedAway(Vector3f normal, Vector3f at)
+    {
+        return !anyView && normal.dot(at) > FACING_SLACK * at.length();
+    }
+
     private void placeCubes()
     {
         var normal = new Vector3f();
@@ -488,7 +506,7 @@ final class RaptureMassMesh
 
             normal.set(FACE_DIRS[face][0], FACE_DIRS[face][1], FACE_DIRS[face][2]).mul(lump.rotation);
             at.set(center).add(normal.x * half, normal.y * half, normal.z * half);
-            if (normal.dot(at) > FACING_SLACK * at.length())
+            if (turnedAway(normal, at))
                 continue;
             // Buried in another lump: the middle and all four corners of the face are inside something
             if (faceBuried(lump, normal, at, half, face))
@@ -826,7 +844,7 @@ final class RaptureMassMesh
                 u.set(tan[0], tan[1], tan[2]).mul(box.rotation);
                 v.set(normal).cross(u);
                 faceCenter.set(box.center).add(normal.x * Math.abs(normalHalf), normal.y * Math.abs(normalHalf), normal.z * Math.abs(normalHalf));
-                if (normal.dot(faceCenter) > FACING_SLACK * faceCenter.length())
+                if (turnedAway(normal, faceCenter))
                     continue;
 
                 emitFace(box, normal, u, v, uHalf, vHalf, Math.abs(normalHalf), phase);

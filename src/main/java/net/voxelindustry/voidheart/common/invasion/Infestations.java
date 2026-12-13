@@ -49,18 +49,20 @@ public final class Infestations
     }
 
     /**
-     * Whether a breach may still have a spreader born: its infestations, the spreaders out seeking and, unless only those already born count, the
-     * cocoons holding one, together short of {@link InvasionBalance#INFESTATIONS_MAX}.
+     * Whether a breach may still have a spreader born or a clump of spores dropped: its infestations, the spreaders out seeking, the clumps falling and,
+     * unless only those already born count, the cocoons holding one, together short of its stage's cap ({@link SporeRain#cap}).
      */
     public static boolean roomForSpreader(ServerLevel level, long node, boolean countCocoons)
     {
         // A closed breach has none born for it
-        if (BreachState.get(level).breach(node) == null)
+        var breach = BreachState.get(level).breach(node);
+        if (breach == null)
             return false;
         int pending = level.getEntities(InvasionContent.SPREADER, spreader -> spreader.isAlive() && spreader.node() == node).size();
         if (countCocoons)
             pending += level.getEntities(InvasionContent.COCOON, cocoon -> cocoon.isAlive() && cocoon.holdsSpreader() && cocoon.node() == node).size();
-        return planted(level, node) + pending < InvasionBalance.INFESTATIONS_MAX;
+        pending += SporeClumps.falling(node);
+        return planted(level, node) + pending < SporeRain.cap(breach.stage());
     }
 
     /**
@@ -89,6 +91,15 @@ public final class Infestations
         BreachState.get(level).changed();
         if (level.isLoaded(breach.core()) && level.getBlockEntity(breach.core()) instanceof BreachCoreTile core)
             core.fed(level);
+    }
+
+    /**
+     * Mass an infestation took in, passed on to its breach unless its artery is cut.
+     */
+    public static void feedFrom(ServerLevel level, InfestationState.Infestation infestation, float mass)
+    {
+        if (!infestation.isCut())
+            feed(level, infestation.node(), mass);
     }
 
     /**

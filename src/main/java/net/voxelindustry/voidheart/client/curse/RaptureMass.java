@@ -31,6 +31,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.voxelindustry.voidheart.client.curse.sky.CurseSkyUniform;
 import net.voxelindustry.voidheart.common.curse.RaptureLift;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector4f;
 import org.joml.Vector4fc;
 import org.jspecify.annotations.Nullable;
@@ -45,8 +47,11 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The sky tears at the zenith and something forces its way through, out of blocks of meat and bone, with a painted gullet behind them and, far down it, an eye that stares at the player.
  * The cubes keep real depth among themselves, squeezed into the far end of the depth range where everything else in the world stands in front of them.
+ * <p>
+ * A breach's sky tear is the same mass, placed over its breach instead of overhead: it writes its own uniforms through {@link Uniforms} with where to
+ * draw it, and draws with {@link #draw(RenderPass, GpuBufferSlice, GpuBufferSlice)}.
  */
-final class RaptureMass implements AutoCloseable
+public final class RaptureMass implements AutoCloseable
 {
     private static final String UNIFORM_NAME = "CurseBreach";
 
@@ -112,9 +117,10 @@ final class RaptureMass implements AutoCloseable
     // Everything moves in steps of this many ticks
     private static final float WRITHE_STEP_TICKS = 3;
 
-    private static final int UNIFORM_SIZE = new Std140SizeCalculator().putVec4().putVec4().putVec4().get();
+    private static final int UNIFORM_SIZE = new Std140SizeCalculator().putVec4().putVec4().putVec4().putMat4f().get();
+    private static final Matrix4fc OVERHEAD = new Matrix4f();
 
-    private static @Nullable DynamicGpuDataStorageMapped<Data> storage;
+    private static final Uniforms                              CURSE = new Uniforms("Curse breach UBO");
     private static @Nullable GpuBuffer                         quad;
 
     private final int endTick;
@@ -130,8 +136,72 @@ final class RaptureMass implements AutoCloseable
 
     RaptureMass(long seed, int endTick)
     {
+        this(seed, endTick, false);
+    }
+
+    /**
+     * @param anyView whether it is kept whole for being seen from anywhere, as a mass placed in the world is, rather than only from the origin
+     */
+    private RaptureMass(long seed, int endTick, boolean anyView)
+    {
         this.endTick = endTick;
-        building = CompletableFuture.supplyAsync(() -> Built.of(seed), Util.backgroundExecutor());
+        building = CompletableFuture.supplyAsync(() -> Built.of(seed, anyView), Util.backgroundExecutor());
+    }
+
+    /**
+     * A mass drawn wherever its owner places it, for as long as it likes, and so seen from any side.
+     */
+    public RaptureMass(long seed)
+    {
+        this(seed, Integer.MAX_VALUE, true);
+    }
+
+    /**
+     * Uploads the mass once it is built, which must happen with no render pass open. Whether it is ready to draw.
+     */
+    public boolean upload()
+    {
+        if (building != null && building.isDone())
+        {
+            upload(building.join());
+            building = null;
+        }
+        return mesh != null;
+    }
+
+    /**
+     * Uniforms for masses drawn somewhere of their owner's choosing, rolled over once a frame.
+     */
+    public static final class Uniforms
+    {
+        private final String                                      name;
+        private @Nullable DynamicGpuDataStorageMapped<Data> storage;
+
+        public Uniforms(String name)
+        {
+            this.name = name;
+        }
+
+        /**
+         * Must be called once a frame before any write, with no render pass open.
+         */
+        public void beginFrame()
+        {
+            if (storage == null)
+                storage = new DynamicGpuDataStorageMapped<>(name, UNIFORM_SIZE, GpuBuffer.USAGE_UNIFORM, 4);
+            storage.endFrame();
+        }
+
+        /**
+         * @param motion as {@code BreachMotion}: opened, slammed shut, widened, seconds in steps
+         * @param core   as {@code BreachCore}: torn, pupil, the eye's radius, how much of it shows
+         * @param place  from the still sky's frame, the tear overhead at 40 units, to where it is drawn round the camera
+         */
+        public GpuBufferSlice write(Vector4fc motion, Vector4fc core, Matrix4fc place)
+        {
+            double yaw = Math.toRadians(Minecraft.getInstance().gameRenderer.mainCamera().yRot());
+            return storage.writeData(new Data(motion, core, new Vector4f((float) Math.cos(yaw), (float) Math.sin(yaw), 0, 0), place));
+        }
     }
 
     private boolean shows(float now)
@@ -170,17 +240,13 @@ final class RaptureMass implements AutoCloseable
         float rising = Mth.clamp((now - RaptureLift.LIFT_TICK) / Math.max(1, endTick - RaptureLift.LIFT_TICK), 0, 1);
         float reveal = Mth.clamp((opening - CORE_FROM) / (1 - CORE_FROM), 0, 1);
 
-        // Interpolated within the frame, and not from Mth's table, which would turn the eye in small steps
-        double yaw = Math.toRadians(Minecraft.getInstance().gameRenderer.mainCamera().yRot());
-
-        if (storage == null)
-            storage = new DynamicGpuDataStorageMapped<>("Curse breach UBO", UNIFORM_SIZE, GpuBuffer.USAGE_UNIFORM, 4);
-        storage.endFrame();
-        uniform = storage.writeData(new Data(
+        // The camera's yaw, interpolated within the frame and not from Mth's table, which would turn the eye in small steps, goes in with the rest
+        CURSE.beginFrame();
+        uniform = CURSE.write(
                 new Vector4f(opening, snap, widen, Mth.floor(now / WRITHE_STEP_TICKS) * WRITHE_STEP_TICKS / 20),
                 new Vector4f(opening * (1 - snap * snap), Mth.lerp(rising, PUPIL_START, PUPIL_END),
                         Mth.lerp(rising, CORE_SIZE_START, CORE_SIZE_END), Mth.ceil(reveal * CORE_STEPS) / CORE_STEPS),
-                new Vector4f((float) Math.cos(yaw), (float) Math.sin(yaw), 0, 0)));
+                OVERHEAD);
     }
 
     private void upload(Built built)
@@ -247,7 +313,16 @@ final class RaptureMass implements AutoCloseable
      */
     void draw(RenderPass renderPass, GpuBufferSlice sky)
     {
-        if (uniform == null || mesh == null || tear == null || quad == null || deepTexture == null || coreTexture == null)
+        if (uniform != null)
+            draw(renderPass, sky, uniform);
+    }
+
+    /**
+     * Draws it with uniforms of its owner's writing, once it is ready.
+     */
+    public void draw(RenderPass renderPass, GpuBufferSlice sky, GpuBufferSlice uniform)
+    {
+        if (mesh == null || tear == null || quad == null || deepTexture == null || coreTexture == null)
             return;
 
         var quadIndices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
@@ -291,19 +366,19 @@ final class RaptureMass implements AutoCloseable
 
     private record Built(RaptureMassMesh mesh, int[] tear)
     {
-        private static Built of(long seed)
+        private static Built of(long seed, boolean anyView)
         {
-            var mesh = RaptureMassMesh.build(seed);
+            var mesh = RaptureMassMesh.build(seed, anyView);
             return new Built(mesh, mesh.shape().bakeTear());
         }
     }
 
-    private record Data(Vector4fc motion, Vector4fc core, Vector4fc turn) implements DynamicGpuDataStorage.DynamicGpuData
+    private record Data(Vector4fc motion, Vector4fc core, Vector4fc turn, Matrix4fc place) implements DynamicGpuDataStorage.DynamicGpuData
     {
         @Override
         public void write(ByteBuffer buffer)
         {
-            Std140Builder.intoBuffer(buffer).putVec4(motion).putVec4(core).putVec4(turn);
+            Std140Builder.intoBuffer(buffer).putVec4(motion).putVec4(core).putVec4(turn).putMat4f(place);
         }
     }
 }

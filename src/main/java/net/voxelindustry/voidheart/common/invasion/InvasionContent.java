@@ -45,6 +45,9 @@ public final class InvasionContent
     public static Block BREACH_TENTACLE;
     public static Block BREACH_ACID;
     public static Block BREACH_VEIN;
+    public static Block BREACH_ARTERY;
+    public static Block HARVESTED_GROUND;
+    public static Block BREACH_CAPILLARY;
     public static Block BREACH_PUSTULE;
     public static Block FLESH_NEXUS;
 
@@ -57,12 +60,15 @@ public final class InvasionContent
     public static EntityType<Gorger> GORGER;
     public static EntityType<Lamprey> LAMPREY;
     public static EntityType<BreachCocoon> COCOON;
+    public static EntityType<TentacleValve> TENTACLE_VALVE;
     public static EntityType<BreachCocoon> ROE;
     public static EntityType<Skate> SKATE;
     public static EntityType<BileTentacle> BILE_TENTACLE;
     public static EntityType<Spreader> SPREADER;
     // A gnat of the swarm over infested ground, spawned by each client for its own clouds
     public static SimpleParticleType SWARM_GNAT;
+    public static SimpleParticleType SPORE;
+    public static SimpleParticleType SPORE_CLUMP;
 
     public static final ResourceKey<DamageType> PUSTULE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "pustule"));
 
@@ -75,6 +81,8 @@ public final class InvasionContent
     public static void register()
     {
         SWARM_GNAT = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "swarm_gnat"), FabricParticleTypes.simple(true));
+        SPORE = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "spore"), FabricParticleTypes.simple(false));
+        SPORE_CLUMP = Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, "spore_clump"), FabricParticleTypes.simple(true));
         var coreId = Identifier.fromNamespaceAndPath(MODID, "breach_core");
         BREACH_CORE = Registry.register(BuiltInRegistries.BLOCK, coreId, new BreachCoreBlock(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
@@ -133,6 +141,24 @@ public final class InvasionContent
                 .strength(0.2F)
                 .sound(SoundType.SCULK_VEIN)
                 .pushReaction(PushReaction.POPPED), true);
+
+        BREACH_ARTERY = VoidHeartBlocks.registerBlock("breach_artery", BreachArteryBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_NYLIUM)
+                .noOcclusion()
+                .strength(0.8F)
+                .sound(SoundType.SLIME_BLOCK)
+                .pushReaction(PushReaction.POPPED), false);
+
+        HARVESTED_GROUND = VoidHeartBlocks.registerBlock("harvested_ground", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_LIGHT_GRAY)
+                .strength(0.6F)
+                .sound(SoundType.SUSPICIOUS_GRAVEL), true);
+
+        BREACH_CAPILLARY = VoidHeartBlocks.registerBlock("breach_capillary", BreachCapillaryBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_STEM)
+                .noOcclusion()
+                .strength(1F)
+                .sound(SoundType.SCULK), false);
 
         var pustuleId = Identifier.fromNamespaceAndPath(MODID, "breach_pustule");
         BREACH_PUSTULE = Registry.register(BuiltInRegistries.BLOCK, pustuleId, new BreachPustuleBlock(BlockBehaviour.Properties.of()
@@ -201,6 +227,15 @@ public final class InvasionContent
                 .build(cocoonKey));
         FabricDefaultAttributeRegistry.register(COCOON, BreachCocoon.createAttributes());
 
+        var valveKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "tentacle_valve"));
+        TENTACLE_VALVE = Registry.register(BuiltInRegistries.ENTITY_TYPE, valveKey, EntityType.Builder.of(TentacleValve::new, MobCategory.MISC)
+                .sized(0.9F, 1.1F)
+                .eyeHeight(0.7F)
+                .clientTrackingRange(16)
+                .updateInterval(1)
+                .build(valveKey));
+        FabricDefaultAttributeRegistry.register(TENTACLE_VALVE, TentacleValve.createAttributes());
+
         // Roe is a cocoon's body under water, its own kind so it is drawn as roe and hatches a skate
         var roeKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "breach_roe"));
         ROE = Registry.register(BuiltInRegistries.ENTITY_TYPE, roeKey, EntityType.Builder.of(BreachCocoon::new, MobCategory.MONSTER)
@@ -235,6 +270,13 @@ public final class InvasionContent
                 .build(tentacleKey));
 
         Breaches.install();
+        BreachSkies.install();
+        Arteries.install();
+        SporeClumps.install();
+        CapillaryTowers.install();
+        BreachHarvest.install();
+        HarvestLift.install();
+        TentacleValves.install();
         Swarm.install();
     }
 
@@ -244,6 +286,17 @@ public final class InvasionContent
     public static boolean isFlesh(Block block)
     {
         return flesh.contains(block);
+    }
+
+    /**
+     * Whether a block is anything a breach grew: its flesh in all its forms, its arteries, or its bile.
+     */
+    public static boolean isWork(net.minecraft.world.level.block.state.BlockState state)
+    {
+        if (flesh.contains(state.getBlock()) || state.is(BREACH_ARTERY) || state.is(BREACH_CAPILLARY))
+            return true;
+        var fluid = state.getFluidState().getType();
+        return fluid == ACID || fluid == ACID_FLOWING;
     }
 
     public static BlockState ribState(RibPlan.Part part)

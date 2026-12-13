@@ -56,6 +56,7 @@ public class FleshNexusTile extends BlockEntity
         if (infestation == null)
             return;
         spread(level, infestation);
+        Arteries.grow(level, infestation, false);
         if (level.getGameTime() % InvasionBalance.NEXUS_DISSOLVE_TICKS == 0)
             consume(level, infestation);
         if (level.getGameTime() % 30 == 0)
@@ -121,7 +122,7 @@ public class FleshNexusTile extends BlockEntity
         }
         if (changed > 0 || rate > 0)
             InfestationState.get(level).changed();
-        Infestations.feed(level, infestation.node(), changed * InvasionBalance.NEXUS_BLOCK_MASS);
+        Infestations.feedFrom(level, infestation, changed * InvasionBalance.NEXUS_BLOCK_MASS);
     }
 
     /**
@@ -181,7 +182,7 @@ public class FleshNexusTile extends BlockEntity
                 level.addFreshEntity(gorger);
             }
         }
-        Infestations.feed(level, infestation.node(), mob.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
+        Infestations.feedFrom(level, infestation, mob.getMaxHealth() * InvasionBalance.ACID_LIFE_MASS);
         mob.discard();
     }
 }

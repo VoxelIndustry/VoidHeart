@@ -27,8 +27,15 @@ public final class CorruptionBalance
     /** The Shores fill the whole gauge at twice every other depth's pace. */
     public static final int       SHORES_FILL_MINUTES = FILL_MINUTES / 2;
     public static final VoidDepth SHORES    = new VoidDepth("shores", Corruption.MAX, (float) Corruption.MAX / SHORES_FILL_MINUTES);
-    // A breach's flesh, standing in the overworld, as deep as the shallowest dungeons
-    public static final VoidDepth BREACH    = VoidDepth.filling("breach", 64);
+    // A breach's flesh, its own or an infestation's, standing in the overworld: a little deeper than the deepest dungeon at first, deepening as the
+    // breach calls its sky tear, its tentacle descends and the harvest starts, until it is as deep as a sanctum
+    public static final VoidDepth BREACH         = VoidDepth.filling("breach", 64);
+    public static final VoidDepth BREACH_CALL    = VoidDepth.filling("breach_call", 75);
+    public static final VoidDepth BREACH_DESCENT = VoidDepth.filling("breach_descent", 80);
+    public static final VoidDepth BREACH_HARVEST = VoidDepth.filling("breach_harvest", 90);
+    // Anywhere under a gathering breach's overcast, flesh or not, as deep as a middling dungeon, and deeper once its sky tear is called
+    public static final VoidDepth OVERCAST        = VoidDepth.filling("overcast", 40);
+    public static final VoidDepth OVERCAST_CALLED = VoidDepth.filling("overcast_called", 50);
 
     /** How fast corruption falls away out of the void's reach, so a full gauge empties in a little over two hours of play. */
     public static final float FADE_PER_MINUTE = 1;
