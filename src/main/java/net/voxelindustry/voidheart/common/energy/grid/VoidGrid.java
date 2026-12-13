@@ -9,6 +9,7 @@ import net.voxelindustry.voidheart.common.energy.IVoidHolder;
 import net.voxelindustry.voidheart.common.energy.VoidNetworkProvider;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeSources;
+import net.voxelindustry.voidheart.common.energy.fold.ReverseFieldFolds;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
@@ -22,7 +23,8 @@ import java.util.WeakHashMap;
 
 /**
  * The void grid of one level: its loaded pylons and lanterns, the arcs between them and the holders in the pylons' fields. It rebuilds its layout when a pylon or bundle
- * changes and every few seconds for line of sight, and settles its ledger before anything else in the level ticks.
+ * changes and every few seconds for line of sight, and settles its ledger before anything else in the level ticks. Reverse Field Folds reaching into
+ * it are handed to the ledger as feeds each tick.
  */
 public final class VoidGrid
 {
@@ -124,9 +126,13 @@ public final class VoidGrid
         long time = level.getGameTime();
         if (grid.dirty || time - grid.lastRebuild >= VoidGridBalance.REBUILD_TICKS)
             grid.rebuild(level, time);
+        grid.ledger.setFeeds(ReverseFieldFolds.feedsInto(level, grid.ledger));
         grid.ledger.startTick(time);
         if (time % VoidGridBalance.DISPLAY_TICKS == 0)
+        {
             grid.display();
+            ReverseFieldFolds.display(level, grid.ledger);
+        }
     }
 
     /**

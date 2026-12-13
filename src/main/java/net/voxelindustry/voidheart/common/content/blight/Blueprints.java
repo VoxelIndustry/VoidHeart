@@ -43,8 +43,10 @@ public final class Blueprints
     public static final Identifier HUNGER_BENEATH = Identifier.fromNamespaceAndPath(MODID, "hunger_beneath");
     /** Learned on first setting foot in the Underway, never from a contraption. */
     public static final Identifier IMPURE_REINCARNATION = Identifier.fromNamespaceAndPath(MODID, "impure_reincarnation");
+    /** Learned on first setting foot in the Underway, never from a contraption. */
+    public static final Identifier REVERSE_FIELD_FOLD = Identifier.fromNamespaceAndPath(MODID, "reverse_field_fold");
     public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS, CONTRAVOID_PYLON, HUNGER_BENEATH,
-            IMPURE_REINCARNATION);
+            IMPURE_REINCARNATION, REVERSE_FIELD_FOLD);
 
     /** The litany a mausoleum's sarcophagus favours. */
     public static final Identifier FUNERARY_FLAME = Identifier.fromNamespaceAndPath(MODID, "funerary_flame");

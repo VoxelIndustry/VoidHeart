@@ -19,6 +19,8 @@ import java.util.Map;
  *     <li><b>Machines</b> draw. What a machine asked last tick is delivered ahead at the start of the next one, the longest-running machines first, so a
  *     steady draw keeps its power when a new machine starts. Anything beyond that is routed when it is asked.</li>
  *     <li><b>Holders</b> inside a field are filled from what is left in transit, and drained when transit isn't enough.</li>
+ *     <li><b>Feeds</b>, a Reverse Field Fold's reach into this grid, hand energy drawn elsewhere straight to the pylons they name. Each tops up at the start
+ *     of a tick to what those pylons could pass, and serves machines as a holder's store does, never charging holders.</li>
  * </ul>
  * Energy only moves through pylons with cap left this tick, and is never lost on the way. What waits in transit or ahead at a machine is at most a tick's
  * worth, and isn't saved.
@@ -28,6 +30,17 @@ public final class VoidGridLedger
     public interface Holders
     {
         @Nullable IVoidHolder at(BlockPos pos);
+    }
+
+    /**
+     * Energy drawn from somewhere outside this grid and handed straight to some of its pylons.
+     *
+     * @param key    names the feed from tick to tick, so what it holds carries over
+     * @param pylons the pylons it hands energy to, as indices into the layout given with it
+     * @param source draws up to an amount from wherever the feed comes from, and returns what it got
+     */
+    public record Feed(Object key, int[] pylons, java.util.function.LongUnaryOperator source)
+    {
     }
 
     /**
@@ -63,6 +76,9 @@ public final class VoidGridLedger
     private final Map<BlockPos, Long>     ready     = new HashMap<>();
     private final Map<BlockPos, Consumer> consumers = new HashMap<>();
     private final Map<BlockPos, long[]>   holderUse = new HashMap<>();
+    private final Map<Object, Long>       feedHeld  = new HashMap<>();
+    private final Map<Object, Long>       feedTaken = new HashMap<>();
+    private List<Feed>                    feeds     = List.of();
 
     private long[]                    throughputSum = new long[0];
     private long[]                    arcSum        = new long[0];
@@ -96,6 +112,58 @@ public final class VoidGridLedger
     }
 
     /**
+     * The feeds reaching this grid, their pylons numbered by the current layout. What a feed no longer given held is lost, at most a tick's worth for
+     * its pylons, as what waits in transit would be.
+     */
+    public void setFeeds(List<Feed> feeds)
+    {
+        this.feeds = List.copyOf(feeds);
+        var keys = new java.util.HashSet<>();
+        for (var feed : this.feeds)
+            keys.add(feed.key());
+        feedHeld.keySet().retainAll(keys);
+        feedTaken.keySet().retainAll(keys);
+    }
+
+    /**
+     * What a feed holds now, drawn and not yet handed on.
+     */
+    public long feedHeld(Object key)
+    {
+        return feedHeld.getOrDefault(key, 0L);
+    }
+
+    /**
+     * What a feed handed on since the last call, then starts counting again.
+     */
+    public long takeFeedTaken(Object key)
+    {
+        var taken = feedTaken.remove(key);
+        return taken == null ? 0 : taken;
+    }
+
+    /**
+     * Tops each feed up to what its pylons could pass in a tick. Its source is drawn only for what it lacks, so a feed nothing takes from draws nothing.
+     */
+    private void fillFeeds()
+    {
+        for (var feed : feeds)
+        {
+            long room = 0;
+            for (int pylon : feed.pylons())
+                if (pylon >= 0 && pylon < layout.pylons().size())
+                    room = Math.min(LIMIT, room + layout.pylons().get(pylon).cap());
+            long held = feedHeld.getOrDefault(feed.key(), 0L);
+            long want = room - held;
+            if (want <= 0)
+                continue;
+            long got = Math.clamp(feed.source().applyAsLong(want), 0, want);
+            if (got > 0)
+                feedHeld.put(feed.key(), held + got);
+        }
+    }
+
+    /**
      * Called before anything in the level ticks: caps refill, then last tick's asks are delivered ahead and holders are charged.
      */
     public void startTick(long tick)
@@ -122,6 +190,7 @@ public final class VoidGridLedger
                 iterator.remove();
             }
         }
+        fillFeeds();
         settle();
     }
 
@@ -137,6 +206,7 @@ public final class VoidGridLedger
         var supplies = new Supplies();
         supplies.addTransit();
         supplies.addStored();
+        supplies.addFeeds();
 
         var demands = new ArrayList<GridRouter.Demand>();
         var targets = new ArrayList<BlockPos>();
@@ -189,6 +259,7 @@ public final class VoidGridLedger
         var supplies = new Supplies();
         supplies.addTransit();
         supplies.addStored();
+        supplies.addFeeds();
         if (supplies.isEmpty())
             return waiting;
         var result = GridRouter.route(capLeft.clone(), layout.arcs(), supplies.list, List.of(new GridRouter.Demand(LIMIT, pylons, true)));
@@ -227,6 +298,10 @@ public final class VoidGridLedger
             for (int pylon : pylons)
                 join(roots, pylons[0], pylon);
         }
+        for (var feed : feeds)
+            for (int pylon : feed.pylons())
+                if (valid(feed.pylons()[0], roots.length) && valid(pylon, roots.length))
+                    join(roots, feed.pylons()[0], pylon);
 
         var groups = new java.util.HashSet<Integer>();
         for (int pylon : covering)
@@ -236,6 +311,32 @@ public final class VoidGridLedger
             if (groups.contains(rootOf(roots, pylon)))
                 pools.add(new Pool(this, pylon));
         return pools;
+    }
+
+    private static boolean valid(int pylon, int count)
+    {
+        return pylon >= 0 && pylon < count;
+    }
+
+    /**
+     * Every pylon joined by arcs to one whose field covers pos, those covering it included. A feed handing energy back into these would only pass
+     * what it drew from them round again.
+     */
+    public java.util.BitSet joinedByArcs(BlockPos pos)
+    {
+        var roots = new int[layout.pylons().size()];
+        for (int i = 0; i < roots.length; i++)
+            roots[i] = i;
+        for (int[] arc : layout.arcs())
+            join(roots, arc[0], arc[1]);
+        var groups = new java.util.HashSet<Integer>();
+        for (int pylon : layout.covering(pos))
+            groups.add(rootOf(roots, pylon));
+        var joined = new java.util.BitSet(roots.length);
+        for (int pylon = 0; pylon < roots.length; pylon++)
+            if (groups.contains(rootOf(roots, pylon)))
+                joined.set(pylon);
+        return joined;
     }
 
     private static int rootOf(int[] roots, int pylon)
@@ -288,6 +389,7 @@ public final class VoidGridLedger
         var supplies = new Supplies();
         supplies.addTransit();
         supplies.addStored();
+        supplies.addFeeds();
         if (supplies.isEmpty())
             return got;
 
@@ -384,6 +486,8 @@ public final class VoidGridLedger
         ready.clear();
         consumers.clear();
         holderUse.clear();
+        feedHeld.clear();
+        feedTaken.clear();
     }
 
     private List<Map.Entry<BlockPos, int[]>> sortedHolders()
@@ -427,12 +531,14 @@ public final class VoidGridLedger
     }
 
     /**
-     * Transit first, then holders, each with the pylons covering it.
+     * Transit first, then holders, each with the pylons covering it, then feeds with the pylons they name.
      */
     private final class Supplies
     {
         final List<GridRouter.Supply> list      = new ArrayList<>();
-        final List<BlockPos>          positions = new ArrayList<>();
+        final List<@Nullable BlockPos> positions = new ArrayList<>();
+        // The feed behind each supply, or null for transit or a holder
+        final List<@Nullable Object>  feedKeys  = new ArrayList<>();
 
         void addTransit()
         {
@@ -445,6 +551,7 @@ public final class VoidGridLedger
                     continue;
                 list.add(new GridRouter.Supply(entry.getValue(), pylons, false));
                 positions.add(entry.getKey());
+                feedKeys.add(null);
             }
         }
 
@@ -460,6 +567,23 @@ public final class VoidGridLedger
                     continue;
                 list.add(new GridRouter.Supply(stored, entry.getValue(), true));
                 positions.add(entry.getKey());
+                feedKeys.add(null);
+            }
+        }
+
+        /**
+         * As stores, so a feed serves machines and never fills a holder: what it brings is drawn from elsewhere for what draws here.
+         */
+        void addFeeds()
+        {
+            for (var feed : feeds)
+            {
+                long held = feedHeld.getOrDefault(feed.key(), 0L);
+                if (held <= 0 || feed.pylons().length == 0)
+                    continue;
+                list.add(new GridRouter.Supply(held, feed.pylons(), true));
+                positions.add(null);
+                feedKeys.add(feed.key());
             }
         }
 
@@ -475,6 +599,17 @@ public final class VoidGridLedger
                 long taken = result.taken()[i];
                 if (taken <= 0)
                     continue;
+                var feedKey = feedKeys.get(i);
+                if (feedKey != null)
+                {
+                    long left = feedHeld.getOrDefault(feedKey, 0L) - taken;
+                    if (left > 0)
+                        feedHeld.put(feedKey, left);
+                    else
+                        feedHeld.remove(feedKey);
+                    feedTaken.merge(feedKey, taken, Long::sum);
+                    continue;
+                }
                 var pos = positions.get(i);
                 if (list.get(i).stored())
                 {

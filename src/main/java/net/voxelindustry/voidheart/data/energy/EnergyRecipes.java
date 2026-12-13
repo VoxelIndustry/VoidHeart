@@ -23,6 +23,11 @@ public interface EnergyRecipes
     void altar(String name, ItemLike output, ItemLike catalyst, ItemLike... ingredients);
 
     /**
+     * An altar recipe whose pillars must also offer one exact stack, components and all, such as a brimming tesseract, beside the plain ingredients.
+     */
+    void altarWith(String name, ItemLike output, ItemLike catalyst, ItemStack exact, ItemLike... ingredients);
+
+    /**
      * An altar recipe for one exact catalyst, components and all, whose result becomes the output item and keeps those components.
      */
     void altarTransform(String name, ItemLike output, ItemStack catalyst, ItemLike... ingredients);
