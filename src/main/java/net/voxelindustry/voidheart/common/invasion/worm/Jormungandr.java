@@ -28,6 +28,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -86,6 +87,8 @@ public class Jormungandr extends Monster implements PartyBoss
     private float course;
     private int   phaseTicks;
     private @Nullable Vec3 strikeAt;
+    // Whether this strike has already burst up through the raft over it
+    private boolean toreRaft;
     private int   sprayRest;
     private int   wander;
     // The heading it wanders toward, turned to at its turn rate; NaN when it isn't wandering, so it never turns back to a stale one
@@ -336,6 +339,7 @@ public class Jormungandr extends Monster implements PartyBoss
                 }
                 if (phaseTicks >= WIND_UP_TICKS)
                 {
+                    toreRaft = false;
                     strikeAt = isSea() ? new Vec3(target.getX(), seaTop(level, target.getX(), target.getZ()) + 2.5, target.getZ())
                                        : target.position().add(target.position().subtract(centre).multiply(1, 0, 1).normalize().scale(2));
                     setPhase(Phase.STRIKE);
@@ -396,6 +400,12 @@ public class Jormungandr extends Monster implements PartyBoss
         course = heading;
         wanderYaw = Float.NaN;
         moveHeadTo(next.x, next.y, next.z, heading);
+        // Rising under the raft, it bursts up through it, leaving a hole of open water
+        if (isSea() && !toreRaft && next.y + HEAD_GIRTH / 2 >= seaTop(level, next.x, next.z) - 1)
+        {
+            toreRaft = true;
+            tearRaft(level, next.x, next.z);
+        }
         if (swallowInMaw(level))
         {
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_BURP, SoundSource.HOSTILE, 3, 0.3F);
@@ -412,6 +422,54 @@ public class Jormungandr extends Monster implements PartyBoss
                 level.sendParticles(ParticleTypes.SPLASH, getX(), seaTop(level, getX(), getZ()), getZ(), 60, 2, 0.3, 2, 0.2);
             setPhase(Phase.SPENT);
         }
+    }
+
+    /**
+     * Bursts a hole through the raft over the water round a column, as wide as its head: the raft gives way to the water under it, and whatever grew
+     * on it goes with it. Nothing else of the breach's, its ribs, tether or core, gives.
+     */
+    private void tearRaft(ServerLevel level, double x, double z)
+    {
+        int reach = Mth.ceil(RAFT_TEAR_RADIUS);
+        int cx = Mth.floor(x), cz = Mth.floor(z);
+        int torn = 0;
+        var cursor = new BlockPos.MutableBlockPos();
+        for (int dx = -reach; dx <= reach; dx++)
+            for (int dz = -reach; dz <= reach; dz++)
+            {
+                double ox = cx + dx + 0.5 - x, oz = cz + dz + 0.5 - z;
+                if (ox * ox + oz * oz > RAFT_TEAR_RADIUS * RAFT_TEAR_RADIUS)
+                    continue;
+                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, cx + dx, cz + dz) - 1;
+                for (int y = top; y > top - 4; y--)
+                {
+                    cursor.set(cx + dx, y, cz + dz);
+                    var state = level.getBlockState(cursor);
+                    if (state.is(InvasionContent.BREACH_BLOAT))
+                    {
+                        if (!level.getBlockState(cursor.below()).getFluidState().is(FluidTags.WATER))
+                            break;
+                        level.setBlock(cursor, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+                        torn++;
+                        break;
+                    }
+                    // What grew on the raft goes with it
+                    if (grewOnRaft(state))
+                    {
+                        level.setBlock(cursor, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        continue;
+                    }
+                    if (!state.isAir())
+                        break;
+                }
+            }
+        if (torn <= 0)
+            return;
+        var particle = new BlockParticleOption(ParticleTypes.BLOCK, InvasionContent.BREACH_BLOAT.defaultBlockState());
+        double surface = seaTop(level, x, z);
+        level.sendParticles(particle, x, surface, z, 120, RAFT_TEAR_RADIUS * 0.6, 0.4, RAFT_TEAR_RADIUS * 0.6, 0.3);
+        level.sendParticles(ParticleTypes.SPLASH, x, surface, z, 80, RAFT_TEAR_RADIUS * 0.6, 0.3, RAFT_TEAR_RADIUS * 0.6, 0.2);
+        level.playSound(null, x, surface, z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.HOSTILE, 3, 0.4F);
     }
 
     /** How far its head swings off its course: side to side on land, a little at sea. */
@@ -502,15 +560,26 @@ public class Jormungandr extends Monster implements PartyBoss
             var state = level.getBlockState(cursor);
             if (state.getFluidState().is(FluidTags.WATER))
                 return y + 1;
-            if (!state.isAir() && !state.is(InvasionContent.BREACH_BLOAT) && !state.is(InvasionContent.BREACH_VEIN))
+            if (!state.isAir() && !state.is(InvasionContent.BREACH_BLOAT) && !grewOnRaft(state))
                 break;
         }
         return top + 1;
     }
 
+    /**
+     * @return the first y over the sea floor at a column, followed down the water from its surface, as a heightmap would take the raft laid over the
+     * water for the floor; its ground where there is no water
+     */
     static double floorY(ServerLevel level, double x, double z)
     {
-        return level.getHeight(Heightmap.Types.OCEAN_FLOOR, Mth.floor(x), Mth.floor(z));
+        int bx = Mth.floor(x), bz = Mth.floor(z);
+        int surface = (int) seaTop(level, x, z);
+        var cursor = new BlockPos.MutableBlockPos(bx, surface - 1, bz);
+        if (!level.getBlockState(cursor).getFluidState().is(FluidTags.WATER))
+            return level.getHeight(Heightmap.Types.OCEAN_FLOOR, bx, bz);
+        while (cursor.getY() > level.getMinY() && level.getBlockState(cursor).getFluidState().is(FluidTags.WATER))
+            cursor.move(0, -1, 0);
+        return cursor.getY() + 1;
     }
 
     /** @return how deep the water is at a column, 0 on dry land */
@@ -529,7 +598,7 @@ public class Jormungandr extends Monster implements PartyBoss
         setPhase(Phase.CHASE);
     }
 
-    /** @return whether it may go after someone: at sea a swimmer or someone in a boat, on land someone on the ground */
+    /** @return whether it may go after someone: at sea a swimmer, someone in a boat or someone on its breach's raft, on land someone on the ground */
     boolean mayEat(ServerLevel level, LivingEntity target)
     {
         if (target instanceof ServerPlayer player && player.getUUID().equals(forcedPrey))
@@ -542,10 +611,31 @@ public class Jormungandr extends Monster implements PartyBoss
             return false;
         boolean boat = player.getVehicle() instanceof AbstractBoat;
         if (isSea())
-            return (boat || player.isInWater()) && seaDepth(level, player.getX(), player.getZ()) >= 3;
+            return (boat || player.isInWater() || onRaft(level, player)) && seaDepth(level, player.getX(), player.getZ()) >= 3;
         if (boat || player.isPassenger())
             return false;
         return seaDepth(level, player.getX(), player.getZ()) < 2 && player.getY() - groundY(level, player.getX(), player.getZ()) < 4;
+    }
+
+    /** @return whether a player stands on raft over the water, or jumps just over it */
+    static boolean onRaft(ServerLevel level, LivingEntity player)
+    {
+        var feet = player.blockPosition();
+        for (int down = 1; down <= 2; down++)
+        {
+            var state = level.getBlockState(feet.below(down));
+            if (state.is(InvasionContent.BREACH_BLOAT))
+                return true;
+            if (!state.isAir() && !grewOnRaft(state))
+                return false;
+        }
+        return false;
+    }
+
+    /** @return whether a block is what grows on the raft, its veins and the pustules they bud, which give way with it */
+    static boolean grewOnRaft(BlockState state)
+    {
+        return state.is(InvasionContent.BREACH_VEIN) || state.is(InvasionContent.BREACH_PUSTULE);
     }
 
     private @Nullable LivingEntity pickPrey(ServerLevel level)

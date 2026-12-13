@@ -108,7 +108,7 @@ public final class BreachHarvest
             int x = core.getX() + column[0], z = core.getZ() + column[1];
             // Unloaded, it is eaten when it loads
             if (level.isLoaded(new BlockPos(x, level.getSeaLevel(), z)))
-                HarvestStrip.column(level, x, z);
+                HarvestStrip.column(level, x, z, raft(core, breach));
         }
         CARRY.put(breach.node(), carry);
         if (radius != breach.harvestRadius() || index != breach.harvestIndex())
@@ -142,13 +142,21 @@ public final class BreachHarvest
                 int x = chunk.getMinBlockX() + (local & 15), z = chunk.getMinBlockZ() + (local >> 4);
                 if (HarvestRing.passed(x - core.getX(), z - core.getZ(), breach.harvestRadius(), front))
                 {
-                    HarvestStrip.column(level, x, z);
+                    HarvestStrip.column(level, x, z, raft(core, breach));
                     budget--;
                 }
             }
             if (entry[2] >= 256)
                 queue.poll();
         }
+    }
+
+    /**
+     * Which wet columns the harvest rafts: the breach's raft carried on past its front's reach, its skerries as thin as at the edge of that reach.
+     */
+    private static FleshBlocks.RaftRule raft(BlockPos core, Breach breach)
+    {
+        return (x, z) -> RaftFront.rafted(breach.seed(), x - core.getX(), z - core.getZ());
     }
 
     /**

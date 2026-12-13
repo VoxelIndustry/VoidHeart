@@ -30,8 +30,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
- * A docked breach's harvest on a flat world: its front eats out from past the pools, taking a build down to harvested ground and turning water's top to
- * bile; a cow left on the harvested ground is lifted up to the tentacle and swallowed; capillary towers rise whole over an infestation; jumped out past
+ * A docked breach's harvest on a flat world: its front eats out from past the pools, taking a build down to harvested ground and spreading the raft over
+ * water; a cow left on the harvested ground is lifted up to the tentacle and swallowed; capillary towers rise whole over an infestation; jumped out past
  * loaded land, the front eats what it skipped; and harvested ground raises corruption as deep as the harvest does. Run it alone with
  * -PgameTest=BreachHarvest.
  */
@@ -84,7 +84,10 @@ public class BreachHarvestClientTest implements FabricClientGameTest
                         "Expected the harvest no deeper than two");
                 for (int y = FLAT_FEET; y <= FLAT_FEET + 3; y++)
                     expect(level.getBlockState(pillar.atY(y)).isAir(), "Expected the build eaten away at y " + y);
-                expect(level.getBlockState(water).is(InvasionContent.BREACH_ACID), "Expected the water's top turned to bile, found " + level.getBlockState(water));
+                var breach = breach(minecraft, node);
+                boolean rafted = net.voxelindustry.voidheart.common.invasion.RaftFront.rafted(breach.seed(), water.getX() - breach.core().getX(), water.getZ() - breach.core().getZ());
+                expect(level.getBlockState(water).is(rafted ? InvasionContent.BREACH_BLOAT : Blocks.WATER),
+                        "Expected the water " + (rafted ? "rafted" : "left open") + ", found " + level.getBlockState(water));
             });
 
             // A cow on the harvested ground is lifted to the tentacle and swallowed

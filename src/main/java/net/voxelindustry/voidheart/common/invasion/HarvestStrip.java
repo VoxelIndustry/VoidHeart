@@ -9,9 +9,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * What the harvest's front does to a column: everything standing on the land, trees, plants, builds and the flesh grown over it, is eaten away, and the
- * land's top two blocks are left as harvested ground, dry and grey for good. Where water lies, its top turns to bile and what is under it is left. It
- * never takes a block entity, an unbreakable block, or what the breach itself raised, its ribs, spire, core, tentacles, arteries and towers; and a ward
- * keeps a column from it, as it does from the flesh. Doing a column already harvested changes nothing.
+ * land's top two blocks are left as harvested ground, dry and grey for good. Where water lies, the breach's raft spreads over it as it does from the
+ * breach's front, in skerries thinning out ({@link RaftFront}), and the open water between them and what is under it is left. It never takes a block
+ * entity, an unbreakable block, or what the breach itself raised, its ribs, spire, core, tentacles, arteries, towers and raft; and a ward keeps a column
+ * from it, as it does from the flesh. Doing a column already harvested changes nothing.
  */
 public final class HarvestStrip
 {
@@ -26,7 +27,7 @@ public final class HarvestStrip
     /**
      * @return how many blocks it changed
      */
-    public static int column(ServerLevel level, int x, int z)
+    public static int column(ServerLevel level, int x, int z, FleshBlocks.RaftRule raft)
     {
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         if (top < level.getMinY() || FleshBlocks.warded(level, x, top, z))
@@ -44,20 +45,31 @@ public final class HarvestStrip
             var state = level.getBlockState(cursor);
             if (state.isAir())
                 continue;
-            // Water's top turns to bile, and the harvest goes no deeper there
-            if (state.getFluidState().is(FluidTags.WATER))
+            // The raft is the water's top already, and the harvest goes no deeper there
+            if (state.is(InvasionContent.BREACH_BLOAT))
+                break;
+            // The water's top is rafted where the breach's raft reaches, and left open between its skerries; the harvest goes no deeper there
+            if (BreachTethers.isWater(state))
             {
-                if (state.getFluidState().isSource() && state.is(Blocks.WATER))
+                // Only still water: a raft laid on a fall or a stream's run would hang once the water under it drains away
+                if (state.getFluidState().isSource() && raft.rafts(x, z)
+                    && FleshBlocks.replace(level, cursor, InvasionContent.BREACH_BLOAT.defaultBlockState()))
+                    changed++;
+                break;
+            }
+            // Bile here is the water's top an older harvest soured: the breach's own digestion pools lie inside the ring the front starts from
+            // (HarvestRing.START), and so do any other breach's, which it leaves. It is rafted or given back to the sea as the water would be now; the
+            // bile it ran into dries once it is gone
+            if (state.is(InvasionContent.BREACH_ACID))
+            {
+                if (state.getFluidState().isSource() && !amongPools(level, x, z))
                 {
-                    level.setBlock(cursor, InvasionContent.BREACH_ACID.defaultBlockState(), 3);
+                    level.setBlock(cursor, raft.rafts(x, z) ? BreachFleshBlock.at(InvasionContent.BREACH_BLOAT.defaultBlockState(), cursor)
+                                                            : Blocks.WATER.defaultBlockState(), 3);
                     changed++;
                 }
                 break;
             }
-            // Bile is water turned before, at any height: the harvest stops there as it did at the water, so a column done twice changes nothing.
-            // The breach's own digestion pools lie inside the ring the front starts from (HarvestRing.START), so no bile it meets is one
-            if (state.is(InvasionContent.BREACH_ACID))
-                break;
             if (spared(level, cursor, state))
             {
                 // Standing on the land, what is spared shelters nothing: the ground under it is still the land's
@@ -74,6 +86,16 @@ public final class HarvestStrip
                 ground++;
                 continue;
             }
+            // Something standing in the water's top, a waterlogged slab or fence, is eaten down to the water it stood in, which is the water's top
+            // then: rafted or left open as the water would be, and the harvest goes no deeper there
+            if (state.getFluidState().is(FluidTags.WATER))
+            {
+                level.setBlock(cursor, state.getFluidState().isSource() && raft.rafts(x, z)
+                                       ? BreachFleshBlock.at(InvasionContent.BREACH_BLOAT.defaultBlockState(), cursor)
+                                       : state.getFluidState().createLegacyBlock(), 3);
+                changed++;
+                break;
+            }
             // Whatever stands over the land, or the land's loose cover, is eaten
             if (!state.is(InvasionContent.HARVESTED_GROUND))
             {
@@ -82,6 +104,20 @@ public final class HarvestStrip
             }
         }
         return changed;
+    }
+
+    /**
+     * Whether a column lies among a breach's own pools, inside the ring its harvest starts from: a front coming over another breach's leaves its bile.
+     */
+    private static boolean amongPools(ServerLevel level, int x, int z)
+    {
+        for (var breach : BreachState.get(level).all())
+        {
+            double dx = x - breach.core().getX(), dz = z - breach.core().getZ();
+            if (dx * dx + dz * dz < (double) HarvestRing.START * HarvestRing.START)
+                return true;
+        }
+        return false;
     }
 
     /**

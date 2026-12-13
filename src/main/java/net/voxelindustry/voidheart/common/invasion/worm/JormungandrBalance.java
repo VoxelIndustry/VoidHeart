@@ -46,6 +46,8 @@ public final class JormungandrBalance
     // How fast its maw goes in a strike, and how wide the maw it swallows with is
     public static final double STRIKE_SPEED  = 0.9;
     public static final double MAW_RADIUS    = 1.9;
+    // How far round its head a sea worm bursting up through the raft tears it open
+    public static final double RAFT_TEAR_RADIUS = 2.6;
     // How high it rears on land before striking
     public static final double REAR_HEIGHT   = 4;
 
