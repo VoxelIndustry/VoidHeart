@@ -167,9 +167,30 @@ public final class ArteryPulseRender
             double t = along - index;
             var a = chain.get(index);
             var b = chain.get(Math.min(last, index + 1));
-            double x = a.getX() + 0.5 + (b.getX() - a.getX()) * t;
-            double y = a.getY() + (b.getY() - a.getY()) * t;
-            double z = a.getZ() + 0.5 + (b.getZ() - a.getZ()) * t;
+            // Over a step it runs level to the edge, down or up the face the cord hangs on, and on level again, held out from the face by half
+            // its length at its fullest throb, since it keeps lying along the way it runs, so it swells round the hanging cord rather than into the step
+            double across = Math.sqrt((b.getX() - a.getX()) * (b.getX() - a.getX()) + (b.getZ() - a.getZ()) * (b.getZ() - a.getZ()));
+            int rise = b.getY() - a.getY();
+            double run = across + Math.abs(rise), s = t * run, edge = across / 2;
+            double level0, y;
+            if (s <= edge)
+            {
+                level0 = s / Math.max(across, 1e-6);
+                y = a.getY();
+            }
+            else if (s <= edge + Math.abs(rise))
+            {
+                // Up or down the face, in the lower of the two columns
+                level0 = 0.5 + (rise > 0 ? -1 : 1) * LENGTH / 2 * (1 + THROB) / Math.max(across, 1e-6);
+                y = a.getY() + Math.signum(rise) * (s - edge);
+            }
+            else
+            {
+                level0 = (s - Math.abs(rise)) / Math.max(across, 1e-6);
+                y = b.getY();
+            }
+            double x = a.getX() + 0.5 + (b.getX() - a.getX()) * level0;
+            double z = a.getZ() + 0.5 + (b.getZ() - a.getZ()) * level0;
             if ((x - camera.x) * (x - camera.x) + (z - camera.z) * (z - camera.z) > DRAW_DISTANCE * DRAW_DISTANCE)
                 continue;
             double grow = Math.min(1, Math.min(along / EASE, (last - along) / EASE));

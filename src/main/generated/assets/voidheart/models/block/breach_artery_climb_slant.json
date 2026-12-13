@@ -1,0 +1,78 @@
+{
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "rotation": 90,
+          "texture": "#cord",
+          "uv": [
+            0.0,
+            11.0,
+            16.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#cord",
+          "uv": [
+            5.0,
+            0.0,
+            11.0,
+            11.0
+          ]
+        },
+        "south": {
+          "texture": "#cord",
+          "uv": [
+            5.0,
+            0.0,
+            11.0,
+            11.0
+          ]
+        },
+        "up": {
+          "texture": "#cord",
+          "uv": [
+            5.0,
+            11.0,
+            11.0,
+            16.0
+          ]
+        },
+        "west": {
+          "rotation": 90,
+          "texture": "#cord",
+          "uv": [
+            0.0,
+            11.0,
+            16.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        5.0,
+        5.0,
+        -3.3137083
+      ],
+      "rotation": {
+        "angle": -45.0,
+        "axis": "y",
+        "origin": [
+          8.0,
+          0.0,
+          8.0
+        ]
+      },
+      "to": [
+        11.0,
+        21.0,
+        1.6862917
+      ]
+    }
+  ],
+  "textures": {
+    "cord": "voidheart:block/breach_artery",
+    "particle": "voidheart:block/breach_artery"
+  }
+}

@@ -22,6 +22,9 @@ import net.minecraft.util.random.Weighted;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.MultifaceBlock;
+import net.voxelindustry.voidheart.common.invasion.ArterySide;
+import net.voxelindustry.voidheart.common.invasion.BreachArteryBlock;
+import net.voxelindustry.voidheart.common.invasion.BreachArteryDrapeBlock;
 import net.voxelindustry.voidheart.common.invasion.BreachCapillaryBlock;
 import net.voxelindustry.voidheart.common.invasion.BreachFleshBlock;
 import net.voxelindustry.voidheart.common.invasion.BreachPustuleBlock;
@@ -86,6 +89,7 @@ public final class InvasionDatagen
         loot.add(InvasionContent.BREACH_VEIN, loot.createMultifaceBlockDrops(InvasionContent.BREACH_VEIN, loot.hasShears()));
         // A cut cord is spilled, not gathered
         loot.add(InvasionContent.BREACH_ARTERY, BlockLootSubProvider.noDrop());
+        loot.add(InvasionContent.BREACH_ARTERY_DRAPE, BlockLootSubProvider.noDrop());
         loot.add(InvasionContent.BREACH_CAPILLARY, BlockLootSubProvider.noDrop());
         // Its tissue drops by hand, rotted through and cut with a hoe (SeveredTissueBlock.playerDestroy)
         loot.add(InvasionContent.SEVERED_TISSUE, BlockLootSubProvider.noDrop());
@@ -95,7 +99,9 @@ public final class InvasionDatagen
      * An artery: a knot in the middle of its block and an arm out to each of the two sides it joins, the one its mass comes from and the one it flows
      * to, a face or a corner. The texture holds the cord's top running north and south over its upper rows and its flank along its lowest five, so each
      * arm turned to its side shows the cord running its way. An arm to a corner is the arm to the north made as long as the way to a corner and turned
-     * an eighth round to the north east, then a quarter at a time.
+     * an eighth round to the north east, then a quarter at a time. No two pieces share a top: each arm starts where the knot ends, the knot swells a
+     * sixteenth over them, and a corner arm, which can't meet the square knot edge to edge, starts inside it under its swell. An arm whose next length
+     * lies higher climbs the face of the step on to the ledge, as each drape hanging down a taller one does.
      */
     private static void arteries(BlockModelGenerators generator)
     {
@@ -103,25 +109,93 @@ public final class InvasionDatagen
         var knot = Identifier.fromNamespaceAndPath(MODID, "block/breach_artery_knot");
         var arm = Identifier.fromNamespaceAndPath(MODID, "block/breach_artery_arm");
         var slant = Identifier.fromNamespaceAndPath(MODID, "block/breach_artery_slant");
+        var climb = Identifier.fromNamespaceAndPath(MODID, "block/breach_artery_climb");
+        var climbSlant = Identifier.fromNamespaceAndPath(MODID, "block/breach_artery_climb_slant");
+        int height = BreachArteryBlock.HEIGHT, half = BreachArteryBlock.HALF, knotHalf = half + 1;
         float corner = (float) (8 * Math.sqrt(2));
-        generator.modelOutput.accept(knot, () -> cordModel(texture, new float[] { 4, 0, 4 }, new float[] { 12, 5, 12 }, 0));
-        generator.modelOutput.accept(arm, () -> cordModel(texture, new float[] { 5, 0, 0 }, new float[] { 11, 5, 8 }, 0));
-        generator.modelOutput.accept(slant, () -> cordModel(texture, new float[] { 5, 0, 8 - corner }, new float[] { 11, 5, 8 }, SLANT_ANGLE));
+        // Where a corner arm starts from the middle: far enough out that two at a right angle never cross, near enough to stay under the knot's swell
+        float slantStart = 3.5F;
+        generator.modelOutput.accept(knot, () -> cordModel(texture, new float[] { 8 - knotHalf, 0, 8 - knotHalf },
+                new float[] { 8 + knotHalf, BreachArteryBlock.KNOT_HEIGHT, 8 + knotHalf }, 0));
+        generator.modelOutput.accept(arm, () -> cordModel(texture, new float[] { 8 - half, 0, 0 }, new float[] { 8 + half, height, 8 - knotHalf }, 0));
+        generator.modelOutput.accept(slant, () -> cordModel(texture, new float[] { 8 - half, 0, 8 - corner }, new float[] { 8 + half, height, 8 - slantStart },
+                SLANT_ANGLE));
+        // From the arm's top against the face to as far over the block above, where the next climb or the ledge's cord takes on
+        generator.modelOutput.accept(climb, () -> climbModel(texture, new float[] { 8 - half, height, 0 }, new float[] { 8 + half, 16 + height, height }, 0));
+        generator.modelOutput.accept(climbSlant, () -> climbModel(texture, new float[] { 8 - half, height, 8 - corner },
+                new float[] { 8 + half, 16 + height, 8 - corner + height }, SLANT_ANGLE));
+
         var parts = MultiPartGenerator.multiPart(InvasionContent.BREACH_ARTERY).with(plainVariant(knot));
-        for (var side : net.voxelindustry.voidheart.common.invasion.ArterySide.values())
+        var drapes = MultiPartGenerator.multiPart(InvasionContent.BREACH_ARTERY_DRAPE);
+        for (var side : ArterySide.values())
         {
-            var turned = plainVariant(side.isCorner() ? slant : arm);
-            turned = switch (side.quarterTurns())
-            {
-                case 1 -> turned.with(BlockModelGenerators.Y_ROT_90);
-                case 2 -> turned.with(BlockModelGenerators.Y_ROT_180);
-                case 3 -> turned.with(BlockModelGenerators.Y_ROT_270);
-                default -> turned;
-            };
-            parts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.invasion.BreachArteryBlock.FLOW, side), turned);
-            parts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.invasion.BreachArteryBlock.FROM, side), turned);
+            var turned = turned(plainVariant(side.isCorner() ? slant : arm), side);
+            var climbing = turned(plainVariant(side.isCorner() ? climbSlant : climb), side);
+            parts.with(BlockModelGenerators.condition().term(BreachArteryBlock.FLOW, side), turned);
+            parts.with(BlockModelGenerators.condition().term(BreachArteryBlock.FROM, side), turned);
+            parts.with(BlockModelGenerators.condition().term(BreachArteryBlock.FLOW, side).term(BreachArteryBlock.CLIMBS_FLOW, true), climbing);
+            parts.with(BlockModelGenerators.condition().term(BreachArteryBlock.FROM, side).term(BreachArteryBlock.CLIMBS_FROM, true), climbing);
+            drapes.with(BlockModelGenerators.condition().term(BreachArteryDrapeBlock.SIDES.get(side), true), climbing);
         }
         generator.blockStateOutput.accept(parts);
+        generator.blockStateOutput.accept(drapes);
+    }
+
+    private static MultiVariant turned(MultiVariant variant, ArterySide side)
+    {
+        return switch (side.quarterTurns())
+        {
+            case 1 -> variant.with(BlockModelGenerators.Y_ROT_90);
+            case 2 -> variant.with(BlockModelGenerators.Y_ROT_180);
+            case 3 -> variant.with(BlockModelGenerators.Y_ROT_270);
+            default -> variant;
+        };
+    }
+
+    /**
+     * A length of cord standing up against the north face: its front, facing into the block, shows the cord's top running up it, its flanks the cord's
+     * flank turned upright and its top the flank's end. Its bottom lies on the cord below and isn't drawn. Its back is drawn: a face one's rises over the
+     * ledge's edge, and a corner one only meets the step at its edge and stands out past the block's corner into open air.
+     */
+    private static JsonObject climbModel(Identifier texture, float[] from, float[] to, float angle)
+    {
+        var faces = new JsonObject();
+        faces.add("south", face(new float[] { from[0], 0, to[0], 11 }, 0));
+        faces.add("north", face(new float[] { from[0], 0, to[0], 11 }, 0));
+        faces.add("east", face(new float[] { 0, 11, 16, 16 }, 90));
+        faces.add("west", face(new float[] { 0, 11, 16, 16 }, 90));
+        faces.add("up", face(new float[] { from[0], 11, to[0], 16 }, 0));
+        var element = new JsonObject();
+        element.add("from", vector(from));
+        element.add("to", vector(to));
+        element.add("faces", faces);
+        if (angle != 0)
+        {
+            var rotation = new JsonObject();
+            rotation.add("origin", vector(new float[] { 8, 0, 8 }));
+            rotation.addProperty("axis", "y");
+            rotation.addProperty("angle", angle);
+            element.add("rotation", rotation);
+        }
+        var elements = new JsonArray();
+        elements.add(element);
+        var textures = new JsonObject();
+        textures.addProperty("particle", texture.toString());
+        textures.addProperty("cord", texture.toString());
+        var model = new JsonObject();
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
+    }
+
+    private static JsonObject face(float[] uv, int rotation)
+    {
+        var quad = new JsonObject();
+        quad.add("uv", vector(uv));
+        quad.addProperty("texture", "#cord");
+        if (rotation != 0)
+            quad.addProperty("rotation", rotation);
+        return quad;
     }
 
     /**
