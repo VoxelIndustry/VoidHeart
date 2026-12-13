@@ -6,7 +6,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 
 /**
  * Whether an item laid on a pillar is what a rite waits on. Recipes name a bundle as the bare item, and a bundle grown in a cradle carries the marks of its
- * growth (a plain habit, what it soaked), which don't change what it is for a rite that doesn't ask for them. A rite that does ask for a habit, such as a Fouled
+ * growth (a plain habit, what it soaked, where it grew), which don't change what it is for a rite that doesn't ask for them. A rite that does ask for a habit, such as a Fouled
  * bundle, still takes only that one.
  */
 public final class AltarIngredients
@@ -38,6 +38,8 @@ public final class AltarIngredients
             plain.remove(VoidHeartDataComponents.CRYSTAL_HABIT);
         if (!wanted.has(VoidHeartDataComponents.CRYSTAL_SOAK))
             plain.remove(VoidHeartDataComponents.CRYSTAL_SOAK);
+        if (!wanted.has(VoidHeartDataComponents.CRYSTAL_PLACE))
+            plain.remove(VoidHeartDataComponents.CRYSTAL_PLACE);
         return plain;
     }
 }

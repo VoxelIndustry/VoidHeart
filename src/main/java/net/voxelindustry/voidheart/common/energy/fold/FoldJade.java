@@ -41,7 +41,7 @@ public final class FoldJade
         {
             if (!(accessor.getBlockEntity() instanceof ReverseFieldFoldTile fold))
                 return;
-            tag.putBoolean("memory", fold.memory().isPresent());
+            tag.putBoolean("memory", !fold.memory().isEmpty());
             fold.target().ifPresent(target ->
             {
                 tag.putString("dimension", target.dimension().identifier().toString());
@@ -78,7 +78,7 @@ public final class FoldJade
                 tooltip.add(Component.translatable(key + "lost"));
                 return;
             }
-            tooltip.add(Component.translatable(key + "target", data.getStringOr("dimension", ""), data.getStringOr("center", "")));
+            tooltip.add(Component.translatable(key + "target", dimensionName(data.getStringOr("dimension", "")), data.getStringOr("center", "")));
             int reached = data.getIntOr("reached", 0);
             tooltip.add(reached == 0 ? Component.translatable(key + "none") : Component.translatable(key + "reached", reached));
             if (!data.getBooleanOr("fed", false))
@@ -91,6 +91,16 @@ public final class FoldJade
         public Identifier getUid()
         {
             return UID;
+        }
+
+        /**
+         * A level's name as a memoriam's tooltip gives it, such as "the Nether".
+         */
+        private static Component dimensionName(String dimension)
+        {
+            var id = Identifier.tryParse(dimension);
+            return id == null ? Component.literal(dimension)
+                              : net.voxelindustry.voidheart.client.render.crystal.CrystalHabitTooltip.where(id);
         }
     }
 }
