@@ -99,6 +99,28 @@ public final class BreachRibs
     }
 
     /**
+     * A blast on a rib from afar, a Contravoid Cannon's beam: it harms the rib as a blow would, stirring the breach, but no creature turns on anyone.
+     */
+    public static void blast(ServerLevel level, Breach breach, int rib, float damage, BlockPos at)
+    {
+        var siege = breach.siege();
+        if (siege.isClosing() || rib < 0 || rib >= breach.ribs() || siege.isBroken(rib))
+            return;
+        siege.stir(level.getGameTime());
+        BreachState.get(level).changed();
+        if (level.getGameTime() % 4 == 0)
+        {
+            var state = level.getBlockState(at);
+            if (!state.isAir())
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 6, 0.3, 0.3, 0.3,
+                        0.1);
+            level.playSound(null, at, SoundType.BONE_BLOCK.getHitSound(), SoundSource.BLOCKS, 1.2F, 0.5F);
+        }
+        if (siege.harm(rib, damage))
+            collapse(level, breach, rib);
+    }
+
+    /**
      * The breach answers a blow: its gorgers and lampreys turn on whoever struck, its cocoons hear it the louder the nearer, and its pus clusters near the blow swell.
      */
     private static void answer(ServerLevel level, Breach breach, BlockPos pos, Player player)

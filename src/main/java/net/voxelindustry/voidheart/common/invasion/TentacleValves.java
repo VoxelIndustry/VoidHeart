@@ -159,6 +159,7 @@ public final class TentacleValves
         breach.sever(level.getGameTime());
         BreachState.get(level).changed();
         BreachSkies.tick(level);
+        BreachRewards.severed(level, breach);
         var random = level.getRandom();
         for (float up = 0; up < TORN_LENGTH; up += TORN_STEP)
         {
@@ -166,7 +167,7 @@ public final class TentacleValves
             var pos = BlockPos.containing(x, dockY + up, z);
             if (!level.isLoaded(pos) || !level.getBlockState(pos).isAir())
                 continue;
-            var falling = FallingBlockEntity.fall(level, pos, InvasionContent.BREACH_FLESH.defaultBlockState());
+            var falling = FallingBlockEntity.fall(level, pos, InvasionContent.SEVERED_TISSUE.defaultBlockState());
             falling.setDeltaMovement((random.nextDouble() - 0.5) * 0.8, 0, (random.nextDouble() - 0.5) * 0.8);
         }
         var torn = BlockPos.containing(breach.x(), dockY + 10, breach.z());

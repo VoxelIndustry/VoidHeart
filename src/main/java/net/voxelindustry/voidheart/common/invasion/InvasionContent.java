@@ -48,6 +48,7 @@ public final class InvasionContent
     public static Block BREACH_ARTERY;
     public static Block HARVESTED_GROUND;
     public static Block BREACH_CAPILLARY;
+    public static Block SEVERED_TISSUE;
     public static Block BREACH_PUSTULE;
     public static Block FLESH_NEXUS;
 
@@ -159,6 +160,13 @@ public final class InvasionContent
                 .noOcclusion()
                 .strength(1F)
                 .sound(SoundType.SCULK), false);
+
+        // A severed sky tentacle's fallen lumps, rotting where they lie
+        SEVERED_TISSUE = VoidHeartBlocks.registerBlock("severed_tissue", SeveredTissueBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_STEM)
+                .randomTicks()
+                .strength(1.2F, 3F)
+                .sound(SoundType.MUD), true);
 
         var pustuleId = Identifier.fromNamespaceAndPath(MODID, "breach_pustule");
         BREACH_PUSTULE = Registry.register(BuiltInRegistries.BLOCK, pustuleId, new BreachPustuleBlock(BlockBehaviour.Properties.of()
@@ -277,6 +285,7 @@ public final class InvasionContent
         BreachHarvest.install();
         HarvestLift.install();
         TentacleValves.install();
+        net.voxelindustry.voidheart.common.invasion.cannon.CannonContent.register();
         Swarm.install();
     }
 

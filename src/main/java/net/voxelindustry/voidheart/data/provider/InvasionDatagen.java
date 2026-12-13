@@ -66,6 +66,7 @@ public final class InvasionDatagen
         pustules(generator);
         arteries(generator);
         capillaries(generator);
+        severedTissue(generator);
         generator.createTrivialBlock(InvasionContent.FLESH_NEXUS, TexturedModel.CUBE);
     }
 
@@ -84,6 +85,8 @@ public final class InvasionDatagen
         // A cut cord is spilled, not gathered
         loot.add(InvasionContent.BREACH_ARTERY, BlockLootSubProvider.noDrop());
         loot.add(InvasionContent.BREACH_CAPILLARY, BlockLootSubProvider.noDrop());
+        // Its tissue drops by hand, rotted through and cut with a hoe (SeveredTissueBlock.playerDestroy)
+        loot.add(InvasionContent.SEVERED_TISSUE, BlockLootSubProvider.noDrop());
     }
 
     /**
@@ -133,6 +136,23 @@ public final class InvasionDatagen
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.BREACH_CAPILLARY).with(PropertyDispatch.initial(BreachCapillaryBlock.BULB)
                 .select(false, plainVariant(stalk))
                 .select(true, plainVariant(bulb))));
+    }
+
+    /**
+     * A severed tentacle's lump at each stage of its rot, drawn by {@code .claude/tools/severed_tissue.lua}. The item shows it fresh.
+     */
+    private static void severedTissue(BlockModelGenerators generator)
+    {
+        var dispatch = PropertyDispatch.initial(net.voxelindustry.voidheart.common.invasion.SeveredTissueBlock.ROT);
+        for (int rot = 0; rot <= net.voxelindustry.voidheart.common.invasion.SeveredTissueBlock.ROTTED; rot++)
+        {
+            var texture = Identifier.fromNamespaceAndPath(MODID, "block/severed_tissue_" + rot);
+            var model = ModelTemplates.CUBE_ALL.createWithSuffix(InvasionContent.SEVERED_TISSUE, "_" + rot, TextureMapping.cube(new Material(texture)),
+                    generator.modelOutput);
+            dispatch.select(rot, plainVariant(model));
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.SEVERED_TISSUE).with(dispatch));
+        generator.registerSimpleItemModel(InvasionContent.SEVERED_TISSUE, ModelLocationUtils.getModelLocation(InvasionContent.SEVERED_TISSUE, "_0"));
     }
 
     /**

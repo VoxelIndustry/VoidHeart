@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.core.BlockPos;
 import net.voxelindustry.voidheart.client.render.invasion.BreachSkiesClient;
+import net.voxelindustry.voidheart.client.render.invasion.OvercastClient;
 import net.voxelindustry.voidheart.client.render.invasion.SkyTearRender;
 import net.voxelindustry.voidheart.client.render.invasion.SkyTentacleRender;
 import net.voxelindustry.voidheart.common.invasion.Breach;
@@ -14,6 +15,7 @@ import net.voxelindustry.voidheart.common.invasion.BreachState;
 import net.voxelindustry.voidheart.common.invasion.HarvestStage;
 import net.voxelindustry.voidheart.common.invasion.InvasionBalance;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
+import net.voxelindustry.voidheart.common.invasion.OvercastReach;
 import net.voxelindustry.voidheart.common.invasion.SpirePlan;
 import net.voxelindustry.voidheart.common.invasion.TentacleDescent;
 import net.voxelindustry.voidheart.common.ley.LeyNode;
@@ -101,6 +103,20 @@ public class BreachTentacleClientTest implements FabricClientGameTest
             context.takeScreenshot("breach-tentacle-swallow");
             aimFrom(context, server, x + 0.5, dockY - 4, z + 22.5, x + 0.5, dockY + 2, z + 0.5, 5);
             context.takeScreenshot("breach-tentacle-dock-close");
+
+            // Under the overcast once it has closed in and the tear has opened whole, the tentacle hanging out of the tear down to the spire
+            int under = InvasionBalance.OVERCAST_RADIUS - (int) OvercastReach.FADE;
+            server.runCommand("tp @a " + (x + 0.5) + " " + (FLAT_FEET + 2) + " " + (z + under + 0.5));
+            context.waitTicks(SkyTearRender.OPEN_TICKS);
+            waitForClient(context, OvercastReach.CLOSE_TICKS + 200, "Expected the overcast closed in", minecraft -> OvercastClient.thickness(0) >= 0.999F);
+            expect(context.computeOnClient(minecraft -> SkyTearRender.drawn()) == 1, "Expected the tear drawn in the sky");
+            double middle = FLAT_FEET + under * Math.tan(Math.toRadians(40));
+            aimFrom(context, server, x + 0.5, FLAT_FEET, z + under + 0.5, x + 0.5, middle, z + 0.5, 20);
+            context.takeScreenshot("breach-tentacle-overcast-wide");
+            aimFrom(context, server, x + 0.5, FLAT_FEET, z + under + 0.5, x + 0.5, SkyTearRender.HEIGHT, z + 0.5, 20);
+            context.takeScreenshot("breach-tentacle-tear-top");
+            aimFrom(context, server, x + 0.5, FLAT_FEET, z + 24.5, x + 0.5, SkyTearRender.HEIGHT, z + 0.5, 20);
+            context.takeScreenshot("breach-tentacle-tear-under");
         }
         finally
         {

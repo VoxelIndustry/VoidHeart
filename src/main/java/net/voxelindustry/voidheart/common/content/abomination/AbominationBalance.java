@@ -202,6 +202,8 @@ public final class AbominationBalance
     public static final double MAW_DAMAGE           = 1.15;
     /** Share of the harm a Maw does that it mends into a Flesh body. */
     public static final double MAW_MEND             = 0.3;
+    /** Share of the harm a Feeding Mouth does that it mends into any body, by frame size from Small to Large. */
+    public static final double[] FEEDING_MEND       = { 0.2, 0.3, 0.4 };
     /** A ridden winged body's flying speed, and a finned one's swimming speed, as shares of its walking speed. */
     public static final double WINGS_FLY_SHARE      = 0.16;
     public static final double FINS_SWIM_SHARE      = 0.15;

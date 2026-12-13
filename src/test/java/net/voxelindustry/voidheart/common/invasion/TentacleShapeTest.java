@@ -16,9 +16,28 @@ class TentacleShapeTest
             assertThat(segments).hasSize(TentacleShape.SEGMENTS);
             double root = segments.subList(0, 8).stream().mapToDouble(TentacleShape.Segment::width).average().orElseThrow();
             double tip = segments.subList(TentacleShape.SEGMENTS - 8, TentacleShape.SEGMENTS).stream().mapToDouble(TentacleShape.Segment::width).average().orElseThrow();
-            assertThat(root).isBetween(TentacleShape.ROOT_WIDTH * 0.8, TentacleShape.ROOT_WIDTH * 1.25);
+            assertThat(root).isBetween(TentacleShape.ROOT_WIDTH * 1.1, TentacleShape.ROOT_WIDTH * (1 + TentacleShape.FLARE) * 1.25);
             assertThat(tip).isBetween(TentacleShape.TIP_WIDTH * 0.8, TentacleShape.TIP_WIDTH * 1.6);
         }
+    }
+
+    @Test
+    void itFlaresWhereItLeavesTheTearAndItsThroatNarrowsAwayUpTheGullet()
+    {
+        for (long seed = 0; seed < 30; seed++)
+        {
+            var segments = TentacleShape.segments(seed);
+            double mouth = segments.subList(0, 3).stream().mapToDouble(TentacleShape.Segment::width).average().orElseThrow();
+            double below = segments.subList(12, 18).stream().mapToDouble(TentacleShape.Segment::width).average().orElseThrow();
+            assertThat(mouth).isGreaterThan(below * 1.3);
+
+            var throat = TentacleShape.throat(seed);
+            assertThat(throat).hasSize(TentacleShape.THROAT_SEGMENTS);
+            assertThat(throat.getFirst().width()).isGreaterThan(TentacleShape.ROOT_WIDTH * 1.4F);
+            assertThat(throat.getLast().width()).isLessThan(throat.getFirst().width());
+            assertThat(throat).allMatch(segment -> segment.spur() < 0);
+        }
+        assertThat(TentacleShape.throat(42)).isEqualTo(TentacleShape.throat(42));
     }
 
     @Test

@@ -239,4 +239,18 @@ class AbominationStatsTest
             assertThat(stats.stepHeight()).as(size.name()).isEqualTo(size == FrameSize.SMALL ? 0.6F : 1F);
         }
     }
+
+    @Test
+    void of_givenAFeedingMouth_thenItMendsAnyFormMoreTheBiggerItIs()
+    {
+        double last = 0;
+        for (var size : FrameSize.values())
+        {
+            double mend = stats(size, FrameForm.METAL, BloodTier.ICHOR, List.of(AbominationPart.FEEDING_MOUTH), Set.of()).biteMend();
+            assertThat(mend).isGreaterThan(last);
+            last = mend;
+        }
+        assertThat(stats(FrameSize.SMALL, FrameForm.EARTH, BloodTier.MAKER, List.of(AbominationPart.FEEDING_MOUTH), Set.of()).biteMend())
+                .isEqualTo(AbominationBalance.FEEDING_MEND[0]);
+    }
 }

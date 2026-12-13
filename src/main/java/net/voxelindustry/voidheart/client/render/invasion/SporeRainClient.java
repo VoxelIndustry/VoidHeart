@@ -71,7 +71,7 @@ public final class SporeRainClient
         float strength = 0;
         for (var sky : BreachSkiesClient.skies())
         {
-            if (!sky.stage().atLeast(HarvestStage.CALL))
+            if (!sky.stage().atLeast(HarvestStage.CALL) || sky.tearBeam() >= net.voxelindustry.voidheart.common.invasion.InvasionBalance.TEAR_CLOSE_TICKS)
                 continue;
             double dx = x - sky.x() - 0.5, dz = z - sky.z() - 0.5;
             float under = OvercastReach.at(Math.sqrt(dx * dx + dz * dz));

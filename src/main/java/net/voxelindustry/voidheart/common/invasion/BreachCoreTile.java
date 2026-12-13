@@ -108,7 +108,8 @@ public class BreachCoreTile extends TileBase implements IEssenceReceiver
                 state.changed();
             return;
         }
-        if (BreachClosing.sutured(breach.ribs(), siege.brokenMask(), siege.paid()))
+        // The sky tear above holds it open: its suture waits, paid, until a cannon has beamed that shut
+        if (BreachClosing.sutured(breach.ribs(), siege.brokenMask(), siege.paid()) && !breach.holdsSkyTearOpen())
         {
             startClosing(level, breach);
             state.changed();

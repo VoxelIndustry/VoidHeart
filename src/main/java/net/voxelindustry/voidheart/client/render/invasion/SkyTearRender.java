@@ -37,7 +37,7 @@ public final class SkyTearRender
     // How far across the rapture's sheet reaches at its widest, in blocks: the tear opens in its middle
     public static final float SHEET_HALF = 80;
     // How long it takes to open, in ticks
-    private static final float OPEN_TICKS = 2 * 60 * 20;
+    public static final int OPEN_TICKS = 2 * 60 * 20;
     // How much wider it has torn than the curse's at first, its pupil and the eye's size, as the curse's uniforms take them
     private static final float WIDEN      = 0.05F;
     private static final float PUPIL      = 0.36F;
@@ -124,8 +124,12 @@ public final class SkyTearRender
             }
             long calledAt = CALLED_AT.computeIfAbsent(breach.node(), node -> BELOW.contains(node) ? level.getGameTime() : BEFORE);
             float open = calledAt == BEFORE ? 1 : Mth.clamp((float) ((now - calledAt) / OPEN_TICKS), 0, 1);
+            // A cannon's beam draws it shut as it takes it
+            float closing = Mth.clamp(breach.tearBeam() / (float) net.voxelindustry.voidheart.common.invasion.InvasionBalance.TEAR_CLOSE_TICKS, 0, 1);
+            if (closing >= 1)
+                continue;
             calling.add(breach);
-            opens.add(open * open * (3 - 2 * open));
+            opens.add(open * open * (3 - 2 * open) * (1 - closing));
         }
         CALLED_AT.keySet().retainAll(present);
         BELOW.retainAll(present);

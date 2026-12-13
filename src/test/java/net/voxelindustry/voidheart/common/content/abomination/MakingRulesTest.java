@@ -227,4 +227,14 @@ class MakingRulesTest
         assertThat(MakingRules.drawsOn(600, 4, 600)).isFalse();
         assertThat(IntStream.range(0, 600).anyMatch(tick -> MakingRules.drawsOn(tick, 0, 600))).isFalse();
     }
+
+    @Test
+    void check_givenAMawAndAFeedingMouth_thenRefusesOneMouth()
+    {
+        var both = design(FrameSize.LARGE, BloodTier.ICHOR, List.of(AbominationPart.MAW, AbominationPart.FEEDING_MOUTH), Set.of(), Calling.COMPANION);
+        var mouth = design(FrameSize.LARGE, BloodTier.ICHOR, List.of(AbominationPart.FEEDING_MOUTH), Set.of(), Calling.COMPANION);
+
+        assertThat(MakingRules.check(both, 3, ALL_KNOWN, false)).contains(MakingRules.Refusal.ONE_MOUTH);
+        assertThat(MakingRules.check(mouth, 3, ALL_KNOWN, false)).doesNotContain(MakingRules.Refusal.ONE_MOUTH);
+    }
 }

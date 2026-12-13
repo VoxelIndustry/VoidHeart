@@ -84,7 +84,9 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
                 public int get(int index)
                 {
                     if (index == DATA_REFUSALS)
-                        return tile.refusalsFor(viewer);
+                        return tile.refusalsFor(viewer) & 0xFFFF;
+                    if (index == DATA_REFUSALS_HIGH)
+                        return tile.refusalsFor(viewer) >>> 16;
                     if (index == DATA_STATE && tile.makes(viewer))
                         return shared.get(index) | STATE_VIEWER_MAKES;
                     return shared.get(index);
@@ -281,7 +283,8 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
 
     public int refusals()
     {
-        return data.get(DATA_REFUSALS);
+        // Each half travels as a short, read back sign-extended
+        return data.get(DATA_REFUSALS) & 0xFFFF | (data.get(DATA_REFUSALS_HIGH) & 0xFFFF) << 16;
     }
 
     public long seed()

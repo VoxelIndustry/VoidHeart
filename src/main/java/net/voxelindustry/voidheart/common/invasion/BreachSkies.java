@@ -44,8 +44,9 @@ public final class BreachSkies
      * @param docked      whether its tip is docked in the spire
      * @param dockY       where it docks, the top of the spire's crown, or the core's height before it has a spire
      * @param severedAt   when its tentacle was torn loose, or {@link Long#MIN_VALUE}
+     * @param tearBeam    how many ticks of a cannon's beam its sky tear has taken, closed at {@link InvasionBalance#TEAR_CLOSE_TICKS}
      */
-    public record Sky(long node, int x, int y, int z, HarvestStage stage, long descentFrom, boolean docked, int dockY, long severedAt)
+    public record Sky(long node, int x, int y, int z, HarvestStage stage, long descentFrom, boolean docked, int dockY, long severedAt, int tearBeam)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Sky> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_LONG, Sky::node,
@@ -57,6 +58,7 @@ public final class BreachSkies
                 ByteBufCodecs.BOOL, Sky::docked,
                 ByteBufCodecs.VAR_INT, Sky::dockY,
                 ByteBufCodecs.LONG, Sky::severedAt,
+                ByteBufCodecs.VAR_INT, Sky::tearBeam,
                 Sky::new);
     }
 
@@ -97,7 +99,7 @@ public final class BreachSkies
         for (var breach : state.all())
             if (breach.isFormed())
                 skies.add(new Sky(breach.node(), breach.x(), breach.y(), breach.z(), breach.stage(), breach.descentFrom(), breach.isDocked(),
-                        breach.y() + SpirePlan.crownTop(BreachShapes.spire(breach)) + 1, breach.severedAt()));
+                        breach.y() + SpirePlan.crownTop(BreachShapes.spire(breach)) + 1, breach.severedAt(), breach.tearBeam()));
         skies.sort(Comparator.comparingLong(Sky::node));
         return List.copyOf(skies);
     }
@@ -137,6 +139,15 @@ public final class BreachSkies
         sent = now;
         for (var player : level.players())
             ServerPlayNetworking.send(player, now);
+    }
+
+    /**
+     * Sends what changed now rather than at the next window.
+     */
+    public static void syncNow(ServerLevel level)
+    {
+        // The breaches and their skies are the overworld's, so are the players to tell, whichever level asked
+        tick(level.getServer().overworld());
     }
 
     private static void send(ServerPlayer player)
