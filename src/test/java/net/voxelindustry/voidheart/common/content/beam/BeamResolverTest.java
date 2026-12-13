@@ -135,15 +135,125 @@ class BeamResolverTest
     }
 
     @Test
-    void resolve_givenCollectorAbovePillar_thenInvalidCollectorPlacement()
+    void resolve_givenCollectorAbovePillar_thenRetunesTheWholeTrack()
     {
         view.forge(FORGE);
         view.track(FORGE, Direction.NORTH, 1);
         var pillar = view.emitter(FORGE, Direction.NORTH, 4, BeamNodeKind.PILLAR);
-        view.kinds.put(pillar.above(), BeamNodeKind.COLLECTOR);
-        view.aspects.put(pillar.above(), FIERY);
+        collector(pillar.above(), FIERY);
 
-        assertError(FormationError.INVALID_COLLECTOR_PLACEMENT);
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.error()).isEmpty();
+        assertThat(resolution.result()).isEqualTo(BeamComposition.of(FIERY, 1));
+        assertThat(resolution.collectorContributions()).containsOnlyKeys(pillar.above());
+        assertThat(resolution.segments()).hasSize(1);
+    }
+
+    @Test
+    void resolve_givenCollectorAnywhereInsideTheTrack_thenRetunesWithIt()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 2);
+        view.emitter(FORGE, Direction.NORTH, 7, BeamNodeKind.PILLAR);
+        // Beside the beam, down among the conduits, over the beam and on a monolith
+        for (var spot : new BlockPos[]{view.at(FORGE, Direction.NORTH, 2, 1, 0), view.at(FORGE, Direction.NORTH, 1, -2, -1),
+                view.at(FORGE, Direction.NORTH, 4, 0, 2), view.at(FORGE, Direction.NORTH, 6, 2, 3)})
+        {
+            collector(spot, STILLNESS);
+
+            var resolution = BeamResolver.resolve(view, FORGE);
+
+            assertThat(resolution.error()).as("collector at %s", spot).isEmpty();
+            assertThat(resolution.result()).as("collector at %s", spot).isEqualTo(BeamComposition.of(STILLNESS, 2));
+            assertThat(resolution.collectorContributions()).as("collector at %s", spot).containsOnlyKeys(spot);
+            view.kinds.remove(spot);
+        }
+    }
+
+    @Test
+    void resolve_givenCollectorOneBehindThePillar_thenRetunesWithIt()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.emitter(FORGE, Direction.NORTH, 4, BeamNodeKind.PILLAR);
+        var behind = view.at(FORGE, Direction.NORTH, 5, -1, 1);
+        collector(behind, FIERY);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.error()).isEmpty();
+        assertThat(resolution.result()).isEqualTo(BeamComposition.of(FIERY, 1));
+        assertThat(resolution.collectorContributions()).containsOnlyKeys(behind);
+    }
+
+    @Test
+    void resolve_givenCollectorBesideAnEmittingCollector_thenTheEmitterKeepsTheBeam()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        var emitter = view.collectorEmitter(FORGE, Direction.NORTH, 4, FIERY);
+        // With no item source the resolution fails, but keeps the track it walked. Over the emitter and one past it, both farther from the forge than the emitter
+        collector(view.at(FORGE, Direction.NORTH, 4, 0, 3), STILLNESS);
+        collector(view.at(FORGE, Direction.NORTH, 5, 1, 1), STILLNESS);
+
+        var track = BeamResolver.resolve(view, FORGE).tracks().getFirst();
+
+        assertThat(track.collector()).isEqualTo(emitter);
+    }
+
+    @Test
+    void resolve_givenCollectorOutOfReach_thenBeamStaysUntuned()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.emitter(FORGE, Direction.NORTH, 4, BeamNodeKind.PILLAR);
+        // Two behind the pillar, three to the side and two over the monoliths
+        collector(view.at(FORGE, Direction.NORTH, 6, 0, 0), FIERY);
+        collector(view.at(FORGE, Direction.NORTH, 2, 3, 0), FIERY);
+        collector(view.at(FORGE, Direction.NORTH, 3, 0, 4), FIERY);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.error()).isEmpty();
+        assertThat(resolution.result()).isEqualTo(BeamComposition.unattuned(1));
+        assertThat(resolution.collectorContributions()).isEmpty();
+    }
+
+    @Test
+    void resolve_givenCollectorInTheBeamsPath_thenItIsLeftOut()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.emitter(FORGE, Direction.NORTH, 4, BeamNodeKind.PILLAR);
+        collector(view.at(FORGE, Direction.NORTH, 2, 0, 0), FIERY);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.error()).isEmpty();
+        assertThat(resolution.result()).isEqualTo(BeamComposition.unattuned(1));
+    }
+
+    @Test
+    void resolve_givenCollectorOverAConduitMidTrack_thenRetunesRatherThanEndingTheTrack()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 2);
+        view.emitter(FORGE, Direction.NORTH, 7, BeamNodeKind.PILLAR);
+        var overConduit = view.at(FORGE, Direction.NORTH, 4, 0, 1);
+        collector(overConduit, FIERY);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.error()).isEmpty();
+        assertThat(resolution.result()).isEqualTo(BeamComposition.of(FIERY, 2));
+        assertThat(resolution.totalPairs()).isEqualTo(2);
+    }
+
+    private void collector(BlockPos pos, EssenceType aspect)
+    {
+        view.kinds.put(pos, BeamNodeKind.COLLECTOR);
+        view.aspects.put(pos, aspect);
     }
 
     @Test
