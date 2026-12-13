@@ -89,6 +89,10 @@ public class VoidHeartREIPlugin implements REIClientPlugin
         OrganMakingDisplay.all().forEach(registry::add);
         EnergyRei.registerDisplays(registry);
         RuneRei.registerDisplays();
+        // An organ page waits on the research the organ itself asks for, as the server refuses a making without it
+        registry.registerVisibilityPredicate((category, display) -> display instanceof OrganMakingDisplay organ
+                && !ResearchUnlocks.knows(Identifier.fromNamespaceAndPath(MODID, organ.research()))
+                ? EventResult.interruptFalse() : EventResult.pass());
         // A recipe a research still locks is refused by the server, so it stays out of sight until that research is done
         registry.registerVisibilityPredicate((category, display) -> display.getDisplayLocation().filter(ResearchUnlocks::isLocked).isPresent()
                 ? EventResult.interruptFalse() : EventResult.pass());
