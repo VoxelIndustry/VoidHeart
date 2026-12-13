@@ -174,10 +174,10 @@ public class ContravoidCannonTile extends TileBase implements IEssenceReceiver
                         || breach.descentFrom() != Long.MIN_VALUE)
                         continue;
                     double dx = breach.x() + 0.5 - here.x, dz = breach.z() + 0.5 - here.z, distance = dx * dx + dz * dz;
-                    if (distance <= best)
+                    var at = new Vec3(breach.x() + 0.5, InvasionBalance.SKY_TEAR_HEIGHT, breach.z() + 0.5);
+                    if (distance <= best && reachable(at))
                     {
                         best = distance;
-                        var at = new Vec3(breach.x() + 0.5, InvasionBalance.SKY_TEAR_HEIGHT, breach.z() + 0.5);
                         shot = new Shot(at, () -> beamTear(level, breach));
                     }
                 }
