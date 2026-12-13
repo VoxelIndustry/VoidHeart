@@ -645,8 +645,12 @@ public class HoardClientTest implements FabricClientGameTest
             player(minecraft).teleportTo(FOLD.getX() + 0.5, FLAT_FEET, FOLD.getZ() - 2.5);
             hoard(minecraft).insert(ItemVariant.of(Items.DIAMOND), 3);
             hoard(minecraft).insert(COBBLE, 200);
-            // A Fold in a field opens with an empty hand
-            plainClick(player(minecraft), minecraft.overworld(), FOLD);
+            // A Fold in a field opens whatever is in hand
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND));
+            player(minecraft).setShiftKeyDown(false);
+            player(minecraft).gameMode.useItemOn(player(minecraft), minecraft.overworld(), player(minecraft).getMainHandItem(), InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(FOLD), Direction.UP, FOLD, false));
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         });
         context.waitTicks(10);
         var seen = context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof HoardScreen screen

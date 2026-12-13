@@ -64,29 +64,8 @@ public class FoldBlock extends Block implements EntityBlock
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
     {
-        if (stack.isEmpty() || player.isShiftKeyDown())
-            return InteractionResult.TRY_WITH_EMPTY_HAND;
-        if (!(level.getBlockEntity(pos) instanceof FoldTile fold))
-            return InteractionResult.PASS;
-        if (refuses(fold, player))
-            return InteractionResult.FAIL;
-
-        if (!level.isClientSide())
-        {
-            // The item it already gives back sets it to only take again
-            var variant = ItemVariant.of(stack);
-            if (variant.equals(fold.getAttuned()))
-            {
-                fold.attune(null);
-                player.sendOverlayMessage(Component.translatable(MODID + ".fold.only_takes"));
-            }
-            else
-            {
-                fold.attune(variant);
-                player.sendOverlayMessage(Component.translatable(MODID + ".fold.attuned", stack.getHoverName()));
-            }
-        }
-        return InteractionResult.SUCCESS;
+        // Whatever is in hand, it opens as with an empty one
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
