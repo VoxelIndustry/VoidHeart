@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 /**
- * Draws the place a Reverse Field Fold's memory recorded inside its globe, with the far pylons it feeds lit among it. See {@link FoldGlobe}.
+ * Draws the place a Reverse Field Fold's memoriam grew in inside its globe, with the far pylons it feeds lit among it. See {@link FoldGlobe}.
  */
 public class ReverseFieldFoldRender implements BlockEntityRenderer<ReverseFieldFoldTile, ReverseFieldFoldRender.State>
 {
@@ -45,7 +45,7 @@ public class ReverseFieldFoldRender implements BlockEntityRenderer<ReverseFieldF
         BlockEntityRenderer.super.extractRenderState(fold, state, partialTicks, cameraPosition, breakProgress);
         long tick = fold.getLevel() == null ? 0 : fold.getLevel().getGameTime();
         state.time = tick + partialTicks;
-        state.relief = fold.memory().map(memory -> FoldMiniature.get(memory.recording().id(), fold.getBlockPos())).orElse(null);
+        state.relief = fold.memory().isEmpty() ? null : FoldMiniature.of(fold.relief());
         state.reached = fold.reached();
         state.fed = fold.rate() > 0;
     }

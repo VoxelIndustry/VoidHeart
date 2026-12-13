@@ -709,6 +709,9 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
             var bundle = CrystalBundles.bundleItem(harvest.kind(), harvest.bundle(), harvest.bundleHabit());
             if (recorded != null && harvest.bundleHabit() == CrystalHabit.DEEP)
                 bundle.set(VoidHeartDataComponents.CRYSTAL_RECORDING, recorded);
+            // Any memoriam keeps where it grew, for a Reverse Field Fold to reach back to
+            if (harvest.kind() == CrystalKind.MEMORIAM)
+                bundle.set(VoidHeartDataComponents.CRYSTAL_PLACE, new CrystalPlace(server.dimension(), worldPosition.immutable()));
             items.add(bundle);
         }
         if (harvest.shards() > 0)
