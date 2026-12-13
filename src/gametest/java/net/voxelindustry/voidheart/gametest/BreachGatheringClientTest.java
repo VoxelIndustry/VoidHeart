@@ -74,7 +74,11 @@ public class BreachGatheringClientTest implements FabricClientGameTest
                         && breach.tentacles().stream().allMatch(tentacle -> tentacle.stage() == Tentacle.Stage.DONE);
             });
 
+            // A plateau three blocks high and a bump one high across the cord's way, so it has to climb and come down
+            server.runCommand("fill " + (x + 80) + " " + FLAT_FEET + " " + (z - 20) + " " + (x + 84) + " " + (FLAT_FEET + 2) + " " + (z + 20) + " stone");
+            server.runCommand("fill " + (x + 72) + " " + FLAT_FEET + " " + (z - 20) + " " + (x + 74) + " " + FLAT_FEET + " " + (z + 20) + " stone");
             var nexus = checkArtery(context, server, node, x, z);
+            checkSteps(context, server, node, nexus, x, z);
             checkCut(context, server, node, nexus);
             checkDigestion(context, server, node);
         }
@@ -148,6 +152,57 @@ public class BreachGatheringClientTest implements FabricClientGameTest
         context.takeScreenshot("breach-gathering-artery");
         hideGui(context, false);
         return nexus;
+    }
+
+    /**
+     * Where the land steps, the lower length's arm climbs the face and drapes hang down the rest of a step taller than a block, so the cord never breaks
+     * over the plateau and the bump.
+     */
+    private static void checkSteps(ClientGameTestContext context, TestServerContext server, LeyNode node, BlockPos nexus, int x, int z)
+    {
+        int[] counts = server.computeOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var path = Arteries.path(breach(level, node), infestation(minecraft, nexus));
+            int climbs = 0, drapes = 0, steps = 0;
+            for (int i = 0; i < path.size(); i++)
+            {
+                var column = path.get(i);
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.x(), column.z());
+                var state = level.getBlockState(new BlockPos(column.x(), top, column.z()));
+                if (state.is(InvasionContent.BREACH_ARTERY)
+                    && (state.getValue(net.voxelindustry.voidheart.common.invasion.BreachArteryBlock.CLIMBS_FROM)
+                        || state.getValue(net.voxelindustry.voidheart.common.invasion.BreachArteryBlock.CLIMBS_FLOW)))
+                    climbs++;
+                for (int y = top + 1; y < top + 4; y++)
+                    if (level.getBlockState(new BlockPos(column.x(), y, column.z())).is(InvasionContent.BREACH_ARTERY_DRAPE))
+                        drapes++;
+                if (i > 0)
+                {
+                    var before = path.get(i - 1);
+                    if (level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, before.x(), before.z()) != top)
+                        steps++;
+                }
+            }
+            return new int[] { steps, climbs, drapes };
+        });
+        System.out.println("[Gathering] " + counts[0] + " steps, " + counts[1] + " climbing lengths, " + counts[2] + " drapes");
+        expect(counts[0] == 4, "Expected the cord to cross four steps, crossed " + counts[0]);
+        expect(counts[1] == 4, "Expected a climbing arm at each step, found " + counts[1]);
+        expect(counts[2] == 4, "Expected two drapes down each side of the plateau, found " + counts[2]);
+
+        hideGui(context, true);
+        aimFrom(context, server, x + 86.5, FLAT_FEET + 3, z + 6.5, x + 82, FLAT_FEET + 1, z, 40);
+        context.takeScreenshot("breach-gathering-artery-plateau");
+        aimFrom(context, server, x + 76.5, FLAT_FEET + 2, z + 4.5, x + 73, FLAT_FEET, z, 40);
+        context.takeScreenshot("breach-gathering-artery-bump");
+        aimFrom(context, server, x + 78.5, FLAT_FEET + 8, z + 2.5, x + 82, FLAT_FEET + 2, z, 40);
+        context.takeScreenshot("breach-gathering-artery-above");
+        // Close over a flat stretch, where the knot and arms once fought over one top
+        var flat = server.computeOnServer(minecraft -> Arteries.path(breach(minecraft.overworld(), node), infestation(minecraft, nexus)).get(28));
+        aimFrom(context, server, flat.x() + 2.5, FLAT_FEET + 1.2, flat.z() + 2.5, flat.x() + 0.5, FLAT_FEET, flat.z() + 0.5, 40);
+        context.takeScreenshot("breach-gathering-artery-close");
+        hideGui(context, false);
     }
 
     /**

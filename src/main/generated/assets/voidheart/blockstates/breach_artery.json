@@ -23,6 +23,24 @@
     },
     {
       "apply": {
+        "model": "voidheart:block/breach_artery_climb"
+      },
+      "when": {
+        "climbs_flow": "true",
+        "flow": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_climb"
+      },
+      "when": {
+        "climbs_from": "true",
+        "from": "north"
+      }
+    },
+    {
+      "apply": {
         "model": "voidheart:block/breach_artery_slant"
       },
       "when": {
@@ -34,6 +52,24 @@
         "model": "voidheart:block/breach_artery_slant"
       },
       "when": {
+        "from": "north_east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_climb_slant"
+      },
+      "when": {
+        "climbs_flow": "true",
+        "flow": "north_east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_climb_slant"
+      },
+      "when": {
+        "climbs_from": "true",
         "from": "north_east"
       }
     },
@@ -57,6 +93,26 @@
     },
     {
       "apply": {
+        "model": "voidheart:block/breach_artery_climb",
+        "y": 90
+      },
+      "when": {
+        "climbs_flow": "true",
+        "flow": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_climb",
+        "y": 90
+      },
+      "when": {
+        "climbs_from": "true",
+        "from": "east"
+      }
+    },
+    {
+      "apply": {
         "model": "voidheart:block/breach_artery_slant",
         "y": 90
       },
@@ -70,6 +126,26 @@
         "y": 90
       },
       "when": {
+        "from": "south_east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_climb_slant",
+        "y": 90
+      },
+      "when": {
+        "climbs_flow": "true",
+        "flow": "south_east"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_climb_slant",
+        "y": 90
+      },
+      "when": {
+        "climbs_from": "true",
         "from": "south_east"
       }
     },
@@ -93,6 +169,26 @@
     },
     {
       "apply": {
+        "model": "voidheart:block/breach_artery_climb",
+        "y": 180
+      },
+      "when": {
+        "climbs_flow": "true",
+        "flow": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_climb",
+        "y": 180
+      },
+      "when": {
+        "climbs_from": "true",
+        "from": "south"
+      }
+    },
+    {
+      "apply": {
         "model": "voidheart:block/breach_artery_slant",
         "y": 180
       },
@@ -106,6 +202,26 @@
         "y": 180
       },
       "when": {
+        "from": "south_west"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_climb_slant",
+        "y": 180
+      },
+      "when": {
+        "climbs_flow": "true",
+        "flow": "south_west"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_climb_slant",
+        "y": 180
+      },
+      "when": {
+        "climbs_from": "true",
         "from": "south_west"
       }
     },
@@ -129,6 +245,26 @@
     },
     {
       "apply": {
+        "model": "voidheart:block/breach_artery_climb",
+        "y": 270
+      },
+      "when": {
+        "climbs_flow": "true",
+        "flow": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_climb",
+        "y": 270
+      },
+      "when": {
+        "climbs_from": "true",
+        "from": "west"
+      }
+    },
+    {
+      "apply": {
         "model": "voidheart:block/breach_artery_slant",
         "y": 270
       },
@@ -142,6 +278,26 @@
         "y": 270
       },
       "when": {
+        "from": "north_west"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_climb_slant",
+        "y": 270
+      },
+      "when": {
+        "climbs_flow": "true",
+        "flow": "north_west"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/breach_artery_climb_slant",
+        "y": 270
+      },
+      "when": {
+        "climbs_from": "true",
         "from": "north_west"
       }
     }

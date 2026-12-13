@@ -27,7 +27,9 @@ import java.util.Map;
 /**
  * A length of artery, the thick cord a gathering breach runs over the land from each infestation's nexus back to its flesh, along which the infestation's
  * mass flows home. It lies on the ground as a carpet does, a low cord coming in from the side its mass comes {@link #FROM} and leaving by the side it flows
- * {@link #FLOW} to, a face or a corner, so the whole cord can be followed from block to block and runs aslant corner to corner. Under water it lies on the bottom of the top water block, waterlogged. Cut, the
+ * {@link #FLOW} to, a face or a corner, so the whole cord can be followed from block to block and runs aslant corner to corner. Where the next length lies
+ * higher, the arm toward it climbs the face of the step ({@link #CLIMBS_FROM}, {@link #CLIMBS_FLOW}), and {@link BreachArteryDrapeBlock}s carry it on up
+ * a taller one to the ledge. Under water it lies on the bottom of the top water block, waterlogged. Cut, the
  * infestation's mass stops reaching the breach until the cord grows back ({@link Arteries}); left without a live infestation to carry for, it dries away.
  */
 public class BreachArteryBlock extends Block implements SimpleWaterloggedBlock
@@ -35,15 +37,21 @@ public class BreachArteryBlock extends Block implements SimpleWaterloggedBlock
     public static final EnumProperty<ArterySide> FLOW        = EnumProperty.create("flow", ArterySide.class);
     public static final EnumProperty<ArterySide> FROM        = EnumProperty.create("from", ArterySide.class);
     public static final BooleanProperty         WATERLOGGED = BlockStateProperties.WATERLOGGED;
+    // Whether the arm to the side its mass comes from, or the one it flows to, climbs the face of a step up to a length lying higher
+    public static final BooleanProperty         CLIMBS_FROM = BooleanProperty.create("climbs_from");
+    public static final BooleanProperty         CLIMBS_FLOW = BooleanProperty.create("climbs_flow");
 
     // The cord's thickness, and the knot where its two arms meet, in sixteenths
-    private static final int HEIGHT = 5;
-    private static final int HALF   = 3;
+    public static final int HEIGHT = 5;
+    public static final int HALF   = 3;
+    // The knot swells a little over the cord, so its top never lies in the arms' plane
+    public static final int KNOT_HEIGHT = 6;
 
-    private static final VoxelShape                  KNOT = Block.box(8 - HALF - 1, 0, 8 - HALF - 1, 8 + HALF + 1, HEIGHT, 8 + HALF + 1);
-    private static final Map<ArterySide, VoxelShape> ARMS = new EnumMap<>(ArterySide.class);
-    // Each pair of arms with the knot, made once on first asking
-    private static final VoxelShape[]                SHAPES = new VoxelShape[ArterySide.values().length * ArterySide.values().length];
+    private static final VoxelShape                  KNOT   = Block.box(8 - HALF - 1, 0, 8 - HALF - 1, 8 + HALF + 1, KNOT_HEIGHT, 8 + HALF + 1);
+    private static final Map<ArterySide, VoxelShape> ARMS   = new EnumMap<>(ArterySide.class);
+    private static final Map<ArterySide, VoxelShape> CLIMBS = new EnumMap<>(ArterySide.class);
+    // Each pair of arms with the knot and their climbs, made once on first asking
+    private static final VoxelShape[]                SHAPES = new VoxelShape[ArterySide.values().length * ArterySide.values().length * 4];
 
     static
     {
@@ -66,18 +74,32 @@ public class BreachArteryBlock extends Block implements SimpleWaterloggedBlock
             }
             ARMS.put(side, shape);
         }
+        for (var side : ArterySide.values())
+            CLIMBS.put(side, climb(side, HEIGHT, 16));
+    }
+
+    /**
+     * Where a cord climbing the face or corner on a side stands in its block, between two heights.
+     */
+    static VoxelShape climb(ArterySide side, double from, double to)
+    {
+        int depth = HEIGHT;
+        double x0 = side.dx() < 0 ? 0 : side.dx() > 0 ? 16 - depth : 8 - HALF, x1 = side.dx() < 0 ? depth : side.dx() > 0 ? 16 : 8 + HALF;
+        double z0 = side.dz() < 0 ? 0 : side.dz() > 0 ? 16 - depth : 8 - HALF, z1 = side.dz() < 0 ? depth : side.dz() > 0 ? 16 : 8 + HALF;
+        return Block.box(x0, from, z0, x1, to, z1);
     }
 
     public BreachArteryBlock(Properties properties)
     {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FLOW, ArterySide.NORTH).setValue(FROM, ArterySide.SOUTH).setValue(WATERLOGGED, false));
+        registerDefaultState(stateDefinition.any().setValue(FLOW, ArterySide.NORTH).setValue(FROM, ArterySide.SOUTH).setValue(WATERLOGGED, false)
+                .setValue(CLIMBS_FROM, false).setValue(CLIMBS_FLOW, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(FLOW, FROM, WATERLOGGED);
+        builder.add(FLOW, FROM, WATERLOGGED, CLIMBS_FROM, CLIMBS_FLOW);
     }
 
     /**
@@ -91,11 +113,31 @@ public class BreachArteryBlock extends Block implements SimpleWaterloggedBlock
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
-        int key = state.getValue(FROM).ordinal() * ArterySide.values().length + state.getValue(FLOW).ordinal();
+        boolean climbsFrom = state.getValue(CLIMBS_FROM), climbsFlow = state.getValue(CLIMBS_FLOW);
+        int key = ((state.getValue(FROM).ordinal() * ArterySide.values().length + state.getValue(FLOW).ordinal()) * 2 + (climbsFrom ? 1 : 0)) * 2
+                  + (climbsFlow ? 1 : 0);
         var shape = SHAPES[key];
         if (shape == null)
-            SHAPES[key] = shape = Shapes.or(KNOT, ARMS.get(state.getValue(FLOW)), ARMS.get(state.getValue(FROM)));
+        {
+            shape = Shapes.or(KNOT, ARMS.get(state.getValue(FLOW)), ARMS.get(state.getValue(FROM)));
+            if (climbsFrom)
+                shape = Shapes.or(shape, CLIMBS.get(state.getValue(FROM)));
+            if (climbsFlow)
+                shape = Shapes.or(shape, CLIMBS.get(state.getValue(FLOW)));
+            SHAPES[key] = shape;
+        }
         return shape;
+    }
+
+    /**
+     * Only the cord lying on the ground stands in the way: a climbing arm hangs against its step as a drape does, and never bars a corner.
+     */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
+    {
+        if (!state.getValue(CLIMBS_FROM) && !state.getValue(CLIMBS_FLOW))
+            return getShape(state, level, pos, context);
+        return getShape(state.setValue(CLIMBS_FROM, false).setValue(CLIMBS_FLOW, false), level, pos, context);
     }
 
     @Override
