@@ -39,6 +39,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
     private static final ResourceKey<Biome> SALT_PITS = key("dungeon_salt_pits");
     private static final ResourceKey<Biome> GEODE = key("dungeon_geode");
     private static final ResourceKey<Biome> THEATRE = key("dungeon_theatre");
+    private static final ResourceKey<Biome> BELLY = key("dungeon_belly");
 
     public static final MapCodec<DungeonBiomeSource> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                     RegistryOps.retrieveElement(BETWEEN),
@@ -54,10 +55,12 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
                     RegistryOps.retrieveElement(GLASSED),
                     RegistryOps.retrieveElement(SALT_PITS),
                     RegistryOps.retrieveElement(GEODE),
-                    RegistryOps.retrieveElement(THEATRE))
+                    RegistryOps.retrieveElement(THEATRE),
+                    RegistryOps.retrieveElement(BELLY))
             .apply(instance, instance.stable(DungeonBiomeSource::new)));
 
     private final Holder<Biome> between;
+    private final Holder<Biome> belly;
     private final Map<DungeonTheme, Holder<Biome>> byTheme = new EnumMap<>(DungeonTheme.class);
 
     private DungeonBiomeSource(Holder<Biome> between,
@@ -73,9 +76,11 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
                                Holder<Biome> glassed,
                                Holder<Biome> saltPits,
                                Holder<Biome> geode,
-                               Holder<Biome> theatre)
+                               Holder<Biome> theatre,
+                               Holder<Biome> belly)
     {
         this.between = between;
+        this.belly = belly;
         byTheme.put(DungeonTheme.CATHEDRAL, cathedral);
         byTheme.put(DungeonTheme.FOUNDRY, foundry);
         byTheme.put(DungeonTheme.PALACE, palace);
@@ -105,7 +110,7 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes()
     {
-        return Stream.concat(Stream.of(between), byTheme.values().stream());
+        return Stream.concat(Stream.of(between, belly), byTheme.values().stream());
     }
 
     @Override
@@ -120,6 +125,9 @@ public final class DungeonBiomeSource extends BiomeSource implements BiomeResolv
         // A sanctum is a temple of the same old world, under the same sky
         if (SanctumAddress.at(QuartPos.toBlock(quartX), QuartPos.toBlock(quartZ)) >= 0)
             return byTheme.get(DungeonTheme.TEMPLE);
+        // A worm's belly is its own, its bile tinted the colour of what it digests
+        if (net.voxelindustry.voidheart.common.world.belly.BellyAddress.at(QuartPos.toBlock(quartX), QuartPos.toBlock(quartZ)) >= 0)
+            return belly;
         var address = DungeonAddress.at(QuartPos.toBlock(quartX), QuartPos.toBlock(quartZ));
         return address == null ? between : byTheme.get(address.theme());
     }

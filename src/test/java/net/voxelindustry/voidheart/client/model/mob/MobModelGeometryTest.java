@@ -55,6 +55,10 @@ class MobModelGeometryTest
     private static final List<Model> MODELS = java.util.stream.Stream.concat(java.util.stream.Stream.of(
             new Model("arcane_eye", ArcaneEyeModel::createBodyLayer, "arcane_eye"),
             new Model("gorger", GorgerModel::createBodyLayer, "gorger"),
+            new Model("jormungandr", JormungandrModel::createBodyLayer, "jormungandr"),
+            new Model("jormungandr_segment", WormSegmentModel::createBodyLayer, "jormungandr"),
+            new Model("jormungandr_heart", JormungandrHeartModel::createBodyLayer, "jormungandr_heart"),
+            new Model("maw_gate", MawGateModel::createBodyLayer, "jormungandr"),
             new Model("devouring_maw", DevouringMawModel::createBodyLayer, "gorger"),
             // Its sac is drawn see-through over this core, so only the core is a cutout
             new Model("breach_cocoon_core", CocoonModel::createCoreLayer, "breach_cocoon_core"),
