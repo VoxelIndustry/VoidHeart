@@ -310,4 +310,90 @@ class VoidGridLedgerTest
 
         assertThat(before).containsAnyElementsOf(ledger.poolsOf(near(0))).containsAnyElementsOf(ledger.poolsOf(near(1)));
     }
+    /**
+     * A cell discharging in a socket: it gives at its rate and takes nothing back, charging being its own draw.
+     */
+    private static final class DischargingCell implements IVoidHolder
+    {
+        long stored;
+        final long rate;
+
+        DischargingCell(long stored, long rate)
+        {
+            this.stored = stored;
+            this.rate = rate;
+        }
+
+        @Override
+        public long stored()
+        {
+            return stored;
+        }
+
+        @Override
+        public long capacity()
+        {
+            return stored;
+        }
+
+        @Override
+        public long maxRate()
+        {
+            return rate;
+        }
+
+        @Override
+        public long maxRateIn()
+        {
+            return 0;
+        }
+
+        @Override
+        public long insert(long amount, boolean simulate)
+        {
+            return 0;
+        }
+
+        @Override
+        public long extract(long amount, boolean simulate)
+        {
+            long taken = Math.clamp(Math.min(amount, rate), 0, stored);
+            if (!simulate)
+                stored -= taken;
+            return taken;
+        }
+    }
+
+    @Test
+    void aSourceIsNeverStarvedByDischargingCellsOnAFullPylon()
+    {
+        // Two cells give more than the small pylon passes, and the machine asks for more than both
+        var cells = new DischargingCell(100_000, 128);
+        var ledger = ledger(chain(1), Map.of(near(0).east(), cells));
+        var spike = near(0).north();
+
+        long offered = 0;
+        long drawn = 0;
+        for (int tick = 1; tick <= 40; tick++)
+        {
+            ledger.startTick(tick);
+            offered += ledger.offer(spike, 40);
+            drawn += ledger.draw(near(0), 200);
+        }
+
+        assertThat(offered).isEqualTo(40 * 40);
+        assertThat(drawn).isEqualTo(VoidGridBalance.SMALL_CAP * 40);
+        // Only the spike's last offer still waits; the cells gave just what it couldn't
+        assertThat(ledger.transitAt(spike)).isEqualTo(40);
+        assertThat(100_000 - cells.stored).isEqualTo(drawn - (offered - 40));
+    }
+
+    @Test
+    void aPylonCountsAsFullFromAlmostItsCap()
+    {
+        assertThat(VoidGridLedger.saturated(192, 192)).isTrue();
+        assertThat(VoidGridLedger.saturated(183, 192)).isTrue();
+        assertThat(VoidGridLedger.saturated(150, 192)).isFalse();
+        assertThat(VoidGridLedger.saturated(0, 0)).isFalse();
+    }
 }

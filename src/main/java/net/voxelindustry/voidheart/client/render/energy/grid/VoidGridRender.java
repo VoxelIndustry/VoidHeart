@@ -21,6 +21,7 @@ import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameCoreTil
 import net.voxelindustry.voidheart.common.energy.grid.AzuriumPylonTile;
 import net.voxelindustry.voidheart.common.energy.grid.PylonBundle;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGridContent;
+import net.voxelindustry.voidheart.common.energy.grid.VoidGridLedger;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
@@ -38,7 +39,7 @@ import static net.voxelindustry.voidheart.client.render.energy.FacingStrips.stri
 
 /**
  * Draws the void grid: each bundle's glow as its pylon loads, the leaping arcs between pylons, and, on demand, a pylon's field as a dashed ring on the
- * ground with threads to what it feeds. Everything glows additively and writes no depth, except the ring, which is blended so it keeps its hue on bright ground.
+ * ground with threads to what it feeds. A pylon at its cap spills sparks off its crystals and its glow stutters. Everything glows additively and writes no depth, except the ring, which is blended so it keeps its hue on bright ground.
  */
 public final class VoidGridRender
 {
@@ -85,6 +86,17 @@ public final class VoidGridRender
     private static final int   BRIGHT_ALPHA    = 190;
     private static final float MIN_GLOW        = 0.02F;
 
+    // Overload: sparks spilling off the crystals, and the glow stuttering
+    private static final float SPARK_CORE_HALF_WIDTH = 0.018F;
+    private static final float SPARK_HALO_HALF_WIDTH = 0.05F;
+    private static final int   SPARK_CORE_ALPHA      = 230;
+    private static final int   SPARK_HALO_ALPHA      = 110;
+    private static final int   SPARK_FLASH           = 0xFFFFFF;
+    private static final float SPARK_FLASH_TICKS     = 2;
+    private static final float SPARK_FLASH_WIDEN     = 1.6F;
+    /** What is left of the glow while it drops out. */
+    private static final float DROPOUT_GLOW          = 0.2F;
+
     // Field
     private static final int   FADE_IN_TICKS    = 5;
     private static final int   FADE_OUT_TICKS   = 10;
@@ -109,6 +121,7 @@ public final class VoidGridRender
     private static final Map<BlockPos, FieldState>  FIELDS = new HashMap<>();
     private static final Map<Long, Long>            SOUND_COOLDOWNS = new HashMap<>();
     private static final Map<BlockPos, FieldState>  FAR_RINGS = new HashMap<>();
+    private static final Map<BlockPos, PylonSpill>  SPILLS = new HashMap<>();
 
     private static final class FieldState
     {
@@ -152,6 +165,7 @@ public final class VoidGridRender
             ARCS.clear();
             FIELDS.clear();
             FAR_RINGS.clear();
+            SPILLS.clear();
             SOUND_COOLDOWNS.clear();
             AzuriumPylonTile.CLIENT_PYLONS.clear();
             PortalFrameCoreTile.CLIENT_CORES.clear();
@@ -188,8 +202,15 @@ public final class VoidGridRender
                 }
             }
 
+            // Ticked before an emptied pylon is passed over, so its last sparks still finish and it is forgotten
+            boolean overloaded = bundle != PylonBundle.NONE && VoidGridLedger.saturated(pylon.throughput(), bundle.cap());
+            var spill = overloaded ? SPILLS.computeIfAbsent(pos.immutable(), key -> new PylonSpill(key.asLong())) : SPILLS.get(pos);
+            if (spill != null)
+                spill.tick(overloaded);
+
             if (bundle == PylonBundle.NONE)
                 continue;
+
             for (var flow : pylon.arcs())
             {
                 if (flow.pos().asLong() <= pos.asLong())
@@ -212,6 +233,7 @@ public final class VoidGridRender
         tickFarRings(level, player, time);
         ARCS.values().removeIf(arc -> arc.seenAt != time);
         FIELDS.values().removeIf(field -> !field.shown && field.fade <= 0);
+        SPILLS.entrySet().removeIf(entry -> entry.getValue().spent() && !overloaded(pylons.get(entry.getKey())) || !pylons.containsKey(entry.getKey()));
         SOUND_COOLDOWNS.values().removeIf(until -> until < time);
     }
 
@@ -241,6 +263,19 @@ public final class VoidGridRender
         }
         FAR_RINGS.entrySet().removeIf(entry -> !entry.getValue().shown && entry.getValue().fade <= 0
                 || PortalFrameCoreTile.CLIENT_CORES.stream().noneMatch(core -> core.getBlockPos().equals(entry.getKey())));
+    }
+
+    /**
+     * What the pylon at pos spills on this client, if it is or was lately at its cap.
+     */
+    public static @Nullable PylonSpill spillAt(BlockPos pos)
+    {
+        return SPILLS.get(pos);
+    }
+
+    private static boolean overloaded(@Nullable AzuriumPylonTile pylon)
+    {
+        return pylon != null && VoidGridLedger.saturated(pylon.throughput(), pylon.bundle().cap());
     }
 
     private static boolean showsFields(ItemStack stack)
@@ -311,6 +346,7 @@ public final class VoidGridRender
                 if (bundle == PylonBundle.NONE)
                     continue;
                 drawGlow(pose, buffer, pylon, bundle, camera, partialTicks);
+                drawSpill(pose, buffer, pylon, camera, partialTicks);
                 drawArcs(pose, buffer, pylon, bundle, byPos, camera, partialTicks);
 
                 var field = FIELDS.get(pylon.getBlockPos());
@@ -342,12 +378,61 @@ public final class VoidGridRender
     private static void drawGlow(PoseStack.Pose pose, VertexConsumer buffer, AzuriumPylonTile pylon, PylonBundle bundle, Vec3 camera, float partialTicks)
     {
         float glow = pylon.glow(partialTicks);
+        var spill = SPILLS.get(pylon.getBlockPos());
+        if (spill != null && spill.droppedOut())
+            glow *= DROPOUT_GLOW;
         if (glow < MIN_GLOW)
             return;
         var center = relative(pylon.bundleCenter(), camera);
         float size = bundle.height() / 15F;
         disc(pose, buffer, center, HALO_RADIUS * (0.6F + 0.4F * size) * (0.7F + 0.3F * glow), ARGB.color((int) (GLOW_HALO_ALPHA * glow), AZURIUM_MID));
         disc(pose, buffer, center, BRIGHT_RADIUS * (0.6F + 0.4F * size), ARGB.color((int) (BRIGHT_ALPHA * glow), AZURIUM_LIGHT));
+    }
+
+    /**
+     * Each spark as a short jagged trail along the last few ticks of its fall, brightest at its head, white as it leaves and fading out.
+     */
+    private static void drawSpill(PoseStack.Pose pose, VertexConsumer buffer, AzuriumPylonTile pylon, Vec3 camera, float partialTicks)
+    {
+        var spill = SPILLS.get(pylon.getBlockPos());
+        if (spill == null || spill.sparks().isEmpty())
+            return;
+        var tip = relative(pylon.tip(), camera);
+        int count = PylonSpill.JOINTS + 1;
+        var points = new Vector3f[count];
+        var halo = new int[count];
+        var core = new int[count];
+        for (var spark : spill.sparks())
+        {
+            float head = spark.age(partialTicks);
+            float tail = Math.max(0, head - PylonSpill.TRAIL_TICKS);
+            float fade = spark.fade(partialTicks);
+            boolean flash = head < SPARK_FLASH_TICKS;
+            int light = flash ? SPARK_FLASH : AZURIUM_LIGHT;
+            float widen = flash ? SPARK_FLASH_WIDEN : 1;
+
+            var direction = spark.at(head).sub(spark.at(tail));
+            var side = perpendicular(direction.lengthSquared() > 1.0E-6F ? direction : new Vector3f(0, 1, 0));
+            var up = new Vector3f(direction).cross(side);
+            if (up.lengthSquared() > 1.0E-6F)
+                up.normalize();
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float) (count - 1);
+                var point = spark.at(tail + (head - tail) * t).add(tip);
+                if (i > 0 && i < count - 1)
+                {
+                    float across = spark.jag()[(i - 1) * 2];
+                    float lift = spark.jag()[(i - 1) * 2 + 1];
+                    point.add(side.x * across + up.x * lift, side.y * across + up.y * lift, side.z * across + up.z * lift);
+                }
+                points[i] = point;
+                halo[i] = ARGB.color((int) (SPARK_HALO_ALPHA * fade * t), AZURIUM_MID);
+                core[i] = ARGB.color((int) (SPARK_CORE_ALPHA * fade * t), light);
+            }
+            strip(pose, buffer, new Vector3f(), points, count, SPARK_HALO_HALF_WIDTH * widen, halo);
+            strip(pose, buffer, new Vector3f(), points, count, SPARK_CORE_HALF_WIDTH * widen, core);
+        }
     }
 
     private static void drawArcs(PoseStack.Pose pose, VertexConsumer buffer, AzuriumPylonTile pylon, PylonBundle bundle, Map<BlockPos, AzuriumPylonTile> byPos,

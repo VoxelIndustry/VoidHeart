@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.energy.creative.CreativeSources;
 import net.voxelindustry.voidheart.common.energy.storage.CellSocketTile.Activity;
 import org.jspecify.annotations.Nullable;
 
@@ -33,6 +34,8 @@ public final class CellTransfer
     /**
      * Moves up to rate between the cell and the field at pos, changing the cell's charge in place. The cell's habit
      * changes the way, as {@link CellHabits} says: a Still cell only charges, and a Searing one lets go in a burst.
+     * Any other discharging cell is left for the grid to draw on as stored energy, behind its sources, and shows as idle
+     * here; only a creative well's field, which takes any offer, has it pushed.
      *
      * @return what the cell did this tick
      */
@@ -56,6 +59,8 @@ public final class CellTransfer
             case DISCHARGE ->
             {
                 var searing = habit == CrystalHabit.SEARING;
+                if (!searing && !CreativeSources.wells(level).covers(pos))
+                    return Activity.IDLE;
                 var offered = VoidEnergy.offer(level, pos, Math.min(searing ? CellHabits.dischargeRate(habit) : rate, charge));
                 if (offered <= 0)
                     return Activity.IDLE;
