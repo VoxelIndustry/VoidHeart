@@ -151,7 +151,11 @@ public class OculusTableBlock extends Block implements EntityBlock
             boolean deepMemoriam = CrystalBundles.bundleOf(stack) instanceof Block bundle && CrystalBundles.kindOfBundle(bundle) == CrystalKind.MEMORIAM
                                    && CrystalBundles.habitOf(stack) == CrystalHabit.DEEP;
             if (!deepMemoriam)
-                return InteractionResult.PASS;
+            {
+                // A Reckoning opens whatever is in hand; otherwise the item keeps its own use
+                var reckoning = OculusTableStructure.getTile(level, pos);
+                return reckoning != null && reckoning.getView().reckoning() ? InteractionResult.TRY_WITH_EMPTY_HAND : InteractionResult.PASS;
+            }
             if (!level.isClientSide())
                 player.sendOverlayMessage(Component.translatable(MODID + ".oculus_table.memory.none"));
             return InteractionResult.FAIL;
