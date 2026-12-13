@@ -78,6 +78,17 @@ class RecipeSheetTest
     }
 
     @Test
+    void making_showsRecipesThatReadTheSameOnce()
+    {
+        var other = Identifier.fromNamespaceAndPath("voidheart", "other_research");
+        var first = sheet(List.of(FLESH), AMALGAM, Optional.of(RESEARCH));
+        var second = sheet(List.of(FLESH), AMALGAM, Optional.of(other));
+
+        assertThat(RecipeSheet.making(List.of(first, second), AMALGAM, List.of(RESEARCH, other))).containsExactly(first);
+        assertThat(RecipeSheet.making(List.of(first, second), AMALGAM, List.of(other))).containsExactly(second);
+    }
+
+    @Test
     void usedFor_namesEachOutputOnce()
     {
         assertThat(RecipeSheet.usedFor(List.of(FREE, FREE), AMALGAM, List.of())).containsExactly(PEARL);

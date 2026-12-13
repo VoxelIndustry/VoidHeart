@@ -19,6 +19,7 @@ import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -240,9 +241,12 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
      */
     public static List<RecipeSheet> making(List<RecipeSheet> sheets, Identifier item, List<Identifier> completed)
     {
+        // Two recipes that read the same on a page (one wanting a habit of bundle the page can't show) are one card, whichever research teaches them
+        var seen = new HashSet<RecipeSheet>();
         return sheets.stream()
                 .filter(sheet -> sheet.output().filter(output -> output.item().equals(item)).isPresent())
                 .filter(sheet -> sheet.research().isEmpty() || completed.contains(sheet.research().get()))
+                .filter(sheet -> seen.add(new RecipeSheet(sheet.kind, sheet.inputs, sheet.output, sheet.monoliths, Optional.empty(), sheet.pattern, sheet.patternWidth, sheet.aspects, sheet.rite)))
                 .toList();
     }
 
