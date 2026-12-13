@@ -22,17 +22,15 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
-import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
-import net.voxelindustry.voidheart.common.content.oculus.OculusMemory;
 import org.jspecify.annotations.Nullable;
 
 import static net.minecraft.world.level.block.BaseEntityBlock.createTickerHelper;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * A glass globe on a voidstone foot, into which a Deep memoriam that recorded a place is set: the globe then holds that place in small, and the pylons
- * and lanterns standing there now draw on the field round the fold. Sneaking with an empty hand takes the memoriam back.
+ * A glass globe on a voidstone foot, into which a memoriam grown in a cradle is set: the globe then holds the place it grew in, in small, and the
+ * pylons and lanterns standing there now draw on the field round the fold. Sneaking with an empty hand takes the memoriam back.
  */
 public class ReverseFieldFoldBlock extends Block implements EntityBlock
 {
@@ -56,12 +54,10 @@ public class ReverseFieldFoldBlock extends Block implements EntityBlock
     {
         if (stack.isEmpty())
             return InteractionResult.TRY_WITH_EMPTY_HAND;
-        var memory = OculusMemory.of(stack);
-        if (memory == null)
+        if (!ReverseFieldFoldTile.remembersAPlace(stack))
         {
-            boolean deepMemoriam = CrystalBundles.bundleOf(stack) instanceof Block bundle && CrystalBundles.kindOfBundle(bundle) == CrystalKind.MEMORIAM
-                                   && CrystalBundles.habitOf(stack) == CrystalHabit.DEEP;
-            if (!deepMemoriam)
+            boolean memoriam = CrystalBundles.bundleOf(stack) instanceof Block bundle && CrystalBundles.kindOfBundle(bundle) == CrystalKind.MEMORIAM;
+            if (!memoriam)
                 return InteractionResult.PASS;
             if (!level.isClientSide())
                 player.sendOverlayMessage(Component.translatable(MODID + ".reverse_field_fold.memory.none"));
@@ -71,12 +67,12 @@ public class ReverseFieldFoldBlock extends Block implements EntityBlock
             return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof ReverseFieldFoldTile fold))
             return InteractionResult.PASS;
-        if (fold.memory().isPresent())
+        if (!fold.memory().isEmpty())
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".reverse_field_fold.memory.full"));
             return InteractionResult.FAIL;
         }
-        fold.setMemory(memory);
+        fold.setMemory(stack);
         stack.consume(1, player);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1, 0.6F);
         if (fold.target().isEmpty())
@@ -91,9 +87,8 @@ public class ReverseFieldFoldBlock extends Block implements EntityBlock
             return InteractionResult.PASS;
         if (level.isClientSide())
             return InteractionResult.SUCCESS;
-        var memory = fold.memory().get();
-        fold.setMemory(null);
-        var stack = memory.toStack();
+        var stack = fold.memory().copy();
+        fold.setMemory(ItemStack.EMPTY);
         if (!player.addItem(stack))
             player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
         level.playSound(null, pos, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 0.8F, 1.1F);
@@ -123,7 +118,7 @@ public class ReverseFieldFoldBlock extends Block implements EntityBlock
      */
     static void dropMemory(ServerLevel level, BlockPos pos, ReverseFieldFoldTile fold)
     {
-        fold.memory().ifPresent(memory -> net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5,
-                memory.toStack()));
+        if (!fold.memory().isEmpty())
+            net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, fold.memory().copy());
     }
 }

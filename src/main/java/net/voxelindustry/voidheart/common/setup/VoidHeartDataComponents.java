@@ -119,6 +119,8 @@ public class VoidHeartDataComponents
     public static DataComponentType<DragoonAdaptation.Kind> APPARATUS_GRUDGE;
     /** The place a Deep memoriam recorded when it finished growing, which an Oculus Table can show. */
     public static DataComponentType<CrystalRecordings.Ref> CRYSTAL_RECORDING;
+    /** Where a memoriam bundle grew in a cradle, whatever its habit, which a Reverse Field Fold reaches. */
+    public static DataComponentType<net.voxelindustry.voidheart.common.content.crystal.CrystalPlace> CRYSTAL_PLACE;
     /** The glyphs inscribed on a slate, or copied from one onto what carries the rune. */
     public static DataComponentType<Rune>            RUNE;
     /** The essence a Rune Staff holds for its rune's element. */
@@ -167,6 +169,7 @@ public class VoidHeartDataComponents
         CRYSTAL_IMPRINT = register("crystal_imprint", BuiltInRegistries.ENTITY_TYPE.byNameCodec());
         APPARATUS_GRUDGE = register("apparatus_grudge", GrudgeWard.KIND_CODEC);
         CRYSTAL_RECORDING = register("crystal_recording", CrystalRecordings.Ref.CODEC);
+        CRYSTAL_PLACE = register("crystal_place", net.voxelindustry.voidheart.common.content.crystal.CrystalPlace.CODEC);
         RUNE = register("rune", Rune.CODEC);
         RUNE_CHARGE = register("rune_charge", RuneCharge.CODEC);
         RUNE_COMPLEX = register("rune_complex", ComplexDesign.CODEC);
