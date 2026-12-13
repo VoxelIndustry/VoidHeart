@@ -37,7 +37,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * ({@link TentacleShape}), its tip pushing out of the tear and lowering to the spire, searching over the crown, plunging in and docked there, a slow
  * swallow swelling up it on a beat ({@link TentacleDescent}). Every face is cut at the block grid so the sprites keep a texel to a block pixel. Drawn
  * opaque, writing depth and culling the faces turned away, its light worked out here from the sky's and the overcast's, and with no fog, so it shows
- * from as far as the tear does. Rebuilt each frame from a segment list kept per breach; a docked one is about six thousand quads.
+ * from as far as the tear does. Rebuilt each frame from segment lists kept per breach, its throat's and its own, building only the faces turned toward
+ * the camera.
  */
 public final class SkyTentacleRender
 {
@@ -54,6 +55,8 @@ public final class SkyTentacleRender
 
     // Its root hangs this far under the sky tear's sheet
     private static final float ROOT_UNDER   = 2;
+    // Its throat up the gullet: how dark its deepest segment is drawn, as a share of its light
+    private static final float THROAT_DARK  = 0.08F;
     // How much each segment overlaps the next along it, as a share of a segment's length
     private static final float OVERLAP      = 0.15F;
     // A spur: how far it juts and how thick, as shares of its segment's width
@@ -72,7 +75,8 @@ public final class SkyTentacleRender
     private static final float SHADE_NS     = 0.8F;
     private static final float SHADE_EW     = 0.62F;
 
-    private static final Map<Long, List<TentacleShape.Segment>> SHAPES = new HashMap<>();
+    private static final Map<Long, List<TentacleShape.Segment>> SHAPES  = new HashMap<>();
+    private static final Map<Long, List<TentacleShape.Segment>> THROATS = new HashMap<>();
     private static ClientLevel seen;
 
     private SkyTentacleRender()
@@ -133,6 +137,7 @@ public final class SkyTentacleRender
         if (level != seen)
         {
             SHAPES.clear();
+            THROATS.clear();
             seen = level;
         }
         lastDrawn = 0;
@@ -161,6 +166,7 @@ public final class SkyTentacleRender
             drawn.add(new Drawn(sky, moment, elapsed));
         }
         SHAPES.keySet().removeIf(node -> drawn.stream().noneMatch(entry -> entry.sky().node() == node));
+        THROATS.keySet().removeIf(node -> drawn.stream().noneMatch(entry -> entry.sky().node() == node));
         if (drawn.isEmpty())
             return;
         lastDrawn = drawn.size();
@@ -207,6 +213,23 @@ public final class SkyTentacleRender
                 : new float[] { TentacleDescent.swallow(moment.within()) };
         float swell = sky.stage() == HarvestStage.HARVEST ? HARVEST_SWELL : SWALLOW_SWELL;
 
+        // It comes from the gullet's depths: its throat reaches on up past the mouth, narrowing and darkening away
+        var throat = THROATS.computeIfAbsent(sky.node(), node -> TentacleShape.throat(seed));
+        // Its first segment overlaps the top of the one at the mouth, however short the tentacle's segments are
+        double throatFoot = rootY + step * (1 + OVERLAP) / 2 - TentacleShape.THROAT_STEP * OVERLAP;
+        for (int index = 0; index < throat.size(); index++)
+        {
+            var segment = throat.get(index);
+            float depth = index / (throat.size() - 1F);
+            double half = TentacleShape.THROAT_STEP * (1 + OVERLAP) / 2;
+            double y = throatFoot + TentacleShape.THROAT_STEP * index + half;
+            double x = cx + segment.offX(), z = cz + segment.offZ();
+            float width = segment.width();
+            var sprite = segment.knot() ? knots[segment.sprite()] : meat[segment.sprite()];
+            box(pose, buffer, camera, sprite, x - width / 2, y - half, z - width / 2, x + width / 2, y + half, z + width / 2,
+                    light * (1 + (THROAT_DARK - 1) * depth), 0);
+        }
+
         int last = segments.size() - 1;
         for (int index = 0; index <= last; index++)
         {
@@ -248,20 +271,27 @@ public final class SkyTentacleRender
     }
 
     /**
-     * A box, each of its six faces cut at the block grid so its sprite keeps a texel to a block pixel, wound counter-clockwise seen from outside.
+     * A box, each of its six faces cut at the block grid so its sprite keeps a texel to a block pixel, wound counter-clockwise seen from outside. Only
+     * the faces turned toward the camera are built, since culling would drop the others anyway.
      */
     private static void box(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera, TextureAtlasSprite sprite, double x0, double y0, double z0,
             double x1, double y1, double z1, float light, float red)
     {
         // Up and down, across x and z
-        face(pose, buffer, camera, sprite, light * SHADE_UP, red, 0, 1, 0, x0, x1, z0, z1, y1);
-        face(pose, buffer, camera, sprite, light * SHADE_DOWN, red, 0, -1, 0, x0, x1, z0, z1, y0);
+        if (camera.y > y1)
+            face(pose, buffer, camera, sprite, light * SHADE_UP, red, 0, 1, 0, x0, x1, z0, z1, y1);
+        if (camera.y < y0)
+            face(pose, buffer, camera, sprite, light * SHADE_DOWN, red, 0, -1, 0, x0, x1, z0, z1, y0);
         // North and south, across x and y
-        face(pose, buffer, camera, sprite, light * SHADE_NS, red, 0, 0, -1, x0, x1, y0, y1, z0);
-        face(pose, buffer, camera, sprite, light * SHADE_NS, red, 0, 0, 1, x0, x1, y0, y1, z1);
+        if (camera.z < z0)
+            face(pose, buffer, camera, sprite, light * SHADE_NS, red, 0, 0, -1, x0, x1, y0, y1, z0);
+        if (camera.z > z1)
+            face(pose, buffer, camera, sprite, light * SHADE_NS, red, 0, 0, 1, x0, x1, y0, y1, z1);
         // West and east, across z and y
-        face(pose, buffer, camera, sprite, light * SHADE_EW, red, -1, 0, 0, z0, z1, y0, y1, x0);
-        face(pose, buffer, camera, sprite, light * SHADE_EW, red, 1, 0, 0, z0, z1, y0, y1, x1);
+        if (camera.x < x0)
+            face(pose, buffer, camera, sprite, light * SHADE_EW, red, -1, 0, 0, z0, z1, y0, y1, x0);
+        if (camera.x > x1)
+            face(pose, buffer, camera, sprite, light * SHADE_EW, red, 1, 0, 0, z0, z1, y0, y1, x1);
     }
 
     /**

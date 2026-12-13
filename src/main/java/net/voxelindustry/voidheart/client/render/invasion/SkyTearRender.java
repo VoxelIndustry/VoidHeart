@@ -37,7 +37,7 @@ public final class SkyTearRender
     // How far across the rapture's sheet reaches at its widest, in blocks: the tear opens in its middle
     public static final float SHEET_HALF = 80;
     // How long it takes to open, in ticks
-    private static final float OPEN_TICKS = 2 * 60 * 20;
+    public static final int OPEN_TICKS = 2 * 60 * 20;
     // How much wider it has torn than the curse's at first, its pupil and the eye's size, as the curse's uniforms take them
     private static final float WIDEN      = 0.05F;
     private static final float PUPIL      = 0.36F;
