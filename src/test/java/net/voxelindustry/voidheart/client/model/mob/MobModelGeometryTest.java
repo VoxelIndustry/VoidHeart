@@ -171,6 +171,20 @@ class MobModelGeometryTest
                     kits.add(new Model("abomination_%s_%s_%d".formatted(size.getSerializedName(), form.getSerializedName(), seed),
                             () -> AbominationModel.layer(plan), "abomination/" + form.getSerializedName()));
                 }
+        // The Feeding Mouth on its own seeds, apart from the sets above so their seeds keep the designs they always checked
+        var mouthSets = List.of(List.of(AbominationPart.FEEDING_MOUTH),
+                List.of(AbominationPart.FEEDING_MOUTH, AbominationPart.EYES, AbominationPart.CLAWS, AbominationPart.LEGS),
+                List.of(AbominationPart.FEEDING_MOUTH, AbominationPart.HORNS, AbominationPart.EARS));
+        for (var size : FrameSize.values())
+            for (var form : FrameForm.values())
+                for (int seed = 0; seed < mouthSets.size() * 6; seed++)
+                {
+                    var design = new AbominationDesign(size, form, BloodTier.MAKER, mouthSets.get(seed % mouthSets.size()), Set.of(), Calling.COMPANION,
+                            seed * 104729L + size.ordinal() * 17 + form.ordinal() + 5);
+                    var plan = AbominationBodyPlan.of(design);
+                    kits.add(new Model("abomination_mouth_%s_%s_%d".formatted(size.getSerializedName(), form.getSerializedName(), seed),
+                            () -> AbominationModel.layer(plan), "abomination/" + form.getSerializedName()));
+                }
         return kits.stream();
     }
 

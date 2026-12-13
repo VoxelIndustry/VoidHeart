@@ -165,6 +165,17 @@ class BreachShapeTest
         return false;
     }
 
+    @Test
+    void noRibsTipLiesPastItsReachFromTheCore()
+    {
+        for (long seed = 0; seed < 400; seed++)
+            for (int rib = 0; rib < InvasionBalance.RIBS; rib++)
+            {
+                var tip = RibPlan.rib(rib, seed * 37 % 360, seed * 0x9E3779B97F4A7C15L).getLast();
+                assertThat(Math.sqrt(tip.dx() * tip.dx() + tip.dy() * tip.dy() + tip.dz() * tip.dz())).isLessThanOrEqualTo(RibPlan.TIP_REACH);
+            }
+    }
+
     private static long key(int x, int y, int z)
     {
         return ((long) (x & 0xFFFFF) << 40) | ((long) (y & 0xFFFFF) << 20) | (z & 0xFFFFF);

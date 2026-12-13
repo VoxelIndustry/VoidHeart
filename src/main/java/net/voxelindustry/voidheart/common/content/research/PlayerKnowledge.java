@@ -568,6 +568,11 @@ public class PlayerKnowledge
         return discovered.add(discovery);
     }
 
+    public boolean hasDiscovered(Identifier discovery)
+    {
+        return discovered.contains(discovery);
+    }
+
     public boolean hasRead(String carving)
     {
         return carvings.contains(carving);

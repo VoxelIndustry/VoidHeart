@@ -31,6 +31,8 @@ public enum AbominationPart implements StringRepresentable
     HORNS(PartFamily.WEAPONS, 1),
     SPINES(PartFamily.WEAPONS, 1),
     SPIT(PartFamily.WEAPONS, 2),
+    /** A feeding mouth on a jutting tube, grown from a harvesting tentacle's tissue: its bites drain life to heal it, the more the bigger it is. */
+    FEEDING_MOUTH(PartFamily.WEAPONS, 2),
     EYES(PartFamily.SENSES, 1),
     EARS(PartFamily.SENSES, 1),
     CARAPACE(PartFamily.SENSES, 2);

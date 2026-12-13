@@ -129,7 +129,8 @@ public class BreachSeverClientTest implements FabricClientGameTest
         {
             var level = minecraft.overworld();
             var around = new AABB(x - 10, FLAT_FEET, z - 10, x + 11, dockY + 4, z + 11);
-            return net.minecraft.core.BlockPos.betweenClosedStream(around).filter(pos -> level.getBlockState(pos).is(InvasionContent.BREACH_FLESH)).count();
+            return net.minecraft.core.BlockPos.betweenClosedStream(around).filter(pos -> level.getBlockState(pos).is(InvasionContent.BREACH_FLESH)
+                    || level.getBlockState(pos).is(InvasionContent.SEVERED_TISSUE)).count();
         });
     }
 

@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * What a making may hold and what it costs: parts within the frame's slots and the blood's budget, the maker's own blood for Small frames alone, an organ
- * with enough ranks, a calling the organ offers, an empty place for a body of that size, and a saddle back on a Medium or Large mount and nowhere else.
+ * with enough ranks, a calling the organ offers, an empty place for a body of that size, a saddle back on a Medium or Large mount and nowhere else, and
+ * one mouth.
  */
 public final class MakingRules
 {
@@ -25,7 +26,9 @@ public final class MakingRules
         /** A Small frame carries no rider, so it is never a mount and takes no saddle back. */
         TOO_SMALL_TO_RIDE,
         /** A saddle back only serves a mount. */
-        SADDLE_UNRIDDEN
+        SADDLE_UNRIDDEN,
+        /** A body has one mouth: a Maw or a Feeding Mouth, not both. */
+        ONE_MOUTH
     }
 
     private MakingRules()
@@ -77,6 +80,8 @@ public final class MakingRules
             refusals.add(Refusal.TOO_SMALL_TO_RIDE);
         if (saddle && !mount)
             refusals.add(Refusal.SADDLE_UNRIDDEN);
+        if (design.has(AbominationPart.MAW) && design.has(AbominationPart.FEEDING_MOUTH))
+            refusals.add(Refusal.ONE_MOUTH);
         return refusals;
     }
 

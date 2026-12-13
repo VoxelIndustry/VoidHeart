@@ -80,6 +80,9 @@ public record AbominationStats(double health, double damage, double speed, doubl
             if (design.form() == FrameForm.FLESH)
                 biteMend = MAW_MEND;
         }
+        // A Feeding Mouth drains whatever it bites to heal any body, the more the bigger it is
+        if (design.has(AbominationPart.FEEDING_MOUTH))
+            biteMend = Math.max(biteMend, FEEDING_MEND[design.size().ordinal()]);
 
         if (design.has(OrganStop.BULK))
         {

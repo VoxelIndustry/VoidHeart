@@ -168,7 +168,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
 
     private static final int FRAME_REFUSALS   = AmalgamationOrganTile.REFUSE_NOT_RESEARCHED | bit(Refusal.TOO_FEW_RANKS) | bit(Refusal.PLACE_TAKEN);
     private static final int PARTS_REFUSALS   = AmalgamationOrganTile.REFUSE_STRAY_REAGENT | bit(Refusal.TOO_MANY_PARTS) | bit(Refusal.OVER_BUDGET)
-                                                | bit(Refusal.UNKNOWN_PART);
+                                                | bit(Refusal.UNKNOWN_PART) | bit(Refusal.ONE_MOUTH);
     private static final int BLOOD_REFUSALS   = bit(Refusal.MAKER_BLOOD_SMALL_ONLY) | bit(Refusal.SHORT_OF_BLOOD);
     private static final int CALLING_REFUSALS = bit(Refusal.NO_SADDLE) | bit(Refusal.TOO_SMALL_TO_RIDE) | bit(Refusal.SADDLE_UNRIDDEN);
 

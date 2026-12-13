@@ -95,16 +95,17 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int DATA_CALLING         = 13;
     /** The bottled blood standing in the font, its {@link FontBlood} ordinal over its draughts' eight bits. */
     public static final int DATA_FONT            = 14;
-    public static final int DATA_COUNT           = 15;
+    /** The refusal bits past the sixteen {@link #DATA_REFUSALS} carries, as a menu's data travels in shorts. */
+    public static final int DATA_REFUSALS_HIGH   = 15;
+    public static final int DATA_COUNT           = 16;
 
-    // Past the rules' ten refusals, filling the sixteen bits a menu's short data carries; a client reads the last one back sign-extended, which only
-    // ever sets bits nothing tests
-    public static final int REFUSE_NO_FRAME       = 1 << 10;
-    public static final int REFUSE_NO_FONT        = 1 << 11;
-    public static final int REFUSE_STRAY_REAGENT  = 1 << 12;
-    public static final int REFUSE_NOT_RESEARCHED = 1 << 13;
-    public static final int REFUSE_PLAYING        = 1 << 14;
-    public static final int REFUSE_NO_JAR         = 1 << 15;
+    // Past the rules' eleven refusals; the menu sends them in two shorts, DATA_REFUSALS and DATA_REFUSALS_HIGH
+    public static final int REFUSE_NO_FRAME       = 1 << 11;
+    public static final int REFUSE_NO_FONT        = 1 << 12;
+    public static final int REFUSE_STRAY_REAGENT  = 1 << 13;
+    public static final int REFUSE_NOT_RESEARCHED = 1 << 14;
+    public static final int REFUSE_PLAYING        = 1 << 15;
+    public static final int REFUSE_NO_JAR         = 1 << 16;
 
     public static final int BUTTON_STOP   = 0;
     public static final int BUTTON_RECAST = 10;

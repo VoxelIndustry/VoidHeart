@@ -1,0 +1,18 @@
+{
+  "tier": 3,
+  "constellation": "rites",
+  "icon": "voidheart:contravoid_cannon",
+  "insight_cost": 36,
+  "knowledge_cost": 6000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:void_fissure"
+  ],
+  "blueprint": "voidheart:contravoid_cannon",
+  "unlocks": [
+    "voidheart:contravoid_cannon"
+  ],
+  "recipes": [
+    "voidheart:altar/contravoid_cannon"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "rot=0": {
+      "model": "voidheart:block/severed_tissue_0"
+    },
+    "rot=1": {
+      "model": "voidheart:block/severed_tissue_1"
+    },
+    "rot=2": {
+      "model": "voidheart:block/severed_tissue_2"
+    },
+    "rot=3": {
+      "model": "voidheart:block/severed_tissue_3"
+    }
+  }
+}

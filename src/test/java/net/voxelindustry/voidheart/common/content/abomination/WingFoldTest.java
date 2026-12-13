@@ -25,8 +25,8 @@ class WingFoldTest
     @Test
     void refusals_givenEveryRule_thenFitBelowTheOrgansOwnBits()
     {
-        // The organ sends the rules' refusals and its own in one short, the rules' first
+        // The organ sends the rules' refusals and its own in two shorts, the rules' first
         assertThat(1 << MakingRules.Refusal.values().length).isLessThanOrEqualTo(AmalgamationOrganTile.REFUSE_NO_FRAME);
-        assertThat(AmalgamationOrganTile.REFUSE_NO_JAR).isLessThanOrEqualTo(1 << 15);
+        assertThat(AmalgamationOrganTile.REFUSE_NO_JAR).isLessThanOrEqualTo(1 << 31 >>> 1);
     }
 }

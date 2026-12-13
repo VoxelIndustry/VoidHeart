@@ -70,6 +70,8 @@ final class AltarDraughts
         contravoid(4_000, "trawler_crown");
         // What holds the void off in the tunnels is steeped in what unmakes it
         contravoid(1_500, "contravoid_pylon");
+        // What closes a breach's sky tear from afar is steeped in what unmakes it
+        contravoid(5_000, "contravoid_cannon");
     }
 
     private void fiery(int amount, String... recipes)

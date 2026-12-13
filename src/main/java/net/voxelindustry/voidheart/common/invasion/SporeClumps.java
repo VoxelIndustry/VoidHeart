@@ -58,7 +58,7 @@ public final class SporeClumps
         var state = BreachState.get(level);
         if (!state.isEmpty())
             for (var breach : state.all())
-                if (breach.isFormed() && breach.stage().atLeast(HarvestStage.CALL)
+                if (breach.isFormed() && breach.stage().atLeast(HarvestStage.CALL) && !breach.isTearClosed()
                         && Math.floorMod(now + Breach.seedOf(breach.node()), InvasionBalance.SPORE_CLUMP_TICKS) == 0
                         && Infestations.roomForSpreader(level, breach.node(), true))
                     drop(level, breach);

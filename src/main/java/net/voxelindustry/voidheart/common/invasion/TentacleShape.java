@@ -17,6 +17,14 @@ public final class TentacleShape
     public static final int   SEGMENTS    = 64;
     public static final float ROOT_WIDTH  = 14;
     public static final float TIP_WIDTH   = 4;
+    // Where it leaves the tear it flares: this much wider at the root, the flare fading over this share of its length
+    public static final float FLARE      = 1.5F;
+    private static final float FLARE_SPAN = 0.1F;
+    // Above the tear it reaches on up the gullet as its throat: this many segments, each this long, narrowing toward the depths to this share of the
+    // flare's width
+    public static final int   THROAT_SEGMENTS = 16;
+    public static final float THROAT_STEP     = 3;
+    public static final float THROAT_NARROW   = 0.35F;
     // How much a segment's width and place stray, in its width's share and blocks
     private static final float WIDTH_JITTER = 0.14F;
     private static final float SET_OFF      = 0.6F;
@@ -63,6 +71,7 @@ public final class TentacleShape
         {
             float s = index / (SEGMENTS - 1F);
             float width = ROOT_WIDTH + (TIP_WIDTH - ROOT_WIDTH) * s;
+            width *= 1 + FLARE * (float) Math.exp(-s / FLARE_SPAN);
             width *= 1 + (random.nextFloat() * 2 - 1) * WIDTH_JITTER;
             boolean knot = random.nextFloat() < KNOT_CHANCE;
             if (knot)
@@ -73,6 +82,26 @@ public final class TentacleShape
             segments.add(new Segment(width, offX, offZ, sprite, knot, spur, random.nextInt(SPUR_SPRITES)));
         }
         return segments;
+    }
+
+    /**
+     * Its throat, from the tear's mouth up into the gullet's depths, where it comes from: never seen to end, it narrows away from the flare at the mouth
+     * and is drawn darker the deeper it goes. It neither sways nor spurs.
+     */
+    public static List<Segment> throat(long seed)
+    {
+        var random = new Random(seed * 0x5DEECE66DL + 23);
+        var throat = new ArrayList<Segment>(THROAT_SEGMENTS);
+        float mouth = ROOT_WIDTH * (1 + FLARE);
+        for (int index = 0; index < THROAT_SEGMENTS; index++)
+        {
+            float depth = index / (THROAT_SEGMENTS - 1F);
+            float width = mouth * (1 + (THROAT_NARROW - 1) * depth) * (1 + (random.nextFloat() * 2 - 1) * WIDTH_JITTER);
+            float offX = (random.nextFloat() * 2 - 1) * SET_OFF, offZ = (random.nextFloat() * 2 - 1) * SET_OFF;
+            boolean knot = random.nextFloat() < KNOT_CHANCE;
+            throat.add(new Segment(width, offX, offZ, knot ? random.nextInt(KNOT_SPRITES) : random.nextInt(MEAT_SPRITES), knot, -1, 0));
+        }
+        return throat;
     }
 
     /**
