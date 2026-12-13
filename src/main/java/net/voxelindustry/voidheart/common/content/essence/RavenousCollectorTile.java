@@ -219,7 +219,12 @@ public class RavenousCollectorTile extends TileBase implements GeoBlockEntity
     private boolean isBlockCollectable(BlockPos pos)
     {
         var consumables = storage.type().consumables();
-        return consumables != null && level.getBlockState(pos).is(consumables);
+        if (consumables == null)
+            return false;
+        var state = level.getBlockState(pos);
+        // A fluid is only taken at its source: flowing lava or water shares its source's block, and eating it would make essence from nothing
+        var fluid = state.getFluidState();
+        return state.is(consumables) && (fluid.isEmpty() || fluid.isSource());
     }
 
     /**
