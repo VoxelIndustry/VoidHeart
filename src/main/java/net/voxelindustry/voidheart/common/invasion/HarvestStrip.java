@@ -127,7 +127,8 @@ public final class HarvestStrip
     {
         if (state.hasBlockEntity() || state.getDestroySpeed(level, pos) < 0)
             return true;
-        if (state.is(InvasionContent.BREACH_ACID) || state.is(InvasionContent.BREACH_ARTERY) || state.is(InvasionContent.BREACH_CAPILLARY))
+        if (state.is(InvasionContent.BREACH_ACID) || state.is(InvasionContent.BREACH_ARTERY) || state.is(InvasionContent.BREACH_ARTERY_DRAPE)
+            || state.is(InvasionContent.BREACH_CAPILLARY))
             return true;
         return state.is(InvasionContent.RIB_BONE) || state.is(InvasionContent.RIB_SINEW) || state.is(InvasionContent.BREACH_CORE)
                || state.is(InvasionContent.BREACH_TENTACLE) || state.is(InvasionContent.FLESH_NEXUS);

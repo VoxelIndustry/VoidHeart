@@ -1,0 +1,16 @@
+{
+  "tier": 3,
+  "constellation": "rites",
+  "icon": "voidheart:condensing_coil",
+  "insight_cost": 33,
+  "knowledge_cost": 3000,
+  "knowledge_per_second": 1.5,
+  "requires": [
+    "voidheart:distilling_pit",
+    "voidheart:void_fissure"
+  ],
+  "hidden_until": [
+    "voidheart:distilling_pit",
+    "voidheart:void_fissure"
+  ]
+}

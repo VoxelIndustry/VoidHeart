@@ -291,7 +291,8 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.TRAWLER_CROWN_TILE,
                 net.voxelindustry.voidheart.client.render.TrawlerCrownRender::new);
         // The tool floats where the void altar's item does, the mending altar being its shape in amber
-        BlockEntityRenderers.register(VoidHeartTiles.MENDING_ALTAR, ctx -> new FloatingItemRender<MendingAltarTile>(ctx, MendingAltarTile::getTool, 1 + 2 / 16D));
+        BlockEntityRenderers.register(VoidHeartTiles.MENDING_ALTAR, ctx -> new FloatingItemRender<MendingAltarTile>(ctx, MendingAltarTile::getTool, 1 + 2 / 16D,
+                tile -> tile.getTool().isDamageableItem() ? 1D - (double) tile.getTool().getDamageValue() / tile.getTool().getMaxDamage() : -1));
         BlockEntityRenderers.register(VoidHeartTiles.DORMANT_TREANT, DormantTreantRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.WIND_CHIME_TILE,
                 net.voxelindustry.voidheart.client.render.abomination.WindChimeRender::new);
@@ -544,6 +545,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.GUNLAYER_RANGEFINDER, net.voxelindustry.voidheart.client.render.GunlayerRangefinderRender::new);
         net.voxelindustry.voidheart.client.render.daedalus.WrithingFoldRender.register();
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.WATCHING_MONOLITH_TILE, net.voxelindustry.voidheart.client.render.voidtemple.WatchingMonolithRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.energy.distil.DistilContent.PIT_HEAD_TILE, net.voxelindustry.voidheart.client.render.energy.PitHazeRender::new);
         EntityRenderers.register(TheatreContent.FALLING_CHANDELIER, net.voxelindustry.voidheart.client.render.theatre.FallingChandelierRender::new);
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "limelight_glare"),
                 net.voxelindustry.voidheart.client.render.theatre.LimelightGlare::extract);

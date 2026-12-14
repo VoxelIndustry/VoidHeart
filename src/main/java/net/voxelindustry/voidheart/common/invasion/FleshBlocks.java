@@ -201,7 +201,7 @@ public final class FleshBlocks
                 }
             }
             // An artery lying over the column is the breach's own, and the flesh turns the ground under it
-            if (state.is(InvasionContent.BREACH_ARTERY))
+            if (state.is(InvasionContent.BREACH_ARTERY) || state.is(InvasionContent.BREACH_ARTERY_DRAPE))
                 continue;
             var result = FleshPalette.of(traits(level, cursor, state));
             if (result == FleshPalette.Result.COVER)

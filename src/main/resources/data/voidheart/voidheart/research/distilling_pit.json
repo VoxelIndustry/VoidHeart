@@ -1,0 +1,23 @@
+{
+  "tier": 3,
+  "constellation": "rites",
+  "icon": "voidheart:pit_head",
+  "insight_cost": 30,
+  "knowledge_cost": 1600,
+  "knowledge_per_second": 1.25,
+  "requires": [
+    "voidheart:tria_prima"
+  ],
+  "unlocks": [
+    "voidheart:pit_head",
+    "voidheart:pit_curb",
+    "voidheart:condensing_coil",
+    "voidheart:pit_tap"
+  ],
+  "recipes": [
+    "voidheart:altar/pit_head",
+    "voidheart:pit_curb",
+    "voidheart:condensing_coil",
+    "voidheart:pit_tap"
+  ]
+}

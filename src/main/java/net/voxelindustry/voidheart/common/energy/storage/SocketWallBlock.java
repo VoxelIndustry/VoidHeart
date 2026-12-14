@@ -47,8 +47,8 @@ public class SocketWallBlock extends Block implements EntityBlock
     }
 
     /**
-     * A cell goes in the niche it was pressed into, or the first free one when that niche is taken or another face was
-     * used.
+     * A cell goes in the niche it was pressed into, swapping with the one there, or in the first free one when another
+     * face was used or the cell there is identical.
      */
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
@@ -59,13 +59,21 @@ public class SocketWallBlock extends Block implements EntityBlock
             return InteractionResult.PASS;
 
         var slot = hitSlot(state, pos, hit);
-        if (slot < 0 || !wall.getCell(slot).isEmpty())
+        // Pressed into a taken niche, the cell is swapped for the one in the hand
+        var swap = slot >= 0 && !wall.getCell(slot).isEmpty();
+        // Swapping a cell for an identical one does nothing, so it goes in a free niche instead
+        if (slot < 0 || swap && ItemStack.isSameItemSameComponents(wall.getCell(slot), stack))
             slot = wall.firstEmpty();
         if (slot < 0)
             return InteractionResult.PASS;
 
         if (!level.isClientSide())
+        {
+            var old = wall.getCell(slot).copy();
             wall.setCell(slot, stack.consumeAndReturn(1, player));
+            if (!old.isEmpty())
+                player.getInventory().placeItemBackInInventory(old, Prediction.SERVER_ONLY);
+        }
         return InteractionResult.SUCCESS;
     }
 

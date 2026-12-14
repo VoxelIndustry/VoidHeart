@@ -129,6 +129,7 @@
       "net.voxelindustry.voidheart.gametest.OfficiantAthanorClientTest",
       "net.voxelindustry.voidheart.gametest.OfficiantStonecutterClientTest",
       "net.voxelindustry.voidheart.gametest.VoidFurnaceClientTest",
+      "net.voxelindustry.voidheart.gametest.DistillingPitClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlerClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlAnchorClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlHaulClientTest",
@@ -301,6 +302,7 @@
       "net.voxelindustry.voidheart.gametest.DaedalusSpawningClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusBulkheadClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusHazardsClientTest",
+      "net.voxelindustry.voidheart.gametest.DaedalusKnittingWallsClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusWardensClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusPendulumClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusAmbienceClientTest",
@@ -349,6 +351,7 @@
       "net.voxelindustry.voidheart.gametest.SuperfluidAzuriumClientTest",
       "net.voxelindustry.voidheart.gametest.DeepSiphonClientTest",
       "net.voxelindustry.voidheart.gametest.EnergyWave2ClientTest",
+      "net.voxelindustry.voidheart.gametest.CollectorLavaClientTest",
       "net.voxelindustry.voidheart.gametest.WorldgenEntityIdClientTest",
       "net.voxelindustry.voidheart.gametest.ImprovedTransparencyClientTest"
     ]

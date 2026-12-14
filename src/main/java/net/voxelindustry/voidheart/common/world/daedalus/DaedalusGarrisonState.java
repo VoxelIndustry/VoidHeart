@@ -58,6 +58,19 @@ public final class DaedalusGarrisonState extends SavedData
         return TAG_PREFIX + key(district, garrison);
     }
 
+    /**
+     * @return the tag naming the garrison a mob stands in, or null for a mob of none
+     */
+    public static @org.jspecify.annotations.Nullable String garrisonOf(net.minecraft.world.entity.Entity entity)
+    {
+        for (var tag : entity.entityTags())
+        {
+            if (tag.startsWith(TAG_PREFIX))
+                return tag;
+        }
+        return null;
+    }
+
     public int fallen(DistrictPos district, int garrison)
     {
         return fallen.getOrDefault(key(district, garrison), 0);

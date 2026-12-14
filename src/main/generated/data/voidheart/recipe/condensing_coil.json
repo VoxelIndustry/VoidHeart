@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": "voidheart:small_azurium_bundle",
+    "L": "voidheart:listless_lead_ingot",
+    "P": "voidheart:void_hardened_plate",
+    "V": "voidheart:voidstone_polished"
+  },
+  "pattern": [
+    "VLV",
+    "VBV",
+    "VPV"
+  ],
+  "result": {
+    "id": "voidheart:condensing_coil"
+  }
+}

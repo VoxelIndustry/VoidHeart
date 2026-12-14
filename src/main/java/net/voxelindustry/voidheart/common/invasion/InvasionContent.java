@@ -46,6 +46,7 @@ public final class InvasionContent
     public static Block BREACH_ACID;
     public static Block BREACH_VEIN;
     public static Block BREACH_ARTERY;
+    public static Block BREACH_ARTERY_DRAPE;
     public static Block HARVESTED_GROUND;
     public static Block BREACH_CAPILLARY;
     public static Block SEVERED_TISSUE;
@@ -146,6 +147,14 @@ public final class InvasionContent
         BREACH_ARTERY = VoidHeartBlocks.registerBlock("breach_artery", BreachArteryBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.CRIMSON_NYLIUM)
                 .noOcclusion()
+                .strength(0.8F)
+                .sound(SoundType.SLIME_BLOCK)
+                .pushReaction(PushReaction.POPPED), false);
+
+        BREACH_ARTERY_DRAPE = VoidHeartBlocks.registerBlock("breach_artery_drape", BreachArteryDrapeBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.CRIMSON_NYLIUM)
+                .noOcclusion()
+                .noCollision()
                 .strength(0.8F)
                 .sound(SoundType.SLIME_BLOCK)
                 .pushReaction(PushReaction.POPPED), false);
@@ -303,7 +312,7 @@ public final class InvasionContent
      */
     public static boolean isWork(net.minecraft.world.level.block.state.BlockState state)
     {
-        if (flesh.contains(state.getBlock()) || state.is(BREACH_ARTERY) || state.is(BREACH_CAPILLARY))
+        if (flesh.contains(state.getBlock()) || state.is(BREACH_ARTERY) || state.is(BREACH_ARTERY_DRAPE) || state.is(BREACH_CAPILLARY))
             return true;
         var fluid = state.getFluidState().getType();
         return fluid == ACID || fluid == ACID_FLOWING;

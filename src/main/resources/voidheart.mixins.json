@@ -6,6 +6,8 @@
   "mixins": [
     "MixinLevelAlliciumShade",
     "MixinLightEngineAllicium",
+    "MixinLevelChunkKnittingWalls",
+    "MixinBlockStateKnittedDrops",
     "MixinAbstractArrowVoidArmor",
     "MixinAbstractContainerMenuVoidArmor",
     "MixinBlockStateRuneSignal",

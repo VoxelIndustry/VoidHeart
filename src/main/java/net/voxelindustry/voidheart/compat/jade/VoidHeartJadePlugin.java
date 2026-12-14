@@ -130,6 +130,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new AtelierLockProvider(), AtelierLockBlock.class);
         registration.registerBlockComponent(new KnowledgeRepositoryProvider(), KnowledgeRepositoryBlock.class);
         registration.registerBlockComponent(new OculusTableProvider(), OculusTableBlock.class);
+        registration.registerBlockComponent(new MendingAltarProvider(), net.voxelindustry.voidheart.common.content.repair.MendingAltarBlock.class);
         EnergyJade.registerClient(registration);
     }
 }

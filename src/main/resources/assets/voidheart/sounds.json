@@ -5786,6 +5786,50 @@
       }
     ]
   },
+  "block.daedalus_wall.groan": {
+    "subtitle": "subtitles.voidheart.block.daedalus_wall.groan",
+    "sounds": [
+      {
+        "name": "minecraft:block.basalt.break",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.daedalus_wall.rouse": {
+    "subtitle": "subtitles.voidheart.block.daedalus_wall.rouse",
+    "sounds": [
+      {
+        "name": "minecraft:block.deepslate_tiles.break",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.daedalus_wall.knit": {
+    "subtitle": "subtitles.voidheart.block.daedalus_wall.knit",
+    "sounds": [
+      {
+        "name": "minecraft:block.deepslate.place",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.daedalus_wall.part": {
+    "subtitle": "subtitles.voidheart.block.daedalus_wall.part",
+    "sounds": [
+      {
+        "name": "minecraft:block.polished_tuff.break",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
   "block.writhing_wall.ripple": {
     "subtitle": "subtitles.voidheart.block.writhing_wall.ripple",
     "sounds": [
@@ -8779,6 +8823,32 @@
         "type": "event",
         "pitch": 0.5,
         "volume": 1.0
+      }
+    ]
+  },
+  "block.distilling_pit.simmer": {
+    "subtitle": "subtitles.voidheart.block.distilling_pit.simmer",
+    "sounds": [
+      {
+        "name": "minecraft:block.brewing_stand.brew",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.6,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block.brewing_stand.brew",
+        "type": "event",
+        "pitch": 0.42,
+        "volume": 0.6,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient.cave",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.25,
+        "weight": 1
       }
     ]
   }
