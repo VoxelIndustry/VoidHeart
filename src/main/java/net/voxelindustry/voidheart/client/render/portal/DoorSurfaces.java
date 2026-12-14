@@ -69,6 +69,8 @@ public final class DoorSurfaces
         /** The open part of the doorway across its block, from its low to its high coordinate along the axis across it. */
         double openFrom = 0;
         double openTo   = 1;
+        /** How far the doorway's plane stands from its block's middle along the door's facing, where the shut panel stands. */
+        double planeShift;
         long humAt;
 
         Surface(BlockPos door)
@@ -111,6 +113,15 @@ public final class DoorSurfaces
         boolean drawn()
         {
             return phase != null;
+        }
+
+        /**
+         * The middle of the doorway, in the plane the shut panel stands in, so the open panel swings clear of it from its hinge.
+         */
+        Vec3 middle()
+        {
+            var middle = DoorSights.middle(door);
+            return facing.getAxis() == Direction.Axis.X ? middle.add(planeShift, 0, 0) : middle.add(0, 0, planeShift);
         }
 
         void close()
@@ -201,7 +212,7 @@ public final class DoorSurfaces
         var camera = minecraft.player.getEyePosition();
         for (var surface : SURFACES.values())
         {
-            var middle = DoorSights.middle(surface.door);
+            var middle = surface.middle();
             if (surface.phase == Phase.OPEN && middle.distanceTo(camera) < HUM_RANGE && ticks >= surface.humAt)
             {
                 surface.humAt = ticks + HUM_EVERY + RANDOM.nextInt(HUM_SPREAD);
@@ -227,17 +238,22 @@ public final class DoorSurfaces
         }
         surface.enter(Phase.OPENING);
         surface.phaseStart = ticks - since;
-        var middle = DoorSights.middle(surface.door);
+        var middle = surface.middle();
         Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, OPEN_VOLUME, OPEN_PITCH,
                 RANDOM, middle.x, middle.y, middle.z));
         throwOff(level, surface, 0, OPEN_SPARKS);
     }
 
     /**
-     * Where the open door's panel stands aside, from its shape, so the surface fills only the rest of the doorway.
+     * Where the shut panel stands, which the doorway's plane is, and where the open panel stands aside, from their shapes, so the surface fills only
+     * the rest of the doorway.
      */
     private static void doorway(ClientLevel level, Surface surface, BlockState state)
     {
+        var shut = state.setValue(DoorBlock.OPEN, false).getShape(level, surface.door);
+        var through = surface.facing.getAxis();
+        surface.planeShift = shut.isEmpty() ? 0 : (shut.bounds().min(through) + shut.bounds().max(through)) / 2 - 0.5;
+
         var axis = surface.facing.getClockWise().getAxis();
         var shape = state.getShape(level, surface.door);
         surface.openFrom = 0;
@@ -259,7 +275,7 @@ public final class DoorSurfaces
      */
     private static void throwOff(ClientLevel level, Surface surface, int ink, int sparks)
     {
-        var middle = DoorSights.middle(surface.door);
+        var middle = surface.middle();
         var facing = surface.facing;
         var across = facing.getClockWise();
         for (int index = 0; index < ink + sparks; index++)

@@ -13,7 +13,8 @@ import net.voxelindustry.voidheart.common.content.portalframe.PortalSight;
  * Draws the surface in each open linked door's doorway with {@code portal_surface.fsh}, as a portal's: opaque and writing depth, so whoever crosses it is
  * cut at the threshold.
  * <p>
- * The doorway is the door's block, two high, the surface standing through its middle where the closed panel would turn. Each side is its own quad
+ * The doorway is the door's block, two high, the surface standing where the shut panel stands, so the open panel swings clear of it from its hinge
+ * rather than cutting through it. Each side is its own quad
  * showing the far side that way, culled from behind ({@link PortalSurfaceRender#doorSurfaceType}), so the two share their plane without fighting. Both
  * stop where the open panel stands aside, which would otherwise cut through them; their plane coordinates still run over the whole block, so the far
  * side lines up with the blocks it stands for. The rim and the void start from the middle of the threshold.
@@ -62,7 +63,7 @@ public final class DoorSurfaceRender
      */
     private static void side(PoseStack.Pose pose, VertexConsumer buffer, DoorSurfaces.Surface surface, Direction side, boolean seen, Look look, Vec3 camera)
     {
-        var middle = DoorSights.middle(surface.door);
+        var middle = surface.middle();
         var right = PortalSight.rightLookingIn(side);
         float width = DoorSights.OPEN_WIDTH, height = DoorSights.OPEN_HEIGHT;
 
