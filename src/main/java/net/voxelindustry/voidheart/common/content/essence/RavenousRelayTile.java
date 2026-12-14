@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import net.voxelindustry.steamlayer.tile.TileBase;
 import net.voxelindustry.voidheart.common.energy.engine.RavenousEngineBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
@@ -37,6 +38,8 @@ public class RavenousRelayTile extends TileBase
     private long lastScan = -SCAN_INTERVAL_TICKS;
     // Not saved, only told to Jade: how many blocks it would link but for something in the way, at the last scan
     private int blockedLinks;
+    // Saved and synced: links that held once and are now cut by something in the way, drawn as severed until they clear or their end goes
+    private final Set<BlockPos> severed = new LinkedHashSet<>();
 
     private EssenceType    transmitted = EssenceRegistry.EMPTY;
     /**
@@ -59,6 +62,10 @@ public class RavenousRelayTile extends TileBase
      */
     private final Map<BlockPos, int[]> incomingStrands = new HashMap<>();
     private final Map<BlockPos, int[]> outgoingStrands = new HashMap<>();
+    private static final int OBSTRUCTION_RECHECK_TICKS = 10;
+    // Where each severed link meets what cuts it, looked up again now and then as blocks change
+    private final Map<BlockPos, Vec3> obstructions = new HashMap<>();
+    private long obstructionsAt = Long.MIN_VALUE / 2;
     private EssenceType displayedAspect = EssenceRegistry.EMPTY;
 
     public RavenousRelayTile(BlockPos pos, BlockState state)
@@ -92,6 +99,22 @@ public class RavenousRelayTile extends TileBase
             sync();
         }
         var links = scanLinks(level, worldPosition);
+        // A link that held, or was already severed, and is now out of sight is severed; one never seen whole is only in range, not cut
+        var nowSevered = new LinkedHashSet<BlockPos>();
+        for (var pos : links.blocked())
+            if (severed.contains(pos) || linkedRelays.contains(pos) || linkedCollectors.contains(pos) || linkedReceivers.contains(pos))
+                nowSevered.add(pos);
+        // An end in a chunk not loaded yet isn't scanned at all, so its cut is kept until a scan can see it rather than forgotten for good
+        for (var pos : severed)
+            if (!level.isLoaded(pos))
+                nowSevered.add(pos);
+        if (!nowSevered.equals(severed))
+        {
+            severed.clear();
+            severed.addAll(nowSevered);
+            setChanged();
+            sync();
+        }
         linkedRelays.clear();
         linkedRelays.addAll(links.relays());
         linkedCollectors.clear();
@@ -104,6 +127,34 @@ public class RavenousRelayTile extends TileBase
     public int blockedLinks()
     {
         return blockedLinks;
+    }
+
+    /**
+     * Links that held once and are now cut by a block in the way.
+     */
+    public Set<BlockPos> severed()
+    {
+        return severed;
+    }
+
+    /**
+     * Client side: where each severed link meets the block cutting it, in world space; a link whose cut the client doesn't see yet is left out.
+     */
+    public Map<BlockPos, Vec3> severedObstructions()
+    {
+        var now = level.getGameTime();
+        if (now - obstructionsAt >= OBSTRUCTION_RECHECK_TICKS || now < obstructionsAt)
+        {
+            obstructionsAt = now;
+            obstructions.clear();
+            for (var pos : severed)
+            {
+                var cut = obstruction(level, worldPosition, pos);
+                if (cut != null)
+                    obstructions.put(pos, cut);
+            }
+        }
+        return obstructions;
     }
 
     /**
@@ -198,6 +249,14 @@ public class RavenousRelayTile extends TileBase
      */
     private static boolean hasLineOfSight(Level level, BlockPos worldPosition, BlockPos target)
     {
+        return obstruction(level, worldPosition, target) == null;
+    }
+
+    /**
+     * Where the line from one block's center to another's first meets a block that cuts it, null when nothing does.
+     */
+    public static @Nullable Vec3 obstruction(Level level, BlockPos worldPosition, BlockPos target)
+    {
         var from = Vec3.atCenterOf(worldPosition);
         var to = Vec3.atCenterOf(target);
         var steps = Mth.ceil(from.distanceTo(to) * 4);
@@ -221,10 +280,15 @@ public class RavenousRelayTile extends TileBase
                 if (ringedEnd)
                     continue;
             }
-            if (!level.getBlockState(cursor).getCollisionShape(level, cursor).isEmpty())
-                return false;
+            var shape = level.getBlockState(cursor).getCollisionShape(level, cursor);
+            if (!shape.isEmpty())
+            {
+                // The sample only says the line passes inside the block, the shape says where it enters it
+                var hit = shape.clip(from, to, cursor);
+                return hit != null ? hit.getLocation() : point;
+            }
         }
-        return true;
+        return null;
     }
 
     /**
@@ -358,6 +422,9 @@ public class RavenousRelayTile extends TileBase
         flowTargets = nbt.read("flowTargets", BlockPos.CODEC.listOf()).orElse(List.of());
         bound.clear();
         bound.addAll(nbt.read("bound", BlockPos.CODEC.listOf()).orElse(List.of()));
+        severed.clear();
+        severed.addAll(nbt.read("severed", BlockPos.CODEC.listOf()).orElse(List.of()));
+        obstructionsAt = Long.MIN_VALUE / 2;
     }
 
     @Override
@@ -370,5 +437,7 @@ public class RavenousRelayTile extends TileBase
         nbt.store("flowTargets", BlockPos.CODEC.listOf(), flowTargets);
         if (!bound.isEmpty())
             nbt.store("bound", BlockPos.CODEC.listOf(), List.copyOf(bound));
+        if (!severed.isEmpty())
+            nbt.store("severed", BlockPos.CODEC.listOf(), List.copyOf(severed));
     }
 }
