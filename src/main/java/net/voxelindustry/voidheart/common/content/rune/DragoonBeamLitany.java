@@ -46,8 +46,9 @@ public final class DragoonBeamLitany implements LitanyCast
     public static final int   CHARGE_TICKS = 20;
     public static final int   FIRE_TICKS   = 40;
     public static final int   COOLDOWN     = CHARGE_TICKS + FIRE_TICKS + 100;
-    public static final int   HIT_INTERVAL = 5;
-    public static final float HIT_DAMAGE   = 5;
+    // No shorter than a creature's hurt cooldown, or every other hit lands on its grace and does nothing
+    public static final int   HIT_INTERVAL = 10;
+    public static final float HIT_DAMAGE   = 10 * RuneBalance.CAST_DAMAGE_SCALE;
     public static final int   BURN_SECONDS = 4;
     private static final double HIT_RADIUS = 0.35;
     public static final int     VOID_FIRE  = 0x9B5CF0;

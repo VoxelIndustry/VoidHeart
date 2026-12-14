@@ -110,7 +110,7 @@ public final class FuneraryFlameLitany implements LitanyCast
             if (RuneCasting.quenched(act, living))
                 continue;
             // Caused by the caster but not dealt by their hand, so the weapon they hold neither colours nor learns from it
-            if (living.hurtServer(level, level.damageSources().source(DamageTypes.INDIRECT_MAGIC, null, caster), DAMAGE))
+            if (living.hurtServer(level, level.damageSources().source(DamageTypes.INDIRECT_MAGIC, null, caster), DAMAGE * RuneBalance.CAST_DAMAGE_SCALE))
                 FuneraryFire.ignite(living, BURN_TICKS);
         }
         level.playSound(null, first.getX(), first.getY(), first.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1, 0.8F);

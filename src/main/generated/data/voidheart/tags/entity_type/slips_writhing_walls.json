@@ -12,6 +12,9 @@
     "voidheart:diver",
     "voidheart:registrar",
     "voidheart:pendulum",
+    "voidheart:small_abomination",
+    "voidheart:medium_abomination",
+    "voidheart:large_abomination",
     "#voidheart:mobs/wraiths",
     "#voidheart:rune_bosses"
   ]

@@ -68,6 +68,10 @@ import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonReinforcements;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
+import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
+import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
+import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
+import net.minecraft.world.entity.monster.Enemy;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -134,6 +138,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** The dungeon or district it last stood in, so it looks for a wave to bring only on coming into a new one. Not saved. */
     private @Nullable Object                      lastPlace;
     private int                                   stunTicks;
+    private int                                   stunGrace;
     private int                                   ramCooldown;
     private int                                   spitCooldown;
     /** When its rider last struck something, so a ridden spitter spits once at each new blow. */
@@ -386,6 +391,19 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (makerId == null)
             return !(target instanceof Player);
         return !RuneAllies.allied(level, makerId, target);
+    }
+
+    /**
+     * Whether a monster is one to go looking for: an Underway unit asleep off its section's power and a dormant Daedalus mob take no harm, so a creature
+     * would only clank at them and wake nothing.
+     */
+    static boolean stirring(LivingEntity candidate)
+    {
+        if (!(candidate instanceof Enemy))
+            return false;
+        if (candidate instanceof SecurityMob unit)
+            return unit.isUnderPressure();
+        return !(candidate instanceof VoidMonster monster) || !monster.isDormant();
     }
 
     @Override
@@ -663,6 +681,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** Holds it where it stands for this long, or longer if it already was: a Metal body struck by an arc or a ring of current. */
     public void stun(int ticks)
     {
+        if (stunGrace > 0)
+            return;
         stunTicks = Math.max(stunTicks, ticks);
         entityData.set(DATA_STUNNED, true);
         navigation.stop();
@@ -879,7 +899,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             return false;
         var below = level().getBlockState(getBlockPosBelowThatAffectsMyMovement());
         return below.is(BlockTags.BASE_STONE_OVERWORLD) || below.is(BlockTags.BASE_STONE_NETHER) || below.is(BlockTags.SUBSTRATE_OVERWORLD)
-               || below.is(BlockTags.STONE_BRICKS) || below.is(BlockTags.SAND);
+               || below.is(BlockTags.STONE_BRICKS) || below.is(BlockTags.SAND) || below.is(VoidHeartTags.EARTH_GROUND);
     }
 
     // Moving ----------------------------------------------------------------------------------------------------------
@@ -994,7 +1014,12 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             takeGivenName(level);
         }
         if (!level().isClientSide() && stunTicks > 0 && --stunTicks == 0)
+        {
             entityData.set(DATA_STUNNED, false);
+            stunGrace = AbominationBalance.STUN_GRACE_TICKS;
+        }
+        else if (stunGrace > 0)
+            stunGrace--;
         super.tick();
         if (level() instanceof ServerLevel level && isAlive())
             weaponsTick(level);
