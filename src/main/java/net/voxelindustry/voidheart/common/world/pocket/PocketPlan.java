@@ -33,6 +33,11 @@ public final class PocketPlan
     private static final int TREE_HEADROOM = 5;
     private static final int TREE_SPACING = 5;
     private static final int RAY_LENGTH = 24;
+    public static final int CINNABAR_VEINS = 3;
+    public static final int SULFUR_VEINS = 2;
+    private static final int VEIN_MIN = 3;
+    private static final int VEIN_MAX = 6;
+    private static final long DEPOSIT_SALT = 0x2C1B3C6D9E5A7F01L;
 
     private final PocketVariant variant;
     private final PocketProfile profile;
@@ -40,6 +45,7 @@ public final class PocketPlan
     private final RandomSource random;
     private final List<PocketCrystal> crystals = new ArrayList<>();
     private final List<PocketDecor> decor = new ArrayList<>();
+    private final List<PocketDeposit> deposits = new ArrayList<>();
     private final Set<Long> taken = new HashSet<>();
 
     private PocketPlan(PocketBlueprint blueprint)
@@ -54,6 +60,85 @@ public final class PocketPlan
         placeLights();
         growDecor();
         placeSpring();
+        // Its own random, so pockets planned before deposits keep the rest of their plan
+        layDeposits(RandomSource.create(blueprint.seed() ^ DEPOSIT_SALT));
+    }
+
+    /**
+     * A few small veins of cinnabar and sulfur in the rock, each showing at least one face to the open, so that alchemy's reagents are found by looking.
+     */
+    private void layDeposits(RandomSource random)
+    {
+        var reserved = new HashSet<Long>();
+        decor.forEach(placed ->
+        {
+            reserved.add(key(placed.x(), placed.y(), placed.z()));
+            // An ember vent turns the rock under it to magma
+            if (placed.kind() == Kind.EMBER_VENT)
+                reserved.add(key(placed.x(), placed.y() - 1, placed.z()));
+        });
+        layVeins(random, PocketDeposit.Mineral.CINNABAR, CINNABAR_VEINS, reserved);
+        layVeins(random, PocketDeposit.Mineral.SULFUR, SULFUR_VEINS, reserved);
+    }
+
+    private void layVeins(RandomSource random, PocketDeposit.Mineral mineral, int veins, Set<Long> reserved)
+    {
+        int laid = 0;
+        for (int attempt = 0; attempt < 400 && laid < veins; attempt++)
+        {
+            int x = random.nextInt(INNER_REACH * 2 + 1) - INNER_REACH;
+            int y = grid.bottom() + 1 + random.nextInt(grid.top() - grid.bottom() - 1);
+            int z = random.nextInt(INNER_REACH * 2 + 1) - INNER_REACH;
+            if (!isVeinRock(x, y, z, reserved) || !bordersOpen(x, y, z))
+                continue;
+
+            int size = VEIN_MIN + random.nextInt(VEIN_MAX - VEIN_MIN + 1);
+            int cx = x, cy = y, cz = z;
+            deposit(cx, cy, cz, mineral, reserved);
+            for (int step = 0, grown = 1; step < size * 4 && grown < size; step++)
+            {
+                var direction = Direction.values()[random.nextInt(6)];
+                int nx = cx + direction.getStepX(), ny = cy + direction.getStepY(), nz = cz + direction.getStepZ();
+                if (!isVeinRock(nx, ny, nz, reserved))
+                    continue;
+                deposit(nx, ny, nz, mineral, reserved);
+                grown++;
+                cx = nx;
+                cy = ny;
+                cz = nz;
+            }
+            laid++;
+        }
+    }
+
+    private void deposit(int x, int y, int z, PocketDeposit.Mineral mineral, Set<Long> reserved)
+    {
+        deposits.add(new PocketDeposit(x, y, z, mineral));
+        reserved.add(key(x, y, z));
+    }
+
+    /**
+     * Stone only: never the wall, the soil, the shores and beds or the heart's pedestal, nor rock the decor already took.
+     */
+    private boolean isVeinRock(int x, int y, int z, Set<Long> reserved)
+    {
+        if (y <= grid.bottom() || y >= grid.top() || Math.abs(x) > INNER_REACH + 1 || Math.abs(z) > INNER_REACH + 1)
+            return false;
+        if (Math.abs(x) <= HEART_CLEAR_RADIUS + 1 && Math.abs(z) <= HEART_CLEAR_RADIUS + 1 && y >= -2 && y <= HEART_CLEAR_HEIGHT + 1)
+            return false;
+        var slot = grid.slot(x, y, z);
+        boolean stone = slot == PocketSlot.ROCK || slot == PocketSlot.STRATA || slot == PocketSlot.CEILING || slot == PocketSlot.SKIN || slot == PocketSlot.CONE;
+        return stone && !reserved.contains(key(x, y, z));
+    }
+
+    private boolean bordersOpen(int x, int y, int z)
+    {
+        for (var side : Direction.values())
+        {
+            if (grid.slot(x + side.getStepX(), y + side.getStepY(), z + side.getStepZ()) == PocketSlot.AIR)
+                return true;
+        }
+        return false;
     }
 
     /**
@@ -130,6 +215,11 @@ public final class PocketPlan
     public List<PocketDecor> decor()
     {
         return decor;
+    }
+
+    public List<PocketDeposit> deposits()
+    {
+        return deposits;
     }
 
     private void growCrystals()

@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.energy.pearl.HangingPearlRender;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
@@ -21,7 +22,6 @@ import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
 import net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock;
 import net.voxelindustry.voidheart.common.content.rune.RunePedestalTile;
-import net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceTile;
 import net.voxelindustry.voidheart.common.energy.pearl.HangingPearlTile;
 import org.jspecify.annotations.Nullable;
 
@@ -54,6 +54,10 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
     private static final double TABLE_HEIGHT     = 1.06;
     private static final float  TABLE_REACH      = 0.3F;
     private static final int    TABLE_THREADS    = 4;
+    // Into any other block the beam splits over the face it reaches, kept this far in from the face's edges
+    private static final int    FACE_THREADS     = 4;
+    private static final double FACE_MARGIN      = 0.8;
+    private static final double CRADLE_HALF      = 0.25;
 
     public static class State extends BlockEntityRenderState
     {
@@ -120,23 +124,88 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
         // Only into the slate painted in the table's middle: a bare staff or weapon lies along the back edge, leaving the middle empty
         if (entity instanceof GravingTableTile table && GravingTableRender.shownRune(table.laid()) != null)
             return intoItem(target, TABLE_HEIGHT, TABLE_REACH, TABLE_THREADS, origin, originInset, link, color);
-        // A cradle is a low basin, so the beam sinks into its floor rather than stopping in the air above it
+        // A cradle is a low basin, so the beam spreads over its floor rather than stopping in the air above it
+        // A sender below the floor can't see it, so the beam sinks into the cradle's underside as before
         if (entity instanceof CrystalCradleTile)
-            return beam(CENTER, originInset, relative(target, origin).add(0, CRADLE_FLOOR - 0.5, 0), 0, link, color);
-        // A furnace takes it in at the middle of the face turned toward the sender, not wherever the line to its center happens to cross the block
-        if (entity instanceof VoidFurnaceTile)
-            return beam(CENTER, originInset, faceCenterToward(relative(target, origin)), 0, link, color);
-        return beam(CENTER, originInset, relative(target, origin), inset(level, target), link, color);
+        {
+            var floor = relative(target, origin).add(0, CRADLE_FLOOR - 0.5, 0);
+            if (floor.y >= CENTER.y)
+                return beam(CENTER, originInset, floor, 0, link, color);
+            return ontoFace(origin, originInset, floor,
+                    new RelayBeamRender.Face(new Vec3(0, 1, 0), new Vec3(CRADLE_HALF, 0, 0), new Vec3(0, 0, CRADLE_HALF)), target, link, color);
+        }
+        // Relays and collectors take it into their core
+        if (entity instanceof RavenousRelayTile || entity instanceof RavenousCollectorTile)
+            return beam(CENTER, originInset, relative(target, origin), inset(level, target), link, color);
+        return ontoBlockFace(level, origin, originInset, target, link, color);
     }
 
     /**
-     * The middle of the face of a block, given its center, that looks most squarely at the sender standing at {@link #CENTER}.
+     * Into a machine or store the beam splits over the face of its shape turned toward the sender, skipping a face buried against a full block.
      */
-    private static Vec3 faceCenterToward(Vec3 targetCenter)
+    private static RelayBeamRender.Beam ontoBlockFace(Level level, BlockPos origin, float originInset, BlockPos target, RavenousRelayTile.Link link, int color)
     {
-        var away = CENTER.subtract(targetCenter);
-        var face = Direction.getApproximateNearest(away.x, away.y, away.z);
-        return targetCenter.add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+        var shape = level.getBlockState(target).getShape(level, target);
+        var bounds = shape.isEmpty() ? new AABB(0, 0, 0, 1, 1, 1) : shape.bounds();
+        var center = bounds.getCenter().add(target.getX() - origin.getX(), target.getY() - origin.getY(), target.getZ() - origin.getZ());
+        var away = CENTER.subtract(center);
+
+        Direction best = null;
+        var bestDot = 0.0;
+        Direction open = null;
+        var openDot = 0.0;
+        for (var direction : Direction.values())
+        {
+            var dot = away.x * direction.getStepX() + away.y * direction.getStepY() + away.z * direction.getStepZ();
+            if (dot <= 0)
+                continue;
+            if (best == null || dot > bestDot)
+            {
+                best = direction;
+                bestDot = dot;
+            }
+            var beside = target.relative(direction);
+            if (!level.getBlockState(beside).isCollisionShapeFullBlock(level, beside) && (open == null || dot > openDot))
+            {
+                open = direction;
+                openDot = dot;
+            }
+        }
+        var face = open != null ? open : best;
+        if (face == null)
+            return beam(CENTER, originInset, relative(target, origin), inset(level, target), link, color);
+
+        var half = new Vec3(bounds.getXsize() / 2, bounds.getYsize() / 2, bounds.getZsize() / 2);
+        var normal = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
+        var faceCenter = center.add(normal.multiply(half));
+        Vec3 u, v;
+        switch (face.getAxis())
+        {
+            case X ->
+            {
+                u = new Vec3(0, half.y * FACE_MARGIN, 0);
+                v = new Vec3(0, 0, half.z * FACE_MARGIN);
+            }
+            case Y ->
+            {
+                u = new Vec3(half.x * FACE_MARGIN, 0, 0);
+                v = new Vec3(0, 0, half.z * FACE_MARGIN);
+            }
+            default ->
+            {
+                u = new Vec3(half.x * FACE_MARGIN, 0, 0);
+                v = new Vec3(0, half.y * FACE_MARGIN, 0);
+            }
+        }
+        return ontoFace(origin, originInset, faceCenter, new RelayBeamRender.Face(normal, u, v), target, link, color);
+    }
+
+    private static RelayBeamRender.Beam ontoFace(BlockPos origin, float originInset, Vec3 faceCenter, RelayBeamRender.Face face, BlockPos target,
+                                                 RavenousRelayTile.Link link, int color)
+    {
+        var source = CENTER.add(faceCenter.subtract(CENTER).normalize().scale(originInset));
+        return new RelayBeamRender.Beam(source, faceCenter, link.growth(), link.active(), color,
+                RelayBeamRender.Intake.onFace(face, FACE_THREADS, target.asLong() ^ origin.asLong()));
     }
 
     /**

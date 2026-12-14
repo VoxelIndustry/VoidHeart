@@ -31,6 +31,7 @@ public final class PocketBuilder
 
         tintBiome(level, heart, blueprint.variant());
         placeTerrain(level, heart, plan.grid(), palette);
+        placeDeposits(level, heart, plan);
 
         var decorator = new PocketDecorator(level, heart, blueprint.variant());
         plan.crystals().forEach(decorator::place);
@@ -72,6 +73,19 @@ public final class PocketBuilder
                         level.setBlock(cursor.set(heart.getX() + x, heart.getY() + y, heart.getZ() + z), palette.state(slot), TERRAIN_FLAGS);
                 }
             }
+        }
+    }
+
+    private static void placeDeposits(ServerLevel level, BlockPos heart, PocketPlan plan)
+    {
+        for (var deposit : plan.deposits())
+        {
+            var block = switch (deposit.mineral())
+            {
+                case CINNABAR -> Blocks.CINNABAR;
+                case SULFUR -> Blocks.SULFUR;
+            };
+            level.setBlock(heart.offset(deposit.x(), deposit.y(), deposit.z()), block.defaultBlockState(), TERRAIN_FLAGS);
         }
     }
 
