@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.door;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -9,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -69,11 +71,12 @@ public final class RiftKeys
     }
 
     /**
-     * Raises an entry in front of the player onto the key's pocket door, closing the rift the key had open.
+     * Raises an entry onto the key's pocket door, closing the rift the key had open.
      *
+     * @param target where the entry's lower half goes, or null for the block in front of the player
      * @return whether a rift was opened, which starts the key's cooldown
      */
-    public static boolean open(ServerPlayer player, ItemStack key, RiftKeyLink link)
+    public static boolean open(ServerPlayer player, ItemStack key, RiftKeyLink link, @Nullable BlockPos target)
     {
         var server = player.level().getServer();
         var level = player.level();
@@ -105,7 +108,8 @@ public final class RiftKeys
         }
 
         var facing = player.getDirection();
-        var entry = player.blockPosition().relative(facing);
+        // The door faces the player, as a placed one does, and stands on the targeted block when there is one
+        var entry = target != null ? target : player.blockPosition().relative(facing);
         var pairs = RiftPairs.get(server);
         var previous = pairs.entryOf(door).filter(previousEntry -> previousEntry.dimension().equals(level.dimension())).map(GlobalPos::pos);
         if (!hasRoom(level, entry, previous.orElse(null)))
@@ -132,9 +136,17 @@ public final class RiftKeys
     }
 
     /**
+     * Where a key used on a block raises its entry: in the block if it gives way, else against the clicked face.
+     */
+    public static BlockPos aimedEntry(Level level, BlockPos clicked, Direction face)
+    {
+        return level.getBlockState(clicked).canBeReplaced() ? clicked : clicked.relative(face);
+    }
+
+    /**
      * @param previous lower half of the entry the key has open in this level, whose place counts as free since it collapses first
      */
-    private static boolean hasRoom(ServerLevel level, BlockPos entry, @Nullable BlockPos previous)
+    public static boolean hasRoom(Level level, BlockPos entry, @Nullable BlockPos previous)
     {
         if (!level.isInWorldBounds(entry) || !level.isInWorldBounds(entry.above()))
             return false;
@@ -216,7 +228,7 @@ public final class RiftKeys
         }
     }
 
-    public static boolean isEntry(ServerLevel level, BlockPos pos)
+    public static boolean isEntry(Level level, BlockPos pos)
     {
         var state = level.getBlockState(pos);
         return state.getBlock() instanceof RiftEntryBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER;

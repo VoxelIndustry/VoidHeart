@@ -97,6 +97,7 @@ public class RiftKeyClientTest implements FabricClientGameTest
 
             checkBinding(context, server);
             checkOpening(context, server);
+            checkAimedOpening(context, server);
             checkTravel(context, server);
             checkReuse(context, server);
             checkShutDoor(context, server);
@@ -225,6 +226,48 @@ public class RiftKeyClientTest implements FabricClientGameTest
     private static BlockPos entryAt(BlockPos feet)
     {
         return feet.north();
+    }
+
+    /**
+     * Used on a block, the key raises the entry against the face aimed at, facing the player, and the unaimed entry ahead of the player is gone with the old rift.
+     * The key is then used in the air again, which puts the rift back where the later checks expect it.
+     */
+    private void checkAimedOpening(ClientGameTestContext context, TestServerContext server)
+    {
+        var feet = PLATFORM.offset(0, 0, 3);
+        var stone = feet.east(3);
+        server.runOnServer(minecraft ->
+        {
+            minecraft.overworld().setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+            player(minecraft).getCooldowns().removeCooldown(player(minecraft).getCooldowns().getCooldownGroup(player(minecraft).getMainHandItem()));
+        });
+        server.runCommand("execute in minecraft:overworld run tp @a " + (feet.getX() + 0.5) + " " + feet.getY() + " " + (feet.getZ() + 0.5) + " -90 20");
+        context.waitTicks(10);
+        context.takeScreenshot("rift-key-preview-aimed");
+
+        use(context);
+        server.runOnServer(minecraft ->
+        {
+            var aimed = stone.west();
+            var state = minecraft.overworld().getBlockState(aimed);
+            if (!(state.getBlock() instanceof RiftEntryBlock) || state.getValue(DoorBlock.FACING) != Direction.EAST)
+                throw new AssertionError("The key should raise its entry against the aimed face, facing the player, got " + state + " pair " + RiftPairs.get(minecraft).entryOf(door) + " feet " + feet);
+            if (minecraft.overworld().getBlockState(entryAt(feet)).getBlock() instanceof RiftEntryBlock)
+                throw new AssertionError("The earlier entry should collapse once the key opens another");
+            if (!RiftPairs.get(minecraft).entryOf(door).equals(java.util.Optional.of(GlobalPos.of(Level.OVERWORLD, aimed))))
+                throw new AssertionError("The rift should pair the door with the aimed entry, got " + RiftPairs.get(minecraft).entryOf(door));
+        });
+
+        server.runOnServer(minecraft ->
+        {
+            minecraft.overworld().setBlockAndUpdate(stone, Blocks.AIR.defaultBlockState());
+            player(minecraft).getCooldowns().removeCooldown(player(minecraft).getCooldowns().getCooldownGroup(player(minecraft).getMainHandItem()));
+        });
+        server.runCommand("execute in minecraft:overworld run tp @a " + (feet.getX() + 0.5) + " " + feet.getY() + " " + (feet.getZ() + 0.5) + " 180 0");
+        context.waitTicks(10);
+        use(context);
+        if (!server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(entryAt(feet)).getBlock() instanceof RiftEntryBlock))
+            throw new AssertionError("Used in the air, the key should raise its entry ahead of the player again");
     }
 
     /**
@@ -431,7 +474,7 @@ public class RiftKeyClientTest implements FabricClientGameTest
             var player = player(minecraft);
             var fresh = new ItemStack(VoidHeartItems.RIFT_KEY);
             RiftKeys.bind(player, fresh, level, door);
-            if (!RiftKeys.open(player, fresh, fresh.get(VoidHeartDataComponents.RIFT_KEY_LINK)))
+            if (!RiftKeys.open(player, fresh, fresh.get(VoidHeartDataComponents.RIFT_KEY_LINK), null))
                 throw new AssertionError("A fresh key on the replacement door should open a rift");
             player.getCooldowns().removeCooldown(player.getCooldowns().getCooldownGroup(player.getMainHandItem()));
         });
