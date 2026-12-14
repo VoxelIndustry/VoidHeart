@@ -73,11 +73,11 @@ class BrewTest
     void freshCoat_keepsWhatItWasLaidFor()
     {
         var coat = WeaponOil.fresh(OilType.ARCANE, new Brew(true, true, Optional.of(SinVessel.SEETHING_STEEL)));
-        assertThat(coat.charges()).isEqualTo(45).isEqualTo(coat.capacity());
+        assertThat(coat.charges()).isEqualTo(108).isEqualTo(coat.capacity());
         assertThat(coat.strong()).isTrue();
         assertThat(coat.wearing()).isTrue();
         var spent = coat.spend();
-        assertThat(spent.capacity()).isEqualTo(45);
+        assertThat(spent.capacity()).isEqualTo(108);
         assertThat(spent.strong()).isTrue();
         assertThat(spent.wearing()).isTrue();
     }

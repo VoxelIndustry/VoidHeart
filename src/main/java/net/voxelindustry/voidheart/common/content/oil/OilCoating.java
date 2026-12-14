@@ -2,8 +2,10 @@ package net.voxelindustry.voidheart.common.content.oil;
 
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
@@ -18,8 +20,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 
 /**
- * Oils coat melee weapons and arrows. A coated hit counts as the oil's kind of damage and carries the oil's effect. Each hit landed on a living thing
- * uses a charge of a weapon's coat, and an arrow's coat lasts one hit.
+ * Oils coat melee weapons and arrows. A coated hit counts as the oil's kind of damage and carries the oil's effect. Each swing that lands on a living
+ * thing uses a charge of a weapon's coat, however many foes it catches, and an arrow's coat lasts one hit. Only the weapon's own blows carry the coat:
+ * a relic or rite striking in its carrier's name leaves it be.
  */
 public final class OilCoating
 {
@@ -50,7 +53,10 @@ public final class OilCoating
     /**
      * Arrows one flask coats.
      */
-    public static final int   ARROWS_PER_FLASK     = 16;
+    public static final int   ARROWS_PER_FLASK     = 32;
+
+    private static final OilSwings SWINGS = new OilSwings();
+    private static int bladeless;
 
     private OilCoating()
     {
@@ -113,11 +119,36 @@ public final class OilCoating
         ItemStack stack;
         if (source.getDirectEntity() instanceof AbstractArrow projectile)
             stack = projectile.getPickupItemStackOrigin();
-        else if (source.getDirectEntity() == attacker)
+        else if (source.getDirectEntity() == attacker && isBlow(source))
             stack = attacker.getMainHandItem();
         else
             return null;
         return coatingOf(stack) == null ? null : stack;
+    }
+
+    /**
+     * A blow struck with the weapon in hand, not one dealt in its wielder's name by something else.
+     */
+    private static boolean isBlow(DamageSource source)
+    {
+        return bladeless == 0 && (source.is(DamageTypeTags.IS_PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK));
+    }
+
+    /**
+     * Runs strikes dealt in a player's name by something other than their weapon, such as a relic's, so that the coat in their hand neither marks
+     * nor pays for them.
+     */
+    public static void bladeless(Runnable strikes)
+    {
+        bladeless++;
+        try
+        {
+            strikes.run();
+        }
+        finally
+        {
+            bladeless--;
+        }
     }
 
     /**
@@ -131,7 +162,7 @@ public final class OilCoating
     }
 
     /**
-     * A coated hit landed: the target takes the oil's effect and the coating loses a charge.
+     * A coated hit landed: the target takes the oil's effect, and the coating loses a charge unless this swing already paid one.
      */
     public static void onHitLanded(LivingEntity target, DamageSource source)
     {
@@ -143,8 +174,11 @@ public final class OilCoating
         // The Dragoon answers oils only by what kind they count as. Burn ticks would also teach it fire again, using up what the coating is for
         if (!(target instanceof KernacianDragoon))
             applyEffect(coating, target, source);
-        if (coating.wearing() && source.getDirectEntity() == source.getEntity() && source.getEntity() instanceof LivingEntity attacker)
-            stack.hurtAndBreak(SEETHING_WEAR, attacker, EquipmentSlot.MAINHAND);
+        boolean byHand = source.getDirectEntity() == source.getEntity() && source.getEntity() instanceof LivingEntity;
+        if (byHand && !SWINGS.spends(source.getEntity().getUUID(), target.level().getGameTime()))
+            return;
+        if (coating.wearing() && byHand)
+            stack.hurtAndBreak(SEETHING_WEAR, (LivingEntity) source.getEntity(), EquipmentSlot.MAINHAND);
 
         var spent = coating.spend();
         if (spent == null)

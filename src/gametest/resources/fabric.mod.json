@@ -303,6 +303,8 @@
       "net.voxelindustry.voidheart.gametest.MausoleumClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusDecorClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusMobsClientTest",
+      "net.voxelindustry.voidheart.gametest.StalkingWraithClientTest",
+      "net.voxelindustry.voidheart.gametest.OilSpendingClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusSpawningClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusBulkheadClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusHazardsClientTest",
