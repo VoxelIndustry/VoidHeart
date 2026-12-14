@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.invasion.keep;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -12,11 +13,12 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 
+import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * {@code /voidheart invasion keep [where|clear|stage <stage>]}: breaks the nearest node as a keep, reports on the nearest keep, removes it or sets its
- * clock to a stage, for review.
+ * {@code /voidheart invasion keep [where|clear|stage <stage>|rise [all|reset|piece <name>]]}: breaks the nearest node as a keep, reports on the nearest
+ * keep, removes it, sets its clock to a stage, or raises its fortress's pieces now, for review.
  */
 public final class KeepCommands
 {
@@ -33,7 +35,12 @@ public final class KeepCommands
                 .executes(KeepCommands::breakNearest)
                 .then(literal("where").executes(KeepCommands::where))
                 .then(literal("clear").executes(KeepCommands::clear))
-                .then(stage);
+                .then(stage)
+                .then(literal("rise")
+                        .executes(KeepCommands::riseNext)
+                        .then(literal("all").executes(KeepCommands::riseAll))
+                        .then(literal("reset").executes(KeepCommands::riseReset))
+                        .then(literal("piece").then(argument("name", StringArgumentType.word()).executes(KeepCommands::risePiece))));
     }
 
     private static int breakNearest(CommandContext<CommandSourceStack> context)
@@ -65,8 +72,13 @@ public final class KeepCommands
             return 0;
         var level = context.getSource().getLevel();
         boolean loaded = level.isPositionEntityTicking(new BlockPos(keep.x(), level.getSeaLevel(), keep.z()));
-        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Keep at %d, %d: %s, %.1f min on its clock, %d outposts, %s",
-                keep.x(), keep.z(), keep.stage().getSerializedName(), keep.progress(), keep.outposts(), loaded ? "loaded" : "unloaded")), false);
+        var plan = KeepPlan.of(keep.seed());
+        var rising = KeepRising.rising(keep);
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
+                "Keep at %d, %d: %s, %.1f min on its clock, %d outposts, %s, ground at %s, %d of %d pieces risen%s",
+                keep.x(), keep.z(), keep.stage().getSerializedName(), keep.progress(), keep.outposts(), loaded ? "loaded" : "unloaded",
+                keep.base() == KeepBreach.NO_BASE ? "unknown" : Integer.toString(keep.base()), keep.raised(), plan.pieces().size(),
+                rising == null ? "" : ", " + rising.name() + " rising")), false);
         return 1;
     }
 
@@ -87,6 +99,60 @@ public final class KeepCommands
             return 0;
         Keeps.setStage(context.getSource().getLevel(), keep, stage);
         context.getSource().sendSuccess(() -> Component.literal("The keep at " + keep.x() + ", " + keep.z() + " now stands at " + stage.getSerializedName()), true);
+        return 1;
+    }
+
+    private static int riseNext(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        var pieces = KeepPlan.of(keep.seed()).pieces();
+        if (keep.raised() >= pieces.size())
+        {
+            context.getSource().sendFailure(Component.literal("Every piece of this keep has risen"));
+            return 0;
+        }
+        var piece = pieces.get(keep.raised());
+        KeepRising.raise(context.getSource().getLevel(), keep, piece);
+        context.getSource().sendSuccess(() -> Component.literal("The " + piece.name() + " rises"), true);
+        return 1;
+    }
+
+    private static int risePiece(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        String name = StringArgumentType.getString(context, "name");
+        var piece = KeepPlan.of(keep.seed()).pieces().stream().filter(each -> each.name().equals(name)).findFirst();
+        if (piece.isEmpty())
+        {
+            context.getSource().sendFailure(Component.literal("No piece is called " + name));
+            return 0;
+        }
+        KeepRising.raise(context.getSource().getLevel(), keep, piece.get());
+        context.getSource().sendSuccess(() -> Component.literal("The " + name + " rises"), true);
+        return 1;
+    }
+
+    private static int riseAll(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        int raised = KeepRising.raiseAll(context.getSource().getLevel(), keep);
+        context.getSource().sendSuccess(() -> Component.literal("Landed " + raised + " pieces of the keep's " + keep.stage().getSerializedName()), true);
+        return 1;
+    }
+
+    private static int riseReset(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        KeepRising.forget(context.getSource().getLevel(), keep);
+        context.getSource().sendSuccess(() -> Component.literal("The keep forgot what rose; its pieces rise again over what stands"), true);
         return 1;
     }
 
