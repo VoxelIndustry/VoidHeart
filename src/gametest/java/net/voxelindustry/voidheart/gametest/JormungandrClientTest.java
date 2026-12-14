@@ -165,6 +165,34 @@ public class JormungandrClientTest implements FabricClientGameTest
             look(context, server, heartAt.x + 6, heartAt.y + 3, heartAt.z - 6, heartAt.x, heartAt.y + 1.5, heartAt.z);
             context.takeScreenshot("jormungandr-heart");
 
+            // Struck by someone standing by the heart, the wave comes up the island's shore at them rather than flapping in the bile
+            server.runCommand("effect give @a minecraft:resistance infinite 4 true");
+            server.runCommand("effect give @a minecraft:regeneration infinite 4 true");
+            server.runCommand("gamemode survival @a");
+            // Facing away from the heart, out over the shore the wave climbs
+            server.runCommand("execute in voidheart:dungeons run tp @a " + (heartAt.x + 2) + " " + heartAt.y + " " + heartAt.z + " -90 25");
+            context.waitTicks(5);
+            server.runOnServer(minecraft ->
+            {
+                var level = VoidDungeons.level(minecraft);
+                for (var mob : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(heartAt, heartAt).inflate(40),
+                        mob -> mob.entityTags().contains(JormungandrHeart.DEFENDER)))
+                    mob.discard();
+                var heart = heart(minecraft, belly);
+                heart.hurtServer(level, level.damageSources().playerAttack(player(minecraft)), heart.getMaxHealth() * 0.2F);
+            });
+            var raised = server.computeOnServer(minecraft -> VoidDungeons.level(minecraft).getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
+                    new AABB(heartAt, heartAt).inflate(40), mob -> mob.entityTags().contains(JormungandrHeart.DEFENDER)).stream()
+                    .map(mob -> mob.getType() == InvasionContent.GORGER).toList());
+            expect(!raised.isEmpty() && !raised.contains(false), "Expected a wave of gorgers alone at a fighter well ashore, got " + raised);
+            waitFor(context, server, 600, "Expected the wave to climb onto the island", minecraft ->
+                    VoidDungeons.level(minecraft).getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(heartAt, heartAt).inflate(40),
+                            mob -> mob.entityTags().contains(JormungandrHeart.DEFENDER) && !mob.isInWater() && mob.getY() >= heartAt.y - 0.1
+                                   && Math.hypot(mob.getX() - heartAt.x, mob.getZ() - heartAt.z) < 6).size() > 0);
+            context.takeScreenshot("jormungandr-wave-ashore");
+            server.runCommand("gamemode creative @a");
+            server.runCommand("effect clear @a");
+
             // The heart broken, the worm dies outside: its cadaver laid, its portals open both ways
             server.runCommand("execute as @a run voidheart invasion worm heart slay");
             waitFor(context, server, 100, "Expected the worm dead outside", minecraft ->
