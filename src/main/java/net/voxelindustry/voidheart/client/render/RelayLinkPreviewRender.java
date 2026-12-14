@@ -32,7 +32,7 @@ import java.util.List;
 
 /**
  * Shows what a relay links to: thin lines from the hovered relay to every relay, collector and storage it reaches,
- * and, while a relay is held, from where it would be placed, along with what sits in range but out of its sight.
+ * and, while a relay is held, from where it would be placed, along with, for both, what sits in range but out of its sight.
  * A hovered storage or matrix shows the relays that link to it the same way.
  */
 public class RelayLinkPreviewRender
@@ -99,12 +99,12 @@ public class RelayLinkPreviewRender
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState.pos;
         var time = (levelState.gameTime % 24000L) + levelState.worldPartialTicks;
-        var showBlocked = placing;
+        var showOutline = placing;
 
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.GLOW, (pose, buffer) ->
         {
             var from = Vec3.atCenterOf(origin);
-            if (showBlocked)
+            if (showOutline)
                 outline(pose, buffer, new AABB(origin).deflate(5 / 16D), camera, ARGB.color(OUTLINE_ALPHA, RELAY_COLOR));
 
             for (var pos : links.relays())
@@ -114,7 +114,8 @@ public class RelayLinkPreviewRender
             for (var pos : links.receivers())
                 link(pose, buffer, from, pos, camera, aspectColor(level, pos), time);
         });
-        if (showBlocked && !links.blocked().isEmpty())
+        // A placed relay shows them too, so a player looking at one sees which of its links something cuts
+        if (!links.blocked().isEmpty())
         {
             // Blocked links run behind what blocks them, so they are drawn through it
             context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.GLOW_THROUGH, (pose, buffer) ->
