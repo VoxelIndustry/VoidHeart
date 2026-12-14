@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
@@ -20,17 +21,65 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The map has to stay readable for the shipped tree and for trees that grow from it, and every screen has to be able to show all of it.
+ * <p>
+ * Every tree but the shipped one grows from the frozen tree, see {@link ResearchTrees#frozen()}, so adding a research changes none of them. When the shipped
+ * tree breaks a rule here, mend the layout: the stress trees below hold it to every tree, not one.
  */
 class ResearchMapPlanTest
 {
     private static final int NODE      = ResearchMapView.NODE_SIZE;
+    /** How many stress trees of each size are laid out, each grown from its own seed. */
+    private static final int STRESS_SEEDS = 24;
+    /** How many of them may look a little uneven, which a large tree grown at random may. */
+    private static final int STRESS_UNEVEN = STRESS_SEEDS / 8;
+
+    private static final Map<String, ResearchMapPlan> STRESS_PLANS = new HashMap<>();
 
     static Stream<Arguments> trees()
     {
         return Stream.of(Arguments.of("shipped", ResearchTrees.shipped()), Arguments.of("grown", ResearchTrees.grown()), Arguments.of("crowded", ResearchTrees.crowded()),
-                Arguments.of("twice the size", ResearchTrees.sprawling(40, 8)), Arguments.of("twice the size, otherwise", ResearchTrees.sprawling(40, 23)),
-                Arguments.of("many times the size", ResearchTrees.sprawling(140, 31)), Arguments.of("one constellation", oneConstellation()),
-                Arguments.of("one research", oneResearch()));
+                Arguments.of("one constellation", oneConstellation()), Arguments.of("one research", oneResearch()));
+    }
+
+    /** Twice the size of the frozen tree, and several times. */
+    static Stream<Arguments> stressSizes()
+    {
+        return Stream.of(Arguments.of(40), Arguments.of(140));
+    }
+
+    private static ResearchMapPlan stressPlan(int more, long seed)
+    {
+        return STRESS_PLANS.computeIfAbsent(more + "/" + seed, key -> ResearchMapPlan.plan(ResearchTrees.sprawling(more, seed), ResearchTrees.frame()));
+    }
+
+    /** No tree breaks a rule, however it grew: a stress tree that does names a fault of the layout, never a seed to swap for another. */
+    @ParameterizedTest(name = "{0} researches more")
+    @MethodSource("stressSizes")
+    void everyStressTreeKeepsTheRules(int more)
+    {
+        var broken = new ArrayList<String>();
+        for (long seed = 0; seed < STRESS_SEEDS; seed++)
+        {
+            var faults = ResearchMapMeasure.hardFaults(stressPlan(more, seed), ResearchTrees.sprawling(more, seed));
+            if (!faults.isEmpty())
+                broken.add("seed " + seed + ": " + faults);
+        }
+        assertThat(broken).as("stress trees breaking a rule").isEmpty();
+    }
+
+    /** Most trees, however they grew, are spread evenly with branches near their length. */
+    @ParameterizedTest(name = "{0} researches more")
+    @MethodSource("stressSizes")
+    void stressTreesMostlyLookEven(int more)
+    {
+        var uneven = new ArrayList<String>();
+        for (long seed = 0; seed < STRESS_SEEDS; seed++)
+        {
+            var faults = ResearchMapMeasure.softFaults(stressPlan(more, seed));
+            if (!faults.isEmpty())
+                uneven.add("seed " + seed + ": " + faults);
+        }
+        assertThat(uneven).as("stress trees looking uneven").hasSizeLessThanOrEqualTo(STRESS_UNEVEN);
     }
 
     static TreeMap<Identifier, Research> oneConstellation()
@@ -125,22 +174,16 @@ class ResearchMapPlanTest
         });
     }
 
-    /** No part of the map is packed tight while another is left loose: every research has its nearest neighbour about as near, and no branch is cramped or strung out. */
+    /**
+     * No part of the map is packed tight while another is left loose: every research has its nearest neighbour about as near, and no branch is cramped or
+     * strung out, measured against its own length, as a grape hung out is meant to be longer.
+     */
     @ParameterizedTest(name = "{0}")
     @MethodSource("trees")
     void researchesAreSpreadEvenly(String name, TreeMap<Identifier, Research> tree)
     {
         var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
-        if (tree.size() < 2)
-            return;
-        var neighbours = ResearchMapMeasure.neighbours(plan);
-        assertThat(neighbours.most()).as("loosest research against tightest, %s", neighbours).isLessThan(neighbours.least() * 1.5);
-        var branches = ResearchMapMeasure.branches(plan);
-        assertThat(branches.least()).as("shortest branch, %s", branches).isGreaterThan(ResearchMapPlan.REACH * 0.75);
-        // Measured against its own length, as a grape hung out is meant to be longer
-        var stretches = ResearchMapMeasure.stretches(plan);
-        assertThat(stretches.mean()).as("usual branch, %s", stretches).isBetween(ResearchMapPlan.REACH * 0.9, ResearchMapPlan.REACH * 1.2);
-        assertThat(stretches.most()).as("longest branch, %s", stretches).isLessThan(ResearchMapPlan.REACH * 2.2);
+        assertThat(ResearchMapMeasure.softFaults(plan)).isEmpty();
     }
 
     /** A branch is one curve from end to end, without a corner anywhere along it. */
@@ -267,7 +310,7 @@ class ResearchMapPlanTest
     @Test
     void aSecondRequirementIsDrawnToo()
     {
-        var tree = ResearchTrees.shipped();
+        var tree = ResearchTrees.frozen();
         tree.put(ResearchTrees.id("concord"), ResearchTrees.requiring(tree.get(ResearchTrees.id("concord")), "cogitation", "steady_mind"));
         var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
         assertThat(plan.links()).filteredOn(link -> link.child().equals(ResearchTrees.id("concord"))).extracting(ResearchMapPlan.Link::parent)
@@ -279,18 +322,21 @@ class ResearchMapPlanTest
     @Test
     void aLoopOfRequirementsIsStillLaidOut()
     {
-        var tree = ResearchTrees.shipped();
+        var tree = ResearchTrees.frozen();
         tree.put(ResearchTrees.id("archive_expansion"), ResearchTrees.requiring(tree.get(ResearchTrees.id("archive_expansion")), "concord"));
         var plan = ResearchMapPlan.plan(tree, ResearchTrees.frame());
         assertThat(plan.nodes()).containsOnlyKeys(tree.keySet());
         assertThat(ResearchMapMeasure.crossings(plan, tree)).isEmpty();
     }
 
-    /** The branches beside the new research make room and the rest barely turn, measured in node widths since the map keeps its size. */
+    /**
+     * The branches beside the new research make room and the rest barely turn, measured in node widths since the map keeps its size. Measured on the frozen
+     * tree, so that it only changes with the layout.
+     */
     @Test
     void oneMoreResearchMovesTheRestLittle()
     {
-        var before = ResearchMapPlan.plan(ResearchTrees.shipped(), ResearchTrees.frame());
+        var before = ResearchMapPlan.plan(ResearchTrees.frozen(), ResearchTrees.frame());
         var after = ResearchMapPlan.plan(ResearchTrees.grown(), ResearchTrees.frame());
 
         double total = 0;
@@ -302,12 +348,9 @@ class ResearchMapPlanTest
             total += distance;
             most = Math.max(most, distance);
         }
-        // Raised from 0.75 when the Levitation Belt's research put the shipped tree at 0.7504, then from 0.8 when Loyal Tools put it at 0.803,
-        // then from 0.85 when the Contravoid Cannon's research beside the Reverse Field Fold's put it at 0.875, then from 0.9 when the Worm's Gulp
-        // litany put it at 0.949
-        assertThat(total / before.nodes().size()).as("average move").isLessThan(NODE * 1.0);
-        // Raised from 4 when the Contravoid Cannon's research under the fissure's put the shipped tree's largest move at 4.39
-        assertThat(most).as("largest move").isLessThan(NODE * 4.5);
+        // 0.81 and 3.5 when the tree was frozen
+        assertThat(total / before.nodes().size()).as("average move").isLessThan(NODE * 0.9);
+        assertThat(most).as("largest move").isLessThan(NODE * 4);
     }
 
     @Test

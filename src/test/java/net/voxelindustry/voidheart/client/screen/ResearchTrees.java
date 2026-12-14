@@ -10,8 +10,10 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -51,6 +53,33 @@ final class ResearchTrees
         return tree;
     }
 
+    /**
+     * The research tree frozen as it stood once, with only what lays the map out: see {@code research_map/frozen_tree.tsv}. The trees the map is tested
+     * against grow from this rather than from {@link #shipped()}, so that adding a research to the mod changes none of them, and a rule they break is a
+     * fault of the layout, not of a new research landing somewhere unlucky.
+     */
+    static TreeMap<Identifier, Research> frozen()
+    {
+        var tree = new TreeMap<Identifier, Research>();
+        try
+        {
+            for (var line : Files.readAllLines(Path.of("src/test/resources/research_map/frozen_tree.tsv")))
+            {
+                if (line.isBlank() || line.startsWith("#"))
+                    continue;
+                var cells = line.split("\t", -1);
+                var requires = cells.length < 3 || cells[2].isBlank() ? List.<Identifier>of() : Arrays.stream(cells[2].split(",")).map(Identifier::parse).toList();
+                tree.put(Identifier.parse(cells[0]), new Research(3, Constellation.valueOf(cells[1].toUpperCase(Locale.ROOT)), Identifier.withDefaultNamespace("stone"), 1,
+                        1, 1, requires, 0, 0, 0, 0, List.of(), List.of()));
+            }
+        }
+        catch (IOException e)
+        {
+            throw new UncheckedIOException(e);
+        }
+        return tree;
+    }
+
     static Identifier id(String path)
     {
         return Identifier.fromNamespaceAndPath("voidheart", path);
@@ -69,9 +98,10 @@ final class ResearchTrees
                 research.unlocks(), research.recipes());
     }
 
+    /** The frozen tree and one research more. */
     static TreeMap<Identifier, Research> grown()
     {
-        var tree = shipped();
+        var tree = frozen();
         tree.put(id("void_lens"), research(Constellation.ARTIFICES, 3, "far_sight"));
         return tree;
     }
@@ -89,11 +119,12 @@ final class ResearchTrees
 
     /**
      * The tree as other mods might leave it: many more researches hung anywhere on it, some in a constellation other than the one they hang from, and a few
-     * growing from the eye. Which goes where is fixed by the seed, so the same tree comes out every time.
+     * growing from the eye. Which goes where is fixed by the seed, so the same tree comes out every time, and grown from the frozen tree, so it stays the same
+     * as researches are added to the mod.
      */
     static TreeMap<Identifier, Research> sprawling(int more, long seed)
     {
-        var tree = shipped();
+        var tree = frozen();
         var constellations = Constellation.values();
         long state = seed;
         for (int i = 0; i < more; i++)
