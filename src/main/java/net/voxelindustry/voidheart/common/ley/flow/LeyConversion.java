@@ -4,6 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.voxelindustry.voidheart.common.ley.Ley;
 import net.voxelindustry.voidheart.common.ley.taint.LeyTaint;
+import org.jspecify.annotations.Nullable;
+
+import java.util.UUID;
 
 /**
  * The one way ley is turned into something else. Using ley as ley never taints, so stones claim through {@link Ley#claim};
@@ -31,13 +34,21 @@ public final class LeyConversion
      */
     public static double convert(ServerLevel level, BlockPos claimant, double amount, double taintWeight)
     {
+        return convert(level, claimant, amount, taintWeight, null);
+    }
+
+    /**
+     * As {@link #convert(ServerLevel, BlockPos, double, double)}, naming whose converter it is, so the taint it causes is theirs. Null credits nobody.
+     */
+    public static double convert(ServerLevel level, BlockPos claimant, double amount, double taintWeight, @Nullable UUID owner)
+    {
         double granted = Ley.claim(level, claimant, amount);
         if (granted > 0)
         {
             LeyTopology.get(level)
                     .map(topology -> topology.attachment(claimant.getX(), claimant.getZ()))
                     .filter(attachment -> !attachment.isNone())
-                    .ifPresent(attachment -> LeyTaint.recordConversion(attachment.sourceNode(), granted, taintWeight));
+                    .ifPresent(attachment -> LeyTaint.recordConversion(attachment.sourceNode(), granted, taintWeight, owner));
         }
         return granted;
     }

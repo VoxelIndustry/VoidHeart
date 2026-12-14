@@ -8,9 +8,11 @@ import net.voxelindustry.voidheart.common.ley.LeyFlowProvider;
 import net.voxelindustry.voidheart.common.ley.TaintStage;
 import net.voxelindustry.voidheart.common.ley.anchor.LeyAnchorState;
 import net.voxelindustry.voidheart.common.ley.taint.LeyTaint;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * The real flow on the overworld lattice: node power shaped by the moon tide, an awakened Old Anchor and taint, shared down
@@ -79,6 +81,12 @@ public class LatticeLeyFlow implements LeyFlowProvider
     public void addTaint(ServerLevel level, long nodeId, float amount)
     {
         LeyTaint.add(level, nodeId, amount);
+    }
+
+    @Override
+    public void addTaint(ServerLevel level, long nodeId, float amount, @Nullable UUID player)
+    {
+        LeyTaint.add(level, nodeId, amount, player);
     }
 
     @Override

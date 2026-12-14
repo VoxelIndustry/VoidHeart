@@ -2,9 +2,11 @@ package net.voxelindustry.voidheart.common.ley;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Lattice flow and taint for everything that uses ley. Using ley as ley never taints a node; only conversion calls {@link #addTaint}.
@@ -63,6 +65,15 @@ public final class Ley
     public static void addTaint(ServerLevel level, long nodeId, float amount)
     {
         provider.addTaint(level, nodeId, amount);
+    }
+
+    /**
+     * As {@link #addTaint(ServerLevel, long, float)}, naming whose machine or doing the gain was, so a breach knows who tainted its node. Null credits
+     * nobody.
+     */
+    public static void addTaint(ServerLevel level, long nodeId, float amount, @Nullable UUID player)
+    {
+        provider.addTaint(level, nodeId, amount, player);
     }
 
     public static TaintStage stage(ServerLevel level, long nodeId)

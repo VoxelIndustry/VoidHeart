@@ -330,7 +330,7 @@ public class PitHeadTile extends TileBase implements WorldlyContainer
             return;
         }
         if (pendingTaint > 0)
-            Ley.addTaint(level, node, (float) pendingTaint);
+            Ley.addTaint(level, node, (float) pendingTaint, owner);
         pendingTaint = 0;
         nodeTaint = Ley.taint(level, node);
     }

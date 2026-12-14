@@ -7,11 +7,15 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.voxelindustry.voidheart.common.invasion.keep.KeepTrigger;
+import net.voxelindustry.voidheart.common.invasion.keep.Keeps;
 import net.voxelindustry.voidheart.common.ley.Ley;
 import net.voxelindustry.voidheart.common.ley.LeyNode;
 import net.voxelindustry.voidheart.common.ley.taint.LeyTaint;
+import net.voxelindustry.voidheart.common.ley.taint.LeyTaintState;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -31,6 +35,7 @@ public final class LeyFlowCommands
     {
         return literal("taint")
                 .executes(LeyFlowCommands::showTaint)
+                .then(literal("tainters").executes(LeyFlowCommands::showTainters))
                 .then(literal("set").then(argument("taint", FloatArgumentType.floatArg(0, LeyFlowBalance.MAX_TAINT))
                         .executes(context -> setTaint(context, FloatArgumentType.getFloat(context, "taint")))))
                 .then(literal("add").then(argument("amount", FloatArgumentType.floatArg(-LeyFlowBalance.MAX_TAINT, LeyFlowBalance.MAX_TAINT))
@@ -58,6 +63,36 @@ public final class LeyFlowCommands
         source.sendSuccess(() -> Component.literal(String.format("Node %d at %d, %d: taint %.2f, %s%s, downstream: %s",
                 id, node.get().x(), node.get().z(), Ley.taint(level, id), Ley.stage(level, id).getSerializedName(),
                 LeyTaint.isSalted(level, id) ? ", salted" : "", downstream.isEmpty() ? "none" : downstream)), false);
+        return 1;
+    }
+
+    /**
+     * Who tainted the nearest node, each player's share, whether they have entered the Underway and whether it would break as a keep.
+     */
+    private static int showTainters(CommandContext<CommandSourceStack> context)
+    {
+        var source = context.getSource();
+        var level = source.getLevel();
+        var node = nearestNode(source);
+        if (node.isEmpty())
+            return 0;
+
+        long id = node.get().id();
+        var state = LeyTaintState.get(level);
+        float taint = state.taint(id);
+        var shares = state.ledger().shares(id);
+        var server = level.getServer();
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Node %d: taint %.2f, %d named", id, taint, shares.size())), false);
+        shares.object2DoubleEntrySet().forEach(entry ->
+        {
+            var online = server.getPlayerList().getPlayer(entry.getKey());
+            String name = online != null ? online.getGameProfile().name() : entry.getKey().toString();
+            source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "  %s: %.2f (%.0f%%)%s", name, entry.getDoubleValue(),
+                    taint > 0 ? 100 * entry.getDoubleValue() / taint : 0, Keeps.enteredUnderway(server, entry.getKey()) ? ", entered the Underway" : "")), false);
+        });
+        double underway = Keeps.underwayShare(level, id);
+        source.sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Underway share %.0f%%: %s", 100 * underway,
+                KeepTrigger.qualifies(underway) ? "may break as a keep" : "would break as flesh")), false);
         return 1;
     }
 

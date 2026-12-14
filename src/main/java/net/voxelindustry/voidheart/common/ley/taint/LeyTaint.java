@@ -2,7 +2,10 @@ package net.voxelindustry.voidheart.common.ley.taint;
 
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
+import it.unimi.dsi.fastutil.objects.Object2DoubleOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -13,6 +16,9 @@ import net.voxelindustry.voidheart.common.ley.TaintStage;
 import net.voxelindustry.voidheart.common.ley.flow.LatticeLeyFlow;
 import net.voxelindustry.voidheart.common.ley.flow.LeyFlowBalance;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
+import org.jspecify.annotations.Nullable;
+
+import java.util.UUID;
 
 /**
  * Taint over time: gains from conversion and from anything calling {@code Ley.addTaint}, the share passed downstream,
@@ -32,6 +38,11 @@ public final class LeyTaint
      * Taint added directly this window, already applied to its node and waiting to pass downstream.
      */
     private static final Long2DoubleOpenHashMap DIRECT_GAINS = new Long2DoubleOpenHashMap();
+    /** The weighted ley converted per node this window, by who converted it; {@link TaintLedger#NOBODY} for an unowned converter. */
+    private static final Long2ObjectOpenHashMap<Object2DoubleOpenHashMap<UUID>> CONVERTED_BY = new Long2ObjectOpenHashMap<>();
+    /** The direct gains per node this window, by who made them, so their share downstream carries the same names. */
+    private static final Long2ObjectOpenHashMap<Object2DoubleOpenHashMap<UUID>> DIRECT_BY    = new Long2ObjectOpenHashMap<>();
+    private static final Object2DoubleOpenHashMap<UUID> EMPTY = new Object2DoubleOpenHashMap<>();
     private static final Long2LongOpenHashMap SALT_CHECKED_AT = new Long2LongOpenHashMap();
     private static final LongOpenHashSet SALTED = new LongOpenHashSet();
 
@@ -55,6 +66,14 @@ public final class LeyTaint
      */
     public static void add(ServerLevel level, long nodeId, float amount)
     {
+        add(level, nodeId, amount, null);
+    }
+
+    /**
+     * As {@link #add(ServerLevel, long, float)}, naming the player whose machine or doing it was. Null credits nobody.
+     */
+    public static void add(ServerLevel level, long nodeId, float amount, @Nullable UUID player)
+    {
         if (!(amount > 0))
         {
             // Healing stops at a scar's floor
@@ -68,8 +87,9 @@ public final class LeyTaint
         }
 
         float gain = (float) (amount * LeyTaintMath.saltFactor(isSalted(level, nodeId)));
-        LeyTaintState.get(level).add(nodeId, gain);
+        LeyTaintState.get(level).add(nodeId, gain, player);
         DIRECT_GAINS.addTo(nodeId, gain);
+        byWho(DIRECT_BY, nodeId).addTo(player == null ? TaintLedger.NOBODY : player, gain);
     }
 
     public static void set(ServerLevel level, long nodeId, float taint)
@@ -91,11 +111,25 @@ public final class LeyTaint
      */
     public static void recordConversion(long nodeId, double ley, double weight)
     {
+        recordConversion(nodeId, ley, weight, null);
+    }
+
+    /**
+     * As {@link #recordConversion(long, double, double)}, naming whose converter drew it. Null credits nobody.
+     */
+    public static void recordConversion(long nodeId, double ley, double weight, @Nullable UUID player)
+    {
         if (ley > 0)
         {
             CONVERTED.addTo(nodeId, ley);
             WEIGHTED.addTo(nodeId, ley * Math.max(0, weight));
+            byWho(CONVERTED_BY, nodeId).addTo(player == null ? TaintLedger.NOBODY : player, ley * Math.max(0, weight));
         }
+    }
+
+    private static Object2DoubleOpenHashMap<UUID> byWho(Long2ObjectOpenHashMap<Object2DoubleOpenHashMap<UUID>> map, long nodeId)
+    {
+        return map.computeIfAbsent(nodeId, key -> new Object2DoubleOpenHashMap<>());
     }
 
     public static void tick(ServerLevel overworld)
@@ -115,6 +149,9 @@ public final class LeyTaint
         var state = LeyTaintState.get(level);
         var gains = new Long2DoubleOpenHashMap();
         var sources = new Long2DoubleOpenHashMap();
+        // Who each node's gain this window came from, per minute, and who each source's spread carries
+        var gainedBy = new Long2ObjectOpenHashMap<Object2DoubleOpenHashMap<UUID>>();
+        var sourceBy = new Long2ObjectOpenHashMap<Object2DoubleOpenHashMap<UUID>>();
 
         for (var entry : CONVERTED.long2DoubleEntrySet())
         {
@@ -127,28 +164,55 @@ public final class LeyTaint
             {
                 gains.addTo(node, gain);
                 sources.addTo(node, gain);
+                var split = TaintLedger.split(CONVERTED_BY.getOrDefault(node, EMPTY), gain);
+                addAll(byWho(gainedBy, node), split);
+                addAll(byWho(sourceBy, node), split);
             }
         }
-        DIRECT_GAINS.long2DoubleEntrySet().forEach(entry -> sources.addTo(entry.getLongKey(), entry.getDoubleValue() / WINDOW_MINUTES));
+        DIRECT_GAINS.long2DoubleEntrySet().forEach(entry ->
+        {
+            sources.addTo(entry.getLongKey(), entry.getDoubleValue() / WINDOW_MINUTES);
+            addAll(byWho(sourceBy, entry.getLongKey()), TaintLedger.split(DIRECT_BY.getOrDefault(entry.getLongKey(), EMPTY), entry.getDoubleValue() / WINDOW_MINUTES));
+        });
 
         for (var source : sources.long2DoubleEntrySet())
         {
+            var carried = sourceBy.getOrDefault(source.getLongKey(), EMPTY);
             LeyTaintMath.spread(source.getLongKey(), source.getDoubleValue(), topology::downstream, node -> isSalted(level, node))
                     .long2DoubleEntrySet()
-                    .forEach(reached -> gains.addTo(reached.getLongKey(), reached.getDoubleValue()));
+                    .forEach(reached ->
+                    {
+                        gains.addTo(reached.getLongKey(), reached.getDoubleValue());
+                        addAll(byWho(gainedBy, reached.getLongKey()), TaintLedger.split(carried, reached.getDoubleValue()));
+                    });
         }
 
         var nodes = new LongOpenHashSet(state.tainted());
         nodes.addAll(gains.keySet());
+        nodes.addAll(state.ledger().nodes());
         for (long node : nodes)
         {
             float before = state.taint(node);
-            state.set(node, BreachClosing.healed(before, LeyTaintMath.step(before, gains.get(node), WINDOW_MINUTES), Breaches.isScarred(level, node)));
+            float after = BreachClosing.healed(before, LeyTaintMath.step(before, gains.get(node), WINDOW_MINUTES), Breaches.isScarred(level, node));
+            var named = new Object2DoubleOpenHashMap<UUID>();
+            gainedBy.getOrDefault(node, EMPTY).object2DoubleEntrySet().forEach(entry ->
+            {
+                if (!entry.getKey().equals(TaintLedger.NOBODY))
+                    named.addTo(entry.getKey(), entry.getDoubleValue() * WINDOW_MINUTES);
+            });
+            state.settle(node, after, named, gains.get(node) * WINDOW_MINUTES);
         }
 
         CONVERTED.clear();
         WEIGHTED.clear();
         DIRECT_GAINS.clear();
+        CONVERTED_BY.clear();
+        DIRECT_BY.clear();
+    }
+
+    private static void addAll(Object2DoubleOpenHashMap<UUID> into, Object2DoubleMap<UUID> from)
+    {
+        from.object2DoubleEntrySet().forEach(entry -> into.addTo(entry.getKey(), entry.getDoubleValue()));
     }
 
     /**
@@ -210,6 +274,8 @@ public final class LeyTaint
         CONVERTED.clear();
         WEIGHTED.clear();
         DIRECT_GAINS.clear();
+        CONVERTED_BY.clear();
+        DIRECT_BY.clear();
         forgetSalt();
     }
 }
