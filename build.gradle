@@ -138,6 +138,9 @@ test {
     maxParallelForks = Runtime.runtime.availableProcessors()
     // Dungeon plan tests keep the plans they share in memory while their class runs
     maxHeapSize = "2g"
+    // The opt-in previews and sweep read these, so a change of value has to rerun the tests rather than leave them up to date
+    inputs.property("dungeonPreview", System.getenv("DUNGEON_PREVIEW") ?: "")
+    inputs.property("researchSweep", System.getenv("RESEARCH_SWEEP") ?: "")
 
     // Gradle prints nothing while tests pass, so report each class as it finishes
     def classFiles = testClassesDirs.asFileTree.matching { include "**/*Test.class", "**/*Preview.class" }
