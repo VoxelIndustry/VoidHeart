@@ -64,7 +64,7 @@ public final class RuneForetelling
                       : RuneOutcome.landing(cast.element(), cast.form(), tempering, RuneColour.PLAIN, 0);
         if (target == null)
         {
-            var does = effects(effects, tempering);
+            var does = effects(effects, tempering, castScale(rune, carrier));
             if (does != null)
                 lines.add(does);
         }
@@ -167,7 +167,21 @@ public final class RuneForetelling
         };
     }
 
-    private static @Nullable Component effects(List<Effect> effects, RuneTempering tempering)
+    /**
+     * How much harder than its base harm the rune strikes from this carrier, as {@link RuneAct} deals it: a rune riding on gear's blows or a Graven Mark
+     * keeps the base, one let go by hand or laid in the world strikes harder.
+     */
+    static float castScale(Rune rune, RuneCarrier carrier)
+    {
+        return switch (carrier)
+        {
+            case WEAPON, ARMOR, BODY -> 1;
+            case VOID_ARMOR -> rune.single(GlyphRole.TRIGGER).orElse(null) == Glyph.WOUND ? 1 : RuneBalance.CAST_DAMAGE_SCALE;
+            default -> RuneBalance.CAST_DAMAGE_SCALE;
+        };
+    }
+
+    private static @Nullable Component effects(List<Effect> effects, RuneTempering tempering, float harmScale)
     {
         var parts = new ArrayList<Component>();
         for (var raw : effects)
@@ -175,7 +189,7 @@ public final class RuneForetelling
             var effect = RuneOutcome.shown(raw, RuneColour.PLAIN, tempering);
             var part = switch (effect)
             {
-                case RuneOutcome.Hurt hurt -> Component.translatable(KEY + "effect.hurt." + hurt.then().name().toLowerCase(Locale.ROOT), number(hurt.base()));
+                case RuneOutcome.Hurt hurt -> Component.translatable(KEY + "effect.hurt." + hurt.then().name().toLowerCase(Locale.ROOT), number(hurt.base() * harmScale));
                 case RuneOutcome.Ignite ignite -> Component.translatable(KEY + "effect.ignite", number(ignite.seconds()));
                 case RuneOutcome.Afflict afflict -> afflict.who() == RuneOutcome.Who.ANY ? status(afflict.status(), afflict.ticks())
                                                     : Component.translatable(KEY + "effect.only." + afflict.who().name().toLowerCase(Locale.ROOT),
