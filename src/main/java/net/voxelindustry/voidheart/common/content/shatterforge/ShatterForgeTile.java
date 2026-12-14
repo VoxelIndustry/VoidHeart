@@ -95,6 +95,13 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     private UUID ticket;
 
     /**
+     * Whose items the Officiant laid for the craft of {@link #ticket}, the only ones it may take back off the source pillars.
+     */
+    @Getter
+    @Nullable
+    private UUID ticketOwner;
+
+    /**
      * The hoard an Officiant's craft draws the essence its track carries from, attuning the track's untuned energy to the recipe. Lives as long as the pin.
      */
     @Nullable
@@ -393,10 +400,16 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     }
 
     /**
-     * Steps the overclock on, back to off after the highest its tier allows, and chimes the step taken.
+     * Steps the overclock on, back to off after the highest its tier allows, and chimes the step taken. A craft under way keeps the step it started
+     * on, so what it costs is what was asked of it.
      */
     public void stepOverclock(Player player)
     {
+        if (isCrafting)
+        {
+            player.sendOverlayMessage(Component.translatable("voidheart.shatter_forge.overclock.busy", overclockMessage()));
+            return;
+        }
         overclock = ForgeOverclock.next(overclock, tier().maxOverclock());
         play(VoidHeartSounds.FORGE_RUNE, 0.8F + 0.3F * overclock);
         player.sendOverlayMessage(overclockMessage());
@@ -1091,7 +1104,10 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     {
         this.stack = stack;
         if (stack.isEmpty())
+        {
             ticket = null;
+            ticketOwner = null;
+        }
 
         setChanged();
         sync();
@@ -1117,9 +1133,13 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         setChanged();
     }
 
-    public void setTicket(@Nullable UUID ticket)
+    /**
+     * @param owner whose items the Officiant laid for this craft
+     */
+    public void setTicket(@Nullable UUID ticket, @Nullable UUID owner)
     {
         this.ticket = ticket;
+        this.ticketOwner = ticket == null ? null : owner;
         setChanged();
     }
 
@@ -1138,6 +1158,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         if (isCrafting)
             failCrafting();
         ticket = null;
+        ticketOwner = null;
         pinned = null;
         reserveKey = null;
         setChanged();
@@ -1557,6 +1578,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         previewUntil = tag.getLongOr("previewUntil", 0L);
         pinned = tag.read("pinned", Identifier.CODEC).orElse(null);
         ticket = tag.read("works_ticket", UUIDUtil.CODEC).orElse(null);
+        ticketOwner = tag.read("works_ticket_owner", UUIDUtil.CODEC).orElse(null);
         reserveKey = tag.read("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC).orElse(null);
 
         if (isServer())
@@ -1605,6 +1627,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             tag.store("pinned", Identifier.CODEC, pinned);
         if (ticket != null)
             tag.store("works_ticket", UUIDUtil.CODEC, ticket);
+        if (ticketOwner != null)
+            tag.store("works_ticket_owner", UUIDUtil.CODEC, ticketOwner);
         if (reserveKey != null)
             tag.store("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC, reserveKey);
 

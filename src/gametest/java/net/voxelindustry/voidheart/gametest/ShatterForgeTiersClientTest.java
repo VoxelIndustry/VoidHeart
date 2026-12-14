@@ -63,22 +63,65 @@ public class ShatterForgeTiersClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("gamemode creative @a");
-            tp(server, 0, FEET, 30);
-            context.waitTicks(20);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+            try
+            {
+                freezeTime(server, "noon");
+                server.runCommand("gamemode creative @a");
+                tp(server, 0, FEET, 30);
+                context.waitTicks(20);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
-            gridConversions(server);
-            oldForge(context, server);
-            overclock(context, server);
-            twoItems(context, server);
-            crown(context, server);
+                gridConversions(server);
+                oldForge(context, server);
+                overclock(context, server);
+                twoItems(context, server);
+                crown(context, server);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
+    }
+
+    /**
+     * Uses the forge as a player does, standing south of it, with whatever is in hand, sneaking or not.
+     */
+    private static void use(ClientGameTestContext context, TestServerContext server, BlockPos forge, boolean sneak)
+    {
+        if (sneak)
+        {
+            context.getInput().holdKey(options -> options.keyShift);
+            waitFor(context, server, 40, "the server never saw the player sneaking", minecraft -> player(minecraft).isShiftKeyDown());
+        }
+        try
+        {
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                player.getAbilities().flying = false;
+                player.onUpdateAbilities();
+            });
+            aimCamera(server, forge.getX() + 0.5, FEET, forge.getZ() + 2.5, forge.getX() + 0.5, forge.getY() + 0.5 + (sneak ? 1.62 - 1.27 : 0), forge.getZ() + 0.5);
+            context.waitTicks(5);
+            rightClick(context);
+        }
+        finally
+        {
+            if (sneak)
+                context.getInput().releaseKey(options -> options.keyShift);
+        }
+        context.waitTicks(3);
+    }
+
+    private static int overclockOf(TestServerContext server, BlockPos pos)
+    {
+        return server.computeOnServer(minecraft -> forge(minecraft, pos).getOverclock());
     }
 
     private static void gridConversions(TestServerContext server)
@@ -122,9 +165,9 @@ public class ShatterForgeTiersClientTest implements FabricClientGameTest
                     case PILLAR -> VoidHeartBlocks.VOID_PILLAR.defaultBlockState();
                     default -> VoidHeartBlocks.VOID_MONOLITH.defaultBlockState();
                 });
-            forge(minecraft, OLD_FORGE).stepOverclock(player(minecraft));
-            expect(forge(minecraft, OLD_FORGE).getOverclock() == 0, "an old forge should not overclock");
         });
+        use(context, server, OLD_FORGE, true);
+        expect(overclockOf(server, OLD_FORGE) == 0, "an old forge should not overclock");
         context.waitTicks(10);
         server.runOnServer(minecraft -> expect(forge(minecraft, OLD_FORGE).placeInput(new ItemStack(Items.GOLD_INGOT), player(minecraft).getUUID()),
                 "the old forge refused gold on its pillar"));
@@ -145,16 +188,18 @@ public class ShatterForgeTiersClientTest implements FabricClientGameTest
             for (var expected : ShatterForgeLayout.expected(FAST_FORGE, Direction.NORTH, 2, ForgeFrame.GRAVEN))
                 level.setBlockAndUpdate(expected.pos(), (expected.part() == ShatterForgeLayout.Part.PILLAR ? VoidHeartBlocks.VOID_PILLAR
                                                                                                            : VoidHeartBlocks.VOID_CONDUIT).defaultBlockState());
-            var forge = forge(minecraft, FAST_FORGE);
-            forge.stepOverclock(player(minecraft));
-            forge.stepOverclock(player(minecraft));
-            expect(forge.getOverclock() == 2, "two sneaking uses should overclock the forge twice, it is at " + forge.getOverclock());
         });
+        use(context, server, FAST_FORGE, true);
+        use(context, server, FAST_FORGE, true);
+        expect(overclockOf(server, FAST_FORGE) == 2, "two sneaking uses should overclock the forge twice, it is at " + overclockOf(server, FAST_FORGE));
         context.waitTicks(10);
         server.runOnServer(minecraft -> expect(forge(minecraft, FAST_FORGE).placeInput(new ItemStack(Items.GOLD_INGOT), player(minecraft).getUUID()),
                 "the forge refused gold on its pillar"));
         waitFor(context, server, 100, "an overclocked forge with no void energy in reach never told it was starved",
                 minecraft -> forge(minecraft, FAST_FORGE).isPowerStarved());
+        // A craft under way keeps the step it started on
+        use(context, server, FAST_FORGE, true);
+        expect(overclockOf(server, FAST_FORGE) == 2, "sneaking on a working forge changed its overclock to " + overclockOf(server, FAST_FORGE));
         context.waitTicks(100);
         server.runOnServer(minecraft -> expect(forge(minecraft, FAST_FORGE).getStack().isEmpty(), "a starved forge finished its craft anyway"));
 
@@ -165,10 +210,10 @@ public class ShatterForgeTiersClientTest implements FabricClientGameTest
             var forge = forge(minecraft, FAST_FORGE);
             expect(!forge.isPowerStarved(), "a forge fed by a well still shows starved");
             forge.takeOutput();
-            // A third step wraps a new forge back to its own pace
-            forge.stepOverclock(player(minecraft));
-            expect(forge.getOverclock() == 0, "a new forge's overclock should wrap after twice, it is at " + forge.getOverclock());
         });
+        // A third step wraps a new forge back to its own pace
+        use(context, server, FAST_FORGE, true);
+        expect(overclockOf(server, FAST_FORGE) == 0, "a new forge's overclock should wrap after twice, it is at " + overclockOf(server, FAST_FORGE));
         var slow = timeCraft(context, server, true);
         System.out.println("[ShatterForgeTiers] overclocked twice " + fast + " ticks, own pace " + slow + " ticks");
         expect(fast < slow * 0.75, "twice overclocked the craft took " + fast + " ticks against " + slow + " at the forge's own pace");
@@ -272,31 +317,36 @@ public class ShatterForgeTiersClientTest implements FabricClientGameTest
         server.runCommand("gamemode survival @a");
         server.runOnServer(minecraft ->
         {
-            var level = minecraft.overworld();
-            level.setBlockAndUpdate(CROWNED, VoidHeartBlocks.SHATTER_FORGE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z));
-            var player = player(minecraft);
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.STELLAR_CORONA, 2));
-
+            minecraft.overworld().setBlockAndUpdate(CROWNED, VoidHeartBlocks.SHATTER_FORGE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z));
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             // The old forge still holds its ravenous gold; take it so only its age refuses the corona
             forge(minecraft, OLD_FORGE).takeOutput();
-            useOn(player, OLD_FORGE);
-            expect(level.getBlockState(OLD_FORGE).is(VoidHeartBlocks.OLD_SHATTER_FORGE), "the corona changed an old forge");
-            expect(player.getMainHandItem().getCount() == 2, "the corona was spent on an old forge");
+        });
+        use(context, server, CROWNED, true);
+        expect(overclockOf(server, CROWNED) == 1, "a sneaking use should overclock the forge, it is at " + overclockOf(server, CROWNED));
 
-            forge(minecraft, CROWNED).stepOverclock(player);
-            useOn(player, CROWNED);
-            var state = level.getBlockState(CROWNED);
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.STELLAR_CORONA, 2)));
+        use(context, server, OLD_FORGE, false);
+        server.runOnServer(minecraft ->
+        {
+            expect(minecraft.overworld().getBlockState(OLD_FORGE).is(VoidHeartBlocks.OLD_SHATTER_FORGE), "the corona changed an old forge");
+            expect(player(minecraft).getMainHandItem().getCount() == 2, "the corona was spent on an old forge");
+        });
+
+        use(context, server, CROWNED, false);
+        server.runOnServer(minecraft ->
+        {
+            var state = minecraft.overworld().getBlockState(CROWNED);
             expect(state.is(VoidHeartBlocks.STELLAR_SHATTER_FORGE), "the corona should crown the forge, found " + state);
             expect(state.getValue(BlockStateProperties.HORIZONTAL_AXIS) == Direction.Axis.Z, "the crowned forge turned");
-            expect(player.getMainHandItem().getCount() == 1, "crowning a forge should spend one corona");
-            var forge = forge(minecraft, CROWNED);
+            expect(player(minecraft).getMainHandItem().getCount() == 1, "crowning a forge should spend one corona");
             expect(((ShatterForgeBlock) state.getBlock()).tier().maxOverclock() == 3, "a Stellar forge should reach three steps");
-            expect(forge.getOverclock() == 1, "the crowned forge forgot its overclock, it is at " + forge.getOverclock());
-            forge.stepOverclock(player);
-            forge.stepOverclock(player);
-            expect(forge.getOverclock() == 3, "a Stellar forge should reach its third step, it is at " + forge.getOverclock());
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         });
+        expect(overclockOf(server, CROWNED) == 1, "the crowned forge forgot its overclock, it is at " + overclockOf(server, CROWNED));
+        use(context, server, CROWNED, true);
+        use(context, server, CROWNED, true);
+        expect(overclockOf(server, CROWNED) == 3, "a Stellar forge should reach its third step, it is at " + overclockOf(server, CROWNED));
         server.runCommand("gamemode creative @a");
 
         context.getInput().pressKey(InputConstants.KEY_F1);

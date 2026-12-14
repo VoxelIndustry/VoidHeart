@@ -486,7 +486,7 @@ final class ResearchItemPage
         for (var sheet : making)
         {
             if (sheet.kind() == RecipeSheet.Kind.FORGE && sheet.inputs().size() > 1)
-                sections.add(Section.crafting(Component.translatable("voidheart.page.made.forge_all"), sheet.inputs(), noteOf(sheet)));
+                sections.add(Section.flow(Component.translatable("voidheart.page.made.forge_all"), sheet.inputs(), noteOf(sheet)));
             else if (sheet.kind() == RecipeSheet.Kind.FORGE)
                 alternatives.computeIfAbsent(sheet.monoliths(), monoliths -> new ArrayList<>()).add(sheet);
             else if (!sheet.gridCells().isEmpty())
