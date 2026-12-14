@@ -24,6 +24,7 @@ import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
+import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import org.jspecify.annotations.Nullable;
@@ -42,13 +43,30 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * Stages ruling 40's fights and reports them into {@code abomination-balance.txt} in the run folder: a Large guardian of Ichor with a full fighting kit,
  * of each form, meets each netherite-tier Daedalus mob alone in a corridor from full health, then three of them in turn without a rest, then the
- * writhing's warden at its post, among the living walls its slam throws foes against. It should win every duel, hold through the three in most tries,
- * and fall to the warden. The run of three swings with where the blows land, so it is tried a few times.
+ * writhing's warden at its post, among the living walls its slam throws foes against. It should win every duel, an Underway Automaton's too, hold
+ * through the three in most tries, take a quarter of a Kernacian Dragoon's health at least, and fall to the warden. The run of three swings with where
+ * the blows land, so it is tried a few times. A plain Large creature on Quickened Blood should beat a Legionary and a Centurion, and it and a plain
+ * Medium one should fall to a Dragoon; their other fights are only reported.
  */
 public class AbominationBalanceClientTest implements FabricClientGameTest
 {
     private static final String KIT   = "claws+maw+horns+spines+carapace+legs+spit";
     private static final String STOPS = "bulk+ferocity+guardian+ichor";
+
+    /** What most players field: a plain fighting kit on Quickened Blood, no stops. */
+    private static final String PLAIN_KIT   = "claws+maw+carapace+legs";
+    private static final String PLAIN_STOPS = "guardian+quickened";
+
+    private record Build(String label, FrameSize size, FrameForm form, BloodTier blood, String kit, String stops)
+    {
+        static Build full(FrameForm form)
+        {
+            return new Build(form.getSerializedName(), FrameSize.LARGE, form, BloodTier.ICHOR, KIT, STOPS);
+        }
+    }
+
+    private static final Build QUICKENED_LARGE  = new Build("q-large", FrameSize.LARGE, FrameForm.FLESH, BloodTier.QUICKENED, PLAIN_KIT, PLAIN_STOPS);
+    private static final Build QUICKENED_MEDIUM = new Build("q-med", FrameSize.MEDIUM, FrameForm.FLESH, BloodTier.QUICKENED, PLAIN_KIT, PLAIN_STOPS);
 
     private static final int    CORRIDOR_X  = 600;
     private static final int    CORRIDOR    = 28;
@@ -61,12 +79,14 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
     private static final String FOE_TAG             = "balance_foe";
     private static final int    GAUNTLET_TRIES      = 3;
     private static final int    GAUNTLETS_HELD      = 2;
+    /** Share of a Dragoon's health a full Ichor creature should take off it alone, now that the Dragoon no longer shrugs creatures off. */
+    private static final double DRAGOON_SHARE       = 0.25;
 
     private record Foe(String name, EntityType<? extends Mob> type)
     {
     }
 
-    private record Outcome(String form, String fight, boolean won, int ticks, float health, float maxHealth, String foeLeft)
+    private record Outcome(String form, String fight, boolean won, int ticks, float health, float maxHealth, String foeLeft, double foeShareLost)
     {
         String line()
         {
@@ -114,20 +134,30 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
                 new Foe("legionary", VoidHeartEntities.LEGIONARY),
                 new Foe("centurion", VoidHeartEntities.CENTURION));
         var gauntlet = List.of(netherite.get(3), netherite.get(4), netherite.get(1));
+        var dragoon = new Foe("dragoon", VoidHeartEntities.KERNACIAN_DRAGOON);
+        var automaton = new Foe("automaton", VoidHeartEntities.AUTOMATON);
 
-        checkKitIsLegal();
+        for (var form : FrameForm.values())
+            checkKitIsLegal(Build.full(form));
+        checkKitIsLegal(QUICKENED_LARGE);
+        checkKitIsLegal(QUICKENED_MEDIUM);
         var outcomes = new ArrayList<Outcome>();
         for (var form : FrameForm.values())
         {
-            var name = form.getSerializedName();
+            var build = Build.full(form);
+            var name = build.label();
             for (var foe : netherite)
             {
-                spawnBody(context, server, form);
+                spawnBody(context, server, build);
                 outcomes.add(fight(context, server, name, "duel " + foe.name(), foe, foe.name().equals("legionary")));
             }
+            spawnBody(context, server, build);
+            outcomes.add(fight(context, server, name, "duel automaton", automaton, false));
+            spawnBody(context, server, build);
+            outcomes.add(fight(context, server, name, "bout dragoon", dragoon, form == FrameForm.FLESH));
             for (int attempt = 1; attempt <= GAUNTLET_TRIES; attempt++)
             {
-                spawnBody(context, server, form);
+                spawnBody(context, server, build);
                 for (var foe : gauntlet)
                 {
                     var outcome = fight(context, server, name, "gauntlet " + attempt + " " + foe.name(), foe, false);
@@ -137,6 +167,12 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
                 }
             }
         }
+        for (var build : List.of(QUICKENED_LARGE, QUICKENED_MEDIUM))
+            for (var foe : List.of(netherite.get(3), netherite.get(4), automaton, dragoon))
+            {
+                spawnBody(context, server, build);
+                outcomes.add(fight(context, server, build.label(), "plain " + foe.name(), foe, false));
+            }
         outcomes.addAll(wardenFights(context, world, server));
         report(outcomes);
 
@@ -145,6 +181,14 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
         {
             if (outcome.fight().startsWith("duel") && !outcome.won() || outcome.fight().startsWith("warden") && outcome.won())
                 misses.add(outcome.line());
+            if (outcome.fight().startsWith("bout dragoon") && outcome.foeShareLost() < DRAGOON_SHARE)
+                misses.add(outcome.line() + " (took less than a quarter of the Dragoon)");
+            // A plain Large creature should beat the line mobs one at a time, as a player with a fair sword would
+            if (outcome.form().equals(QUICKENED_LARGE.label()) && (outcome.fight().endsWith("legionary") || outcome.fight().endsWith("centurion")) && !outcome.won())
+                misses.add(outcome.line());
+            // Only Ichor makes a creature the Dragoon's match
+            if (outcome.fight().equals("plain dragoon") && outcome.won())
+                misses.add(outcome.line() + " (a creature without Ichor should fall to the Dragoon)");
         }
         for (var form : FrameForm.values())
         {
@@ -157,25 +201,28 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
                                  + String.join("\n", misses));
     }
 
-    private static void checkKitIsLegal()
+    private static void checkKitIsLegal(Build build)
     {
-        var parts = Arrays.stream(KIT.split("\\+")).map(name -> AbominationPart.valueOf(name.toUpperCase(Locale.ROOT))).toList();
-        var design = new AbominationDesign(FrameSize.LARGE, FrameForm.FLESH, BloodTier.ICHOR, parts, EnumSet.of(OrganStop.BULK, OrganStop.FEROCITY),
-                Calling.GUARDIAN, 1);
+        var parts = Arrays.stream(build.kit().split("\\+")).map(name -> AbominationPart.valueOf(name.toUpperCase(Locale.ROOT))).toList();
+        var stops = EnumSet.noneOf(OrganStop.class);
+        for (var name : build.stops().split("\\+"))
+            Arrays.stream(OrganStop.values()).filter(stop -> stop.name().equalsIgnoreCase(name)).forEach(stops::add);
+        var design = new AbominationDesign(build.size(), build.form(), build.blood(), parts, stops, Calling.GUARDIAN, 1);
         var refusals = MakingRules.check(design, 3, List.of(AbominationPart.values()), false, Integer.MAX_VALUE);
-        expect(refusals.isEmpty(), "The fighting kit should be a making the organ allows, refused for " + refusals);
+        expect(refusals.isEmpty(), "The " + build.label() + " kit should be a making the organ allows, refused for " + refusals);
     }
 
-    /** A fresh guardian of this form, set down at the corridor's near end and keeping to that spot. */
-    private static void spawnBody(ClientGameTestContext context, TestServerContext server, FrameForm form)
+    /** A fresh guardian of this build, set down at the corridor's near end and keeping to that spot. */
+    private static void spawnBody(ClientGameTestContext context, TestServerContext server, Build build)
     {
         clear(server);
-        server.runCommand("execute as @a at @a run voidheart abomination spawn large " + form.getSerializedName() + " " + KIT + " " + STOPS);
+        server.runCommand("execute as @a at @a run voidheart abomination spawn " + build.size().getSerializedName() + " " + build.form().getSerializedName()
+                          + " " + build.kit() + " " + build.stops());
         context.waitTicks(2);
         server.runOnServer(minecraft ->
         {
             var body = body(minecraft);
-            expect(body != null, "Expected the command to form a Large body");
+            expect(body != null, "Expected the command to form a " + build.label() + " body");
             body.teleportTo(BODY_X, FLAT_FEET, 0.5);
             body.setYRot(-90);
             body.unsettle();
@@ -197,6 +244,9 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
             mob.addTag(FOE_TAG);
             level.addFreshEntity(mob);
         });
+        // An Underway unit takes no harm until it has built its pressure
+        waitFor(context, server, 200, "The " + foe.name() + " never woke to fight",
+                minecraft -> !(foe(minecraft) instanceof SecurityMob unit) || unit.isUnderPressure());
         return watch(context, server, form, fight, screenshot, null);
     }
 
@@ -240,10 +290,11 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
             var body = body(minecraft);
             var mob = foe(minecraft);
             String foeLeft = mob == null ? "foe slain" : String.format(Locale.ROOT, "foe %.1f/%.1f", mob.getHealth(), mob.getMaxHealth());
-            if (mob != null && body != null)
+            double shareLost = mob == null ? 1 : 1 - mob.getHealth() / mob.getMaxHealth();
+            if (mob != null)
                 mob.discard();
             return new Outcome(form, fight, body != null && mob == null, spent, body == null ? 0 : body.getHealth(),
-                    body == null ? 0 : body.getMaxHealth(), foeLeft);
+                    body == null ? 0 : body.getMaxHealth(), foeLeft, shareLost);
         });
     }
 
@@ -340,8 +391,9 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
     {
         server.runOnServer(minecraft ->
         {
-            for (var body : minecraft.overworld().getEntities(Abomination.typeOf(FrameSize.LARGE), Abomination::isAlive))
-                body.discard();
+            for (var size : FrameSize.values())
+                for (var body : minecraft.overworld().getEntities(Abomination.typeOf(size), Abomination::isAlive))
+                    body.discard();
             for (var mob : minecraft.overworld().getEntities((Entity) null, new AABB(CORRIDOR_X - 20, FLAT_FEET - 5, -20, CORRIDOR_X + CORRIDOR + 20,
                     FLAT_FEET + 20, 20), entity -> !(entity instanceof Player)))
                 mob.discard();
@@ -352,9 +404,12 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
     {
         for (var level : minecraft.getAllLevels())
         {
-            var bodies = level.getEntities(Abomination.typeOf(FrameSize.LARGE), Abomination::isAlive);
-            if (!bodies.isEmpty())
-                return bodies.getFirst();
+            for (var size : FrameSize.values())
+            {
+                var bodies = level.getEntities(Abomination.typeOf(size), Abomination::isAlive);
+                if (!bodies.isEmpty())
+                    return bodies.getFirst();
+            }
         }
         return null;
     }

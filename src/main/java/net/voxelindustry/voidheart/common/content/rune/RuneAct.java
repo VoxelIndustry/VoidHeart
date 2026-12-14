@@ -220,6 +220,9 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
                 target.damageCooldownTime = armed;
             return -1;
         }
+        // A rune names its foe as a blow does, so the caster's creatures come to their aid
+        if (caster != null && target != caster)
+            caster.setLastHurtMob(target);
         float lost = Math.max(0, before - target.getHealth());
         drank(lost);
         // Teeth leave every wound open

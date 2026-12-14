@@ -161,6 +161,14 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         for (var block : java.util.List.of(VoidHeartBlocks.UNDERWAY_ARMOUR, VoidHeartBlocks.UNDERWAY_HAZARD_ARMOUR, VoidHeartBlocks.UNDERWAY_BLAST_GATE,
                 VoidHeartBlocks.UNDERWAY_SHUTTER, VoidHeartBlocks.UNDERWAY_HATCH, VoidHeartBlocks.UNDERWAY_DOOR, VoidHeartBlocks.UNDERWAY_SURGE_DOOR))
             ricochets.add(block.builtInRegistryHolder().key());
+        // The void's stone and masonry, the dungeons', the Daedalus' and the Underway's, which an Earth creature mends on
+        var earthGround = builder(VoidHeartTags.EARTH_GROUND);
+        var masonry = java.util.regex.Pattern.compile("voidstone|rock|ashlar|flagstone|concrete|marble|sandstone|stone|brick|tile|plaster");
+        var notGround = java.util.regex.Pattern.compile("bookshelf|creative|lamp|glass|door|ore$|button|pressure|ley_stone$|tally_stone|mosaic");
+        net.minecraft.core.registries.BuiltInRegistries.BLOCK.listElements()
+                .filter(holder -> holder.key().identifier().getNamespace().equals(VoidHeart.MODID))
+                .filter(holder -> masonry.matcher(holder.key().identifier().getPath()).find() && !notGround.matcher(holder.key().identifier().getPath()).find())
+                .forEach(holder -> earthGround.add(holder.key()));
         // The Writhing's living stone; the dead eldritch stone in its walls holds nothing
         var engulfing = builder(VoidHeartTags.ENGULFING);
         for (var block : java.util.List.of(VoidHeartBlocks.VOIDSTONE_WRITHING, VoidHeartBlocks.VOIDSTONE_WRITHING_BLOSSOM, VoidHeartBlocks.VOIDSTONE_WRITHING_MAW,
