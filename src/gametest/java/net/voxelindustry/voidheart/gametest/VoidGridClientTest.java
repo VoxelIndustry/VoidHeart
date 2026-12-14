@@ -38,7 +38,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * <ul>
  *     <li>A chain of three small pylons carries a source's energy to a machine with no loss, and the small cap holds it to 80 a tick.</li>
  *     <li>A small hub fed by a creative well through a medium pylon saturates at 80 a tick across its three spokes.</li>
- *     <li>Taking a bundle off or walling an arc breaks the chain until it is put back.</li>
+ *     <li>Taking a bundle off, powering a pylon or walling an arc breaks the chain until it is put back.</li>
  *     <li>A broken pylon drops itself and its bundle, and the grid comes back after a reload.</li>
  * </ul>
  * The source and machines are stand-ins that offer and draw every tick from a server tick hook, since W1 has no machine of its own.
@@ -425,6 +425,27 @@ public class VoidGridClientTest implements FabricClientGameTest
         server.runCommand("setblock " + at(CHAIN_2.above()) + " voidheart:small_azurium_bundle[facing=up]");
         context.waitTicks(5);
         expectCarried(context, server, 50, "With the middle bundle back");
+
+        // A redstone signal opens the middle pylon's claws and takes it out of the grid
+        server.runCommand("setblock " + at(CHAIN_2.below()) + " minecraft:redstone_block");
+        context.waitTicks(3);
+        expect(server.computeOnServer(minecraft -> AzuriumPylonBlock.disabled(minecraft.overworld().getBlockState(CHAIN_2))),
+                "A powered pylon should be disabled");
+        expectCarried(context, server, 0, "With the middle pylon powered");
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+        context.waitTicks(2 * VoidGridBalance.DISPLAY_TICKS + 5);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        aimFrom(context, server, 13.5, Y, 12.3, 13.5, Y + 1.1, 10.5, 10);
+        context.takeScreenshot("void-grid-pylon-powered");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        aimFrom(context, server, 13.5, Y, 7.5, 13.5, Y + 0.4, 10.5, 10);
+        context.takeScreenshot("void-grid-jade-powered");
+        server.runCommand("setblock " + at(CHAIN_2.below()) + " voidheart:voidstone_polished");
+        context.waitTicks(3);
+        expect(server.computeOnServer(minecraft -> !AzuriumPylonBlock.disabled(minecraft.overworld().getBlockState(CHAIN_2))),
+                "A pylon should close its claws once the signal ends");
+        context.waitTicks(5);
+        expectCarried(context, server, 50, "With the signal gone");
 
         // A wall across the first arc, found at the next rebuild
         server.runCommand("fill 7 " + Y + " 8 8 " + (Y + 4) + " 12 voidheart:voidstone");

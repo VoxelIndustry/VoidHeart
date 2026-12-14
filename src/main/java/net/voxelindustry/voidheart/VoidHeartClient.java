@@ -589,6 +589,7 @@ public class VoidHeartClient implements ClientModInitializer
             OculusControls.clear();
             OculusMarkers.clear();
             OculusLeyLayer.clear();
+            net.voxelindustry.voidheart.client.render.oculus.OculusGridLayer.clear();
             CabinetHighlightRender.clear();
             ForgeSlotHintRender.clear();
             MosaicStare.clear();
@@ -603,6 +604,7 @@ public class VoidHeartClient implements ClientModInitializer
             net.voxelindustry.voidheart.common.content.rune.RuneText.bearable = () -> 0;
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusLeyLayer::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.oculus.OculusGridLayer::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.portal.PortalSurfaces::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.portal.PortalSurfaceRender::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.portal.DoorSurfaces::tick);
@@ -622,6 +624,8 @@ public class VoidHeartClient implements ClientModInitializer
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "portal_crossing"),
                 net.voxelindustry.voidheart.client.render.portal.PortalCrossingHud::extract);
         ClientPlayNetworking.registerGlobalReceiver(OculusLeyPayloads.Layer.TYPE, OculusLeyLayer::receive);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads.Layer.TYPE,
+                net.voxelindustry.voidheart.client.render.oculus.OculusGridLayer::receive);
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusControls::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusMarkers::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusFigurine::collectSubmits);

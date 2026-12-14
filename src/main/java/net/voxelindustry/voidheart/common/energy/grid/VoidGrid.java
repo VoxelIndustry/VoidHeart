@@ -73,6 +73,18 @@ public final class VoidGrid
 
     private boolean dirty = true;
     private long    lastRebuild;
+    private Flow    flow  = Flow.EMPTY;
+
+    /**
+     * What the grid passed over the last display window, as tables seeing the network show it.
+     *
+     * @param layout   the layout the window was measured on, whose pylons {@code pylons} follows
+     * @param supplied what each source and store gave per tick
+     */
+    public record Flow(GridLayout layout, List<VoidGridLedger.PylonDisplay> pylons, Map<BlockPos, Long> supplied, java.util.Set<BlockPos> holders)
+    {
+        static final Flow EMPTY = new Flow(GridLayout.EMPTY, List.of(), Map.of(), java.util.Set.of());
+    }
 
     private VoidGrid()
     {
@@ -202,6 +214,11 @@ public final class VoidGrid
         return ledger.layout();
     }
 
+    public Flow flow()
+    {
+        return flow;
+    }
+
     private void rebuild(ServerLevel level, long time)
     {
         dirty = false;
@@ -213,8 +230,11 @@ public final class VoidGrid
         for (var pos : sorted)
         {
             var bundle = PylonBundle.held(level, pos);
-            if (bundle == PylonBundle.NONE)
+            if (bundle == PylonBundle.NONE || AzuriumPylonBlock.disabled(level.getBlockState(pos)))
+            {
+                forgetDeepReaches(pos);
                 continue;
+            }
             if (bundle == PylonBundle.LANTERN)
             {
                 found.add(GridLayout.Pylon.lantern(pos, bundle.cap()));
@@ -223,7 +243,10 @@ public final class VoidGrid
             var bundlePos = AzuriumPylonBlock.bundlePos(level.getBlockState(pos), pos);
             boolean clear = PylonBundle.isClear(level, bundlePos);
             if (clear && PylonBundle.isDarkInSeep(level, bundlePos))
+            {
+                forgetDeepReaches(pos);
                 continue;
+            }
             found.add(new GridLayout.Pylon(pos, bundlePos, bundle.radius(), bundle.cap(), clear, PylonBundle.isScoured(level, bundlePos)));
         }
         var layout = GridLayout.link(found, (a, b) -> inSight(level, a, b));
@@ -246,6 +269,16 @@ public final class VoidGrid
 
         var levelRef = new WeakReference<>(level);
         ledger.setLayout(layout, holders, pos -> holderAt(levelRef.get(), pos));
+    }
+
+    /**
+     * A pylon left out of the layout draws no Deep threads, so it doesn't keep those of an earlier one.
+     */
+    private void forgetDeepReaches(BlockPos pos)
+    {
+        var tile = pylons.get(pos);
+        if (tile != null)
+            tile.setDeepReaches(List.of());
     }
 
     private static void scanHolders(ServerLevel level, GridLayout.Pylon pylon, GridLayout layout, Map<BlockPos, int[]> holders)
@@ -308,6 +341,7 @@ public final class VoidGrid
     {
         var layout = ledger.layout();
         var displays = ledger.takeDisplay();
+        flow = new Flow(layout, displays, ledger.takeSupplied(), java.util.Set.copyOf(ledger.holders()));
         var shown = new HashMap<BlockPos, VoidGridLedger.PylonDisplay>();
         for (int i = 0; i < layout.pylons().size(); i++)
             shown.put(layout.pylons().get(i).pos(), displays.get(i));
