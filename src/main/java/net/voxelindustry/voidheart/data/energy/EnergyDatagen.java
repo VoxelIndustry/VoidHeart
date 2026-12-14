@@ -69,6 +69,7 @@ public final class EnergyDatagen
         HoardDatagen.blockModels(generators);
         WorksDatagen.blockModels(generators);
         TrawlerDatagen.blockModels(generators);
+        net.voxelindustry.voidheart.common.content.creation.CreationDatagen.blockModels(generators);
     }
 
     public static void itemModels(ItemModelGenerators generators)
@@ -85,6 +86,7 @@ public final class EnergyDatagen
         VoidArmorDatagen.itemModels(generators);
         WorksDatagen.itemModels(generators);
         TrawlerDatagen.itemModels(generators);
+        net.voxelindustry.voidheart.common.content.creation.CreationDatagen.itemModels(generators);
         GnawerDatagen.itemModels(generators);
         net.voxelindustry.voidheart.common.content.underway.convoy.pylon.PylonDatagen.itemModels(generators);
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.itemModels(generators);
@@ -118,6 +120,7 @@ public final class EnergyDatagen
         HoardDatagen.recipes(recipes);
         WorksDatagen.recipes(recipes);
         TrawlerDatagen.recipes(recipes);
+        net.voxelindustry.voidheart.common.content.creation.CreationDatagen.recipes(recipes);
     }
 
     /**
@@ -146,6 +149,7 @@ public final class EnergyDatagen
         HoardDatagen.loot(loot);
         WorksDatagen.loot(loot);
         TrawlerDatagen.loot(loot);
+        net.voxelindustry.voidheart.common.content.creation.CreationDatagen.loot(loot);
     }
 
     public static void tags(EnergyTags tags)

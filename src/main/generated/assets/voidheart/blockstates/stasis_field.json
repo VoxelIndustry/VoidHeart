@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "covenant=false,lit=false": {
+      "model": "voidheart:block/stasis_field_dim"
+    },
+    "covenant=false,lit=true": {
+      "model": "voidheart:block/stasis_field"
+    },
+    "covenant=true,lit=false": {
+      "model": "voidheart:block/stasis_field_covenant"
+    },
+    "covenant=true,lit=true": {
+      "model": "voidheart:block/stasis_field_covenant_lit"
+    }
+  }
+}

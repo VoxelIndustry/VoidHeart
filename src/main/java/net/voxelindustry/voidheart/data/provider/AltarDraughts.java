@@ -74,6 +74,15 @@ final class AltarDraughts
         contravoid(1_500, "contravoid_pylon");
         // What closes a breach's sky tear from afar is steeped in what unmakes it
         contravoid(5_000, "contravoid_cannon");
+        // A world is made of every essence there is, and so is the thread spun from what was left of one
+        fiery(1_500, "creation_thread");
+        stillness(1_500, "creation_thread");
+        suffering(1_500, "creation_thread");
+        contravoid(1_500, "creation_thread");
+        put(EssenceRegistry.VOID, 1_500, "creation_thread");
+        offering(1_500, "creation_thread");
+        // What holds time still drinks stillness
+        stillness(5_000, "stasis_field");
     }
 
     private void fiery(int amount, String... recipes)

@@ -20,6 +20,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
+import net.voxelindustry.voidheart.client.render.VoidBeamRender;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.hoard.HoardMenu;
 import net.voxelindustry.voidheart.common.content.hoard.HoardPayloads;
 import org.jetbrains.annotations.Nullable;
@@ -41,7 +44,8 @@ import static net.voxelindustry.voidheart.client.screen.ResearchScreen.MUTED_COL
 
 /**
  * The hoards over the player's inventory, cut in a slab of the knowledge repository's voidstone as large as the screen allows ({@link HoardFrame}): the
- * viewer's own hoard and their covenant's, each a band of plates in one torn hole under an eyebrow naming it with how full it is ({@link HoardShelf}),
+ * viewer's own hoard and their covenant's, each a band of plates in one torn hole under an eyebrow naming it with how full it is and a strip of chips
+ * showing its essence reserve ({@link HoardShelf}),
  * sorted by count, name or mod with the plate beside the search, searched by name, and one whisper saying what a click does. A plate clicked gives a
  * stack onto the cursor, or into the inventory with shift held; whatever the cursor carries goes into the band it is clicked over, and a stack
  * shift-clicked from the inventory into the hoard the block opens onto. After each take or put the plates hold still for {@link HoardOrder#HOLD_TICKS},
@@ -873,9 +877,13 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
     {
         var entries = shown();
         var counts = new int[HoardPayloads.SECTIONS];
+        var chips = new int[HoardPayloads.SECTIONS];
         for (int section = 0; section < HoardPayloads.SECTIONS; section++)
+        {
             counts[section] = menu.section(section).isShown() ? entries.get(section).size() : -1;
-        return HoardShelf.bands(counts, frame.columns());
+            chips[section] = chips(menu.section(section)).size();
+        }
+        return HoardShelf.bands(counts, chips, frame.columns());
     }
 
     private int maxScroll()
@@ -1211,6 +1219,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         var bands = bands();
         scroll = Math.clamp(scroll, 0, HoardShelf.maxScroll(bands, frame.wellHeight()));
         var hovered = entryAt(mouseX, mouseY);
+        var chipHover = chipAt(mouseX, mouseY);
         drawnHover = hovered == null || hovered.entry().variant().isBlank() ? ItemStack.EMPTY : hovered.entry().variant().toStack();
         int wellLeft = panelLeft + WELL_X;
         int wellTop = panelTop + WELL_Y;
@@ -1224,6 +1233,7 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
             if (bandTop + band.bottom() - band.top() <= wellTop || bandTop >= wellBottom)
                 continue;
             extractEyebrow(graphics, menu.section(band.section()), band.section(), wellLeft, bandTop, false);
+            extractStrip(graphics, band, wellLeft, wellTop + band.stripTop() - scroll, chipHover);
             var plates = entries.get(band.section());
             if (plates.isEmpty())
             {
@@ -1254,6 +1264,9 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
             int barY = wellTop + (wellH - barH) * scroll / maxScroll;
             graphics.fill(trackX, barY, trackX + 2, barY + barH, SCROLL_COLOR);
         }
+
+        if (chipHover != null && menu.getCarried().isEmpty())
+            ResearchScreen.wrappedTooltip(graphics, font, chipTooltip(chipHover.chip()), mouseX, mouseY);
 
         if (hovered != null && menu.getCarried().isEmpty())
         {
@@ -1313,6 +1326,116 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         int span = gaugeRight - gaugeLeft;
         int filled = capacity <= 0 ? (total > 0 ? span : 0) : (int) Math.min(span, span * total / capacity);
         ResearchScreen.warnedFill(graphics, gaugeLeft, gaugeY, gaugeLeft + filled, gaugeY + GAUGE_H, over ? LACK_COLOR : FRONTIER_COLOR);
+    }
+
+    // The reserve strip: one chip for each essence the hoard's reserve holds or has vessels attuned to, and one for the room of vessels attuned to none
+
+    /**
+     * One chip of a reserve strip.
+     *
+     * @param aspect the essence, or null for the room no essence has taken yet
+     */
+    private record Chip(@Nullable EssenceType aspect, long amount, long capacity)
+    {
+    }
+
+    private record ChipHit(int section, Chip chip)
+    {
+    }
+
+    private static List<Chip> chips(HoardMenu.Section section)
+    {
+        if (!section.isShown())
+            return List.of();
+        var chips = new ArrayList<Chip>();
+        for (var essence : section.getReserve())
+        {
+            var aspect = EssenceRegistry.ESSENCE_REGISTRY.getValue(essence.aspect());
+            if (aspect != null)
+                chips.add(new Chip(aspect, essence.amount(), essence.capacity()));
+        }
+        if (section.getFreeRoom() > 0)
+            chips.add(new Chip(null, 0, section.getFreeRoom()));
+        return chips;
+    }
+
+    private @Nullable ChipHit chipAt(double mouseX, double mouseY)
+    {
+        if (!overWell(mouseX, mouseY))
+            return null;
+        var bands = bands();
+        int x = (int) Math.floor(mouseX) - panelLeft - WELL_X;
+        int y = shelfY(mouseY);
+        var pinned = HoardShelf.pinned(bands, scroll);
+        if (pinned != null)
+        {
+            int pinnedTop = HoardShelf.pinnedTop(pinned, scroll);
+            if (y >= pinnedTop && y < pinnedTop + HoardShelf.EYEBROW_H)
+                return null;
+        }
+        var band = HoardShelf.bandAt(bands, y);
+        if (band == null)
+            return null;
+        int index = band.chipAt(x, y);
+        if (index < 0)
+            return null;
+        return new ChipHit(band.section(), chips(menu.section(band.section())).get(index));
+    }
+
+    /**
+     * A band's reserve strip: each essence as its glyph and how much is held, over a thin gauge of the room its vessels give it, in the essence's own
+     * colour; the room attuned to none last, as an empty gauge with its size.
+     */
+    private void extractStrip(GuiGraphicsExtractor graphics, HoardShelf.Band band, int x, int y, @Nullable ChipHit hovered)
+    {
+        var chips = chips(menu.section(band.section()));
+        int perRow = band.chipsPerRow();
+        for (int index = 0; index < chips.size(); index++)
+        {
+            var chip = chips.get(index);
+            int chipX = x + index % perRow * HoardShelf.CHIP_W;
+            int chipY = y + index / perRow * HoardShelf.CHIP_H;
+            boolean lit = hovered != null && hovered.section() == band.section() && hovered.chip().equals(chip);
+            extractChip(graphics, chip, chipX, chipY, lit);
+        }
+    }
+
+    private void extractChip(GuiGraphicsExtractor graphics, Chip chip, int x, int y, boolean hovered)
+    {
+        int right = x + HoardShelf.CHIP_W - 3;
+        if (hovered)
+            graphics.outline(x, y, HoardShelf.CHIP_W - 2, HoardShelf.CHIP_H, CELL_HOVER);
+        int textX = x + 2;
+        if (chip.aspect() != null && chip.aspect().glyph() != null)
+        {
+            graphics.text(font, chip.aspect().glyph(), textX, y + 1, 0xFFFFFFFF, false);
+            textX += font.width(chip.aspect().glyph()) + 1;
+        }
+        var amount = chip.aspect() == null ? countText(chip.capacity()) : countText(chip.amount());
+        amount = font.plainSubstrByWidth(amount, right - textX);
+        graphics.text(font, amount, textX, y + 1, chip.aspect() == null ? MUTED_COLOR : KNOWN_COLOR, false);
+
+        int gaugeY = y + HoardShelf.CHIP_H - GAUGE_H - 1;
+        graphics.fill(x + 2, gaugeY, right, gaugeY + GAUGE_H, GAUGE_BACK);
+        if (chip.aspect() == null)
+        {
+            // Room no essence has taken yet: a dotted gauge, unclaimed rather than empty
+            for (int dot = x + 2; dot < right; dot += 2)
+                graphics.fill(dot, gaugeY + (dot - x) / 2 % 2, dot + 1, gaugeY + (dot - x) / 2 % 2 + 1, SCROLL_COLOR);
+            return;
+        }
+        int span = right - x - 2;
+        int filled = chip.capacity() <= 0 ? (chip.amount() > 0 ? span : 0) : (int) Math.min(span, span * chip.amount() / chip.capacity());
+        graphics.fill(x + 2, gaugeY, x + 2 + filled, gaugeY + GAUGE_H, 0xFF000000 | VoidBeamRender.aspectColor(chip.aspect()));
+    }
+
+    private static List<Component> chipTooltip(Chip chip)
+    {
+        if (chip.aspect() == null)
+            return List.of(Component.translatable(MODID + ".hoard.reserve.free.name"),
+                    Component.translatable(MODID + ".hoard.reserve.free", String.format(Locale.ROOT, "%,d", chip.capacity())).withColor(MUTED_COLOR));
+        return List.of(chip.aspect().named(), Component.translatable(MODID + ".hoard.reserve.held",
+                String.format(Locale.ROOT, "%,d", chip.amount()), String.format(Locale.ROOT, "%,d", chip.capacity())).withColor(MUTED_COLOR));
     }
 
     /** Whose hoard a section is: the viewer's own, or their covenant's, by its name when it has one. */
@@ -1419,6 +1542,24 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         var band = bands().stream().filter(found -> found.section() == section).findFirst().orElse(null);
         int top = band == null ? 0 : band.platesTop();
         return new int[] { panelLeft + WELL_X + column * CELL + CELL / 2, panelTop + WELL_Y + top + row * CELL + CELL / 2 };
+    }
+
+    /**
+     * The middle of a chip of a section's reserve strip, for tests to aim at, as the shelf stands unscrolled.
+     */
+    public int[] chipCenter(int section, int index)
+    {
+        var band = bands().stream().filter(found -> found.section() == section).findFirst().orElseThrow();
+        return new int[] { panelLeft + WELL_X + index % band.chipsPerRow() * HoardShelf.CHIP_W + HoardShelf.CHIP_W / 2,
+                panelTop + WELL_Y + band.stripTop() + index / band.chipsPerRow() * HoardShelf.CHIP_H + HoardShelf.CHIP_H / 2 };
+    }
+
+    /**
+     * How many chips a section's reserve strip shows, for tests.
+     */
+    public int chipCount(int section)
+    {
+        return chips(menu.section(section)).size();
     }
 
     /**

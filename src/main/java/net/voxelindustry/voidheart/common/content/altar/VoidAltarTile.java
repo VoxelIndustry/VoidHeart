@@ -46,6 +46,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import net.voxelindustry.voidheart.common.content.creation.CreationStrandItem;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -649,6 +650,9 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         if (!altar.refund.isEmpty() && world.getGameTime() % 20 == 0)
             altar.returnRefund();
 
+        if (world.getGameTime() % 20 == 0)
+            altar.settleStrands(world.getGameTime());
+
         if (!altar.isCrafting)
         {
             altar.retryIdleStart();
@@ -1075,6 +1079,28 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
                         getBlockPos().getY() + 3 + getLevel().getRandom().nextGaussian(),
                         getBlockPos().getZ() + 0.5 + getLevel().getRandom().nextGaussian());
             }
+        }
+    }
+
+    /**
+     * Strands of creation laid on the pillars, or set on the altar before a rite takes them, come undone there as anywhere, so a pillar is no shelf
+     * that keeps them.
+     */
+    private void settleStrands(long now)
+    {
+        if (!isCrafting && pillars.size() != 8)
+            searchPillars();
+        for (var pillar : pillars)
+        {
+            var laid = pillar.getStack();
+            if (CreationStrandItem.isSpent(laid, now))
+                pillar.setStack(CreationStrandItem.settle(laid, now));
+        }
+        if (!isCrafting && CreationStrandItem.isSpent(stack, now))
+        {
+            stack = CreationStrandItem.settle(stack, now);
+            setChanged();
+            sync();
         }
     }
 

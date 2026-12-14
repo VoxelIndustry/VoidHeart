@@ -135,6 +135,7 @@
       "net.voxelindustry.voidheart.gametest.TrawlHaulClientTest",
       "net.voxelindustry.voidheart.gametest.ReckoningClientTest",
       "net.voxelindustry.voidheart.gametest.AspectPassageClientTest",
+      "net.voxelindustry.voidheart.gametest.StrandOfCreationClientTest",
       "net.voxelindustry.voidheart.gametest.BeamFocusClientTest",
       "net.voxelindustry.voidheart.gametest.AthanorClientTest",
       "net.voxelindustry.voidheart.gametest.EssenceNetworkClientTest",

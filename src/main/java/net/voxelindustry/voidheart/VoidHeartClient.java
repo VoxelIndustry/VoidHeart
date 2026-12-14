@@ -360,6 +360,11 @@ public class VoidHeartClient implements ClientModInitializer
                 (payload, context) -> net.voxelindustry.voidheart.client.render.RehearsalRender.receive(payload));
         LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.RehearsalRender::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.RehearsalRender::tick);
+        net.voxelindustry.voidheart.common.content.creation.CreationStrandItem.clientTime = () ->
+        {
+            var level = Minecraft.getInstance().level;
+            return level == null ? -1 : level.getGameTime();
+        };
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "rune_rehearsal"),
                 net.voxelindustry.voidheart.client.render.RehearsalRender::extractHud);
         ClientTickEvents.END_CLIENT_TICK.register(ArmillaryTremor::tickClient);
