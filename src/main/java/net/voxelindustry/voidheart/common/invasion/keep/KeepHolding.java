@@ -174,7 +174,7 @@ public final class KeepHolding
     /** Stands a wave before the keep's door and sends it up the tower. */
     public static List<Mob> sendWave(ServerLevel level, KeepBreach keep, List<KeepGarrison.Troop> troops)
     {
-        var plan = KeepPlan.of(keep.seed());
+        var plan = keep.plan();
         var climb = new ArrayList<BlockPos>();
         for (var stop : plan.climb())
             climb.add(new BlockPos(keep.x() + stop[0], keep.base() + stop[1], keep.z() + stop[2]));
@@ -251,6 +251,7 @@ public final class KeepHolding
      */
     public static void close(ServerLevel level, KeepBreach keep, @Nullable KeepTearTile tear)
     {
+        KeepOutposts.fellAll(level, keep);
         KeepState.get(level).remove(keep.node());
         Breaches.scarKeep(level, keep.node());
         for (var mob : level.getEntitiesOfClass(Mob.class, around(level, keep, Math.max(ARMY_REACH, KeepSorties.reach(keep.stage()) + 64)),
@@ -268,7 +269,7 @@ public final class KeepHolding
 
     private static void crack(ServerLevel level, KeepBreach keep)
     {
-        var plan = KeepPlan.of(keep.seed());
+        var plan = keep.plan();
         var pos = new BlockPos.MutableBlockPos();
         for (var at : KeepHold.cracks(keep.seed()))
         {
@@ -286,7 +287,7 @@ public final class KeepHolding
     }
 
     /** One of a fallen keep's army goes to ash where it stands, dropping nothing. */
-    private static void crumble(ServerLevel level, Mob mob)
+    static void crumble(ServerLevel level, Mob mob)
     {
         puff(level, mob);
         level.sendParticles(ParticleTypes.ASH, mob.getX(), mob.getY() + mob.getBbHeight() / 2, mob.getZ(), 40, mob.getBbWidth() / 2, mob.getBbHeight() / 3, mob.getBbWidth() / 2, 0.02);
@@ -339,7 +340,7 @@ public final class KeepHolding
         return new AABB(keep.x(), level.getMinY(), keep.z(), keep.x() + 1, level.getMaxY(), keep.z() + 1).inflate(reach, 0, reach);
     }
 
-    private static void tell(ServerLevel level, BlockPos at, String key)
+    static void tell(ServerLevel level, BlockPos at, String key)
     {
         for (var player : level.players())
         {

@@ -25,6 +25,8 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepTearBlock;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepTearTile;
+import net.voxelindustry.voidheart.common.invasion.keep.OutpostBeaconBlock;
+import net.voxelindustry.voidheart.common.invasion.keep.OutpostBeaconTile;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
@@ -59,6 +61,7 @@ public final class InvasionContent
     public static Block BREACH_PUSTULE;
     public static Block FLESH_NEXUS;
     public static Block KEEP_TEAR;
+    public static Block OUTPOST_BEACON;
 
     public static FlowingFluid ACID;
     public static FlowingFluid ACID_FLOWING;
@@ -66,6 +69,7 @@ public final class InvasionContent
     public static BlockEntityType<BreachCoreTile> BREACH_CORE_TILE;
     public static BlockEntityType<FleshNexusTile> FLESH_NEXUS_TILE;
     public static BlockEntityType<KeepTearTile> KEEP_TEAR_TILE;
+    public static BlockEntityType<OutpostBeaconTile> OUTPOST_BEACON_TILE;
 
     public static EntityType<Gorger> GORGER;
     public static EntityType<Lamprey> LAMPREY;
@@ -254,6 +258,21 @@ public final class InvasionContent
         VoidHeartTiles.registerTile(KEEP_TEAR_TILE = FabricBlockEntityTypeBuilder.create(KeepTearTile::new, KEEP_TEAR).build(),
                 "keep_tear");
 
+        // An outpost's beacon: iron-hard, dropping nothing, its outpost falling as it breaks
+        var beaconId = Identifier.fromNamespaceAndPath(MODID, "outpost_beacon");
+        OUTPOST_BEACON = Registry.register(BuiltInRegistries.BLOCK, beaconId, new OutpostBeaconBlock(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_ORANGE)
+                .strength(5F, 6F)
+                .requiresCorrectToolForDrops()
+                .noOcclusion()
+                .lightLevel(state -> 15)
+                .noLootTable()
+                .pushReaction(PushReaction.IMMOVEABLE)
+                .sound(SoundType.LANTERN)
+                .setId(ResourceKey.create(Registries.BLOCK, beaconId))));
+        VoidHeartTiles.registerTile(OUTPOST_BEACON_TILE = FabricBlockEntityTypeBuilder.create(OutpostBeaconTile::new, OUTPOST_BEACON).build(),
+                "outpost_beacon");
+
         var gorgerKey = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "gorger"));
         GORGER = Registry.register(BuiltInRegistries.ENTITY_TYPE, gorgerKey, EntityType.Builder.of(Gorger::new, MobCategory.MONSTER)
                 .sized(0.8F, 0.55F)
@@ -325,6 +344,7 @@ public final class InvasionContent
         net.voxelindustry.voidheart.common.invasion.keep.army.KeepGarrisons.install();
         net.voxelindustry.voidheart.common.invasion.keep.army.KeepSortieMarch.install();
         net.voxelindustry.voidheart.common.invasion.keep.KeepHolding.install();
+        net.voxelindustry.voidheart.common.invasion.keep.KeepOutposts.install();
         BreachSkies.install();
         Arteries.install();
         SporeClumps.install();

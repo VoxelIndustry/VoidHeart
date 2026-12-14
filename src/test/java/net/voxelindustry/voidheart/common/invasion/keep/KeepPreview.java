@@ -126,6 +126,7 @@ class KeepPreview
             case ROOF -> 0x3E2E2A;
             case LAMP -> 0xFFB040;
             case SPIKE -> 0xC0C0C8;
+            case BEACON -> 0xFFB040;
             default -> 0xFF00FF;
         };
     }

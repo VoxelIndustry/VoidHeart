@@ -27,9 +27,10 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * {@code /voidheart invasion keep [where|clear|stage <stage>|rise [all|reset|piece <name>]|garrison [man|disband]|sortie [now|recall]|top
- * |suture [pay <amount>|unwind|wave|close]]}: breaks the nearest node as a keep, reports on the nearest keep, removes it, sets its clock to a stage,
- * raises its fortress's pieces now, reports on, mans or sends away its garrison, sends or recalls a sortie, stands in its top chamber, or reports on,
- * pays, unwinds, sends a wave against or closes its suture, for review.
+ * |suture [pay <amount>|unwind|wave|close]|outpost [plant [risen]|fall|top]]}: breaks the nearest node as a keep, reports on the nearest keep, removes it,
+ * sets its clock to a stage, raises its fortress's pieces now, reports on, mans or sends away its garrison, sends or recalls a sortie, stands in its top
+ * chamber, reports on, pays, unwinds, sends a wave against or closes its suture, or reports on its outposts, plants one, fells the nearest or stands on
+ * its roof, for review.
  */
 public final class KeepCommands
 {
@@ -66,7 +67,14 @@ public final class KeepCommands
                         .then(literal("pay").then(argument("amount", IntegerArgumentType.integer(1)).executes(KeepCommands::suturePay)))
                         .then(literal("unwind").executes(KeepCommands::sutureUnwind))
                         .then(literal("wave").executes(KeepCommands::sutureWave))
-                        .then(literal("close").executes(KeepCommands::sutureClose)));
+                        .then(literal("close").executes(KeepCommands::sutureClose)))
+                .then(literal("outpost")
+                        .executes(KeepCommands::outposts)
+                        .then(literal("plant")
+                                .executes(context -> outpostPlant(context, false))
+                                .then(literal("risen").executes(context -> outpostPlant(context, true))))
+                        .then(literal("fall").executes(KeepCommands::outpostFall))
+                        .then(literal("top").executes(KeepCommands::outpostTop)));
     }
 
     private static int breakNearest(CommandContext<CommandSourceStack> context)
@@ -98,7 +106,7 @@ public final class KeepCommands
             return 0;
         var level = context.getSource().getLevel();
         boolean loaded = level.isPositionEntityTicking(new BlockPos(keep.x(), level.getSeaLevel(), keep.z()));
-        var plan = KeepPlan.of(keep.seed());
+        var plan = keep.plan();
         var rising = KeepRising.rising(keep);
         context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT,
                 "Keep at %d, %d: %s, %.1f min on its clock, %d outposts, %s, ground at %s, %d of %d pieces risen%s",
@@ -114,6 +122,7 @@ public final class KeepCommands
         if (keep == null)
             return 0;
         var level = context.getSource().getLevel();
+        KeepOutposts.fellAll(level, keep);
         KeepGarrisons.disband(level, keep);
         KeepHolding.wave(level, keep).forEach(Entity::discard);
         KeepState.get(level).remove(keep.node());
@@ -138,7 +147,7 @@ public final class KeepCommands
         var keep = nearest(context);
         if (keep == null)
             return 0;
-        var pieces = KeepPlan.of(keep.seed()).pieces();
+        var pieces = keep.plan().pieces();
         if (keep.raised() >= pieces.size())
         {
             context.getSource().sendFailure(Component.literal("Every piece of this keep has risen"));
@@ -156,7 +165,7 @@ public final class KeepCommands
         if (keep == null)
             return 0;
         String name = StringArgumentType.getString(context, "name");
-        var piece = KeepPlan.of(keep.seed()).pieces().stream().filter(each -> each.name().equals(name)).findFirst();
+        var piece = keep.plan().pieces().stream().filter(each -> each.name().equals(name)).findFirst();
         if (piece.isEmpty())
         {
             context.getSource().sendFailure(Component.literal("No piece is called " + name));
@@ -193,7 +202,7 @@ public final class KeepCommands
         var keep = nearest(context);
         if (keep == null)
             return 0;
-        var plan = KeepPlan.of(keep.seed());
+        var plan = keep.plan();
         var counts = new EnumMap<KeepGarrison.Troop, int[]>(KeepGarrison.Troop.class);
         for (int index = 0; index < plan.posts().size(); index++)
         {
@@ -226,7 +235,7 @@ public final class KeepCommands
             context.getSource().sendFailure(Component.literal("The keep's ground hasn't been loaded yet"));
             return 0;
         }
-        var plan = KeepPlan.of(keep.seed());
+        var plan = keep.plan();
         int manned = 0;
         for (int index = 0; index < plan.posts().size(); index++)
         {
@@ -278,7 +287,7 @@ public final class KeepCommands
         }
         var level = context.getSource().getLevel();
         var at = context.getSource().getPosition();
-        var sortie = KeepSortieMarch.launch(level, keep, KeepPlan.of(keep.seed()), new int[] { (int) Math.floor(at.x), (int) Math.floor(at.z) });
+        var sortie = KeepSortieMarch.launch(level, keep, keep.plan(), new int[] { (int) Math.floor(at.x), (int) Math.floor(at.z) });
         context.getSource().sendSuccess(() -> Component.literal("A sortie of " + sortie.size() + " marches on you"), true);
         return 1;
     }
@@ -293,7 +302,7 @@ public final class KeepCommands
             context.getSource().sendFailure(Component.literal("The keep's ground hasn't been loaded yet"));
             return 0;
         }
-        var chamber = KeepPlan.of(keep.seed()).chamber();
+        var chamber = keep.plan().chamber();
         var entity = context.getSource().getEntityOrException();
         entity.teleportTo(keep.x() + chamber[0] + 0.5, keep.base() + chamber[1], keep.z() + chamber[2] + 0.5);
         context.getSource().sendSuccess(() -> Component.literal("In the keep's top chamber, by its tear"), true);
@@ -372,6 +381,86 @@ public final class KeepCommands
         int recalled = KeepSortieMarch.recall(context.getSource().getLevel(), keep);
         context.getSource().sendSuccess(() -> Component.literal("Recalled " + recalled + " of the sortie"), true);
         return 1;
+    }
+
+    private static int outposts(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        var level = context.getSource().getLevel();
+        var keeps = KeepState.get(level);
+        var held = keeps.outposts(keep.node());
+        context.getSource().sendSuccess(() -> Component.literal("The keep holds " + held.size() + " outposts, " + KeepOutposts.standing(keeps, keep)
+                + " feeding it; the next is due at " + String.format("%.1f", keep.nextOutpost()) + " minutes, its clock at " + String.format("%.1f", keep.progress())), false);
+        for (var outpost : held)
+        {
+            String beacon = outpost.base() == KeepBreach.NO_BASE ? "unloaded" : level.getBlockState(KeepOutposts.beaconPos(outpost)).is(InvasionContent.OUTPOST_BEACON)
+                    ? "its beacon lit" : "no beacon";
+            context.getSource().sendSuccess(() -> Component.literal("  slot " + outpost.slot() + " at " + outpost.x() + ", " + outpost.z() + ": "
+                    + outpost.raised() + "/" + outpost.plan().pieces().size() + " risen, " + beacon), false);
+        }
+        return held.size();
+    }
+
+    private static int outpostPlant(CommandContext<CommandSourceStack> context, boolean risen)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        var level = context.getSource().getLevel();
+        var outpost = KeepOutposts.plant(level, keep);
+        if (outpost == null)
+        {
+            context.getSource().sendFailure(Component.literal("Every outpost slot of this keep is taken"));
+            return 0;
+        }
+        if (risen)
+        {
+            level.getChunk(outpost.x() >> 4, outpost.z() >> 4);
+            KeepRising.raiseAll(level, outpost);
+        }
+        context.getSource().sendSuccess(() -> Component.literal("Planted an outpost at " + outpost.x() + ", " + outpost.z() + (risen ? ", risen" : "")), true);
+        return 1;
+    }
+
+    private static int outpostFall(CommandContext<CommandSourceStack> context)
+    {
+        var outpost = nearestOutpost(context);
+        if (outpost == null)
+            return 0;
+        KeepOutposts.fall(context.getSource().getLevel(), outpost);
+        context.getSource().sendSuccess(() -> Component.literal("The outpost at " + outpost.x() + ", " + outpost.z() + " falls"), true);
+        return 1;
+    }
+
+    private static int outpostTop(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var outpost = nearestOutpost(context);
+        if (outpost == null)
+            return 0;
+        if (outpost.base() == KeepBreach.NO_BASE)
+        {
+            context.getSource().sendFailure(Component.literal("The outpost's ground hasn't been loaded yet"));
+            return 0;
+        }
+        var beacon = KeepOutposts.beaconPos(outpost);
+        context.getSource().getEntityOrException().teleportTo(beacon.getX() - 1.5, beacon.getY(), beacon.getZ() + 0.5);
+        context.getSource().sendSuccess(() -> Component.literal("On the outpost's roof, by its beacon"), true);
+        return 1;
+    }
+
+    private static @Nullable KeepBreach nearestOutpost(CommandContext<CommandSourceStack> context)
+    {
+        var level = overworld(context);
+        if (level == null)
+            return null;
+        var position = context.getSource().getPosition();
+        var outpost = KeepState.get(level).sites().stream().filter(KeepBreach::isOutpost)
+                .min(java.util.Comparator.comparingDouble(each -> Math.pow(each.x() + 0.5 - position.x, 2) + Math.pow(each.z() + 0.5 - position.z, 2)));
+        if (outpost.isEmpty())
+            context.getSource().sendFailure(Component.literal("No outpost stands"));
+        return outpost.orElse(null);
     }
 
     private static @Nullable KeepBreach nearest(CommandContext<CommandSourceStack> context)

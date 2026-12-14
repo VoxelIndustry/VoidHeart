@@ -53,7 +53,12 @@ class KeepPlanTest
     @ValueSource(ints = { 0, 1, 2, 3 })
     void everyStairFollowsTheStairRule(int turns)
     {
-        var plan = KeepPlan.of(seedTurned(turns));
+        assertThat(stairsFollowingTheRule(KeepPlan.of(seedTurned(turns)))).isGreaterThan(50);
+    }
+
+    /** Checks every stair of a plan against the stair rule, and counts them. */
+    static int stairsFollowingTheRule(KeepPlan plan)
+    {
         int stairs = 0;
         for (var piece : plan.pieces())
         {
@@ -84,7 +89,7 @@ class KeepPlanTest
                 }
             }
         }
-        assertThat(stairs).isGreaterThan(50);
+        return stairs;
     }
 
     @Test
@@ -232,6 +237,72 @@ class KeepPlanTest
                 assertThat(piece.rise()).isPositive();
             }
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = { 0, 1, 2, 3 })
+    void anOutpostsBeaconIsClimbedToFromItsGate(int turns)
+    {
+        var plan = KeepPlan.outpost(KeepPlan.seedTurned(0x5EED_1234L * (turns + 7), turns));
+        assertThat(plan.turns()).isEqualTo(turns);
+        int[] beacon = plan.beacon();
+        assertThat(KeepBlock.of(plan.code(beacon[0], beacon[1], beacon[2]))).isEqualTo(KeepBlock.BEACON);
+        var walker = new KeepWalker(plan, plan.outpostGate());
+        for (int way = 0; way < 4; way++)
+            assertThat(walker.reaches(new int[] { beacon[0] + DX[way], beacon[1], beacon[2] + DZ[way] })).as("beside the beacon, way %d", way).isTrue();
+        for (var post : plan.posts())
+        {
+            if (post.kind() != KeepPost.Kind.BALLISTA)
+                assertThat(walker.reaches(new int[] { post.x(), post.y(), post.z() })).as("%s", post).isTrue();
+        }
+        assertThat(stairsFollowingTheRule(plan)).isEqualTo(KeepPlan.OUTPOST_HALLS * KeepPlan.LEVEL_PITCH);
+    }
+
+    @Test
+    void anOutpostRisesWholeAtOnceWithRoomForItsGarrison()
+    {
+        var plan = KeepPlan.outpost(41);
+        assertThat(plan.isOutpost()).isTrue();
+        assertThat(plan.pieces()).extracting(KeepPiece::name).containsExactly("outpost_tower", "outpost_wall");
+        assertThat(plan.pieces()).allMatch(piece -> piece.stage() == KeepStage.KEEP && !piece.sinks());
+        for (var post : plan.posts())
+        {
+            assertThat(KeepBlock.of(plan.code(post.x(), post.y() - 1, post.z())).isSolid()).as("footing for %s", post).isTrue();
+            assertThat(open(plan, post.x(), post.y(), post.z()) && open(plan, post.x(), post.y() + 1, post.z())).as("room for %s", post).isTrue();
+            assertThat(net.voxelindustry.voidheart.common.invasion.keep.army.KeepGarrison.troop(plan, plan.posts().indexOf(post))).as("who holds %s", post).isNotNull();
+        }
+        assertThat(plan.posts()).extracting(KeepPost::kind).contains(KeepPost.Kind.KNIGHT, KeepPost.Kind.BALLISTA, KeepPost.Kind.GATE_GUARD, KeepPost.Kind.HALL);
+        int lamps = 0;
+        for (var piece : plan.pieces())
+        {
+            for (int lamp : piece.lamps())
+            {
+                lamps++;
+                int code = plan.code(KeepPlan.x(lamp), KeepPlan.y(lamp), KeepPlan.z(lamp));
+                int behind = KeepBlock.facing(code) + 2 & 3;
+                assertThat(KeepBlock.of(plan.code(KeepPlan.x(lamp) + DX[behind], KeepPlan.y(lamp), KeepPlan.z(lamp) + DZ[behind])).isSolid()).isTrue();
+            }
+        }
+        assertThat(lamps).isEqualTo(4);
+        // Its halls hold halberdiers, not the keep's clergy
+        for (int index = 0; index < plan.posts().size(); index++)
+        {
+            if (plan.posts().get(index).kind() == KeepPost.Kind.HALL)
+                assertThat(net.voxelindustry.voidheart.common.invasion.keep.army.KeepGarrison.troop(plan, index))
+                        .isEqualTo(net.voxelindustry.voidheart.common.invasion.keep.army.KeepGarrison.Troop.HALLEBARDIER);
+        }
+    }
+
+    @Test
+    void aSeedTurnedKeepsItsTurnsAndAKeepsPlanIsNotAnOutposts()
+    {
+        for (long seed = -40; seed < 40; seed++)
+        {
+            for (int turns = 0; turns < 4; turns++)
+                assertThat(KeepPlan.of(KeepPlan.seedTurned(seed * 0x9E3779B97F4A7C15L, turns)).turns()).isEqualTo(turns);
+        }
+        assertThat(KeepPlan.of(41).isOutpost()).isFalse();
+        assertThat(KeepPlan.of(41)).isNotSameAs(KeepPlan.outpost(41));
     }
 
     private static boolean open(KeepPlan plan, int x, int y, int z)

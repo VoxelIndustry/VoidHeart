@@ -47,7 +47,7 @@ public final class KeepGarrison
         var post = plan.posts().get(index);
         return switch (post.kind())
         {
-            case HALL -> post.piece() == 0 ? KEEP_HALLS[Math.floorMod(post.y() / KeepPlan.LEVEL_PITCH, KEEP_HALLS.length)] : Troop.HALLEBARDIER;
+            case HALL -> post.piece() == 0 && !plan.isOutpost() ? KEEP_HALLS[Math.floorMod(post.y() / KeepPlan.LEVEL_PITCH, KEEP_HALLS.length)] : Troop.HALLEBARDIER;
             case SENTRY -> Troop.HALLEBARDIER;
             // The gatehouse's posts come in pairs, the one facing out a halberd and the one inside a shield; the inner wall's gate is all shields
             case GATE_GUARD -> post.stage() == KeepStage.CURTAIN && gatePair(plan, index) == 0 ? Troop.HALLEBARDIER : Troop.GUARD;

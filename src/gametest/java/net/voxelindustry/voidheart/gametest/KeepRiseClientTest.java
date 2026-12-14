@@ -14,6 +14,7 @@ import net.voxelindustry.voidheart.common.content.atelier.AtelierPropBlock;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBlock;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBlocks;
+import net.voxelindustry.voidheart.common.invasion.keep.KeepHolding;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepPiece;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepPlan;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepState;
@@ -137,7 +138,8 @@ public class KeepRiseClientTest implements FabricClientGameTest
             {
                 var block = KeepBlock.of(keep.codes()[at]);
                 var pos = new BlockPos(node.x() + keep.x(at), state.base() + keep.y(at), node.z() + keep.z(at));
-                if (pos.equals(chest) || block == KeepBlock.LAMP || level.isOutsideBuildHeight(pos))
+                // The tear is hung in the top chamber by its holding, not by the plan
+                if (pos.equals(chest) || block == KeepBlock.LAMP || level.isOutsideBuildHeight(pos) || pos.equals(KeepHolding.tearPos(state)))
                     continue;
                 var expected = KeepBlocks.state(keep.codes()[at]);
                 expect(level.getBlockState(pos).getBlock() == expected.getBlock(), "The keep should have set " + expected + " at " + pos + ", found " + level.getBlockState(pos));
@@ -147,7 +149,8 @@ public class KeepRiseClientTest implements FabricClientGameTest
             expect(level.getBlockState(chest).is(Blocks.CHEST), "The keep should leave a chest in its wall be");
             expect(level.getBlockState(clutter).isAir(), "The keep should clear its first hall");
             int[] tear = KeepPlan.of(state.seed()).tear();
-            expect(level.getBlockState(new BlockPos(node.x() + tear[0], state.base() + tear[1], node.z() + tear[2])).isAir(), "The tear's place should stand open");
+            var hung = level.getBlockState(new BlockPos(node.x() + tear[0], state.base() + tear[1], node.z() + tear[2]));
+            expect(hung.isAir() || hung.is(net.voxelindustry.voidheart.common.invasion.InvasionContent.KEEP_TEAR), "The tear's place should stand open for the tear, found " + hung);
         });
     }
 

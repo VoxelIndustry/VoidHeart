@@ -70,11 +70,11 @@ public final class KeepGarrisons
             return;
         long now = level.getGameTime();
         boolean muster = now % MUSTER_EVERY == 0;
-        for (var keep : keeps.all())
+        for (var keep : keeps.sites())
         {
             if (keep.base() == KeepBreach.NO_BASE || keep.raised() == 0)
                 continue;
-            var plan = KeepPlan.of(keep.seed());
+            var plan = keep.plan();
             if (muster)
                 lookOver(level, keep, plan);
             boolean changed = false;

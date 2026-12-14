@@ -29,7 +29,9 @@ public enum KeepBlock
     /** A wall lamp hung on the wall behind it, facing away from it. Written dark and lit once its piece has landed. */
     LAMP,
     /** A spike standing up in a pit. */
-    SPIKE;
+    SPIKE,
+    /** An outpost's signal beacon on its tower's roof, feeding its keep. */
+    BEACON;
 
     private static final KeepBlock[] VALUES       = values();
     private static final int         KIND_MASK    = 0x3F;

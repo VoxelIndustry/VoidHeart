@@ -94,7 +94,9 @@ public final class Keeps
             // A broken node stays at its worst for as long as the keep stands, as under a flesh breach
             taint.set(keep.node(), FoundationBalance.MAX_TAINT);
             boolean loaded = level.isPositionEntityTicking(new BlockPos(keep.x(), level.getSeaLevel(), keep.z()));
+            keep.setOutposts(KeepOutposts.standing(keeps, keep));
             keep.setProgress(KeepClock.advance(keep.progress(), minutes, loaded, keep.outposts()));
+            KeepOutposts.plantDue(level, keep);
         }
         keeps.changed();
     }
@@ -115,7 +117,8 @@ public final class Keeps
     }
 
     /**
-     * How far into a standing keep someone is: in its top chamber, or within its walls, its apron before its curtain rises; or null outside them all.
+     * How far into a standing keep someone is: in its top chamber, or within its walls, its apron before its curtain rises, or an outpost's ring; or null
+     * outside them all.
      */
     public static @Nullable KeepGround groundUnder(ServerLevel level, Entity entity)
     {
@@ -123,15 +126,15 @@ public final class Keeps
         if (keeps.isEmpty())
             return null;
         KeepGround deepest = null;
-        for (var keep : keeps.all())
+        for (var keep : keeps.sites())
         {
             if (keep.base() == KeepBreach.NO_BASE || keep.raised() == 0)
                 continue;
             double dx = entity.getX() - (keep.x() + 0.5), dz = entity.getZ() - (keep.z() + 0.5);
-            int walls = keep.stage() == KeepStage.KEEP ? KeepPlan.KEEP_HALF + KeepPlan.APRON : KeepPlan.CURTAIN;
+            int walls = keep.isOutpost() ? KeepPlan.OUTPOST_RING : keep.stage() == KeepStage.KEEP ? KeepPlan.KEEP_HALF + KeepPlan.APRON : KeepPlan.CURTAIN;
             if (Math.max(Math.abs(dx), Math.abs(dz)) > walls + 0.5)
                 continue;
-            if (KeepPlan.inChamber(dx, entity.getY() - keep.base(), dz))
+            if (!keep.isOutpost() && KeepPlan.inChamber(dx, entity.getY() - keep.base(), dz))
                 return KeepGround.CHAMBER;
             deepest = KeepGround.WARD;
         }

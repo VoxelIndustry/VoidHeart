@@ -195,7 +195,7 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
                 InvasionContent.BREACH_TENTACLE, InvasionContent.BREACH_VEIN, InvasionContent.BREACH_PUSTULE, InvasionContent.FLESH_NEXUS,
                 InvasionContent.BREACH_CAPILLARY, InvasionContent.BREACH_ARTERY, InvasionContent.BREACH_ARTERY_DRAPE, InvasionContent.SEVERED_TISSUE))
             hoe.add(block.builtInRegistryHolder().key());
-        for (var block : java.util.List.of(InvasionContent.BREACH_GRISTLE, InvasionContent.BREACH_BONE, InvasionContent.RIB_BONE))
+        for (var block : java.util.List.of(InvasionContent.BREACH_GRISTLE, InvasionContent.BREACH_BONE, InvasionContent.RIB_BONE, InvasionContent.OUTPOST_BEACON))
             pickaxeMineable.add(block.builtInRegistryHolder().key());
         // Knitted flesh is cut as flesh is, kneaded earth dug as clay is
         builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false).add(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.KNITTED_FLESH_BLOCK

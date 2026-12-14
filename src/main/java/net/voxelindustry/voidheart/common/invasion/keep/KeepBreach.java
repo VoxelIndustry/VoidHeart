@@ -14,6 +14,11 @@ public final class KeepBreach
 {
     /** A base not yet found, before the keep's ground was first loaded. */
     public static final int NO_BASE = Integer.MIN_VALUE;
+    /** Ley node ids take the low 60 bits; an outpost's id carries its slot past them, beside its keep's node. */
+    private static final int  SLOT_SHIFT = 60;
+    private static final long NODE_MASK  = (1L << SLOT_SHIFT) - 1;
+    /** How many outposts one keep can hold at once, by slot. */
+    public static final int   SLOTS      = 7;
 
     public static final Codec<KeepBreach> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("node").forGetter(KeepBreach::node),
@@ -28,11 +33,13 @@ public final class KeepBreach
             Codec.LONG_STREAM.optionalFieldOf("garrison", LongStream.empty()).forGetter(keep -> LongStream.of(keep.garrison)),
             Codec.LONG.optionalFieldOf("last_reman", 0L).forGetter(KeepBreach::lastReman),
             Codec.LONG.optionalFieldOf("last_sortie", 0L).forGetter(KeepBreach::lastSortie),
-            KeepHold.CODEC.optionalFieldOf("hold").forGetter(keep -> Optional.of(keep.hold))
-    ).apply(instance, (node, x, z, brokeAt, seed, progress, outposts, base, raised, garrison, lastReman, lastSortie, hold) ->
+            KeepHold.CODEC.optionalFieldOf("hold").forGetter(keep -> Optional.of(keep.hold)),
+            Codec.DOUBLE.optionalFieldOf("next_outpost", 0D).forGetter(KeepBreach::nextOutpost)
+    ).apply(instance, (node, x, z, brokeAt, seed, progress, outposts, base, raised, garrison, lastReman, lastSortie, hold, nextOutpost) ->
     {
         var keep = new KeepBreach(node, x, z, brokeAt, seed, progress, outposts, base, raised);
         keep.hold = hold.orElseGet(KeepHold::new);
+        keep.setNextOutpost(nextOutpost);
         keep.garrison = garrison.toArray();
         keep.lastReman = lastReman;
         keep.lastSortie = lastSortie;
@@ -53,6 +60,7 @@ public final class KeepBreach
     private long   lastReman;
     private long   lastSortie;
     private KeepHold hold = new KeepHold();
+    private double nextOutpost;
     /** Since when someone has stood within its sorties' reach, unsaved: -1 while nobody does. */
     private long   noticedFrom = -1;
 
@@ -77,6 +85,52 @@ public final class KeepBreach
     public long node()
     {
         return node;
+    }
+
+    /** The id an outpost of a keep holds in a slot, from 0 to {@link #SLOTS} less one. */
+    public static long outpostId(long keepNode, int slot)
+    {
+        return keepNode & NODE_MASK | (long) (slot + 1) << SLOT_SHIFT;
+    }
+
+    /** Whether this is one of a keep's outposts rather than a keep. */
+    public boolean isOutpost()
+    {
+        return node >>> SLOT_SHIFT != 0;
+    }
+
+    /** The node of the keep it serves: its own for a keep. */
+    public long keepNode()
+    {
+        return node & NODE_MASK;
+    }
+
+    /** Which of its keep's slots an outpost holds, or -1 for a keep. */
+    public int slot()
+    {
+        return (int) (node >>> SLOT_SHIFT) - 1;
+    }
+
+    /** The fortress it raises: a keep's, or an outpost's smaller one. */
+    public KeepPlan plan()
+    {
+        return isOutpost() ? KeepPlan.outpost(seed) : KeepPlan.of(seed);
+    }
+
+    /** Minutes on its clock from which a keep plants its next outpost. */
+    public double nextOutpost()
+    {
+        return nextOutpost;
+    }
+
+    public void setNextOutpost(double nextOutpost)
+    {
+        this.nextOutpost = Double.isFinite(nextOutpost) ? Math.max(0, nextOutpost) : 0;
+    }
+
+    public void setOutposts(int outposts)
+    {
+        this.outposts = Math.max(0, outposts);
     }
 
     public int x()
