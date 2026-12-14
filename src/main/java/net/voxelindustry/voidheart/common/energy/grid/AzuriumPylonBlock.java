@@ -4,6 +4,8 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -20,6 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -31,11 +34,14 @@ import static net.minecraft.world.level.block.BaseEntityBlock.createTickerHelper
  * A voidstone stem whose gold claws hold an azurium bundle placed on top. The bundle sets the pylon's field and cap; without one it stands dark.
  * Placed against a ceiling it hangs upside down, holding its bundle below.
  * <p>
+ * A redstone signal opens its claws and takes it out of the grid until the signal ends, its bundle left standing in them dark.
+ * <p>
  * Azurium bundles only drop themselves to silk touch, so the claws hand theirs back whole: when the pylon breaks, and when the bundle is mined off them.
  */
 public class AzuriumPylonBlock extends Block implements EntityBlock
 {
     public static final BooleanProperty HANGING = BlockStateProperties.HANGING;
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 
     private static final VoxelShape SHAPE = Shapes.or(
             Block.box(3, 0, 3, 13, 3, 13),
@@ -56,19 +62,50 @@ public class AzuriumPylonBlock extends Block implements EntityBlock
     public AzuriumPylonBlock(Properties properties)
     {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(HANGING, false));
+        registerDefaultState(defaultBlockState().setValue(HANGING, false).setValue(POWERED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(HANGING);
+        builder.add(HANGING, POWERED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context)
     {
-        return defaultBlockState().setValue(HANGING, context.getClickedFace() == Direction.DOWN);
+        return defaultBlockState().setValue(HANGING, context.getClickedFace() == Direction.DOWN)
+                .setValue(POWERED, context.getLevel().hasNeighborSignal(context.getClickedPos()));
+    }
+
+    /**
+     * Whether a redstone signal holds it out of the grid.
+     */
+    public static boolean disabled(BlockState state)
+    {
+        return state.hasProperty(POWERED) && state.getValue(POWERED);
+    }
+
+    /**
+     * Also read here, since a pylon set by a command or a structure skips {@link #getStateForPlacement}.
+     */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston)
+    {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        if (!oldState.is(this))
+            neighborChanged(state, level, pos, this, null, movedByPiston);
+    }
+
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston)
+    {
+        boolean powered = level.hasNeighborSignal(pos);
+        if (!(level instanceof ServerLevel serverLevel) || powered == state.getValue(POWERED))
+            return;
+        level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_CLIENTS);
+        level.playSound(null, pos, powered ? SoundEvents.CHAIN_PLACE : SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 0.6F, powered ? 0.7F : 1.1F);
+        VoidGrid.markDirty(serverLevel);
     }
 
     /**

@@ -18,6 +18,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameCoreTile;
+import net.voxelindustry.voidheart.common.energy.grid.AzuriumPylonBlock;
 import net.voxelindustry.voidheart.common.energy.grid.AzuriumPylonTile;
 import net.voxelindustry.voidheart.common.energy.grid.PylonBundle;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGridContent;
@@ -185,8 +186,8 @@ public final class VoidGridRender
         {
             var pos = pylon.getBlockPos();
             var bundle = pylon.bundle();
-            // A lantern holds no field to show
-            boolean shown = bundle.radius() > 0
+            // A lantern holds no field to show, nor a pylon a redstone signal holds out of the grid
+            boolean shown = bundle.radius() > 0 && !AzuriumPylonBlock.disabled(pylon.getBlockState())
                     && (pos.equals(looked) || holding && player.position().distanceToSqr(Vec3.atCenterOf(pos)) < FIELD_SHOW_DISTANCE * FIELD_SHOW_DISTANCE);
             var field = shown ? FIELDS.computeIfAbsent(pos, key -> new FieldState()) : FIELDS.get(pos);
             if (field != null)
