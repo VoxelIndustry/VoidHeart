@@ -73,6 +73,18 @@ public final class VoidGrid
 
     private boolean dirty = true;
     private long    lastRebuild;
+    private Flow    flow  = Flow.EMPTY;
+
+    /**
+     * What the grid passed over the last display window, as tables seeing the network show it.
+     *
+     * @param layout   the layout the window was measured on, whose pylons {@code pylons} follows
+     * @param supplied what each source and store gave per tick
+     */
+    public record Flow(GridLayout layout, List<VoidGridLedger.PylonDisplay> pylons, Map<BlockPos, Long> supplied, java.util.Set<BlockPos> holders)
+    {
+        static final Flow EMPTY = new Flow(GridLayout.EMPTY, List.of(), Map.of(), java.util.Set.of());
+    }
 
     private VoidGrid()
     {
@@ -202,6 +214,11 @@ public final class VoidGrid
         return ledger.layout();
     }
 
+    public Flow flow()
+    {
+        return flow;
+    }
+
     private void rebuild(ServerLevel level, long time)
     {
         dirty = false;
@@ -324,6 +341,7 @@ public final class VoidGrid
     {
         var layout = ledger.layout();
         var displays = ledger.takeDisplay();
+        flow = new Flow(layout, displays, ledger.takeSupplied(), java.util.Set.copyOf(ledger.holders()));
         var shown = new HashMap<BlockPos, VoidGridLedger.PylonDisplay>();
         for (int i = 0; i < layout.pylons().size(); i++)
             shown.put(layout.pylons().get(i).pos(), displays.get(i));
