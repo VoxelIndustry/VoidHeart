@@ -278,6 +278,7 @@ public class VoidHeartClient implements ClientModInitializer
         // Leaving a world stops its sounds without a last tick, so the hums it played are forgotten with it
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> net.voxelindustry.voidheart.client.sound.MachineHum.clear());
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.BREACH_CORE_TILE, net.voxelindustry.voidheart.client.render.invasion.BreachTearRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.KEEP_TEAR_TILE, net.voxelindustry.voidheart.client.render.invasion.KeepTearRender::new);
         net.voxelindustry.voidheart.client.render.invasion.InvasionClient.register();
         net.voxelindustry.voidheart.client.render.keep.RisingPieceRender.register();
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.TUBE_LATTICE_TILE,

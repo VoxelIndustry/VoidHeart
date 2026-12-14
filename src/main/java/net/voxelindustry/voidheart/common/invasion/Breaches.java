@@ -285,6 +285,18 @@ public final class Breaches
     }
 
     /**
+     * Scars a node whose keep was closed, by the flesh's rules: the node is left at its scar's taint, and a breach breaking there again is weaker. A keep
+     * leaves no mass, and a breach after it grows a rib fewer than the most.
+     */
+    public static void scarKeep(ServerLevel level, long node)
+    {
+        var state = BreachState.get(level);
+        var scar = state.scar(node);
+        state.scar(scar == null ? new BreachScar(node, 1, 0, InvasionBalance.RIBS) : scar.closedAgain(scar.mass(), scar.ribs()));
+        LeyTaintState.get(level).set(node, InvasionBalance.SCAR_TAINT_FLOOR);
+    }
+
+    /**
      * How far from its middle the farthest column a front took lies, and at least so far.
      */
     private static int farthest(FleshFront front, int taken, int atLeast)

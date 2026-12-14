@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.stream.LongStream;
 
 /**
@@ -26,10 +27,12 @@ public final class KeepBreach
             Codec.INT.optionalFieldOf("raised", 0).forGetter(KeepBreach::raised),
             Codec.LONG_STREAM.optionalFieldOf("garrison", LongStream.empty()).forGetter(keep -> LongStream.of(keep.garrison)),
             Codec.LONG.optionalFieldOf("last_reman", 0L).forGetter(KeepBreach::lastReman),
-            Codec.LONG.optionalFieldOf("last_sortie", 0L).forGetter(KeepBreach::lastSortie)
-    ).apply(instance, (node, x, z, brokeAt, seed, progress, outposts, base, raised, garrison, lastReman, lastSortie) ->
+            Codec.LONG.optionalFieldOf("last_sortie", 0L).forGetter(KeepBreach::lastSortie),
+            KeepHold.CODEC.optionalFieldOf("hold").forGetter(keep -> Optional.of(keep.hold))
+    ).apply(instance, (node, x, z, brokeAt, seed, progress, outposts, base, raised, garrison, lastReman, lastSortie, hold) ->
     {
         var keep = new KeepBreach(node, x, z, brokeAt, seed, progress, outposts, base, raised);
+        keep.hold = hold.orElseGet(KeepHold::new);
         keep.garrison = garrison.toArray();
         keep.lastReman = lastReman;
         keep.lastSortie = lastSortie;
@@ -49,6 +52,7 @@ public final class KeepBreach
     private long[] garrison = new long[0];
     private long   lastReman;
     private long   lastSortie;
+    private KeepHold hold = new KeepHold();
     /** Since when someone has stood within its sorties' reach, unsaved: -1 while nobody does. */
     private long   noticedFrom = -1;
 
@@ -184,6 +188,12 @@ public final class KeepBreach
     public void setLastSortie(long lastSortie)
     {
         this.lastSortie = lastSortie;
+    }
+
+    /** The fight for its top chamber. */
+    public KeepHold hold()
+    {
+        return hold;
     }
 
     public long noticedFrom()

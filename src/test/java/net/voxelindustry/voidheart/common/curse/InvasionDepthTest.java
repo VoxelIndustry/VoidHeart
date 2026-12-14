@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.curse;
 
 import net.voxelindustry.voidheart.common.invasion.HarvestStage;
+import net.voxelindustry.voidheart.common.invasion.keep.KeepGround;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,5 +54,21 @@ class InvasionDepthTest
     void theOvercastStaysShallowerThanTheFlesh()
     {
         assertThat(CorruptionBalance.OVERCAST_CALLED.ceiling()).isLessThan(CorruptionBalance.BREACH.ceiling());
+    }
+
+    @Test
+    void aKeepReachesWithinItsWallsAndDeeperAtItsTop()
+    {
+        assertThat(InvasionDepth.of(null, null, KeepGround.WARD)).isEqualTo(CorruptionBalance.KEEP);
+        assertThat(InvasionDepth.of(null, null, KeepGround.CHAMBER)).isEqualTo(CorruptionBalance.KEEP_CHAMBER);
+        assertThat(CorruptionBalance.KEEP_CHAMBER.ceiling()).isGreaterThan(CorruptionBalance.KEEP.ceiling());
+        assertThat(InvasionDepth.of(HarvestStage.CALL, null, null)).isEqualTo(CorruptionBalance.BREACH_CALL);
+    }
+
+    @Test
+    void inAKeepAndOnFleshTheDeeperHolds()
+    {
+        assertThat(InvasionDepth.of(HarvestStage.HARVEST, null, KeepGround.CHAMBER)).isEqualTo(CorruptionBalance.BREACH_HARVEST);
+        assertThat(InvasionDepth.of(HarvestStage.RIBCAGE, HarvestStage.GATHERING, KeepGround.CHAMBER)).isEqualTo(CorruptionBalance.KEEP_CHAMBER);
     }
 }

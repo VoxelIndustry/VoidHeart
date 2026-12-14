@@ -163,9 +163,46 @@ public final class KeepPlan
         return turn(0, CHAMBER_FEET, -3);
     }
 
+    /** Where feet stand in the courtyard before the keep's door, facing in. */
+    public int[] door()
+    {
+        return turn(0, 0, KEEP_HALF + 2);
+    }
+
+    /**
+     * The way up the keep from before its door to the top chamber: in at the door, then the foot and the head of each hall's flight, ending beside the
+     * tear. Each stop is near enough the last for a troop to find its way between them.
+     */
+    public List<int[]> climb()
+    {
+        var stops = new ArrayList<int[]>();
+        stops.add(door());
+        stops.add(turn(0, 0, KEEP_HALF - 2));
+        int row = -(KEEP_HALF - 1);
+        for (int level = 0; level < HALLS; level++)
+        {
+            int floor = level * LEVEL_PITCH;
+            stops.add(turn(-5, floor, row, level & 3));
+            stops.add(turn(1, floor + LEVEL_PITCH, row, level & 3));
+        }
+        stops.add(turn(0, CHAMBER_FEET, 2));
+        return stops;
+    }
+
+    /** Whether a place, from the tear's column at the keep's base, lies in the top chamber where its holders stand. */
+    public static boolean inChamber(double dx, double dy, double dz)
+    {
+        return Math.abs(dx) < KEEP_HALF && Math.abs(dz) < KEEP_HALF && dy >= CHAMBER_FEET - 0.5 && dy < KEEP_ROOF;
+    }
+
     private int[] turn(int u, int y, int v)
     {
-        int[] at = turned(u, v, turns);
+        return turn(u, y, v, 0);
+    }
+
+    private int[] turn(int u, int y, int v, int quarters)
+    {
+        int[] at = turned(u, v, turns + quarters);
         return new int[] { at[0], y, at[1] };
     }
 

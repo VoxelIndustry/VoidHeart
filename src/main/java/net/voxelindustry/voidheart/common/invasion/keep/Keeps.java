@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.voxelindustry.voidheart.common.content.research.DiscoveryPlaces;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
@@ -111,6 +112,30 @@ public final class Keeps
     {
         return KeepState.get(level).all().stream()
                 .min(Comparator.comparingDouble(keep -> sq(keep.x() + 0.5 - x) + sq(keep.z() + 0.5 - z)));
+    }
+
+    /**
+     * How far into a standing keep someone is: in its top chamber, or within its walls, its apron before its curtain rises; or null outside them all.
+     */
+    public static @Nullable KeepGround groundUnder(ServerLevel level, Entity entity)
+    {
+        var keeps = KeepState.get(level);
+        if (keeps.isEmpty())
+            return null;
+        KeepGround deepest = null;
+        for (var keep : keeps.all())
+        {
+            if (keep.base() == KeepBreach.NO_BASE || keep.raised() == 0)
+                continue;
+            double dx = entity.getX() - (keep.x() + 0.5), dz = entity.getZ() - (keep.z() + 0.5);
+            int walls = keep.stage() == KeepStage.KEEP ? KeepPlan.KEEP_HALF + KeepPlan.APRON : KeepPlan.CURTAIN;
+            if (Math.max(Math.abs(dx), Math.abs(dz)) > walls + 0.5)
+                continue;
+            if (KeepPlan.inChamber(dx, entity.getY() - keep.base(), dz))
+                return KeepGround.CHAMBER;
+            deepest = KeepGround.WARD;
+        }
+        return deepest;
     }
 
     private static double sq(double value)

@@ -70,6 +70,8 @@ public final class InvasionDatagen
                 plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/breach_acid"))));
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.BREACH_CORE,
                 plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/breach_core"))));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.KEEP_TEAR,
+                plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/keep_tear"))));
         veins(generator);
         pustules(generator);
         arteries(generator);

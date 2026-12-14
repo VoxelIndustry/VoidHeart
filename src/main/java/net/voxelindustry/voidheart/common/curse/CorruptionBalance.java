@@ -36,6 +36,9 @@ public final class CorruptionBalance
     // Anywhere under a gathering breach's overcast, flesh or not, as deep as a middling dungeon, and deeper once its sky tear is called
     public static final VoidDepth OVERCAST        = VoidDepth.filling("overcast", 40);
     public static final VoidDepth OVERCAST_CALLED = VoidDepth.filling("overcast_called", 50);
+    /** Within a keep's walls, as deep as standing on flesh, and deeper in its top chamber by the tear. */
+    public static final VoidDepth KEEP         = VoidDepth.filling("keep", 64);
+    public static final VoidDepth KEEP_CHAMBER = VoidDepth.filling("keep_chamber", 85);
 
     /** How fast corruption falls away out of the void's reach, so a full gauge empties in a little over two hours of play. */
     public static final float FADE_PER_MINUTE = 1;
