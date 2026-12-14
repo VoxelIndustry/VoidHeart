@@ -236,11 +236,10 @@ public final class RuneForetelling
         };
         @Nullable MutableComponent costs = switch (temper)
         {
-            case SEARING -> Component.translatable(key + ".costs", number(RuneBalance.SEARING_DURATION), number(RuneBalance.SEARING_REST));
+            case SEARING -> Component.translatable(key + ".costs", number(RuneBalance.SEARING_DURATION));
             // A Still bolt flies slower; every other form gathers before it acts, for as long as the form line says
             case STILL -> cast.form() == Glyph.BOLT ? Component.translatable(key + ".costs.bolt", number(RuneBalance.STILL_SPEED))
                                                     : Component.translatable(key + ".costs");
-            case DEEP -> inVoid ? null : Component.translatable(key + ".costs", number(RuneBalance.DEEP_OUT_OF_VOID));
             case SCOURED -> Component.translatable(key + ".costs");
             case FOULED, TEETH -> Component.translatable(KEY + "corrupts", corruption);
             default -> null;

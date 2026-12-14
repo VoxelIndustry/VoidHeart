@@ -13,8 +13,13 @@ public final class RuneBalance
     public static final int TABLE_TANK         = 1_000;
 
     /** Essence of its rune's element a Rune Staff holds at least, and how many casts it holds once its rune asks more than that allows. */
-    public static final int    STAFF_CHARGE          = 1_000;
-    public static final int    STAFF_CASTS           = 8;
+    public static final int    STAFF_CHARGE          = 3_000;
+    public static final int    STAFF_CASTS           = 12;
+    /**
+     * How much harder a rune let go by hand or laid in the world strikes than the base harms below say, and every litany with it: enough that a staff
+     * holds its own beside a netherite blade in the Daedalus. A weapon's or armor's rune, which rides on blows already struck, keeps the base.
+     */
+    public static final float  CAST_DAMAGE_SCALE     = 3;
     /** Essence a cast draws: a base, and more the heavier the rune. */
     public static final int    CAST_BASE             = 10;
     public static final int    CAST_PER_WEIGHT       = 3;
@@ -209,14 +214,15 @@ public final class RuneBalance
     // Tempers
     public static final float  SEARING_STRENGTH      = 1.5F;
     public static final float  SEARING_DURATION      = 0.6F;
-    public static final float  SEARING_REST          = 2;
+    // Searing pays for its strength in weight and in shorter effects, not in a longer rest, which left it weaker than plain
+    public static final float  SEARING_REST          = 1;
     public static final float  STILL_DURATION        = 1.6F;
     public static final float  STILL_SPEED           = 0.6F;
     /** Charge a Wrung rune drinks back for each point of harm it does. */
     public static final float  WRUNG_CHARGE_PER_HARM = 4;
     public static final float  DEEP_RANGE            = 1.5F;
-    public static final float  DEEP_IN_VOID          = 1.25F;
-    public static final float  DEEP_OUT_OF_VOID      = 0.75F;
+    public static final float  DEEP_IN_VOID          = 1.5F;
+    public static final float  DEEP_OUT_OF_VOID      = 1;
     public static final float  FOULED_STRENGTH       = 1.4F;
     public static final int    FOULED_CORRUPTION     = 2;
 
@@ -349,7 +355,8 @@ public final class RuneBalance
             case BRINK, HEARTBREAK, GAZE, CONCORD -> 5;
 
             case SEARING, STILL, SCOURED -> 5;
-            case WRUNG, DEEP -> 10;
+            case DEEP -> 5;
+            case WRUNG -> 10;
             case CLEAR -> 15;
             // Paid in corruption on each use instead
             case FOULED, TEETH -> 0;

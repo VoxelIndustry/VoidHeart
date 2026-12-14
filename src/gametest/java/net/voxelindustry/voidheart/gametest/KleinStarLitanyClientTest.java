@@ -85,7 +85,7 @@ public class KleinStarLitanyClientTest implements FabricClientGameTest
             waitForClient(context, TOLD_TICKS, "Expected the client told it knows the litany", minecraft -> Litanies.knows(minecraft.player, KleinStarLitany.ID));
             giveStaff(server);
             int capacity = server.computeOnServer(minecraft -> RuneHolders.capacity(player(minecraft).getMainHandItem()));
-            expect(capacity == RuneBalance.STAFF_CASTS * COST, "Expected the staff to hold eight stars' worth of Contravoid, holds up to " + capacity);
+            expect(capacity == RuneBalance.STAFF_CASTS * COST, "Expected the staff to hold twelve stars' worth of Contravoid, holds up to " + capacity);
             castAt(context, server);
             expect(stars(server) == 0, "Expected no star for a player who can't bear the litany's weight");
             expect(charge(server) == RuneBalance.STAFF_CHARGE, "Expected nothing paid for a refused cast, holds " + charge(server));

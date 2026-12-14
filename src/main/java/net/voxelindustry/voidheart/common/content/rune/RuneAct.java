@@ -37,6 +37,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
 {
     /** Set while a rune's own damage lands, so the sin of the weapon in hand neither raises it again nor learns from it twice. */
     private static boolean landing;
+    /** The element of the rune whose hurt is landing now, for those who tell one harm from another. */
+    private static @Nullable Glyph landingElement;
     /** The creature a weapon's blow just struck, while that blow's rune answers. */
     private static @Nullable LivingEntity followed;
 
@@ -82,6 +84,14 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     public static boolean isLanding()
     {
         return landing;
+    }
+
+    /**
+     * The element of the rune whose hurt is landing now, or null outside one.
+     */
+    public static @Nullable Glyph landingElement()
+    {
+        return landing ? landingElement : null;
     }
 
     // Who it reaches
@@ -181,7 +191,9 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         boolean[] landed = new boolean[1];
         // An armor rune answering this very hit lands inside it, and must leave it still marked as a rune's own when it returns
         boolean outer = landing;
+        var outerElement = landingElement;
         landing = true;
+        landingElement = cast.element();
         // The cooldown the blow left, kept so a hurt the creature refuses leaves it as it was
         boolean followsBlow = target == followed;
         int armed = target.damageCooldownTime;
@@ -189,7 +201,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         {
             if (followsBlow)
                 target.damageCooldownTime = 0;
-            Runnable hit = () -> landed[0] = target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), RuneOutcome.damage(colour, tempering, base));
+            float scale = answersForGear() ? 1 : RuneBalance.CAST_DAMAGE_SCALE;
+            Runnable hit = () -> landed[0] = target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), RuneOutcome.damage(colour, tempering, base) * scale);
             // What a weapon or armor rune or a Graven Mark deals, however late it lands, sets off no gear in turn, so two runed players never trade answers
             if (answersForGear())
                 GearRunes.quietly(hit);
@@ -199,6 +212,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         finally
         {
             landing = outer;
+            landingElement = outerElement;
         }
         if (!landed[0])
         {
