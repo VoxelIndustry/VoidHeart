@@ -35,6 +35,23 @@ class DistillStepTest
         return new int[]{made, taken};
     }
 
+    /**
+     * Progress paid at the full price can cover a unit once a catalyst lowers it: the band asks nothing, and run on nothing still makes that unit.
+     */
+    @Test
+    void progressPaidBeforeACatalystMakesItsUnitWithoutAsking()
+    {
+        var band = new DistillStep.Band(DistillRung.FIERY, 2, DistillPace.STEADY, DistillCatalyst.FRACTAL_SEED.costFactor(), 1);
+        var progress = DistillRung.FIERY.energy() * 0.75;
+
+        assertThat(progress).isGreaterThanOrEqualTo(band.unitEnergy());
+        assertThat(DistillStep.ask(band, 1, PLENTY, progress)).isZero();
+        var step = DistillStep.run(band, 1, PLENTY, progress, 0);
+        assertThat(step.made()).isEqualTo(1);
+        assertThat(step.inputTaken()).isEqualTo(1);
+        assertThat(step.progress()).isCloseTo(progress - band.unitEnergy(), within(1e-9));
+    }
+
     @Test
     void aFullContravoidBandMakesHalfAUnitATick()
     {

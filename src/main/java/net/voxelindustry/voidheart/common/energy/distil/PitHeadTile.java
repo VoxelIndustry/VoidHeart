@@ -163,19 +163,6 @@ public class PitHeadTile extends TileBase implements WorldlyContainer
             bands[i] = new DistillStep.Band(band.rung(), band.coils(), pace, DistillCatalyst.costFactorOf(catalyst), taint);
         }
 
-        // What a band made goes down to the band below first; its taps take only what is left
-        for (int i = 0; i + 1 < depth; i++)
-        {
-            if (!active[i + 1])
-                continue;
-            var moved = Math.min(outputs[i], DistillBalance.BAND_TANK - inputs[i + 1]);
-            if (moved > 0)
-            {
-                outputs[i] -= moved;
-                inputs[i + 1] += moved;
-            }
-        }
-
         if (catalyst == null && anyActive && startCatalyst())
             for (int i = 0; i < depth; i++)
                 bands[i] = new DistillStep.Band(bands[i].rung(), bands[i].coils(), pace, DistillCatalyst.costFactorOf(catalyst), bands[i].taintFactor());
@@ -187,7 +174,8 @@ public class PitHeadTile extends TileBase implements WorldlyContainer
             if (!active[i])
                 continue;
             asks[i] = DistillStep.ask(bands[i], inputs[i], DistillBalance.BAND_TANK - outputs[i], progress[i]);
-            if (asks[i] <= 0)
+            // Asking nothing with units it could make means its progress already pays for them, as when a catalyst lowers the price: it still runs
+            if (bands[i].possible(inputs[i], DistillBalance.BAND_TANK - outputs[i]) <= 0)
                 states[i] = outputs[i] >= DistillBalance.BAND_TANK ? BandState.FULL : BandState.DRY;
             total += asks[i];
         }
@@ -199,9 +187,9 @@ public class PitHeadTile extends TileBase implements WorldlyContainer
         var shares = DistillStep.share(asks, drawn);
         for (int i = 0; i < depth; i++)
         {
-            if (asks[i] <= 0)
+            if (!active[i])
                 continue;
-            if (shares[i] <= 0)
+            if (asks[i] > 0 && shares[i] <= 0)
                 states[i] = BandState.STARVED;
             var step = DistillStep.run(bands[i], inputs[i], DistillBalance.BAND_TANK - outputs[i], progress[i], shares[i]);
             if (bands[i].rung().input() > 0)
@@ -211,6 +199,7 @@ public class PitHeadTile extends TileBase implements WorldlyContainer
             if (bands[i].rung().tainting() && step.made() > 0)
                 pendingTaint += step.made() * DistillTaint.perUnit(pace);
         }
+        passDown(depth, active);
         updateWorking(level, depth, active, shares);
         hazeWorking = depth > DistillRung.CONTRAVOID.band() && active[DistillRung.CONTRAVOID.band()] && shares[DistillRung.CONTRAVOID.band()] > 0;
 
@@ -232,6 +221,25 @@ public class PitHeadTile extends TileBase implements WorldlyContainer
         meter.record(total, drawn);
         if (level.getGameTime() % 20 == 0)
             setChanged();
+    }
+
+    /**
+     * Sends what each band made, this tick's included, down to the band below while that band runs and has room, before any tap can take it; the taps
+     * take only what is left.
+     */
+    private void passDown(int depth, boolean[] active)
+    {
+        for (int i = 0; i + 1 < depth; i++)
+        {
+            if (!active[i + 1])
+                continue;
+            var moved = Math.min(outputs[i], DistillBalance.BAND_TANK - inputs[i + 1]);
+            if (moved > 0)
+            {
+                outputs[i] -= moved;
+                inputs[i + 1] += moved;
+            }
+        }
     }
 
     /**

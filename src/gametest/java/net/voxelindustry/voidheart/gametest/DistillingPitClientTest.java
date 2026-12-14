@@ -576,14 +576,13 @@ public class DistillingPitClientTest implements FabricClientGameTest
                                                                                           + head(minecraft, deep).input(band));
         });
         context.waitTicks(300);
-        System.out.println("[DistillingPit] haze bands: " + server.computeOnServer(minecraft ->
+        server.runOnServer(minecraft ->
         {
             var head = head(minecraft, deep);
-            var out = new StringBuilder();
+            expect(head.depth() == 6, "the coiled deep pit had " + head.depth() + " bands");
             for (int band = 0; band < head.depth(); band++)
-                out.append(band).append('=').append(head.state(band)).append(head.working(band) ? "+" : "-").append(' ');
-            return out.toString();
-        }));
+                expect(head.working(band), "band " + band + " was not working before the haze was captured: " + head.state(band));
+        });
 
         double cx = centre.getX() + 0.5, cz = centre.getZ() + 0.5, top = centre.getY() + 1;
         hideGui(context, true);
