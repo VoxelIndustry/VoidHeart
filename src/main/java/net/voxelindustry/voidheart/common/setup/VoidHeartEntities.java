@@ -170,6 +170,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.depths.ColonyBell> COLONY_BELL;
     public static EntityType<net.voxelindustry.voidheart.common.content.depths.BuddedBell> BUDDED_BELL;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.DevouringMaw> DEVOURING_MAW;
+    public static EntityType<net.voxelindustry.voidheart.common.content.rune.CourtDouble> COURT_DOUBLE;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.RootSpread> ROOT_SPREAD;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.RimeGlaze> RIME_GLAZE;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.SwingChain> SWING_CHAIN;
@@ -304,6 +305,15 @@ public class VoidHeartEntities
                 .updateInterval(1)
                 .noSave()
                 .noSummon());
+        // The Apostle's Court's doubles: a player's size, never saved
+        COURT_DOUBLE = register("court_double", EntityType.Builder.<net.voxelindustry.voidheart.common.content.rune.CourtDouble>of(
+                        net.voxelindustry.voidheart.common.content.rune.CourtDouble::new, MobCategory.MISC)
+                .sized(0.6F, 1.8F)
+                .eyeHeight(1.62F)
+                .clientTrackingRange(10)
+                .noSave()
+                .noSummon());
+        FabricDefaultAttributeRegistry.register(COURT_DOUBLE, net.voxelindustry.voidheart.common.content.rune.CourtDouble.createAttributes());
         // Lies still under whoever took root
         ROOT_SPREAD = register("root_spread", EntityType.Builder.<net.voxelindustry.voidheart.common.content.rune.RootSpread>of(
                         net.voxelindustry.voidheart.common.content.rune.RootSpread::new, MobCategory.MISC)

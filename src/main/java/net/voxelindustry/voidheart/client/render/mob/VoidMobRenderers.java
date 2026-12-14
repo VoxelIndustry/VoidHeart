@@ -248,6 +248,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.COLONY_BELL, ColonyBellRender::new);
         EntityRenderers.register(VoidHeartEntities.BUDDED_BELL, ColonyBellRender::new);
         EntityRenderers.register(VoidHeartEntities.DEVOURING_MAW, DevouringMawRender::new);
+        EntityRenderers.register(VoidHeartEntities.COURT_DOUBLE, CourtDoubleRender::new);
         EntityRenderers.register(VoidHeartEntities.ROOT_SPREAD, RootSpreadRender::new);
         EntityRenderers.register(VoidHeartEntities.RIME_GLAZE, RimeGlazeRender::new);
         EntityRenderers.register(VoidHeartEntities.SWING_CHAIN, SwingChainRender::new);
