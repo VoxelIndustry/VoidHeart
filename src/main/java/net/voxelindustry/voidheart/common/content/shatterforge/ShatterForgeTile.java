@@ -102,6 +102,12 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     private UUID ticketOwner;
 
     /**
+     * The source pillars the last {@link #placeInputs} filled, so an Officiant takes back what it laid and never an item set beside it later.
+     */
+    @Getter
+    private List<BlockPos> laidPillars = List.of();
+
+    /**
      * The hoard an Officiant's craft draws the essence its track carries from, attuning the track's untuned energy to the recipe. Lives as long as the pin.
      */
     @Nullable
@@ -1107,6 +1113,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         {
             ticket = null;
             ticketOwner = null;
+            laidPillars = List.of();
         }
 
         setChanged();
@@ -1140,6 +1147,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     {
         this.ticket = ticket;
         this.ticketOwner = ticket == null ? null : owner;
+        if (ticket == null)
+            laidPillars = List.of();
         setChanged();
     }
 
@@ -1159,6 +1168,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             failCrafting();
         ticket = null;
         ticketOwner = null;
+        laidPillars = List.of();
         pinned = null;
         reserveKey = null;
         setChanged();
@@ -1299,9 +1309,37 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             free.add(source);
         }
 
+        var laid = new ArrayList<BlockPos>();
         for (var i = 0; i < inputs.size(); i++)
+        {
             free.get(i).setStack(inputs.get(i).copyWithCount(1), placer);
+            laid.add(free.get(i).getBlockPos());
+        }
+        laidPillars = List.copyOf(laid);
+        setChanged();
         return true;
+    }
+
+    /**
+     * @param owner whose items were laid, so another player's set on a pillar that was filled stays where it is
+     * @return what the pillars the last {@link #placeInputs} filled still hold of the owner's, now taken off them; an item set on another pillar stays
+     */
+    public List<ItemStack> takeLaid(@Nullable UUID owner)
+    {
+        var taken = new ArrayList<ItemStack>();
+        for (var pos : laidPillars)
+        {
+            if (!(level.getBlockEntity(pos) instanceof VoidPillarTile source))
+                continue;
+            var found = source.getStack();
+            if (found.isEmpty() || !Objects.equals(source.getPlacer(), owner))
+                continue;
+            source.setStack(ItemStack.EMPTY);
+            taken.add(found);
+        }
+        laidPillars = List.of();
+        setChanged();
+        return taken;
     }
 
     /**
@@ -1579,6 +1617,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         pinned = tag.read("pinned", Identifier.CODEC).orElse(null);
         ticket = tag.read("works_ticket", UUIDUtil.CODEC).orElse(null);
         ticketOwner = tag.read("works_ticket_owner", UUIDUtil.CODEC).orElse(null);
+        laidPillars = tag.read("works_laid", BlockPos.CODEC.listOf()).orElse(List.of());
         reserveKey = tag.read("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC).orElse(null);
 
         if (isServer())
@@ -1629,6 +1668,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             tag.store("works_ticket", UUIDUtil.CODEC, ticket);
         if (ticketOwner != null)
             tag.store("works_ticket_owner", UUIDUtil.CODEC, ticketOwner);
+        if (!laidPillars.isEmpty())
+            tag.store("works_laid", BlockPos.CODEC.listOf(), laidPillars);
         if (reserveKey != null)
             tag.store("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC, reserveKey);
 

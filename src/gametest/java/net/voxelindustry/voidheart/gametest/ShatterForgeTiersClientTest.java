@@ -74,7 +74,13 @@ public class ShatterForgeTiersClientTest implements FabricClientGameTest
                 server.runCommand("gamemode creative @a");
                 tp(server, 0, FEET, 30);
                 context.waitTicks(20);
-                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                context.runOnClient(minecraft ->
+                {
+                    minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                    // The screenshots press F1 to hide the HUD and again to bring it back, so it must start shown
+                    if (minecraft.gui.hud.isHidden())
+                        minecraft.gui.hud.toggle();
+                });
 
                 gridConversions(server);
                 oldForge(context, server);
@@ -95,12 +101,11 @@ public class ShatterForgeTiersClientTest implements FabricClientGameTest
     private static void use(ClientGameTestContext context, TestServerContext server, BlockPos forge, boolean sneak)
     {
         if (sneak)
-        {
             context.getInput().holdKey(options -> options.keyShift);
-            waitFor(context, server, 40, "the server never saw the player sneaking", minecraft -> player(minecraft).isShiftKeyDown());
-        }
         try
         {
+            if (sneak)
+                waitFor(context, server, 40, "the server never saw the player sneaking", minecraft -> player(minecraft).isShiftKeyDown());
             server.runOnServer(minecraft ->
             {
                 var player = player(minecraft);
@@ -266,6 +271,7 @@ public class ShatterForgeTiersClientTest implements FabricClientGameTest
             var forge = forge(minecraft, PAIR_FORGE);
             expect(forge.getSourcePillars().size() == 2, "the forge should take from both pillars, takes from " + forge.getSourcePillars()
                                                           + " and shows " + forge.getFormationError());
+            laidOnlyTakenBack(minecraft, forge);
             expect(forge.placeInputs(List.of(new ItemStack(Items.ECHO_SHARD), new ItemStack(Items.NAUTILUS_SHELL)), player(minecraft).getUUID()),
                     "the forge refused a shell and a shard on its pillars");
         });
@@ -289,6 +295,28 @@ public class ShatterForgeTiersClientTest implements FabricClientGameTest
                 expect(((net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile) minecraft.overworld().getBlockEntity(pos)).getStack().isEmpty(),
                         "the craft left something on the pillar at " + pos);
         });
+    }
+
+    /**
+     * What an Officiant laid is all it takes back once its craft never starts: an apple laid on one pillar comes off, and the same player's dirt set on
+     * the other pillar afterwards stays.
+     */
+    private static void laidOnlyTakenBack(MinecraftServer minecraft, ShatterForgeTile forge)
+    {
+        var owner = player(minecraft).getUUID();
+        expect(forge.placeInputs(List.of(new ItemStack(Items.APPLE)), owner), "the forge refused an apple on its pillars");
+        expect(forge.getLaidPillars().size() == 1, "the forge counts " + forge.getLaidPillars() + " as laid for one apple");
+        var laid = forge.getLaidPillars().getFirst();
+        var other = forge.getSourcePillars().stream().filter(pos -> !pos.equals(laid)).findFirst().orElseThrow();
+        var otherPillar = (net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile) minecraft.overworld().getBlockEntity(other);
+        otherPillar.setStack(new ItemStack(Items.DIRT), owner);
+
+        var taken = forge.takeLaid(owner);
+        expect(taken.size() == 1 && taken.getFirst().is(Items.APPLE), "the forge gave back " + taken + " rather than the apple alone");
+        expect(otherPillar.getStack().is(Items.DIRT), "the dirt set beside the apple became " + otherPillar.getStack());
+        expect(((net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile) minecraft.overworld().getBlockEntity(laid)).getStack().isEmpty(),
+                "the apple's pillar still holds something");
+        otherPillar.setStack(ItemStack.EMPTY);
     }
 
     private static void branch(ServerLevel level, Direction d)

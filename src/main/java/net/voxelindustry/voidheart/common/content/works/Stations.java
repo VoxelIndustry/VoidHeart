@@ -289,24 +289,6 @@ final class Stations
             return sources;
         }
 
-        /**
-         * @param owner whose items the Officiant laid, so another player's left on a pillar of the same forge stay where they are
-         * @return what the source pillars held that the owner set there, now taken off them
-         */
-        private List<ItemStack> takeLaid(@Nullable UUID owner)
-        {
-            var taken = new java.util.ArrayList<ItemStack>();
-            for (var source : sources())
-            {
-                var found = source.getStack();
-                if (found.isEmpty() || !java.util.Objects.equals(source.getPlacer(), owner))
-                    continue;
-                source.setStack(ItemStack.EMPTY);
-                taken.add(found);
-            }
-            return taken;
-        }
-
         @Override
         public StationKind kind()
         {
@@ -370,7 +352,7 @@ final class Stations
         @Override
         public Laid lay(int step, UUID owner, String recipeId, Object source, List<ItemStack> ingredients, @Nullable UUID ticket)
         {
-            var found = takeLaid(owner);
+            var found = forge.takeLaid(owner);
             forge.pin(net.minecraft.resources.Identifier.parse(recipeId));
             var placed = forge.placeInputs(ingredients, owner);
             if (placed)
@@ -412,7 +394,7 @@ final class Stations
             }
             if (forge.isCrafting() || waited < START_TIMEOUT_TICKS)
                 return Outcome.RUNNING;
-            var inputs = takeLaid(forge.getTicketOwner());
+            var inputs = forge.takeLaid(forge.getTicketOwner());
             forge.setTicket(null, null);
             forge.pin(null);
             return Outcome.failed(inputs);
