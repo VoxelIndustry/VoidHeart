@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * A worm's belly: an oval hollow of flesh under arching ribs, a sea of bile three deep over its floor, a ledge at the gullet's end where the swallowed
- * land, a chain of hummocks across the bile and an island in the middle holding the heart. Every belly is the same, so the plan is laid out once;
+ * land, a chain of hummocks across the bile and an island in the middle holding the heart, ringed by a shore flush with the bile that what rises out of
+ * it, or falls in, walks up out of. Every belly is the same, so the plan is laid out once;
  * behind its flesh a lining nothing breaks keeps the swallowed in.
  */
 public final class BellyPlan
@@ -27,6 +28,8 @@ public final class BellyPlan
     public static final int GROUND_Y = 9;
 
     public static final double ISLAND_RADIUS = 7.5;
+    // How far out round the island its shore reaches, a block under the island's top, so the bile laps at the shore's top and a swimmer steps onto it
+    public static final double SHORE_WIDTH = 2;
     // The ledge reaches this far along from the gullet's end
     public static final int LEDGE_Z1 = 15;
     // The hummocks across the bile from the ledge to the island, each three across, their middles
@@ -89,7 +92,7 @@ public final class BellyPlan
             for (int x = 0; x < WIDTH; x++)
             {
                 double d = Math.hypot(x - CX, z - CZ);
-                if (d > ISLAND_RADIUS + 2 && d < ISLAND_RADIUS + 7 && plan.material(x, SEA_Y, z) == BellyMaterial.BILE
+                if (d > ISLAND_RADIUS + SHORE_WIDTH + 1 && d < ISLAND_RADIUS + SHORE_WIDTH + 6 && plan.material(x, SEA_Y, z) == BellyMaterial.BILE
                     && plan.material(x, SEA_Y + 1, z) == BellyMaterial.AIR)
                     spots.add(new int[] { x, z });
             }
@@ -109,6 +112,15 @@ public final class BellyPlan
             if (Math.abs(x - hummock[0]) <= 1 && Math.abs(z - hummock[1]) <= 1)
                 return true;
         return false;
+    }
+
+    /** @return whether a column is the island's shore, its top level with the bile's top, a step down from the island */
+    static boolean shore(int x, int z)
+    {
+        if (oval(x, z) >= 1 || ground(x, z))
+            return false;
+        double d = Math.hypot(x - CX, z - CZ);
+        return d <= ISLAND_RADIUS + SHORE_WIDTH;
     }
 
     /** @return the ceiling's height over a column inside the hollow */
@@ -140,7 +152,7 @@ public final class BellyPlan
                         continue;
                     depth[i] = 0;
                     queue.add(i);
-                    if (ground(x, z) && y <= GROUND_Y)
+                    if (ground(x, z) && y <= GROUND_Y || shore(x, z) && y <= SEA_Y)
                         cells[i] = fleshAt(x, y, z);
                     else if (y <= SEA_Y)
                         cells[i] = BellyMaterial.BILE;

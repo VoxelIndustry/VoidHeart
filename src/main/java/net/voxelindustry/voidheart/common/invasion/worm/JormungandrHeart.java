@@ -148,11 +148,14 @@ public class JormungandrHeart extends Mob implements PartyBoss
         var targets = players.stream().filter(p -> !p.isCreative()).toList();
         if (targets.isEmpty())
             return;
+        var offIsland = targets.stream().filter(p -> !wellAshore(p)).toList();
         for (var mob : defenders(level))
         {
-            if (mob.getTarget() instanceof ServerPlayer target && target.isAlive() && targets.contains(target))
+            // Lampreys and skates keep to the bile, so they go after whoever is in it or near its edge
+            var reachable = mob.getType() == InvasionContent.GORGER ? targets : offIsland;
+            if (mob.getTarget() instanceof ServerPlayer target && target.isAlive() && reachable.contains(target))
                 continue;
-            targets.stream().min(Comparator.comparingDouble(p -> p.distanceToSqr(mob))).ifPresent(mob::setTarget);
+            reachable.stream().min(Comparator.comparingDouble(p -> p.distanceToSqr(mob))).ifPresent(mob::setTarget);
         }
     }
 
@@ -172,7 +175,10 @@ public class JormungandrHeart extends Mob implements PartyBoss
         return hurt;
     }
 
-    /** One wave out of the bile, bigger with each. */
+    /**
+     * One wave out of the bile, bigger with each. Lampreys and skates only reach whoever is in the bile or near its edge, so while every fighter stands
+     * well up on the island, all of it is gorgers, which walk up its shore.
+     */
     void raiseWave(ServerLevel level, int wave)
     {
         int room = DEFENDERS_MAX - defenders(level).size();
@@ -182,11 +188,12 @@ public class JormungandrHeart extends Mob implements PartyBoss
             return;
         var origin = Bellies.origin(belly());
         var players = inside(level);
+        boolean anyOffIsland = players.stream().anyMatch(p -> !p.isCreative() && !wellAshore(p));
         for (int i = 0; i < count; i++)
         {
             var spot = spots.get(random.nextInt(spots.size()));
             float roll = random.nextFloat();
-            EntityType<? extends Mob> kind = roll < 0.45F ? InvasionContent.LAMPREY : roll < 0.7F ? InvasionContent.SKATE : InvasionContent.GORGER;
+            EntityType<? extends Mob> kind = !anyOffIsland || roll >= 0.7F ? InvasionContent.GORGER : roll < 0.45F ? InvasionContent.LAMPREY : InvasionContent.SKATE;
             var mob = kind.create(level, EntitySpawnReason.EVENT);
             if (mob == null)
                 continue;
@@ -197,10 +204,19 @@ public class JormungandrHeart extends Mob implements PartyBoss
             mob.setPersistenceRequired();
             mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.EVENT, null);
             level.addFreshEntity(mob);
-            players.stream().filter(p -> !p.isCreative()).min(Comparator.comparingDouble(p -> p.distanceToSqr(mob))).ifPresent(mob::setTarget);
+            players.stream().filter(p -> !p.isCreative() && (kind == InvasionContent.GORGER || !wellAshore(p)))
+                    .min(Comparator.comparingDouble(p -> p.distanceToSqr(mob))).ifPresent(mob::setTarget);
             level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, x, origin.getY() + BellyPlan.SEA_Y + 0.5, z, 20, 0.5, 0.3, 0.5, 0.1);
         }
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, SoundSource.HOSTILE, 3, 0.4F);
+    }
+
+    /** @return whether a player stands up on the island, out of the bile and beyond a skate's leap from it */
+    private boolean wellAshore(ServerPlayer player)
+    {
+        var origin = Bellies.origin(belly());
+        double x = player.getX() - origin.getX() - BellyPlan.CX - 0.5, z = player.getZ() - origin.getZ() - BellyPlan.CZ - 0.5;
+        return !player.isInWater() && player.getY() >= origin.getY() + BellyPlan.GROUND_Y + 1 && Math.hypot(x, z) <= BellyPlan.ISLAND_RADIUS - 2;
     }
 
     @Override
