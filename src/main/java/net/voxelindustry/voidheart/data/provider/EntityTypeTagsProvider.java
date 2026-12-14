@@ -59,7 +59,7 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
         tag(VoidHeartTags.MOBS_MARIONETTES, MARIONETTE_SOLDIER, MARIONETTE_DANCER, MARIONETTE_JESTER);
         tag(VoidHeartTags.MOBS_CONSTRUCTS, MALIGNANT_BOULDER, LEGIONARY, CENTURION)
                 .addTag(VoidHeartTags.MOBS_MARIONETTES);
-        tag(VoidHeartTags.MOBS_UNDEAD, VOID_SKELETON, VOID_GHOUL)
+        tag(VoidHeartTags.MOBS_UNDEAD, VOID_SKELETON, VOID_GHOUL, DULLAHAN, TAKEN)
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addTag(VoidHeartTags.MOBS_FALLEN);
         tag(VoidHeartTags.MOBS_BOSSES, KERNACIAN_DRAGOON, VILE_FLESH_MASS, WormContent.JORMUNGANDR, WormContent.HEART);
