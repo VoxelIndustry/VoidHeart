@@ -47,8 +47,12 @@ public final class Blueprints
     public static final Identifier IMPURE_REINCARNATION = Identifier.fromNamespaceAndPath(MODID, "impure_reincarnation");
     /** Learned on first setting foot in the Underway, never from a contraption. */
     public static final Identifier REVERSE_FIELD_FOLD = Identifier.fromNamespaceAndPath(MODID, "reverse_field_fold");
+    /** Learned on first holding a Strand of Creation, never from a contraption. */
+    public static final Identifier SIC_MUNDUS = Identifier.fromNamespaceAndPath(MODID, "sic_mundus_creatus_est");
+    /** Learned on first holding a Strand of Creation, never from a contraption. */
+    public static final Identifier STASIS_FIELD = Identifier.fromNamespaceAndPath(MODID, "stasis_field");
     public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS, CONTRAVOID_PYLON, HUNGER_BENEATH,
-            IMPURE_REINCARNATION, REVERSE_FIELD_FOLD, CONTRAVOID_CANNON);
+            IMPURE_REINCARNATION, REVERSE_FIELD_FOLD, CONTRAVOID_CANNON, SIC_MUNDUS, STASIS_FIELD);
 
     /** The litany a mausoleum's sarcophagus favours. */
     public static final Identifier FUNERARY_FLAME = Identifier.fromNamespaceAndPath(MODID, "funerary_flame");

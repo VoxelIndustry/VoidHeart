@@ -1,4 +1,4 @@
--- Draws the personal and covenant looks of the Hoard Coffer, Fold, Aspect Fold and Officiant, and the sigil laid on the Ravenous Storages, from
+-- Draws the personal and covenant looks of the Hoard Coffer, Fold, Aspect Fold, Officiant and Stasis Field, and the sigil laid on the Ravenous Storages, from
 -- the plain textures, as ruled in the covenant hoard brief (direction A).
 --
 --   X                  personal, lit: as it was, the Fold's gem and the Officiant's pupil brightened
@@ -110,6 +110,24 @@ looks("aspect_fold", load("aspect_fold"), aspectLit, aspectDim, sigil(STANDING, 
 -- Officiant: the engraved eye given a teal pupil, the sigil lying under it
 looks("officiant_side", load("voidstone_engraved_eye"),
     { { 7, 8, TEAL }, { 8, 8, TEAL } }, { { 7, 8, TEAL_DIM }, { 8, 8, TEAL_DIM } }, sigil(LYING, 6, 12))
+
+-- Stasis Field: its lens of stilled light, drawn dark by creation_textures.lua, lit pale or dimmed, the sigil standing in the top's corner and lying
+-- under the side's glint
+local STILL_HIGH = hex("CFEFF8")
+local STILL = hex("3F7F98")
+local STILL_DIM = hex("24404E")
+local function block(x0, y0, w, h, edge, middle)
+  local pixels = {}
+  for y = y0, y0 + h - 1 do
+    for x = x0, x0 + w - 1 do
+      local inner = x > x0 and x < x0 + w - 1 and y > y0 and y < y0 + h - 1
+      table.insert(pixels, { x, y, inner and middle or edge })
+    end
+  end
+  return pixels
+end
+looks("stasis_field_top", load("stasis_field_top"), block(6, 6, 4, 4, STILL, STILL_HIGH), block(6, 6, 4, 4, STILL_DIM, STILL_DIM), sigil(STANDING, 12, 1))
+looks("stasis_field_side", load("stasis_field_side"), block(6, 5, 4, 2, STILL, STILL), block(6, 5, 4, 2, STILL_DIM, STILL_DIM), sigil(LYING, 5, 9))
 
 -- Ravenous Storages have no lit state: only a copper sigil, laid over the storage's base frame and the matrix core's faces
 local function overlay(name, pixels)

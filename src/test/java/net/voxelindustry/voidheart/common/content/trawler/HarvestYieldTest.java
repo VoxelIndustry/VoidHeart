@@ -59,4 +59,15 @@ class HarvestYieldTest
         assertThat(HarvestYield.of(3, DungeonSize.MEDIUM).fragments()).isEqualTo(2);
         assertThat(HarvestYield.of(5, DungeonSize.LARGE).fragments()).isEqualTo(4);
     }
+
+    @Test
+    void aStrandOfCreationIsRareAndLikelierDeeper()
+    {
+        for (int depth = 1; depth < TrawlBalance.MAX_DEPTH; depth++)
+            assertThat(TrawlBalance.strandChance(depth + 1)).isGreaterThan(TrawlBalance.strandChance(depth));
+        assertThat(TrawlBalance.strandChance(TrawlBalance.MAX_DEPTH)).isLessThan(0.5);
+        assertThat(HarvestYield.strands(1, 0.99)).isZero();
+        assertThat(HarvestYield.strands(1, 0)).isEqualTo(1);
+        assertThat(HarvestYield.strands(5, TrawlBalance.strandChance(5) - 0.01)).isEqualTo(1);
+    }
 }

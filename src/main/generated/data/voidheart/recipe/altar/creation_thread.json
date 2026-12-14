@@ -1,0 +1,60 @@
+{
+  "type": "voidheart:altar",
+  "aspects": {
+    "voidheart:contravoid": 1500,
+    "voidheart:fiery": 1500,
+    "voidheart:offering": 1500,
+    "voidheart:stillness": 1500,
+    "voidheart:suffering": 1500,
+    "voidheart:void": 1500
+  },
+  "inputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:strand_of_creation"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:strand_of_creation"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:strand_of_creation"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:strand_of_creation"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:strand_of_creation"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:strand_of_creation"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:strand_of_creation"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:strand_of_creation"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:strand_of_creation"
+      }
+    ]
+  },
+  "outputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:creation_thread"
+      }
+    ]
+  },
+  "time": 20
+}

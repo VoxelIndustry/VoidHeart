@@ -96,4 +96,26 @@ class HoardShelfTest
         assertThat(HoardShelf.pinnedTop(first, nearEnd)).isEqualTo(first.bottom() - HoardShelf.EYEBROW_H);
         assertThat(HoardShelf.maxScroll(bands, 4 * CELL)).isEqualTo(HoardShelf.height(bands) - 4 * CELL);
     }
+
+    @Test
+    void aReserveStripSitsBetweenTheEyebrowAndThePlates_wrappingItsChips()
+    {
+        // Nine columns hold four chips a row, so seven chips take two rows
+        var bands = HoardShelf.bands(new int[] { 10, 3 }, new int[] { 7, 0 }, 9);
+        var personal = bands.getFirst();
+        assertThat(personal.chipsPerRow()).isEqualTo(4);
+        assertThat(personal.stripHeight()).isEqualTo(2 * HoardShelf.CHIP_H + HoardShelf.STRIP_PAD);
+        assertThat(personal.platesTop()).isEqualTo(HoardShelf.EYEBROW_H + personal.stripHeight());
+        assertThat(bands.get(1).stripHeight()).isZero();
+        assertThat(bands.get(1).platesTop()).isEqualTo(bands.get(1).top() + HoardShelf.EYEBROW_H);
+
+        assertThat(personal.chipAt(0, HoardShelf.EYEBROW_H)).isZero();
+        assertThat(personal.chipAt(HoardShelf.CHIP_W * 3 + 1, HoardShelf.EYEBROW_H + 1)).isEqualTo(3);
+        assertThat(personal.chipAt(HoardShelf.CHIP_W * 2, HoardShelf.EYEBROW_H + HoardShelf.CHIP_H)).isEqualTo(6);
+        assertThat(personal.chipAt(HoardShelf.CHIP_W * 3, HoardShelf.EYEBROW_H + HoardShelf.CHIP_H)).as("past the last chip").isEqualTo(-1);
+        assertThat(personal.chipAt(0, HoardShelf.EYEBROW_H - 1)).as("on the eyebrow").isEqualTo(-1);
+        // No plate is found on the strip
+        assertThat(HoardShelf.plateAt(bands, 1, HoardShelf.EYEBROW_H + 1, 0)).isEqualTo(-1);
+        assertThat(HoardShelf.plateAt(bands, 1, personal.platesTop() + 1, 0)).isZero();
+    }
 }

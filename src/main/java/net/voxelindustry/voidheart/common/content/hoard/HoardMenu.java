@@ -402,7 +402,8 @@ public class HoardMenu extends AbstractContainerMenu
             if (last.key != null)
             {
                 last.key = null;
-                ServerPlayNetworking.send(viewer, new HoardPayloads.Page(containerId, section, new HoardPayloads.Heading(false, false, ""), 0, 1, 0, 0, List.of()));
+                ServerPlayNetworking.send(viewer, new HoardPayloads.Page(containerId, section, new HoardPayloads.Heading(false, false, ""), 0, 1, 0, 0, List.of(),
+                        List.of(), 0));
             }
             return;
         }
@@ -420,13 +421,33 @@ public class HoardMenu extends AbstractContainerMenu
         last.name = name;
         var heading = new HoardPayloads.Heading(true, hoard.key().equals(key), name);
         var all = listing(viewer, hoard);
+        var reserve = reserveOf(hoard);
+        long freeRoom = hoard.reserve().freeCapacity();
         var pages = Math.max(1, (all.size() + HoardPayloads.PAGE_SIZE - 1) / HoardPayloads.PAGE_SIZE);
         for (int page = 0; page < pages; page++)
         {
             var from = page * HoardPayloads.PAGE_SIZE;
             var entries = all.subList(from, Math.min(all.size(), from + HoardPayloads.PAGE_SIZE));
-            ServerPlayNetworking.send(viewer, new HoardPayloads.Page(containerId, section, heading, page, pages, hoard.total(), hoard.capacity(), List.copyOf(entries)));
+            ServerPlayNetworking.send(viewer, new HoardPayloads.Page(containerId, section, heading, page, pages, hoard.total(), hoard.capacity(), List.copyOf(entries),
+                    reserve, freeRoom));
         }
+    }
+
+    /**
+     * @return each essence the reserve holds or has vessels attuned to, in the order of the essences' registry
+     */
+    private static List<HoardPayloads.Essence> reserveOf(PocketHoard.Hoard hoard)
+    {
+        var reserve = hoard.reserve();
+        var essences = new ArrayList<HoardPayloads.Essence>();
+        for (var aspect : net.voxelindustry.voidheart.common.content.essence.EssenceRegistry.ESSENCE_REGISTRY)
+        {
+            long amount = reserve.amountOf(aspect);
+            long capacity = reserve.capacityOf(aspect);
+            if (amount > 0 || capacity > 0)
+                essences.add(new HoardPayloads.Essence(aspect.identifier(), amount, capacity));
+        }
+        return List.copyOf(essences);
     }
 
     /** What was last sent of one section, server side. */
@@ -457,6 +478,11 @@ public class HoardMenu extends AbstractContainerMenu
         private long total;
         @Getter
         private long capacity;
+        /** Each essence its reserve holds, and the room of its vessels still attuned to none. */
+        @Getter
+        private List<HoardPayloads.Essence> reserve = List.of();
+        @Getter
+        private long freeRoom;
     }
 
     /**
@@ -496,6 +522,8 @@ public class HoardMenu extends AbstractContainerMenu
             section.entries = List.copyOf(section.pending);
             section.total = page.total();
             section.capacity = page.capacity();
+            section.reserve = List.copyOf(page.reserve());
+            section.freeRoom = page.freeRoom();
             section.shown = page.heading().shown();
             section.opened = page.heading().opened();
             section.name = page.heading().name();
