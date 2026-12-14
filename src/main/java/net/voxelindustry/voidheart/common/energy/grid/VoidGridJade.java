@@ -63,6 +63,7 @@ public final class VoidGridJade
                 return;
             }
 
+            tag.putBoolean("disabled", AzuriumPylonBlock.disabled(accessor.getBlockState()));
             if (bundle == PylonBundle.NONE || !(accessor.getLevel() instanceof ServerLevel level))
                 return;
             var bundlePos = AzuriumPylonBlock.bundlePos(accessor.getBlockState(), accessor.getPosition());
@@ -100,7 +101,9 @@ public final class VoidGridJade
                 tooltip.add(Component.translatable(MODID + ".jade.pylon.empty"));
                 return;
             }
-            if (data.getBooleanOr("dark", false))
+            if (data.getBooleanOr("disabled", false))
+                tooltip.add(Component.translatable(MODID + ".jade.pylon.disabled").withStyle(ChatFormatting.RED));
+            else if (data.getBooleanOr("dark", false))
                 tooltip.add(Component.translatable(MODID + ".jade.pylon.dark").withStyle(ChatFormatting.RED));
             else
             {

@@ -16,6 +16,7 @@ import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.FacingStrips;
 import net.voxelindustry.voidheart.client.render.energy.grid.PylonArc;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryTile;
+import net.voxelindustry.voidheart.common.energy.grid.AzuriumPylonBlock;
 import net.voxelindustry.voidheart.common.energy.grid.AzuriumPylonTile;
 import net.voxelindustry.voidheart.common.energy.grid.PylonBundle;
 import org.joml.Vector3f;
@@ -143,7 +144,7 @@ public final class SiphonArcRender
             for (var pylon : AzuriumPylonTile.CLIENT_PYLONS)
             {
                 var bundle = pylon.bundle();
-                if (pylon.isRemoved() || pylon.getLevel() != level || bundle == PylonBundle.NONE)
+                if (pylon.isRemoved() || pylon.getLevel() != level || bundle == PylonBundle.NONE || AzuriumPylonBlock.disabled(pylon.getBlockState()))
                     continue;
                 var pylonPos = pylon.getBlockPos();
                 if (pylon.bundlePos().distSqr(pos) > (double) bundle.radius() * bundle.radius())

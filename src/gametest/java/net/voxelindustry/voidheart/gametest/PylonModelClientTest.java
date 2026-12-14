@@ -16,13 +16,15 @@ import net.voxelindustry.voidheart.common.energy.grid.VoidGridContent;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * Close views of the Azurium Pylon's model, standing and hanging, where its claws meet the cap and where its stem narrows.
+ * Close views of the Azurium Pylon's model, standing and hanging, where its claws meet the cap and where its stem narrows, and beside a shut one a powered
+ * one, its claws splayed open.
  */
 public class PylonModelClientTest implements FabricClientGameTest
 {
     private static final int GROUND = -60;
     private static final int HANG_X = 6;
     private static final int HANG_Y = GROUND + 3;
+    private static final int OPEN_X = 2;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -38,7 +40,11 @@ public class PylonModelClientTest implements FabricClientGameTest
             server.runCommand("setblock " + HANG_X + " " + (HANG_Y + 1) + " 0 voidheart:voidstone_polished");
             server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(new BlockPos(HANG_X, HANG_Y, 0),
                     VoidGridContent.AZURIUM_PYLON.defaultBlockState().setValue(AzuriumPylonBlock.HANGING, true)));
+            server.runCommand("setblock " + OPEN_X + " " + (GROUND - 1) + " 0 minecraft:redstone_block");
+            server.runCommand("setblock " + OPEN_X + " " + GROUND + " 0 voidheart:azurium_pylon");
             context.waitTicks(20);
+            expect(server.computeOnServer(minecraft -> AzuriumPylonBlock.disabled(minecraft.overworld().getBlockState(new BlockPos(OPEN_X, GROUND, 0)))),
+                    "A pylon set on a redstone block should be powered");
             expect(server.computeOnServer(minecraft -> isPylon(minecraft.overworld().getBlockState(new BlockPos(0, GROUND, 0)), false)),
                     "A standing pylon should sit on the ground");
             expect(server.computeOnServer(minecraft -> isPylon(minecraft.overworld().getBlockState(new BlockPos(HANG_X, HANG_Y, 0)), true)),
@@ -95,6 +101,11 @@ public class PylonModelClientTest implements FabricClientGameTest
         context.takeScreenshot(TestScreenshotOptions.of("pylon-stem-steep").withSize(1280, 720));
         aimFrom(context, server, -0.6, GROUND - 0.8, -0.6, 0.5, GROUND + 0.3, 0.5, 5);
         context.takeScreenshot(TestScreenshotOptions.of("pylon-stem-low").withSize(1280, 720));
+
+        aimFrom(context, server, 1.5, GROUND + 0.2, -1.6, 1.5, GROUND + 0.8, 0.5, 5);
+        context.takeScreenshot(TestScreenshotOptions.of("pylon-shut-and-open").withSize(1280, 720));
+        aimFrom(context, server, 1.5, GROUND + 1.2, -1.2, 1.5, GROUND + 0.8, 0.5, 5);
+        context.takeScreenshot(TestScreenshotOptions.of("pylon-shut-and-open-above").withSize(1280, 720));
 
         double hangTip = HANG_Y + 0.05;
         for (int i = 0; i < 3; i++)

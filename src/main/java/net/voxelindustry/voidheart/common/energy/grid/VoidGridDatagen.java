@@ -24,15 +24,19 @@ public final class VoidGridDatagen
     }
 
     /**
-     * The model is hand-written in assets/voidheart/models/block, since its claws reach into the block above. A hanging pylon turns it upside down.
+     * The models, shut and open, are hand-written in assets/voidheart/models/block, since its claws reach into the block above. A hanging pylon turns it upside down.
      */
     public static void blockModels(BlockModelGenerators generators)
     {
         var model = plainVariant(ModelLocationUtils.getModelLocation(VoidGridContent.AZURIUM_PYLON));
+        // Its claws splay open while a redstone signal holds it out of the grid
+        var open = plainVariant(ModelLocationUtils.getModelLocation(VoidGridContent.AZURIUM_PYLON, "_open"));
         generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(VoidGridContent.AZURIUM_PYLON)
-                .with(PropertyDispatch.initial(AzuriumPylonBlock.HANGING)
-                        .select(false, model)
-                        .select(true, model.with(BlockModelGenerators.X_ROT_180))));
+                .with(PropertyDispatch.initial(AzuriumPylonBlock.HANGING, AzuriumPylonBlock.POWERED)
+                        .select(false, false, model)
+                        .select(true, false, model.with(BlockModelGenerators.X_ROT_180))
+                        .select(false, true, open)
+                        .select(true, true, open.with(BlockModelGenerators.X_ROT_180))));
 
         // On vanilla's lantern templates, with a flat item like a lantern's
         generators.createLantern(VoidGridContent.AZURIUM_LANTERN);

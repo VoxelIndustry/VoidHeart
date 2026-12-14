@@ -214,6 +214,7 @@
   "voidheart.azurium_pylon.lore": "§7Relay and provide void energy around it",
   "config.jade.plugin_voidheart.azurium_pylon": "Azurium Pylon",
   "voidheart.jade.pylon.empty": "Holds no azurium bundle",
+  "voidheart.jade.pylon.disabled": "Claws open: held out of the grid by redstone",
   "voidheart.jade.pylon.load": "Load: %s / %s VE/t",
   "voidheart.jade.pylon.full": "Overloaded, bandwidth limit",
   "voidheart.jade.pylon.field": "Field of %s blocks, %s arcs, feeding %s",
