@@ -8,5 +8,9 @@
   "requires": [
     "voidheart:contravoid_reactor",
     "voidheart:deep_distillation"
+  ],
+  "hidden_until": [
+    "voidheart:contravoid_reactor",
+    "voidheart:deep_distillation"
   ]
 }

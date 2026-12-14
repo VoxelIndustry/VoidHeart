@@ -8,5 +8,9 @@
   "requires": [
     "voidheart:distilling_pit",
     "voidheart:void_fissure"
+  ],
+  "hidden_until": [
+    "voidheart:distilling_pit",
+    "voidheart:void_fissure"
   ]
 }

@@ -45,7 +45,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * A two-band Distilling Pit raised as a tower on a creative well's field: it forms, distils Stillness and passes it down to distil Fiery, which a relay
  * takes from its tap into a storage; water in the shaft breaks it; its pace steps by hand and, set by command, runs the band faster for more void
  * energy; a hopper feeds it Salt and a Fractal Rubrum Seed, each cutting the draw by its saving without slowing it, the seed waiting for the Salt and
- * neither wearing while the pit idles; an owner who never studied it leaves its bands cold; and broken it drops itself and its catalysts. A full-depth
+ * neither wearing while the pit idles, and black blood gives its bottle back out of the Head's open side; an owner who never studied it leaves its bands cold; and broken it drops itself and its catalysts. A full-depth
  * pit raised on a ley node distils no Contravoid while the node is clean, does once the command taints it, fouls it by what it makes, and sickens
  * whoever stands in its haze; filled by command and coiled in every band it works its whole ladder, captured for review, and asks more than one large
  * pylon passes, which caps it until a second covers it too.
@@ -339,6 +339,26 @@ public class DistillingPitClientTest implements FabricClientGameTest
         expect(seeded.fieryAsk() == fieryCap(DistillPace.STEADY, DistillCatalyst.FRACTAL_SEED), "with the seed the Fiery band asked " + seeded.fieryAsk()
                                                                                                + " VE a tick, expected " + fieryCap(DistillPace.STEADY, DistillCatalyst.FRACTAL_SEED));
         expect(Math.abs(seeded.fiery() - bare.fiery()) <= 0.15 * bare.fiery(), "the seed changed the Fiery made from " + bare.fiery() + " to " + seeded.fiery() + " a tick");
+
+        // Black blood gives back its bottle when it starts burning, out of the Head's open side since the hopper stands on its top
+        server.runOnServer(minecraft ->
+        {
+            expect(head(minecraft).insertCatalyst(new ItemStack(VoidHeartItems.BLACK_BLOOD)) == 1, "the slot refused black blood");
+            minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(HEAD).inflate(3, 8, 3)).forEach(ItemEntity::discard);
+        });
+        distil(server, "catalyst fractal_seed 1");
+        waitFor(context, server, 100, () -> "black blood never took over from the seed: catalyst " + server.computeOnServer(minecraft -> head(minecraft).catalyst()),
+                minecraft -> head(minecraft).catalyst() == DistillCatalyst.BLACK_BLOOD);
+        waitFor(context, server, 20, "burning black blood left no bottle by the Head", minecraft ->
+                minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(HEAD).inflate(3, 8, 3)).stream()
+                        .anyMatch(item -> item.getItem().is(net.minecraft.world.item.Items.GLASS_BOTTLE)));
+        server.runOnServer(minecraft ->
+        {
+            var hopper = (HopperBlockEntity) minecraft.overworld().getBlockEntity(HEAD.above());
+            for (int slot = 0; slot < hopper.getContainerSize(); slot++)
+                expect(!hopper.getItem(slot).is(net.minecraft.world.item.Items.GLASS_BOTTLE), "the hopper on the Head took the bottle back in");
+            minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(HEAD).inflate(3, 8, 3)).forEach(ItemEntity::discard);
+        });
 
         // Cleared by command, then Salt burning with three more in the slot, for the Head to drop when broken
         distil(server, "catalyst none");

@@ -13,6 +13,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -32,6 +33,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -412,6 +414,9 @@ public class PitHeadTile extends TileBase implements WorldlyContainer
         var kind = DistilKinds.catalyst(slot);
         if (kind == null)
             return false;
+        var remainder = slot.getItem().getCraftingRemainder();
+        if (remainder != null)
+            dropRemainder(remainder.create());
         slot.shrink(1);
         if (slot.isEmpty())
             slot = ItemStack.EMPTY;
@@ -420,6 +425,28 @@ public class PitHeadTile extends TileBase implements WorldlyContainer
         setChanged();
         sync();
         return true;
+    }
+
+    /**
+     * Drops what a burned catalyst leaves, black blood's bottle, out of the Head: from its top, or when something stands on it, such as the hopper
+     * feeding it, which would take the bottle back in, from the first open side away from the shaft.
+     */
+    private void dropRemainder(ItemStack remainder)
+    {
+        if (level == null || remainder.isEmpty())
+            return;
+        var faces = new ArrayList<Direction>();
+        faces.add(Direction.UP);
+        var inward = pit == null ? null : Direction.getApproximateNearest(pit.centreDx(), 0, pit.centreDz());
+        if (inward != null)
+            faces.add(inward.getOpposite());
+        for (var side : Direction.Plane.HORIZONTAL)
+            if (side != inward && !faces.contains(side))
+                faces.add(side);
+        var face = faces.stream()
+                .filter(candidate -> level.getBlockState(worldPosition.relative(candidate)).getCollisionShape(level, worldPosition.relative(candidate)).isEmpty())
+                .findFirst().orElse(Direction.UP);
+        Block.popResourceFromFace(level, worldPosition, face, remainder);
     }
 
     /**
