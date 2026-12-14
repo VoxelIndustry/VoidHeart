@@ -6,11 +6,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.scene.Scene.Flow;
 import net.voxelindustry.voidheart.client.scene.Scene.Moment;
 import net.voxelindustry.voidheart.client.scene.Scene.Role;
+import net.voxelindustry.voidheart.common.energy.distil.DistilContent;
+import net.voxelindustry.voidheart.common.energy.distil.DistillBalance;
+import net.voxelindustry.voidheart.common.energy.distil.DistillPace;
+import net.voxelindustry.voidheart.common.energy.distil.DistillRung;
+import net.voxelindustry.voidheart.common.energy.distil.PitLayout;
+import net.voxelindustry.voidheart.common.energy.distil.PitTapBlock;
 import net.voxelindustry.voidheart.common.energy.engine.RavenousEngineBlock;
 import net.voxelindustry.voidheart.common.energy.engine.RavenousEngineContent;
 import net.voxelindustry.voidheart.common.energy.fissure.SeepMath;
@@ -32,7 +39,9 @@ import net.voxelindustry.voidheart.common.energy.storage.SocketBundle;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Locale;
 
 import static net.voxelindustry.voidheart.client.scene.ResearchScenes.FLOOR;
 import static net.voxelindustry.voidheart.client.scene.ResearchScenes.above;
@@ -443,5 +452,156 @@ final class EnergyScenes
         scene.clear(136, fissure);
 
         return scene.build();
+    }
+
+    /**
+     * The curb laid on firm ground, the shaft dug a band at a time, the coils that warm its walls, the field the Head draws on, a tap opening a band to a
+     * relay, and the Head's pace and catalysts. The shaft is laid out by the same numbers {@link PitLayout} reads it with, so the bands shown are the ones
+     * the Head counts.
+     */
+    static Scene pit()
+    {
+        var ring = DistillBalance.RING_RADIUS;
+        var shaftRadius = DistillBalance.SHAFT_RADIUS;
+        // The Head in the middle of the curb's side facing the viewer, the shaft's centre at the origin
+        var head = new BlockPos(0, 0, -ring);
+        var pylon = new BlockPos(4, 0, 5);
+        int bands = 3;
+        int floorY = PitLayout.topLayer(bands - 1) - DistillBalance.BAND_HEIGHT + 1;
+        var tap = new BlockPos(0, PitLayout.topLayer(1), ring);
+        // A relay only links what it sees, so it and the storage stand in a trench dug behind the back wall down to the tap
+        var relay = tap.south(3);
+        var storage = relay.west(3);
+        var shaft = new Vec3(0.5, PitLayout.topLayer(1) + 0.5, 0.5);
+        // The pace step looks at the Head from the front, so what shows the shaft through it ends there
+        var pacing = new Moment(5, 0);
+
+        var curbState = DistilContent.PIT_CURB.defaultBlockState();
+        var coilState = DistilContent.CONDENSING_COIL.defaultBlockState();
+        var stone = Blocks.STONE.defaultBlockState();
+
+        var mouth = new SceneView(20, 42, 10, 0.5F, 0, 0.5F);
+        var cut = new SceneView(20, 24, 12, 0.5F, -2.5F, 0.5F);
+        var land = new SceneView(20, 38, 18, 1.5F, -1.5F, 2.5F);
+        // Steep enough to see over the back wall into the trench behind it
+        var back = new SceneView(20, 56, 13, -1, -2.5F, 3.5F);
+        var close = new SceneView(20, 34, 7, 0.5F, 0.5F, -1.5F);
+
+        var scene = Scene.builder(id("distilling_pit"));
+
+        // Firm ground to dig into, its floor under the deepest band, cut off where the curb's front side stands so the shaft shows through it
+        scene.use("curb", 120, mouth, above(head, 0.5F));
+        for (int x = -6; x <= 6; x++)
+            for (int z = -ring; z <= 7; z++)
+                for (int y = floorY - 1; y < 0; y++)
+                    scene.place(0, new BlockPos(x, y, z), y == -1 ? FLOOR.defaultBlockState() : stone);
+        var curbs = new ArrayList<BlockPos>();
+        for (int x = -ring; x <= ring; x++)
+            for (int z = -ring; z <= ring; z++)
+                if (Math.max(Math.abs(x), Math.abs(z)) == ring && !(x == head.getX() && z == head.getZ()))
+                    curbs.add(new BlockPos(x, 0, z));
+        // Laid round the ring from beside the Head's place
+        curbs.sort(Comparator.comparingDouble(pos -> (Math.atan2(pos.getX(), -pos.getZ()) + 2 * Math.PI) % (2 * Math.PI)));
+        scene.flight(4, 10, scene.at(76), new ItemStack(DistilContent.PIT_CURB, curbs.size()), above(BlockPos.ZERO, 3.4F), above(BlockPos.ZERO, 2.6F));
+        for (int index = 0; index < curbs.size(); index++)
+            scene.place(14 + index * 4, curbs.get(index), curbState);
+        scene.flight(78, 12, scene.at(96), new ItemStack(DistilContent.PIT_HEAD), above(head, 2.6F), above(head, 1.4F));
+        scene.click(90, above(head, 1));
+        scene.place(96, head, DistilContent.PIT_HEAD.defaultBlockState());
+
+        // A layer of the shaft at a time, each band outlined once both its layers are open
+        scene.step("dig", 170, cut, shaft);
+        scene.seeThrough(0, pacing, shaft, 2.2F);
+        for (int band = 0; band < bands; band++)
+        {
+            int top = PitLayout.topLayer(band);
+            for (int layer = 0; layer < DistillBalance.BAND_HEIGHT; layer++)
+            {
+                int at = 10 + (band * DistillBalance.BAND_HEIGHT + layer) * 22;
+                int y = top - layer;
+                for (int x = -shaftRadius; x <= shaftRadius; x++)
+                    for (int z = -shaftRadius; z <= shaftRadius; z++)
+                        scene.clear(at, new BlockPos(x, y, z));
+                scene.puff(at, SceneFx.poof(new Vec3(0.5, y + 0.5, 0.5), new Vec3(1.5, 0.3, 1.5)));
+            }
+            int whole = 10 + (band * DistillBalance.BAND_HEIGHT + DistillBalance.BAND_HEIGHT - 1) * 22 + 6;
+            scene.outline(whole, scene.next(), new BlockPos(-shaftRadius, top - DistillBalance.BAND_HEIGHT + 1, -shaftRadius),
+                    new BlockPos(shaftRadius, top, shaftRadius), Scene.THEME);
+        }
+
+        // Two coils in each band's side walls, in place of the ground
+        scene.use("coils", 130, cut, shaft);
+        for (int band = 0; band < bands; band++)
+        {
+            int top = PitLayout.topLayer(band);
+            for (int side = 0; side < 2; side++)
+            {
+                var coil = new BlockPos(side == 0 ? -ring : ring, top, 0);
+                int at = 18 + (band * 2 + side) * 16;
+                scene.flight(at - 12, 10, scene.at(at), new ItemStack(DistilContent.CONDENSING_COIL), new Vec3(0.5, top + 0.5, 0.5), center(coil));
+                scene.place(at, coil, coilState);
+                scene.highlight(at, scene.next(), coil);
+            }
+        }
+
+        // The field over the Head, and the essence settling down the bands, each made from what the band above gives it
+        scene.step("field", 190, land, shaft);
+        scene.place(6, pylon, VoidGridContent.AZURIUM_PYLON.defaultBlockState());
+        scene.place(14, pylon.above(), bundle(PylonBundle.MEDIUM));
+        field(scene, 22, scene.next(), pylon, PylonBundle.MEDIUM, -1, 0);
+        scene.link(40, Moment.NEVER, tip(pylon, PylonBundle.MEDIUM), center(head), AZURIUM, Flow.PULSE);
+        // What each band gives the one below it
+        int[] tones = { STILLNESS, FIERY };
+        for (int band = 0; band < bands; band++)
+        {
+            var rung = DistillRung.ofBand(band);
+            var middle = new Vec3(0.5, PitLayout.topLayer(band), 0.5);
+            int at = 60 + band * 34;
+            scene.label(at, pacing, middle, Component.translatable("voidheart.aspect." + rung.name().toLowerCase(Locale.ROOT)));
+            if (band > 0)
+                scene.link(at - 14, Moment.NEVER, new Vec3(0.5, PitLayout.topLayer(band - 1) - 0.6, 0.5), middle.add(0, 0.4, 0), tones[band - 1], Flow.PULSE);
+        }
+
+        // A tap in the back wall of the second band, and a relay in a trench behind it carrying its Fiery to a storage
+        scene.use("tap", 150, back, center(tap));
+        scene.flight(8, 12, scene.at(26), new ItemStack(DistilContent.PIT_TAP), center(tap.north(2)), center(tap));
+        scene.click(20, center(tap.north()));
+        scene.place(26, tap, DistilContent.PIT_TAP.defaultBlockState().setValue(PitTapBlock.FACING, Direction.NORTH));
+        scene.highlight(26, scene.next(), tap);
+        // Dug a layer at a time from the ground down to the tap's, clear of the curb's ring so the band stays whole
+        for (int y = -1; y >= tap.getY(); y--)
+        {
+            int at = 32 + (-1 - y) * 4;
+            for (int x = storage.getX() - 1; x <= relay.getX() + 1; x++)
+                for (int z = ring + 1; z <= relay.getZ() + 1; z++)
+                    scene.clear(at, new BlockPos(x, y, z));
+            scene.puff(at, SceneFx.poof(new Vec3(-1, y + 0.5, relay.getZ()), new Vec3(2.5, 0.3, 1.5)));
+        }
+        scene.place(46, relay, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
+        scene.place(56, storage, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState());
+        scene.link(70, Moment.NEVER, center(tap), center(relay), FIERY, Flow.PULSE);
+        scene.link(80, Moment.NEVER, center(relay), center(storage), FIERY, Flow.PULSE);
+
+        // One click a pace, wrapping back round to Steady, then a catalyst given by hand
+        scene.use("pace", 190, close, above(head, 1));
+        var over = above(head, 1.9F);
+        var paces = DistillPace.values();
+        scene.label(0, scene.at(20), over, pace(DistillPace.STEADY));
+        for (int index = 1; index <= paces.length; index++)
+        {
+            int at = 20 + (index - 1) * 26;
+            scene.click(at - 4, above(head, 1));
+            scene.label(at, index < paces.length ? scene.at(at + 26) : scene.at(130), over, pace(paces[index % paces.length]));
+        }
+        scene.flight(130, 12, scene.at(150), new ItemStack(VoidHeartItems.SALT), above(head, 2.6F), above(head, 1.2F));
+        scene.click(144, above(head, 1));
+        scene.puff(150, SceneFx.sparks(above(head, 1.1F)));
+
+        return scene.build();
+    }
+
+    private static Component pace(DistillPace pace)
+    {
+        return Component.translatable("voidheart.pit.pace." + pace.name().toLowerCase(Locale.ROOT));
     }
 }
