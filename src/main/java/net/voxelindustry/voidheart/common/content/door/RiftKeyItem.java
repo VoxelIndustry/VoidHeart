@@ -43,7 +43,20 @@ public class RiftKeyItem extends Item
         var state = level.getBlockState(pos);
         var stack = context.getItemInHand();
 
-        if (!(state.getBlock() instanceof VoidDoorBlock) || stack.has(VoidHeartDataComponents.RIFT_KEY_LINK) || !level.dimension().equals(VoidHeart.VOID_WORLD_KEY))
+        var link = stack.get(VoidHeartDataComponents.RIFT_KEY_LINK);
+        if (link != null)
+        {
+            // The rift opens where the player aims: in the targeted block if it gives way, else against its clicked face
+            if (context.getPlayer() instanceof ServerPlayer serverPlayer)
+            {
+                var target = RiftKeys.aimedEntry(level, pos, context.getClickedFace());
+                if (RiftKeys.open(serverPlayer, stack, link, target))
+                    serverPlayer.getCooldowns().addCooldown(stack, RiftKeys.COOLDOWN_TICKS);
+            }
+            return InteractionResult.SUCCESS;
+        }
+
+        if (!(state.getBlock() instanceof VoidDoorBlock) || !level.dimension().equals(VoidHeart.VOID_WORLD_KEY))
             return InteractionResult.PASS;
 
         if (level instanceof ServerLevel serverLevel && context.getPlayer() instanceof ServerPlayer player)
@@ -63,7 +76,7 @@ public class RiftKeyItem extends Item
         if (link == null)
             return InteractionResult.PASS;
 
-        if (player instanceof ServerPlayer serverPlayer && RiftKeys.open(serverPlayer, stack, link))
+        if (player instanceof ServerPlayer serverPlayer && RiftKeys.open(serverPlayer, stack, link, null))
             player.getCooldowns().addCooldown(stack, RiftKeys.COOLDOWN_TICKS);
         return InteractionResult.SUCCESS;
     }

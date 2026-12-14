@@ -202,6 +202,7 @@ import net.voxelindustry.voidheart.client.render.RavenousStorageRender;
 import net.voxelindustry.voidheart.client.render.RavenousStorageMatrixRender;
 import net.voxelindustry.voidheart.client.render.GreatRavenousStorageRender;
 import net.voxelindustry.voidheart.client.render.RelayLinkPreviewRender;
+import net.voxelindustry.voidheart.client.render.RiftKeyPreviewRender;
 import net.voxelindustry.voidheart.client.render.CabinetHighlightRender;
 import net.voxelindustry.voidheart.client.render.ForgeSlotHintRender;
 import net.voxelindustry.voidheart.client.render.temple.MosaicStare;
@@ -489,6 +490,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(BarrierWavePayload.TYPE, BarrierWaveTracker::handle);
         LevelRenderEvents.COLLECT_SUBMITS.register(WeaverPreviewRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(RelayLinkPreviewRender::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(RiftKeyPreviewRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(CabinetHighlightRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(ForgeSlotHintRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(RavenousBitePreview::collectSubmits);
