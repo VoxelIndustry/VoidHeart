@@ -271,4 +271,18 @@ class OculusMesherTest
         assertThat(edgesAt(mesh, UP, 7, 1, 0)).as("the land's last row meets the water on its +v side").isEqualTo(0x08);
         assertThat(edgesAt(mesh, UP, 8, 1, 0)).as("the water's first row meets the land on its -v side").isEqualTo(0x04);
     }
+
+    @Test
+    void aBlueprintDrawsAShoreAlongTheChunksEdge()
+    {
+        var volume = Volume.empty(4);
+        for (int x = -1; x <= 16; x++)
+            for (int z = -1; z <= 16; z++)
+                if (!((x < 0 || x > 15) && (z < 0 || z > 15)))
+                    volume.set(x, 0, z, x > 15 ? WATER : LAND);
+
+        var mesh = OculusMesher.mesh(volume, true);
+
+        assertThat(edgesAt(mesh, UP, 15, 1, 0)).as("the land's last row meets the next chunk's water on its +v side").isEqualTo(0x08);
+    }
 }

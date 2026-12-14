@@ -1,13 +1,13 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.voxelindustry.voidheart.client.render.oculus.OculusGridLayer;
 import net.voxelindustry.voidheart.client.render.oculus.OculusRenderer;
 import net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads;
@@ -20,11 +20,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static net.voxelindustry.voidheart.gametest.GameTestKit.ClientSettings;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.restoreClient;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
  * A table standing in the first pylon's field of a chain that runs on through a lantern to a far pylon, with a source at its head and a machine at
@@ -52,16 +56,52 @@ public class OculusGridClientTest implements FabricClientGameTest
     private static final Map<BlockPos, Long> OFFERS = new ConcurrentHashMap<>();
     private static final Map<BlockPos, Long> ASKS   = new ConcurrentHashMap<>();
     private static final Map<BlockPos, Long> DRAWN  = new ConcurrentHashMap<>();
+    /**
+     * Where the strip of buttons stands for a player south of the table's middle column: on the south edge of its middle cell, raised over the table.
+     */
+    private static final double PANEL_X = TABLE.getX() + 2.5;
+    private static final double PANEL_Y = Y + 0.5 + 0.5;
+    private static final double PANEL_Z = TABLE.getZ() + 5 + 0.2;
+    /**
+     * The grid button, last of six 0.22 wide with 0.04 between, from the strip's middle.
+     */
+    private static final double GRID_OFFSET = -(6 * 0.22 + 5 * 0.04) / 2 + 5 * 0.26 + 0.11;
+
+    private static volatile ServerLevel fixture;
     private static boolean hooked;
 
     @Override
     public void runTest(ClientGameTestContext context)
     {
         hook();
+        var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
+            try
+            {
+                run(context, world, server);
+            }
+            finally
+            {
+                server.runOnServer(minecraft ->
+                {
+                    OFFERS.clear();
+                    ASKS.clear();
+                    DRAWN.clear();
+                    fixture = null;
+                });
+                server.runCommand("forceload remove all");
+                restoreClient(context, server, saved);
+            }
+        }
+    }
+
+    private static void run(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        {
+            server.runOnServer(minecraft -> fixture = minecraft.overworld());
             freezeTime(server, "noon");
             server.runCommand("gamerule spawn_mobs false");
             server.runCommand("gamemode creative @a");
@@ -119,7 +159,11 @@ public class OculusGridClientTest implements FabricClientGameTest
             long drawn = server.computeOnServer(minecraft -> DRAWN.getOrDefault(MACHINE, 0L));
             expect(drawn >= RATE * 18, "The machine should draw about " + RATE + " a tick across the chain, drew " + drawn + " in 20 ticks");
 
-            server.runOnServer(minecraft -> OculusTableStructure.updateView(minecraft.overworld(), TABLE, OculusView::toggleGrid));
+            // Laid on by the table's own button, as a player would
+            aimFrom(context, server, PANEL_X, Y, PANEL_Z + 2.3, PANEL_X + GRID_OFFSET, PANEL_Y, PANEL_Z, 10);
+            context.getInput().pressKey(options -> options.keyUse);
+            world.getConnection().waitForServerboundPackets();
+            waitFor(context, server, 40, "The grid button should lay the current over the table", minecraft -> gridShown(minecraft.overworld()));
             context.waitFor(minecraft ->
             {
                 var layer = OculusGridLayer.layer(anchor);
@@ -127,7 +171,7 @@ public class OculusGridClientTest implements FabricClientGameTest
             }, 200);
             checkLayer(context.computeOnClient(minecraft -> OculusGridLayer.layer(anchor)));
 
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            hideGui(context, true);
             double centerX = TABLE.getX() + 2.5, centerZ = TABLE.getZ() + 2.5;
             double top = Y + 1.2;
             aimFrom(context, server, centerX, Y + 2.2, centerZ + 5, centerX, top, centerZ, 20);
@@ -157,13 +201,20 @@ public class OculusGridClientTest implements FabricClientGameTest
             context.waitFor(minecraft ->
             {
                 var layer = OculusGridLayer.layer(anchor);
-                return layer != null && layer.links().stream().allMatch(link -> link.flow() == 0);
+                return layer != null && layer.links().size() == 4 && layer.links().stream().allMatch(link -> link.flow() == 0);
             }, 200);
+            var idle = context.computeOnClient(minecraft -> OculusGridLayer.layer(anchor));
+            expect(idle.links().size() == 4 && idle.links().stream().allMatch(link -> link.flow() == 0),
+                    "With nothing moving, the layer should keep the chain's four arcs idle, got " + idle.links());
             aimFrom(context, server, centerX, Y + 2.2, centerZ + 5, centerX, top, centerZ, 10);
             context.takeScreenshot("oculus-grid-idle");
-            context.getInput().pressKey(InputConstants.KEY_F1);
-            server.runCommand("forceload remove all");
         }
+    }
+
+    private static boolean gridShown(ServerLevel level)
+    {
+        var tile = OculusTableStructure.getTile(level, TABLE);
+        return tile != null && tile.getView().grid();
     }
 
     private static void checkLayer(OculusGridPayloads.Layer layer)
@@ -199,9 +250,10 @@ public class OculusGridClientTest implements FabricClientGameTest
         if (hooked)
             return;
         hooked = true;
+        // Only the fixture's own level, so nothing left over reaches a later test's world
         ServerTickEvents.END_LEVEL_TICK.register(level ->
         {
-            if (level.dimension() != Level.OVERWORLD)
+            if (level != fixture)
                 return;
             OFFERS.forEach((pos, amount) -> VoidEnergy.offer(level, pos, amount));
             ASKS.forEach((pos, amount) -> DRAWN.merge(pos, VoidEnergy.draw(level, pos, amount), Long::sum));

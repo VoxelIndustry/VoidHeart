@@ -338,7 +338,7 @@ final class OculusSnapshot implements BlockAndTintGetter
                     if (!seen[column])
                     {
                         if (windowBottom + y < relief[column])
-                            volume.set(x, y, z, borderX || borderZ ? 1 : blueprint ? blueprintVoxel(BLUEPRINT_UNSEEN) : reliefColor(windowBottom + y, seaLevel));
+                            volume.set(x, y, z, blueprint ? blueprintVoxel(BLUEPRINT_UNSEEN) : borderX || borderZ ? 1 : reliefColor(windowBottom + y, seaLevel));
                         continue;
                     }
 
@@ -351,8 +351,9 @@ final class OculusSnapshot implements BlockAndTintGetter
                         continue;
                     }
 
-                    int color = borderX || borderZ ? 1 : blueprint
-                            ? blueprintVoxel(state.getFluidState().isEmpty() ? BLUEPRINT_LAND : BLUEPRINT_WATER)
+                    // A blueprint's border voxels keep their kind, so a shore along a chunk's edge still draws
+                    int color = blueprint ? blueprintVoxel(state.getFluidState().isEmpty() ? BLUEPRINT_LAND : BLUEPRINT_WATER)
+                            : borderX || borderZ ? 1
                             : entry.colorAt(state, this, pos.set(originX + x, windowBottom + y, originZ + z));
                     volume.set(x, y, z, memory && !(borderX || borderZ) ? remembered(color) : color);
                 }

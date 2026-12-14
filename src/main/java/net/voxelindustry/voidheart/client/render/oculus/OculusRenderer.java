@@ -189,6 +189,7 @@ public final class OculusRenderer
             OculusRelief.clear();
             OculusMemories.clear();
             FoldMiniature.clear();
+            OculusGridLayer.clear();
             lastLevel = level;
         }
         if (level == null)

@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -8,7 +7,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.client.render.oculus.OculusGridLayer;
 import net.voxelindustry.voidheart.common.content.oculus.OculusTableStructure;
@@ -19,11 +18,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static net.voxelindustry.voidheart.gametest.GameTestKit.ClientSettings;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.restoreClient;
 
 /**
  * Captures the grid layer of a table on two networks, for review: one laid flat over the ground, branching through a hub and a lantern, and one
@@ -43,16 +45,40 @@ public class OculusGridLookClientTest implements FabricClientGameTest
 
     private static final Map<BlockPos, Long> OFFERS = new ConcurrentHashMap<>();
     private static final Map<BlockPos, Long> ASKS   = new ConcurrentHashMap<>();
+    private static volatile ServerLevel fixture;
     private static boolean hooked;
 
     @Override
     public void runTest(ClientGameTestContext context)
     {
         hook();
+        var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
+            try
+            {
+                run(context, server);
+            }
+            finally
+            {
+                server.runOnServer(minecraft ->
+                {
+                    OFFERS.clear();
+                    ASKS.clear();
+                    fixture = null;
+                });
+                server.runCommand("forceload remove all");
+                restoreClient(context, server, saved);
+            }
+        }
+    }
+
+    private static void run(ClientGameTestContext context, TestServerContext server)
+    {
+        {
+            server.runOnServer(minecraft -> fixture = minecraft.overworld());
             freezeTime(server, "noon");
             server.runCommand("gamerule spawn_mobs false");
             server.runCommand("gamemode creative @a");
@@ -66,18 +92,10 @@ public class OculusGridLookClientTest implements FabricClientGameTest
             buildClimb(server);
             context.waitTicks(20);
 
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            hideGui(context, true);
             // The junction's branch north to its furnace, and the arc climbing from the first pillar to the second
             capture(context, server, FLAT_TABLE, "flat", 115, new BlockPos(16, Y + 1, 0), new BlockPos(16, Y + 1, -16));
             capture(context, server, CLIMB_TABLE, "climb", 110, climb(12, 3, 0), climb(22, 6, 8));
-            context.getInput().pressKey(InputConstants.KEY_F1);
-
-            server.runOnServer(minecraft ->
-            {
-                OFFERS.clear();
-                ASKS.clear();
-            });
-            server.runCommand("forceload remove all");
         }
     }
 
@@ -286,9 +304,10 @@ public class OculusGridLookClientTest implements FabricClientGameTest
         if (hooked)
             return;
         hooked = true;
+        // Only the fixture's own level, so nothing left over reaches a later test's world
         ServerTickEvents.END_LEVEL_TICK.register(level ->
         {
-            if (level.dimension() != Level.OVERWORLD)
+            if (level != fixture)
                 return;
             OFFERS.forEach((pos, amount) -> VoidEnergy.offer(level, pos, amount));
             ASKS.forEach((pos, amount) -> VoidEnergy.draw(level, pos, amount));

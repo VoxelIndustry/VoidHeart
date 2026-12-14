@@ -228,9 +228,10 @@ public final class OculusGridLayer
         var levelState = context.levelState();
         var camera = levelState.cameraRenderState;
         float time = levelState.gameTime + levelState.worldPartialTicks;
-        var player = Minecraft.getInstance().player;
-        var look = player == null ? null : player.getViewVector(camera.cameraEntityPartialTicks);
+        // The camera's own forward, so a camera turned round in third person still reads what lies in the middle of the screen
+        var look = new Vec3(new Vector3f(0, 0, -1).rotate(camera.orientation));
         var facing = new Facing(camera.pos, new Vector3f(1, 0, 0).rotate(camera.orientation), new Vector3f(0, 1, 0).rotate(camera.orientation));
+        var budget = new int[] { MAX_PIECES_PER_FRAME };
         for (var projector : OculusRenderer.projectors())
         {
             if (projector.view().dormant() || !projector.view().grid() || projector.showsMemory())
@@ -247,7 +248,7 @@ public final class OculusGridLayer
             for (int i = 0; i < ends.length; i++)
                 ends[i] = lifted(layer.ends().get(i).pos(), END_LIFT);
 
-            var threads = threads(projector, layer, nodes, ends);
+            var threads = threads(projector, layer, nodes, ends, budget);
             var phases = advance(projector.anchor, threads, time);
             var nodeAt = new Vec3[nodes.length];
             for (int i = 0; i < nodes.length; i++)
@@ -260,7 +261,7 @@ public final class OculusGridLayer
                 rings.add(ring(projector, layer.nodes().get(i)));
             double floor = projector.hologramTop() - 1;
 
-            var gaze = look == null ? null : gaze(camera.pos, look, layer, threads, nodeAt, endAt);
+            var gaze = gaze(camera.pos, look, layer, threads, nodeAt, endAt);
             if (gaze != null)
                 gazed = gaze.what();
             var gazedName = gaze == null ? null : gaze.what();
@@ -316,33 +317,42 @@ public final class OculusGridLayer
     }
 
     /**
-     * Every arc and tie, cut into pieces in hologram space, until the frame's budget runs out.
+     * Every arc and tie, cut into pieces in hologram space, until the frame's budget, shared by every table, runs out. Only pieces on the table are
+     * charged, so a dense network off it leaves the budget to the threads drawn.
      */
-    private static List<Thread> threads(OculusProjector projector, OculusGridPayloads.Layer layer, Vec3[] nodes, Vec3[] ends)
+    private static List<Thread> threads(OculusProjector projector, OculusGridPayloads.Layer layer, Vec3[] nodes, Vec3[] ends, int[] budget)
     {
         var threads = new ArrayList<Thread>();
-        int budget = MAX_PIECES_PER_FRAME;
-        for (int i = 0; i < layer.links().size() && budget > 0; i++)
+        for (int i = 0; i < layer.links().size() && budget[0] > 0; i++)
         {
             var link = layer.links().get(i);
             float load = OculusGridLook.load(link.flow(), linkCap(layer, link));
             var points = cut(projector, nodes[link.from()], nodes[link.to()]);
-            budget -= points.size();
+            budget[0] -= drawn(points);
             threads.add(new Thread(new ArcKey(layer.nodes().get(link.from()).bundle(), layer.nodes().get(link.to()).bundle()), points,
                     pieceLength(projector, nodes[link.from()], nodes[link.to()], points), link.flow(), load,
                     link.flow() == 0 ? IDLE_INK : OculusGridLook.loadColor(load), true, i));
         }
-        for (int i = 0; i < layer.ties().size() && budget > 0; i++)
+        for (int i = 0; i < layer.ties().size() && budget[0] > 0; i++)
         {
             var tie = layer.ties().get(i);
             var points = cut(projector, nodes[tie.node()], ends[tie.end()]);
-            budget -= points.size();
+            budget[0] -= drawn(points);
             threads.add(new Thread(new TieKey(layer.ends().get(tie.end()).pos(), layer.nodes().get(tie.node()).bundle()), points,
                     pieceLength(projector, nodes[tie.node()], ends[tie.end()], points), tie.flow(),
                     OculusGridLook.load(tie.flow(), layer.nodes().get(tie.node()).cap()), tie.flow() == 0 ? IDLE_INK : kindInk(layer.ends().get(tie.end()).kind()),
                     false, i));
         }
         return threads;
+    }
+
+    private static int drawn(List<@Nullable Vec3> points)
+    {
+        int drawn = 0;
+        for (var point : points)
+            if (point != null)
+                drawn++;
+        return drawn;
     }
 
     private static long linkCap(OculusGridPayloads.Layer layer, OculusGridPayloads.Link link)
@@ -386,7 +396,8 @@ public final class OculusGridLayer
     }
 
     /**
-     * Moves each thread's dashes on by its speed since the last frame, so a flow that changes changes their pace without making them jump.
+     * Moves each thread's dashes on by its speed since the last frame, so a flow that changes changes their pace without making them jump. The phase is
+     * measured from the thread's first end and moves with the flow's sign, so a current turning round leaves its dashes where they were.
      */
     private static Map<Object, Float> advance(BlockPos table, List<Thread> threads, float time)
     {
@@ -396,8 +407,8 @@ public final class OculusGridLayer
         var kept = new HashMap<Object, Float>();
         for (var thread : threads)
         {
-            float phase = phases.getOrDefault(thread.key(), 0F) + OculusGridLook.moteSpeed(thread.load()) * elapsed;
-            kept.put(thread.key(), phase % DASH_SPACING);
+            float phase = phases.getOrDefault(thread.key(), 0F) + Long.signum(thread.flow()) * OculusGridLook.moteSpeed(thread.load()) * elapsed;
+            kept.put(thread.key(), (phase % DASH_SPACING + DASH_SPACING) % DASH_SPACING);
         }
         phases.clear();
         phases.putAll(kept);
@@ -464,10 +475,11 @@ public final class OculusGridLayer
                 continue;
             double total = pieceLength * pieces;
             int ink = ARGB.color(255, ARGB.srgbLerp(DASH_WHITEN, thread.ink(), WHITE_INK));
+            int sign = Long.signum(thread.flow());
             for (double along = phases.getOrDefault(thread.key(), 0F); along < total && budget > 0; along += DASH_SPACING)
             {
-                var head = pointAlong(points, pieceLength, thread.flow() > 0 ? along : total - along);
-                var tail = pointAlong(points, pieceLength, thread.flow() > 0 ? along - DASH_LENGTH : total - along + DASH_LENGTH);
+                var head = pointAlong(points, pieceLength, along);
+                var tail = pointAlong(points, pieceLength, along - sign * DASH_LENGTH);
                 if (head == null || tail == null)
                     continue;
                 segment(pose, buffer, tail, head, camera, DASH_HALF_WIDTH, ink);
@@ -736,7 +748,7 @@ public final class OculusGridLayer
 
     private static double angle(Vec3 eye, OculusGridLook.Near near)
     {
-        return near.distance() / Math.max(0.25, near.point().distanceTo(eye));
+        return OculusGridLook.angle(eye, near);
     }
 
     private static Component endText(OculusGridPayloads.End end)

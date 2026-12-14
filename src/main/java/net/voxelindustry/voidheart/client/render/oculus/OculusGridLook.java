@@ -98,11 +98,22 @@ final class OculusGridLook
     }
 
     /**
-     * The nearest approach of a ray to a polyline whose missing points break it into pieces, or null when none of it is drawn.
+     * How far off the ray a near point looks from the origin: its distance over how far away it lies, a near point never counted closer than a
+     * quarter block.
+     */
+    static double angle(Vec3 origin, Near near)
+    {
+        return near.distance() / Math.max(0.25, near.point().distanceTo(origin));
+    }
+
+    /**
+     * The nearest approach of a ray to a polyline whose missing points break it into pieces, judged by how near it looks from the origin, or null
+     * when none of it is drawn. A far piece can pass farther from the ray in blocks and still look nearer.
      */
     static @Nullable Near nearest(Vec3 origin, Vec3 direction, List<@Nullable Vec3> points)
     {
         Near best = null;
+        double bestAngle = Double.MAX_VALUE;
         for (int i = 1; i < points.size(); i++)
         {
             var a = points.get(i - 1);
@@ -110,8 +121,12 @@ final class OculusGridLook
             if (a == null || b == null)
                 continue;
             var near = nearest(origin, direction, a, b);
-            if (best == null || near.distance() < best.distance())
+            double angle = angle(origin, near);
+            if (angle < bestAngle)
+            {
                 best = near;
+                bestAngle = angle;
+            }
         }
         return best;
     }
