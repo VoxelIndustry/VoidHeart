@@ -2,6 +2,8 @@
   "values": [
     "voidheart:void_skeleton",
     "voidheart:void_ghoul",
+    "voidheart:dullahan",
+    "voidheart:taken",
     "#voidheart:mobs/wraiths",
     "#voidheart:mobs/fallen"
   ]
