@@ -66,6 +66,14 @@ interface OfficiantStation
     boolean canRun(Object source);
 
     /**
+     * @param scope the hoard the craft is for, whose essence reserve a station may attune its own supply from
+     */
+    default boolean canRun(Object source, net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+    {
+        return canRun(source);
+    }
+
+    /**
      * @return whether nothing runs on the station, so a craft can be laid out
      */
     boolean isFree();
@@ -74,6 +82,21 @@ interface OfficiantStation
      * @return whether the station can pay the recipe's essence and experience now
      */
     boolean canSupply(Object source);
+
+    /**
+     * @param scope the hoard the craft is for, whose essence reserve a station may drink from
+     */
+    default boolean canSupply(Object source, net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+    {
+        return canSupply(source);
+    }
+
+    /**
+     * Tells the station which hoard's essence reserve it drinks from for the craft about to be laid.
+     */
+    default void supplyFrom(net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+    {
+    }
 
     /**
      * Clears the station before a craft is laid out.

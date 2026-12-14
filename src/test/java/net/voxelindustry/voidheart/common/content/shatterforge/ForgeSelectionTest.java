@@ -118,4 +118,38 @@ class ForgeSelectionTest
         assertThat(choice.recipe()).isNull();
         assertThat(choice.error()).isNull();
     }
+
+    @Test
+    void attuneFromReserve_givenAnUntunedTrackLongEnough_thenTheRecipesAspectsAreAttuned()
+    {
+        var beam = ForgeSelection.attuneFromReserve(BeamComposition.unattuned(3), seethingSteel);
+
+        assertThat(beam.amount(FIERY)).isEqualTo(2);
+        assertThat(beam.unattuned()).isEqualTo(1);
+        assertThat(ForgeSelection.fits(seethingSteel, beam, 2)).isTrue();
+    }
+
+    @Test
+    void attuneFromReserve_givenATrackTooShort_thenTheBeamIsLeftAlone()
+    {
+        var beam = BeamComposition.unattuned(1);
+
+        assertThat(ForgeSelection.attuneFromReserve(beam, seethingSteel)).isEqualTo(beam);
+        assertThat(ForgeSelection.reserveShare(beam, seethingSteel)).isNull();
+    }
+
+    @Test
+    void reserveShare_givenAnAspectAlreadyTuned_thenOnlyTheRestIsAsked()
+    {
+        var beam = new BeamComposition(Map.of(FIERY, 1), 2);
+
+        assertThat(ForgeSelection.reserveShare(beam, seethingSteel)).containsExactly(Map.entry(FIERY, 1));
+    }
+
+    @Test
+    void reserveDraw_givenAWholeRequirement_thenTheRecipesWholeDraw()
+    {
+        assertThat(ForgeSelection.reserveDraw(seethingSteel, 2)).isEqualTo(1000);
+        assertThat(ForgeSelection.reserveDraw(seethingSteel, 1)).isEqualTo(500);
+    }
 }

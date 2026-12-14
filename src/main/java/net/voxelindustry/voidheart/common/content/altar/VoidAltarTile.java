@@ -100,6 +100,10 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
      */
     private final Map<EssenceType, Integer> drunk = new HashMap<>();
     /**
+     * The part of what the rite has drunk that came out of the hoard's reserve, so only that goes back there if the rite stops.
+     */
+    private final Map<EssenceType, Integer> reserveDrunk = new HashMap<>();
+    /**
      * Essence a stopped rite drank that no store could take back yet. It is offered to the stores again every second and no later rite drinks it;
      * should the altar be broken first, it goes to its owner's pocket reserve if that has room.
      */
@@ -145,6 +149,12 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     @Getter
     @Nullable
     private UUID ticket;
+
+    /**
+     * The hoard an Officiant's craft drinks its essence from, beside the stores the relays reach. Cleared with the ticket.
+     */
+    @Nullable
+    private net.voxelindustry.voidheart.common.content.hoard.HoardKey reserveKey;
 
     private final List<VoidPillarTile> pillars = new ArrayList<>();
 
@@ -257,8 +267,11 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
         pinned = tag.read("pinned", Identifier.CODEC).orElse(null);
         ticket = tag.read("works_ticket", UUIDUtil.CODEC).orElse(null);
+        reserveKey = tag.read("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC).orElse(null);
         drunk.clear();
         drunk.putAll(tag.read("drunk", ASPECTS_CODEC).orElse(Map.of()));
+        reserveDrunk.clear();
+        reserveDrunk.putAll(tag.read("reserve_drunk", ASPECTS_CODEC).orElse(Map.of()));
         refund.clear();
         refund.putAll(tag.read("refund", ASPECTS_CODEC).orElse(Map.of()));
         refundOwner = tag.read("refund_owner", UUIDUtil.CODEC).orElse(null);
@@ -324,8 +337,12 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             tag.store("pinned", Identifier.CODEC, pinned);
         if (ticket != null)
             tag.store("works_ticket", UUIDUtil.CODEC, ticket);
+        if (reserveKey != null)
+            tag.store("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC, reserveKey);
         if (!drunk.isEmpty())
             tag.store("drunk", ASPECTS_CODEC, Map.copyOf(drunk));
+        if (!reserveDrunk.isEmpty())
+            tag.store("reserve_drunk", ASPECTS_CODEC, Map.copyOf(reserveDrunk));
         if (!refund.isEmpty())
             tag.store("refund", ASPECTS_CODEC, Map.copyOf(refund));
         if (!refund.isEmpty() && refundOwner != null)
@@ -366,6 +383,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         owner = stack.isEmpty() ? null : player.getUUID();
         pinned = null;
         ticket = null;
+        reserveKey = null;
         resultLying = false;
 
         if (!stack.isEmpty())
@@ -524,6 +542,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         owner = null;
         pinned = null;
         ticket = null;
+        reserveKey = null;
         resultLying = false;
         setChanged();
         sync();
@@ -715,6 +734,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
      */
     private boolean computeDrink()
     {
+        drinkFromReserve();
         drinking = !AthanorMath.missing(currentRecipe.getAspects(), drunk).isEmpty();
         if (!drinking)
             thirst = List.of();
@@ -724,12 +744,48 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     }
 
     /**
+     * Sets the hoard an Officiant's craft draws its essence from.
+     */
+    public void supplyFrom(net.voxelindustry.voidheart.common.content.hoard.HoardKey key)
+    {
+        reserveKey = key;
+        setChanged();
+    }
+
+    private net.voxelindustry.voidheart.common.content.hoard.PocketHoard.@Nullable Hoard reserveHoard()
+    {
+        if (reserveKey == null || !(getLevel() instanceof ServerLevel server) || net.voxelindustry.voidheart.common.content.hoard.HoardReach.forbidden(server))
+            return null;
+        return net.voxelindustry.voidheart.common.content.hoard.PocketHoard.get(server.getServer()).of(reserveKey);
+    }
+
+    /**
+     * Drinks what the rite still needs out of the hoard's reserve, as far as it holds it.
+     */
+    private void drinkFromReserve()
+    {
+        var hoard = reserveHoard();
+        if (hoard == null || !(getLevel() instanceof ServerLevel server))
+            return;
+        for (var need : AthanorMath.missing(currentRecipe.getAspects(), drunk).entrySet())
+        {
+            int taken = (int) Math.min(need.getValue(), hoard.extractEssence(need.getKey(), need.getValue()));
+            if (taken <= 0)
+                continue;
+            drunk.merge(need.getKey(), taken, Integer::sum);
+            reserveDrunk.merge(need.getKey(), taken, Integer::sum);
+            net.voxelindustry.voidheart.common.content.hoard.HoardLogs.essence(server.getServer(), reserveKey, owner, net.voxelindustry.voidheart.common.content.hoard.HoardLedger.Kind.TOOK, need.getKey(), taken);
+            setChanged();
+        }
+    }
+
+    /**
      * Looks again for the essence the rite still needs. When none in reach holds enough, the altar is heard drawing on nothing and its owner, if near, is
      * told which essence it lacks, again every few seconds while it waits.
      */
     private void updateThirst()
     {
-        var lacking = lacking(currentRecipe);
+        var lacking = lacking(currentRecipe, reserveHoard());
         boolean began = thirst.isEmpty() && !lacking.isEmpty();
         if (!lacking.equals(thirst))
         {
@@ -797,6 +853,23 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
                 refundToReserve();
             refundOwner = owner;
         }
+        var hoard = reserveHoard();
+        if (hoard != null && getLevel() instanceof ServerLevel server)
+        {
+            // Only what the reserve gave goes back to it, the rest to the stores it was drunk from
+            reserveDrunk.forEach((aspect, amount) ->
+            {
+                var back = Math.min(amount, drunk.getOrDefault(aspect, 0));
+                if (back <= 0)
+                    return;
+                hoard.restoreEssence(aspect, back);
+                net.voxelindustry.voidheart.common.content.hoard.HoardLogs.essence(server.getServer(), reserveKey, owner,
+                        net.voxelindustry.voidheart.common.content.hoard.HoardLedger.Kind.PUT, aspect, back);
+                drunk.merge(aspect, -back, Integer::sum);
+            });
+            drunk.values().removeIf(amount -> amount <= 0);
+        }
+        reserveDrunk.clear();
         drunk.forEach((aspect, amount) -> refund.merge(aspect, amount, Integer::sum));
         drunk.clear();
         returnRefund();
@@ -851,13 +924,22 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
      */
     public boolean canSupply(AltarRecipe recipe)
     {
-        return lacking(recipe).isEmpty();
+        return lacking(recipe, reserveHoard()).isEmpty();
+    }
+
+    /**
+     * @return whether the rite could be paid with the reserve of a hoard an Officiant would draw on as well
+     */
+    public boolean canSupply(AltarRecipe recipe, net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+    {
+        return lacking(recipe, getLevel() instanceof ServerLevel server && !net.voxelindustry.voidheart.common.content.hoard.HoardReach.forbidden(server)
+                ? net.voxelindustry.voidheart.common.content.hoard.PocketHoard.get(server.getServer()).of(scope) : null).isEmpty();
     }
 
     /**
      * @return the aspects a rite still needs that the stores and collectors in the altar's reach don't hold enough of together
      */
-    private List<EssenceType> lacking(AltarRecipe recipe)
+    private List<EssenceType> lacking(AltarRecipe recipe, net.voxelindustry.voidheart.common.content.hoard.PocketHoard.@Nullable Hoard hoard)
     {
         var already = recipe == currentRecipe ? drunk : Map.<EssenceType, Integer>of();
         var lacking = new ArrayList<EssenceType>();
@@ -866,6 +948,8 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             long held = RelayNetwork.heldBy(RelayNetwork.suppliersOfReceiver(getLevel(), getBlockPos(), need.getKey()).values(), need.getKey());
             for (var collector : RelayNetwork.collectorsOfReceiver(getLevel(), getBlockPos(), need.getKey()).values())
                 held += collector.storage().amount();
+            if (hoard != null)
+                held += hoard.reserve().amountOf(need.getKey());
             if (held < need.getValue())
                 lacking.add(need.getKey());
         }
@@ -1254,6 +1338,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         currentRecipe = null;
         pinned = null;
         drunk.clear();
+        reserveDrunk.clear();
         drinking = false;
         thirst = List.of();
         isCrafting = false;
