@@ -3,7 +3,9 @@ package net.voxelindustry.voidheart.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Writhing strands carrying essence from a source into a target, ripples travelling along them toward the target.
@@ -17,10 +19,15 @@ public final class EssenceStrandRender
      * @param rootSpread   radius of the ring the strands are rooted on
      * @param targetSpread radius of the ring the strands converge on inside the target
      * @param growth       0 when retracted into the source, 1 when reaching the target
+     * @param rootBounds   what the source is physically made of, the roots are kept inside it, null to leave them free
      */
     public record Bundle(Vec3 source, Vec3 target, float rootInset, float rootSpread, float targetSpread, float growth, int color, long seed,
-                         int strands)
+                         int strands, @Nullable AABB rootBounds)
     {
+        public Bundle(Vec3 source, Vec3 target, float rootInset, float rootSpread, float targetSpread, float growth, int color, long seed, int strands)
+        {
+            this(source, target, rootInset, rootSpread, targetSpread, growth, color, seed, strands, null);
+        }
     }
 
     private EssenceStrandRender()
@@ -46,6 +53,9 @@ public final class EssenceStrandRender
                 .add(direction.scale(bundle.rootInset()))
                 .add(side.scale(bundle.rootSpread() * Mth.cos(rootAngle)))
                 .add(other.scale(bundle.rootSpread() * Mth.sin(rootAngle)));
+        var bounds = bundle.rootBounds();
+        if (bounds != null)
+            anchor = new Vec3(Mth.clamp(anchor.x, bounds.minX, bounds.maxX), Mth.clamp(anchor.y, bounds.minY, bounds.maxY), Mth.clamp(anchor.z, bounds.minZ, bounds.maxZ));
         var target = bundle.target()
                 .add(side.scale(bundle.targetSpread() * Mth.cos(rootAngle)))
                 .add(other.scale(bundle.targetSpread() * Mth.sin(rootAngle)));

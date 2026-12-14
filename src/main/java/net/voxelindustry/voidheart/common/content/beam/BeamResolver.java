@@ -20,9 +20,11 @@ import java.util.Set;
  * <p>
  * Rules:
  * <ul>
+ * <li>The forge's {@link ForgeFrame} sets the pitch p of its pairs: 3 on an old forge, 4 on a new one.</li>
  * <li>A track runs from an endpoint (forge or focus input face) along a direction d. Segment i has conduits at y-1 on
- * f = 3i+1..3i+3 and, at f = 3i+3, a sideways conduit row r-2..r+2 at y-1 with 3-high monolith columns at r±2.</li>
- * <li>The emitter of a track sits at f = 3k+1 (k = complete segments) and is either a PILLAR at y0 (item source),
+ * f = pi+1..pi+p and, at f = p(i+1), a sideways conduit row r-2..r+2 at y-1 with 3-high columns at r±2: monoliths on an old forge, which also
+ * takes conduits there, conduits on a new one.</li>
+ * <li>The emitter of a track sits at f = pk+1 (k = complete segments) and is either a PILLAR at y0 (item source),
  * a FOCUS at y0 whose output faces the endpoint, or a COLLECTOR at y+1 with neither a pillar at y0 nor a conduit at y-1 under it.</li>
  * <li>A track adds k unattuned energy to the beam of its emitter (pillar and collector start from nothing, a focus
  * starts from the sum of its input tracks).</li>
@@ -31,14 +33,13 @@ import java.util.Set;
  * a track upstream. The collector nearest the endpoint wins and owns the whole contribution.</li>
  * <li>A focus has inputs on its back, left and right faces; each input face may start a track. An input track with
  * nothing at its end sources neither an item nor an essence and is left unused.</li>
- * <li>The forge needs its own monolith pair and exactly one track (front or back); exactly one item pillar in the
- * whole graph.</li>
+ * <li>The forge needs its own pair and exactly one track (front or back). An old forge's graph holds exactly one item pillar, a new one's
+ * one or more, one ingredient each.</li>
+ * <li>Tracks may cross: the conduit where they meet belongs to both.</li>
  * </ul>
  */
 public final class BeamResolver
 {
-    public static final int MAX_TRACK_LENGTH = 32;
-
     private static final int[] ROW_ORDER = {0, -1, 1, -2, 2};
 
     private BeamResolver()
@@ -52,14 +53,15 @@ public final class BeamResolver
 
     public static BeamResolution resolve(BeamWorldView view, BlockPos forgePos)
     {
-        var run = new Run(view);
+        var frame = view.forgeFrame(forgePos);
+        var run = new Run(view, frame);
         try
         {
             return run.resolve(forgePos);
         }
         catch (FormationException e)
         {
-            return BeamResolution.failed(e.error, run.tracks);
+            return BeamResolution.failed(e.error, run.tracks, frame);
         }
     }
 
@@ -81,6 +83,7 @@ public final class BeamResolver
     private static final class Run
     {
         private final BeamWorldView view;
+        private final ForgeFrame frame;
         private final Set<BlockPos> structure = new LinkedHashSet<>();
         private final List<BeamSegment> segments = new ArrayList<>();
         private final List<BlockPos> itemSources = new ArrayList<>();
@@ -90,9 +93,10 @@ public final class BeamResolver
         private final Set<BlockPos> claimedCollectors = new HashSet<>();
         private int totalPairs = 0;
 
-        private Run(BeamWorldView view)
+        private Run(BeamWorldView view, ForgeFrame frame)
         {
             this.view = view;
+            this.frame = frame;
         }
 
         private BeamResolution resolve(BlockPos forgePos)
@@ -114,17 +118,18 @@ public final class BeamResolver
 
             if (itemSources.isEmpty())
                 throw new FormationException(FormationError.NO_PILLAR_AT_END);
-            if (itemSources.size() > 1)
+            if (itemSources.size() > 1 && !frame.manyIngredients())
                 throw new FormationException(FormationError.MULTIPLE_ITEM_SOURCES);
 
             return new BeamResolution(track.beam(),
                     List.copyOf(segments),
                     Map.copyOf(track.contributions()),
-                    Optional.of(itemSources.get(0)),
+                    List.copyOf(itemSources),
                     totalPairs,
                     List.copyOf(structure),
                     Optional.empty(),
-                    List.copyOf(tracks));
+                    List.copyOf(tracks),
+                    frame);
         }
 
         private BlockPos at(BlockPos origin, Direction d, int f, int r, int y)
@@ -144,8 +149,15 @@ public final class BeamResolver
             structure.add(pos);
         }
 
+        private void requireColumn(BlockPos pos, FormationError error)
+        {
+            if (!frame.isColumn(view.kindAt(pos)))
+                throw new FormationException(error);
+            structure.add(pos);
+        }
+
         /**
-         * Checks the sideways conduit row and the pair of monolith columns at distance f from an origin.
+         * Checks the sideways conduit row and the pair of columns at distance f from an origin.
          */
         private void checkPair(BlockPos origin, Direction d, int f, FormationError error)
         {
@@ -154,8 +166,8 @@ public final class BeamResolver
 
             for (var y = 0; y <= 2; y++)
             {
-                require(at(origin, d, f, -2, y), BeamNodeKind.MONOLITH, error);
-                require(at(origin, d, f, 2, y), BeamNodeKind.MONOLITH, error);
+                requireColumn(at(origin, d, f, -2, y), error);
+                requireColumn(at(origin, d, f, 2, y), error);
             }
         }
 
@@ -166,7 +178,7 @@ public final class BeamResolver
         {
             var emitterF = -1;
             var emitterKind = BeamNodeKind.OTHER;
-            for (var f = 1; f <= MAX_TRACK_LENGTH; f++)
+            for (var f = 1; f <= frame.maxTrackLength(); f++)
             {
                 var base = at(origin, d, f, 0, 0);
                 var baseKind = view.kindAt(base);
@@ -189,17 +201,18 @@ public final class BeamResolver
 
             if (emitterF < 0 && optional)
                 return null;
-            if (emitterF < 0 || (emitterF - 1) % 3 != 0)
+            var pitch = frame.pitch();
+            if (emitterF < 0 || (emitterF - 1) % pitch != 0)
                 throw new FormationException(FormationError.NO_PILLAR_AT_END);
 
-            var k = (emitterF - 1) / 3;
+            var k = (emitterF - 1) / pitch;
             var emitterBase = at(origin, d, emitterF, 0, 0);
 
             for (var i = 0; i < k; i++)
             {
-                for (var f = 3 * i + 1; f <= 3 * i + 3; f++)
+                for (var f = pitch * i + 1; f <= pitch * (i + 1); f++)
                     require(at(origin, d, f, 0, -1), BeamNodeKind.CONDUIT, FormationError.TOO_FEW_MONOLITH);
-                checkPair(origin, d, 3 * i + 3, FormationError.TOO_FEW_MONOLITH);
+                checkPair(origin, d, pitch * (i + 1), FormationError.TOO_FEW_MONOLITH);
             }
             totalPairs += k;
 
@@ -250,7 +263,7 @@ public final class BeamResolver
             }
 
             beam = beam.plusUnattuned(k);
-            tracks.add(new BeamTrack(origin, d, k, emitterKind, emitterPos, retunePos));
+            tracks.add(new BeamTrack(origin, d, k, emitterKind, emitterPos, retunePos, pitch));
 
             if (retunePos == null)
             {

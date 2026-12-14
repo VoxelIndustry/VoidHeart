@@ -1,0 +1,19 @@
+{
+  "tier": 3,
+  "constellation": "artifices",
+  "icon": "voidheart:stellar_shatter_forge",
+  "insight_cost": 27,
+  "knowledge_cost": 6000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:superfluid_azurium"
+  ],
+  "unlocks": [
+    "voidheart:stellar_corona",
+    "voidheart:stellar_shatter_forge"
+  ],
+  "recipes": [
+    "voidheart:altar/stellar_corona",
+    "voidheart:stellar_shatter_forge"
+  ]
+}

@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
+import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 public class LevelBeamWorldView implements BeamWorldView
@@ -33,7 +34,7 @@ public class LevelBeamWorldView implements BeamWorldView
             return BeamNodeKind.COLLECTOR;
         if (block == VoidHeartBlocks.BEAM_FOCUS)
             return BeamNodeKind.FOCUS;
-        if (block == VoidHeartBlocks.SHATTER_FORGE)
+        if (block instanceof ShatterForgeBlock)
             return BeamNodeKind.FORGE;
         return BeamNodeKind.OTHER;
     }
@@ -56,5 +57,13 @@ public class LevelBeamWorldView implements BeamWorldView
     public Direction.Axis forgeAxis(BlockPos pos)
     {
         return level.getBlockState(pos).getValue(BlockStateProperties.HORIZONTAL_AXIS);
+    }
+
+    @Override
+    public ForgeFrame forgeFrame(BlockPos pos)
+    {
+        if (level.getBlockState(pos).getBlock() instanceof ShatterForgeBlock forge)
+            return forge.tier().frame();
+        return ForgeFrame.GRAVEN;
     }
 }

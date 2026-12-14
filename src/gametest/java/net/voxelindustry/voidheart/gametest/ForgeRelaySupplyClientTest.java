@@ -39,31 +39,31 @@ public class ForgeRelaySupplyClientTest implements FabricClientGameTest
 
     // One track of two pairs, its far pair crowned by an empty Fiery collector
     private static final BlockPos  LONE_FORGE     = new BlockPos(0, FEET, 40);
-    private static final BlockPos  LONE_SOURCE    = ShatterForgeLayout.endSlot(LONE_FORGE, Direction.NORTH, 2);
-    private static final BlockPos  LONE_COLLECTOR = ShatterForgeLayout.optionalCollectors(LONE_FORGE, Direction.NORTH, 2).get(1);
+    private static final BlockPos  LONE_SOURCE    = ShatterForgeLayout.endSlot(LONE_FORGE, Direction.NORTH, 2, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN);
+    private static final BlockPos  LONE_COLLECTOR = ShatterForgeLayout.optionalCollectors(LONE_FORGE, Direction.NORTH, 2, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN).get(1);
     private static final BlockPos  LONE_RELAY     = LONE_COLLECTOR.offset(5, 0, 0);
     private static final BlockPos  LONE_STORAGE   = LONE_RELAY.offset(5, -3, 0);
 
     // One track whose relay reaches no storage, only a collector elsewhere holding the essence
     private static final BlockPos  REMOTE_FORGE     = new BlockPos(120, FEET, 40);
-    private static final BlockPos  REMOTE_SOURCE    = ShatterForgeLayout.endSlot(REMOTE_FORGE, Direction.NORTH, 2);
-    private static final BlockPos  REMOTE_COLLECTOR = ShatterForgeLayout.optionalCollectors(REMOTE_FORGE, Direction.NORTH, 2).get(1);
+    private static final BlockPos  REMOTE_SOURCE    = ShatterForgeLayout.endSlot(REMOTE_FORGE, Direction.NORTH, 2, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN);
+    private static final BlockPos  REMOTE_COLLECTOR = ShatterForgeLayout.optionalCollectors(REMOTE_FORGE, Direction.NORTH, 2, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN).get(1);
     private static final BlockPos  REMOTE_RELAY     = REMOTE_COLLECTOR.offset(5, 0, 0);
     private static final BlockPos  FAR_COLLECTOR    = REMOTE_RELAY.offset(5, -3, 0);
 
     // One track whose collector stands beside the beam between the pairs, its relay reaching no storage until one is set
     private static final BlockPos LOOSE_FORGE     = new BlockPos(180, FEET, 40);
-    private static final BlockPos LOOSE_SOURCE    = ShatterForgeLayout.endSlot(LOOSE_FORGE, Direction.NORTH, 2);
+    private static final BlockPos LOOSE_SOURCE    = ShatterForgeLayout.endSlot(LOOSE_FORGE, Direction.NORTH, 2, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN);
     private static final BlockPos LOOSE_COLLECTOR = at(LOOSE_FORGE, Direction.NORTH, 2, 1, 0);
     private static final BlockPos LOOSE_RELAY     = LOOSE_COLLECTOR.offset(5, 0, 0);
     private static final BlockPos LOOSE_STORAGE   = LOOSE_RELAY.offset(5, 0, 0);
 
     // A forge, one pair, then a focus merging a Fiery track carrying the item and a Stillness track ending on its collector
     private static final BlockPos FORGE        = new BlockPos(60, FEET, 40);
-    private static final BlockPos FOCUS        = FORGE.relative(Direction.NORTH, 4);
-    private static final BlockPos SOURCE       = at(FOCUS, Direction.NORTH, 7, 0, 0);
-    private static final BlockPos FIERY        = at(FOCUS, Direction.NORTH, 6, 0, 3);
-    private static final BlockPos STILL        = at(FOCUS, Direction.WEST, 7, 0, 1);
+    private static final BlockPos FOCUS        = FORGE.relative(Direction.NORTH, 5);
+    private static final BlockPos SOURCE       = at(FOCUS, Direction.NORTH, 9, 0, 0);
+    private static final BlockPos FIERY        = at(FOCUS, Direction.NORTH, 8, 0, 3);
+    private static final BlockPos STILL        = at(FOCUS, Direction.WEST, 9, 0, 1);
     private static final BlockPos FIERY_RELAY  = FIERY.offset(5, 0, 0);
     private static final BlockPos FIERY_STORE  = FIERY_RELAY.offset(5, -3, 0);
     private static final BlockPos STILL_RELAY  = STILL.offset(0, 0, 5);
@@ -95,12 +95,12 @@ public class ForgeRelaySupplyClientTest implements FabricClientGameTest
             var level = minecraft.overworld();
             grant(minecraft, "shatterforge/iron_ingot_from_raw_iron");
             forge(level, LONE_FORGE);
-            for (var expected : ShatterForgeLayout.expected(LONE_FORGE, Direction.NORTH, 2))
+            for (var expected : ShatterForgeLayout.expected(LONE_FORGE, Direction.NORTH, 2, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
                 level.setBlockAndUpdate(expected.pos(), switch (expected.part())
                 {
                     case CONDUIT -> VoidHeartBlocks.VOID_CONDUIT.defaultBlockState();
                     case PILLAR -> VoidHeartBlocks.VOID_PILLAR.defaultBlockState();
-                    default -> VoidHeartBlocks.VOID_MONOLITH.defaultBlockState();
+                    default -> VoidHeartBlocks.VOID_CONDUIT.defaultBlockState();
                 });
             collector(level, LONE_COLLECTOR, EssenceRegistry.FIERY);
             level.setBlockAndUpdate(LONE_RELAY, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
@@ -129,12 +129,12 @@ public class ForgeRelaySupplyClientTest implements FabricClientGameTest
         {
             var level = minecraft.overworld();
             forge(level, REMOTE_FORGE);
-            for (var expected : ShatterForgeLayout.expected(REMOTE_FORGE, Direction.NORTH, 2))
+            for (var expected : ShatterForgeLayout.expected(REMOTE_FORGE, Direction.NORTH, 2, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
                 level.setBlockAndUpdate(expected.pos(), switch (expected.part())
                 {
                     case CONDUIT -> VoidHeartBlocks.VOID_CONDUIT.defaultBlockState();
                     case PILLAR -> VoidHeartBlocks.VOID_PILLAR.defaultBlockState();
-                    default -> VoidHeartBlocks.VOID_MONOLITH.defaultBlockState();
+                    default -> VoidHeartBlocks.VOID_CONDUIT.defaultBlockState();
                 });
             collector(level, REMOTE_COLLECTOR, EssenceRegistry.FIERY);
             level.setBlockAndUpdate(REMOTE_RELAY, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
@@ -162,12 +162,11 @@ public class ForgeRelaySupplyClientTest implements FabricClientGameTest
             grant(minecraft, "shatterforge/echo_shard_from_diamond");
             forge(level, FORGE);
             // The forge's own pair, then one pair to the focus
-            for (var expected : ShatterForgeLayout.expected(FORGE, Direction.NORTH, 1))
+            for (var expected : ShatterForgeLayout.expected(FORGE, Direction.NORTH, 1, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
             {
                 if (expected.part() == ShatterForgeLayout.Part.PILLAR)
                     continue;
-                level.setBlockAndUpdate(expected.pos(), expected.part() == ShatterForgeLayout.Part.CONDUIT
-                        ? VoidHeartBlocks.VOID_CONDUIT.defaultBlockState() : VoidHeartBlocks.VOID_MONOLITH.defaultBlockState());
+                level.setBlockAndUpdate(expected.pos(), VoidHeartBlocks.VOID_CONDUIT.defaultBlockState());
             }
             level.setBlockAndUpdate(FOCUS, VoidHeartBlocks.BEAM_FOCUS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
             track(level, FOCUS, Direction.NORTH, 2);
@@ -210,12 +209,12 @@ public class ForgeRelaySupplyClientTest implements FabricClientGameTest
         {
             var level = minecraft.overworld();
             forge(level, LOOSE_FORGE);
-            for (var expected : ShatterForgeLayout.expected(LOOSE_FORGE, Direction.NORTH, 2))
+            for (var expected : ShatterForgeLayout.expected(LOOSE_FORGE, Direction.NORTH, 2, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
                 level.setBlockAndUpdate(expected.pos(), switch (expected.part())
                 {
                     case CONDUIT -> VoidHeartBlocks.VOID_CONDUIT.defaultBlockState();
                     case PILLAR -> VoidHeartBlocks.VOID_PILLAR.defaultBlockState();
-                    default -> VoidHeartBlocks.VOID_MONOLITH.defaultBlockState();
+                    default -> VoidHeartBlocks.VOID_CONDUIT.defaultBlockState();
                 });
             collector(level, LOOSE_COLLECTOR, EssenceRegistry.FIERY);
             level.setBlockAndUpdate(LOOSE_RELAY, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
@@ -282,20 +281,20 @@ public class ForgeRelaySupplyClientTest implements FabricClientGameTest
     }
 
     /**
-     * Conduits and monolith pairs of a track leaving a focus, as the forge's own are laid.
+     * Conduits and column pairs of a track leaving a focus, as the forge's own are laid.
      */
     private static void track(ServerLevel level, BlockPos origin, Direction d, int pairs)
     {
         for (var i = 0; i < pairs; i++)
         {
-            level.setBlockAndUpdate(at(origin, d, 3 * i + 1, 0, -1), VoidHeartBlocks.VOID_CONDUIT.defaultBlockState());
-            level.setBlockAndUpdate(at(origin, d, 3 * i + 2, 0, -1), VoidHeartBlocks.VOID_CONDUIT.defaultBlockState());
+            for (var f = 4 * i + 1; f < 4 * i + 4; f++)
+                level.setBlockAndUpdate(at(origin, d, f, 0, -1), VoidHeartBlocks.VOID_CONDUIT.defaultBlockState());
             for (var r = -2; r <= 2; r++)
-                level.setBlockAndUpdate(at(origin, d, 3 * i + 3, r, -1), VoidHeartBlocks.VOID_CONDUIT.defaultBlockState());
+                level.setBlockAndUpdate(at(origin, d, 4 * i + 4, r, -1), VoidHeartBlocks.VOID_CONDUIT.defaultBlockState());
             for (var y = 0; y <= 2; y++)
             {
-                level.setBlockAndUpdate(at(origin, d, 3 * i + 3, -2, y), VoidHeartBlocks.VOID_MONOLITH.defaultBlockState());
-                level.setBlockAndUpdate(at(origin, d, 3 * i + 3, 2, y), VoidHeartBlocks.VOID_MONOLITH.defaultBlockState());
+                level.setBlockAndUpdate(at(origin, d, 4 * i + 4, -2, y), VoidHeartBlocks.VOID_CONDUIT.defaultBlockState());
+                level.setBlockAndUpdate(at(origin, d, 4 * i + 4, 2, y), VoidHeartBlocks.VOID_CONDUIT.defaultBlockState());
             }
         }
     }
