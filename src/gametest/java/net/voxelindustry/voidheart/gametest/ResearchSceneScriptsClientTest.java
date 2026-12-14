@@ -24,6 +24,8 @@ import net.voxelindustry.voidheart.common.content.portalframe.PortalFormer;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameTile;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.HeartCradleTile;
 import net.voxelindustry.voidheart.common.content.secondheart.ventricle.TwinVentricleContent;
+import net.voxelindustry.voidheart.common.energy.distil.DistilContent;
+import net.voxelindustry.voidheart.common.energy.distil.PitHeadTile;
 import net.voxelindustry.voidheart.common.energy.grid.GridLayout;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGrid;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGridContent;
@@ -56,6 +58,8 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
     private static final BlockPos FISSURE_AT = new BlockPos(30, FLAT_FEET, -40);
     private static final BlockPos PORTAL_AT  = new BlockPos(80, FLAT_FEET, 0);
     private static final BlockPos HEART_AT   = new BlockPos(80, FLAT_FEET, 60);
+    // Raised clear of the flat world's few layers, so the ground the scene digs stands whole in the air
+    private static final BlockPos PIT_AT     = new BlockPos(-40, FLAT_FEET + 8, 10);
 
     private static final Identifier GRID    = id("void_energy");
     private static final Identifier REACTOR = id("contravoid_reactor");
@@ -73,13 +77,14 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
     private static final Identifier PEARLS     = id("rubrum_pearls");
     private static final Identifier SUPERFLUID = id("superfluid_azurium");
     private static final Identifier COALESCENCE = id("coalescence");
+    private static final Identifier PIT        = id("distilling_pit");
 
     private static final Map<Identifier, String> NAMES = Map.ofEntries(Map.entry(GRID, "grid"), Map.entry(REACTOR, "reactor"), Map.entry(SPIKE, "spike"),
             Map.entry(FISSURE, "fissure"), Map.entry(STONES, "stones"), Map.entry(PORTAL, "portal"), Map.entry(BARRIER, "barrier"), Map.entry(HEART, "heart"),
             Map.entry(DOORS, "doors"), Map.entry(RIFT, "rift"), Map.entry(HATCH, "hatch"), Map.entry(BOUNDLESS, "boundless"), Map.entry(PEARLS, "pearls"),
-            Map.entry(SUPERFLUID, "superfluid"), Map.entry(COALESCENCE, "coalescence"));
+            Map.entry(SUPERFLUID, "superfluid"), Map.entry(COALESCENCE, "coalescence"), Map.entry(PIT, "pit"));
     private static final List<Identifier> ORDER = List.of(GRID, REACTOR, SPIKE, FISSURE, STONES, PORTAL, BARRIER, HEART, DOORS, RIFT, HATCH, BOUNDLESS, PEARLS,
-            SUPERFLUID, COALESCENCE);
+            SUPERFLUID, COALESCENCE, PIT);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -107,6 +112,7 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
                 build(level, GRID_AT, scene(GRID));
                 build(level, REACTOR_AT, scene(REACTOR));
                 build(level, SPIKE_AT, scene(SPIKE));
+                build(level, PIT_AT, scene(PIT));
             });
             waitFor(context, server, 80, "The grid scene's construct should form", minecraft ->
                     minecraft.overworld().getBlockEntity(construct()) instanceof RubrumConstructTile tile && tile.isFormed());
@@ -124,6 +130,9 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
             waitFor(context, server, 120, "Every relay of the scenes should find what it is shown feeding",
                     minecraft -> relaysLinked(minecraft.overworld()));
             server.runOnServer(ResearchSceneScriptsClientTest::assertFieldsCover);
+            waitFor(context, server, 120, "The pit scene's Head should count the three bands it shows, each with its coils",
+                    minecraft -> minecraft.overworld().getBlockEntity(pitHead()) instanceof PitHeadTile head && head.formed() && head.depth() == 3
+                            && head.bands().stream().allMatch(band -> band.whole() && band.coils() == 2) && head.bands().get(1).taps().size() == 1);
 
             server.runOnServer(minecraft ->
             {
@@ -189,6 +198,12 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
                 {
                     captureMoment(context, "coalescence-pressing", 2, 150);
                     captureMoment(context, "coalescence-bound", 3, 60);
+                }
+                if (research.equals(PIT))
+                {
+                    captureMoment(context, "pit-dug", 1, 160);
+                    captureMoment(context, "pit-tapped", 4, 120);
+                    captureMoment(context, "pit-paced", 5, 60);
                 }
                 if (research.equals(HEART))
                 {
@@ -415,6 +430,11 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
         }
     }
 
+    private static BlockPos pitHead()
+    {
+        return blocksOf(scene(PIT), PIT_AT, place -> place.state().is(DistilContent.PIT_HEAD)).getFirst();
+    }
+
     private static BlockPos construct()
     {
         return scene(GRID).finished().stream()
@@ -459,7 +479,14 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
             if (level.getBlockEntity(relay) instanceof RavenousRelayTile tile)
                 tile.linkedReceivers().stream().filter(basins::contains).forEach(filled::add);
         }
-        return heartRelays.size() == 2 && basins.size() == 2 && filled.size() == 2;
+        if (heartRelays.size() != 2 || basins.size() != 2 || filled.size() != 2)
+            return false;
+
+        // The pit's relay has to see both the tap it draws from and the storage it carries to
+        var pitRelays = blocksOf(scene(PIT), PIT_AT, place -> place.state().is(VoidHeartBlocks.RAVENOUS_RELAY));
+        var pitEnds = blocksOf(scene(PIT), PIT_AT, place -> place.state().is(DistilContent.PIT_TAP) || place.state().is(VoidHeartBlocks.RAVENOUS_STORAGE));
+        return pitRelays.size() == 1 && pitEnds.size() == 2 && level.getBlockEntity(pitRelays.getFirst()) instanceof RavenousRelayTile pitRelay
+                && pitRelay.linkedReceivers().containsAll(pitEnds);
     }
 
     /**
@@ -473,6 +500,7 @@ public class ResearchSceneScriptsClientTest implements FabricClientGameTest
             expect(covered(level, engine), "The grid scene's engine should stand in a pylon's field");
         expect(covered(level, REACTOR_AT.above()), "The reactor scene's core should stand in the field it lights from");
         expect(covered(level, SPIKE_AT), "The spike scene's spike should stand in a pylon's field");
+        expect(covered(level, pitHead()), "The pit scene's Head should stand in a pylon's field");
         long carried = VoidGrid.pylonsCovering(level, HEART_AT).stream().mapToLong(GridLayout.Pylon::cap).sum();
         expect(carried >= net.voxelindustry.voidheart.common.content.secondheart.ventricle.VentricleBalance.ENERGY_PER_TICK,
                 "The heart scene's pylons should pass all the rite draws, they pass " + carried);
