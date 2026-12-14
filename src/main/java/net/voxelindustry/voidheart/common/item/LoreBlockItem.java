@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.item;
 
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -27,5 +28,16 @@ public class LoreBlockItem extends BlockItem
     {
         for (String loreKey : loreKeys)
             tooltip.accept(Component.translatable(loreKey));
+
+        // A block broken with essence in its tanks carries it on the item
+        var tanks = stack.get(VoidHeartDataComponents.MULTI_ESSENCE_STORAGE);
+        if (tanks == null)
+            return;
+        for (int index = 0; index < tanks.storageCount(); index++)
+        {
+            var type = tanks.types()[index];
+            if (type != null && tanks.amounts()[index] > 0)
+                tooltip.accept(type.named().append(Component.literal("  " + tanks.amounts()[index] + " / " + tanks.maximumAmount())));
+        }
     }
 }

@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart.data.provider;
 
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.voxelindustry.voidheart.common.content.monastery.MonasteryContent;
 import net.voxelindustry.voidheart.common.content.rime.RimeContent;
 import net.voxelindustry.voidheart.common.content.palace.PalaceContent;
@@ -97,8 +100,9 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         this.dropSelf(VoidHeartBlocks.ALEMBIC);
         this.dropSelf(VoidHeartBlocks.CRUCIBLE);
         this.dropSelf(VoidHeartBlocks.ASPECT_INTAKE);
-        this.dropSelf(RuneContent.GRAVING_TABLE);
-        this.dropSelf(RuneContent.RUNE_PEDESTAL);
+        // Both keep the essence in their tanks on the item
+        this.add(RuneContent.GRAVING_TABLE, this::keepingEssence);
+        this.add(RuneContent.RUNE_PEDESTAL, this::keepingEssence);
         this.dropSelf(VoidHeartBlocks.COGITANT);
         this.dropSelf(VoidHeartBlocks.VOID_LOOM);
         this.dropSelf(VoidHeartBlocks.MENDING_ALTAR);
@@ -404,5 +408,14 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         this.dropSelf(stairs);
         this.add(slab, this::createSlabItemTable);
         this.dropSelf(wall);
+    }
+
+    private LootTable.Builder keepingEssence(Block block)
+    {
+        return LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool()
+                .setRolls(ContextIntProviders.exactly(1))
+                .add(LootItem.lootTableItem(block)
+                        .apply(CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY)
+                                .include(VoidHeartDataComponents.MULTI_ESSENCE_STORAGE)))));
     }
 }

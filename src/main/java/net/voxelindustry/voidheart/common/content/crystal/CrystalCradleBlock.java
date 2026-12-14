@@ -97,6 +97,8 @@ public class CrystalCradleBlock extends Block implements EntityBlock
         }
         cradle.claim(player.getUUID());
         cradle.grownBy(player.getUUID());
+        if (bundle != null)
+            cradle.lay(stack);
         stack.consume(1, player);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1F, 0.8F + level.getRandom().nextFloat() * 0.4F);
         return InteractionResult.SUCCESS;
