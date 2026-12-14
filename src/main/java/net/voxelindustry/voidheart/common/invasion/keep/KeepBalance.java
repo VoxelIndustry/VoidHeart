@@ -31,6 +31,70 @@ public final class KeepBalance
      */
     public static final double OUTPOST_QUICKENING = 0.1;
 
+    /**
+     * How long after a post's troop falls the keep mans it again, and how long it waits between manning one fallen post and the next.
+     */
+    public static final int REMAN_TICKS     = 20 * 60 * 3;
+    public static final int REMAN_GAP_TICKS = 20 * 20;
+    /**
+     * How near a player must stand, seeing a post, for the keep to hold off manning it again.
+     */
+    public static final double REMAN_UNSEEN = 32;
+
+    /** How far a ballista on its tower sees, and how steeply it can lay down or up, in degrees. */
+    public static final double BALLISTA_RANGE   = 48;
+    public static final double BALLISTA_DOWN    = 70;
+    public static final double BALLISTA_UP      = 50;
+    /** From laying on someone to loosing: the line follows them, then holds still for the last of it. */
+    public static final int    BALLISTA_LAY     = 30;
+    public static final int    BALLISTA_LOCK    = 8;
+    /** Between one bolt and its next lay, winding the arms back. */
+    public static final int    BALLISTA_WIND    = 60;
+    /** How far it turns on its pivot a tick, in degrees. */
+    public static final float  BALLISTA_TURN    = 9;
+    public static final double BOLT_SPEED       = 3.2;
+    public static final float  BOLT_DAMAGE      = 16;
+    public static final double BOLT_THROW       = 1.4;
+    /** How long a bolt stands in what it struck. */
+    public static final int    BOLT_STUCK_TICKS = 60;
+
+    /** How far the keep's void-fire turret reaches from its height, and how steeply down or up it turns, in degrees. */
+    public static final double TURRET_RANGE = 56;
+    public static final double TURRET_DOWN  = 80;
+    public static final double TURRET_UP    = 40;
+    /** Between the end of one beam and the next charge. */
+    public static final int    TURRET_REST  = 120;
+
+    /** How far from its tear a keep's sorties go, by stage: none before its armaments. */
+    public static final int[] REACH_BY_STAGE = { 32, 64, 96, 128, 192 };
+    /** Between one sortie's setting out and the next's, and how long someone must stay in reach before the first. */
+    public static final int SORTIE_EVERY  = 20 * 60 * 4;
+    public static final int SORTIE_NOTICE = 20 * 20;
+    /** How long a sortie marches before it fights where it is, how long it fights, and when anyone still out goes home regardless. */
+    public static final int SORTIE_MARCH  = 20 * 60 * 2;
+    public static final int SORTIE_FIGHT  = 20 * 90;
+    /** How far apart the points of a sortie's way are, and how near one counts as reached. */
+    public static final int SORTIE_STEP   = 12;
+    public static final double SORTIE_NEAR = 4;
+    /** How near its target a sortie looks for whom it came for, without needing to see them. */
+    public static final double SORTIE_HUNT = 24;
+
+    /** A siege ram's swing: drawing back, then striking; and how hard it may batter at most. */
+    public static final int   RAM_SWING      = 30;
+    public static final int   RAM_STRIKE_AT  = 22;
+    public static final float RAM_HARDEST    = 10;
+    public static final int   RAM_MOST_HITS  = 8;
+    public static final float RAM_BLOW       = 10;
+
+    /** A sapper's charge: its fuse, the hole it blows, and its blast on whoever stands near. */
+    public static final int    CHARGE_FUSE    = 60;
+    public static final int    HOLE_HALF      = 1;
+    public static final int    HOLE_HEIGHT    = 3;
+    public static final int    HOLE_DEPTH     = 2;
+    public static final float  CHARGE_RESISTS = 1200;
+    public static final double CHARGE_BLAST   = 3.5;
+    public static final float  CHARGE_DAMAGE  = 12;
+
     private KeepBalance()
     {
     }

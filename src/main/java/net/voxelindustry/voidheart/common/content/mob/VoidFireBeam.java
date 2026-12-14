@@ -86,7 +86,13 @@ public final class VoidFireBeam
     /** @return where the beam stops: at its full range, or at the first block in its way */
     public static Vec3 end(Level level, Entity shooter, Vec3 from, Vec3 direction)
     {
-        var end = from.add(direction.scale(RANGE));
+        return end(level, shooter, from, direction, RANGE);
+    }
+
+    /** As {@link #end(Level, Entity, Vec3, Vec3)}, for a shooter whose beam reaches further, from a keep's height. */
+    public static Vec3 end(Level level, Entity shooter, Vec3 from, Vec3 direction, double range)
+    {
+        var end = from.add(direction.scale(range));
         return level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter)).getLocation();
     }
 

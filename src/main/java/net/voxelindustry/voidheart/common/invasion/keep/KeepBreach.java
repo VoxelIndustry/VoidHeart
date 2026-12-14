@@ -3,6 +3,9 @@ package net.voxelindustry.voidheart.common.invasion.keep;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import java.util.Arrays;
+import java.util.stream.LongStream;
+
 /**
  * One node broken as a keep: where it stands, when it broke, the seed its fortress is laid from, its clock and the outposts it holds.
  */
@@ -20,8 +23,18 @@ public final class KeepBreach
             Codec.DOUBLE.optionalFieldOf("progress", 0D).forGetter(KeepBreach::progress),
             Codec.INT.optionalFieldOf("outposts", 0).forGetter(KeepBreach::outposts),
             Codec.INT.optionalFieldOf("base", NO_BASE).forGetter(KeepBreach::base),
-            Codec.INT.optionalFieldOf("raised", 0).forGetter(KeepBreach::raised)
-    ).apply(instance, KeepBreach::new));
+            Codec.INT.optionalFieldOf("raised", 0).forGetter(KeepBreach::raised),
+            Codec.LONG_STREAM.optionalFieldOf("garrison", LongStream.empty()).forGetter(keep -> LongStream.of(keep.garrison)),
+            Codec.LONG.optionalFieldOf("last_reman", 0L).forGetter(KeepBreach::lastReman),
+            Codec.LONG.optionalFieldOf("last_sortie", 0L).forGetter(KeepBreach::lastSortie)
+    ).apply(instance, (node, x, z, brokeAt, seed, progress, outposts, base, raised, garrison, lastReman, lastSortie) ->
+    {
+        var keep = new KeepBreach(node, x, z, brokeAt, seed, progress, outposts, base, raised);
+        keep.garrison = garrison.toArray();
+        keep.lastReman = lastReman;
+        keep.lastSortie = lastSortie;
+        return keep;
+    }));
 
 
     private final long node;
@@ -33,6 +46,11 @@ public final class KeepBreach
     private int    outposts;
     private int    base;
     private int    raised;
+    private long[] garrison = new long[0];
+    private long   lastReman;
+    private long   lastSortie;
+    /** Since when someone has stood within its sorties' reach, unsaved: -1 while nobody does. */
+    private long   noticedFrom = -1;
 
     public KeepBreach(long node, int x, int z, long brokeAt, long seed, double progress, int outposts)
     {
@@ -119,6 +137,63 @@ public final class KeepBreach
     public void setRaised(int raised)
     {
         this.raised = Math.max(0, raised);
+    }
+
+    /**
+     * What it remembers of each post of its plan, as {@code KeepGarrison} reads it.
+     */
+    public long[] garrison()
+    {
+        return garrison;
+    }
+
+    public void setPost(int index, long state)
+    {
+        if (index < 0)
+            return;
+        if (index >= garrison.length)
+            garrison = Arrays.copyOf(garrison, index + 1);
+        garrison[index] = state;
+    }
+
+    public void clearGarrison()
+    {
+        garrison = new long[0];
+        lastReman = 0;
+    }
+
+    /**
+     * The game time it last manned a post whose troop had fallen.
+     */
+    public long lastReman()
+    {
+        return lastReman;
+    }
+
+    public void setLastReman(long lastReman)
+    {
+        this.lastReman = lastReman;
+    }
+
+    /** When its last sortie set out. */
+    public long lastSortie()
+    {
+        return lastSortie;
+    }
+
+    public void setLastSortie(long lastSortie)
+    {
+        this.lastSortie = lastSortie;
+    }
+
+    public long noticedFrom()
+    {
+        return noticedFrom;
+    }
+
+    public void setNoticedFrom(long noticedFrom)
+    {
+        this.noticedFrom = noticedFrom;
     }
 
     public KeepStage stage()

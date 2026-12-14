@@ -92,6 +92,15 @@ public class VoidHeartEntities
     public static EntityType<FallenNovice> FALLEN_NOVICE;
     public static EntityType<FallenAdept> FALLEN_ADEPT;
     public static EntityType<FallenElder> FALLEN_ELDER;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenGuard>        FALLEN_GUARD;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenHallebardier> FALLEN_HALLEBARDIER;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenKnight>       FALLEN_KNIGHT;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista>       KEEP_BALLISTA;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepTurret>         KEEP_TURRET;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.BallistaBolt>       BALLISTA_BOLT;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepSapper>         KEEP_SAPPER;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepSiegeRam>       KEEP_SIEGE_RAM;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.SapperCharge>       SAPPER_CHARGE;
     public static EntityType<VoidOrb> VOID_ORB;
     public static EntityType<KleinStar> KLEIN_STAR;
     public static EntityType<EyeMaw> EYE_MAW;
@@ -579,6 +588,57 @@ public class VoidHeartEntities
                 .eyeHeight(2.25F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(FALLEN_ELDER, FallenElder.createAttributes());
+
+        // A keep's army: man-height in plate, the knight a head taller than a door
+        FALLEN_GUARD = register("fallen_guard", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.army.FallenGuard::new, MobCategory.MONSTER)
+                .sized(0.7F, 1.95F)
+                .eyeHeight(1.7F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(FALLEN_GUARD, net.voxelindustry.voidheart.common.invasion.keep.army.FallenGuard.createAttributes());
+        FALLEN_HALLEBARDIER = register("fallen_hallebardier", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.army.FallenHallebardier::new, MobCategory.MONSTER)
+                .sized(0.6F, 1.95F)
+                .eyeHeight(1.7F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(FALLEN_HALLEBARDIER, net.voxelindustry.voidheart.common.invasion.keep.army.FallenHallebardier.createAttributes());
+        FALLEN_KNIGHT = register("fallen_knight", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.army.FallenKnight::new, MobCategory.MONSTER)
+                .sized(0.85F, 2.4F)
+                .eyeHeight(2.1F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(FALLEN_KNIGHT, net.voxelindustry.voidheart.common.invasion.keep.army.FallenKnight.createAttributes());
+
+        KEEP_BALLISTA = register("keep_ballista", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista::new, MobCategory.MONSTER)
+                .sized(1.3F, 1.4F)
+                .eyeHeight(1.3F)
+                .fireImmune()
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(KEEP_BALLISTA, net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista.createAttributes());
+        KEEP_TURRET = register("keep_turret", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.army.KeepTurret::new, MobCategory.MONSTER)
+                .sized(1.2F, 1.7F)
+                .eyeHeight(1.2F)
+                .fireImmune()
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(KEEP_TURRET, net.voxelindustry.voidheart.common.invasion.keep.army.KeepTurret.createAttributes());
+        BALLISTA_BOLT = register("ballista_bolt", EntityType.Builder.<net.voxelindustry.voidheart.common.invasion.keep.army.BallistaBolt>of(
+                        net.voxelindustry.voidheart.common.invasion.keep.army.BallistaBolt::new, MobCategory.MISC)
+                .sized(0.3F, 0.3F)
+                .clientTrackingRange(8)
+                .updateInterval(1));
+
+        KEEP_SAPPER = register("keep_sapper", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.army.KeepSapper::new, MobCategory.MONSTER)
+                .sized(0.5F, 1.4F)
+                .eyeHeight(1.22F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(KEEP_SAPPER, net.voxelindustry.voidheart.common.invasion.keep.army.KeepSapper.createAttributes());
+        KEEP_SIEGE_RAM = register("keep_siege_ram", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.army.KeepSiegeRam::new, MobCategory.MONSTER)
+                .sized(1.8F, 1.7F)
+                .eyeHeight(1.2F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(KEEP_SIEGE_RAM, net.voxelindustry.voidheart.common.invasion.keep.army.KeepSiegeRam.createAttributes());
+        SAPPER_CHARGE = register("sapper_charge", EntityType.Builder.<net.voxelindustry.voidheart.common.invasion.keep.army.SapperCharge>of(net.voxelindustry.voidheart.common.invasion.keep.army.SapperCharge::new, MobCategory.MISC)
+                .sized(0.5F, 0.5F)
+                .clientTrackingRange(8)
+                .noSave()
+                .noLootTable());
 
         KLEIN_STAR = register("klein_star", EntityType.Builder.<KleinStar>of(KleinStar::new, MobCategory.MISC)
                 .sized(0.5F, 0.5F)

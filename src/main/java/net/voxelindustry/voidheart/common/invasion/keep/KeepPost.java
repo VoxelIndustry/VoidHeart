@@ -4,9 +4,10 @@ package net.voxelindustry.voidheart.common.invasion.keep;
  * Where a keep's fortress means one of its army or its arms to stand once the piece holding it has risen, relative to the tear's column at the ground's
  * level, feet at {@code y}. Pure.
  *
+ * @param piece  the index of the piece it stands in, which must have risen before it is manned
  * @param facing the way it looks, as {@code Compass} counts them
  */
-public record KeepPost(Kind kind, KeepStage stage, int x, int y, int z, int facing)
+public record KeepPost(Kind kind, KeepStage stage, int piece, int x, int y, int z, int facing)
 {
     public enum Kind
     {

@@ -45,6 +45,8 @@ public final class KeepPlan
     public static final int WARD          = CURTAIN_INNER - 1;
     static final int        CUT           = 24;
     static final int        CAUSEWAY_END  = CURTAIN + 10;
+    /** How far out from the tear a sortie walks round the fortress, clear of the towers and past the pits. */
+    public static final int OUTSIDE       = CURTAIN + 16;
     /** Where the walk up to the curtain's walk starts along each side, from the side's middle. */
     static final int        WALL_STAIR    = 8;
 
@@ -143,6 +145,18 @@ public final class KeepPlan
         return turn(0, 0, CAUSEWAY_END - 2);
     }
 
+    /** Where a sortie forms in the courtyard, a few steps inside the gatehouse, before it marches out. */
+    public int[] muster()
+    {
+        return turn(0, 0, CURTAIN_INNER - 7);
+    }
+
+    /** The way out through the gate, one block along it. */
+    public int[] outward()
+    {
+        return turn(0, 0, 1);
+    }
+
     /** Where feet stand in the top chamber, beside the tear. */
     public int[] chamber()
     {
@@ -155,7 +169,7 @@ public final class KeepPlan
         return new int[] { at[0], y, at[1] };
     }
 
-    static int[] turned(int u, int v, int quarters)
+    public static int[] turned(int u, int v, int quarters)
     {
         return switch (quarters & 3)
         {
@@ -279,7 +293,9 @@ public final class KeepPlan
         for (int level = 0; level < HALLS; level++)
             post(KeepPost.Kind.HALL, KeepStage.KEEP, 2, level * LEVEL_PITCH, 2, Compass.SOUTH);
         post(KeepPost.Kind.KNIGHT, KeepStage.KEEP, 0, CHAMBER_FEET, -3, Compass.SOUTH);
-        post(KeepPost.Kind.TURRET, KeepStage.ARMAMENT, 0, KEEP_ROOF + 1, 0, Compass.SOUTH);
+        // The turret stands on the roof's corner over the gate, its merlon left out, so its beam clears the parapet down to the courtyard
+        keep.put(KEEP_HALF, KEEP_ROOF + 1, KEEP_HALF, KeepBlock.AIR.code());
+        post(KeepPost.Kind.TURRET, KeepStage.ARMAMENT, KEEP_HALF, KEEP_ROOF + 1, KEEP_HALF, Compass.SOUTH);
         keep.finish();
     }
 
@@ -433,7 +449,9 @@ public final class KeepPlan
                 tower.put(u, TOWER_ROOF, row, KeepBlock.AIR.code());
         }
         tower.lamp(centre + TOWER_HALF - 1, WALK + 3, centre, Compass.WEST);
-        post(KeepPost.Kind.BALLISTA, KeepStage.ARMAMENT, centre, TOWER_ROOF + 1, centre, Compass.SOUTH, side);
+        // The ballista stands on the roof's outer corner, its merlon left out, so it lays clear of the parapet down the tower's face
+        tower.put(centre + TOWER_HALF, TOWER_ROOF + 1, centre + TOWER_HALF, KeepBlock.AIR.code());
+        post(KeepPost.Kind.BALLISTA, KeepStage.ARMAMENT, centre + TOWER_HALF, TOWER_ROOF + 1, centre + TOWER_HALF, Compass.SOUTH, side);
         tower.finish();
     }
 
@@ -495,7 +513,9 @@ public final class KeepPlan
             post(KeepPost.Kind.GATE_GUARD, KeepStage.CURTAIN, u, 0, far + 2, Compass.SOUTH);
             post(KeepPost.Kind.GATE_GUARD, KeepStage.CURTAIN, u, 0, near - 2, Compass.NORTH);
         }
-        post(KeepPost.Kind.TURRET, KeepStage.ARMAMENT, 0, GATE_ROOF + 1, CURTAIN - 1, Compass.SOUTH);
+        // On the gatehouse roof's outer corner, between merlons, over the causeway
+        gate.put(GATE_HALF, GATE_ROOF + 1, far, KeepBlock.AIR.code());
+        post(KeepPost.Kind.TURRET, KeepStage.ARMAMENT, GATE_HALF, GATE_ROOF + 1, far, Compass.SOUTH);
         gate.finish();
     }
 
@@ -586,10 +606,10 @@ public final class KeepPlan
         barracks.door(19, -1, 1, 2, true);
         for (int v : new int[] { -8, 0, 8 })
             barracks.lamp(28, 2, v, Compass.WEST);
-        barracks.finish();
         post(KeepPost.Kind.KNIGHT, KeepStage.CITY, 24, 0, -8, Compass.WEST);
         post(KeepPost.Kind.HALL, KeepStage.CITY, 24, 0, 0, Compass.WEST);
         post(KeepPost.Kind.HALL, KeepStage.CITY, 24, 0, 8, Compass.WEST);
+        barracks.finish();
 
         var forge = building("forge", KeepStage.CITY, -29, -19, -9, 9, 6);
         forge.door(-19, -1, 1, 3, true);
@@ -603,8 +623,8 @@ public final class KeepPlan
         }
         for (int v : new int[] { -6, 6 })
             forge.lamp(-28, 3, v, Compass.EAST);
-        forge.finish();
         post(KeepPost.Kind.RAM, KeepStage.CITY, -24, 0, 12, Compass.EAST);
+        forge.finish();
 
         for (int sign : new int[] { 1, -1 })
         {
@@ -675,10 +695,11 @@ public final class KeepPlan
         post(kind, stage, u, y, v, facing, 0);
     }
 
+    /** A post in the piece being laid, which must be finished after it. */
     private void post(KeepPost.Kind kind, KeepStage stage, int u, int y, int v, int facing, int side)
     {
         int[] at = turned(u, v, side + turns);
-        posts.add(new KeepPost(kind, stage, at[0], y, at[1], facing + side + turns & 3));
+        posts.add(new KeepPost(kind, stage, pieces.size(), at[0], y, at[1], facing + side + turns & 3));
     }
 
     /** One piece being laid, in the frame of its gate facing south, turned by {@link #turns} more quarters for the side it is laying. */
