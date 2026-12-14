@@ -175,6 +175,27 @@ public class DaedalusKnittingWallsClientTest implements FabricClientGameTest
             expect(player(minecraft).gameMode.destroyBlock(placed), "The player should break their own block");
             expect(KnittingWalls.ledger(VoidDaedalus.level(minecraft)).dueAt(placed) < 0, "A block the player set should never knit");
         });
+
+        // A hole plugged when it came to knit waits for its plug, then knits once the plug is broken
+        var hole = server.computeOnServer(minecraft -> wallsNear(minecraft, 1).getFirst());
+        var holePlanned = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getBlockState(hole));
+        server.runOnServer(minecraft ->
+        {
+            expect(player(minecraft).gameMode.destroyBlock(hole), "The player should break the wall at " + hole.toShortString());
+            VoidDaedalus.level(minecraft).setBlockAndUpdate(hole, Blocks.COBBLESTONE.defaultBlockState());
+        });
+        server.runCommand("execute as @a run voidheart daedalus hazard knit now");
+        waitFor(context, server, 40, "The plugged hole should be filed as plugged", minecraft -> KnittingWalls.ledger(VoidDaedalus.level(minecraft)).isPlugged(hole));
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expect(level.getBlockState(hole).is(Blocks.COBBLESTONE), "The plug should stand");
+            expect(player(minecraft).gameMode.destroyBlock(hole), "The player should break the plug");
+            expect(KnittingWalls.ledger(level).dueAt(hole) >= 0, "A hole whose plug is broken should wait to knit again");
+            expect(!KnittingWalls.ledger(level).isPlugged(hole), "A hole whose plug is broken should no longer be plugged");
+        });
+        server.runCommand("execute as @a run voidheart daedalus hazard knit now");
+        waitFor(context, server, 40, "The unplugged hole should knit as the plan has it", minecraft -> VoidDaedalus.level(minecraft).getBlockState(hole) == holePlanned);
     }
 
     private static int dropsAt(ServerLevel level, BlockPos pos)

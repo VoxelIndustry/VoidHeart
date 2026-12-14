@@ -89,10 +89,11 @@ public final class KnittingWalls
 
     public static final class Ledger extends SavedData
     {
-        /** Each wall waiting, its place and when it knits one after the other, and the places of the walls that knitted. */
+        /** Each wall waiting, its place and when it knits one after the other, the places of the walls that knitted, and of the holes plugged. */
         private static final Codec<Ledger> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
                 Codec.LONG.listOf().fieldOf("due").forGetter(Ledger::flat),
-                Codec.LONG.listOf().optionalFieldOf("knitted", List.of()).forGetter(ledger -> List.copyOf(ledger.knitted))
+                Codec.LONG.listOf().optionalFieldOf("knitted", List.of()).forGetter(ledger -> List.copyOf(ledger.knitted)),
+                Codec.LONG.listOf().optionalFieldOf("plugged", List.of()).forGetter(ledger -> List.copyOf(ledger.plugged))
         ).apply(instance, Ledger::new));
 
         public static final SavedDataType<Ledger> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "daedalus_knitting_walls"), Ledger::new, CODEC, null);
@@ -100,16 +101,33 @@ public final class KnittingWalls
         private final Long2LongOpenHashMap due = new Long2LongOpenHashMap();
         /** Where a wall knitted: its stone grew back from nothing and gives nothing when taken again. */
         private final LongOpenHashSet knitted = new LongOpenHashSet();
+        /** Where a hole was plugged with something else when it came to knit: it knits once the plug is gone. */
+        private final LongOpenHashSet plugged = new LongOpenHashSet();
 
         public Ledger()
         {
         }
 
-        private Ledger(List<Long> flat, List<Long> knitted)
+        private Ledger(List<Long> flat, List<Long> knitted, List<Long> plugged)
         {
             for (int index = 0; index + 1 < flat.size(); index += 2)
                 due.put((long) flat.get(index), (long) flat.get(index + 1));
             this.knitted.addAll(knitted);
+            this.plugged.addAll(plugged);
+        }
+
+        /** Whether a hole here is plugged, waiting for its plug to go before it knits. */
+        public boolean isPlugged(BlockPos pos)
+        {
+            return plugged.contains(pos.asLong());
+        }
+
+        private boolean unplug(BlockPos pos)
+        {
+            if (!plugged.remove(pos.asLong()))
+                return false;
+            setDirty();
+            return true;
         }
 
         void knitted(BlockPos pos)
@@ -255,8 +273,17 @@ public final class KnittingWalls
         // entity's phase or a lamp, so the plan is only read when one may matter
         if (!now.isAir() && !now.canBeReplaced())
         {
-            if (ledger.dueAt(pos) >= 0 && now == planned(level, pos))
+            if ((ledger.dueAt(pos) >= 0 || ledger.isPlugged(pos)) && now == planned(level, pos))
+            {
                 ledger.remove(pos);
+                ledger.unplug(pos);
+            }
+            return;
+        }
+        // A plug taken out of a hole lets it knit, as the wall's own loss did; the plug was the player's, so no one is blamed for it
+        if (ledger.unplug(pos))
+        {
+            ledger.put(pos.immutable(), level.getGameTime() + WallKnit.KNIT_TICKS);
             return;
         }
         var planned = planned(level, pos);
@@ -376,10 +403,17 @@ public final class KnittingWalls
                 continue;
             var state = level.getBlockState(cursor);
             var planned = planned(level, cursor);
-            if (planned == null || state == planned || !state.isAir() && !state.canBeReplaced())
+            if (planned == null || state == planned)
             {
-                // Put back by hand, or plugged with something else, which the maze lets stand
+                // Put back by hand
                 done.add(entry.getLongKey());
+                continue;
+            }
+            if (!state.isAir() && !state.canBeReplaced())
+            {
+                // Plugged with something else, which the maze lets stand until it is taken out
+                done.add(entry.getLongKey());
+                ledger.plugged.add(entry.getLongKey());
                 continue;
             }
             var inside = level.getEntitiesOfClass(LivingEntity.class, new AABB(cursor), creature -> creature.isAlive() && !creature.isSpectator());
