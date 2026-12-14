@@ -158,6 +158,18 @@ final class Stations
             return source instanceof AltarRecipe recipe && altar.canSupply(recipe);
         }
 
+        @Override
+        public boolean canSupply(Object source, net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+        {
+            return source instanceof AltarRecipe recipe && altar.canSupply(recipe, scope);
+        }
+
+        @Override
+        public void supplyFrom(net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+        {
+            altar.supplyFrom(scope);
+        }
+
         /**
          * Takes what lies on the pillars, unless a rite runs: a player may have started one on what was laid, and it still needs its pillars.
          */
@@ -274,6 +286,24 @@ final class Stations
         public boolean canRun(Object source)
         {
             return source instanceof ShatterForgeRecipe recipe && forge.runnableRecipes().stream().anyMatch(runnable -> runnable.getId().equals(recipe.getId()));
+        }
+
+        @Override
+        public boolean canRun(Object source, net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+        {
+            return source instanceof ShatterForgeRecipe recipe && forge.runnableRecipes(true).stream().anyMatch(runnable -> runnable.getId().equals(recipe.getId()));
+        }
+
+        @Override
+        public boolean canSupply(Object source, net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+        {
+            return source instanceof ShatterForgeRecipe recipe && forge.canSupply(recipe, scope);
+        }
+
+        @Override
+        public void supplyFrom(net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+        {
+            forge.supplyFrom(scope);
         }
 
         @Override

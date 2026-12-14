@@ -90,6 +90,12 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     @Getter
     @Nullable
     private UUID ticket;
+
+    /**
+     * The hoard an Officiant's craft draws the essence its track carries from, attuning the track's untuned energy to the recipe. Lives as long as the pin.
+     */
+    @Nullable
+    private net.voxelindustry.voidheart.common.content.hoard.HoardKey reserveKey;
     @Getter
     private RecipeState recipeState;
     private boolean hasOutputtedResult;
@@ -421,19 +427,21 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             return false;
         }
 
-        var choice = ForgeSelection.choose(matching, resolution.result(), resolution.totalPairs(), pinned,
-                recipe -> hasEnoughEssence(recipe, resolution.collectorContributions()));
+        var pinnedRecipe = pinned == null ? null : matching.stream().filter(recipe -> recipe.getId().equals(pinned)).findFirst().orElse(null);
+        var beam = beamFor(resolution.result(), pinnedRecipe);
+        var choice = ForgeSelection.choose(matching, beam, resolution.totalPairs(), pinned,
+                recipe -> paidFor(recipe, resolution.collectorContributions(), resolution.result()));
 
         var selected = choice.recipe();
         if (selected == null)
         {
             var unpaid = choice.unpaid();
             updateBeamState(resolution.segments(), resolution.result(), choice.error(),
-                    unpaid == null ? List.of() : unreachedAspects(unpaid, resolution.collectorContributions()));
+                    unpaid == null ? List.of() : unreachedAspects(unpaid, resolution.collectorContributions(), resolution.result()));
             return false;
         }
 
-        updateBeamState(segmentsFor(selected, resolution.segments()), resolution.result(), null);
+        updateBeamState(segmentsFor(selected, attunedSegments(resolution, beam)), beam, null);
         collectLitBlocks(resolution.structureBlocks());
         updateDrainingCollectors(selected, resolution.collectorContributions());
         requestCollectorFeeds(selected, resolution.collectorContributions());
@@ -465,16 +473,17 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             return false;
         }
 
+        var beam = beamFor(resolution.result(), currentRecipe);
         FormationError error = null;
         if (resolution.totalPairs() + 1 < currentRecipe.getMonolithCount())
             error = FormationError.TOO_FEW_MONOLITH;
-        else if (!resolution.result().satisfies(currentRecipe.getAspects()))
+        else if (!beam.satisfies(currentRecipe.getAspects()))
             error = FormationError.MISSING_ASPECTS;
-        else if (!essencePaid() && !hasEnoughEssence(currentRecipe, resolution.collectorContributions()))
+        else if (!essencePaid() && !paidFor(currentRecipe, resolution.collectorContributions(), resolution.result()))
             error = FormationError.NOT_ENOUGH_ESSENCE;
 
-        updateBeamState(segmentsFor(currentRecipe, resolution.segments()), resolution.result(), error,
-                error == FormationError.NOT_ENOUGH_ESSENCE ? unreachedAspects(currentRecipe, resolution.collectorContributions()) : List.of());
+        updateBeamState(segmentsFor(currentRecipe, attunedSegments(resolution, beam)), beam, error,
+                error == FormationError.NOT_ENOUGH_ESSENCE ? unreachedAspects(currentRecipe, resolution.collectorContributions(), resolution.result()) : List.of());
         if (error != null)
             return false;
 
@@ -688,18 +697,96 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     }
 
     /**
+     * @return whether the collectors and what they reach pay the recipe, and the hoard's reserve the part of it an Officiant's craft attunes from it
+     */
+    private boolean paidFor(ShatterForgeRecipe recipe, Map<BlockPos, Integer> contributions, BeamComposition result)
+    {
+        if (!hasEnoughEssence(recipe, contributions))
+            return false;
+        return reserveShortOf(recipe, result).isEmpty();
+    }
+
+    /**
+     * @return what the track carries once an Officiant's reserve attunes it to the recipe, or the beam as it is for a craft no Officiant serves
+     */
+    private BeamComposition beamFor(BeamComposition result, @Nullable ShatterForgeRecipe recipe)
+    {
+        return reserveKey == null ? result : ForgeSelection.attuneFromReserve(result, recipe);
+    }
+
+    /**
+     * Rewrites the beam entering the forge as attuned, so the essence is seen coming out of the Officiant's fold at the track's end.
+     */
+    private List<BeamSegment> attunedSegments(net.voxelindustry.voidheart.common.content.beam.BeamResolution resolution, BeamComposition beam)
+    {
+        if (beam.equals(resolution.result()))
+            return resolution.segments();
+        return resolution.segments().stream()
+                .map(segment -> segment.composition().equals(resolution.result()) ? new BeamSegment(segment.from(), segment.to(), beam) : segment)
+                .toList();
+    }
+
+    private net.voxelindustry.voidheart.common.content.hoard.PocketHoard.@Nullable Hoard reserveHoard()
+    {
+        if (reserveKey == null || !(level instanceof ServerLevel server) || net.voxelindustry.voidheart.common.content.hoard.HoardReach.forbidden(server))
+            return null;
+        return net.voxelindustry.voidheart.common.content.hoard.PocketHoard.get(server.getServer()).of(reserveKey);
+    }
+
+    /**
+     * @return what the reserve is asked for the part of the recipe the track's untuned energy is attuned to, per aspect, in essence
+     */
+    private Map<EssenceType, Integer> reserveDraws(ShatterForgeRecipe recipe, BeamComposition result)
+    {
+        var draws = new LinkedHashMap<EssenceType, Integer>();
+        if (reserveKey == null)
+            return draws;
+        var share = ForgeSelection.reserveShare(result, recipe);
+        if (share != null)
+            share.forEach((aspect, missing) -> draws.put(aspect, ForgeSelection.reserveDraw(recipe, missing)));
+        return draws;
+    }
+
+    /**
+     * @return the aspects whose part of the recipe the reserve can't pay
+     */
+    private List<EssenceType> reserveShortOf(ShatterForgeRecipe recipe, BeamComposition result)
+    {
+        var draws = reserveDraws(recipe, result);
+        if (draws.isEmpty())
+            return List.of();
+        var hoard = reserveHoard();
+        return draws.entrySet().stream()
+                .filter(entry -> hoard == null || hoard.reserve().amountOf(entry.getKey()) < entry.getValue())
+                .map(Map.Entry::getKey)
+                .sorted(Comparator.comparing(type -> type.identifier().toString()))
+                .toList();
+    }
+
+    /**
+     * Sets the hoard an Officiant's craft draws its essence from.
+     */
+    public void supplyFrom(net.voxelindustry.voidheart.common.content.hoard.HoardKey key)
+    {
+        reserveKey = key;
+        setChanged();
+    }
+
+    /**
      * The aspects a craft lacks: those whose collectors, with every store and collector their relays reach, can't pay their share. Aspects never share a
      * supply, so each is planned alone.
      */
-    private List<EssenceType> unreachedAspects(ShatterForgeRecipe recipe, Map<BlockPos, Integer> contributions)
+    private List<EssenceType> unreachedAspects(ShatterForgeRecipe recipe, Map<BlockPos, Integer> contributions, BeamComposition result)
     {
         var byAspect = new LinkedHashMap<EssenceType, List<CollectorDrain>>();
         for (var drain : computeDrains(recipe, contributions))
             byAspect.computeIfAbsent(drain.type(), type -> new ArrayList<>()).add(drain);
 
-        return byAspect.entrySet().stream()
-                .filter(entry -> planSupply(entry.getValue()) == null)
-                .map(Map.Entry::getKey)
+        return java.util.stream.Stream.concat(byAspect.entrySet().stream()
+                                .filter(entry -> planSupply(entry.getValue()) == null)
+                                .map(Map.Entry::getKey),
+                        reserveShortOf(recipe, result).stream())
+                .distinct()
                 .sorted(Comparator.comparing(type -> type.identifier().toString()))
                 .toList();
     }
@@ -709,11 +796,22 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         return unreachedAspects;
     }
 
-    private void drainEssence(ShatterForgeRecipe recipe, Map<BlockPos, Integer> contributions)
+    private void drainEssence(ShatterForgeRecipe recipe, Map<BlockPos, Integer> contributions, BeamComposition result)
     {
         var supply = planSupply(computeDrains(recipe, contributions));
         if (supply == null)
             return;
+
+        var hoard = reserveHoard();
+        if (hoard != null && level instanceof ServerLevel server)
+        {
+            var member = pillar == null ? null : pillar.getPlacer();
+            reserveDraws(recipe, result).forEach((aspect, amount) ->
+            {
+                var taken = (int) hoard.extractEssence(aspect, amount);
+                net.voxelindustry.voidheart.common.content.hoard.HoardLogs.essence(server.getServer(), reserveKey, member, net.voxelindustry.voidheart.common.content.hoard.HoardLedger.Kind.TOOK, aspect, taken);
+            });
+        }
 
         for (var draw : supply)
         {
@@ -880,6 +978,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     public void pin(@Nullable Identifier recipe)
     {
         pinned = recipe;
+        if (recipe == null)
+            reserveKey = null;
         setChanged();
     }
 
@@ -905,6 +1005,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             failCrafting();
         ticket = null;
         pinned = null;
+        reserveKey = null;
         setChanged();
     }
 
@@ -932,13 +1033,44 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
      */
     public List<ShatterForgeRecipe> runnableRecipes()
     {
+        return runnableRecipes(false);
+    }
+
+    /**
+     * @param fromReserve whether an Officiant's reserve attunes the track's untuned energy to each recipe, as it would for a craft it lays
+     */
+    public List<ShatterForgeRecipe> runnableRecipes(boolean fromReserve)
+    {
         var resolution = BeamResolver.resolve(level, worldPosition);
         if (!resolution.isValid())
             return List.of();
 
         var all = new ArrayList<ShatterForgeRecipe>(VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getRecipes());
         all.addAll(VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getVanillaRecipes());
-        return ForgeSelection.runnable(all, resolution.result(), resolution.totalPairs());
+        if (!fromReserve)
+            return ForgeSelection.runnable(all, resolution.result(), resolution.totalPairs());
+        return all.stream()
+                .filter(recipe -> ForgeSelection.fits(recipe, ForgeSelection.attuneFromReserve(resolution.result(), recipe), resolution.totalPairs()))
+                .toList();
+    }
+
+    /**
+     * Whether the build can run the recipe and pay it with a hoard's reserve beside its collectors, so an Officiant never lays an input for a craft that
+     * would wait.
+     */
+    public boolean canSupply(ShatterForgeRecipe recipe, net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+    {
+        var resolution = BeamResolver.resolve(level, worldPosition);
+        if (!resolution.isValid())
+            return false;
+        var beam = ForgeSelection.attuneFromReserve(resolution.result(), recipe);
+        if (!ForgeSelection.fits(recipe, beam, resolution.totalPairs()) || !hasEnoughEssence(recipe, resolution.collectorContributions()))
+            return false;
+        var share = ForgeSelection.reserveShare(resolution.result(), recipe);
+        if (share == null || !(level instanceof ServerLevel server) || net.voxelindustry.voidheart.common.content.hoard.HoardReach.forbidden(server))
+            return false;
+        var hoard = net.voxelindustry.voidheart.common.content.hoard.PocketHoard.get(server.getServer()).of(scope);
+        return share.entrySet().stream().allMatch(entry -> hoard.reserve().amountOf(entry.getKey()) >= ForgeSelection.reserveDraw(recipe, entry.getValue()));
     }
 
     /**
@@ -1149,16 +1281,17 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                 // The essence is paid as the item shatters, so a shortfall fails the craft while the item is still on its pillar
                 var shatterResolution = BeamResolver.resolve(world, pos);
                 forge.markSourcePillar(shatterResolution);
-                if (shatterResolution.error().isPresent() || !forge.hasEnoughEssence(forge.currentRecipe, shatterResolution.collectorContributions()))
+                if (shatterResolution.error().isPresent()
+                        || !forge.paidFor(forge.currentRecipe, shatterResolution.collectorContributions(), shatterResolution.result()))
                 {
                     var error = shatterResolution.error().orElse(FormationError.NOT_ENOUGH_ESSENCE);
                     forge.updateBeamState(List.of(), BeamComposition.EMPTY, error, shatterResolution.error().isPresent() ? List.of()
-                            : forge.unreachedAspects(forge.currentRecipe, shatterResolution.collectorContributions()));
+                            : forge.unreachedAspects(forge.currentRecipe, shatterResolution.collectorContributions(), shatterResolution.result()));
                     forge.failCrafting();
                     forge.sync();
                     return;
                 }
-                forge.drainEssence(forge.currentRecipe, shatterResolution.collectorContributions());
+                forge.drainEssence(forge.currentRecipe, shatterResolution.collectorContributions(), shatterResolution.result());
                 forge.recipeState.consumeSlotless(ItemStack.class, forge.pillar.getStack());
                 forge.pillar.setStack(ItemStack.EMPTY);
                 forge.play(VoidHeartSounds.FORGE_SHATTER, 1);
@@ -1232,6 +1365,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         previewUntil = tag.getLongOr("previewUntil", 0L);
         pinned = tag.read("pinned", Identifier.CODEC).orElse(null);
         ticket = tag.read("works_ticket", UUIDUtil.CODEC).orElse(null);
+        reserveKey = tag.read("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC).orElse(null);
 
         if (isServer())
         {
@@ -1281,6 +1415,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             tag.store("pinned", Identifier.CODEC, pinned);
         if (ticket != null)
             tag.store("works_ticket", UUIDUtil.CODEC, ticket);
+        if (reserveKey != null)
+            tag.store("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC, reserveKey);
 
         if (isCrafting && recipeState != null)
             recipeState.save(tag.child("recipeState"));
