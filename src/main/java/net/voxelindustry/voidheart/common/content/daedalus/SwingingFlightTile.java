@@ -300,8 +300,12 @@ public class SwingingFlightTile extends BlockEntity
         var air = Blocks.AIR.defaultBlockState();
         // Every piece comes away before anything round it hears of it, so a piece hanging on another, such as a torch on a tread, is carried rather
         // than also dropped as its support goes
-        for (var piece : taken)
-            level.setBlock(at(flight, way, piece), air, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        // Taken up, not lost: the stone it carries isn't the maze's to knit back where it stood
+        KnittingWalls.hush(() ->
+        {
+            for (var piece : taken)
+                level.setBlock(at(flight, way, piece), air, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        });
         for (var piece : taken)
         {
             var pos = at(flight, way, piece);

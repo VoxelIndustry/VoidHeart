@@ -213,6 +213,8 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.carving.Carvings.register();
         net.voxelindustry.voidheart.common.content.daedalus.SpeakingHorns.register();
         net.voxelindustry.voidheart.common.content.daedalus.WrithingWalls.register();
+        net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls.register();
+        net.voxelindustry.voidheart.common.content.daedalus.WallBurrowers.register();
         net.voxelindustry.voidheart.common.content.mob.DiverHold.register();
         net.voxelindustry.voidheart.common.content.carving.CarvingPayloads.register();
         net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals.register();
