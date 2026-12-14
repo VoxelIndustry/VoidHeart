@@ -164,7 +164,8 @@ public class RuneStrengthClientTest implements FabricClientGameTest
     {
         server.runOnServer(minecraft ->
         {
-            expect(VoidHeartConfig.get().kleinStarDamage == 60, "A Klein Star should strike 60 at its middle, the config says " + VoidHeartConfig.get().kleinStarDamage);
+            float fresh = new VoidHeartConfig().kleinStarDamage;
+            expect(fresh == 60, "A Klein Star should strike 60 at its middle by default, a fresh config says " + fresh);
             expect(migratedKleinStar(40) == 60, "A file saved before the change should move its old default 40 to 60");
             expect(migratedKleinStar(45) == 45, "A strength someone set themselves should stay as it is");
             var centurion = spawn(minecraft, VoidHeartEntities.CENTURION, 0.5, FEET, 6.5);
@@ -184,14 +185,23 @@ public class RuneStrengthClientTest implements FabricClientGameTest
     private static float migratedKleinStar(float saved)
     {
         var config = VoidHeartConfig.get();
-        config.configVersion = 2;
-        config.kleinStarDamage = saved;
-        VoidHeartConfig.HANDLER.save();
-        VoidHeartConfig.load();
-        float loaded = VoidHeartConfig.get().kleinStarDamage;
-        VoidHeartConfig.get().kleinStarDamage = 60;
-        VoidHeartConfig.HANDLER.save();
-        return loaded;
+        int version = config.configVersion;
+        float strength = config.kleinStarDamage;
+        try
+        {
+            config.configVersion = 2;
+            config.kleinStarDamage = saved;
+            VoidHeartConfig.HANDLER.save();
+            VoidHeartConfig.load();
+            return VoidHeartConfig.get().kleinStarDamage;
+        }
+        finally
+        {
+            // Hands back the file and strength the run had, whatever it was
+            VoidHeartConfig.get().configVersion = version;
+            VoidHeartConfig.get().kleinStarDamage = strength;
+            VoidHeartConfig.HANDLER.save();
+        }
     }
 
     private static void checkDragoonBeam(ClientGameTestContext context, TestServerContext server)

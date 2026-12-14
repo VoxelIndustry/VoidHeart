@@ -31,9 +31,11 @@ import java.util.function.IntConsumer;
  * @param carrier the staff, weapon, armor piece or Rune Mount it answered from, which Wrung and Suffering pour charge back into, all but a Rune Mount
  * @param owner   who a rune laid in the world belongs to, standing in for the caster when judging allies
  * @param refill  where charge poured back goes when it answered from no item
+ * @param forGear whether gear let it go in answer, judged once when it is let go, so a ward a weapon left keeps striking as a weapon's even once the
+ *                weapon is gone
  */
 public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable LivingEntity caster, @Nullable ItemStack carrier, RuneColour colour,
-                      RuneTempering tempering, @Nullable UUID owner, @Nullable IntConsumer refill)
+                      RuneTempering tempering, @Nullable UUID owner, @Nullable IntConsumer refill, boolean forGear)
 {
     /** Set while a rune's own damage lands, so the sin of the weapon in hand neither raises it again nor learns from it twice. */
     private static boolean landing;
@@ -62,7 +64,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
 
     public static RuneAct of(ServerLevel level, RuneEffects.Cast cast, @Nullable LivingEntity caster, @Nullable ItemStack carrier, RuneColour colour)
     {
-        return new RuneAct(level, cast, caster, carrier, colour, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), null, null);
+        return new RuneAct(level, cast, caster, carrier, colour, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), null, null,
+                answersForGear(caster, carrier, null));
     }
 
     /**
@@ -70,7 +73,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
      */
     public static RuneAct laid(ServerLevel level, RuneEffects.Cast cast, UUID owner, IntConsumer refill)
     {
-        return new RuneAct(level, cast, null, null, RuneColour.PLAIN, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), owner, refill);
+        return new RuneAct(level, cast, null, null, RuneColour.PLAIN, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), owner, refill, false);
     }
 
     public Glyph element()
@@ -236,6 +239,11 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
      * no item to carry it. A Cast mount is let go by hand, as a staff is.
      */
     private boolean answersForGear()
+    {
+        return forGear;
+    }
+
+    private static boolean answersForGear(@Nullable LivingEntity caster, @Nullable ItemStack carrier, @Nullable UUID owner)
     {
         if (caster == null || owner != null)
             return false;

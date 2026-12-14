@@ -86,7 +86,8 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
     {
     }
 
-    private record Outcome(String form, String fight, boolean won, int ticks, float health, float maxHealth, String foeLeft, double foeShareLost)
+    private record Outcome(String form, String fight, boolean won, int ticks, float health, float maxHealth, String foeLeft, double foeShareLost,
+                           boolean died)
     {
         String line()
         {
@@ -186,8 +187,8 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
             // A plain Large creature should beat the line mobs one at a time, as a player with a fair sword would
             if (outcome.form().equals(QUICKENED_LARGE.label()) && (outcome.fight().endsWith("legionary") || outcome.fight().endsWith("centurion")) && !outcome.won())
                 misses.add(outcome.line());
-            // Only Ichor makes a creature the Dragoon's match
-            if (outcome.fight().equals("plain dragoon") && outcome.won())
+            // Only Ichor makes a creature the Dragoon's match: without, it falls, and outlasting the bout is no fall
+            if (outcome.fight().equals("plain dragoon") && !outcome.died())
                 misses.add(outcome.line() + " (a creature without Ichor should fall to the Dragoon)");
         }
         for (var form : FrameForm.values())
@@ -294,7 +295,7 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
             if (mob != null)
                 mob.discard();
             return new Outcome(form, fight, body != null && mob == null, spent, body == null ? 0 : body.getHealth(),
-                    body == null ? 0 : body.getMaxHealth(), foeLeft, shareLost);
+                    body == null ? 0 : body.getMaxHealth(), foeLeft, shareLost, body == null);
         });
     }
 

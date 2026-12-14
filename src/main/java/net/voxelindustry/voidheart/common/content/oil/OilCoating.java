@@ -107,23 +107,33 @@ public final class OilCoating
         return stack.get(VoidHeartDataComponents.WEAPON_OIL);
     }
 
+    /** A coated item and the coat it struck with. */
+    private record Coat(ItemStack stack, WeaponOil coating)
+    {
+    }
+
     /**
      * The coated item a hit was dealt with: the weapon in hand for a hit struck by hand, or the arrow or thrown trident itself. Null for anything else.
      */
     @Nullable
-    public static ItemStack coatedStackOf(DamageSource source)
+    private static Coat coatOf(DamageSource source)
     {
         if (!(source.getEntity() instanceof LivingEntity attacker))
             return null;
 
-        ItemStack stack;
         if (source.getDirectEntity() instanceof AbstractArrow projectile)
-            stack = projectile.getPickupItemStackOrigin();
-        else if (source.getDirectEntity() == attacker && isBlow(source))
-            stack = attacker.getMainHandItem();
-        else
+        {
+            var stack = projectile.getPickupItemStackOrigin();
+            return coatingOf(stack) == null ? null : new Coat(stack, coatingOf(stack));
+        }
+        if (source.getDirectEntity() != attacker || !isBlow(source))
             return null;
-        return coatingOf(stack) == null ? null : stack;
+        var stack = attacker.getMainHandItem();
+        var coating = coatingOf(stack);
+        // The swing that paid a coat's last charge still carries it to the other foes it catches
+        if (coating == null)
+            coating = SWINGS.lingering(attacker.getUUID(), attacker.level().getGameTime(), stack);
+        return coating == null ? null : new Coat(stack, coating);
     }
 
     /**
@@ -157,8 +167,8 @@ public final class OilCoating
     @Nullable
     public static DragoonAdaptation.Kind kindOf(DamageSource source)
     {
-        var stack = coatedStackOf(source);
-        return stack == null ? null : coatingOf(stack).type().kind();
+        var coat = coatOf(source);
+        return coat == null ? null : coat.coating().type().kind();
     }
 
     /**
@@ -166,11 +176,12 @@ public final class OilCoating
      */
     public static void onHitLanded(LivingEntity target, DamageSource source)
     {
-        var stack = coatedStackOf(source);
-        if (stack == null)
+        var coat = coatOf(source);
+        if (coat == null)
             return;
 
-        var coating = coatingOf(stack);
+        var stack = coat.stack();
+        var coating = coat.coating();
         // The Dragoon answers oils only by what kind they count as. Burn ticks would also teach it fire again, using up what the coating is for
         if (!(target instanceof KernacianDragoon))
             applyEffect(coating, target, source);
@@ -182,7 +193,11 @@ public final class OilCoating
 
         var spent = coating.spend();
         if (spent == null)
+        {
             stack.remove(VoidHeartDataComponents.WEAPON_OIL);
+            if (byHand)
+                SWINGS.spentLast(source.getEntity().getUUID(), target.level().getGameTime(), stack, coating);
+        }
         else
             stack.set(VoidHeartDataComponents.WEAPON_OIL, spent);
     }
@@ -207,10 +222,10 @@ public final class OilCoating
      */
     public static float againstConstruct(DamageSource source, float damage)
     {
-        var stack = coatedStackOf(source);
-        if (stack == null)
+        var coat = coatOf(source);
+        if (coat == null)
             return damage;
-        var coating = coatingOf(stack);
+        var coating = coat.coating();
         if (coating.type() != OilType.KERNACIAN)
             return damage;
         return damage * (1 + (coating.strong() ? STRONG_CONSTRUCT_BONUS : CONSTRUCT_BONUS));

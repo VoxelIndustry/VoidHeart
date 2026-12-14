@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -17,6 +16,8 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.avengingreach.AvengingReach;
 import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.content.oil.OilType;
+import net.voxelindustry.voidheart.common.content.oil.WeaponOil;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.CenserRing;
 
 import java.util.List;
@@ -34,24 +35,32 @@ public class OilSpendingClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("difficulty normal");
-            server.runCommand("gamemode survival @a");
-            clearArea(server, 0);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
-            context.getInput().pressKey(InputConstants.KEY_F1);
+            try
+            {
+                freezeTime(server, "noon");
+                server.runCommand("gamerule spawn_mobs false");
+                server.runCommand("difficulty normal");
+                server.runCommand("gamemode survival @a");
+                clearArea(server, 0);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                hideGui(context, true);
 
-            checkSweep(context, server);
-            checkCenserRing(context, server);
-            checkAvengingReach(context, server);
+                checkSweep(context, server);
+                checkLastChargeSweep(context, server);
+                checkCenserRing(context, server);
+                checkAvengingReach(context, server);
 
-            clearScene(server);
-            context.getInput().pressKey(InputConstants.KEY_F1);
+                clearScene(server);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -93,6 +102,43 @@ public class OilSpendingClientTest implements FabricClientGameTest
             int charges = charges(minecraft);
             expect(charges == OilType.SEARING.charges() - 2, "Expected a second swing to use a second charge, " + charges + " left");
         });
+        clearScene(server);
+        context.waitTicks(2);
+    }
+
+    /**
+     * A swing that pays a coat's last charge still carries the oil to every foe it sweeps, and leaves the blade bare.
+     */
+    private static void checkLastChargeSweep(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            coatedSword(minecraft);
+            player(minecraft).getMainHandItem().set(VoidHeartDataComponents.WEAPON_OIL, new WeaponOil(OilType.SEARING, 1));
+            for (double x : new double[] { -0.7, 0.5, 1.7 })
+                zombie(minecraft, x, 2.5);
+        });
+        aimCamera(server, 0.5, FEET, 0.5, 0.5, FEET + 1.2, 2.5);
+        context.waitTicks(30);
+        context.getInput().pressKey(options -> options.keyAttack);
+        context.waitTicks(3);
+        server.runOnServer(minecraft ->
+        {
+            var zombies = zombies(minecraft);
+            long hurt = zombies.stream().filter(zombie -> zombie.getHealth() < zombie.getMaxHealth()).count();
+            expect(hurt == 3, "Expected the last-charge sweep to strike all three zombies, struck " + hurt);
+            long burning = zombies.stream().filter(Zombie::isOnFire).count();
+            expect(burning == 3, "Expected the last charge to set all three swept zombies alight, " + burning + " burning");
+            expect(charges(minecraft) == 0, "The last charge should be spent, " + charges(minecraft) + " left");
+        });
+        // The next swing has no coat left to carry
+        clearScene(server);
+        context.waitTicks(2);
+        server.runOnServer(minecraft -> zombie(minecraft, 0.5, 2.5));
+        context.waitTicks(30);
+        context.getInput().pressKey(options -> options.keyAttack);
+        context.waitTicks(3);
+        server.runOnServer(minecraft -> expect(zombies(minecraft).stream().noneMatch(Zombie::isOnFire), "A bare blade's next swing must not carry the spent oil"));
         clearScene(server);
         context.waitTicks(2);
     }

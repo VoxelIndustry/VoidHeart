@@ -45,4 +45,17 @@ class OilSwingsTest
         assertThat(swings.spends(PLAYER, 60)).isTrue();
         assertThat(swings.spends(PLAYER, 60)).isFalse();
     }
+
+    @Test
+    void lingering_keepsTheLastChargeForTheRestOfItsSwingOnly()
+    {
+        var swings = new OilSwings();
+        var sword = new Object();
+        var coat = new WeaponOil(OilType.SEARING, 1);
+        swings.spentLast(PLAYER, 100, sword, coat);
+        assertThat(swings.lingering(PLAYER, 100, sword)).isEqualTo(coat);
+        assertThat(swings.lingering(PLAYER, 112, sword)).isNull();
+        assertThat(swings.lingering(PLAYER, 100, new Object())).isNull();
+        assertThat(swings.lingering(OTHER, 100, sword)).isNull();
+    }
 }
