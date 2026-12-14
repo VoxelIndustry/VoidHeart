@@ -148,6 +148,9 @@ public class ModelsProvider extends FabricModelProvider
         net.voxelindustry.voidheart.common.content.allicium.AlliciumDatagen.blockModels(generator);
 
         registerArmillaryCore();
+        // GeckoLib draws the collector, its block model only gives the texture its breaking dust is made of
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(VoidHeartBlocks.RAVENOUS_COLLECTOR, plainVariant(
+                ModelTemplates.PARTICLE_ONLY.create(VoidHeartBlocks.RAVENOUS_COLLECTOR, TextureMapping.particle(VoidHeartBlocks.RAVENOUS_COLLECTOR), generator.modelOutput))));
         generator.createTrivialCube(VoidHeartBlocks.VOIDSTONE_CHISELED);
         fleshVariants(generator, VoidHeartBlocks.VILE_FLESH);
         fleshVariants(generator, VoidHeartBlocks.VILE_FLESH_BRUISED);

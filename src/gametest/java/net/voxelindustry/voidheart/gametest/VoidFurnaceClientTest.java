@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.crystal.BundleSize;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
 import net.voxelindustry.voidheart.common.content.hoard.HoardCofferTile;
 import net.voxelindustry.voidheart.common.content.hoard.HoardContent;
@@ -86,6 +87,7 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
                 server.runOnServer(VoidFurnaceClientTest::buildScene);
                 context.waitTicks(5);
 
+                checkRelayThreads(context, server);
                 checkPlainPace(context, server);
                 checkFieryPace(context, server);
                 checkHoppers(context, server);
@@ -229,6 +231,17 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
         waitFor(context, server, 60, "the plain furnace stayed lit with nothing to smelt", minecraft -> flame(minecraft, PLAIN) == VoidFurnaceBlock.Flame.NONE);
         context.waitTicks(10);
         shot(context, "void-furnace-cold");
+    }
+
+    /**
+     * While the relay pours, its beam splits over the furnace's back, the face turned to it.
+     */
+    private static void checkRelayThreads(ClientGameTestContext context, TestServerContext server)
+    {
+        aimFrom(context, server, FIERY.getX() + 2.6, FLAT_FEET + 1.4, FIERY.getZ() - 1.2, FIERY.getX() + 0.5, FLAT_FEET + 0.5, FIERY.getZ() - 0.8, 2);
+        context.waitFor(minecraft -> minecraft.level != null && minecraft.level.getBlockEntity(RELAY) instanceof RavenousRelayTile relay
+                && relay.getOutgoingStrands(1).values().stream().anyMatch(link -> link.growth() >= 1 && link.active()), 400);
+        shot(context, "void-furnace-relay-threads");
     }
 
     /**
