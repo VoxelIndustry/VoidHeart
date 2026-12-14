@@ -18,6 +18,11 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public final class RuneText
 {
+    /**
+     * What a temper takes in return, in tooltips and on the card: a muted amber, apart from the screens' rose for what is lacking and teal for what can act.
+     */
+    public static final int COST_COLOR = 0xD9955F;
+
     private static final GlyphRole[] ORDER = {GlyphRole.ELEMENT, GlyphRole.FORM, GlyphRole.TEMPER, GlyphRole.TARGET, GlyphRole.TRIGGER};
 
     private RuneText()
@@ -57,7 +62,11 @@ public final class RuneText
         var lines = new ArrayList<Component>();
         lines.add(name(glyph));
         lines.add(Component.translatable(MODID + ".rune.role." + glyph.role().name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.DARK_GRAY));
-        lines.add(phrase(glyph).copy().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        var does = does(glyph);
+        if (does.isEmpty())
+            lines.add(phrase(glyph).copy().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        else
+            lines.addAll(does);
         int weight = glyph.weight();
         String heft = weight == 0 ? "none" : weight <= 5 ? "light" : weight <= 10 ? "heavy" : "grave";
         lines.add(Component.translatable(MODID + ".rune.weight." + heft).withStyle(ChatFormatting.GRAY));
@@ -69,10 +78,38 @@ public final class RuneText
             case SHARD -> Component.translatable(MODID + ".rune.price.shard", Component.translatable(glyph.habit().translationKey()));
             case CORRUPTION -> Component.translatable(MODID + ".rune.price.corruption");
         };
-        lines.add(price.copy().withStyle(cost.payment() == RuneBalance.Payment.CORRUPTION ? ChatFormatting.DARK_RED : ChatFormatting.DARK_AQUA));
+        lines.add(price.copy().withStyle(cost.payment() == RuneBalance.Payment.CORRUPTION ? ChatFormatting.DARK_RED : ChatFormatting.GRAY));
         if (glyph.counterpart() != null)
             lines.add(Component.translatable(MODID + ".rune.profane", name(glyph.counterpart())).withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
         return lines;
+    }
+
+    /**
+     * What an element or a temper does, in words: an element in one line, a temper as what it gives and, when it has one, what it costs. Empty for the other
+     * roles, whose phrase already says it.
+     */
+    public static List<Component> does(Glyph glyph)
+    {
+        String key = MODID + ".glyph." + glyph.getSerializedName();
+        return switch (glyph.role())
+        {
+            case ELEMENT -> List.of(Component.translatable(key + ".does").withStyle(ChatFormatting.WHITE));
+            case TEMPER ->
+            {
+                var lines = new ArrayList<Component>();
+                lines.add(Component.translatable(key + ".gives").withStyle(ChatFormatting.DARK_AQUA));
+                if (hasCost(glyph))
+                    lines.add(Component.translatable(key + ".costs").withColor(COST_COLOR));
+                yield lines;
+            }
+            default -> List.of();
+        };
+    }
+
+    /** Whether a temper takes something in return for what it gives, beyond its weight. */
+    public static boolean hasCost(Glyph temper)
+    {
+        return temper != Glyph.WRUNG && temper != Glyph.CLEAR;
     }
 
     /**
