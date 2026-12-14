@@ -233,6 +233,15 @@ public class PocketHoard extends SavedData
     }
 
     /**
+     * Every hoard kept, players' and covenants', for what must look over them all, such as strands coming undone.
+     */
+    public void forEachHoard(java.util.function.Consumer<Hoard> action)
+    {
+        hoards.values().forEach(action);
+        covenants.values().forEach(action);
+    }
+
+    /**
      * @return the covenant's hoard if it has one, without making one
      */
     public Optional<Hoard> findCovenant(UUID covenant)
@@ -260,6 +269,19 @@ public class PocketHoard extends SavedData
     }
 
     /**
+     * A store lending its items to a hoard, see {@link Hoard#lend}.
+     */
+    public interface LentStore
+    {
+        Map<ItemVariant, Long> lent();
+
+        /**
+         * @return how many it gave up, which it no longer holds
+         */
+        long take(ItemVariant variant, long amount);
+    }
+
+    /**
      * One hoard and its essence reserve, a player's own or a covenant's. Each change counts up its version, so a screen showing it knows when to send
      * it again.
      */
@@ -269,6 +291,8 @@ public class PocketHoard extends SavedData
         private final HoardCounts<ItemVariant> counts = new HoardCounts<>();
         private final Map<BlockPos, Long> coffers = new HashMap<>();
         private final PocketReserve<EssenceType> reserve = new PocketReserve<>();
+        /** Stores lending what they hold to the hoard while they are loaded, such as Stasis Fields. Never saved: each lends itself again once loaded. */
+        private final Map<Object, LentStore> lent = new java.util.LinkedHashMap<>();
         private long version;
 
         private Hoard(HoardKey key)
@@ -299,7 +323,10 @@ public class PocketHoard extends SavedData
 
         public long count(ItemVariant variant)
         {
-            return counts.count(variant);
+            long count = counts.count(variant);
+            for (var store : lent.values())
+                count += store.lent().getOrDefault(variant, 0L);
+            return count;
         }
 
         public long total()
@@ -317,7 +344,23 @@ public class PocketHoard extends SavedData
             return counts.room();
         }
 
+        /**
+         * What the hoard holds, with what the stores lent to it hold, so a screen or the works see them as one.
+         */
         public Map<ItemVariant, Long> view()
+        {
+            if (lent.isEmpty())
+                return counts.view();
+            var merged = new java.util.LinkedHashMap<>(counts.view());
+            for (var store : lent.values())
+                store.lent().forEach((variant, amount) -> merged.merge(variant, amount, Long::sum));
+            return java.util.Collections.unmodifiableMap(merged);
+        }
+
+        /**
+         * What the hoard itself keeps, leaving out the stores lent to it.
+         */
+        public Map<ItemVariant, Long> kept()
         {
             return counts.view();
         }
@@ -332,12 +375,61 @@ public class PocketHoard extends SavedData
             return taken;
         }
 
+        /**
+         * Takes from what the hoard keeps first, then from the stores lent to it.
+         */
         public long extract(ItemVariant variant, long amount)
         {
             var taken = counts.extract(variant, amount);
             if (taken > 0)
                 changed();
+            for (var store : List.copyOf(lent.values()))
+            {
+                if (taken >= amount)
+                    break;
+                long part = store.take(variant, amount - taken);
+                if (part > 0)
+                {
+                    taken += part;
+                    version++;
+                }
+            }
             return taken;
+        }
+
+        /**
+         * Takes only from what the hoard keeps itself, never from the stores lent to it.
+         */
+        public long extractKept(ItemVariant variant, long amount)
+        {
+            var taken = counts.extract(variant, amount);
+            if (taken > 0)
+                changed();
+            return taken;
+        }
+
+        /**
+         * Lends a store's items to the hoard while it stays loaded: they show among the hoard's and can be taken through it, though they take none of
+         * its room. Lending again under the same id replaces the store.
+         */
+        public void lend(Object id, LentStore store)
+        {
+            lent.put(id, store);
+            version++;
+        }
+
+        public void unlend(Object id)
+        {
+            if (lent.remove(id) != null)
+                version++;
+        }
+
+        /**
+         * Tells screens showing the hoard that a lent store's items changed.
+         */
+        public void lentChanged()
+        {
+            version++;
         }
 
         /**

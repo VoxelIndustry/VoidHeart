@@ -17,7 +17,7 @@ import java.util.function.IntFunction;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The hoard view's traffic: the server sends what the hoard holds, in pages, whenever it changes; the client asks to take a stack or put back what
+ * The hoard view's traffic: the server sends what the hoard holds, in pages, with its essence reserve, whenever it changes; the client asks to take a stack or put back what
  * it carries.
  */
 public final class HoardPayloads
@@ -31,6 +31,18 @@ public final class HoardPayloads
                 ItemVariant.PACKET_CODEC, Entry::variant,
                 ByteBufCodecs.VAR_LONG, Entry::count,
                 Entry::new);
+    }
+
+    /**
+     * One essence of a hoard's reserve: how much it holds, and the room of the vessels attuned to it.
+     */
+    public record Essence(Identifier aspect, long amount, long capacity)
+    {
+        static final StreamCodec<RegistryFriendlyByteBuf, Essence> STREAM_CODEC = StreamCodec.composite(
+                Identifier.STREAM_CODEC, Essence::aspect,
+                ByteBufCodecs.VAR_LONG, Essence::amount,
+                ByteBufCodecs.VAR_LONG, Essence::capacity,
+                Essence::new);
     }
 
     /**
@@ -56,7 +68,8 @@ public final class HoardPayloads
     /**
      * One page of what a section's hoard holds. The first page starts a new listing.
      */
-    public record Page(int containerId, int section, Heading heading, int page, int pages, long total, long capacity, List<Entry> entries)
+    public record Page(int containerId, int section, Heading heading, int page, int pages, long total, long capacity, List<Entry> entries,
+                       List<Essence> reserve, long freeRoom)
             implements CustomPacketPayload
     {
         public static final Type<Page> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "hoard_page"));
@@ -70,6 +83,8 @@ public final class HoardPayloads
                 ByteBufCodecs.VAR_LONG, Page::total,
                 ByteBufCodecs.VAR_LONG, Page::capacity,
                 Entry.STREAM_CODEC.apply(ByteBufCodecs.list()), Page::entries,
+                Essence.STREAM_CODEC.apply(ByteBufCodecs.list()), Page::reserve,
+                ByteBufCodecs.VAR_LONG, Page::freeRoom,
                 Page::new);
 
         @Override

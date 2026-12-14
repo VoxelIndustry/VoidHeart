@@ -273,7 +273,7 @@ public class DoorSightClientTest implements FabricClientGameTest
             // The key raises its entry one block ahead of the player, who faces north
             player.teleportTo(entry.getX() + 0.5, entry.getY(), entry.getZ() + 1.5);
             player.setYRot(180);
-            if (!RiftKeys.open(player, key, key.get(VoidHeartDataComponents.RIFT_KEY_LINK)))
+            if (!RiftKeys.open(player, key, key.get(VoidHeartDataComponents.RIFT_KEY_LINK), null))
                 throw new AssertionError("The bound key should raise an entry");
         });
         tp(server, "minecraft:overworld", entry.getX() + 1.8, entry.getY(), entry.getZ() + 3.2, entry.getX() + 0.5, entry.getY() + 0.3, entry.getZ() + 0.5);

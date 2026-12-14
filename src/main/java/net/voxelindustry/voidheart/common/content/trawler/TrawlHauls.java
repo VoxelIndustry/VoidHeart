@@ -41,6 +41,8 @@ import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import org.jspecify.annotations.Nullable;
 
+import net.voxelindustry.voidheart.common.content.creation.CreationContent;
+import net.voxelindustry.voidheart.common.content.creation.CreationStrandItem;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -580,6 +582,9 @@ public final class TrawlHauls extends SavedData
         if (!harvest.yielded())
         {
             var gives = new ArrayList<ItemStack>(yieldOf(harvest.address()));
+            int strands = HarvestYield.strands(harvest.address().difficulty(), level.getRandom().nextDouble());
+            if (strands > 0)
+                gives.add(CreationStrandItem.fresh(new ItemStack(CreationContent.STRAND_OF_CREATION, strands), level.getGameTime()));
             gives.addAll(harvest.spoils());
             harvest = new Harvest(harvest.trawler(), harvest.address(), harvest.done(), List.of(), true, gives);
             state.replace(state.harvestAt(trawler), harvest);

@@ -118,7 +118,7 @@ class BellyPlanTest
     @Test
     void theBileIsThreeDeepAndRibsArchOverhead()
     {
-        int x = CX + 9, z = CZ;
+        int x = CX + 12, z = CZ;
         assertThat(plan.material(x, SEA_Y, z)).isEqualTo(BellyMaterial.BILE);
         assertThat(plan.material(x, SEA_Y - 2, z)).isEqualTo(BellyMaterial.BILE);
         assertThat(solid(x, SEA_Y - 3, z)).isTrue();
@@ -129,6 +129,48 @@ class BellyPlanTest
                     bones++;
         assertThat(bones).isGreaterThan(40);
         assertThat(BellyPlan.risings()).hasSizeGreaterThan(20);
+    }
+
+    @Test
+    void whatRisesOutOfTheBileWalksUpOntoTheIsland()
+    {
+        // From every rising, a swimmer steps from the bile only onto ground level with the bile's top, the shore, and from there one block up onto the
+        // island: never a full block's lip straight out of the bile
+        for (var rising : BellyPlan.risings())
+        {
+            var seen = new HashSet<Long>();
+            var queue = new ArrayDeque<int[]>();
+            queue.add(rising);
+            seen.add(key(rising[0], 0, rising[1]));
+            boolean reached = false;
+            while (!queue.isEmpty() && !reached)
+            {
+                var at = queue.poll();
+                int from = top(at[0], at[1]);
+                for (var step : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })
+                {
+                    int x = at[0] + step[0], z = at[1] + step[1];
+                    int to = top(x, z);
+                    // The bile counts a block under the shore's top, so stepping out of it onto the island's own height is refused
+                    if (to < 0 || to - from > 1 || !open(x, to + 1, z) || !open(x, to + 2, z) || !seen.add(key(x, 0, z)))
+                        continue;
+                    if (to == GROUND_Y && Math.hypot(x - CX, z - CZ) <= ISLAND_RADIUS)
+                        reached = true;
+                    queue.add(new int[] { x, z });
+                }
+            }
+            assertThat(reached).as("from rising %d %d", rising[0], rising[1]).isTrue();
+        }
+    }
+
+    /** @return the height a column is walked or swum at: its ground's top, or the bile's top one under it, or -1 for a wall */
+    private int top(int x, int z)
+    {
+        if (plan.material(x, SEA_Y, z) == BellyMaterial.BILE)
+            return SEA_Y - 1;
+        if (solid(x, GROUND_Y, z))
+            return open(x, GROUND_Y + 1, z) ? GROUND_Y : -1;
+        return solid(x, SEA_Y, z) ? SEA_Y : -1;
     }
 
     private static long key(int x, int y, int z)

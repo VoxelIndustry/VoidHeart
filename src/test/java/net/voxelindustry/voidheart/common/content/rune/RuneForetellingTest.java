@@ -108,6 +108,37 @@ class RuneForetellingTest
     }
 
     @Test
+    void everyTemperIsNamedOnTheCardWithWhatItGivesAndTakes()
+    {
+        for (var temper : Glyph.of(GlyphRole.TEMPER))
+            for (boolean inVoid : new boolean[]{false, true})
+                for (var form : List.of(BOLT, BURST))
+                {
+                    var rune = RunePacking.pack(List.of(FIERY, form, temper), RuneCarrier.STAFF, SlateSize.LESSER, SlateSize.SUPREME);
+                    var lines = RuneForetelling.lines(rune, RuneCarrier.STAFF, ItemStack.EMPTY, inVoid, null, null);
+                    assertThat(lines).extracting(RuneForetellingTest::flatten).as("%s %s", temper, form)
+                            .anyMatch(text -> text.startsWith("voidheart.foretell.temper") && text.contains("voidheart.glyph." + temper.getSerializedName() + " "));
+                    for (var line : lines)
+                        checkKeys(line, temper + " " + form + (inVoid ? " in the void" : ""));
+                }
+    }
+
+    @Test
+    void everyElementAndTemperSaysWhatItDoesAtTheTable()
+    {
+        for (var glyph : Glyph.values())
+            for (var line : RuneText.glyphTooltip(glyph))
+                checkKeys(line, glyph.name());
+        for (var element : Glyph.of(GlyphRole.ELEMENT))
+            assertThat(lang.has("voidheart.glyph." + element.getSerializedName() + ".does")).as("%s", element).isTrue();
+        for (var temper : Glyph.of(GlyphRole.TEMPER))
+        {
+            assertThat(lang.has("voidheart.glyph." + temper.getSerializedName() + ".gives")).as("%s", temper).isTrue();
+            assertThat(lang.has("voidheart.glyph." + temper.getSerializedName() + ".costs")).as("%s", temper).isEqualTo(RuneText.hasCost(temper));
+        }
+    }
+
+    @Test
     void everyLitanySaysWhatItDoes() throws Exception
     {
         var lang = Files.readString(LANG);

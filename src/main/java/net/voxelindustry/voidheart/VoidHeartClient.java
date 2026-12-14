@@ -202,6 +202,7 @@ import net.voxelindustry.voidheart.client.render.RavenousStorageRender;
 import net.voxelindustry.voidheart.client.render.RavenousStorageMatrixRender;
 import net.voxelindustry.voidheart.client.render.GreatRavenousStorageRender;
 import net.voxelindustry.voidheart.client.render.RelayLinkPreviewRender;
+import net.voxelindustry.voidheart.client.render.RiftKeyPreviewRender;
 import net.voxelindustry.voidheart.client.render.CabinetHighlightRender;
 import net.voxelindustry.voidheart.client.render.ForgeSlotHintRender;
 import net.voxelindustry.voidheart.client.render.temple.MosaicStare;
@@ -359,6 +360,11 @@ public class VoidHeartClient implements ClientModInitializer
                 (payload, context) -> net.voxelindustry.voidheart.client.render.RehearsalRender.receive(payload));
         LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.RehearsalRender::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.RehearsalRender::tick);
+        net.voxelindustry.voidheart.common.content.creation.CreationStrandItem.clientTime = () ->
+        {
+            var level = Minecraft.getInstance().level;
+            return level == null ? -1 : level.getGameTime();
+        };
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "rune_rehearsal"),
                 net.voxelindustry.voidheart.client.render.RehearsalRender::extractHud);
         ClientTickEvents.END_CLIENT_TICK.register(ArmillaryTremor::tickClient);
@@ -489,6 +495,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayNetworking.registerGlobalReceiver(BarrierWavePayload.TYPE, BarrierWaveTracker::handle);
         LevelRenderEvents.COLLECT_SUBMITS.register(WeaverPreviewRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(RelayLinkPreviewRender::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(RiftKeyPreviewRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(CabinetHighlightRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(ForgeSlotHintRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(RavenousBitePreview::collectSubmits);

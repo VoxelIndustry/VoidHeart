@@ -75,7 +75,7 @@ public final class RuneForetelling
             lines.add(line(Component.translatable(KEY + "target." + target.getSerializedName() + "." + element.getSerializedName() + (spared ? ".scoured" : "")),
                     ChatFormatting.WHITE));
         }
-        tempers(cast, tempering, inVoid, lines);
+        tempers(cast, inVoid, lines);
         sin(cast, carrier, stack, lines);
         lines.add(cost(rune, carrier));
         if (laidAs != null)
@@ -207,20 +207,50 @@ public final class RuneForetelling
         return Component.translatable(KEY + "status." + status.name().toLowerCase(Locale.ROOT), seconds(ticks));
     }
 
-    private static void tempers(RuneEffects.Cast cast, RuneTempering tempering, boolean inVoid, List<Component> lines)
+    /**
+     * One line for each temper on the rune, named, what it gives in teal and what it takes in amber, or dark red when it corrupts, by the factors
+     * {@link RuneTempering} applies, so the numbers above can be traced to it.
+     */
+    private static void tempers(RuneEffects.Cast cast, boolean inVoid, List<Component> lines)
     {
-        if (cast.tempered(Glyph.CLEAR))
-            lines.add(line(Component.translatable(KEY + (cast.gives() ? "clear.gives" : "clear")), ChatFormatting.DARK_AQUA));
-        else if (RuneEffects.reaches(cast, false, true, true))
+        if (!cast.tempered(Glyph.CLEAR) && RuneEffects.reaches(cast, false, true, true))
             lines.add(line(Component.translatable(KEY + "reaches_you"), ChatFormatting.RED));
-        if (tempering.wrung() > 0)
-            lines.add(line(Component.translatable(KEY + "wrung", number(tempering.wrung())), ChatFormatting.DARK_AQUA));
-        if (tempering.bites())
-            lines.add(line(Component.translatable(KEY + "bites"), ChatFormatting.DARK_RED));
-        if (cast.tempered(Glyph.DEEP))
-            lines.add(line(Component.translatable(KEY + (inVoid ? "deep.in_void" : "deep.outside")), ChatFormatting.DARK_AQUA));
-        if (tempering.corruption() > 0)
-            lines.add(line(Component.translatable(KEY + "corrupts", tempering.corruption()), ChatFormatting.DARK_RED));
+        cast.tempers().stream().sorted().forEach(temper -> lines.add(temperLine(cast, temper, inVoid)));
+    }
+
+    private static Component temperLine(RuneEffects.Cast cast, Glyph temper, boolean inVoid)
+    {
+        String key = KEY + "temper." + temper.getSerializedName();
+        int corruption = RuneBalance.corruption(temper);
+        MutableComponent gives = switch (temper)
+        {
+            case SEARING -> Component.translatable(key + ".gives", number(RuneBalance.SEARING_STRENGTH));
+            case STILL -> Component.translatable(key + ".gives", number(RuneBalance.STILL_DURATION));
+            case WRUNG -> Component.translatable(key + ".gives", number(RuneBalance.WRUNG_CHARGE_PER_HARM));
+            case DEEP -> inVoid ? Component.translatable(key + ".gives.in_void", number(RuneBalance.DEEP_RANGE), number(RuneBalance.DEEP_IN_VOID))
+                                : Component.translatable(key + ".gives", number(RuneBalance.DEEP_RANGE));
+            case CLEAR -> Component.translatable(KEY + (cast.gives() ? "clear.gives" : "clear"));
+            case FOULED -> Component.translatable(key + ".gives", number(RuneBalance.FOULED_STRENGTH));
+            case TEETH -> Component.translatable(key + ".gives", number(RuneBalance.TEETH_STRENGTH));
+            default -> Component.translatable(key + ".gives");
+        };
+        @Nullable MutableComponent costs = switch (temper)
+        {
+            case SEARING -> Component.translatable(key + ".costs", number(RuneBalance.SEARING_DURATION), number(RuneBalance.SEARING_REST));
+            // A Still bolt flies slower; every other form gathers before it acts, for as long as the form line says
+            case STILL -> cast.form() == Glyph.BOLT ? Component.translatable(key + ".costs.bolt", number(RuneBalance.STILL_SPEED))
+                                                    : Component.translatable(key + ".costs");
+            case DEEP -> inVoid ? null : Component.translatable(key + ".costs", number(RuneBalance.DEEP_OUT_OF_VOID));
+            case SCOURED -> Component.translatable(key + ".costs");
+            case FOULED, TEETH -> Component.translatable(KEY + "corrupts", corruption);
+            default -> null;
+        };
+        MutableComponent text = Component.translatable(KEY + "temper", RuneText.name(temper).copy().withStyle(ChatFormatting.WHITE),
+                gives.withStyle(ChatFormatting.DARK_AQUA));
+        if (costs != null)
+            text.append(Component.literal("; ").withStyle(ChatFormatting.DARK_GRAY))
+                    .append(corruption > 0 ? costs.withStyle(ChatFormatting.DARK_RED) : costs.withColor(RuneText.COST_COLOR));
+        return line(text, ChatFormatting.DARK_GRAY);
     }
 
     private static void sin(RuneEffects.Cast cast, RuneCarrier carrier, ItemStack stack, List<Component> lines)

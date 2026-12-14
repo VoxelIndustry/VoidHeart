@@ -3,11 +3,14 @@ package net.voxelindustry.voidheart.common.content.shatterforge;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.beam.BeamComposition;
 import net.voxelindustry.voidheart.common.content.beam.FormationError;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -41,6 +44,52 @@ public final class ForgeSelection
         {
             return new Choice(null, error, null);
         }
+    }
+
+    /**
+     * What a recipe asks beyond what a beam carries attuned, in monolith pairs per aspect, which an Officiant's reserve can attune from the energy the track
+     * leaves untuned.
+     *
+     * @return the share per aspect, empty when the beam already meets the recipe, or null when its untuned energy falls short of it
+     */
+    public static @Nullable Map<EssenceType, Integer> reserveShare(BeamComposition beam, ShatterForgeRecipe recipe)
+    {
+        var share = new LinkedHashMap<EssenceType, Integer>();
+        var sum = 0;
+        for (var entry : recipe.getAspects().entrySet())
+        {
+            var missing = entry.getValue() - beam.amount(entry.getKey());
+            if (missing > 0)
+            {
+                share.put(entry.getKey(), missing);
+                sum += missing;
+            }
+        }
+        return sum <= beam.unattuned() ? share : null;
+    }
+
+    /**
+     * @return the beam with the recipe's missing aspects attuned out of its untuned energy, or the beam itself when it can't be
+     */
+    public static BeamComposition attuneFromReserve(BeamComposition beam, @Nullable ShatterForgeRecipe recipe)
+    {
+        var share = recipe == null ? null : reserveShare(beam, recipe);
+        if (share == null || share.isEmpty())
+            return beam;
+        var attuned = new java.util.HashMap<>(beam.attuned());
+        share.forEach((aspect, amount) -> attuned.merge(aspect, amount, Integer::sum));
+        return new BeamComposition(attuned, beam.unattuned() - share.values().stream().mapToInt(Integer::intValue).sum());
+    }
+
+    /**
+     * @return the essence a craft takes for the part of its requirement the reserve attunes, as a collector would be drained for it
+     */
+    public static int reserveDraw(ShatterForgeRecipe recipe, int missing)
+    {
+        var total = recipe.totalAspectRequirement();
+        if (recipe.getDraw() == 0 || total == 0)
+            return 0;
+        return (int) Math.ceil(recipe.getDraw() * missing / (double) total);
     }
 
     public static boolean fits(ShatterForgeRecipe recipe, BeamComposition beam, int totalPairs)

@@ -150,6 +150,9 @@ public class GravingTableClientTest implements FabricClientGameTest
             context.waitTicks(5);
             aim(context, scale, screen -> screen.cellCenter(3, 3));
             shot(context, "graving-slate");
+            // A temper's chip says what it gives and what it takes, in words
+            aim(context, scale, screen -> screen.chipCenter(Glyph.STILL));
+            shot(context, "graving-temper-tooltip");
 
             // The Foresight plays the rune at work, and hovering its stage foretells it, here a Fiery Touch cast from a staff
             expect(context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foreseen() != null), "A reading rune should be foreseen at work");
@@ -157,6 +160,7 @@ public class GravingTableClientTest implements FabricClientGameTest
             var foretold = context.computeOnClient(minecraft -> ((GravingScreen) minecraft.gui.screen()).foretold().stream().map(Component::getString).toList());
             expect(foretold.size() >= 4, "A reading rune should be foretold, got " + foretold);
             expect(foretold.stream().anyMatch(line -> line.contains("burning")), "A Fiery Touch should be foretold to burn, got " + foretold);
+            expect(foretold.stream().anyMatch(line -> line.startsWith("Still: ") && line.contains("×")), "Its Still temper should be named on the card with its factors, got " + foretold);
             shot(context, "graving-foretold");
             context.waitTicks(40);
             shot(context, "graving-foresight-late");

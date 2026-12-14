@@ -58,7 +58,15 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
     public static class State extends BlockEntityRenderState
     {
         public final List<RelayBeamRender.Beam> beams = new ArrayList<>();
+        public final List<Severed> severed = new ArrayList<>();
         public float time;
+    }
+
+    /**
+     * A link cut by a block in its way, relative to the relay's corner.
+     */
+    public record Severed(Vec3 source, Vec3 cut, long seed)
+    {
     }
 
     public RavenousRelayRender(BlockEntityRendererProvider.Context context)
@@ -85,6 +93,14 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
         relay.getIncomingStrands(partialTicks).forEach((source, link) ->
                 state.beams.add(beam(relative(source, origin), inset(level, source), CENTER, RELAY_INSET, link, color)));
         relay.getOutgoingStrands(partialTicks).forEach((target, link) -> state.beams.add(toward(level, origin, RELAY_INSET, target, link, color)));
+
+        state.severed.clear();
+        relay.severedObstructions().forEach((target, cut) ->
+        {
+            var local = cut.subtract(origin.getX(), origin.getY(), origin.getZ());
+            var source = CENTER.add(local.subtract(CENTER).normalize().scale(RELAY_INSET));
+            state.severed.add(new Severed(source, local, target.asLong()));
+        });
     }
 
     /**
@@ -183,6 +199,16 @@ public class RavenousRelayRender implements BlockEntityRenderer<RavenousRelayTil
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera)
     {
+        if (!state.severed.isEmpty())
+        {
+            var camera3 = new org.joml.Vector3f((float) (camera.pos.x - state.blockPos.getX()), (float) (camera.pos.y - state.blockPos.getY()),
+                    (float) (camera.pos.z - state.blockPos.getZ()));
+            collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.GLOW, (pose, buffer) ->
+            {
+                for (var severed : state.severed)
+                    SeveredLinkRender.render(pose, buffer, severed.source(), severed.cut(), camera3, state.time, severed.seed());
+            });
+        }
         if (state.beams.isEmpty())
             return;
 

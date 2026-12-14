@@ -108,6 +108,14 @@ public final class TrawlBalance
         return HARVEST_FRAGMENTS[size.ordinal()];
     }
 
+    /** The chance a harvest of a bubble this deep gives a Strand of Creation: rare at the top, likelier deeper. */
+    private static final double[] STRAND_CHANCE = { 0.04, 0.08, 0.13, 0.2, 0.3 };
+
+    public static double strandChance(int depth)
+    {
+        return STRAND_CHANCE[Math.clamp(depth, 1, MAX_DEPTH) - 1];
+    }
+
     public static int harvestKnowledge(int depth)
     {
         return HARVEST_KNOWLEDGE[Math.clamp(depth, 1, MAX_DEPTH) - 1];

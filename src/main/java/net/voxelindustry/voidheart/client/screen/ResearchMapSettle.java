@@ -6,8 +6,9 @@ import java.util.Arrays;
  * Lets the research map settle from the fan it starts as into an even spread around the eye.
  * <p>
  * Every branch pulls towards one length, researches near each other push apart, and everything leans towards the eye so that no corner of the map is left
- * empty. A research never moves further in one round than a third of its distance to the nearest branch that is not its own, and neither do that branch's
- * ends, so no research can pass over a branch: the map starts without crossings and so it ends without any.
+ * empty. A research never closes on a branch that is not its own by more than a share of the gap between them in one round, and neither do that branch's
+ * ends, so no research can pass over a branch: the map starts without crossings and so it ends without any. Each is only held back towards the other, so a
+ * research pressed against a branch can always be pushed off it again.
  * <p>
  * The grapes of a bunch are drawn to their places in it instead of spreading, each at its own length.
  * <p>
@@ -43,7 +44,13 @@ final class ResearchMapSettle
     private static final double BEND        = 0.02;
     private static final double ROOT_STUB   = 8;
     private static final double HOME        = 0.1;
-    private static final double SAFE_SHARE  = 0.95 / 3;
+    /** The share of its distance to a branch a research may close in a round, and so may that branch's ends: together never all of it. */
+    private static final double SAFE_SHARE  = 0.3;
+    /**
+     * Nothing comes nearer a branch than this, so that rounding each research to a whole unit at the end, which moves it and the branch's ends by under 0.71
+     * each, can never bring it to the other side.
+     */
+    private static final double MARGIN      = 1.5;
 
     private static final int    EYE_POINTS  = 24;
     private static final double EYE_CLEAR   = 3;
@@ -85,6 +92,13 @@ final class ResearchMapSettle
     private final double[] moveX;
     private final double[] moveY;
     private final double[] safe;
+    /** How far each research may move towards each branch near it this round, as a list per research: see {@link #wall}. */
+    private final int[]    firstWall;
+    private int[]          nextWall  = new int[256];
+    private double[]       wallX     = new double[256];
+    private double[]       wallY     = new double[256];
+    private double[]       wallLimit = new double[256];
+    private int            walls;
 
     private final double   half;
     private final double   apart;
@@ -132,6 +146,7 @@ final class ResearchMapSettle
         this.moveX = new double[count];
         this.moveY = new double[count];
         this.safe = new double[count];
+        this.firstWall = new int[count];
 
         this.members = members;
         this.nameHalfW = nameHalfW;
@@ -203,11 +218,51 @@ final class ResearchMapSettle
             if (length < 1e-9)
                 continue;
             double step = Math.min(length, Math.min(cap, safe[i]));
-            x[i] += moveX[i] / length * step;
-            y[i] += moveY[i] / length * step;
-            most = Math.max(most, step);
+            double stepX = moveX[i] / length * step;
+            double stepY = moveY[i] / length * step;
+
+            // Towards each branch near it a research goes no further than its share of the way, and as far as it likes away or along it
+            for (int k = firstWall[i]; k >= 0; k = nextWall[k])
+            {
+                double towards = -(stepX * wallX[k] + stepY * wallY[k]);
+                if (towards > wallLimit[k])
+                {
+                    stepX += wallX[k] * (towards - wallLimit[k]);
+                    stepY += wallY[k] * (towards - wallLimit[k]);
+                }
+            }
+            // Holding back towards one branch can bring it nearer another, so what is still too far is shortened as a whole, and never made longer than the
+            // step it was, which only branches within reach of were checked for
+            double scale = Math.min(1, step / Math.max(1e-12, Math.hypot(stepX, stepY)));
+            for (int k = firstWall[i]; k >= 0; k = nextWall[k])
+            {
+                double towards = -(stepX * wallX[k] + stepY * wallY[k]);
+                if (towards > wallLimit[k])
+                    scale = Math.min(scale, wallLimit[k] / towards);
+            }
+            x[i] += stepX * scale;
+            y[i] += stepY * scale;
+            most = Math.max(most, Math.hypot(stepX, stepY) * scale);
         }
         return most;
+    }
+
+    /** Notes that a research may move no further than this towards a branch, which lies the other way from it along the unit line given. */
+    private void wall(int point, double awayX, double awayY, double limit)
+    {
+        if (walls == wallX.length)
+        {
+            int size = walls * 2;
+            wallX = Arrays.copyOf(wallX, size);
+            wallY = Arrays.copyOf(wallY, size);
+            wallLimit = Arrays.copyOf(wallLimit, size);
+            nextWall = Arrays.copyOf(nextWall, size);
+        }
+        wallX[walls] = awayX;
+        wallY[walls] = awayY;
+        wallLimit[walls] = limit;
+        nextWall[walls] = firstWall[point];
+        firstWall[point] = walls++;
     }
 
     private int from(int edge)
@@ -222,7 +277,9 @@ final class ResearchMapSettle
     private void branches(double cap)
     {
         Arrays.fill(safe, Double.MAX_VALUE);
-        double near = Math.max(clear, cap / SAFE_SHARE);
+        Arrays.fill(firstWall, -1);
+        walls = 0;
+        double near = Math.max(clear, cap / SAFE_SHARE + MARGIN);
         for (int edge = 0; edge < count; edge++)
         {
             int a = from(edge);
@@ -241,12 +298,29 @@ final class ResearchMapSettle
                 double dy = y[point] - y[a] - (y[edge] - y[a]) * t;
                 double distance = Math.hypot(dx, dy);
 
-                double limit = distance * SAFE_SHARE;
-                if (point < count)
-                    safe[point] = Math.min(safe[point], limit);
-                if (!rooted)
-                    safe[a] = Math.min(safe[a], limit);
-                safe[edge] = Math.min(safe[edge], limit);
+                // The branch lies wholly on its side of the line through its nearest point square to the research. So long as the research closes on
+                // that line by no more than its share of the gap and each end of the branch by no more than its own, measured square to it, the two
+                // cannot meet: each is held back that one way alone and goes freely along or away, where held back every way one pressed against a
+                // branch could never leave it again. Both only close on what lies beyond the margin, so they never reach it.
+                double limit = Math.max(0, distance - MARGIN) * SAFE_SHARE;
+                if (distance > 1e-9)
+                {
+                    double awayX = dx / distance;
+                    double awayY = dy / distance;
+                    if (point < count)
+                        wall(point, awayX, awayY, limit);
+                    if (!rooted)
+                        wall(a, -awayX, -awayY, limit);
+                    wall(edge, -awayX, -awayY, limit);
+                }
+                else
+                {
+                    if (point < count)
+                        safe[point] = 0;
+                    if (!rooted)
+                        safe[a] = 0;
+                    safe[edge] = 0;
+                }
 
                 if (point < count && distance < clear)
                     slideOff(point, a, edge, t, dx, dy, distance);

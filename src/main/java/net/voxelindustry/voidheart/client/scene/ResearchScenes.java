@@ -76,6 +76,7 @@ public final class ResearchScenes
         script("contravoid_reactor", EnergyScenes::reactor, "contravoid_reactor_core", "reactor_containment", "reactor_intake");
         script("ley_conversion", EnergyScenes::spike, "azurium_spike");
         script("void_fissure", EnergyScenes::fissure, "fissure_seed");
+        script("distilling_pit", EnergyScenes::pit, "pit_head", "pit_curb", "condensing_coil", "pit_tap");
         script("ley_sense", LandScenes::stones, "ley_stone", "ley_ward", "ley_grower");
         script("portal_flexion", LandScenes::portal, "portal_core");
         script("permeable_barrier", LandScenes::barrier, "permeable_barrier_item");

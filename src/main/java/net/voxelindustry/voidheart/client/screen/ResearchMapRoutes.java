@@ -7,7 +7,7 @@ import java.util.Arrays;
  * <p>
  * A research hands the way its branch arrived on to the branch that leaves it straightest, so a line of researches reads as a single sweep through all of
  * them. Every other branch peels off that sweep and arrives as one arc. A curve that would cross another, or run under a research that is not its own, is
- * eased towards the straight line between its ends, and those straight lines never cross.
+ * eased towards the straight line between its ends, and drawn straight if easing is not enough: those straight lines never cross.
  */
 final class ResearchMapRoutes
 {
@@ -19,6 +19,8 @@ final class ResearchMapRoutes
     private static final double HANDLE        = 0.36;
     private static final double EXTRA_LEAN    = Math.toRadians(14);
     private static final int    EASES         = 5;
+    /** The sharpest a curve may turn between two of its pieces before it reads as a corner. */
+    private static final double CORNER        = Math.toRadians(10);
     private static final int    SHARED_PIECES = 3;
     private static final int    PIECES        = ResearchMapPlan.LINK_PIECES;
 
@@ -126,13 +128,13 @@ final class ResearchMapRoutes
             for (int i = 0; i < count; i++)
                 draw(i);
             if (pass == EASES)
-                return;
+                break;
 
             var eased = new boolean[count];
             boolean any = false;
             for (int a = 0; a < count; a++)
             {
-                if (underNode(a))
+                if (underNode(a) || cornered(a))
                     eased[a] = true;
                 for (int b = a + 1; b < count; b++)
                 {
@@ -142,13 +144,61 @@ final class ResearchMapRoutes
                 any |= eased[a];
             }
             if (!any)
-                return;
+                break;
             for (int i = 0; i < count; i++)
             {
                 if (eased[i])
                     ease[i] = pass == EASES - 1 ? 0 : ease[i] / 2;
             }
         }
+        straighten();
+    }
+
+    /**
+     * Straightening a curve in the last pass can bring it across one still curved, so whatever still crosses, runs under a research or folds into a
+     * corner is drawn straight, again until nothing does. Straight lines never cross, so this always ends, at the latest with every branch straight.
+     */
+    private void straighten()
+    {
+        boolean again = true;
+        while (again)
+        {
+            again = false;
+            for (int a = 0; a < count; a++)
+            {
+                if (ease[a] > 0 && (underNode(a) || cornered(a)))
+                    again |= flatten(a);
+                for (int b = a + 1; b < count; b++)
+                {
+                    if (crosses(a, b))
+                        again |= flatten(a) | flatten(b);
+                }
+            }
+        }
+    }
+
+    /** Whether a curve turns so sharply somewhere that it reads as a corner, as a short curve leaning hard at both ends can. */
+    private boolean cornered(int i)
+    {
+        for (int piece = 1; piece < PIECES; piece++)
+        {
+            double inX = xs[i][piece] - xs[i][piece - 1];
+            double inY = ys[i][piece] - ys[i][piece - 1];
+            double outX = xs[i][piece + 1] - xs[i][piece];
+            double outY = ys[i][piece + 1] - ys[i][piece];
+            if (Math.hypot(inX, inY) > 1e-3 && Math.hypot(outX, outY) > 1e-3 && Math.abs(turn(inX, inY, outX, outY)) > CORNER)
+                return true;
+        }
+        return false;
+    }
+
+    private boolean flatten(int i)
+    {
+        if (ease[i] == 0)
+            return false;
+        ease[i] = 0;
+        draw(i);
+        return true;
     }
 
     private void draw(int i)

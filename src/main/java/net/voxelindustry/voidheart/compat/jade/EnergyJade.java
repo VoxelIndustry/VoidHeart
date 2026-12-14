@@ -46,6 +46,7 @@ public final class EnergyJade
         net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceJade.register(registration);
         net.voxelindustry.voidheart.common.energy.distil.DistilJade.register(registration);
         net.voxelindustry.voidheart.common.content.trawler.TrawlerJade.register(registration);
+        net.voxelindustry.voidheart.common.content.creation.StasisFieldJade.register(registration);
         PearlJade.register(registration);
         CrystalJade.register(registration);
         // The altar's client part is registered by the plugin, which reads why its item waits from this
@@ -71,6 +72,7 @@ public final class EnergyJade
         net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceJade.registerClient(registration);
         net.voxelindustry.voidheart.common.energy.distil.DistilJade.registerClient(registration);
         net.voxelindustry.voidheart.common.content.trawler.TrawlerJade.registerClient(registration);
+        net.voxelindustry.voidheart.common.content.creation.StasisFieldJade.registerClient(registration);
         PearlJade.registerClient(registration);
         CrystalJade.registerClient(registration);
         HoardJade.registerClient(registration);

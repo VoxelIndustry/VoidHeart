@@ -79,6 +79,8 @@ class AltarDraughtCoverageTest
         assertThat(drinkingRecipes()).isEqualTo(expected);
     }
 
+    private static final String EVERY_ESSENCE = "creation_thread";
+
     @Test
     void draughts_eachTakeOneLeyAspect_andOfferingWhereExperienceWas() throws IOException
     {
@@ -86,6 +88,13 @@ class AltarDraughtCoverageTest
         for (var recipe : drinkingRecipes())
         {
             var drunk = read(ALTAR_RECIPES.resolve(recipe + ".json")).getAsJsonObject("aspects");
+            // The one rite that drinks every essence there is, as a world is made of all of them
+            if (recipe.equals(EVERY_ESSENCE))
+            {
+                assertThat(drunk.keySet()).as(recipe).containsExactlyInAnyOrder("voidheart:fiery", "voidheart:stillness", "voidheart:suffering",
+                        "voidheart:contravoid", "voidheart:void", "voidheart:offering");
+                continue;
+            }
             // Offering stands in for the experience the rites once drank from skulls, beside their one ley aspect
             assertThat(drunk.keySet().stream().filter(aspect -> !aspect.equals("voidheart:offering")).count()).as(recipe).isLessThanOrEqualTo(1);
             assertThat(drunk.size()).as(recipe).isPositive();

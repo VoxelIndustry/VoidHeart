@@ -64,6 +64,8 @@ final class WorksView
     private static final int BAR_BACK   = 0xFF08050C;
     private static final int BAR_H      = 3;
     private static final int SCROLL_COLOR = 0xFF4A3860;
+    private static final int HEADING_BACK = 0xE8070509;
+    private static final int HEADING_LINE = 0xFF2A2038;
 
     private static final int CELL         = HoardScreen.CELL;
     private static final int MAX_COLUMN   = 30;
@@ -161,6 +163,36 @@ final class WorksView
         listedQuery = query;
         listedListing = menu.getMakeableListing();
         return items;
+    }
+
+    /** What the search finds, split by kind, and the bands they stand in down the hole. */
+    private record Shelf(List<List<ItemVariant>> groups, List<HoardShelf.Band> bands)
+    {
+    }
+
+    private final Map<ItemVariant, WorksCategory> categories = new java.util.HashMap<>();
+    @Nullable
+    private List<ItemVariant> shelvedFrom;
+    private int               shelvedColumns;
+    @Nullable
+    private Shelf             shelf;
+
+    private Shelf shelf(String query)
+    {
+        var items = listed(query);
+        if (items != shelvedFrom || frame.columns() != shelvedColumns || shelf == null)
+        {
+            var kinds = WorksCategory.values();
+            var groups = WorksCategory.group(items, item -> categories.computeIfAbsent(item, variant -> WorksCategory.of(variant.toStack())).ordinal(),
+                    kinds.length);
+            var counts = new int[kinds.length];
+            for (int kind = 0; kind < kinds.length; kind++)
+                counts[kind] = groups.get(kind).isEmpty() ? -1 : groups.get(kind).size();
+            shelf = new Shelf(groups, HoardShelf.bands(counts, frame.columns()));
+            shelvedFrom = items;
+            shelvedColumns = frame.columns();
+        }
+        return shelf;
     }
 
     @Nullable
@@ -410,37 +442,77 @@ final class WorksView
         }
     }
 
+    /**
+     * What can be made, under a heading for each kind that has any; the heading of the kind scrolled past the top stays pinned there.
+     */
     private void extractList(GuiGraphicsExtractor graphics, Font font, int left, int top, String query, int mouseX, int mouseY)
     {
-        var items = listed(query);
-        scroll = Math.clamp(scroll, 0, Math.max(0, (items.size() + frame.columns() - 1) / frame.columns() - listRows()));
+        var shelf = shelf(query);
+        var bands = shelf.bands();
+        int viewH = frame.regionHeight();
+        scroll = Math.clamp(scroll, 0, HoardShelf.maxScroll(bands, viewH));
         var hovered = listedAt(query, left, top, mouseX, mouseY);
-        for (int row = 0; row < listRows(); row++)
-            for (int column = 0; column < frame.columns(); column++)
+        int listLeft = left + REGION_X;
+        int listTop = top + REGION_Y;
+        int listW = frame.columns() * CELL;
+
+        graphics.enableScissor(listLeft, listTop, listLeft + listW, listTop + viewH);
+        for (var band : bands)
+        {
+            int bandTop = listTop + band.top() - scroll;
+            if (bandTop + band.bottom() - band.top() <= listTop || bandTop >= listTop + viewH)
+                continue;
+            extractHeading(graphics, font, band, listLeft, bandTop, listW, false);
+            var group = shelf.groups().get(band.section());
+            for (int index = 0; index < group.size(); index++)
             {
-                int index = (scroll + row) * frame.columns() + column;
-                if (index >= items.size())
+                int x = listLeft + index % frame.columns() * CELL;
+                int y = listTop + band.platesTop() - scroll + index / frame.columns() * CELL;
+                if (y + CELL <= listTop || y >= listTop + viewH)
                     continue;
-                int x = left + REGION_X + column * CELL;
-                int y = top + REGION_Y + row * CELL;
-                var item = items.get(index);
+                var item = group.get(index);
                 graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, PLATE_BACK);
                 graphics.outline(x + 1, y + 1, CELL - 2, CELL - 2, item.equals(hovered) ? FRONTIER_COLOR : RULE_COLOR);
                 graphics.item(item.toStack(), x + 1, y + 1);
             }
+        }
+        var pinned = HoardShelf.pinned(bands, scroll);
+        if (pinned != null)
+            extractHeading(graphics, font, pinned, listLeft, listTop + HoardShelf.pinnedTop(pinned, scroll) - scroll, listW, true);
+        graphics.disableScissor();
+
         this.hovered = hovered;
-        int rows = (items.size() + frame.columns() - 1) / frame.columns();
-        if (rows > listRows())
+        int maxScroll = HoardShelf.maxScroll(bands, viewH);
+        if (maxScroll > 0)
         {
-            int trackX = left + REGION_X + frame.columns() * CELL + 1;
-            int trackH = listRows() * CELL;
-            int barH = Math.max(6, trackH * listRows() / rows);
-            int barY = top + REGION_Y + (trackH - barH) * scroll / (rows - listRows());
-            graphics.fill(trackX, top + REGION_Y, trackX + 2, top + REGION_Y + trackH, BAR_BACK);
+            int trackX = listLeft + listW + 1;
+            int barH = Math.max(6, viewH * viewH / HoardShelf.height(bands));
+            int barY = listTop + (viewH - barH) * scroll / maxScroll;
+            graphics.fill(trackX, listTop, trackX + 2, listTop + viewH, BAR_BACK);
             graphics.fill(trackX, barY, trackX + 2, barY + barH, SCROLL_COLOR);
         }
         if (hovered != null)
             graphics.setTooltipForNextFrame(font, hovered.toStack(), mouseX, mouseY);
+    }
+
+    /** A kind's heading: its name on the left, how many it holds on the right, a thin rule between. */
+    private void extractHeading(GuiGraphicsExtractor graphics, Font font, HoardShelf.Band band, int x, int y, int width, boolean pinned)
+    {
+        if (pinned)
+        {
+            graphics.fill(x, y, x + width, y + HoardShelf.EYEBROW_H, HEADING_BACK);
+            graphics.fill(x, y + HoardShelf.EYEBROW_H - 1, x + width, y + HoardShelf.EYEBROW_H, HEADING_LINE);
+        }
+        var count = String.valueOf(band.count());
+        int countWidth = font.width(count);
+        var name = Component.translatable(MODID + ".works.category." + WorksCategory.values()[band.section()].key()).getString();
+        var label = font.plainSubstrByWidth(name, Math.max(0, width - countWidth - 12));
+        graphics.text(font, label, x + 1, y + 2, KNOWN_COLOR, false);
+        graphics.text(font, count, x + width - countWidth - 1, y + 2, MUTED_COLOR, false);
+        int ruleLeft = x + 1 + font.width(label) + 5;
+        int ruleRight = x + width - countWidth - 6;
+        if (ruleRight - ruleLeft >= 6)
+            graphics.fill(ruleLeft, y + 6, ruleRight, y + 7, RULE_COLOR);
     }
 
     private void extractGraph(GuiGraphicsExtractor graphics, Font font, WorksGraph graph, int left, int top, int mouseX, int mouseY)
@@ -645,11 +717,6 @@ final class WorksView
         return frame.regionHeight() / JOB_ROW;
     }
 
-    private int listRows()
-    {
-        return frame.regionHeight() / CELL;
-    }
-
     private int rosterRows()
     {
         return frame.regionHeight() / ROSTER_ROW;
@@ -850,13 +917,14 @@ final class WorksView
     ItemVariant listedAt(String query, int left, int top, double mouseX, double mouseY)
     {
         if (shownGraph() != null || roster || mouseX < left + REGION_X || mouseX >= left + REGION_X + frame.columns() * CELL
-                || mouseY < top + REGION_Y || mouseY >= top + REGION_Y + listRows() * CELL)
+                || mouseY < top + REGION_Y || mouseY >= top + REGION_Y + frame.regionHeight())
             return null;
-        int column = (int) (mouseX - left - REGION_X) / CELL;
-        int row = (int) (mouseY - top - REGION_Y) / CELL;
-        var items = listed(query);
-        int index = (scroll + row) * frame.columns() + column;
-        return index < items.size() ? items.get(index) : null;
+        var shelf = shelf(query);
+        int x = (int) Math.floor(mouseX) - left - REGION_X;
+        int y = (int) Math.floor(mouseY) - top - REGION_Y + scroll;
+        int index = HoardShelf.plateAt(shelf.bands(), x, y, scroll);
+        var band = HoardShelf.bandAt(shelf.bands(), y);
+        return index < 0 || band == null ? null : shelf.groups().get(band.section()).get(index);
     }
 
     /**
@@ -1095,7 +1163,7 @@ final class WorksView
         if (roster)
             rosterScroll = Math.max(0, rosterScroll - (int) Math.signum(scrollY));
         else
-            scroll = Math.max(0, scroll - (int) Math.signum(scrollY));
+            scroll = Math.max(0, scroll - (int) Math.signum(scrollY) * CELL);
         return true;
     }
 
@@ -1132,15 +1200,21 @@ final class WorksView
     @Nullable
     int[] listedCenter(ItemVariant item, String query, int left, int top)
     {
-        int index = listed(query).indexOf(item);
-        if (index < 0)
-            return null;
-        int row = index / frame.columns();
-        if (row < scroll)
-            scroll = row;
-        else if (row >= scroll + listRows())
-            scroll = row - listRows() + 1;
-        return new int[] { left + REGION_X + index % frame.columns() * CELL + CELL / 2, top + REGION_Y + (row - scroll) * CELL + CELL / 2 };
+        var shelf = shelf(query);
+        for (var band : shelf.bands())
+        {
+            int index = shelf.groups().get(band.section()).indexOf(item);
+            if (index < 0)
+                continue;
+            // Scrolled into view, clear of the heading pinned over the top
+            int y = band.platesTop() + index / frame.columns() * CELL;
+            if (y - HoardShelf.EYEBROW_H < scroll)
+                scroll = Math.max(0, y - HoardShelf.EYEBROW_H);
+            else if (y + CELL > scroll + frame.regionHeight())
+                scroll = y + CELL - frame.regionHeight();
+            return new int[] { left + REGION_X + index % frame.columns() * CELL + CELL / 2, top + REGION_Y + y - scroll + CELL / 2 };
+        }
+        return null;
     }
 
     @Nullable

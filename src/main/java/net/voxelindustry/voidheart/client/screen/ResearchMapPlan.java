@@ -268,29 +268,119 @@ public final class ResearchMapPlan
         }
 
         /**
-         * Hangs a wide fan's branches as a bunch of grapes. Each grape keeps its own turn from the bunch's middle, one step apart in the order the fan laid
-         * them, and hangs near or out: out when more grows beyond it, so that has room to, and near otherwise, unless the grape before it is near already. An
-         * outer grape hangs where it is {@link #GRAPE_GAP} from the two grapes beside it, so its branch passes between them.
+         * Hangs a wide fan's branches as a bunch of grapes. Each grape hangs near or out: out when more grows beyond it, so that has room to, and near
+         * otherwise, unless the grape before it is near already. Each keeps its own turn from the bunch's middle, in the order the fan lays them, each as
+         * far round from the one before as keeps them {@link #GRAPE_GAP} apart and lets an outer grape's branch pass between the two nearer ones beside it.
+         * Two outer grapes side by side need the most room, so the grapes leading on further are spread between those leading nowhere first.
          */
         private void bunch(int i)
         {
             int run = children[i].length;
             if (run < GRAPE_FAN)
                 return;
-            double step = Math.min(Math.asin(GRAPE_GAP / 2 / REACH), GRAPE_ARC / (run - 1));
-            double near = GRAPE_GAP / 2 / Math.sin(step);
-            double far = near * Math.cos(step) + GRAPE_GAP * Math.sqrt(3) / 2;
+            children[i] = interleave(children[i]);
+            var near = new boolean[run];
             boolean nearBefore = false;
             for (int k = 0; k < run; k++)
             {
-                int grape = children[i][k];
-                boolean isNear = children[grape].length == 0 && !nearBefore;
-                bunch[grape] = children[i][0];
-                turn[grape] = ((run - 1) / 2D - k) * step;
-                rest[grape] = isNear ? near : far;
-                hungOut[grape] = !isNear;
-                nearBefore = isNear;
+                near[k] = children[children[i][k]].length == 0 && !nearBefore;
+                nearBefore = near[k];
             }
+
+            // The bunch hangs as close in as it can while its grapes keep GRAPE_GAP apart within GRAPE_ARC, further out when they need more room
+            double nearRest = REACH;
+            double[] gaps = new double[run];
+            while (true)
+            {
+                double farRest = farRest(nearRest);
+                double arc = 0;
+                for (int k = 1; k < run; k++)
+                {
+                    gaps[k] = grapeGap(near[k - 1] ? nearRest : farRest, near[k] ? nearRest : farRest, near[k - 1] || near[k] ? nearRest : 0);
+                    arc += gaps[k];
+                }
+                if (arc <= GRAPE_ARC)
+                {
+                    // Settling draws the grapes round the mean of their headings, so the turns are counted from that mean rather than the arc's middle:
+                    // with uneven gaps the two differ, and the bunch would turn a little further every round
+                    var turns = new double[run];
+                    double at = arc / 2;
+                    double sin = 0;
+                    double cos = 0;
+                    for (int k = 0; k < run; k++)
+                    {
+                        at -= gaps[k];
+                        turns[k] = at;
+                        sin += Math.sin(at);
+                        cos += Math.cos(at);
+                    }
+                    double middle = Math.atan2(sin, cos);
+                    for (int k = 0; k < run; k++)
+                    {
+                        int grape = children[i][k];
+                        bunch[grape] = children[i][0];
+                        turn[grape] = turns[k] - middle;
+                        rest[grape] = near[k] ? nearRest : farRest;
+                        hungOut[grape] = !near[k];
+                    }
+                    return;
+                }
+                nearRest += 1;
+            }
+        }
+
+        /** How far out the outer row of a bunch hangs: where a grape sits GRAPE_GAP from two inner grapes as close together as they may be. */
+        private static double farRest(double nearRest)
+        {
+            return nearRest * Math.cos(Math.asin(GRAPE_GAP / 2 / nearRest)) + GRAPE_GAP * Math.sqrt(3) / 2;
+        }
+
+        /**
+         * The least turn between two neighbouring grapes hung at these lengths: far enough apart for GRAPE_GAP between them, and when one is an inner grape,
+         * far enough round for the outer one's branch to pass it with half of GRAPE_GAP to spare.
+         */
+        private static double grapeGap(double first, double second, double inner)
+        {
+            double apart = (first * first + second * second - GRAPE_GAP * GRAPE_GAP) / (2 * first * second);
+            double gap = Math.acos(Math.clamp(apart, -1, 1));
+            if (inner > 0 && first != second)
+                gap = Math.max(gap, Math.asin(Math.min(1, GRAPE_GAP / 2 / inner)));
+            return gap;
+        }
+
+        /**
+         * Spreads the grapes that lead on further between those that lead nowhere, within each constellation, so that two outer grapes seldom hang side by
+         * side, where they need the most room.
+         */
+        private int[] interleave(int[] grapes)
+        {
+            var sorted = new ArrayList<Integer>();
+            int from = 0;
+            while (from < grapes.length)
+            {
+                int to = from;
+                while (to < grapes.length && constellationOf(grapes[to]) == constellationOf(grapes[from]))
+                    to++;
+                var leading = new ArrayList<Integer>();
+                var leaves = new ArrayList<Integer>();
+                for (int k = from; k < to; k++)
+                    (children[grapes[k]].length > 0 ? leading : leaves).add(grapes[k]);
+                // Each leading grape goes into its own slot between leaves, spread evenly, any left over at the end
+                int slots = leaves.size() + 1;
+                var into = new int[leading.size()];
+                for (int m = 0; m < leading.size(); m++)
+                    into[m] = leading.size() <= slots ? (int) ((m + 0.5) * slots / leading.size()) : Math.min(m, slots - 1);
+                int next = 0;
+                for (int slot = 0; slot < slots; slot++)
+                {
+                    while (next < into.length && into[next] == slot)
+                        sorted.add(leading.get(next++));
+                    if (slot < leaves.size())
+                        sorted.add(leaves.get(slot));
+                }
+                from = to;
+            }
+            return sorted.stream().mapToInt(Integer::intValue).toArray();
         }
 
         private boolean outer(int i)

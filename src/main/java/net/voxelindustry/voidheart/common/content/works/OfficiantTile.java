@@ -343,7 +343,7 @@ public class OfficiantTile extends TileBase
     List<ShatterForgeRecipe> forgeRecipes()
     {
         var forge = Stations.forgeAbove(level, worldPosition);
-        return forge == null ? List.of() : forge.runnableRecipes();
+        return forge == null ? List.of() : forge.runnableRecipes(true);
     }
 
     /**
@@ -478,6 +478,7 @@ public class OfficiantTile extends TileBase
         step = 0;
         steps = station.steps(ingredients);
         layingAt = station.kind();
+        station.supplyFrom(offer.scope());
         layStep(level, from, station, WorksCatalogues.of(server, offer.scope(), offer.orderer(), from));
     }
 
@@ -521,7 +522,7 @@ public class OfficiantTile extends TileBase
                 return 0;
             var catalogue = WorksCatalogues.of(server, scope, orderer, hoard);
             var source = catalogue.source(task.recipe());
-            if (source == null || !station.canRun(source) || !station.canSupply(source))
+            if (source == null || !station.canRun(source, scope) || !station.canSupply(source, scope))
                 return 0;
             for (var recipe : catalogue.byId(task.recipe()))
             {
