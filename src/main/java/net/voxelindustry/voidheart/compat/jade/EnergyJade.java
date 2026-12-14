@@ -44,6 +44,7 @@ public final class EnergyJade
         net.voxelindustry.voidheart.common.energy.fold.FoldJade.register(registration);
         net.voxelindustry.voidheart.common.invasion.cannon.CannonJade.register(registration);
         net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceJade.register(registration);
+        net.voxelindustry.voidheart.common.energy.distil.DistilJade.register(registration);
         net.voxelindustry.voidheart.common.content.trawler.TrawlerJade.register(registration);
         PearlJade.register(registration);
         CrystalJade.register(registration);
@@ -68,6 +69,7 @@ public final class EnergyJade
         net.voxelindustry.voidheart.common.energy.fold.FoldJade.registerClient(registration);
         net.voxelindustry.voidheart.common.invasion.cannon.CannonJade.registerClient(registration);
         net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceJade.registerClient(registration);
+        net.voxelindustry.voidheart.common.energy.distil.DistilJade.registerClient(registration);
         net.voxelindustry.voidheart.common.content.trawler.TrawlerJade.registerClient(registration);
         PearlJade.registerClient(registration);
         CrystalJade.registerClient(registration);

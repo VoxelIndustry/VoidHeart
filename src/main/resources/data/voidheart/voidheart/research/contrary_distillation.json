@@ -1,0 +1,12 @@
+{
+  "tier": 3,
+  "constellation": "artifices",
+  "icon": "voidheart:pit_tap",
+  "insight_cost": 42,
+  "knowledge_cost": 6000,
+  "knowledge_per_second": 2.5,
+  "requires": [
+    "voidheart:contravoid_reactor",
+    "voidheart:deep_distillation"
+  ]
+}

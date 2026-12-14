@@ -63,6 +63,7 @@ public final class EnergyDatagen
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.blockModels(generators);
         net.voxelindustry.voidheart.common.invasion.cannon.CannonDatagen.blockModels(generators);
         VoidFurnaceDatagen.blockModels(generators);
+        net.voxelindustry.voidheart.common.energy.distil.DistilDatagen.blockModels(generators);
         PearlDatagen.blockModels(generators);
         CrystalDatagen.blockModels(generators);
         HoardDatagen.blockModels(generators);
@@ -89,6 +90,7 @@ public final class EnergyDatagen
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.itemModels(generators);
         net.voxelindustry.voidheart.common.invasion.cannon.CannonDatagen.itemModels(generators);
         VoidFurnaceDatagen.itemModels(generators);
+        net.voxelindustry.voidheart.common.energy.distil.DistilDatagen.itemModels(generators);
         PearlDatagen.itemModels(generators);
         SuperfluidDatagen.itemModels(generators);
     }
@@ -109,6 +111,7 @@ public final class EnergyDatagen
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.recipes(recipes);
         net.voxelindustry.voidheart.common.invasion.cannon.CannonDatagen.recipes(recipes);
         VoidFurnaceDatagen.recipes(recipes);
+        net.voxelindustry.voidheart.common.energy.distil.DistilDatagen.recipes(recipes);
         PearlDatagen.recipes(recipes);
         SuperfluidDatagen.recipes(recipes);
         CrystalDatagen.recipes(recipes);
@@ -137,6 +140,7 @@ public final class EnergyDatagen
         net.voxelindustry.voidheart.common.energy.fold.FoldDatagen.loot(loot);
         net.voxelindustry.voidheart.common.invasion.cannon.CannonDatagen.loot(loot);
         VoidFurnaceDatagen.loot(loot);
+        net.voxelindustry.voidheart.common.energy.distil.DistilDatagen.loot(loot);
         PearlDatagen.loot(loot);
         CrystalDatagen.loot(loot);
         HoardDatagen.loot(loot);

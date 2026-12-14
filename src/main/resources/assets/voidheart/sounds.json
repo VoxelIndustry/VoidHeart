@@ -8781,5 +8781,31 @@
         "volume": 1.0
       }
     ]
+  },
+  "block.distilling_pit.simmer": {
+    "subtitle": "subtitles.voidheart.block.distilling_pit.simmer",
+    "sounds": [
+      {
+        "name": "minecraft:block.brewing_stand.brew",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.6,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block.brewing_stand.brew",
+        "type": "event",
+        "pitch": 0.42,
+        "volume": 0.6,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient.cave",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.25,
+        "weight": 1
+      }
+    ]
   }
 }

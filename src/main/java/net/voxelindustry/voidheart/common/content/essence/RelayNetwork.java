@@ -65,7 +65,7 @@ public final class RelayNetwork
      * @param linked whether a relay links the source
      */
     private record Source(BlockPos pos, EssenceType aspect, float priority, @Nullable RavenousCollectorTile collector, @Nullable IEssenceReceiver store,
-                          Predicate<RavenousRelayTile> linked)
+                          @Nullable IEssenceReceiver yielder, Predicate<RavenousRelayTile> linked)
     {
     }
 
@@ -117,6 +117,11 @@ public final class RelayNetwork
                 feedMachines(level, relays, flows, flowCarries, source, Math.min(TRANSFER_AMOUNT, store.amountOf(aspect)), amount -> store.extract(aspect, amount));
                 continue;
             }
+            if (source.yielder() instanceof IEssenceReceiver yielder)
+            {
+                sendYield(level, relays, flows, flowCarries, source, yielder);
+                continue;
+            }
             if (!(source.collector() instanceof RavenousCollectorTile collector))
                 continue;
 
@@ -126,7 +131,7 @@ public final class RelayNetwork
             var sent = feedMachines(level, relays, flows, flowCarries, source, budget, amount -> collector.storage().drain(aspect, amount));
 
             var left = budget - sent;
-            var path = left > 0 ? findPath(level, relays, flowCarries, collectorPos, aspect, receiver -> receiver.isStore() && receiver.spaceFor(aspect) > 0) : null;
+            var path = left > 0 ? findPath(level, relays, flowCarries, source.linked(), aspect, receiver -> receiver.isStore() && receiver.spaceFor(aspect) > 0) : null;
             if (path != null)
             {
                 var amount = path.receiver().receive(aspect, Math.min(left, path.receiver().spaceFor(aspect)));
@@ -150,7 +155,9 @@ public final class RelayNetwork
         for (var collector : fed.values())
         {
             var aspect = collector.storage().type();
-            var path = findPath(level, relays, flowCarries, collector.getBlockPos(), aspect, receiver -> receiver.isStore() && receiver.amountOf(aspect) > 0);
+            var collectorPos = collector.getBlockPos();
+            var path = findPath(level, relays, flowCarries, relay -> relay.linkedCollectors().contains(collectorPos), aspect,
+                    receiver -> receiver.isStore() && receiver.amountOf(aspect) > 0);
             if (path == null)
                 path = findCollectorPath(level, relays, flowCarries, collector.getBlockPos(), aspect);
             if (path == null)
@@ -171,6 +178,33 @@ public final class RelayNetwork
             var flow = flows.get(pos);
             relay.updateFlow(flow.aspect, flow.sources, flow.targets);
         });
+    }
+
+    /**
+     * Sends a route's worth of what a machine made on, as a collector sends what it gathered: to the machines it reaches first, then into a store,
+     * never back into itself.
+     */
+    private static void sendYield(Level level, Map<BlockPos, RavenousRelayTile> relays, Map<BlockPos, Flow> flows, BiPredicate<BlockPos, EssenceType> carries,
+                                  Source source, IEssenceReceiver yielder)
+    {
+        var aspect = source.aspect();
+        var budget = Math.min(TRANSFER_AMOUNT, yielder.yields(aspect));
+        var sent = feedMachines(level, relays, flows, carries, source, budget, amount -> yielder.drainYield(aspect, amount));
+        var left = budget - sent;
+        if (left <= 0)
+            return;
+        var path = findPath(level, relays, carries, source.linked(), aspect,
+                receiver -> receiver != yielder && receiver.isStore() && receiver.spaceFor(aspect) > 0);
+        if (path == null)
+            return;
+        var taken = yielder.drainYield(aspect, Math.min(left, path.receiver().spaceFor(aspect)));
+        if (taken <= 0)
+            return;
+        var put = path.receiver().receive(aspect, taken);
+        if (put < taken)
+            yielder.restore(aspect, taken - put);
+        if (put > 0)
+            showFlow(flows, path, source.pos(), aspect);
     }
 
     /**
@@ -266,7 +300,7 @@ public final class RelayNetwork
         for (var collector : collectors)
         {
             var pos = collector.getBlockPos();
-            sources.add(new Source(pos, collector.storage().type(), priority(collector, flowing.contains(pos)), collector, null,
+            sources.add(new Source(pos, collector.storage().type(), priority(collector, flowing.contains(pos)), collector, null, null,
                     relay -> relay.linkedCollectors().contains(pos)));
         }
         // Two stores opening onto one pool, such as two Aspect Folds of one pocket, are one source of each aspect: the first that can give it
@@ -281,12 +315,43 @@ public final class RelayNetwork
                 if (aspect == EssenceRegistry.EMPTY || amount <= 0 || !pools.add(java.util.List.of(store.essencePool(), aspect)))
                     continue;
                 var fill = amount / (float) (amount + Math.max(0, store.spaceFor(aspect)));
-                sources.add(new Source(pos, aspect, fill + (flowing.contains(pos) ? FLOWING_BONUS : 0), null, store,
+                sources.add(new Source(pos, aspect, fill + (flowing.contains(pos) ? FLOWING_BONUS : 0), null, store, null,
+                        relay -> relay.linkedReceivers().contains(pos)));
+            }
+        }
+        // A machine giving out what it made, such as a Distilling Pit's tap, sends it on as a collector does
+        for (var entry : yielders(level, relays).entrySet())
+        {
+            var pos = entry.getKey();
+            var yielder = entry.getValue();
+            for (var aspect : (Iterable<EssenceType>) EssenceRegistry.ESSENCE_REGISTRY.stream()::iterator)
+            {
+                if (aspect == EssenceRegistry.EMPTY || yielder.yields(aspect) <= 0)
+                    continue;
+                sources.add(new Source(pos, aspect, yielder.yieldFill(aspect) + (flowing.contains(pos) ? FLOWING_BONUS : 0), null, null, yielder,
                         relay -> relay.linkedReceivers().contains(pos)));
             }
         }
         sources.sort(Comparator.comparingDouble(Source::priority).reversed());
         return sources;
+    }
+
+    /**
+     * Machines linked to any relay of the network that give out what they made, in a stable order.
+     */
+    private static Map<BlockPos, IEssenceReceiver> yielders(Level level, Map<BlockPos, RavenousRelayTile> relays)
+    {
+        var yielders = new TreeMap<BlockPos, IEssenceReceiver>();
+        for (var relay : relays.values())
+        {
+            for (var pos : relay.linkedReceivers())
+            {
+                if (!yielders.containsKey(pos) && level.isLoaded(pos) && level.getBlockEntity(pos) instanceof IEssenceReceiver receiver
+                        && !receiver.isStore() && receiver.linkable())
+                    yielders.put(pos, receiver);
+            }
+        }
+        return yielders;
     }
 
     /**
@@ -354,18 +419,18 @@ public final class RelayNetwork
     }
 
     /**
-     * Shortest path of relays able to carry the aspect, from one linked to the collector to one linked to a matching
+     * Shortest path of relays able to carry the aspect, from one linked to the source to one linked to a matching
      * storage.
      */
     @Nullable
     private static Path findPath(Level level, Map<BlockPos, RavenousRelayTile> relays, BiPredicate<BlockPos, EssenceType> carries,
-                                 BlockPos collectorPos, EssenceType aspect, Predicate<IEssenceReceiver> matches)
+                                 Predicate<RavenousRelayTile> linkedToSource, EssenceType aspect, Predicate<IEssenceReceiver> matches)
     {
         var parents = new HashMap<BlockPos, BlockPos>();
         var queue = new ArrayDeque<RavenousRelayTile>();
         relays.forEach((pos, relay) ->
         {
-            if (relay.linkedCollectors().contains(collectorPos) && carries.test(pos, aspect))
+            if (linkedToSource.test(relay) && carries.test(pos, aspect))
             {
                 parents.put(pos, pos);
                 queue.add(relay);

@@ -129,6 +129,7 @@
       "net.voxelindustry.voidheart.gametest.OfficiantAthanorClientTest",
       "net.voxelindustry.voidheart.gametest.OfficiantStonecutterClientTest",
       "net.voxelindustry.voidheart.gametest.VoidFurnaceClientTest",
+      "net.voxelindustry.voidheart.gametest.DistillingPitClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlerClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlAnchorClientTest",
       "net.voxelindustry.voidheart.gametest.TrawlHaulClientTest",
