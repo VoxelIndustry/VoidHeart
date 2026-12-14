@@ -385,6 +385,11 @@ public final class VoidHeartSounds
     public static final SoundEvent WRITHING_WALL_SQUEEZE = register("block.writhing_wall.squeeze");
     public static final SoundEvent WRITHING_WALL_STRIKE  = register("block.writhing_wall.strike");
     public static final SoundEvent WRITHING_WALL_SPIT    = register("block.writhing_wall.spit");
+    // The maze's stone answering whoever tunnels through it
+    public static final SoundEvent DAEDALUS_WALL_GROAN = register("block.daedalus_wall.groan");
+    public static final SoundEvent DAEDALUS_WALL_ROUSE = register("block.daedalus_wall.rouse");
+    public static final SoundEvent DAEDALUS_WALL_KNIT  = register("block.daedalus_wall.knit");
+    public static final SoundEvent DAEDALUS_WALL_PART  = register("block.daedalus_wall.part");
 
     // The Daedalus's air, theme by theme, and the chasms between its districts. None borrows a hazard's or a warden's sound, so a warning stays a warning
     public static final Ambience DAEDALUS_ARCHIVE        = ambience("daedalus.archive");

@@ -88,7 +88,10 @@ final class DaedalusCommands
                                 .then(literal("swing").executes(DaedalusCommands::swingFlight)))
                         .then(literal("wall").executes(DaedalusCommands::wall)
                                 .then(literal("swallow").executes(DaedalusCommands::swallowByWall))
-                                .then(literal("free").executes(DaedalusCommands::freeFromWall))))
+                                .then(literal("free").executes(DaedalusCommands::freeFromWall)))
+                        .then(literal("knit").executes(DaedalusCommands::knit)
+                                .then(literal("now").executes(DaedalusCommands::knitNow))
+                                .then(literal("rouse").executes(DaedalusCommands::rouse))))
                 .then(literal("warden").executes(context -> warden(context, null))
                         .then(literal("strike").executes(DaedalusCommands::wardenStrike))
                         .then(literal("charge")
@@ -499,6 +502,43 @@ final class DaedalusCommands
             throw new SimpleCommandExceptionType(Component.literal("No living wall near where the Writhing district was entered")).create();
         context.getSource().sendSuccess(() -> Component.literal("Before the living wall at " + spot.wall().toShortString() + ", facing " + spot.face().getOpposite()), false);
         return 1;
+    }
+
+    private static final int KNIT_REVIEW_RADIUS = 32;
+
+    /** How many lost walls wait to knit in the whole Daedalus. */
+    private static int knit(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (!(player.level() instanceof net.minecraft.server.level.ServerLevel level) || level.dimension() != VoidDaedalus.WORLD_KEY)
+            throw new SimpleCommandExceptionType(Component.literal("Not inside the Daedalus")).create();
+        var ledger = net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls.ledger(level);
+        context.getSource().sendSuccess(() -> Component.literal(ledger.size() + " lost walls wait to knit in the Daedalus"), false);
+        return ledger.size();
+    }
+
+    /** Knits every lost wall near the player at the next check. */
+    private static int knitNow(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (!(player.level() instanceof net.minecraft.server.level.ServerLevel level) || level.dimension() != VoidDaedalus.WORLD_KEY)
+            throw new SimpleCommandExceptionType(Component.literal("Not inside the Daedalus")).create();
+        int count = net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls.knitNear(level, player.blockPosition(), KNIT_REVIEW_RADIUS);
+        context.getSource().sendSuccess(() -> Component.literal(count + " lost walls knit now"), false);
+        return count;
+    }
+
+    /** Rouses the garrison nearest the player, as digging would. */
+    private static int rouse(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (!(player.level() instanceof net.minecraft.server.level.ServerLevel level) || level.dimension() != VoidDaedalus.WORLD_KEY)
+            throw new SimpleCommandExceptionType(Component.literal("Not inside the Daedalus")).create();
+        int count = net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls.rouse(level, player);
+        if (count == 0)
+            throw new SimpleCommandExceptionType(Component.literal("No garrison within reach")).create();
+        context.getSource().sendSuccess(() -> Component.literal(count + " mobs roused"), false);
+        return count;
     }
 
     /** Stands the player against the nearest living wall and lets it swallow them now. */

@@ -459,12 +459,16 @@ public class MalignantBoulder extends VoidMonster
             if (breakTicks < BREAK_TICKS)
                 return;
 
-            for (var pos : breaking)
+            // The boulder's breaking isn't the digging of whoever it chases: the walls knit, but rouse nothing against them
+            net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls.unheard(() ->
             {
-                if (level.getBlockState(pos).getBlock() instanceof BulkheadPlateBlock)
-                    BulkheadLintelTile.burst(level, pos);
-                level.destroyBlock(pos, false, MalignantBoulder.this);
-            }
+                for (var pos : breaking)
+                {
+                    if (level.getBlockState(pos).getBlock() instanceof BulkheadPlateBlock)
+                        BulkheadLintelTile.burst(level, pos);
+                    level.destroyBlock(pos, false, MalignantBoulder.this);
+                }
+            });
             playSound(VoidHeartSounds.BOULDER_BREAK, 1.4F, 1);
             stopBreaking();
         }

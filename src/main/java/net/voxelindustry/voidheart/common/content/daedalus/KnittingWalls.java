@@ -1,0 +1,424 @@
+package net.voxelindustry.voidheart.common.content.daedalus;
+
+import com.mojang.serialization.Codec;
+import it.unimi.dsi.fastutil.longs.Long2LongMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusCanvas;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusGarrisonState;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMaterial;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusPalette;
+import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
+import net.voxelindustry.voidheart.common.world.daedalus.DistrictPlans;
+import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
+import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.daedalus.WallKnit;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * Runs {@link WallKnit} in the Daedalus. Every block changed there is told here ({@code MixinLevelChunkKnittingWalls}), so a wall lost to a pick, a
+ * bite, a blast or a machine alike is filed in the level's {@link Ledger} with when it knits, and its place in the plan is read again when it does,
+ * so only where and when is saved. A wall lost near a player who isn't in creative counts against their {@link WallKnit.DigAlarm}, groaning through
+ * the stone, and enough of it rouses the nearest garrison, whose mobs part the stone to them ({@link WallBurrowers}).
+ */
+public final class KnittingWalls
+{
+    /** How far from a lost wall the player is looked for who dug it. */
+    private static final double DIGGER_REACH = 8;
+    /** How far from the digger the garrison is looked for that comes for them. */
+    private static final double ROUSE_REACH = 96;
+    private static final int KNIT_CHECK_TICKS = 10;
+    /** At most this many walls knit at once, so a crater fills over a few moments rather than in one tick. */
+    private static final int KNITS_PER_CHECK = 48;
+
+    private static final int CANVASES = 16;
+    private static final Map<Long, DaedalusCanvas> CANVAS_CACHE = new LinkedHashMap<>(CANVASES, 0.75F, true)
+    {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, DaedalusCanvas> eldest)
+        {
+            return size() > CANVASES;
+        }
+    };
+    private static long cachedSeed;
+
+    /** Walls lost this tick, waiting for the end of it to be heard, since they are told mid change. */
+    private static final List<BlockPos> DUG = new ArrayList<>();
+    private static final Map<UUID, WallKnit.DigAlarm> ALARMS = new HashMap<>();
+
+    /** Moves of the maze's own, such as a swinging flight's, which take nothing away. */
+    private static int hushed;
+    /** Moves that take walls away without a player digging them, which knit but count against no one. */
+    private static int unheard;
+    /** Set while a roused mob parts the stone, which knits sooner behind it and tells no one. */
+    private static boolean parting;
+
+    private KnittingWalls()
+    {
+    }
+
+    public static final class Ledger extends SavedData
+    {
+        /** Each wall's place and when it knits, one after the other. */
+        private static final Codec<Ledger> CODEC = Codec.LONG.listOf().xmap(Ledger::new, Ledger::flat);
+
+        public static final SavedDataType<Ledger> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "daedalus_knitting_walls"), Ledger::new, CODEC, null);
+
+        private final Long2LongOpenHashMap due = new Long2LongOpenHashMap();
+
+        public Ledger()
+        {
+        }
+
+        private Ledger(List<Long> flat)
+        {
+            for (int index = 0; index + 1 < flat.size(); index += 2)
+                due.put((long) flat.get(index), (long) flat.get(index + 1));
+        }
+
+        private List<Long> flat()
+        {
+            var flat = new ArrayList<Long>(due.size() * 2);
+            for (var entry : due.long2LongEntrySet())
+            {
+                flat.add(entry.getLongKey());
+                flat.add(entry.getLongValue());
+            }
+            return flat;
+        }
+
+        void put(BlockPos pos, long time)
+        {
+            due.put(pos.asLong(), time);
+            setDirty();
+        }
+
+        void remove(BlockPos pos)
+        {
+            if (due.containsKey(pos.asLong()))
+            {
+                due.remove(pos.asLong());
+                setDirty();
+            }
+        }
+
+        public int size()
+        {
+            return due.size();
+        }
+
+        /** When the wall here knits, or -1 if it isn't waiting to. */
+        public long dueAt(BlockPos pos)
+        {
+            return due.getOrDefault(pos.asLong(), -1L);
+        }
+    }
+
+    public static void register()
+    {
+        ServerTickEvents.END_LEVEL_TICK.register(level ->
+        {
+            if (level.dimension() == VoidDaedalus.WORLD_KEY)
+                tick(level);
+        });
+        // Each world keeps its own clock, so a digger's noise from the last one opened would read as far in the future of the next
+        ServerLifecycleEvents.SERVER_STOPPED.register(server ->
+        {
+            ALARMS.clear();
+            DUG.clear();
+        });
+    }
+
+    public static Ledger ledger(ServerLevel level)
+    {
+        return level.getDataStorage().computeIfAbsent(Ledger.TYPE);
+    }
+
+    /** Runs the maze's own moves of its stone without filing anything they take away. */
+    public static void hush(Runnable moves)
+    {
+        hushed++;
+        try
+        {
+            moves.run();
+        } finally
+        {
+            hushed--;
+        }
+    }
+
+    /**
+     * The block the district's plan sets here, if it is stone that knits back.
+     */
+    public static @Nullable BlockState planned(ServerLevel level, BlockPos pos)
+    {
+        int x = pos.getX();
+        int y = pos.getY();
+        int z = pos.getZ();
+        if (!WallKnit.withinBounds(y))
+            return null;
+        long seed = level.getSeed();
+        var canvas = canvas(seed, x >> 4, z >> 4);
+        int raw = canvas.raw(x, y, z);
+        if (raw >= DaedalusCanvas.PROP_BASE || !WallKnit.knits(DaedalusMaterial.of(raw)))
+            return null;
+        DaedalusPalette palette;
+        if (DistrictPos.isInsideDistrict(x, z))
+        {
+            var district = DistrictPos.at(x, z);
+            for (var flight : DistrictPlans.get(seed, district).flights())
+            {
+                if (WallKnit.swungBy(flight, x, y, z))
+                    return null;
+            }
+            palette = DaedalusPalette.of(DaedalusTheme.at(district));
+        }
+        else
+            palette = DaedalusPalette.chasm();
+        return palette.state(raw, canvas.raw(x, y - 1, z), x, y, z);
+    }
+
+    private static synchronized DaedalusCanvas canvas(long seed, int chunkX, int chunkZ)
+    {
+        if (seed != cachedSeed)
+        {
+            CANVAS_CACHE.clear();
+            cachedSeed = seed;
+        }
+        long key = (long) chunkX << 32 | chunkZ & 0xFFFFFFFFL;
+        var canvas = CANVAS_CACHE.get(key);
+        if (canvas == null)
+        {
+            canvas = new DaedalusCanvas(16, 16);
+            canvas.reset(chunkX << 4, chunkZ << 4);
+            DistrictPlans.paint(seed, canvas);
+            CANVAS_CACHE.put(key, canvas);
+        }
+        return canvas;
+    }
+
+    /** Told of every block changed in the Daedalus, as it changes. */
+    public static void changed(ServerLevel level, BlockPos pos, BlockState old, BlockState now)
+    {
+        if (hushed > 0 || old == now || old.isAir())
+            return;
+        var ledger = ledger(level);
+        // Only stone taken away is lost: a lamp lit, copper scraped or a slab waterlogged is still the wall. Most changes are such, a block
+        // entity's phase or a lamp, so the plan is only read when one may matter
+        if (!now.isAir() && !now.canBeReplaced())
+        {
+            if (ledger.dueAt(pos) >= 0 && now == planned(level, pos))
+                ledger.remove(pos);
+            return;
+        }
+        var planned = planned(level, pos);
+        if (planned == null || old != planned)
+            return;
+        var at = pos.immutable();
+        ledger.put(at, level.getGameTime() + (parting ? WallKnit.PARTED_TICKS : WallKnit.KNIT_TICKS));
+        if (!parting && unheard == 0)
+            DUG.add(at);
+    }
+
+    /** Runs moves that take walls away but aren't a player's digging, such as a boulder's: the walls knit, and no one is blamed. */
+    public static void unheard(Runnable moves)
+    {
+        unheard++;
+        try
+        {
+            moves.run();
+        } finally
+        {
+            unheard--;
+        }
+    }
+
+    /** Parts a wall before a roused mob, with no drop, to knit soon behind it. */
+    static void part(ServerLevel level, BlockPos pos)
+    {
+        parting = true;
+        try
+        {
+            level.removeBlock(pos, false);
+        } finally
+        {
+            parting = false;
+        }
+    }
+
+    private static void tick(ServerLevel level)
+    {
+        if (!level.tickRateManager().runsNormally())
+            return;
+        hear(level);
+        if (level.getGameTime() % KNIT_CHECK_TICKS == 0)
+            knit(level);
+    }
+
+    /** Lays the walls lost this tick against whoever dug them. */
+    private static void hear(ServerLevel level)
+    {
+        if (DUG.isEmpty())
+            return;
+        var dug = List.copyOf(DUG);
+        DUG.clear();
+        long time = level.getGameTime();
+        var groaned = new HashSet<UUID>();
+        for (var pos : dug)
+        {
+            var digger = level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, DIGGER_REACH,
+                    entity -> entity instanceof Player player && !player.isCreative() && !player.isSpectator());
+            if (!(digger instanceof ServerPlayer player))
+                continue;
+            var alarm = ALARMS.computeIfAbsent(player.getUUID(), id -> new WallKnit.DigAlarm()).dig(time);
+            // A blast takes many walls at once, and is heard once
+            if (groaned.add(player.getUUID()))
+                level.playSound(null, pos, VoidHeartSounds.DAEDALUS_WALL_GROAN, SoundSource.BLOCKS, 0.5F + alarm.strain(), 0.55F + 0.3F * alarm.strain());
+            if (alarm.rouse())
+                rouse(level, player);
+        }
+    }
+
+    /**
+     * Rouses the garrison nearest the player, which parts the stone to reach them.
+     *
+     * @return how many mobs came
+     */
+    public static int rouse(ServerLevel level, ServerPlayer player)
+    {
+        var garrisons = new HashMap<String, List<Mob>>();
+        var nearest = new HashMap<String, Double>();
+        for (var mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(ROUSE_REACH, ROUSE_REACH / 2, ROUSE_REACH),
+                mob -> mob.isAlive() && !mob.isNoAi() && !mob.getType().builtInRegistryHolder().is(VoidHeartTags.SHRUGS_OFF_CREATURES)))
+        {
+            var garrison = DaedalusGarrisonState.garrisonOf(mob);
+            if (garrison == null)
+                continue;
+            garrisons.computeIfAbsent(garrison, key -> new ArrayList<>()).add(mob);
+            nearest.merge(garrison, mob.distanceToSqr(player), Math::min);
+        }
+        var chosen = nearest.entrySet().stream().min(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
+        if (chosen == null)
+            return 0;
+        // Only told when something is coming
+        level.playSound(null, player.blockPosition(), VoidHeartSounds.DAEDALUS_WALL_ROUSE, SoundSource.BLOCKS, 2, 0.7F);
+        player.sendOverlayMessage(Component.translatable("voidheart.daedalus_wall.roused"));
+        long time = level.getGameTime();
+        for (var mob : garrisons.get(chosen))
+            WallBurrowers.rouse(mob, player, time);
+        return garrisons.get(chosen).size();
+    }
+
+    private static void knit(ServerLevel level)
+    {
+        var ledger = ledger(level);
+        if (ledger.due.isEmpty())
+            return;
+        long time = level.getGameTime();
+        int knitted = 0;
+        var cursor = new BlockPos.MutableBlockPos();
+        var done = new ArrayList<Long>();
+        var later = new HashMap<Long, Long>();
+        for (Long2LongMap.Entry entry : ledger.due.long2LongEntrySet())
+        {
+            if (entry.getLongValue() > time)
+                continue;
+            cursor.set(entry.getLongKey());
+            if (!level.isLoaded(cursor) || !level.isPositionEntityTicking(cursor))
+                continue;
+            var state = level.getBlockState(cursor);
+            var planned = planned(level, cursor);
+            if (planned == null || state == planned || !state.isAir() && !state.canBeReplaced())
+            {
+                // Put back by hand, or plugged with something else, which the maze lets stand
+                done.add(entry.getLongKey());
+                continue;
+            }
+            var inside = level.getEntitiesOfClass(LivingEntity.class, new AABB(cursor), creature -> creature.isAlive() && !creature.isSpectator());
+            if (!inside.isEmpty())
+            {
+                for (var creature : inside)
+                    squeeze(level, cursor, creature);
+                later.put(entry.getLongKey(), time + WallKnit.RETRY_TICKS);
+                continue;
+            }
+            if (knitted++ >= KNITS_PER_CHECK)
+                break;
+            var pos = cursor.immutable();
+            level.setBlock(pos, planned, Block.UPDATE_ALL);
+            done.add(entry.getLongKey());
+            if (knitted <= 4 || level.getRandom().nextInt(8) == 0)
+                level.playSound(null, pos, VoidHeartSounds.DAEDALUS_WALL_KNIT, SoundSource.BLOCKS, 0.8F, 0.8F + level.getRandom().nextFloat() * 0.3F);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, planned), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.02);
+        }
+        for (var key : done)
+            ledger.due.remove((long) key);
+        later.forEach(ledger.due::put);
+        if (!done.isEmpty() || !later.isEmpty())
+            ledger.setDirty();
+    }
+
+    /** Presses on whoever still stands where a wall would knit, and shoves them out of it, as the living stone does. */
+    private static void squeeze(ServerLevel level, BlockPos pos, LivingEntity creature)
+    {
+        if (!(creature instanceof Player player && (player.isCreative() || player.getAbilities().flying)))
+            creature.hurtServer(level, level.damageSources().source(WrithingWalls.DAMAGE), WallKnit.SQUEEZE);
+        var away = creature.position().subtract(pos.getX() + 0.5, creature.getY(), pos.getZ() + 0.5);
+        if (away.lengthSqr() < 1.0E-4)
+            away = new net.minecraft.world.phys.Vec3(level.getRandom().nextFloat() - 0.5, 0, level.getRandom().nextFloat() - 0.5);
+        away = away.normalize().scale(0.35);
+        creature.push(away.x, 0.05, away.z);
+        // Only a velocity marked so reaches a player's own client, which moves them
+        creature.syncVelocity = true;
+        creature.needsSync = true;
+        level.playSound(null, pos, VoidHeartSounds.DAEDALUS_WALL_KNIT, SoundSource.BLOCKS, 1, 0.5F);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(pos.below())), creature.getX(), creature.getY(0.5), creature.getZ(),
+                8, creature.getBbWidth() * 0.5, creature.getBbHeight() * 0.3, creature.getBbWidth() * 0.5, 0.05);
+    }
+
+    /** Knits every lost wall within reach of a place now, for review. */
+    public static int knitNear(ServerLevel level, BlockPos centre, int radius)
+    {
+        var ledger = ledger(level);
+        long time = level.getGameTime();
+        int count = 0;
+        for (var entry : ledger.due.long2LongEntrySet())
+        {
+            if (BlockPos.of(entry.getLongKey()).distSqr(centre) <= (double) radius * radius)
+            {
+                entry.setValue(time);
+                count++;
+            }
+        }
+        return count;
+    }
+}
