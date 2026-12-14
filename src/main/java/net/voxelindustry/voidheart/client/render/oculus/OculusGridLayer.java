@@ -6,16 +6,21 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.render.energy.GlowDraw;
 import net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads;
 import net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads.Kind;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGridLedger;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
@@ -131,17 +136,22 @@ public final class OculusGridLayer
     private static final double GEM_GAZE    = 0.016;
 
     /**
-     * The readout: a leader rising from the gazed point and turning right, then the text on paper.
+     * The readout: a leader rising from the gazed point and turning right, then a plate with the kind in its ink and the figures in white. Sizes are
+     * in font pixels, and a font pixel spans {@link #LABEL_ANGLE} radians of the view however far the readout is, so it reads the same close up and
+     * far off.
      */
-    private static final float LEADER_RISE       = 0.1F;
-    private static final float LEADER_RUN        = 0.06F;
-    private static final float LEADER_SHELF      = 0.04F;
-    private static final float LEADER_HALF_WIDTH = 0.0022F;
+    private static final float LABEL_ANGLE       = 0.006F;
+    private static final float LEADER_RISE       = 14;
+    private static final float LEADER_RUN        = 9;
+    private static final float LEADER_SHELF      = 7;
+    private static final float LEADER_HALF_WIDTH = 0.45F;
     private static final int   LEADER_ALPHA      = 255;
-    private static final float LABEL_GAP         = 0.006F;
+    private static final float PLATE_PAD_X       = 4;
+    private static final float PLATE_PAD_Y       = 2.5F;
+    private static final float PLATE_ACCENT      = 1.5F;
+    private static final float KIND_GAP          = 5;
+    private static final int   PLATE             = 0xF2040B16;
     private static final int   FULL_BRIGHT       = 0xF000F0;
-    private static final float LABEL_SCALE       = 1 / 120F;
-    private static final int   LABEL_PAPER       = 0xD8081A30;
 
     private record Received(OculusGridPayloads.Layer layer, long tick)
     {
@@ -171,7 +181,7 @@ public final class OculusGridLayer
     {
     }
 
-    private record Gaze(String what, Vec3 at, Component text, int ink)
+    private record Gaze(String what, Vec3 at, Component kind, Component text, int ink)
     {
     }
 
@@ -302,12 +312,10 @@ public final class OculusGridLayer
                 }
                 for (int i = 0; i < ends.length; i++)
                     badge(pose, buffer, endAt[i], layer.ends().get(i).kind(), BADGE_SIZE * (("end:" + i).equals(gazedName) ? GAZED_GLYPH_WIDEN : 1), facing);
-                if (gaze != null)
-                    leader(pose, buffer, gaze, facing);
             });
 
-            if (gaze != null)
-                readout(context, camera, gaze, facing);
+            if (gaze != null && !walledOff(camera.pos, gaze.at()))
+                readout(context, camera, gaze);
         }
     }
 
@@ -687,19 +695,6 @@ public final class OculusGridLayer
     }
 
     /**
-     * The leader from what the eye rests on, rising and turning right to the readout.
-     */
-    private static void leader(PoseStack.Pose pose, VertexConsumer buffer, Gaze gaze, Facing facing)
-    {
-        var start = gaze.at().subtract(facing.eye()).toVector3f();
-        var elbow = offset(start, facing, LEADER_RUN, LEADER_RISE);
-        var end = offset(elbow, facing, LEADER_SHELF, 0);
-        int color = ARGB.color(LEADER_ALPHA, WHITE_INK);
-        ribbon(pose, buffer, start, elbow, LEADER_HALF_WIDTH, color);
-        ribbon(pose, buffer, elbow, end, LEADER_HALF_WIDTH, color);
-    }
-
-    /**
      * What the view ray rests on: a glyph within reach, else the nearest thread within reach.
      */
     private static @Nullable Gaze gaze(Vec3 eye, Vec3 look, OculusGridPayloads.Layer layer, List<Thread> threads, Vec3[] nodeAt, Vec3[] endAt)
@@ -713,7 +708,8 @@ public final class OculusGridLayer
             {
                 bestDistance = distance;
                 var end = layer.ends().get(i);
-                best = new Gaze("end:" + i, endAt[i], endText(end), kindInk(end.kind()));
+                best = new Gaze("end:" + i, endAt[i], Component.translatable("voidheart.oculus.grid.kind." + end.kind().name().toLowerCase(java.util.Locale.ROOT)),
+                        endText(end), kindInk(end.kind()));
             }
         }
         for (int i = 0; i < nodeAt.length; i++)
@@ -723,7 +719,8 @@ public final class OculusGridLayer
             {
                 bestDistance = distance;
                 var node = layer.nodes().get(i);
-                best = new Gaze("node:" + i, nodeAt[i], Component.translatable(node.lantern() ? "voidheart.oculus.grid.lantern" : "voidheart.oculus.grid.pylon",
+                best = new Gaze("node:" + i, nodeAt[i], Component.translatable(node.lantern() ? "voidheart.oculus.grid.kind.lantern" : "voidheart.oculus.grid.kind.pylon"),
+                        Component.translatable(node.lantern() ? "voidheart.oculus.grid.lantern" : "voidheart.oculus.grid.pylon",
                         node.bundle().getY(), node.throughput(), node.cap()), VoidGridLedger.saturated(node.throughput(), node.cap()) ? AMBER_INK : WHITE_INK);
             }
         }
@@ -740,7 +737,7 @@ public final class OculusGridLayer
                 var text = thread.arc()
                         ? Component.translatable("voidheart.oculus.grid.link", Math.abs(thread.flow()), linkCap(layer, layer.links().get(thread.index())))
                         : Component.translatable("voidheart.oculus.grid.tie", Math.abs(thread.flow()));
-                best = new Gaze(thread.name(), near.point(), text, thread.flow() == 0 ? STEEL_INK : thread.ink());
+                best = new Gaze(thread.name(), near.point(), Component.translatable(thread.arc() ? "voidheart.oculus.grid.kind.link" : "voidheart.oculus.grid.kind.tie"), text, thread.flow() == 0 ? STEEL_INK : thread.ink());
             }
         }
         return best;
@@ -768,22 +765,75 @@ public final class OculusGridLayer
     }
 
     /**
-     * The readout at the end of the leader, on a strip of paper, read left to right from the leader's shelf.
+     * The readout: a leader rising from what the eye rests on and turning right, then a dark plate with an accent in the gazed thing's ink, its kind in
+     * that ink and the figures in white. All of it goes to vanilla's see-through phase, drawn after the land, the hologram's own included, so nothing
+     * the table draws hides it. Laid out in font pixels from the gazed point, facing the camera, y down; every part shares that one pose, so the phase,
+     * which sorts by distance and keeps ties in order, lays plate, accent and text in the order submitted.
      */
-    private static void readout(LevelRenderContext context, CameraRenderState camera, Gaze gaze, Facing facing)
+    private static void readout(LevelRenderContext context, CameraRenderState camera, Gaze gaze)
     {
         var font = Minecraft.getInstance().font;
+        var kind = gaze.kind().getVisualOrderText();
         var text = gaze.text().getVisualOrderText();
         var start = gaze.at().subtract(camera.pos).toVector3f();
-        var shelf = offset(start, facing, LEADER_RUN + LEADER_SHELF + LABEL_GAP, LEADER_RISE);
+        float scale = LABEL_ANGLE * Math.max(start.length(), 0.05F);
         var poseStack = context.poseStack();
+        var collector = context.submitNodeCollector();
 
         poseStack.pushPose();
-        poseStack.translate(shelf.x, shelf.y, shelf.z);
+        poseStack.translate(start.x, start.y, start.z);
         poseStack.rotate(camera.orientation);
-        poseStack.scale(LABEL_SCALE, -LABEL_SCALE, LABEL_SCALE);
-        context.submitNodeCollector().submitText(poseStack, 0, -font.lineHeight / 2F, text, false, Font.DisplayMode.NORMAL, FULL_BRIGHT,
-                ARGB.opaque(WHITE_INK), LABEL_PAPER, 0);
+        poseStack.scale(scale, -scale, scale);
+
+        int ink = ARGB.opaque(gaze.ink());
+        float elbowX = LEADER_RUN;
+        float shelfY = -LEADER_RISE;
+        float plateX = elbowX + LEADER_SHELF;
+        leaderStroke(poseStack, collector, 0, 0, elbowX, shelfY, LEADER_HALF_WIDTH, ARGB.color(LEADER_ALPHA, ink));
+        leaderStroke(poseStack, collector, elbowX - LEADER_HALF_WIDTH, shelfY, plateX, shelfY, LEADER_HALF_WIDTH, ARGB.color(LEADER_ALPHA, ink));
+
+        float kindWidth = font.width(kind);
+        float width = kindWidth + KIND_GAP + font.width(text);
+        float top = shelfY - (font.lineHeight - 1) / 2F - PLATE_PAD_Y;
+        float bottom = shelfY + (font.lineHeight - 1) / 2F + PLATE_PAD_Y;
+        collector.submitTextBackground(poseStack, plateX, top, plateX + PLATE_ACCENT, bottom, ink, Font.DisplayMode.SEE_THROUGH, FULL_BRIGHT);
+        collector.submitTextBackground(poseStack, plateX + PLATE_ACCENT, top, plateX + PLATE_ACCENT + 2 * PLATE_PAD_X + width, bottom, PLATE,
+                Font.DisplayMode.SEE_THROUGH, FULL_BRIGHT);
+
+        float textX = plateX + PLATE_ACCENT + PLATE_PAD_X;
+        float textY = shelfY - (font.lineHeight - 1) / 2F;
+        collector.submitText(poseStack, textX, textY, kind, false, Font.DisplayMode.SEE_THROUGH, FULL_BRIGHT, ink, 0, 0);
+        collector.submitText(poseStack, textX + kindWidth + KIND_GAP, textY, text, false, Font.DisplayMode.SEE_THROUGH, FULL_BRIGHT,
+                ARGB.opaque(WHITE_INK), 0, 0);
+        poseStack.popPose();
+    }
+
+    /**
+     * Whether a real block stands between the eye and what it rests on. The readout draws through everything, so it waits for a clear line, as the
+     * depth-tested label it replaced did.
+     */
+    private static boolean walledOff(Vec3 eye, Vec3 at)
+    {
+        var level = Minecraft.getInstance().level;
+        if (level == null)
+            return false;
+        var hit = level.clip(new ClipContext(eye, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        return hit.getType() != HitResult.Type.MISS && hit.getLocation().distanceToSqr(eye) < eye.distanceToSqr(at) - 1.0E-4;
+    }
+
+    /**
+     * One straight stroke of the leader, as a text background turned along it, so it goes to the same see-through phase as the text.
+     */
+    private static void leaderStroke(PoseStack poseStack, SubmitNodeCollector collector, float x0, float y0, float x1,
+            float y1, float halfWidth, int color)
+    {
+        float dx = x1 - x0;
+        float dy = y1 - y0;
+        poseStack.pushPose();
+        poseStack.translate(x0, y0, 0);
+        poseStack.rotate(new Quaternionf().rotationZ((float) Math.atan2(dy, dx)));
+        collector.submitTextBackground(poseStack, 0, -halfWidth, (float) Math.sqrt(dx * dx + dy * dy), halfWidth, color, Font.DisplayMode.SEE_THROUGH,
+                FULL_BRIGHT);
         poseStack.popPose();
     }
 
@@ -808,6 +858,20 @@ public final class OculusGridLayer
             var lifted = lifted(bundle, NODE_LIFT);
             return projector.toHologramClamped(lifted.x, lifted.y, lifted.z);
         }
+        return null;
+    }
+
+    /**
+     * Where an end of the network, a source, machine or store, floats in the hologram of the table anchored there, for tests.
+     */
+    public static @Nullable Vec3 endShownAt(BlockPos anchor, BlockPos end)
+    {
+        for (var projector : OculusRenderer.projectors())
+            if (projector.anchor.equals(anchor))
+            {
+                var lifted = lifted(end, END_LIFT);
+                return projector.toHologramClamped(lifted.x, lifted.y, lifted.z);
+            }
         return null;
     }
 

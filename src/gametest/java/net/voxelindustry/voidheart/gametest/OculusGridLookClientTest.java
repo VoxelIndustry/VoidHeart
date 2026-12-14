@@ -207,6 +207,7 @@ public class OculusGridLookClientTest implements FabricClientGameTest
         aimFrom(context, server, centerX, Y + 3.6, centerZ + 1.4, centerX, top, centerZ - 0.1, 40);
         shoot(context, name + "-above");
         gaze(context, server, anchor, layer, name, gazedFrom, gazedTo, centerX, centerZ);
+        readouts(context, server, anchor, layer, name);
         aimFrom(context, server, centerX, Y + 2.2, centerZ + 4.6, centerX, top + 0.2, centerZ, 10);
         shoot(context, name + "-south");
         aimFrom(context, server, centerX + 4.8, Y + 1.6, centerZ + 0.5, centerX, top + 0.3, centerZ, 10);
@@ -240,6 +241,48 @@ public class OculusGridLookClientTest implements FabricClientGameTest
         // Looking up off the table labels nothing
         aimFrom(context, server, middle.x + 0.6, middle.y + 0.9, middle.z + 1.6, middle.x + 0.6, middle.y + 20, middle.z + 1.6, 5);
         expect(context.computeOnClient(minecraft -> OculusGridLayer.gazed()) == null, "Looking away should label nothing");
+    }
+
+    /**
+     * Rests the eye on a pylon and on each kind of end, from low beside the table, so the table's own land stands before some of them.
+     */
+    private static void readouts(ClientGameTestContext context, TestServerContext server, BlockPos anchor,
+            net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads.Layer layer, String name)
+    {
+        boolean pylonRead = false;
+        for (int i = 0; i < layer.nodes().size() && !pylonRead; i++)
+        {
+            var node = layer.nodes().get(i);
+            if (!node.lantern())
+                pylonRead = readout(context, server, node.bundle(), context.computeOnClient(minecraft -> OculusGridLayer.shownAt(anchor, node.bundle())),
+                        "node:" + i, name + "-readout-pylon");
+        }
+        expect(pylonRead, "The " + name + " hologram should show a pylon to read");
+        var shown = new java.util.ArrayList<String>();
+        for (int i = 0; i < layer.ends().size(); i++)
+        {
+            var end = layer.ends().get(i);
+            if (!shown.contains(end.kind().name())
+                    && readout(context, server, end.pos(), context.computeOnClient(minecraft -> OculusGridLayer.endShownAt(anchor, end.pos())), "end:" + i,
+                    name + "-readout-" + end.kind().name().toLowerCase(java.util.Locale.ROOT)))
+                shown.add(end.kind().name());
+        }
+        expect(!shown.isEmpty(), "The " + name + " hologram should show an end to read");
+    }
+
+    /**
+     * Reads one glyph if the hologram shows it, checking that it, and nothing beside it, is the one labelled.
+     */
+    private static boolean readout(ClientGameTestContext context, TestServerContext server, BlockPos at,
+            net.minecraft.world.phys.@org.jspecify.annotations.Nullable Vec3 point, String expected, String shot)
+    {
+        if (point == null)
+            return false;
+        aimFrom(context, server, point.x - 0.9, point.y + 0.25, point.z + 1.1, point.x, point.y, point.z, 10);
+        var gazed = context.computeOnClient(minecraft -> OculusGridLayer.gazed());
+        expect(expected.equals(gazed), "Looking at " + at + " should label " + expected + ", got " + gazed);
+        shoot(context, shot);
+        return true;
     }
 
     private static void shoot(ClientGameTestContext context, String name)
