@@ -25,4 +25,12 @@ public interface BeamWorldView
      * Horizontal axis of a forge. Only called on FORGE positions.
      */
     Direction.Axis forgeAxis(BlockPos pos);
+
+    /**
+     * How the forge's tracks are built. Only called on FORGE positions.
+     */
+    default ForgeFrame forgeFrame(BlockPos pos)
+    {
+        return ForgeFrame.GRAVEN;
+    }
 }

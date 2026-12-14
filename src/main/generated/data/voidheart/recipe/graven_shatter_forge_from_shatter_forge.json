@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "voidheart:shatter_forge"
+  ],
+  "result": {
+    "id": "voidheart:graven_shatter_forge"
+  }
+}

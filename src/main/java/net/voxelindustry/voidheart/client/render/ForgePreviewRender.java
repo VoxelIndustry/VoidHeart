@@ -23,6 +23,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState.HintDraw;
 import net.voxelindustry.voidheart.common.block.StateProperties;
+import net.voxelindustry.voidheart.common.content.beam.BeamNodeKind;
 import net.voxelindustry.voidheart.common.content.beam.LevelBeamWorldView;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout.Part;
@@ -59,18 +60,19 @@ public class ForgePreviewRender
         var level = forge.getLevel();
         var view = new LevelBeamWorldView(level);
         var forgePos = forge.getBlockPos();
-        var expected = ShatterForgeLayout.expected(forgePos, forge.getPreviewDirection(), forge.getPreviewPairs());
+        var frame = forge.tier().frame();
+        var expected = ShatterForgeLayout.expected(forgePos, forge.getPreviewDirection(), forge.getPreviewPairs(), frame);
 
         var conduits = new HashSet<BlockPos>();
         for (var block : expected)
         {
-            if (block.part() == Part.CONDUIT)
+            if (block.kind() == BeamNodeKind.CONDUIT)
                 conduits.add(block.pos());
         }
 
         for (var block : expected)
         {
-            if (view.kindAt(block.pos()) == block.part().kind())
+            if (block.isMet(view.kindAt(block.pos()), frame))
                 continue;
             if (block.part() == Part.PILLAR && ShatterForgeLayout.isEmitter(view, block.pos()))
                 continue;
@@ -84,7 +86,7 @@ public class ForgePreviewRender
 
         var label = Component.translatable("voidheart.shatter_forge.preview.optional_collector").getVisualOrderText();
         var labelWidth = Minecraft.getInstance().font.width(label);
-        for (var collectorPos : ShatterForgeLayout.optionalCollectors(forgePos, forge.getPreviewDirection(), forge.getPreviewPairs()))
+        for (var collectorPos : ShatterForgeLayout.optionalCollectors(forgePos, forge.getPreviewDirection(), forge.getPreviewPairs(), frame))
         {
             if (!level.isEmptyBlock(collectorPos))
                 continue;
@@ -92,25 +94,35 @@ public class ForgePreviewRender
         }
     }
 
+    /**
+     * @param conduits every conduit of the layout, which a conduit's ghost joins its faces to
+     */
     public static BlockState ghostState(ShatterForgeLayout.Expected block, java.util.Set<BlockPos> conduits)
     {
+        if (block.kind() == BeamNodeKind.CONDUIT)
+            return conduitState(block.pos(), conduits);
         return switch (block.part())
         {
-            case CONDUIT ->
-            {
-                var state = VoidHeartBlocks.VOID_CONDUIT.defaultBlockState();
-                for (var direction : Direction.values())
-                {
-                    if (conduits.contains(block.pos().relative(direction)))
-                        state = state.setValue(StateProperties.getSideFromDirection(direction), true);
-                }
-                yield state;
-            }
-            case MONOLITH_BOTTOM -> VoidHeartBlocks.VOID_MONOLITH.defaultBlockState().setValue(StateProperties.UP, true);
-            case MONOLITH_MIDDLE -> VoidHeartBlocks.VOID_MONOLITH.defaultBlockState().setValue(StateProperties.UP, true).setValue(StateProperties.DOWN, true);
-            case MONOLITH_TOP -> VoidHeartBlocks.VOID_MONOLITH.defaultBlockState().setValue(StateProperties.DOWN, true);
+            case CONDUIT -> conduitState(block.pos(), conduits);
+            case COLUMN_BOTTOM -> VoidHeartBlocks.VOID_MONOLITH.defaultBlockState().setValue(StateProperties.UP, true);
+            case COLUMN_MIDDLE -> VoidHeartBlocks.VOID_MONOLITH.defaultBlockState().setValue(StateProperties.UP, true).setValue(StateProperties.DOWN, true);
+            case COLUMN_TOP -> VoidHeartBlocks.VOID_MONOLITH.defaultBlockState().setValue(StateProperties.DOWN, true);
             case PILLAR -> VoidHeartBlocks.VOID_PILLAR.defaultBlockState();
         };
+    }
+
+    /**
+     * A conduit joined on each face to the conduits beside it.
+     */
+    public static BlockState conduitState(BlockPos pos, java.util.Set<BlockPos> conduits)
+    {
+        var state = VoidHeartBlocks.VOID_CONDUIT.defaultBlockState();
+        for (var direction : Direction.values())
+        {
+            if (conduits.contains(pos.relative(direction)))
+                state = state.setValue(StateProperties.getSideFromDirection(direction), true);
+        }
+        return state;
     }
 
     /**

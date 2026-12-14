@@ -81,7 +81,7 @@ public class ModelsProvider extends FabricModelProvider
     private static final List<String> HAND_WRITTEN_ITEM_MODELS = List.of(
             "barnacle_nest", "funerary_orb", "void_skeleton_head", "marionette_soldier_head", "marionette_dancer_head", "marionette_jester_head", "eldritch_voidstone", "ender_shard", "experience_skull", "eye_bottle", "inventory_inserter",
             "obsidian_shard", "pocket_wall", "portal_core", "portal_frame", "portal_frame_core", "portal_interior",
-            "shatter_forge", "void_altar", "void_amalgam", "void_conduit", "void_heart", "void_heart_block",
+            "shatter_forge", "graven_shatter_forge", "stellar_shatter_forge", "void_altar", "void_amalgam", "void_conduit", "void_heart", "void_heart_block",
             "void_monolith", "void_monolith_cap", "void_pearl", "void_pillar", "voidstone_writhing",
             "voidstone_writhing_blossom", "voidstone_writhing_maw", "void_key", "permeable_barrier_item", "knowledge_tablet", "knowledge_repository", "knowledge_column", "boundless_knowledge_column", "boundless_vessel", "coalesced_stillness", "coalesced_fiery", "coalesced_suffering", "coalesced_contravoid", "shoulder_eye", "permeable_barrier", "beam_focus",
             "ravenous_relay", "ravenous_storage", "ravenous_storage_matrix", "cogitant", "meat_proxy", "void_loom",
@@ -725,6 +725,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.GREATER_SHIELDING_APPARATUS, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SUPREME_SHIELDING_APPARATUS, ModelTemplates.FLAT_ITEM);
         VoidHeartItems.APPARATUS_COMPONENTS.values().forEach(component -> generator.generateFlatItem(component, ModelTemplates.FLAT_ITEM));
+        generator.generateFlatItem(VoidHeartItems.STELLAR_CORONA, ModelTemplates.FLAT_ITEM);
 
         for (var name : HAND_WRITTEN_ITEM_MODELS)
             generator.itemModelOutput.accept(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(MODID, name)), ItemModelUtils.plainModel(itemModel(name)));

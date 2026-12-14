@@ -15,6 +15,37 @@ public class ConduitSpriteManager
 
     private static final Material.Baked[] SPRITES = new Material.Baked[24];
 
+    private static final Material GLYPHS_IDENTIFIER = getSpriteIdentifier("conduit_glyphs");
+    private static final Material GLYPHS_LIT_IDENTIFIER = getSpriteIdentifier("conduit_glyphs_lit");
+
+    private static Material.Baked glyphs;
+    private static Material.Baked glyphsLit;
+
+    /**
+     * Side of the glyph sheets drawn by {@code .claude/tools/conduit_glyphs.lua}, in pixels.
+     */
+    public static final int GLYPH_SHEET_SIZE = 80;
+    public static final int GLYPH_COUNT = 16;
+
+    /**
+     * Where each pattern's face may take a 3x3 glyph, as the top left pixel of it in the face's texture: in its stone, clear of the
+     * channel grooves of every side the pattern joins, indexed like the conduit sprites.
+     */
+    private static final int[][][] GLYPH_SLOTS = {
+            { { 0, 0 }, { 9, 0 }, { 12, 0 }, { 0, 8 }, { 0, 12 } },
+            { { 1, 0 }, { 5, 0 }, { 12, 0 }, { 12, 12 } },
+            { { 0, 0 }, { 9, 0 }, { 12, 0 }, { 12, 8 }, { 0, 12 } },
+            { { 1, 0 }, { 5, 0 }, { 12, 0 }, { 5, 12 }, { 12, 12 } },
+            { { 0, 0 }, { 12, 0 }, { 0, 8 }, { 0, 12 } },
+            { { 0, 0 }, { 12, 0 }, { 0, 12 } },
+            { { 0, 0 }, { 12, 0 }, { 12, 8 }, { 0, 12 } },
+            { { 0, 0 }, { 12, 0 }, { 0, 8 }, { 12, 8 }, { 0, 12 } },
+            { { 0, 0 }, { 12, 0 }, { 0, 8 }, { 0, 12 }, { 9, 12 } },
+            { { 1, 0 }, { 12, 0 }, { 5, 12 }, { 12, 12 } },
+            { { 0, 0 }, { 12, 0 }, { 12, 8 }, { 0, 12 }, { 9, 12 } },
+            { { 0, 0 }, { 12, 0 }, { 0, 8 }, { 12, 8 }, { 0, 12 }, { 9, 12 } },
+    };
+
     static
     {
         for (int i = 0; i < 12; i++)
@@ -27,9 +58,11 @@ public class ConduitSpriteManager
     {
         for (int i = 0; i < 24; i++)
             SPRITES[i] = materials.get(SPRITE_IDENTIFIERS[i], DEBUG_NAME);
+        glyphs = materials.get(GLYPHS_IDENTIFIER, DEBUG_NAME);
+        glyphsLit = materials.get(GLYPHS_LIT_IDENTIFIER, DEBUG_NAME);
     }
 
-    private static int getSpriteIndexFor(boolean up, boolean down, boolean left, boolean right)
+    public static int getPatternFor(boolean up, boolean down, boolean left, boolean right)
     {
         if (up && down && left && right)
             return 5;
@@ -59,9 +92,24 @@ public class ConduitSpriteManager
         return 11;
     }
 
+    public static Material.Baked getSprite(int pattern, boolean lit)
+    {
+        return SPRITES[pattern + (lit ? 12 : 0)];
+    }
+
     public static Material.Baked getSpriteFor(boolean up, boolean down, boolean left, boolean right, boolean lit)
     {
-        return SPRITES[getSpriteIndexFor(up, down, left, right) + (lit ? 12 : 0)];
+        return getSprite(getPatternFor(up, down, left, right), lit);
+    }
+
+    public static int[][] getGlyphSlots(int pattern)
+    {
+        return GLYPH_SLOTS[pattern];
+    }
+
+    public static Material.Baked getGlyphs(boolean lit)
+    {
+        return lit ? glyphsLit : glyphs;
     }
 
     private static Material getSpriteIdentifier(String from)
