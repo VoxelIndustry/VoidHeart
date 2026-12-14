@@ -2,17 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "A": "voidheart:azurium_shard",
+    "B": "voidheart:small_azurium_bundle",
     "L": "voidheart:listless_lead_ingot",
+    "P": "voidheart:void_hardened_plate",
     "V": "voidheart:voidstone_polished"
   },
   "pattern": [
-    "AVA",
     "VLV",
-    "AVA"
+    "VBV",
+    "VPV"
   ],
   "result": {
-    "count": 2,
     "id": "voidheart:condensing_coil"
   }
 }

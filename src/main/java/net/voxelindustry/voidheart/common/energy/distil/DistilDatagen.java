@@ -14,8 +14,6 @@ import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
-import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
-import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.hoard.CovenantLook;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
@@ -81,37 +79,43 @@ public final class DistilDatagen
 
     /**
      * The Head is raised at the altar over a brewing stand, which no other altar recipe takes; the curb, coils and taps are crafted, since a pit
-     * wants many of them.
+     * wants many of them. Each is dear, set in Void Hardened Plate and Ravenous Gold as the reactor's shell and the pylons are, and each coil binds a
+     * small azurium bundle in listless lead, so a deep pit coiled full is a real investment.
      */
     public static void recipes(EnergyRecipes recipes)
     {
-        var azurium = CrystalBundles.shard(CrystalKind.AZURIUM);
+        var plate = VoidHeartItems.VOID_HARDENED_PLATE;
+        var gold = VoidHeartItems.RAVENOUS_GOLD_INGOT;
         recipes.altar("pit_head", DistilContent.PIT_HEAD, Items.BREWING_STAND,
-                VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
-                azurium, azurium, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT);
+                VoidHeartBlocks.MEDIUM_AZURIUM_BUNDLE, plate, plate, gold, gold,
+                VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.ENDER_SHARD);
 
         var provider = recipes.provider();
         var output = recipes.output();
         var polished = VoidHeartBlocks.VOIDSTONE_POLISHED;
 
-        provider.shaped(RecipeCategory.BUILDING_BLOCKS, DistilContent.PIT_CURB, 8)
-                .pattern("VVV").pattern("VCV").pattern("VVV")
+        provider.shaped(RecipeCategory.BUILDING_BLOCKS, DistilContent.PIT_CURB, 4)
+                .pattern("VPV").pattern("VGV").pattern("VVV")
                 .define('V', polished)
-                .define('C', Items.COPPER_INGOT)
+                .define('P', plate)
+                .define('G', gold)
                 .unlockedBy(provider.getHasName(DistilContent.PIT_HEAD), provider.has(DistilContent.PIT_HEAD))
                 .save(output);
 
-        provider.shaped(RecipeCategory.BUILDING_BLOCKS, DistilContent.CONDENSING_COIL, 2)
-                .pattern("AVA").pattern("VLV").pattern("AVA")
-                .define('A', azurium)
+        provider.shaped(RecipeCategory.BUILDING_BLOCKS, DistilContent.CONDENSING_COIL)
+                .pattern("VLV").pattern("VBV").pattern("VPV")
                 .define('V', polished)
                 .define('L', VoidHeartItems.LISTLESS_LEAD_INGOT)
+                .define('P', plate)
+                .define('B', VoidHeartBlocks.SMALL_AZURIUM_BUNDLE)
                 .unlockedBy(provider.getHasName(DistilContent.PIT_HEAD), provider.has(DistilContent.PIT_HEAD))
                 .save(output);
 
         provider.shaped(RecipeCategory.BUILDING_BLOCKS, DistilContent.PIT_TAP)
-                .pattern(" V ").pattern("VBV").pattern(" V ")
+                .pattern("VPV").pattern("GBG").pattern("VVV")
                 .define('V', polished)
+                .define('P', plate)
+                .define('G', gold)
                 .define('B', Items.BUCKET)
                 .unlockedBy(provider.getHasName(DistilContent.PIT_HEAD), provider.has(DistilContent.PIT_HEAD))
                 .save(output);

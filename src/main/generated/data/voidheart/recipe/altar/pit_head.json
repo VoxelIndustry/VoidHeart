@@ -1,7 +1,7 @@
 {
   "type": "voidheart:altar",
   "aspects": {
-    "voidheart:stillness": 2000
+    "voidheart:stillness": 4000
   },
   "inputs": {
     "minecraft:itemstack": [
@@ -11,27 +11,23 @@
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:voidstone_polished"
+        "item": "voidheart:medium_azurium_bundle"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:voidstone_polished"
+        "item": "voidheart:void_hardened_plate"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:voidstone_polished"
+        "item": "voidheart:void_hardened_plate"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:voidstone_polished"
+        "item": "voidheart:ravenous_gold_ingot"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:azurium_shard"
-      },
-      {
-        "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:azurium_shard"
+        "item": "voidheart:ravenous_gold_ingot"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
@@ -40,6 +36,10 @@
       {
         "identifier": "steamlayer:itemstack_ingredient",
         "item": "voidheart:covetous_copper_ingot"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:ender_shard"
       }
     ]
   },

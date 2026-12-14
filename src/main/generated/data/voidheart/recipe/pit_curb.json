@@ -2,16 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "C": "minecraft:copper_ingot",
+    "G": "voidheart:ravenous_gold_ingot",
+    "P": "voidheart:void_hardened_plate",
     "V": "voidheart:voidstone_polished"
   },
   "pattern": [
-    "VVV",
-    "VCV",
+    "VPV",
+    "VGV",
     "VVV"
   ],
   "result": {
-    "count": 8,
+    "count": 4,
     "id": "voidheart:pit_curb"
   }
 }

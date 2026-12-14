@@ -3,12 +3,14 @@
   "category": "building",
   "key": {
     "B": "minecraft:bucket",
+    "G": "voidheart:ravenous_gold_ingot",
+    "P": "voidheart:void_hardened_plate",
     "V": "voidheart:voidstone_polished"
   },
   "pattern": [
-    " V ",
-    "VBV",
-    " V "
+    "VPV",
+    "GBG",
+    "VVV"
   ],
   "result": {
     "id": "voidheart:pit_tap"
