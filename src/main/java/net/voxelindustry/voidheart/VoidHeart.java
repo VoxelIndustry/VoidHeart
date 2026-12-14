@@ -393,6 +393,9 @@ public class VoidHeart implements ModInitializer
         ServerPlayNetworking.registerGlobalReceiver(OculusEntityPayloads.Request.TYPE, OculusEntityPayloads::handle);
         OculusLeyPayloads.register();
         ServerPlayNetworking.registerGlobalReceiver(OculusLeyPayloads.Request.TYPE, OculusLeyPayloads::handle);
+        net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads.register();
+        ServerPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads.Request.TYPE,
+                net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads::handle);
         OculusSightPayloads.register();
         ServerPlayNetworking.registerGlobalReceiver(OculusSightPayloads.Request.TYPE, OculusSightPayloads::handleSight);
         ServerPlayNetworking.registerGlobalReceiver(OculusSightPayloads.ReliefRequest.TYPE, OculusSightPayloads::handleRelief);
@@ -437,6 +440,7 @@ public class VoidHeart implements ModInitializer
             net.voxelindustry.voidheart.common.content.oculus.OculusMemoryPayloads.clear();
             OculusEntityPayloads.clear();
             OculusLeyPayloads.clear();
+            net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads.clear();
             OculusSightPayloads.clear();
             ShoulderEyes.clear();
             AvengingReach.clear();

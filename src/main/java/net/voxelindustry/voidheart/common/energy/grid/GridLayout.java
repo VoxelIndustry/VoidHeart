@@ -136,6 +136,49 @@ public final class GridLayout
         return count == found.length ? found : Arrays.copyOf(found, count);
     }
 
+    /**
+     * The network the blocks stand in: every pylon whose field covers one of them, and every pylon or lantern joined to those by arcs. Empty when no
+     * field covers any of them, since a lantern holds no field to stand in.
+     */
+    public java.util.BitSet network(Iterable<BlockPos> blocks)
+    {
+        var network = new java.util.BitSet(pylons.size());
+        var frontier = new java.util.ArrayDeque<Integer>();
+        for (var block : blocks)
+        {
+            for (int pylon : covering(block))
+            {
+                if (!network.get(pylon))
+                {
+                    network.set(pylon);
+                    frontier.add(pylon);
+                }
+            }
+        }
+        while (!frontier.isEmpty())
+        {
+            int pylon = frontier.poll();
+            for (int arc : arcsOf(pylon))
+            {
+                int other = arcs[arc][0] == pylon ? arcs[arc][1] : arcs[arc][0];
+                if (!network.get(other))
+                {
+                    network.set(other);
+                    frontier.add(other);
+                }
+            }
+        }
+        return network;
+    }
+
+    /**
+     * How far around itself a pylon of the network lets a table connected to it see: its field, or for a lantern the small bundle it counts as.
+     */
+    public static int sightRadius(Pylon pylon)
+    {
+        return pylon.linkRadius();
+    }
+
     public long[] caps()
     {
         var caps = new long[pylons.size()];

@@ -74,6 +74,8 @@ public final class VoidGridLedger
 
     private final Map<BlockPos, Long>     transit   = new HashMap<>();
     private final Map<BlockPos, Long>     ready     = new HashMap<>();
+    // What of the transit at a position went back from a machine that stopped, which is no source's giving
+    private final Map<BlockPos, Long>     returned  = new HashMap<>();
     private final Map<BlockPos, Consumer> consumers = new HashMap<>();
     private final Map<BlockPos, long[]>   holderUse = new HashMap<>();
     private final Map<Object, Long>       feedHeld  = new HashMap<>();
@@ -83,7 +85,9 @@ public final class VoidGridLedger
     private long[]                    throughputSum = new long[0];
     private long[]                    arcSum        = new long[0];
     private List<Map<BlockPos, Long>> fedSum        = List.of();
+    private final Map<BlockPos, Long> suppliedSum   = new HashMap<>();
     private int                       displayTicks;
+    private int                       suppliedTicks;
 
     /**
      * @param holderPylons every holder inside a field, with the pylons covering it
@@ -104,6 +108,8 @@ public final class VoidGridLedger
         for (int i = 0; i < layout.pylons().size(); i++)
             fedSum.add(new HashMap<>());
         displayTicks = 0;
+        suppliedSum.clear();
+        suppliedTicks = 0;
     }
 
     public GridLayout layout()
@@ -172,6 +178,7 @@ public final class VoidGridLedger
         capLeft = layout.caps();
         holderUse.clear();
         displayTicks++;
+        suppliedTicks++;
 
         var iterator = consumers.entrySet().iterator();
         while (iterator.hasNext())
@@ -185,7 +192,10 @@ public final class VoidGridLedger
                 // Whatever waited for a machine that stopped goes back into the grid from where it stands
                 long left = ready.getOrDefault(entry.getKey(), 0L);
                 if (left > 0)
+                {
                     transit.merge(entry.getKey(), left, Long::sum);
+                    returned.merge(entry.getKey(), left, Long::sum);
+                }
                 ready.remove(entry.getKey());
                 iterator.remove();
             }
@@ -457,6 +467,33 @@ public final class VoidGridLedger
     }
 
     /**
+     * What each source gave into the grid and each holder gave out of its store, per tick on average over the ticks since the last call, then starts
+     * a new window. Feeds are left out, having no place in this level.
+     */
+    public Map<BlockPos, Long> takeSupplied()
+    {
+        int ticks = Math.max(1, suppliedTicks);
+        var supplied = new HashMap<BlockPos, Long>();
+        suppliedSum.forEach((pos, sum) ->
+        {
+            long average = sum / ticks;
+            if (average > 0)
+                supplied.put(pos, average);
+        });
+        suppliedSum.clear();
+        suppliedTicks = 0;
+        return supplied;
+    }
+
+    /**
+     * Every holder inside a field.
+     */
+    public java.util.Set<BlockPos> holders()
+    {
+        return holderPylons.keySet();
+    }
+
+    /**
      * Whether a pylon passing this much on average runs at its cap, so what more its field asks for waits. A twentieth short still counts, since
      * a pylon full only some ticks of the window averages under its cap.
      */
@@ -483,11 +520,13 @@ public final class VoidGridLedger
     public void clear()
     {
         transit.clear();
+        returned.clear();
         ready.clear();
         consumers.clear();
         holderUse.clear();
         feedHeld.clear();
         feedTaken.clear();
+        suppliedSum.clear();
     }
 
     private List<Map.Entry<BlockPos, int[]>> sortedHolders()
@@ -615,10 +654,23 @@ public final class VoidGridLedger
                 {
                     var holder = holders.at(pos);
                     if (holder != null)
-                        holderUse.computeIfAbsent(pos, key -> new long[2])[0] += holder.extract(taken, false);
+                    {
+                        long extracted = holder.extract(taken, false);
+                        holderUse.computeIfAbsent(pos, key -> new long[2])[0] += extracted;
+                        if (extracted > 0)
+                            suppliedSum.merge(pos, extracted, Long::sum);
+                    }
                 }
                 else
                 {
+                    long back = returned.getOrDefault(pos, 0L);
+                    long fromBack = Math.min(taken, back);
+                    if (back > fromBack)
+                        returned.put(pos, back - fromBack);
+                    else
+                        returned.remove(pos);
+                    if (taken > fromBack)
+                        suppliedSum.merge(pos, taken - fromBack, Long::sum);
                     long left = transit.getOrDefault(pos, 0L) - taken;
                     if (left > 0)
                         transit.put(pos, left);

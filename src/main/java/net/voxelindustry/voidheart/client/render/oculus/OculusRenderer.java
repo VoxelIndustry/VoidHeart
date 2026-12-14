@@ -82,13 +82,13 @@ public final class OculusRenderer
     {
     }
 
-    private record ProjectionData(Matrix4fc modelView, float width, float depth, float inverseScale, float height, float presence, float caving)
+    private record ProjectionData(Matrix4fc modelView, float width, float depth, float inverseScale, float height, float presence, float caving, float blueprint)
             implements DynamicGpuDataStorage.DynamicGpuData
     {
         @Override
         public void write(ByteBuffer buffer)
         {
-            Std140Builder.intoBuffer(buffer).putMat4f(modelView).putVec4(width, depth, inverseScale, height).putVec4(presence, caving, 0, 0);
+            Std140Builder.intoBuffer(buffer).putMat4f(modelView).putVec4(width, depth, inverseScale, height).putVec4(presence, caving, blueprint, 0);
         }
     }
 
@@ -206,6 +206,7 @@ public final class OculusRenderer
         OculusBeholderLayer.tick(ticks);
         OculusMarkers.tick(level, ticks);
         OculusLeyLayer.tick(ticks);
+        OculusGridLayer.tick(ticks);
         OculusMemories.tick(ticks);
     }
 
@@ -284,7 +285,7 @@ public final class OculusRenderer
         CompletableFuture.supplyAsync(() ->
                 {
                     long start = System.nanoTime();
-                    var mesh = OculusMesher.mesh(task.snapshot().voxelize());
+                    var mesh = OculusMesher.mesh(task.snapshot().voxelize(), task.snapshot().blueprint);
                     STATS.builds.incrementAndGet();
                     STATS.buildNanos.addAndGet(System.nanoTime() - start);
                     return mesh;
@@ -339,7 +340,7 @@ public final class OculusRenderer
                 continue;
 
             var projection = projectionUbos.writeData(new ProjectionData(projector.modelView(camera.viewRotationMatrix, camera.pos),
-                    projector.width(), projector.depth(), projector.inverseScale(), 1, projector.presence(), projector.cavingBlend()));
+                    projector.width(), projector.depth(), projector.inverseScale(), 1, projector.presence(), projector.cavingBlend(), projector.blueprint() ? 1 : 0));
 
             var chunkData = new ChunkData[meshes.size()];
             var draws = new ArrayList<RenderPass.Draw<GpuBufferSlice[]>>(meshes.size());

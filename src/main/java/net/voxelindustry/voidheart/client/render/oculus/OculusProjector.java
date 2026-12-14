@@ -161,7 +161,10 @@ final class OculusProjector implements AutoCloseable
 
     void update(ClientLevel level, OculusFootprint footprint, OculusView view)
     {
+        boolean wasBlueprint = blueprint();
         this.view = view;
+        if (blueprint() != wasBlueprint)
+            markAllDirty();
         if (!footprint.equals(this.footprint))
         {
             this.footprint = footprint;
@@ -423,6 +426,14 @@ final class OculusProjector implements AutoCloseable
             slot.dirty = true;
     }
 
+    /**
+     * Whether the land is drawn as the grid view's blueprint: while the table lays its network's current over it, and never over a memory.
+     */
+    boolean blueprint()
+    {
+        return view.grid() && memoryId == null;
+    }
+
     void markAllDirty()
     {
         epoch++;
@@ -480,6 +491,7 @@ final class OculusProjector implements AutoCloseable
                     : OculusSnapshot.capture(level, ChunkPos.getX(chunk), ChunkPos.getZ(chunk), windowBottom, scale, tick, sight, anchor);
             if (snapshot == null)
                 continue;
+            snapshot.blueprint = blueprint();
 
             slot.dirty = false;
             slot.building = true;

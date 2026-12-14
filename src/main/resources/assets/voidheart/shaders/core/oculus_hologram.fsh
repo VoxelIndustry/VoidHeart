@@ -10,6 +10,7 @@ uniform sampler2D FootprintMask;
 layout(location = 0) in vec3 holoPos;
 layout(location = 1) in vec4 vertexColor;
 layout(location = 2) flat in uint face;
+layout(location = 3) in vec3 voxelPos;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -30,6 +31,33 @@ const float TOP_FADE = 0.12;
 // Above one, the outer part of the fade keeps all its pixels and only darkens
 const float DISSOLVE_REACH = 1.6;
 
+// The grid view's blueprint: navy paper, the land only drawn by its edges, in lines a constant width on screen
+const vec3 BP_PAPER = vec3(0.030, 0.075, 0.140);
+const vec3 BP_FILL = vec3(0.045, 0.105, 0.195);
+const vec3 BP_FILL_HIGH = vec3(0.070, 0.150, 0.260);
+const vec3 BP_WATER = vec3(0.035, 0.120, 0.250);
+const vec3 BP_UNSEEN = vec3(0.028, 0.062, 0.115);
+const vec3 BP_LINE = vec3(0.60, 0.80, 0.98);
+const vec3 BP_SHORE = vec3(0.35, 0.82, 1.00);
+const vec3 BP_GRID = vec3(0.16, 0.32, 0.52);
+// Line width in pixels, and how much of a line a concave edge, where a wall rises from the face, and land out of sight keep
+const float BP_LINE_PIXELS = 1.2;
+const float BP_CONCAVE = 0.4;
+const float BP_UNSEEN_LINE = 0.4;
+// Dashes a block along the edges of land out of sight
+const float BP_DASHES = 2.0;
+// Lines dimmer low in the window, so higher rims stand out
+const float BP_LINE_LOW = 0.55;
+// How far side faces take the land's face shading
+const float BP_FACE_SHADE = 0.45;
+// Grid lines every few blocks and at every chunk, faded out as they crowd together on screen
+const float BP_GRID_MINOR = 4.0;
+const float BP_GRID_MAJOR = 16.0;
+const float BP_GRID_MINOR_STRENGTH = 0.22;
+const float BP_GRID_MAJOR_STRENGTH = 0.45;
+const uint BP_WATER_KIND = 1u;
+const uint BP_UNSEEN_KIND = 2u;
+
 float hash(vec3 p) {
     p = fract(p * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yxz + 33.33);
@@ -44,6 +72,67 @@ float noise(vec3 p) {
                    mix(hash(cell + vec3(0, 1, 0)), hash(cell + vec3(1, 1, 0)), f.x), f.y),
                mix(mix(hash(cell + vec3(0, 0, 1)), hash(cell + vec3(1, 0, 1)), f.x),
                    mix(hash(cell + vec3(0, 1, 1)), hash(cell + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+// A face's own axes, as OculusMesher.FACES orders them for its edge bits
+vec2 faceUv(uint side, vec3 p) {
+    if (side == 0u) return p.xz;
+    if (side == 1u) return p.zx;
+    if (side == 2u) return p.yx;
+    if (side == 3u) return p.xy;
+    if (side == 4u) return p.zy;
+    return p.yz;
+}
+
+float lineCover(float distance, float pixel) {
+    return 1.0 - smoothstep(BP_LINE_PIXELS * 0.5, BP_LINE_PIXELS * 0.5 + 1.0, distance / max(pixel, 1e-5));
+}
+
+float gridLines(vec2 p, float spacing) {
+    vec2 pixel = max(fwidth(p), vec2(1e-5));
+    vec2 distance = abs(fract(p / spacing + 0.5) - 0.5) * spacing;
+    vec2 cover = 1.0 - smoothstep(0.5, 1.5, distance / pixel);
+    float crowd = smoothstep(5.0, 12.0, spacing / max(pixel.x, pixel.y));
+    return max(cover.x, cover.y) * crowd;
+}
+
+float grid(vec2 p) {
+    return max(gridLines(p, BP_GRID_MINOR) * BP_GRID_MINOR_STRENGTH, gridLines(p, BP_GRID_MAJOR) * BP_GRID_MAJOR_STRENGTH);
+}
+
+vec3 blueprint(uint side, float rim) {
+    uint kind = uint(vertexColor.r * 255.0 + 0.5);
+    uint edges = uint(vertexColor.g * 255.0 + 0.5);
+    float height = clamp(holoPos.y / HoloGeometry.w, 0.0, 1.0);
+    vec3 color = kind == BP_WATER_KIND ? BP_WATER : kind == BP_UNSEEN_KIND ? BP_UNSEEN : mix(BP_FILL, BP_FILL_HIGH, height);
+    color *= mix(1.0, FACE_SHADE[side], BP_FACE_SHADE);
+    if (side == 1u && kind != BP_UNSEEN_KIND) {
+        color += BP_GRID * grid(voxelPos.xz);
+    }
+
+    vec2 uv = faceUv(side, voxelPos);
+    vec2 inside = fract(uv);
+    vec2 pixel = fwidth(uv);
+    // Where a block is only a few pixels across, its every step would hatch the land, so the lines fade
+    float crowd = smoothstep(2.0, 7.0, 1.0 / max(max(pixel.x, pixel.y), 1e-5));
+    float line = 0.0;
+    for (int edge = 0; edge < 4; edge++) {
+        if ((edges & (1u << edge)) == 0u) {
+            continue;
+        }
+        float distance = edge == 0 ? inside.x : edge == 1 ? 1.0 - inside.x : edge == 2 ? inside.y : 1.0 - inside.y;
+        float cover = lineCover(distance, edge < 2 ? pixel.x : pixel.y);
+        if ((edges & (1u << (edge + 4))) != 0u) {
+            cover *= BP_CONCAVE;
+        }
+        if (kind == BP_UNSEEN_KIND) {
+            cover *= BP_UNSEEN_LINE * step(0.5, fract((edge < 2 ? uv.y : uv.x) * BP_DASHES));
+        }
+        line = max(line, cover);
+    }
+    vec3 lineColor = (kind == BP_WATER_KIND ? BP_SHORE : BP_LINE) * mix(BP_LINE_LOW, 1.0, height);
+    color = mix(color, lineColor, line * crowd);
+    return mix(color, BP_PAPER * 0.6, rim * 0.85);
 }
 
 void main() {
@@ -86,10 +175,21 @@ void main() {
     // Back faces are only seen through the cut sides of the land, and the floor lies where the window bottom is empty:
     // both are windows into the void, its stars fixed to the screen
     if (!gl_FrontFacing || side == FLOOR_FACE) {
+        if (HoloState.z > 0.5) {
+            // The blueprint's paper, ruled where the window bottom is empty, plain on the cut sides of the land
+            vec3 paper = gl_FrontFacing ? BP_PAPER + BP_GRID * grid(voxelPos.xz) : BP_PAPER * 0.7;
+            fragColor = vec4(mix(paper, BP_PAPER * 0.6, rim * 0.85), 1.0);
+            return;
+        }
         vec2 cell = floor(gl_FragCoord.xy / 2.0);
         float star = step(0.994, hash(vec3(cell, 7.0)));
         float twinkle = 0.5 + 0.5 * sin(seconds * 2.0 + hash(vec3(cell, 3.0)) * 40.0);
         fragColor = vec4(VOID_COLOR + STAR_COLOR * star * twinkle * 0.8, 1.0);
+        return;
+    }
+
+    if (vertexColor.a >= RELIEF_ALPHA_LIMIT && vertexColor.a < BLUEPRINT_ALPHA_LIMIT) {
+        fragColor = vec4(blueprint(side, rim), 1.0);
         return;
     }
 
