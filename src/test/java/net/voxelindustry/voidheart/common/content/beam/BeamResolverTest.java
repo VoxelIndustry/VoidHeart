@@ -24,7 +24,8 @@ class BeamResolverTest
     @BeforeEach
     void setUp()
     {
-        view = new FakeView();
+        // These tests pin down the old forges, which keep their rules; the new frame's are further down
+        view = new FakeView(ForgeFrame.OLD);
     }
 
     @Test
@@ -38,7 +39,7 @@ class BeamResolverTest
 
         assertThat(resolution.error()).isEmpty();
         assertThat(resolution.result()).isEqualTo(BeamComposition.unattuned(2));
-        assertThat(resolution.itemSource()).contains(pillar);
+        assertThat(resolution.itemSources()).containsExactly(pillar);
         assertThat(resolution.totalPairs()).isEqualTo(2);
         assertThat(resolution.segments()).hasSize(1);
         assertThat(resolution.collectorContributions()).isEmpty();
@@ -436,12 +437,156 @@ class BeamResolverTest
         assertThat(resolution.error()).contains(expected);
     }
 
+    @Test
+    void resolve_givenOldForgeWithConduitColumns_thenTakesThemForMonoliths()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 2);
+        view.emitter(FORGE, Direction.NORTH, 7, BeamNodeKind.PILLAR);
+        view.kinds.replaceAll((pos, kind) -> kind == BeamNodeKind.MONOLITH ? BeamNodeKind.CONDUIT : kind);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.error()).isEmpty();
+        assertThat(resolution.totalPairs()).isEqualTo(2);
+    }
+
+    @Test
+    void graven_givenPillarOnTwoPairTrack_thenPairsEveryFourBlocks()
+    {
+        view = new FakeView(ForgeFrame.GRAVEN);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 2);
+        var pillar = view.emitter(FORGE, Direction.NORTH, 9, BeamNodeKind.PILLAR);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.error()).isEmpty();
+        assertThat(resolution.result()).isEqualTo(BeamComposition.unattuned(2));
+        assertThat(resolution.itemSources()).containsExactly(pillar);
+        assertThat(resolution.tracks().getFirst().pairTops()).containsExactly(FORGE.north(4).above(3), FORGE.north(8).above(3));
+    }
+
+    @Test
+    void graven_givenOldPitch_thenNoPillarAtEnd()
+    {
+        view = new FakeView(ForgeFrame.GRAVEN);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 2);
+        view.emitter(FORGE, Direction.NORTH, 7, BeamNodeKind.PILLAR);
+
+        assertError(FormationError.NO_PILLAR_AT_END);
+    }
+
+    @Test
+    void graven_givenMonolithColumns_thenTooFewMonolith()
+    {
+        view = new FakeView(ForgeFrame.GRAVEN);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.emitter(FORGE, Direction.NORTH, 5, BeamNodeKind.PILLAR);
+        view.kinds.put(FORGE.north(4).east(2), BeamNodeKind.MONOLITH);
+
+        assertError(FormationError.TOO_FEW_MONOLITH);
+    }
+
+    @Test
+    void graven_givenPillarAtEachBranchOfAFocus_thenEachIsAnItemSource()
+    {
+        view = new FakeView(ForgeFrame.GRAVEN);
+        var focus = FORGE.north();
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 0);
+        view.focus(focus, Direction.SOUTH);
+        view.track(focus, Direction.NORTH, 1);
+        var north = view.emitter(focus, Direction.NORTH, 5, BeamNodeKind.PILLAR);
+        view.track(focus, Direction.EAST, 1);
+        var east = view.emitter(focus, Direction.EAST, 5, BeamNodeKind.PILLAR);
+        view.track(focus, Direction.WEST, 2);
+        var west = view.emitter(focus, Direction.WEST, 9, BeamNodeKind.PILLAR);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.error()).isEmpty();
+        assertThat(resolution.itemSources()).containsExactlyInAnyOrder(north, east, west);
+        assertThat(resolution.totalPairs()).isEqualTo(4);
+    }
+
+    /** A pillar can stand right against a focus's input face, on a branch of no pairs, over the one conduit that opens the face. */
+    @Test
+    void graven_givenPillarRightBehindFocus_thenItIsAnItemSource()
+    {
+        view = new FakeView(ForgeFrame.GRAVEN);
+        var focus = FORGE.north();
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 0);
+        view.focus(focus, Direction.SOUTH);
+        view.track(focus, Direction.EAST, 1);
+        var east = view.emitter(focus, Direction.EAST, 5, BeamNodeKind.PILLAR);
+        var behind = view.emitter(focus, Direction.NORTH, 1, BeamNodeKind.PILLAR);
+        view.kinds.put(behind.below(), BeamNodeKind.CONDUIT);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.error()).isEmpty();
+        assertThat(resolution.itemSources()).containsExactlyInAnyOrder(east, behind);
+        assertThat(resolution.totalPairs()).isEqualTo(1);
+    }
+
+    /**
+     * Two tracks crossing in the middle of each other's gaps share the conduit where they meet and the four columns round it, and each still resolves
+     * whole. The first focus sends a long branch north; a chain of foci west of it turns back east and crosses that branch six blocks up, the middle of its
+     * second gap, six blocks along its own.
+     */
+    @Test
+    void graven_givenTwoTracksCrossingMidGap_thenBothResolve()
+    {
+        view = new FakeView(ForgeFrame.GRAVEN);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        var first = FORGE.north(5);
+        view.focus(first, Direction.SOUTH);
+        view.track(first, Direction.NORTH, 3);
+        var longPillar = view.emitter(first, Direction.NORTH, 13, BeamNodeKind.PILLAR);
+
+        view.track(first, Direction.WEST, 0);
+        var a = first.west();
+        view.focus(a, Direction.EAST);
+        view.track(a, Direction.WEST, 1);
+        var b = a.west(5);
+        view.focus(b, Direction.EAST);
+        view.track(b, Direction.NORTH, 0);
+        var c = b.north();
+        view.focus(c, Direction.SOUTH);
+        view.track(c, Direction.NORTH, 1);
+        var d = c.north(5);
+        view.focus(d, Direction.SOUTH);
+        view.track(d, Direction.EAST, 3);
+        var crossingPillar = view.emitter(d, Direction.EAST, 13, BeamNodeKind.PILLAR);
+
+        var crossing = first.north(6).below();
+        assertThat(crossing).isEqualTo(d.east(6).below());
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.error()).isEmpty();
+        assertThat(resolution.itemSources()).containsExactlyInAnyOrder(longPillar, crossingPillar);
+        assertThat(resolution.structureBlocks()).contains(crossing);
+        assertThat(resolution.totalPairs()).isEqualTo(9);
+    }
+
     private static class FakeView implements BeamWorldView
     {
+        final ForgeFrame frame;
         final Map<BlockPos, BeamNodeKind> kinds = new HashMap<>();
         final Map<BlockPos, EssenceType> aspects = new HashMap<>();
         final Map<BlockPos, Direction> facings = new HashMap<>();
         final Map<BlockPos, Direction.Axis> axes = new HashMap<>();
+
+        FakeView(ForgeFrame frame)
+        {
+            this.frame = frame;
+        }
 
         BlockPos at(BlockPos origin, Direction d, int f, int r, int y)
         {
@@ -465,11 +610,12 @@ class BeamResolverTest
         void track(BlockPos origin, Direction d, int segments)
         {
             kinds.put(at(origin, d, 1, 0, -1), BeamNodeKind.CONDUIT);
+            var pitch = frame.pitch();
             for (var i = 0; i < segments; i++)
             {
-                for (var f = 3 * i + 1; f <= 3 * i + 3; f++)
+                for (var f = pitch * i + 1; f <= pitch * (i + 1); f++)
                     kinds.put(at(origin, d, f, 0, -1), BeamNodeKind.CONDUIT);
-                pair(origin, d, 3 * i + 3);
+                pair(origin, d, pitch * (i + 1));
             }
         }
 
@@ -490,7 +636,7 @@ class BeamResolverTest
 
         BlockPos collectorMid(BlockPos origin, Direction d, int pairIndex, EssenceType aspect)
         {
-            var pos = at(origin, d, 3 * pairIndex + 3, 0, 3);
+            var pos = at(origin, d, frame.pitch() * (pairIndex + 1), 0, 3);
             kinds.put(pos, BeamNodeKind.COLLECTOR);
             aspects.put(pos, aspect);
             return pos;
@@ -502,8 +648,8 @@ class BeamResolverTest
                 kinds.put(at(origin, d, f, r, -1), BeamNodeKind.CONDUIT);
             for (var y = 0; y <= 2; y++)
             {
-                kinds.put(at(origin, d, f, -2, y), BeamNodeKind.MONOLITH);
-                kinds.put(at(origin, d, f, 2, y), BeamNodeKind.MONOLITH);
+                kinds.put(at(origin, d, f, -2, y), frame.column());
+                kinds.put(at(origin, d, f, 2, y), frame.column());
             }
         }
 
@@ -529,6 +675,12 @@ class BeamResolverTest
         public Direction.Axis forgeAxis(BlockPos pos)
         {
             return axes.get(pos);
+        }
+
+        @Override
+        public ForgeFrame forgeFrame(BlockPos pos)
+        {
+            return frame;
         }
     }
 }

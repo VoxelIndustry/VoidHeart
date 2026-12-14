@@ -7,6 +7,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.voxelindustry.voidheart.common.content.beam.BeamFocusBlock;
 import net.voxelindustry.voidheart.common.content.beam.BeamNodeKind;
 import net.voxelindustry.voidheart.common.content.beam.BeamWorldView;
+import net.voxelindustry.voidheart.common.content.beam.ForgeFrame;
+import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeBlock;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -50,7 +52,7 @@ public final class SceneBeamView implements BeamWorldView
             return BeamNodeKind.MONOLITH;
         if (state.is(VoidHeartBlocks.VOID_PILLAR))
             return BeamNodeKind.PILLAR;
-        if (state.is(VoidHeartBlocks.SHATTER_FORGE))
+        if (state.getBlock() instanceof ShatterForgeBlock)
             return BeamNodeKind.FORGE;
         if (state.is(VoidHeartBlocks.BEAM_FOCUS))
             return BeamNodeKind.FOCUS;
@@ -76,5 +78,11 @@ public final class SceneBeamView implements BeamWorldView
     public Direction.Axis forgeAxis(BlockPos pos)
     {
         return blocks.get(pos).getValue(BlockStateProperties.HORIZONTAL_AXIS);
+    }
+
+    @Override
+    public ForgeFrame forgeFrame(BlockPos pos)
+    {
+        return blocks.get(pos).getBlock() instanceof ShatterForgeBlock forge ? forge.tier().frame() : ForgeFrame.GRAVEN;
     }
 }

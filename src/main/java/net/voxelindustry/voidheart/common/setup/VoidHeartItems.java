@@ -100,6 +100,7 @@ public class VoidHeartItems
     public static Item RAVENOUS_GOLD_NUGGET;
     public static Item SEETHING_STEEL_INGOT;
     public static Item VOID_HARDENED_PLATE;
+    public static Item STELLAR_CORONA;
     public static Item COVETOUS_COPPER_INGOT;
     public static Item LISTLESS_LEAD_INGOT;
     public static Item AZURIUM_SHARD;
@@ -185,6 +186,8 @@ public class VoidHeartItems
         RAVENOUS_GOLD_NUGGET = registerItem("ravenous_gold_nugget", Item::new);
         SEETHING_STEEL_INGOT = registerItem("seething_steel_ingot", Item::new);
         VOID_HARDENED_PLATE = registerItem("void_hardened_plate", Item::new);
+        STELLAR_CORONA = registerItem("stellar_corona", properties -> new net.voxelindustry.voidheart.common.content.shatterforge.StellarCoronaItem(
+                properties.stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE)));
         COVETOUS_COPPER_INGOT = registerItem("covetous_copper_ingot", Item::new);
         LISTLESS_LEAD_INGOT = registerItem("listless_lead_ingot", Item::new);
         WRIGGLING_BRAIN = registerItem("wriggling_brain", Item::new);

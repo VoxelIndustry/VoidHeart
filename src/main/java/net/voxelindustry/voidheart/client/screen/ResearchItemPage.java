@@ -477,14 +477,17 @@ final class ResearchItemPage
     }
 
     /**
-     * The forge takes a single item, so what it can change into the same thing reads as one choice rather than several recipes.
+     * A forge recipe of one item reads with the others of its size as one choice rather than several recipes; one of several items, each on a pillar of
+     * its own, stands alone.
      */
     private void addMaking(List<RecipeSheet> making)
     {
         var alternatives = new LinkedHashMap<Integer, List<RecipeSheet>>();
         for (var sheet : making)
         {
-            if (sheet.kind() == RecipeSheet.Kind.FORGE)
+            if (sheet.kind() == RecipeSheet.Kind.FORGE && sheet.inputs().size() > 1)
+                sections.add(Section.crafting(Component.translatable("voidheart.page.made.forge_all"), sheet.inputs(), noteOf(sheet)));
+            else if (sheet.kind() == RecipeSheet.Kind.FORGE)
                 alternatives.computeIfAbsent(sheet.monoliths(), monoliths -> new ArrayList<>()).add(sheet);
             else if (!sheet.gridCells().isEmpty())
                 sections.add(Section.grid(Component.translatable("voidheart.page.made.crafting"), sheet.gridCells()));

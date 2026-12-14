@@ -243,7 +243,7 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
 
         var bareTop = new java.util.ArrayList<>(SNOW_ORNAMENTS);
         // What shows items, or draws a render or moving parts, over its top
-        bareTop.addAll(java.util.List.of("void_altar", "void_pillar", "shatter_forge", "oculus_table", "mending_altar", "rune_pedestal",
+        bareTop.addAll(java.util.List.of("void_altar", "void_pillar", "shatter_forge", "graven_shatter_forge", "stellar_shatter_forge", "oculus_table", "mending_altar", "rune_pedestal",
                 "cell_socket", "beam_focus", "void_armor_base", "conveyor", "crystal_cradle", "deep_siphon", "azurium_pylon",
                 "wrought_anchor", "ley_stone", "gnawer", "beholder", "build_projector", "armillary_core", "ravenous_storage",
                 "ravenous_engine", "sarcophagus"));

@@ -55,7 +55,7 @@ public class VoidHeartREIPlugin implements REIClientPlugin
         registry.addWorkstations(OrganMakingCategory.IDENTIFIER, EntryStacks.of(AbominationContent.AMALGAMATION_ORGAN), EntryStacks.of(AbominationContent.ORGAN_FONT));
 
         registry.addWorkstations(AltarRecipeCategory.IDENTIFIER, EntryStacks.of(VoidHeartBlocks.VOID_ALTAR));
-        registry.addWorkstations(ShatterForgeRecipeCategory.IDENTIFIER, EntryStacks.of(VoidHeartBlocks.SHATTER_FORGE));
+        registry.addWorkstations(ShatterForgeRecipeCategory.IDENTIFIER, EntryStacks.of(VoidHeartBlocks.SHATTER_FORGE), EntryStacks.of(VoidHeartBlocks.STELLAR_SHATTER_FORGE));
         registry.addWorkstations(AthanorRecipeCategory.IDENTIFIER, EntryStacks.of(VoidHeartBlocks.ATHANOR));
         registry.addWorkstations(ApparatusComponentsCategory.IDENTIFIER, EntryStacks.of(VoidHeartItems.LESSER_SHIELDING_APPARATUS),
                 EntryStacks.of(VoidHeartItems.GREATER_SHIELDING_APPARATUS), EntryStacks.of(VoidHeartItems.SUPREME_SHIELDING_APPARATUS));
