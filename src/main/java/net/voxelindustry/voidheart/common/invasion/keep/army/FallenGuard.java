@@ -58,7 +58,7 @@ public class FallenGuard extends KeepTroop
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
-        if (comesFromFront(source, SHIELD_HALF_ANGLE))
+        if (!isIllusion() && comesFromFront(source, SHIELD_HALF_ANGLE))
         {
             playSound(SoundEvents.SHIELD_BLOCK.value(), 1, 0.7F + random.nextFloat() * 0.2F);
             if (source.getDirectEntity() instanceof Projectile)

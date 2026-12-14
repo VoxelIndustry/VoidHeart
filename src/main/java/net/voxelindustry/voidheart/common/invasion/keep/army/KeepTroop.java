@@ -4,7 +4,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.voxelindustry.voidheart.common.invasion.keep.apostle.ApostleBalance;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -24,6 +31,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.UUID;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * What every rank of a keep's army shares. Each stands at a post of its fortress, turning only its head, fights whoever comes near and walks back to its post
@@ -36,6 +46,18 @@ public abstract class KeepTroop extends VoidMonster
     public static final int GUARDING = 2;
     public static final int WINDING  = 4;
     public static final int RUSHING  = 8;
+    /** Driven by the Apostle's sermon: faster, harder and heedless, its eyes burning. */
+    public static final int FERVENT  = 16;
+    /** Climbing out of the floor, raised by the Apostle. */
+    public static final int RISING   = 32;
+    /** One of the Apostle's false court, struck and coming apart into cloth and ash. */
+    public static final int UNMADE   = 64;
+
+    private static final Identifier ILLUSION_ID       = Identifier.fromNamespaceAndPath(MODID, "keep_illusion");
+    private static final Identifier FERVOUR_SPEED_ID  = Identifier.fromNamespaceAndPath(MODID, "keep_fervour_speed");
+    private static final Identifier FERVOUR_DAMAGE_ID = Identifier.fromNamespaceAndPath(MODID, "keep_fervour_damage");
+    /** How far an illusion may stand from the one who sees it before it fades. */
+    private static final double ILLUSION_REACH = 48;
 
     private static final EntityDataAccessor<Byte> DATA_POSE = SynchedEntityData.defineId(KeepTroop.class, EntityDataSerializers.BYTE);
 
@@ -52,6 +74,17 @@ public abstract class KeepTroop extends VoidMonster
     /** The way up the keep while it climbs to its top in a wave, and the stop it walks to next. */
     private @Nullable List<BlockPos> climb;
     private int                      climbNext;
+    /** Unsaved: the one player who sees it, while it is one of the Apostle's false court. */
+    private @Nullable UUID           seer;
+    private int                      illusionLeft;
+    private int                      unmaking;
+    private int                      fervourLeft;
+    private int                      risingLeft;
+    /** Raised by the Apostle in its fight, so never saved, like its court. */
+    private boolean                  raised;
+    /** Client only: its own tick count when it was first seen coming apart or climbing out, or -1. */
+    public int                       unmadeSeen = -1;
+    public int                       risingSeen = -1;
 
     protected KeepTroop(EntityType<? extends KeepTroop> type, Level level)
     {
@@ -139,6 +172,17 @@ public abstract class KeepTroop extends VoidMonster
     protected void customServerAiStep(ServerLevel level)
     {
         super.customServerAiStep(level);
+        if (seer != null && keepIllusion(level))
+            return;
+        if (fervourLeft > 0 && --fervourLeft == 0)
+            calm();
+        if (risingLeft > 0)
+        {
+            getNavigation().stop();
+            setDeltaMovement(0, getDeltaMovement().y, 0);
+            if (--risingLeft == 0)
+                setPose(RISING, false);
+        }
         if (orders != null)
             followOrders(level);
         if (post != null && getTarget() != null && distanceToSqr(Vec3.atBottomCenterOf(post)) > LEASH * LEASH)
@@ -193,6 +237,176 @@ public abstract class KeepTroop extends VoidMonster
                     discard();
             }
         }
+    }
+
+    // The Apostle's court
+
+    /**
+     * Makes it one of the Apostle's false court, seen by one player alone and going only for them, its blows landing at a share of the real thing's,
+     * silent, never saved, and coming apart at the first blow on it.
+     */
+    public void makeIllusion(ServerPlayer seer)
+    {
+        this.seer = seer.getUUID();
+        illusionLeft = ApostleBalance.ILLUSION_LASTS;
+        post = null;
+        setSilent(true);
+        var attack = getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null)
+            attack.addOrReplacePermanentModifier(new AttributeModifier(ILLUSION_ID, ApostleBalance.ILLUSION_HURTS - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        setTarget(seer);
+    }
+
+    public boolean isIllusion()
+    {
+        return seer != null;
+    }
+
+    public @Nullable UUID seer()
+    {
+        return seer;
+    }
+
+    /** Whether it is coming apart, struck as one of the false court. */
+    public boolean isUnmade()
+    {
+        return hasPose(UNMADE);
+    }
+
+    /** Begins an illusion coming apart, as a blow shows it false. */
+    public void unmake()
+    {
+        if (seer == null || isUnmade())
+            return;
+        setPose(UNMADE, true);
+        unmaking = 0;
+        setTarget(null);
+        getNavigation().stop();
+    }
+
+    /**
+     * Its days as an illusion: it fades once its seer is gone, far off or no longer fighting, or it has lasted its while, and once coming apart it is gone
+     * after a moment.
+     *
+     * @return whether it is coming apart, so it does nothing else
+     */
+    private boolean keepIllusion(ServerLevel level)
+    {
+        if (isUnmade())
+        {
+            setDeltaMovement(0, getDeltaMovement().y, 0);
+            if (++unmaking >= ApostleBalance.ILLUSION_UNMAKING)
+                discard();
+            return true;
+        }
+        var player = level.getPlayerByUUID(seer);
+        if (--illusionLeft <= 0 || !(player instanceof ServerPlayer seen) || !seen.isAlive() || seen.isSpectator() || distanceToSqr(seen) > ILLUSION_REACH * ILLUSION_REACH)
+        {
+            unmake();
+            return true;
+        }
+        if (getTarget() != seen && canAttack(seen))
+            setTarget(seen);
+        return false;
+    }
+
+    @Override
+    public boolean broadcastToPlayer(ServerPlayer player)
+    {
+        return seer == null ? super.broadcastToPlayer(player) : seer.equals(player.getUUID());
+    }
+
+    @Override
+    public boolean shouldBeSaved()
+    {
+        return seer == null && !raised && super.shouldBeSaved();
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target)
+    {
+        return (seer == null || seer.equals(target.getUUID())) && super.canAttack(target);
+    }
+
+    /** An illusion takes no harm: the first blow from a player shows it false, and nothing else touches it. */
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
+    {
+        if (seer == null)
+            return super.hurtServer(level, source, damage);
+        if (source.getEntity() instanceof ServerPlayer)
+            unmake();
+        return false;
+    }
+
+    /** Drives it with the Apostle's sermon a while: faster and harder, its eyes burning. */
+    public void drive(int ticks)
+    {
+        fervourLeft = Math.max(fervourLeft, ticks);
+        var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        // Transient, so a sermon cut short by the world closing never outlasts it
+        if (speed != null && !speed.hasModifier(FERVOUR_SPEED_ID))
+            speed.addTransientModifier(new AttributeModifier(FERVOUR_SPEED_ID, ApostleBalance.FERVOUR_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        var attack = getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null && !attack.hasModifier(FERVOUR_DAMAGE_ID))
+            attack.addTransientModifier(new AttributeModifier(FERVOUR_DAMAGE_ID, ApostleBalance.FERVOUR_DAMAGE, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        setPose(FERVENT, true);
+    }
+
+    public boolean isFervent()
+    {
+        return hasPose(FERVENT);
+    }
+
+    private void calm()
+    {
+        var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null)
+            speed.removeModifier(FERVOUR_SPEED_ID);
+        var attack = getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null)
+            attack.removeModifier(FERVOUR_DAMAGE_ID);
+        setPose(FERVENT, false);
+    }
+
+    /** Whether the Apostle raised it out of the floor, so it goes with its fight rather than being saved. */
+    public boolean isRaised()
+    {
+        return raised;
+    }
+
+    /** Stands it climbing out of the floor, raised by the Apostle: it holds still until it is out. */
+    public void raise()
+    {
+        raised = true;
+        risingLeft = ApostleBalance.RAISING_TICKS;
+        setPose(RISING, true);
+    }
+
+    @Override
+    public void tick()
+    {
+        super.tick();
+        if (!level().isClientSide())
+            return;
+        if (isUnmade())
+        {
+            if (unmadeSeen < 0)
+                unmadeSeen = tickCount;
+            // Hood cloth and ash, on the seer's own client, the only one that has it
+            for (int each = 0; each < 3; each++)
+                level().addParticle(random.nextInt(3) == 0 ? ParticleTypes.WHITE_ASH : ParticleTypes.ASH, getRandomX(0.6), getRandomY(), getRandomZ(0.6),
+                        0, 0.02, 0);
+            if (tickCount == unmadeSeen)
+                level().addParticle(ParticleTypes.LARGE_SMOKE, getX(), getY() + getBbHeight() / 2, getZ(), 0, 0.03, 0);
+        }
+        if (hasPose(RISING))
+        {
+            if (risingSeen < 0)
+                risingSeen = tickCount;
+        }
+        else
+            risingSeen = -1;
     }
 
     /**
@@ -373,7 +587,8 @@ public abstract class KeepTroop extends VoidMonster
         @Override
         public void tick()
         {
-            if (climbNext >= climb.size())
+            // Ticked every tick, it may run once more after finishing its climb before the selector sees it done
+            if (climb == null || climbNext >= climb.size())
             {
                 climb = null;
                 return;

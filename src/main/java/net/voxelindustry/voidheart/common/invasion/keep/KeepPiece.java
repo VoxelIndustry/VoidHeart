@@ -30,9 +30,23 @@ public record KeepPiece(int index, String name, KeepStage stage, boolean sinks, 
         return KeepPlan.z(places[at]);
     }
 
-    /** How many blocks it rises, from its top just under the ground to where it stands. */
+    /** How many blocks it rises, from its top just under the ground, or under the floor it stands on inside the keep, to where it stands. */
     public int rise()
     {
-        return sinks ? 0 : Math.max(1, top + 1);
+        if (sinks)
+            return 0;
+        return inside() ? top - bottom + 1 : Math.max(1, top + 1);
+    }
+
+    /** Whether it stands on a floor of the keep rather than the ground, and rises out of that floor. */
+    public boolean inside()
+    {
+        return bottom > 0;
+    }
+
+    /** The height of the top of the ground or floor it rises through, from the courtyard's feet. */
+    public int ground()
+    {
+        return inside() ? bottom : 0;
     }
 }

@@ -111,6 +111,7 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(StalkingWraithModel.LAYER, StalkingWraithModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(StalkingWraithMouthModel.LAYER, StalkingWraithMouthModel::createMouthLayer);
         ModelLayerRegistry.registerModelLayer(FallenBishopModel.LAYER, FallenBishopModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.ApostleModel.LAYER, net.voxelindustry.voidheart.client.model.mob.ApostleModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(MalignantBoulderModel.LAYER, MalignantBoulderModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(LegionaryModel.LAYER, LegionaryModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CenturionModel.LAYER, CenturionModel::createBodyLayer);
@@ -207,6 +208,7 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.BILE_POOL, BilePoolRender::new);
         EntityRenderers.register(VoidHeartEntities.VEIL_GATE, VeilGateRender::new);
         EntityRenderers.register(VoidHeartEntities.FALLEN_BISHOP, FallenBishopRender::new);
+        EntityRenderers.register(VoidHeartEntities.APOSTLE, net.voxelindustry.voidheart.client.render.mob.ApostleRender::new);
         EntityRenderers.register(VoidHeartEntities.MALIGNANT_BOULDER, MalignantBoulderRender::new);
         EntityRenderers.register(VoidHeartEntities.LEGIONARY, LegionaryRender::new);
         EntityRenderers.register(VoidHeartEntities.CENTURION, CenturionRender::new);

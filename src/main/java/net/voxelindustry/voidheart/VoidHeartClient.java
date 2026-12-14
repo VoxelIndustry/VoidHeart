@@ -282,6 +282,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.OUTPOST_BEACON_TILE, net.voxelindustry.voidheart.client.render.invasion.OutpostBeamRender::new);
         net.voxelindustry.voidheart.client.render.invasion.InvasionClient.register();
         net.voxelindustry.voidheart.client.render.keep.RisingPieceRender.register();
+        net.voxelindustry.voidheart.client.render.keep.HallFoldRender.register();
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.TUBE_LATTICE_TILE,
                 net.voxelindustry.voidheart.client.render.atelier.TubeLatticeRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.ATELIER_LOCK_TILE,

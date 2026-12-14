@@ -32,6 +32,7 @@ public final class VoidHeartSounds
     public static final MobSounds FALLEN_GUARD        = mob("fallen_guard");
     public static final MobSounds FALLEN_HALLEBARDIER = mob("fallen_hallebardier");
     public static final MobSounds FALLEN_KNIGHT       = mob("fallen_knight");
+    public static final MobSounds APOSTLE             = mob("apostle");
     public static final MobSounds KEEP_BALLISTA       = mob("keep_ballista");
     public static final MobSounds KEEP_TURRET         = mob("keep_turret");
     public static final SoundEvent BALLISTA_LAY         = register("entity.keep_ballista.lay");

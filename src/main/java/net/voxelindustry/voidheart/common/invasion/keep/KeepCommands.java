@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.voxelindustry.voidheart.common.invasion.InvasionContent;
+import net.voxelindustry.voidheart.common.invasion.keep.apostle.HallUnmaking;
+import net.voxelindustry.voidheart.common.invasion.keep.apostle.KeepApostles;
 import net.voxelindustry.voidheart.common.invasion.keep.army.KeepGarrison;
 import net.voxelindustry.voidheart.common.invasion.keep.army.KeepGarrisons;
 import net.voxelindustry.voidheart.common.invasion.keep.army.KeepSortieMarch;
@@ -27,10 +29,11 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * {@code /voidheart invasion keep [where|clear|stage <stage>|rise [all|reset|piece <name>]|garrison [man|disband]|sortie [now|recall]|top
- * |suture [pay <amount>|unwind|wave|close]|outpost [plant [risen]|fall|top]]}: breaks the nearest node as a keep, reports on the nearest keep, removes it,
+ * |suture [pay <amount>|unwind|wave|close]|outpost [plant [risen]|fall|top]|apostle [hall|manifest|court|unmake [unit]|foldback|fervour|slay|reset]]}: breaks the nearest node as a keep, reports on the nearest keep, removes it,
  * sets its clock to a stage, raises its fortress's pieces now, reports on, mans or sends away its garrison, sends or recalls a sortie, stands in its top
  * chamber, reports on, pays, unwinds, sends a wave against or closes its suture, or reports on its outposts, plants one, fells the nearest or stands on
- * its roof, for review.
+ * its roof, or reports on its Apostle, stands in its hall, manifests it, casts its court, turns a part of its hall or folds it all back, preaches its
+ * sermon, slays it or sends the next at once, for review.
  */
 public final class KeepCommands
 {
@@ -74,7 +77,20 @@ public final class KeepCommands
                                 .executes(context -> outpostPlant(context, false))
                                 .then(literal("risen").executes(context -> outpostPlant(context, true))))
                         .then(literal("fall").executes(KeepCommands::outpostFall))
-                        .then(literal("top").executes(KeepCommands::outpostTop)));
+                        .then(literal("top").executes(KeepCommands::outpostTop)))
+                .then(literal("apostle")
+                        .executes(KeepCommands::apostle)
+                        .then(literal("hall").executes(KeepCommands::apostleHall))
+                        .then(literal("manifest").executes(KeepCommands::apostleManifest))
+                        .then(literal("court").executes(KeepCommands::apostleCourt))
+                        .then(literal("unmake")
+                                .executes(context -> apostleUnmake(context, -1))
+                                .then(argument("unit", IntegerArgumentType.integer(0))
+                                        .executes(context -> apostleUnmake(context, IntegerArgumentType.getInteger(context, "unit")))))
+                        .then(literal("foldback").executes(KeepCommands::apostleFoldBack))
+                        .then(literal("fervour").executes(KeepCommands::apostleFervour))
+                        .then(literal("slay").executes(KeepCommands::apostleSlay))
+                        .then(literal("reset").executes(KeepCommands::apostleReset)));
     }
 
     private static int breakNearest(CommandContext<CommandSourceStack> context)
@@ -447,6 +463,145 @@ public final class KeepCommands
         var beacon = KeepOutposts.beaconPos(outpost);
         context.getSource().getEntityOrException().teleportTo(beacon.getX() - 1.5, beacon.getY(), beacon.getZ() + 0.5);
         context.getSource().sendSuccess(() -> Component.literal("On the outpost's roof, by its beacon"), true);
+        return 1;
+    }
+
+    private static int apostle(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        var level = context.getSource().getLevel();
+        var apostle = KeepApostles.apostleOf(level, keep);
+        long wait = keep.apostle().nextAt() - level.getGameTime();
+        String standing = apostle == null
+                ? "No Apostle stands" + (KeepApostles.courtRisen(keep) ? "" : ", its hall not yet risen") + (wait > 0 ? ", the next in " + wait + " ticks" : "")
+                : "The Apostle stands at " + apostle.blockPosition().toShortString() + ", " + (int) apostle.getHealth() + "/" + (int) apostle.getMaxHealth()
+                        + ", parts " + apostle.parts() + ", face " + apostle.face();
+        int busy = KeepApostles.busy(keep);
+        context.getSource().sendSuccess(() -> Component.literal(standing + "; " + KeepApostles.illusions(keep) + " illusions, hall units turned "
+                + Integer.toBinaryString(busy) + " of " + HallUnmaking.of(keep.plan()).units().size()), false);
+        return apostle == null ? 0 : 1;
+    }
+
+    private static int apostleHall(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        if (keep.base() == KeepBreach.NO_BASE)
+        {
+            context.getSource().sendFailure(Component.literal("The keep's ground hasn't been loaded yet"));
+            return 0;
+        }
+        var spot = KeepApostles.hallSpots(keep).getFirst();
+        context.getSource().getEntityOrException().teleportTo(spot.x, spot.y, spot.z);
+        context.getSource().sendSuccess(() -> Component.literal("In the keep's top hall, where the Apostle keeps"), true);
+        return 1;
+    }
+
+    private static int apostleManifest(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        if (keep.base() == KeepBreach.NO_BASE)
+        {
+            context.getSource().sendFailure(Component.literal("The keep's ground hasn't been loaded yet"));
+            return 0;
+        }
+        var apostle = KeepApostles.manifest(context.getSource().getLevel(), keep, context.getSource().getEntity());
+        if (apostle == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Apostle couldn't manifest"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("The Apostle manifests at " + apostle.blockPosition().toShortString()), true);
+        return 1;
+    }
+
+    private static int apostleCourt(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        int cast = KeepApostles.courtNow(context.getSource().getLevel(), keep);
+        if (cast < 0)
+        {
+            context.getSource().sendFailure(Component.literal("No Apostle stands"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("The Apostle holds its false court: " + cast + " illusions"), true);
+        return cast;
+    }
+
+    private static int apostleUnmake(CommandContext<CommandSourceStack> context, int unit)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        var level = context.getSource().getLevel();
+        boolean turned = unit < 0 ? KeepApostles.unmakeOne(level, keep, KeepApostles.apostleOf(level, keep)) : KeepApostles.turn(level, keep, unit);
+        if (!turned)
+        {
+            context.getSource().sendFailure(Component.literal(unit < 0 ? "No part of the hall can turn now" : "That unit is turning or turned, or isn't one"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("Part of the hall turns: " + Integer.toBinaryString(KeepApostles.busy(keep))), true);
+        return 1;
+    }
+
+    private static int apostleFoldBack(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        KeepApostles.foldBack(context.getSource().getLevel(), keep);
+        context.getSource().sendSuccess(() -> Component.literal("The hall folds back"), true);
+        return 1;
+    }
+
+    private static int apostleFervour(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        if (!KeepApostles.sermonNow(context.getSource().getLevel(), keep))
+        {
+            context.getSource().sendFailure(Component.literal("No Apostle stands"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("The Apostle preaches; the Fallen near it burn"), true);
+        return 1;
+    }
+
+    private static int apostleSlay(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        var level = context.getSource().getLevel();
+        var apostle = KeepApostles.apostleOf(level, keep);
+        if (apostle == null)
+        {
+            context.getSource().sendFailure(Component.literal("No Apostle stands"));
+            return 0;
+        }
+        var source = context.getSource().getPlayer() != null ? level.damageSources().playerAttack(context.getSource().getPlayer()) : level.damageSources().genericKill();
+        apostle.hurtServer(level, source, Float.MAX_VALUE);
+        if (apostle.isAlive())
+            apostle.kill(level);
+        context.getSource().sendSuccess(() -> Component.literal("The Apostle falls"), true);
+        return 1;
+    }
+
+    private static int apostleReset(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        KeepApostles.reset(context.getSource().getLevel(), keep);
+        context.getSource().sendSuccess(() -> Component.literal("The keep's next Apostle may manifest at once"), true);
         return 1;
     }
 

@@ -40,6 +40,8 @@ public final class KeepHolding
 {
     /** Tags a troop sent up the tower in a wave, with its keep's node. */
     public static final String WAVE_TAG = "voidheart_keep_wave:";
+    /** Tags the Apostle, its false court and the Fallen it raised, with its keep's node: none is saved, so none outlives its fight. */
+    public static final String COURT_TAG = "voidheart_keep_court:";
     private static final String POST_TAG   = "voidheart_keep_post:";
     private static final String SORTIE_TAG = "voidheart_keep_sortie:";
     /** How often it looks for holders in the chamber, puts the tear back and counts a wave. */
@@ -252,6 +254,7 @@ public final class KeepHolding
     public static void close(ServerLevel level, KeepBreach keep, @Nullable KeepTearTile tear)
     {
         KeepOutposts.fellAll(level, keep);
+        net.voxelindustry.voidheart.common.invasion.keep.apostle.KeepApostles.closed(level, keep);
         KeepState.get(level).remove(keep.node());
         Breaches.scarKeep(level, keep.node());
         for (var mob : level.getEntitiesOfClass(Mob.class, around(level, keep, Math.max(ARMY_REACH, KeepSorties.reach(keep.stage()) + 64)),
@@ -319,7 +322,8 @@ public final class KeepHolding
         {
             String rest = tag.startsWith(WAVE_TAG) ? tag.substring(WAVE_TAG.length())
                     : tag.startsWith(SORTIE_TAG) ? tag.substring(SORTIE_TAG.length())
-                    : tag.startsWith(POST_TAG) ? tag.substring(POST_TAG.length()) : null;
+                    : tag.startsWith(POST_TAG) ? tag.substring(POST_TAG.length())
+                    : tag.startsWith(COURT_TAG) ? tag.substring(COURT_TAG.length()) : null;
             if (rest == null)
                 continue;
             int colon = rest.indexOf(':');

@@ -399,6 +399,62 @@
       }
     ]
   },
+  "entity.apostle.ambient": {
+    "subtitle": "subtitles.voidheart.entity.apostle.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.ambient",
+        "type": "event",
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:entity.illusioner.ambient",
+        "type": "event",
+        "pitch": 0.45
+      },
+      {
+        "name": "minecraft:entity.evoker.celebrate",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.35
+      }
+    ]
+  },
+  "entity.apostle.hurt": {
+    "subtitle": "subtitles.voidheart.entity.apostle.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.hurt",
+        "type": "event",
+        "pitch": 0.45
+      }
+    ]
+  },
+  "entity.apostle.death": {
+    "subtitle": "subtitles.voidheart.entity.apostle.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.evoker.death",
+        "type": "event",
+        "pitch": 0.35
+      },
+      {
+        "name": "minecraft:entity.illusioner.death",
+        "type": "event",
+        "pitch": 0.4
+      }
+    ]
+  },
+  "entity.apostle.step": {
+    "subtitle": "subtitles.voidheart.entity.apostle.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.wool.step",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
   "entity.keep_ballista.ambient": {
     "subtitle": "subtitles.voidheart.entity.keep_ballista.ambient",
     "sounds": [

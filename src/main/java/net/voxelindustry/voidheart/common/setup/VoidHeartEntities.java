@@ -95,6 +95,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenGuard>        FALLEN_GUARD;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenHallebardier> FALLEN_HALLEBARDIER;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenKnight>       FALLEN_KNIGHT;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.apostle.Apostle>          APOSTLE;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista>       KEEP_BALLISTA;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepTurret>         KEEP_TURRET;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.BallistaBolt>       BALLISTA_BOLT;
@@ -605,6 +606,12 @@ public class VoidHeartEntities
                 .eyeHeight(2.1F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(FALLEN_KNIGHT, net.voxelindustry.voidheart.common.invasion.keep.army.FallenKnight.createAttributes());
+        // The keep's preacher, its hood high over a knight's helm, under the halls' four
+        APOSTLE = register("apostle", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.apostle.Apostle::new, MobCategory.MONSTER)
+                .sized(0.9F, 2.8F)
+                .eyeHeight(2.45F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(APOSTLE, net.voxelindustry.voidheart.common.invasion.keep.apostle.Apostle.createAttributes());
 
         KEEP_BALLISTA = register("keep_ballista", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista::new, MobCategory.MONSTER)
                 .sized(1.3F, 1.4F)

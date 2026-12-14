@@ -75,6 +75,7 @@ class MobModelGeometryTest
             new Model("fallen_guard", () -> FallenSoldierModel.createLayer(FallenSoldierModel.Rank.GUARD), "keep/fallen_guard"),
             new Model("fallen_hallebardier", () -> FallenSoldierModel.createLayer(FallenSoldierModel.Rank.HALLEBARDIER), "keep/fallen_hallebardier"),
             new Model("fallen_knight", () -> FallenSoldierModel.createLayer(FallenSoldierModel.Rank.KNIGHT), "keep/fallen_knight"),
+            new Model("apostle", ApostleModel::createBodyLayer, "keep/apostle"),
             new Model("keep_ballista", KeepBallistaModel::createLayer, "keep/keep_ballista"),
             new Model("keep_turret", KeepTurretModel::createLayer, "keep/keep_turret"),
             new Model("ballista_bolt", net.voxelindustry.voidheart.client.render.mob.BallistaBoltRender::createLayer, "keep/keep_ballista"),
@@ -150,7 +151,7 @@ class MobModelGeometryTest
     private static final Set<String> OPENINGS = Set.of(
             "centurion /head#5", "legionary /head#5",
             "fallen_novice /torso#2", "fallen_adept /torso#2", "fallen_adept /torso#3",
-            "fallen_bishop /head#5", "fallen_elder /head#5", "fallen_bishop /left_arm#0", "fallen_bishop /right_arm#0",
+            "fallen_bishop /head#5", "fallen_elder /head#5", "fallen_bishop /left_arm#0", "fallen_bishop /right_arm#0", "apostle /left_arm#0", "apostle /right_arm#0",
             "void_skeleton /body#0", "void_skeleton /head#0",
             "wraith /head#1", "wraith /head#3", "wraith /skirt#0", "wraith /torso#1");
 
