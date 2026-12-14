@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.daedalus;
 import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -88,21 +89,39 @@ public final class KnittingWalls
 
     public static final class Ledger extends SavedData
     {
-        /** Each wall's place and when it knits, one after the other. */
-        private static final Codec<Ledger> CODEC = Codec.LONG.listOf().xmap(Ledger::new, Ledger::flat);
+        /** Each wall waiting, its place and when it knits one after the other, and the places of the walls that knitted. */
+        private static final Codec<Ledger> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
+                Codec.LONG.listOf().fieldOf("due").forGetter(Ledger::flat),
+                Codec.LONG.listOf().optionalFieldOf("knitted", List.of()).forGetter(ledger -> List.copyOf(ledger.knitted))
+        ).apply(instance, Ledger::new));
 
         public static final SavedDataType<Ledger> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "daedalus_knitting_walls"), Ledger::new, CODEC, null);
 
         private final Long2LongOpenHashMap due = new Long2LongOpenHashMap();
+        /** Where a wall knitted: its stone grew back from nothing and gives nothing when taken again. */
+        private final LongOpenHashSet knitted = new LongOpenHashSet();
 
         public Ledger()
         {
         }
 
-        private Ledger(List<Long> flat)
+        private Ledger(List<Long> flat, List<Long> knitted)
         {
             for (int index = 0; index + 1 < flat.size(); index += 2)
                 due.put((long) flat.get(index), (long) flat.get(index + 1));
+            this.knitted.addAll(knitted);
+        }
+
+        void knitted(BlockPos pos)
+        {
+            if (knitted.add(pos.asLong()))
+                setDirty();
+        }
+
+        /** Whether the wall standing here knitted back, and so drops nothing. */
+        public boolean isKnitted(BlockPos pos)
+        {
+            return knitted.contains(pos.asLong());
         }
 
         private List<Long> flat()
@@ -375,6 +394,7 @@ public final class KnittingWalls
                 break;
             var pos = cursor.immutable();
             level.setBlock(pos, planned, Block.UPDATE_ALL);
+            ledger.knitted(pos);
             done.add(entry.getLongKey());
             if (knitted <= 4 || level.getRandom().nextInt(8) == 0)
                 level.playSound(null, pos, VoidHeartSounds.DAEDALUS_WALL_KNIT, SoundSource.BLOCKS, 0.8F, 0.8F + level.getRandom().nextFloat() * 0.3F);
@@ -403,6 +423,17 @@ public final class KnittingWalls
         level.playSound(null, pos, VoidHeartSounds.DAEDALUS_WALL_KNIT, SoundSource.BLOCKS, 1, 0.5F);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(pos.below())), creature.getX(), creature.getY(0.5), creature.getZ(),
                 8, creature.getBbWidth() * 0.5, creature.getBbHeight() * 0.3, creature.getBbWidth() * 0.5, 0.05);
+    }
+
+    /**
+     * Whether this block, about to drop, is a knitted wall of the plan: stone the maze grew back, which drops nothing, so no wall can be mined
+     * for its block over and over.
+     */
+    public static boolean dropsNothing(ServerLevel level, BlockPos pos, BlockState state)
+    {
+        if (level.dimension() != VoidDaedalus.WORLD_KEY || !ledger(level).isKnitted(pos))
+            return false;
+        return state == planned(level, pos);
     }
 
     /** Knits every lost wall within reach of a place now, for review. */

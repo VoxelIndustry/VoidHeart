@@ -133,9 +133,11 @@ public class DaedalusKnittingWallsClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE));
             expect(player.gameMode.destroyBlock(wall), "The player should break the wall at " + wall.toShortString());
             var level = VoidDaedalus.level(minecraft);
             expect(level.getBlockState(wall).isAir(), "The broken wall should leave air");
+            expect(dropsAt(level, wall) > 0, "A wall of the plan broken the first time should drop its block");
             long due = KnittingWalls.ledger(level).dueAt(wall);
             expect(due > level.getGameTime() + WallKnit.KNIT_TICKS - 5, "The broken wall should wait to knit, due " + due + " at " + level.getGameTime());
         });
@@ -145,6 +147,17 @@ public class DaedalusKnittingWallsClientTest implements FabricClientGameTest
         server.runCommand("execute as @a run voidheart daedalus hazard knit now");
         waitFor(context, server, 40, "The wall should knit back as the plan has it", minecraft -> VoidDaedalus.level(minecraft).getBlockState(wall) == planned);
         server.runOnServer(minecraft -> expect(KnittingWalls.ledger(VoidDaedalus.level(minecraft)).dueAt(wall) < 0, "A knitted wall should leave the ledger"));
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            // What the first break dropped, out of the way
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(wall).inflate(8)).forEach(net.minecraft.world.entity.Entity::discard);
+            expect(KnittingWalls.ledger(level).isKnitted(wall), "The wall should be known to have knitted");
+            expect(player(minecraft).gameMode.destroyBlock(wall), "The player should break the knitted wall");
+            expect(dropsAt(level, wall) == 0, "A knitted wall should drop nothing, found " + dropsAt(level, wall));
+        });
+        server.runCommand("execute as @a run voidheart daedalus hazard knit now");
+        waitFor(context, server, 40, "The knitted wall should knit again", minecraft -> VoidDaedalus.level(minecraft).getBlockState(wall) == planned);
 
         // A block the player sets is theirs: broken again, nothing knits in its place
         var placed = server.computeOnServer(minecraft ->
@@ -162,6 +175,11 @@ public class DaedalusKnittingWallsClientTest implements FabricClientGameTest
             expect(player(minecraft).gameMode.destroyBlock(placed), "The player should break their own block");
             expect(KnittingWalls.ledger(VoidDaedalus.level(minecraft)).dueAt(placed) < 0, "A block the player set should never knit");
         });
+    }
+
+    private static int dropsAt(ServerLevel level, BlockPos pos)
+    {
+        return level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1.5)).size();
     }
 
     private static void checkSqueeze(ClientGameTestContext context, TestServerContext server)
