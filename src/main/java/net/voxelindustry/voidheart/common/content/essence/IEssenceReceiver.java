@@ -66,6 +66,35 @@ public interface IEssenceReceiver
     }
 
     /**
+     * Essence a machine has made and gives out, as a collector gives what it gathered: relays send it to machines first, then into stores. Only a
+     * machine, never a store, which already gives out what it holds.
+     *
+     * @return amount of this aspect it has to give
+     */
+    default int yields(EssenceType type)
+    {
+        return 0;
+    }
+
+    /**
+     * @return what it holds of what it yields, full or not, so relays send from the fullest first
+     */
+    default float yieldFill(EssenceType type)
+    {
+        return 0;
+    }
+
+    /**
+     * Takes out essence it {@link #yields(EssenceType) yields}.
+     *
+     * @return amount actually taken out
+     */
+    default int drainYield(EssenceType type, int amount)
+    {
+        return 0;
+    }
+
+    /**
      * @return whether collectors and stores that see it feed it straight, with no relay between; false where taking essence is a deliberate act,
      * such as Contravoid closing a fissure, so it only takes what a relay brings
      */

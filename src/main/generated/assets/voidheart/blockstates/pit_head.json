@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "covenant=false": {
+      "model": "voidheart:block/pit_head"
+    },
+    "covenant=true": {
+      "model": "voidheart:block/pit_head_covenant"
+    }
+  }
+}

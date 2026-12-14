@@ -545,6 +545,7 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.GUNLAYER_RANGEFINDER, net.voxelindustry.voidheart.client.render.GunlayerRangefinderRender::new);
         net.voxelindustry.voidheart.client.render.daedalus.WrithingFoldRender.register();
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.voidtemple.VoidTempleContent.WATCHING_MONOLITH_TILE, net.voxelindustry.voidheart.client.render.voidtemple.WatchingMonolithRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.energy.distil.DistilContent.PIT_HEAD_TILE, net.voxelindustry.voidheart.client.render.energy.PitHazeRender::new);
         EntityRenderers.register(TheatreContent.FALLING_CHANDELIER, net.voxelindustry.voidheart.client.render.theatre.FallingChandelierRender::new);
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "limelight_glare"),
                 net.voxelindustry.voidheart.client.render.theatre.LimelightGlare::extract);

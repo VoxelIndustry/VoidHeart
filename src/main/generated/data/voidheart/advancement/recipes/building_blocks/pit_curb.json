@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_pit_head": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:pit_head"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:pit_curb"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_pit_head"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:pit_curb"
+    ]
+  }
+}

@@ -44,6 +44,7 @@ public final class EnergyCommands
         DeepSiphonContent.registerCommands(energy);
         PearlContent.registerCommands(energy);
         SuperfluidContent.registerCommands(energy);
+        net.voxelindustry.voidheart.common.energy.distil.DistilContent.registerCommands(energy);
 
         builder.then(energy);
     }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/pit_tap",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/pit_tap"
+    },
+    "facing=south": {
+      "model": "voidheart:block/pit_tap",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/pit_tap",
+      "y": 270
+    }
+  }
+}

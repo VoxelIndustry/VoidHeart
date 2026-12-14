@@ -65,6 +65,7 @@ public final class EnergyRei
         TwinVentricleRei.registerDisplays();
         GnawerRei.registerDisplays(registry);
         net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceRei.registerDisplays(registry);
+        net.voxelindustry.voidheart.common.energy.distil.DistilRei.registerDisplays(registry);
         PearlRei.registerDisplays(registry);
         CrystalRei.registerDisplays();
 
