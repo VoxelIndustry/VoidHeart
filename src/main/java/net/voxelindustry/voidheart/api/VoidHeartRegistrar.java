@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.api;
 
+import net.voxelindustry.voidheart.api.abomination.PartDefinition;
 import net.voxelindustry.voidheart.api.essence.Essence;
 import net.voxelindustry.voidheart.api.essence.EssenceDefinition;
 import net.voxelindustry.voidheart.api.rune.CarrierDefinition;
@@ -65,4 +66,14 @@ public interface VoidHeartRegistrar
      * @throws IllegalArgumentException when a cast is already registered for it
      */
     Identifier litanyCast(String path, LitanyCast cast);
+
+    /**
+     * Registers an abomination part under the addon's own namespace. VoidHeart holds at most 64 parts, its own sixteen included. Give it a look with
+     * {@link VoidHeartClientRegistrar#abominationBody}.
+     *
+     * @return its id
+     * @throws IllegalArgumentException when the addon already registered a part of that path
+     * @throws IllegalStateException    when there is no room for another part
+     */
+    Identifier abominationPart(String path, PartDefinition definition);
 }

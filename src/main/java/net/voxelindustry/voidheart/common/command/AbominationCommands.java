@@ -53,7 +53,7 @@ public final class AbominationCommands
                         .then(argument("size", StringArgumentType.word()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(names(FrameSize.values()), suggestions))
                                 .then(argument("form", StringArgumentType.word()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(names(FrameForm.values()), suggestions))
                                         .executes(context -> spawn(context, "", ""))
-                                        .then(argument("parts", StringArgumentType.word())
+                                        .then(argument("parts", StringArgumentType.string())
                                                 .executes(context -> spawn(context, StringArgumentType.getString(context, "parts"), ""))
                                                 .then(argument("stops", StringArgumentType.word())
                                                         .executes(context -> spawn(context, StringArgumentType.getString(context, "parts"),
@@ -100,7 +100,14 @@ public final class AbominationCommands
         var partList = new ArrayList<AbominationPart>();
         for (var name : parts.split("\\+"))
             if (!name.isBlank() && !name.equals("none"))
-                partList.add(parse(AbominationPart.class, name));
+            {
+                // A bare name is the mod's own, an addon's is named by its whole id
+                var part = AbominationPart.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, new com.google.gson.JsonPrimitive(name.toLowerCase(Locale.ROOT)))
+                        .result().orElse(null);
+                if (part == null)
+                    throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(Component.literal("Unknown part: " + name)).create();
+                partList.add(part);
+            }
         var stopSet = EnumSet.noneOf(OrganStop.class);
         var calling = Calling.COMPANION;
         var blood = BloodTier.MAKER;

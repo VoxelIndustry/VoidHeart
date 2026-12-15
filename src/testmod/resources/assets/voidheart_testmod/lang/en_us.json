@@ -18,5 +18,8 @@
   "litany.voidheart_testmod.tidal_call": "Tidal Call",
   "voidheart_testmod.page.litany.tidal_call": "The sea answers: you breathe under water for half a minute.",
   "voidheart_testmod.foretell.litany.does.tidal_call": "Lets you breathe under water for a while",
-  "voidheart_testmod.litany.tidal_call.refusal": "The tide won't come into fire"
+  "voidheart_testmod.litany.tidal_call.refusal": "The tide won't come into fire",
+  "research.voidheart_testmod.crust_lore": "Crust Lore",
+  "research.voidheart_testmod.crust_lore.desc": "A fourth research of the addon's, teaching its abomination part.",
+  "voidheart_testmod.abomination.part.barnacle_crust": "Barnacle Crust"
 }

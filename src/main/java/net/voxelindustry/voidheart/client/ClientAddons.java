@@ -20,5 +20,13 @@ public final class ClientAddons
 
     private record Registrar(String addonId) implements VoidHeartClientRegistrar
     {
+        @Override
+        public void abominationBody(net.minecraft.resources.Identifier part, net.voxelindustry.voidheart.api.abomination.BodyContributor contributor)
+        {
+            var found = net.voxelindustry.voidheart.common.content.abomination.AbominationPart.byId(part);
+            if (found == null)
+                throw new IllegalArgumentException("No abomination part " + part + " is registered");
+            net.voxelindustry.voidheart.client.model.abomination.BodyContributors.register(found, contributor);
+        }
     }
 }

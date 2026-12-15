@@ -207,7 +207,7 @@ class ResearchTreeDataTest
         {
             var item = Identifier.fromNamespaceAndPath("voidheart", reagent.group(1));
             var part = net.voxelindustry.voidheart.common.content.abomination.AbominationPart.valueOf(reagent.group(2));
-            assertThat(granted.get(item)).as("research granting %s", item).isEqualTo(Identifier.fromNamespaceAndPath("voidheart", part.research()));
+            assertThat(granted.get(item)).as("research granting %s", item).isEqualTo(part.research());
             reagents++;
         }
         assertThat(reagents).isEqualTo(net.voxelindustry.voidheart.common.content.abomination.AbominationPart.values().length);

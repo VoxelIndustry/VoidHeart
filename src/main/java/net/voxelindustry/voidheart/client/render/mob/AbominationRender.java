@@ -80,7 +80,7 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
     /** Bodies baked so far, by packed design and seed. */
     private static final Map<Key, AbominationModel> MODELS = new HashMap<>();
 
-    private record Key(int design, long seed)
+    private record Key(int design, long parts, long seed)
     {
     }
 
@@ -136,7 +136,7 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
 
     public static AbominationModel model(AbominationDesign design)
     {
-        return MODELS.computeIfAbsent(new Key(design.pack(), design.seed()), key -> AbominationModel.of(design));
+        return MODELS.computeIfAbsent(new Key(design.pack(), design.partBits(), design.seed()), key -> AbominationModel.of(design));
     }
 
     @Override

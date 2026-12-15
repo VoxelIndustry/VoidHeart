@@ -22,6 +22,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationDesign;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
@@ -196,6 +197,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private @Nullable Abomination preview;
     private final Map<Long, Abomination> keptBodies = new HashMap<>();
     private int                   previewDesign = -1;
+    private long                  previewParts;
     private long                  previewSeed   = -1;
 
     public AmalgamationOrganScreen(AmalgamationOrganMenu menu, Inventory inventory, Component title)
@@ -548,8 +550,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     {
         int weight = 0;
         for (int slot = AmalgamationOrganTile.REAGENT; slot < AmalgamationOrganTile.JAR; slot++)
-            if (menu.slots.get(slot).getItem().getItem() instanceof ReagentItem reagent)
-                weight += reagent.part().weight();
+            if (AbominationPart.ofReagent(menu.slots.get(slot).getItem()) instanceof AbominationPart part)
+                weight += part.weight();
         return weight;
     }
 
@@ -589,7 +591,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             return refused(FRAME_REFUSALS) ? LACK_COLOR : slot.hasItem() || lessonLaid() || menu.playing() ? RULE_COLOR : FRONTIER_COLOR;
         if (slot.index == AmalgamationOrganTile.JAR)
             return refused(AmalgamationOrganTile.REFUSE_NO_JAR) && !menu.frame().isEmpty() ? FRONTIER_COLOR : RULE_COLOR;
-        return slot.hasItem() && !(slot.getItem().getItem() instanceof ReagentItem) ? LACK_COLOR : CELL_LINE;
+        return slot.hasItem() && AbominationPart.ofReagent(slot.getItem()) == null ? LACK_COLOR : CELL_LINE;
     }
 
     /** A pipe for each rank the organ may have: filled for each standing, hollow rose for each the laid frame lacks. */
@@ -939,7 +941,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
 
     private @Nullable Abomination preview(AbominationDesign design)
     {
-        if (preview != null && previewDesign == design.pack() && previewSeed == design.seed())
+        if (preview != null && previewDesign == design.pack() && previewParts == design.partBits() && previewSeed == design.seed())
             return preview;
         if (minecraft.level == null)
             return null;
@@ -951,6 +953,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         body.form(design, null);
         preview = body;
         previewDesign = design.pack();
+        previewParts = design.partBits();
         previewSeed = design.seed();
         return body;
     }
@@ -1051,7 +1054,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private @Nullable Abomination keptBody(AbominationRoster.Sighting sighting)
     {
         var design = sighting.design();
-        long key = design.seed() * 31 + design.pack();
+        long key = (design.seed() * 31 + design.pack()) * 31 + design.partBits();
         var body = keptBodies.get(key);
         if (body == null)
         {

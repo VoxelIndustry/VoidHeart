@@ -30,6 +30,10 @@ import net.voxelindustry.voidheart.api.rune.Tempering;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.voxelindustry.voidheart.api.abomination.PartAbilities;
+import net.voxelindustry.voidheart.api.abomination.PartDefinition;
+import net.voxelindustry.voidheart.api.abomination.PartStats;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -50,6 +54,10 @@ import java.util.List;
  * <p>
  * Its litany, the Tidal Call, is Brine and a Harpoon touching, taught by Tide Lore: a staff of it lets its caster breathe under water a while, and won't
  * answer one standing in fire.
+ * <p>
+ * Its abomination part, the Barnacle Crust, taught by Crust Lore and paid for with prismarine crystals: a crust of barnacles that gives the body more health
+ * and armor and slows it, crusts over whatever it strikes and slows it, and wets the body's fire out. Its look, plates of crust down the back and over the
+ * head, is registered on the client.
  */
 public class TestAddon implements VoidHeartAddon
 {
@@ -68,6 +76,11 @@ public class TestAddon implements VoidHeartAddon
     public static Identifier soundGlyph;
     public static Identifier conch;
     public static Identifier tidalCall;
+    public static Identifier barnacleCrust;
+
+    /** The tag a creature struck by a crusted body carries, and the tag the crust leaves on its body as it ticks, for the game tests to find. */
+    public static final String ENCRUSTED   = MOD_ID + ".encrusted";
+    public static final String CRUST_WORKS = MOD_ID + ".crust_works";
 
     /** The tag the Tidal Call leaves on its caster, for the game tests to find. */
     public static final String TIDE_CALLED = MOD_ID + ".tide_called";
@@ -108,6 +121,9 @@ public class TestAddon implements VoidHeartAddon
         conch = registrar.runeCarrier("conch", CarrierDefinition.of(SlateSize.LESSER, 60,
                 TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "conches")), soundGlyph));
         tidalCall = registrar.litanyCast("tidal_call", new TidalCall());
+        barnacleCrust = registrar.abominationPart("barnacle_crust", PartDefinition.of(1, Identifier.fromNamespaceAndPath(MOD_ID, "crust_lore"),
+                TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "barnacle_crusts")), new PartStats(1.25, 1, 0.9, 4, 0.1))
+                .withAbilities(new BarnacleCrust()));
         UseItemCallback.EVENT.register((player, level, hand) ->
         {
             var stack = player.getItemInHand(hand);
@@ -189,6 +205,24 @@ public class TestAddon implements VoidHeartAddon
         public Component refusal(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.player.Player caster)
         {
             return caster.isOnFire() ? Component.translatable(MOD_ID + ".litany.tidal_call.refusal") : null;
+        }
+    }
+
+    private static final class BarnacleCrust implements PartAbilities
+    {
+        @Override
+        public void tick(PathfinderMob body)
+        {
+            body.addTag(CRUST_WORKS);
+            if (body.isOnFire() && body.tickCount % 20 == 0)
+                body.clearFire();
+        }
+
+        @Override
+        public void struck(PathfinderMob body, LivingEntity target)
+        {
+            target.addTag(ENCRUSTED);
+            target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 60));
         }
     }
 

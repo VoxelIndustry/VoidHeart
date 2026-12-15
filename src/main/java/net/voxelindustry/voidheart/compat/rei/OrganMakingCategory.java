@@ -9,6 +9,7 @@ import me.shedaniel.rei.api.client.registry.display.DisplayCategory;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
 import me.shedaniel.rei.api.common.util.EntryStacks;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
@@ -87,7 +88,7 @@ public class OrganMakingCategory implements DisplayCategory<OrganMakingDisplay>
         return switch (parts[0])
         {
             case "frame" -> frame(FrameSize.valueOf(parts[1].toUpperCase(Locale.ROOT)), FrameForm.valueOf(parts[2].toUpperCase(Locale.ROOT)));
-            case "part" -> part(AbominationPart.valueOf(parts[1].toUpperCase(Locale.ROOT)));
+            case "part" -> part(OrganMakingDisplay.part(parts[1]));
             default -> blood(BloodTier.valueOf(parts[1].toUpperCase(Locale.ROOT)));
         };
     }
@@ -106,7 +107,7 @@ public class OrganMakingCategory implements DisplayCategory<OrganMakingDisplay>
     private static List<Component> part(AbominationPart part)
     {
         return List.of(
-                Component.translatable(MODID + ".abomination.part." + part.getSerializedName()),
+                Component.translatable(part.translationKey()),
                 line("organ.weight", part.weight()),
                 researched(part.research()));
     }
@@ -117,12 +118,12 @@ public class OrganMakingCategory implements DisplayCategory<OrganMakingDisplay>
         var budget = line("organ.budget", AbominationBalance.budget(blood));
         if (blood == BloodTier.MAKER)
             return List.of(name, budget, line("organ.bled"));
-        return List.of(name, budget, line("organ.bottle", AbominationBalance.BOTTLE_DRAUGHTS), researched(blood == BloodTier.QUICKENED ? "quickened_blood" : "ichor"));
+        return List.of(name, budget, line("organ.bottle", AbominationBalance.BOTTLE_DRAUGHTS), researched(Identifier.fromNamespaceAndPath(MODID, blood == BloodTier.QUICKENED ? "quickened_blood" : "ichor")));
     }
 
-    private static Component researched(String research)
+    private static Component researched(Identifier research)
     {
-        return Component.translatable(MODID + ".research.locked", Component.translatable("research." + MODID + "." + research));
+        return Component.translatable(MODID + ".research.locked", Component.translatable("research." + research.getNamespace() + "." + research.getPath()));
     }
 
     private static Component line(String key, Object... args)

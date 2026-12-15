@@ -199,6 +199,9 @@ public final class AbominationBodyPlan
             trims(design.form(), random, bones, length, width, height, seat);
         if (design.has(AbominationPart.SPINES))
             spines(design.size(), random, bones, length, width, height, seat);
+        // Addons' parts last, from a random of their own, so a body's own parts keep the look they had
+        BodyContributors.build(design.parts(), design.size(), design.seed(), length, width, height, head.width(), head.height(), head.depth(), head.top(),
+                head.front(), seat, bones);
         return new Plan(List.copyOf(bones));
     }
 

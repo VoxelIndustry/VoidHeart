@@ -189,6 +189,34 @@ class MobModelGeometryTest
                     kits.add(new Model("abomination_mouth_%s_%s_%d".formatted(size.getSerializedName(), form.getSerializedName(), seed),
                             () -> AbominationModel.layer(plan), "abomination/" + form.getSerializedName()));
                 }
+        // An addon's part, its boxes laid on the grid the body's own keep to and set proud of it, on every size, form and many seeds
+        var crest = net.voxelindustry.voidheart.common.content.abomination.FakeParts.CREST;
+        net.voxelindustry.voidheart.client.model.abomination.BodyContributors.registerForTests(crest, (frame, random, body) ->
+        {
+            int plates = Math.max(2, Math.round(frame.length() / 6));
+            for (int i = 0; i < plates; i++)
+            {
+                float z = -frame.length() / 2 + 1 + i * (frame.length() - 2) / plates;
+                if (frame.saddled() && z + 2 > frame.seatFront() && z < frame.seatBack())
+                    continue;
+                body.onTorso("plate_" + i, net.voxelindustry.voidheart.api.abomination.BodyRegion.TRIM, -1, -frame.height() / 2 - 2, z, 2, 2, 2);
+            }
+            body.onHead("knob", net.voxelindustry.voidheart.api.abomination.BodyRegion.HORN, -1, frame.headTop() - 1, frame.headFront() + 1, 2, 1, 2);
+        });
+        var crestSets = List.of(List.of(crest), List.of(crest, AbominationPart.HORNS, AbominationPart.SPINES),
+                List.of(crest, AbominationPart.SADDLE_BACK, AbominationPart.WINGS));
+        for (var size : FrameSize.values())
+            for (var form : FrameForm.values())
+                for (int seed = 0; seed < crestSets.size() * 3; seed++)
+                {
+                    var design = new AbominationDesign(size, form, BloodTier.MAKER, crestSets.get(seed % crestSets.size()), Set.of(), Calling.COMPANION,
+                            seed * 15485863L + size.ordinal() * 13 + form.ordinal() + 3);
+                    var plan = AbominationBodyPlan.of(design);
+                    if (plan.bones().stream().noneMatch(bone -> bone.name().startsWith("addon_addon_crest_knob")))
+                        throw new AssertionError("The addon's part is missing from " + design);
+                    kits.add(new Model("abomination_addon_%s_%s_%d".formatted(size.getSerializedName(), form.getSerializedName(), seed),
+                            () -> AbominationModel.layer(plan), "abomination/" + form.getSerializedName()));
+                }
         return kits.stream();
     }
 

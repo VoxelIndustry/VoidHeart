@@ -105,6 +105,14 @@ public final class Addons
         }
 
         @Override
+        public Identifier abominationPart(String path, net.voxelindustry.voidheart.api.abomination.PartDefinition definition)
+        {
+            var id = Identifier.fromNamespaceAndPath(addonId, path);
+            AddonParts.register(id, definition);
+            return id;
+        }
+
+        @Override
         public Identifier runeCarrier(String path, CarrierDefinition definition)
         {
             var id = Identifier.fromNamespaceAndPath(addonId, path);

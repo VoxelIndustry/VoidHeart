@@ -93,6 +93,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 {
     private static final EntityDataAccessor<Integer> DATA_DESIGN  = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long>    DATA_SEED    = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long>    DATA_PARTS   = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
     /** Its chime, synced so the link can be drawn to whoever looks at it or the chime. */
     private static final EntityDataAccessor<Optional<BlockPos>> DATA_CHIME = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Boolean> DATA_STUNNED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
@@ -242,6 +243,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         navigation = this.design.has(AbominationPart.HOOKED_LEGS) ? new WallClimberNavigation(this, level()) : new GroundPathNavigation(this, level());
         navigation.setCanFloat(floats());
         entityData.set(DATA_DESIGN, this.design.pack());
+        entityData.set(DATA_PARTS, this.design.partBits());
         entityData.set(DATA_SEED, this.design.seed());
         applyStats();
         if (level() instanceof ServerLevel level)
@@ -277,6 +279,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         super.defineSynchedData(builder);
         builder.define(DATA_DESIGN, 0);
         builder.define(DATA_SEED, 0L);
+        builder.define(DATA_PARTS, 0L);
         builder.define(DATA_CHIME, Optional.empty());
         builder.define(DATA_STUNNED, false);
         builder.define(DATA_RAMMING, false);
@@ -287,9 +290,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor)
     {
         super.onSyncedDataUpdated(accessor);
-        if (level().isClientSide() && (DATA_DESIGN.equals(accessor) || DATA_SEED.equals(accessor)))
+        if (level().isClientSide() && (DATA_DESIGN.equals(accessor) || DATA_SEED.equals(accessor) || DATA_PARTS.equals(accessor)))
         {
-            design = AbominationDesign.unpack(entityData.get(DATA_DESIGN), entityData.get(DATA_SEED));
+            design = AbominationDesign.unpack(entityData.get(DATA_DESIGN), entityData.get(DATA_PARTS), entityData.get(DATA_SEED));
             stats = AbominationStats.of(design);
         }
     }
@@ -1022,7 +1025,12 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             stunGrace--;
         super.tick();
         if (level() instanceof ServerLevel level && isAlive())
+        {
             weaponsTick(level);
+            for (var part : design.parts())
+                if (part.behaviour() != null)
+                    part.behaviour().tick(this);
+        }
         if (level().isClientSide() && isStunned() && random.nextInt(2) == 0)
             level().addParticle(ParticleTypes.ELECTRIC_SPARK, getRandomX(0.7), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.7),
                     (random.nextDouble() - 0.5) * 0.2, random.nextDouble() * 0.15, (random.nextDouble() - 0.5) * 0.2);
@@ -1465,6 +1473,10 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             playSound(VoidHeartSounds.ABOMINATION_BITE, 1, getVoicePitch());
         if (hurt && stats.biteMend() > 0 && target instanceof LivingEntity living)
             heal((float) (Math.max(0, before - living.getHealth()) * stats.biteMend()));
+        if (hurt && target instanceof LivingEntity living)
+            for (var part : design.parts())
+                if (part.behaviour() != null)
+                    part.behaviour().struck(this, living);
         return hurt;
     }
 

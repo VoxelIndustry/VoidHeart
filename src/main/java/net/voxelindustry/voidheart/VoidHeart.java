@@ -515,6 +515,7 @@ public class VoidHeart implements ModInitializer
         EssenceRegistry.register();
         net.voxelindustry.voidheart.common.content.rune.Glyphs.register();
         net.voxelindustry.voidheart.common.content.rune.RuneCarriers.register();
+        net.voxelindustry.voidheart.common.content.abomination.AbominationParts.register();
 
         // Last, so addons find every built-in registered
         net.voxelindustry.voidheart.common.addon.Addons.register();

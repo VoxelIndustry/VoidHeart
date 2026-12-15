@@ -47,6 +47,15 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
         return stops.contains(stop);
     }
 
+    /** Whether it holds a part of the mod's own of this kind. */
+    public boolean has(BuiltInPart part)
+    {
+        for (var held : parts)
+            if (held.kind() == part)
+                return true;
+        return false;
+    }
+
     /** The parts' whole weight on the blood's budget. */
     public int weight()
     {
@@ -59,25 +68,26 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
     }
 
     /**
-     * Everything but the seed in one int, for the client to build the body from: 2 bits each of size, form, blood and calling, then a bit per stop, then a bit
-     * per part. Never saved, so the enums' order only has to agree between a client and its server.
+     * Everything but the parts and the seed in one int, for the client to build the body from: 2 bits each of size, form, blood and calling, then a bit per
+     * stop. Never saved, so the enums' order only has to agree between a client and its server.
      */
     public int pack()
     {
         int bits = size.ordinal() | form.ordinal() << 2 | blood.ordinal() << 4 | calling.ordinal() << 6;
         for (var stop : stops)
             bits |= 1 << 8 + stop.ordinal();
-        for (var part : parts)
-            bits |= 1 << 12 + part.ordinal();
         return bits;
     }
 
-    public static AbominationDesign unpack(int bits, long seed)
+    /** Its parts as a bit per part's id in the registry, which both sides agree on. */
+    public long partBits()
     {
-        var parts = new ArrayList<AbominationPart>();
-        for (var part : AbominationPart.values())
-            if ((bits & 1 << 12 + part.ordinal()) != 0)
-                parts.add(part);
+        return AbominationParts.bits(parts);
+    }
+
+    public static AbominationDesign unpack(int bits, long partBits, long seed)
+    {
+        var parts = AbominationParts.ofBits(partBits);
         var stops = EnumSet.noneOf(OrganStop.class);
         for (var stop : OrganStop.values())
             if ((bits & 1 << 8 + stop.ordinal()) != 0)

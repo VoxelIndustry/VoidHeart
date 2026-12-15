@@ -119,8 +119,24 @@ public record AbominationStats(double health, double damage, double speed, doubl
         double flySpeed = design.has(AbominationPart.WINGS) ? speed * WINGS_FLY_SHARE : 0;
         double swimSpeed = design.has(AbominationPart.FINS) ? speed * FINS_SWIM_SHARE : 0;
         double waterEfficiency = design.has(AbominationPart.FINS) ? FINS_WATER_EFFICIENCY : 0;
-        return new AbominationStats(health, damage, speed, armor, scale, followRange, regen, fireTaken, magicTaken, physicalTaken, killMend, biteMend,
+        var stats = new AbominationStats(health, damage, speed, armor, scale, followRange, regen, fireTaken, magicTaken, physicalTaken, killMend, biteMend,
                 chaseRange, carrySlots, flySpeed, swimSpeed, waterEfficiency, AbominationBalance.stepHeight(size), knockbackResist, spinesShare, hearRange);
+        // An addon's parts tune what the rest set, each in turn
+        for (var part : design.parts())
+            if (part.behaviour() != null)
+                stats = part.behaviour().stats(design, stats);
+        return stats;
+    }
+
+    /**
+     * The same body with its health, blows and speed multiplied and armor and knockback resistance added to, as an addon's part tunes it. Winged and finned
+     * bodies keep their push through the air and water in step with their speed.
+     */
+    public AbominationStats tuned(double healthFactor, double damageFactor, double speedFactor, double armorAdded, double knockbackAdded)
+    {
+        return new AbominationStats(health * healthFactor, damage * damageFactor, speed * speedFactor, armor + armorAdded, scale, followRange, regen, fireTaken,
+                magicTaken, physicalTaken, killMend, biteMend, chaseRange, carrySlots, flySpeed * speedFactor, swimSpeed * speedFactor, waterEfficiency,
+                stepHeight, Math.min(1, knockbackResist + knockbackAdded), spinesShare, hearRange);
     }
 
     /**
