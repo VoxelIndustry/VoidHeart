@@ -276,10 +276,55 @@ public class ContravoidReactorTile extends TileBase
         level.playSound(null, top, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 1F, 0.6F);
     }
 
+    /**
+     * Fails it at once, for review, its scar sized by what its intakes hold, or by the fills and fuel given.
+     */
+    public ReactorScar failNow(ServerLevel level, @Nullable Float contravoidFill, @Nullable Float essenceFill, @Nullable ReactorEssence aftermath)
+    {
+        var fuel = fuel(level);
+        var scar = scarOf(level, fuel);
+        scar = new ReactorScar(scar.id(), scar.x(), scar.y(), scar.z(), scar.start(),
+                contravoidFill != null ? ReactorScar.deadRadius(contravoidFill) : scar.radius(),
+                contravoidFill != null ? contravoidFill : scar.contravoidFill(),
+                essenceFill != null ? essenceFill : scar.essenceFill(),
+                aftermath != null ? aftermath : scar.aftermath(), false);
+        fail(level, fuel, scar);
+        return scar;
+    }
+
+    /**
+     * The scar its failure leaves now, read from its intakes before they lose their fuel.
+     */
+    private ReactorScar scarOf(ServerLevel level, Fuel fuel)
+    {
+        var contravoidFill = fuel.contravoid() == null ? 0F : (float) fuel.contravoid().amount() / ReactorBalance.INTAKE_TANK;
+        float essenceFill = 0;
+        var aftermath = burning;
+        if (fuel.essence() != null)
+        {
+            var held = fuel.essence().burnable();
+            if (held != null)
+                aftermath = held;
+            essenceFill = held == ReactorEssence.ALLICIUM
+                          ? (float) fuel.essence().fuel() / ((long) ReactorBalance.INTAKE_SHARDS * ReactorBalance.SHARD_PAIRS)
+                          : (float) fuel.essence().amount() / ReactorBalance.INTAKE_TANK;
+        }
+        var pos = worldPosition;
+        return ReactorScar.left(ReactorScars.get(level).nextId(), pos.getX(), pos.getY(), pos.getZ(), level.getGameTime(),
+                contravoidFill, essenceFill, aftermath);
+    }
+
     private void fail(ServerLevel level, Fuel fuel)
     {
+        fail(level, fuel, scarOf(level, fuel));
+    }
+
+    private void fail(ServerLevel level, Fuel fuel, ReactorScar scar)
+    {
         var pos = worldPosition;
-        VoidHeart.LOGGER.info("A Contravoid reactor failed at " + pos.toShortString() + " in " + level.dimension().identifier());
+        VoidHeart.LOGGER.info("A Contravoid reactor failed at " + pos.toShortString() + " in " + level.dimension().identifier()
+                              + ", leaving a dead zone of " + Math.round(scar.radius()) + " blocks and " + scar.aftermath() + "'s aftermath");
+        ReactorScars.get(level).add(level, scar);
 
         if (fuel.contravoid() != null)
             fuel.contravoid().loseFuel();

@@ -83,6 +83,34 @@ public final class ReactorBalance
      */
     public static final int RECOVER_FUEL = 20;
 
+    /**
+     * Guess: the dead zone's radius, from an empty Contravoid intake to a full one. Even a dry intake leaves the least of each range.
+     */
+    public static final float DEAD_ZONE_MIN_RADIUS = 8;
+    public static final float DEAD_ZONE_MAX_RADIUS = 32;
+
+    /**
+     * Guess: how long the dead zone stands, in ticks, from an empty Contravoid intake to a full one.
+     */
+    public static final int DEAD_ZONE_MIN_TICKS = 10 * 60 * 20;
+    public static final int DEAD_ZONE_MAX_TICKS = 30 * 60 * 20;
+
+    /**
+     * Guess: the share of its time, at the end, over which the dead zone's edge closes in to the wound.
+     */
+    public static final float DEAD_ZONE_CLOSING = 1 / 3F;
+
+    /**
+     * Guess: how long the fuel's aftermath lasts, in ticks, from an empty essence intake to a full one.
+     */
+    public static final int AFTERMATH_MIN_TICKS = 5 * 60 * 20;
+    public static final int AFTERMATH_MAX_TICKS = 15 * 60 * 20;
+
+    /**
+     * Guess: how far the aftermath reaches from the wound, whatever the dead zone's own size.
+     */
+    public static final float AFTERMATH_RADIUS = DEAD_ZONE_MAX_RADIUS;
+
     private ReactorBalance()
     {
     }

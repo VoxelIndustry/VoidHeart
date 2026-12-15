@@ -75,11 +75,14 @@ public final class ContravoidReactorContent
         REACTOR_INTAKE_MENU = net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.MENU,
                 net.minecraft.resources.Identifier.fromNamespaceAndPath(net.voxelindustry.voidheart.VoidHeart.MODID, "reactor_intake"),
                 new net.fabricmc.fabric.api.menu.v1.ExtendedMenuType<>(ReactorIntakeMenu::new, net.minecraft.core.BlockPos.STREAM_CODEC));
+
+        ReactorScars.registerPayloads();
+        ReactorScars.register();
     }
 
     /**
      * /voidheart energy reactor fill &lt;pos&gt; &lt;contravoid|stillness|fiery|suffering|allicium&gt; &lt;amount&gt; puts fuel straight into the intakes of
-     * the reactor at pos (its core, or any block of its shell), for review; allicium is counted in shards.
+     * the reactor at pos (its core, or any block of its shell), for review; allicium is counted in shards. fail and scars review failures.
      */
     public static void registerCommands(LiteralArgumentBuilder<CommandSourceStack> energy)
     {
@@ -92,7 +95,93 @@ public final class ContravoidReactorContent
                                                 .executes(ContravoidReactorContent::fill)))))
                 .then(literal("seed")
                         .then(argument("pos", BlockPosArgument.blockPos())
-                                .executes(ContravoidReactorContent::seed))));
+                                .executes(ContravoidReactorContent::seed)))
+                .then(literal("fail")
+                        .then(argument("pos", BlockPosArgument.blockPos())
+                                .executes(context -> failNow(context, false))
+                                .then(argument("contravoid", IntegerArgumentType.integer(0, 100))
+                                        .then(argument("essence", IntegerArgumentType.integer(0, 100))
+                                                .then(argument("fuel", StringArgumentType.word())
+                                                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(AFTERMATHS, builder))
+                                                        .executes(context -> failNow(context, true)))))))
+                .then(literal("scars")
+                        .executes(ContravoidReactorContent::listScars)
+                        .then(literal("clear")
+                                .executes(ContravoidReactorContent::clearScars))));
+    }
+
+    private static final List<String> AFTERMATHS = List.of("stillness", "fiery", "suffering", "allicium");
+
+    /**
+     * /voidheart energy reactor fail &lt;pos&gt; [&lt;contravoid%&gt; &lt;essence%&gt; &lt;fuel&gt;] fails the reactor at pos at once, for review, its scar
+     * sized by what its intakes hold or by the fills and fuel given.
+     */
+    private static int failNow(CommandContext<CommandSourceStack> context, boolean given) throws CommandSyntaxException
+    {
+        var source = context.getSource();
+        var pos = BlockPosArgument.getLoadedBlockPos(context, "pos");
+        var level = source.getLevel();
+        var core = level.getBlockEntity(pos) instanceof ContravoidReactorTile tile ? tile : ContravoidReactorTile.coreAround(level, pos);
+        if (core == null)
+        {
+            source.sendFailure(Component.literal("No Contravoid Reactor at " + pos.toShortString()));
+            return 0;
+        }
+        Float contravoid = null;
+        Float essence = null;
+        ReactorEssence aftermath = null;
+        if (given)
+        {
+            var name = StringArgumentType.getString(context, "fuel");
+            if (!AFTERMATHS.contains(name))
+            {
+                source.sendFailure(Component.literal("A reactor burns stillness, fiery, suffering or allicium"));
+                return 0;
+            }
+            aftermath = ReactorEssence.valueOf(name.toUpperCase(java.util.Locale.ROOT));
+            contravoid = IntegerArgumentType.getInteger(context, "contravoid") / 100F;
+            essence = IntegerArgumentType.getInteger(context, "essence") / 100F;
+        }
+        var scar = core.failNow(level, contravoid, essence, aftermath);
+        source.sendSuccess(() -> Component.literal("The reactor failed: " + describe(scar, level.getGameTime())), true);
+        return 1;
+    }
+
+    /**
+     * /voidheart energy reactor scars lists the scars in the caller's level.
+     */
+    private static int listScars(CommandContext<CommandSourceStack> context)
+    {
+        var source = context.getSource();
+        var level = source.getLevel();
+        var scars = ReactorScars.get(level).all();
+        if (scars.isEmpty())
+        {
+            source.sendSuccess(() -> Component.literal("No reactor scars in this level"), false);
+            return 0;
+        }
+        for (var scar : scars)
+            source.sendSuccess(() -> Component.literal("#" + scar.id() + " " + describe(scar, level.getGameTime())), false);
+        return scars.size();
+    }
+
+    private static int clearScars(CommandContext<CommandSourceStack> context)
+    {
+        var source = context.getSource();
+        var count = ReactorScars.get(source.getLevel()).clear(source.getLevel());
+        source.sendSuccess(() -> Component.literal("Cleared " + count + " reactor scars"), true);
+        return count;
+    }
+
+    private static String describe(ReactorScar scar, long tick)
+    {
+        var elapsed = tick - scar.start();
+        return (scar.exit() ? "exit scar" : "scar") + " at " + scar.x() + " " + scar.y() + " " + scar.z()
+               + ", dead zone " + Math.round(scar.radiusAt(tick)) + "/" + Math.round(scar.radius()) + " blocks for "
+               + Math.max(0, (scar.deadTicks() - elapsed) / 20) + " s"
+               + (scar.aftermath() == null ? ", no aftermath"
+                                           : ", " + scar.aftermath().name().toLowerCase(java.util.Locale.ROOT) + " aftermath for "
+                                             + Math.max(0, (scar.aftermathTicks() - elapsed) / 20) + " s");
     }
 
     /**

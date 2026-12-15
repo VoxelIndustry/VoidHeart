@@ -40,6 +40,9 @@ import net.voxelindustry.voidheart.common.energy.reactor.ReactorEssence;
 import net.voxelindustry.voidheart.common.energy.reactor.ReactorIntakeTile;
 import net.voxelindustry.voidheart.common.energy.reactor.ReactorLayout;
 import net.voxelindustry.voidheart.common.energy.reactor.ReactorLayout.Slit;
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScar;
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScars;
+import net.voxelindustry.voidheart.client.render.energy.reactor.ShownReactorScars;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructContents;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructLayout;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructLayout.Size;
@@ -543,6 +546,9 @@ public class ContravoidReactorClientTest implements FabricClientGameTest
         var node = server.computeOnServer(minecraft -> LeyLattice.get(minecraft.overworld()).flatMap(lattice -> lattice.nearestNode(CORE.getX(), CORE.getZ()))
                 .orElseThrow(() -> new AssertionError("Expected a ley node near the reactor")));
         float taintBefore = server.computeOnServer(minecraft -> Ley.taint(minecraft.overworld(), node.id()));
+        server.runOnServer(minecraft -> expect(ReactorScars.get(minecraft.overworld()).all().isEmpty(),
+                "No scar should stand before the reactor fails, found " + ReactorScars.get(minecraft.overworld()).all()));
+        int contravoidHeld = server.computeOnServer(minecraft -> intake(minecraft, WEST_INTAKE).amount());
 
         starveEssence(context, server);
         waitFor(context, server, ReactorBalance.COUNTDOWN + 10, "The countdown should run out", minecraft -> core(minecraft).phase() == Phase.COLLAPSING);
@@ -573,7 +579,20 @@ public class ContravoidReactorClientTest implements FabricClientGameTest
                 if (state.is(ContravoidReactorContent.REACTOR_CONTAINMENT))
                     expect(state.getValue(ReactorContainmentBlock.SLIT) == Slit.NONE, "The slits should close once the core is gone");
             }
+
+            // Its scar: a dead zone sized by the Contravoid left in the west intake, and Fiery's aftermath though the essence ran dry
+            var scars = List.copyOf(ReactorScars.get(level).all());
+            expect(scars.size() == 1, "One scar should be left, found " + scars);
+            var scar = scars.getFirst();
+            expect(scar.x() == CORE.getX() && scar.y() == CORE.getY() && scar.z() == CORE.getZ() && !scar.exit(),
+                    "The scar should centre on the core, found " + scar);
+            expect(scar.aftermath() == ReactorEssence.FIERY && scar.essenceFill() == 0,
+                    "A reactor starved of Fiery should leave Fiery's shortest aftermath, found " + scar);
+            expect(scar.radius() >= ReactorScar.deadRadius((float) contravoidHeld / ReactorBalance.INTAKE_TANK) - 0.01F,
+                    "The dead zone should be sized by the " + contravoidHeld + " Contravoid held at most, found " + scar);
+            expect(scar.deadCovers(CORE.getX() + 7, CORE.getY(), CORE.getZ(), level.getGameTime()), "The dead zone should reach 7 blocks, " + scar);
         });
+        waitForClient(context, 40, "The client should be told of the scar", minecraft -> ShownReactorScars.shown().size() == 1);
         context.getInput().pressKey(InputConstants.KEY_F1);
         aimFrom(context, server, 6, F + 3, -5, 0.5, F + 1, 0.5, 10);
         context.takeScreenshot("reactor-failed");
