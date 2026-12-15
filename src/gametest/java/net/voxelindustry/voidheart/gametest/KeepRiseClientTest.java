@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -24,11 +25,13 @@ import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 import net.voxelindustry.voidheart.common.ley.taint.LeyTaint;
 import net.voxelindustry.voidheart.common.ley.taint.LeyTaintState;
 
+import static net.voxelindustry.voidheart.gametest.GameTestKit.ClientSettings;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.restoreClient;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitForClient;
 
@@ -47,59 +50,67 @@ public class KeepRiseClientTest implements FabricClientGameTest
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("gamemode creative @a");
-            server.runCommand("voidheart invasion breaking off");
-            server.runOnServer(KeepRiseClientTest::clearTaint);
-            hideGui(context, true);
-
-            var node = nearestNode(server);
-            int reach = KeepPlan.REACH + 4;
-            server.runCommand("forceload add " + (node.x() - reach) + " " + (node.z() - reach) + " " + (node.x() + reach) + " " + (node.z() + reach));
-            // Stand off the keep's corner, high enough to see its top chamber rise
-            aimFrom(context, server, node.x() + 34.5, FLAT_FEET + 14, node.z() + 34.5, node.x() + 0.5, FLAT_FEET + 14, node.z() + 0.5);
-            context.waitTicks(20);
-
-            // A chest where the keep's wall will stand, and a block in its first hall
-            var chest = new BlockPos(node.x() + KeepPlan.KEEP_HALF, FLAT_FEET + 2, node.z());
-            var clutter = new BlockPos(node.x() + 2, FLAT_FEET + 1, node.z() + 2);
-            server.runOnServer(minecraft ->
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
             {
-                minecraft.overworld().setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
-                minecraft.overworld().setBlockAndUpdate(clutter, Blocks.OAK_LOG.defaultBlockState());
-            });
+                world.getConnection().waitForChunksRender();
+                freezeTime(server, "noon");
+                server.runCommand("gamerule spawn_mobs false");
+                server.runCommand("gamemode creative @a");
+                server.runCommand("voidheart invasion breaking off");
+                server.runOnServer(KeepRiseClientTest::clearTaint);
+                hideGui(context, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
-            server.runCommand("execute positioned " + node.x() + " " + FLAT_FEET + " " + node.z() + " run voidheart invasion keep");
-            var keepPiece = KeepPlan.of(seed(server, node)).pieces().getFirst();
-            capture(context, server, node, keepPiece, "keep");
-            checkTheKeepStands(context, server, node, keepPiece, chest, clutter);
+                var node = nearestNode(server);
+                int reach = KeepPlan.REACH + 4;
+                server.runCommand("forceload add " + (node.x() - reach) + " " + (node.z() - reach) + " " + (node.x() + reach) + " " + (node.z() + reach));
+                // Stand off the keep's corner, high enough to see its top chamber rise
+                aimFrom(context, server, node.x() + 34.5, FLAT_FEET + 14, node.z() + 34.5, node.x() + 0.5, FLAT_FEET + 14, node.z() + 0.5);
+                context.waitTicks(20);
 
-            // The keep's worn masonry close up, by day
-            freezeTime(server, "noon");
-            aimFrom(context, server, node.x() + KeepPlan.KEEP_HALF + 7.5, FLAT_FEET + 5, node.z() + 3.5, node.x() + KeepPlan.KEEP_HALF + 0.5, FLAT_FEET + 4, node.z() + 0.5);
-            context.waitTicks(10);
-            context.takeScreenshot("keep-rise-keep-masonry");
-            checkTheStoneDrops(context, server, node);
+                // A chest where the keep's wall will stand, and a block in its first hall
+                var chest = new BlockPos(node.x() + KeepPlan.KEEP_HALF, FLAT_FEET + 2, node.z());
+                var clutter = new BlockPos(node.x() + 2, FLAT_FEET + 1, node.z() + 2);
+                server.runOnServer(minecraft ->
+                {
+                    minecraft.overworld().setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+                    minecraft.overworld().setBlockAndUpdate(clutter, Blocks.OAK_LOG.defaultBlockState());
+                });
 
-            var plan = KeepPlan.of(seed(server, node));
-            var wall = plan.pieces().stream().filter(piece -> piece.name().equals(WALL)).findFirst().orElseThrow();
-            double[] middle = middle(wall);
-            double wallX = node.x() + middle[0];
-            double wallZ = node.z() + middle[1];
-            double outX = Math.signum(middle[0]) * 18;
-            double outZ = Math.signum(middle[1]) * 18;
-            aimFrom(context, server, wallX + outX + 0.5, FLAT_FEET + 6, wallZ + outZ + 0.5, wallX + 0.5, FLAT_FEET + 4, wallZ + 0.5);
-            context.waitTicks(10);
-            server.runCommand("execute positioned " + node.x() + " " + FLAT_FEET + " " + node.z() + " run voidheart invasion keep rise piece " + WALL);
-            capture(context, server, node, wall, "wall");
+                server.runCommand("execute positioned " + node.x() + " " + FLAT_FEET + " " + node.z() + " run voidheart invasion keep");
+                var keepPiece = KeepPlan.of(seed(server, node)).pieces().getFirst();
+                capture(context, server, node, keepPiece, "keep");
+                checkTheKeepStands(context, server, node, keepPiece, chest, clutter);
 
-            server.runCommand("execute positioned " + node.x() + " " + FLAT_FEET + " " + node.z() + " run voidheart invasion keep where");
-            server.runCommand("execute positioned " + node.x() + " " + FLAT_FEET + " " + node.z() + " run voidheart invasion keep clear");
-            server.runCommand("forceload remove all");
-            server.runOnServer(KeepRiseClientTest::clearTaint);
-            hideGui(context, false);
+                // The keep's worn masonry close up, by day
+                freezeTime(server, "noon");
+                aimFrom(context, server, node.x() + KeepPlan.KEEP_HALF + 7.5, FLAT_FEET + 5, node.z() + 3.5, node.x() + KeepPlan.KEEP_HALF + 0.5, FLAT_FEET + 4, node.z() + 0.5);
+                context.waitTicks(10);
+                context.takeScreenshot("keep-rise-keep-masonry");
+                checkTheStoneDrops(context, server, node);
+
+                var plan = KeepPlan.of(seed(server, node));
+                var wall = plan.pieces().stream().filter(piece -> piece.name().equals(WALL)).findFirst().orElseThrow();
+                double[] middle = middle(wall);
+                double wallX = node.x() + middle[0];
+                double wallZ = node.z() + middle[1];
+                double outX = Math.signum(middle[0]) * 18;
+                double outZ = Math.signum(middle[1]) * 18;
+                aimFrom(context, server, wallX + outX + 0.5, FLAT_FEET + 6, wallZ + outZ + 0.5, wallX + 0.5, FLAT_FEET + 4, wallZ + 0.5);
+                context.waitTicks(10);
+                server.runCommand("execute positioned " + node.x() + " " + FLAT_FEET + " " + node.z() + " run voidheart invasion keep rise piece " + WALL);
+                capture(context, server, node, wall, "wall");
+
+                server.runCommand("execute positioned " + node.x() + " " + FLAT_FEET + " " + node.z() + " run voidheart invasion keep where");
+                server.runCommand("execute positioned " + node.x() + " " + FLAT_FEET + " " + node.z() + " run voidheart invasion keep clear");
+                server.runCommand("forceload remove all");
+                server.runOnServer(KeepRiseClientTest::clearTaint);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

@@ -20,6 +20,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBalance;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBreach;
+import net.voxelindustry.voidheart.common.invasion.keep.KeepHolding;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepPlan;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepPost;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepState;
@@ -127,6 +128,7 @@ public final class KeepGarrisons
         mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.EVENT, null);
         mob.setPersistenceRequired();
         mob.addTag(tag(keep.node(), index));
+        KeepHolding.stamp(mob, keep);
         if (mob instanceof KeepTroop soldier)
             soldier.setPost(pos, yaw(post));
         else if (mob instanceof KeepEngine engine)
@@ -188,7 +190,7 @@ public final class KeepGarrisons
             return;
         var keeps = KeepState.get(level);
         var keep = keeps.get(at[0]);
-        if (keep == null)
+        if (keep == null || KeepHolding.ofEarlier(entity, keep))
             return;
         keep.setPost((int) at[1], KeepGarrison.fell(level.getGameTime()));
         keeps.changed();

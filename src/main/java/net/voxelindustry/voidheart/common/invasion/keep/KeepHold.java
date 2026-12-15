@@ -25,7 +25,8 @@ public final class KeepHold
             Codec.LONG.optionalFieldOf("held_at", NEVER).forGetter(hold -> hold.heldAt),
             Codec.LONG.optionalFieldOf("closing_since", -1L).forGetter(hold -> hold.closingSince),
             Codec.LONG.optionalFieldOf("last_wave", NEVER).forGetter(hold -> hold.lastWave),
-            Codec.INT.optionalFieldOf("waves", 0).forGetter(hold -> hold.waves)
+            Codec.INT.optionalFieldOf("waves", 0).forGetter(hold -> hold.waves),
+            Codec.INT.optionalFieldOf("attempt", 0).forGetter(hold -> hold.attempt)
     ).apply(instance, KeepHold::new));
 
     public enum Step
@@ -44,6 +45,7 @@ public final class KeepHold
     private long closingSince;
     private long lastWave;
     private int  waves;
+    private int  attempt;
 
     // What a relay may still bring, accrued since it was last looked at; not saved
     private double credit;
@@ -51,11 +53,12 @@ public final class KeepHold
 
     public KeepHold()
     {
-        this(0, NEVER, -1, NEVER, 0);
+        this(0, NEVER, -1, NEVER, 0, 0);
     }
 
-    private KeepHold(int paid, long heldAt, long closingSince, long lastWave, int waves)
+    private KeepHold(int paid, long heldAt, long closingSince, long lastWave, int waves, int attempt)
     {
+        this.attempt = attempt;
         this.paid = Math.clamp(paid, 0, KeepBalance.SUTURE_COST);
         this.heldAt = heldAt;
         this.closingSince = Math.max(-1, closingSince);
@@ -93,6 +96,12 @@ public final class KeepHold
     public int waves()
     {
         return waves;
+    }
+
+    /** How many times its suture has unwound to nothing, so a wave knows the attempt it climbed for. */
+    public int attempt()
+    {
+        return attempt;
     }
 
     /** Someone stands in the chamber now. */
@@ -179,6 +188,7 @@ public final class KeepHold
             if (paid == 0)
             {
                 waves = 0;
+                attempt++;
                 return Step.UNWOUND;
             }
         }

@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Mob;
@@ -25,11 +26,13 @@ import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 import net.voxelindustry.voidheart.common.ley.taint.LeyTaint;
 import net.voxelindustry.voidheart.common.ley.taint.LeyTaintState;
 
+import static net.voxelindustry.voidheart.gametest.GameTestKit.ClientSettings;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.restoreClient;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
@@ -49,32 +52,40 @@ public class KeepOutpostClientTest implements FabricClientGameTest
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("difficulty normal");
-            server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("voidheart invasion breaking off");
-            server.runOnServer(KeepOutpostClientTest::clearTaint);
-            server.runCommand("effect give @a minecraft:resistance 100000 4 true");
-            server.runCommand("effect give @a minecraft:saturation 100000 0 true");
-            hideGui(context, true);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                world.getConnection().waitForChunksRender();
+                freezeTime(server, "noon");
+                server.runCommand("difficulty normal");
+                server.runCommand("gamerule spawn_mobs false");
+                server.runCommand("voidheart invasion breaking off");
+                server.runOnServer(KeepOutpostClientTest::clearTaint);
+                server.runCommand("effect give @a minecraft:resistance 100000 4 true");
+                server.runCommand("effect give @a minecraft:saturation 100000 0 true");
+                hideGui(context, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
-            var node = nearestNode(server);
-            forceload(server, node.x(), node.z(), KEEP_REACH);
-            server.runCommand(at(node));
-            server.runCommand(at(node) + " rise all");
-            waitFor(context, server, 200, "The keep should have risen", minecraft -> live(minecraft, node).raised() > 0);
+                var node = nearestNode(server);
+                forceload(server, node.x(), node.z(), KEEP_REACH);
+                server.runCommand(at(node));
+                server.runCommand(at(node) + " rise all");
+                waitFor(context, server, 200, "The keep should have risen", minecraft -> live(minecraft, node).raised() > 0);
 
-            var outpost = rises(context, server, world, node);
-            beam(context, server, world, node, outpost);
-            quickens(context, server, node, outpost);
-            falls(context, server, world, node, outpost);
-            fellWithTheKeep(context, server, node);
+                var outpost = rises(context, server, world, node);
+                beam(context, server, world, node, outpost);
+                quickens(context, server, node, outpost);
+                falls(context, server, world, node, outpost);
+                fellWithTheKeep(context, server, node);
 
-            server.runCommand("gamemode creative @a");
-            server.runCommand("forceload remove all");
-            server.runOnServer(KeepOutpostClientTest::clearTaint);
-            hideGui(context, false);
+                server.runCommand("gamemode creative @a");
+                server.runCommand("forceload remove all");
+                server.runOnServer(KeepOutpostClientTest::clearTaint);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

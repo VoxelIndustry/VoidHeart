@@ -90,6 +90,15 @@ class PieceRiseTest
     }
 
     @Test
+    void aOneBlockPieceStopsSheddingOnceRisen()
+    {
+        var rise = new PieceRise(6, 1, 0, false);
+        assertThat(rise.shedding(PieceRise.CRACK + 1)).isTrue();
+        assertThat(rise.shedding(rise.risenAt())).isFalse();
+        assertThat(rise.shedding(rise.risenAt() + PieceRise.JOLT / 2F)).isFalse();
+    }
+
+    @Test
     void serverAndClientsWorkOutTheSameRise()
     {
         var piece = KeepPlan.of(8).pieces().getFirst();
