@@ -326,6 +326,21 @@ public final class Glebe
         return new Change(position, cell.planting, cell.stage());
     }
 
+    /**
+     * Brings a cell on to its next stage at once, as an offering does: a sprout to grown, a grown cell to ripe. Returns null when nothing unripe stands there.
+     * Its planting looks at it again.
+     */
+    public @Nullable Change quicken(long position)
+    {
+        var cell = cells.get(position);
+        if (cell == null || cell.stage() == Stage.RIPE)
+            return null;
+        cell.age = cell.stage() == Stage.SPROUT ? GlebeBalance.GROWN_STEPS : GlebeBalance.RIPE_STEPS;
+        plantings.get(cell.planting).active.add(position);
+        wake(position);
+        return new Change(position, cell.planting, cell.stage());
+    }
+
     /** Looks again at the cells round a position whose ground, light or feed changed. */
     public void wake(long position)
     {

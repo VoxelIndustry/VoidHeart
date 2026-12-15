@@ -15,6 +15,7 @@
       "net.voxelindustry.voidheart.gametest.GlebeYieldsClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeTempersClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeWildStockClientTest",
+      "net.voxelindustry.voidheart.gametest.GlebeTiesClientTest",
       "net.voxelindustry.voidheart.gametest.GraftingBenchClientTest",
       "net.voxelindustry.voidheart.gametest.AdvancementsClientTest",
       "net.voxelindustry.voidheart.gametest.OculusControlsClientTest",

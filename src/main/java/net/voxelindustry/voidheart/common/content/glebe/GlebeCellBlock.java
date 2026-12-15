@@ -16,6 +16,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BonemealSource;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -28,9 +30,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * One cell of a carpet glebe, lying on the ground, and the base of every other habit's cell. The glebe's saved data says whose it is; the block only
- * shows how ripe it is. Broken by any means, or left without what holds it, it tells its glebe, which forgets it and looks again round it.
+ * shows how ripe it is. Broken by any means, or left without what holds it, it tells its glebe, which forgets it and looks again round it. An offering,
+ * a rune's or bone meal, brings an unripe cell on a stage.
  */
-public class GlebeCellBlock extends Block
+public class GlebeCellBlock extends Block implements BonemealableBlock
 {
     public static final IntegerProperty STAGE   = IntegerProperty.create("stage", 0, 2);
     /** Set on a ripe cell of a Glow strain, which lights the ground round it. */
@@ -112,5 +115,25 @@ public class GlebeCellBlock extends Block
     {
         GlebeState.get(level).lost(pos);
         super.affectNeighborsAfterRemoval(state, level, pos, moved);
+    }
+
+    @Override
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source)
+    {
+        if (state.getValue(STAGE) >= 2)
+            return false;
+        return !(level instanceof ServerLevel server) || GlebeState.get(server).glebe().cell(pos.asLong()) != null;
+    }
+
+    @Override
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source)
+    {
+        return true;
+    }
+
+    @Override
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source)
+    {
+        GlebeState.get(level).quicken(level, pos);
     }
 }

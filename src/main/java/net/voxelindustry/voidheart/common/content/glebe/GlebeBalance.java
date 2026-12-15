@@ -77,6 +77,14 @@ public final class GlebeBalance
     /** The odds a head mob slain by a planter leaves a seed. */
     public static final double HEAD_SEED_ODDS = 1D / 3;
 
+    /** A Flesh creature grazes a Nourishing cell below this share of its health, finding one this far off and mending this share of it per cell. */
+    public static final double GRAZE_BELOW      = 0.75;
+    public static final int    GRAZE_REACH      = 12;
+    public static final float  GRAZE_MEND       = 0.2F;
+    /** How far past its own edge a creature reaches a cell to graze it, and how often a wounded one looks for one. */
+    public static final double GRAZE_MOUTH      = 1.5;
+    public static final int    GRAZE_LOOK_TICKS = 40;
+
     private GlebeBalance()
     {
     }

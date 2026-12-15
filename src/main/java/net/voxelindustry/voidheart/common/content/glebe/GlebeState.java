@@ -163,7 +163,17 @@ public final class GlebeState extends SavedData
     /** Takes a ripe cell's yield, setting its block back to grown at once; false when no ripe cell stands there. */
     public boolean harvest(ServerLevel level, BlockPos pos)
     {
-        var change = glebe.harvest(pos.asLong());
+        return apply(level, glebe.harvest(pos.asLong()));
+    }
+
+    /** Brings an unripe cell on to its next stage at once, as an offering does; false when no unripe cell stands there. */
+    public boolean quicken(ServerLevel level, BlockPos pos)
+    {
+        return apply(level, glebe.quicken(pos.asLong()));
+    }
+
+    private boolean apply(ServerLevel level, Glebe.@Nullable Change change)
+    {
         if (change == null)
             return false;
         place(level, change);
