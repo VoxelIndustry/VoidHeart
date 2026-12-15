@@ -1,0 +1,50 @@
+package net.voxelindustry.voidheart.common.content.glebe;
+
+/** The Glebe's numbers, drafts to tune with {@code GlebePreview}. */
+public final class GlebeBalance
+{
+    /** Ticks between two steps of one planting. */
+    public static final int STEP_TICKS = 160;
+
+    /** The most cells a light genome's lineage holds. */
+    public static final int    FULL_REACH     = 256;
+    /** Genome weight up to which a strain keeps its full reach and pace. */
+    public static final int    LIGHT_WEIGHT   = 4;
+    /** Weight past {@link #LIGHT_WEIGHT} that halves reach. */
+    public static final double HALVING_WEIGHT = 4;
+    /** Weight past {@link #LIGHT_WEIGHT} that halves pace, slower than reach so a heavy strain fills its smaller ground in about twice a light one's time. */
+    public static final double PACE_HALVING_WEIGHT = 5;
+    /** The fewest cells any lineage holds. */
+    public static final int    LEAST_REACH    = 16;
+
+    /** Odds per step that a fed cell with every side open spreads, at full vigour. */
+    public static final double SPREAD_ODDS = 0.125;
+    /** Fed steps a cell takes to grow out of a sprout. */
+    public static final int    GROWN_STEPS = 8;
+    /** Fed steps a cell takes to ripen. */
+    public static final int    RIPE_STEPS  = 22;
+
+    /** Odds per step that a Drifting planting throws a sport. */
+    public static final double DRIFT_SPORT_ODDS = 0.01;
+    /** Odds per step that a Wild planting throws a sport. */
+    public static final double WILD_SPORT_ODDS  = 0.05;
+    /** Ripe cells a planting needs before it throws a sport. */
+    public static final int    SPORT_RIPE_CELLS = 8;
+
+    /** Odds of taking a contested cell for each point attack beats defence by. */
+    public static final double CONTEST_ODDS = 0.5;
+
+    /** Horizontal reach of a spore's jump. */
+    public static final int SPORE_RADIUS   = 4;
+    /** Horizontal reach of a rhizome's run under the ground. */
+    public static final int RHIZOME_RADIUS = 2;
+
+    /** Cell checks all glebes may spend in one server tick. */
+    public static final int CHECKS_PER_TICK  = 512;
+    /** Block changes all glebes may make in one server tick. */
+    public static final int CHANGES_PER_TICK = 16;
+
+    private GlebeBalance()
+    {
+    }
+}
