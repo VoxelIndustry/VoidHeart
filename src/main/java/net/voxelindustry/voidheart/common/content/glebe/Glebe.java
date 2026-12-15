@@ -532,6 +532,9 @@ public final class Glebe
             if (defender.stage() == Stage.RIPE)
                 beats--;
         }
+        // Kin only take ground from kin that could never take it back, so a lineage's plantings settle instead of trading cells for ever
+        else if (held.genome.expressed(Locus.RIVALRY).attack > attacker.genome.expressed(Locus.RIVALRY).defence)
+            return 0;
         return Math.min(1, Math.max(0, beats) * GlebeBalance.CONTEST_ODDS);
     }
 

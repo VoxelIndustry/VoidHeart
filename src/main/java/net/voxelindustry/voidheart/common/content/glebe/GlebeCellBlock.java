@@ -116,7 +116,9 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
     @Override
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved)
     {
-        GlebeState.get(level).lost(pos);
+        // A cell swapped for another habit's, as when a rival takes it, is still held
+        if (!GlebeContent.isCell(level.getBlockState(pos)))
+            GlebeState.get(level).lost(pos);
         super.affectNeighborsAfterRemoval(state, level, pos, moved);
     }
 

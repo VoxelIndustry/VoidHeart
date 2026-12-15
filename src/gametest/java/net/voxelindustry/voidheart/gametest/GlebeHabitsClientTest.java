@@ -132,6 +132,13 @@ public class GlebeHabitsClientTest implements FabricClientGameTest
             expect(server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(root).inflate(1.5),
                     item -> item.getItem().is(GlebeContent.SCION)).size()) == 1, "the cut root gave no scion");
 
+            // A cell swapped for another habit's block, as when a rival of another habit takes it, stays held
+            var swapped = server.computeOnServer(minecraft -> firstCell(minecraft, Allele.STALK));
+            server.runOnServer(minecraft -> minecraft.overworld().setBlock(swapped, GlebeContent.GLEBE_CANOPY.defaultBlockState(), 3));
+            context.waitTicks(1);
+            expect(server.computeOnServer(minecraft -> GlebeState.get(minecraft.overworld()).glebe().cell(swapped.asLong()) != null),
+                    "a cell swapped for another habit's block was dropped from its glebe");
+
             hideGui(context, false);
         }
     }

@@ -139,11 +139,18 @@ public final class GlebeState extends SavedData
         deaths.addLast(new Death(pos.immutable(), level.getGameTime()));
         while (deaths.size() > MAX_DEATHS)
             deaths.removeFirst();
-        for (var cell : BlockPos.betweenClosed(pos.offset(-GlebeBalance.CARRION_REACH, -GlebeBalance.CARRION_REACH, -GlebeBalance.CARRION_REACH),
-                pos.offset(GlebeBalance.CARRION_REACH, GlebeBalance.CARRION_REACH, GlebeBalance.CARRION_REACH)))
+        // Only Carrion strains feed on it, so only their cells near it look again
+        for (var planting : glebe.plantings())
         {
-            if (glebe.cell(cell.asLong()) != null)
-                glebe.wake(cell.asLong());
+            if (planting.genome().expressed(Locus.FEED) != Allele.CARRION)
+                continue;
+            for (long cell : planting.cells())
+            {
+                if (Math.abs(BlockPos.getX(cell) - pos.getX()) <= GlebeBalance.CARRION_REACH
+                    && Math.abs(BlockPos.getY(cell) - pos.getY()) <= GlebeBalance.CARRION_REACH
+                    && Math.abs(BlockPos.getZ(cell) - pos.getZ()) <= GlebeBalance.CARRION_REACH)
+                    glebe.wake(cell);
+            }
         }
     }
 
@@ -382,6 +389,9 @@ public final class GlebeState extends SavedData
             glebe.remove(change.position());
             return;
         }
+        // A flower or grass the cell grows over drops what it would when broken
+        if (!isCell && !current.isAir() && current.canBeReplaced() && current.getFluidState().isEmpty())
+            level.destroyBlock(pos, true);
         level.setBlock(pos, state, Block.UPDATE_ALL);
     }
 

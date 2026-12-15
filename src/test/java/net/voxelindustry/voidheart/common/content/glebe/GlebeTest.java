@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.glebe;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.SplittableRandom;
 import java.util.random.RandomGenerator;
 
@@ -257,6 +258,43 @@ class GlebeTest
         for (int step = 0; step < GlebeBalance.RIPE_STEPS - GlebeBalance.GROWN_STEPS; step++)
             round(glebe, field, random);
         assertThat(glebe.cell(seed).stage()).as("a picked cell ripens again").isEqualTo(Glebe.Stage.RIPE);
+    }
+
+    @Test
+    void kinPlantingsSettleRatherThanTradeCellsForEver()
+    {
+        var field = new GlebeField(16, 16);
+        var overgrows = Genome.pure(CARPET, RUNNER, LIGHT, NOTHING, INERT, OVERGROWS, FIXED);
+        var yields = Genome.pure(CARPET, RUNNER, LIGHT, NOTHING, INERT, YIELDS, FIXED);
+        // Two plantings of one lineage side by side, as a parent and its sport stand
+        for (var sport : List.of(overgrows, yields))
+        {
+            var glebe = Glebe.restore(3, 2, List.of(new Glebe.SavedLineage(1, 64)),
+                    List.of(new Glebe.SavedPlanting(1, 1, overgrows), new Glebe.SavedPlanting(2, 1, sport)),
+                    List.of(new Glebe.SavedCell(at(4, 4), 1, GlebeBalance.RIPE_STEPS), new Glebe.SavedCell(at(5, 4), 2, GlebeBalance.RIPE_STEPS)));
+            var random = new SplittableRandom(7);
+            // Count the times either cell changes hands, not its growing back
+            int moves = 0;
+            int first = 1, second = 2;
+            for (int step = 0; step < 200; step++)
+            {
+                for (var planting : List.copyOf(glebe.plantings()))
+                    glebe.step(planting.id(), field, random);
+                if (glebe.cell(at(4, 4)).planting() != first)
+                    moves++;
+                if (glebe.cell(at(5, 4)).planting() != second)
+                    moves++;
+                first = glebe.cell(at(4, 4)).planting();
+                second = glebe.cell(at(5, 4)).planting();
+            }
+            if (sport == overgrows)
+                assertThat(moves).as("two Overgrows kin, each able to take the other's ground, leave it be").isZero();
+            else
+            {
+                assertThat(glebe.cell(at(5, 4)).planting()).as("Overgrows takes its Yields kin's cell").isEqualTo(1);
+                assertThat(moves).as("and its kin never takes it back").isEqualTo(1);
+            }
+        }
     }
 
     @Test
