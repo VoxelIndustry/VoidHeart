@@ -42,6 +42,8 @@ public final class KeepHolding
     public static final String WAVE_TAG = "voidheart_keep_wave:";
     private static final String POST_TAG   = "voidheart_keep_post:";
     private static final String SORTIE_TAG = "voidheart_keep_sortie:";
+    private static final String ATTEMPT_TAG = "voidheart_keep_attempt:";
+    private static final String SINCE_TAG  = "voidheart_keep_since:";
     /** How often it looks for holders in the chamber, puts the tear back and counts a wave. */
     private static final int LOOK_EVERY = 10;
     private static final int WAVE_CHECK = 20;
@@ -197,6 +199,8 @@ public final class KeepHolding
             mob.finalizeSpawn(level, level.getCurrentDifficultyAt(door), EntitySpawnReason.EVENT, null);
             mob.setPersistenceRequired();
             mob.addTag(WAVE_TAG + keep.node());
+            mob.addTag(ATTEMPT_TAG + keep.hold().attempt());
+            stamp(mob, keep);
             if (mob instanceof KeepTroop troop)
                 troop.setClimb(climb);
             level.addFreshEntity(mob);
@@ -300,16 +304,46 @@ public final class KeepHolding
         level.sendParticles(ParticleTypes.LARGE_SMOKE, mob.getX(), mob.getY() + mob.getBbHeight() / 2, mob.getZ(), 12, mob.getBbWidth() / 2, mob.getBbHeight() / 3, mob.getBbWidth() / 2, 0.01);
     }
 
-    /** Whether a troop loaded belongs to a keep no longer standing, or climbed in a wave whose suture has since unwound. */
+    /**
+     * Whether a troop loaded belongs to a keep no longer standing, to an earlier site that fell where this one now stands, or climbed in a wave whose
+     * suture has since unwound.
+     */
     private static boolean stale(ServerLevel level, Mob mob)
     {
         var node = keepOf(mob);
         if (node == null)
             return false;
         var keep = KeepState.get(level).get(node);
-        if (keep == null)
+        if (keep == null || ofEarlier(mob, keep))
             return true;
-        return mob.entityTags().contains(WAVE_TAG + node) && keep.hold().paid() == 0 && !keep.hold().isClosing();
+        if (!mob.entityTags().contains(WAVE_TAG + node))
+            return false;
+        var attempt = tagged(mob, ATTEMPT_TAG);
+        // Waves sent before their attempt was kept go once their suture is undone
+        if (attempt == null)
+            return keep.hold().paid() == 0 && !keep.hold().isClosing();
+        return !attempt.equals(String.valueOf(keep.hold().attempt()));
+    }
+
+    /** Marks a troop with when its site broke, as a site that falls may be followed by another under the same id. */
+    public static void stamp(Entity troop, KeepBreach keep)
+    {
+        troop.addTag(SINCE_TAG + keep.brokeAt());
+    }
+
+    /** Whether a troop was stood up by an earlier site under the same id as this one, fallen since. */
+    public static boolean ofEarlier(Entity troop, KeepBreach keep)
+    {
+        var since = tagged(troop, SINCE_TAG);
+        return since != null && !since.equals(String.valueOf(keep.brokeAt()));
+    }
+
+    private static @Nullable String tagged(Entity entity, String prefix)
+    {
+        for (var tag : entity.entityTags())
+            if (tag.startsWith(prefix))
+                return tag.substring(prefix.length());
+        return null;
     }
 
     /** The node of the keep a troop serves, by any of its tags, or null. */

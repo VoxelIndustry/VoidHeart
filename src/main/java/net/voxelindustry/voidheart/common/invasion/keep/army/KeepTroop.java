@@ -373,6 +373,9 @@ public abstract class KeepTroop extends VoidMonster
         @Override
         public void tick()
         {
+            // The selector checks whether it goes on only every other tick, so the climb it ended last tick may be gone
+            if (climb == null)
+                return;
             if (climbNext >= climb.size())
             {
                 climb = null;

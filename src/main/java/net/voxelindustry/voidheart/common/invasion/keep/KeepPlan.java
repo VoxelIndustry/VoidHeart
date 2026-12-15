@@ -92,6 +92,7 @@ public final class KeepPlan
     private final List<KeepPiece>      pieces    = new ArrayList<>();
     private final List<KeepPost>       posts     = new ArrayList<>();
     private final Int2IntOpenHashMap   composite = new Int2IntOpenHashMap();
+    private volatile int[]             span;
 
     private KeepPlan(long seed, boolean outpost)
     {
@@ -148,6 +149,23 @@ public final class KeepPlan
     public int turns()
     {
         return turns;
+    }
+
+    /** The lowest and the highest block any of its pieces sets, from the ground. */
+    public int[] span()
+    {
+        var known = span;
+        if (known == null)
+        {
+            int bottom = 0, top = 0;
+            for (var piece : pieces)
+            {
+                bottom = Math.min(bottom, piece.bottom());
+                top = Math.max(top, piece.top());
+            }
+            span = known = new int[] { bottom, top };
+        }
+        return known;
     }
 
     public List<KeepPiece> pieces()

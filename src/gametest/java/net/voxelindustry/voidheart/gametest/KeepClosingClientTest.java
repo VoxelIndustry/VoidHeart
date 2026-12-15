@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Mob;
@@ -29,11 +30,13 @@ import net.voxelindustry.voidheart.common.ley.taint.LeyTaint;
 import net.voxelindustry.voidheart.common.ley.taint.LeyTaintState;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
+import static net.voxelindustry.voidheart.gametest.GameTestKit.ClientSettings;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.restoreClient;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
@@ -54,38 +57,46 @@ public class KeepClosingClientTest implements FabricClientGameTest
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("difficulty normal");
-            server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("voidheart invasion breaking off");
-            server.runOnServer(KeepClosingClientTest::clearTaint);
-            hideGui(context, true);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                world.getConnection().waitForChunksRender();
+                freezeTime(server, "noon");
+                server.runCommand("difficulty normal");
+                server.runCommand("gamerule spawn_mobs false");
+                server.runCommand("voidheart invasion breaking off");
+                server.runOnServer(KeepClosingClientTest::clearTaint);
+                hideGui(context, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
-            var node = nearestNode(server);
-            server.runCommand("forceload add " + (node.x() - REACH) + " " + (node.z() - REACH) + " " + (node.x() + REACH) + " " + (node.z() + REACH));
-            String at = "execute positioned " + node.x() + " " + FLAT_FEET + " " + node.z() + " run voidheart invasion keep";
-            server.runCommand(at);
-            server.runCommand(at + " stage curtain");
-            server.runCommand(at + " rise all");
-            server.runCommand("effect give @a minecraft:resistance 100000 4 true");
-            server.runCommand("effect give @a minecraft:saturation 100000 0 true");
+                var node = nearestNode(server);
+                server.runCommand("forceload add " + (node.x() - REACH) + " " + (node.z() - REACH) + " " + (node.x() + REACH) + " " + (node.z() + REACH));
+                String at = "execute positioned " + node.x() + " " + FLAT_FEET + " " + node.z() + " run voidheart invasion keep";
+                server.runCommand(at);
+                server.runCommand(at + " stage curtain");
+                server.runCommand(at + " rise all");
+                server.runCommand("effect give @a minecraft:resistance 100000 4 true");
+                server.runCommand("effect give @a minecraft:saturation 100000 0 true");
 
-            var keep = keep(server, node);
-            var tear = KeepHolding.tearPos(keep);
-            waitFor(context, server, 200, "The keep's tear should hang in its top chamber",
-                    minecraft -> minecraft.overworld().getBlockEntity(tear) instanceof KeepTearTile tile && tile.node() == node.id());
+                var keep = keep(server, node);
+                var tear = KeepHolding.tearPos(keep);
+                waitFor(context, server, 200, "The keep's tear should hang in its top chamber",
+                        minecraft -> minecraft.overworld().getBlockEntity(tear) instanceof KeepTearTile tile && tile.node() == node.id());
 
-            heldOpen(context, server, world, keep, tear);
-            var relay = pours(context, server, world, node, keep, tear);
-            waveClimbs(context, server, world, node, keep, tear);
-            unwinds(context, server, node, keep);
-            closes(context, server, world, node, keep, tear, relay);
+                heldOpen(context, server, world, keep, tear);
+                var relay = pours(context, server, world, node, keep, tear);
+                waveClimbs(context, server, world, node, keep, tear);
+                unwinds(context, server, node, keep);
+                closes(context, server, world, node, keep, tear, relay);
 
-            server.runCommand("gamemode creative @a");
-            server.runCommand("forceload remove all");
-            server.runOnServer(KeepClosingClientTest::clearTaint);
-            hideGui(context, false);
+                server.runCommand("gamemode creative @a");
+                server.runCommand("forceload remove all");
+                server.runOnServer(KeepClosingClientTest::clearTaint);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

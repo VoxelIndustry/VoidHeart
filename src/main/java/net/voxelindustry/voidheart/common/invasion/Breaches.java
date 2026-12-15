@@ -292,7 +292,7 @@ public final class Breaches
     {
         var state = BreachState.get(level);
         var scar = state.scar(node);
-        state.scar(scar == null ? new BreachScar(node, 1, 0, InvasionBalance.RIBS) : scar.closedAgain(scar.mass(), scar.ribs()));
+        state.scar(scar == null ? new BreachScar(node, 1, 0, InvasionBalance.RIBS) : scar.closedAgain(0, scar.ribs()));
         LeyTaintState.get(level).set(node, InvasionBalance.SCAR_TAINT_FLOOR);
     }
 
