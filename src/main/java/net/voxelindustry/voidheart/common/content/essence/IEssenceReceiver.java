@@ -41,6 +41,23 @@ public interface IEssenceReceiver
     }
 
     /**
+     * @return whether it is a store set to empty itself: relays send what it holds to machines and then into other stores, never losing any, and it
+     * reports no room for anything, so relays and the machines giving back never fill it
+     */
+    default boolean empties()
+    {
+        return false;
+    }
+
+    /**
+     * @return room it would have for the aspect were it storing, so a store set emptying still ranks among the sources by how full it really is
+     */
+    default int storingSpaceFor(EssenceType type)
+    {
+        return spaceFor(type);
+    }
+
+    /**
      * @return what it holds its essence in, so stores opening onto one pool, such as two Aspect Folds of one pocket, are counted once
      */
     default Object essencePool()

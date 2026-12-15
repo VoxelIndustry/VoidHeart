@@ -43,13 +43,14 @@ public class PocketHoard extends SavedData
         ).apply(instance, Coffer::new));
     }
 
-    private record Vessel(long pos, int index, Optional<EssenceType> aspect, long capacity)
+    private record Vessel(long pos, int index, Optional<EssenceType> aspect, long capacity, boolean emptying)
     {
         static final Codec<Vessel> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.LONG.fieldOf("pos").forGetter(Vessel::pos),
                 Codec.INT.optionalFieldOf("index", 0).forGetter(Vessel::index),
                 EssenceRegistry.ASPECT_CODEC.optionalFieldOf("aspect").forGetter(Vessel::aspect),
-                Codec.LONG.fieldOf("capacity").forGetter(Vessel::capacity)
+                Codec.LONG.fieldOf("capacity").forGetter(Vessel::capacity),
+                Codec.BOOL.optionalFieldOf("emptying", false).forGetter(Vessel::emptying)
         ).apply(instance, Vessel::new));
     }
 
@@ -132,7 +133,7 @@ public class PocketHoard extends SavedData
 
         var vessels = new LinkedHashMap<PocketReserve.SlotId, PocketReserve.Slot<EssenceType>>();
         data.vessels().forEach(vessel -> vessels.put(new PocketReserve.SlotId(vessel.pos(), vessel.index()),
-                new PocketReserve.Slot<>(vessel.aspect().orElse(null), vessel.capacity())));
+                new PocketReserve.Slot<>(vessel.aspect().orElse(null), vessel.capacity(), vessel.emptying())));
         var essence = new LinkedHashMap<EssenceType, Long>();
         data.essence().forEach(held -> essence.merge(held.aspect(), held.amount(), Long::sum));
         hoard.reserve.load(vessels, essence);
@@ -154,7 +155,7 @@ public class PocketHoard extends SavedData
         var items = hoard.counts.view().entrySet().stream().map(entry -> new Item(entry.getKey(), entry.getValue())).toList();
         var coffers = hoard.coffers.entrySet().stream().map(entry -> new Coffer(entry.getKey(), entry.getValue())).toList();
         var vessels = hoard.reserve.slots().entrySet().stream().map(entry -> new Vessel(entry.getKey().pos(), entry.getKey().index(),
-                Optional.ofNullable(entry.getValue().aspect()), entry.getValue().capacity())).toList();
+                Optional.ofNullable(entry.getValue().aspect()), entry.getValue().capacity(), entry.getValue().emptying())).toList();
         var essence = hoard.reserve.amounts().entrySet().stream().map(entry -> new Essence(entry.getKey(), entry.getValue())).toList();
         return new Saved(items, coffers, vessels, essence);
     }
@@ -533,6 +534,18 @@ public class PocketHoard extends SavedData
             var share = reserve.removeSlot(id);
             changed();
             return share;
+        }
+
+        /**
+         * Sets a storage's slot emptying into the others, or giving room again.
+         */
+        public void setVesselEmptying(PocketReserve.SlotId id, boolean emptying)
+        {
+            var slot = reserve.slots().get(id);
+            if (slot == null || slot.emptying() == emptying)
+                return;
+            reserve.setEmptying(id, emptying);
+            changed();
         }
 
         /**

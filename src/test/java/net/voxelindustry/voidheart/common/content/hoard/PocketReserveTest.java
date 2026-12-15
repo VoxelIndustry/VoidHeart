@@ -124,4 +124,82 @@ class PocketReserveTest
         assertThat(HoardBalance.affordableEssence(true, 500)).isEqualTo(250);
         assertThat(HoardBalance.toll(true, 5) / HoardBalance.toll(false, 5)).isEqualTo(10);
     }
+
+    @Test
+    void removeSlot_givenAnEmptyingVesselTheOthersHaveRoomFor_thenTakesNothingAndLosesNothing()
+    {
+        var reserve = new PocketReserve<String>();
+        reserve.addSlot(FIRST, "fiery", 32_000, 20_000);
+        reserve.addSlot(SECOND, "fiery", 32_000, 0);
+
+        reserve.setEmptying(FIRST, true);
+        assertThat(reserve.shown(FIRST).amount()).isZero();
+        assertThat(reserve.room("fiery")).isEqualTo(12_000);
+
+        var share = reserve.removeSlot(FIRST);
+
+        assertThat(share.amount()).isZero();
+        assertThat(reserve.amountOf("fiery")).isEqualTo(20_000);
+        assertThat(reserve.shown(SECOND).amount()).isEqualTo(20_000);
+    }
+
+    @Test
+    void setEmptying_givenAFreeVessel_thenAttunesItForWhatTheEmptyingOneHeld()
+    {
+        var reserve = new PocketReserve<String>();
+        reserve.addSlot(FIRST, "fiery", 32_000, 20_000);
+        reserve.addSlot(FREE, null, 32_000, 0);
+
+        reserve.setEmptying(FIRST, true);
+
+        assertThat(reserve.slots().get(FREE).aspect()).isEqualTo("fiery");
+        assertThat(reserve.removeSlot(FIRST).amount()).isZero();
+        assertThat(reserve.amountOf("fiery")).isEqualTo(20_000);
+    }
+
+    @Test
+    void removeSlot_givenAnEmptyingVesselTheOthersCannotHoldAll_thenTakesWhatTheyHaveNoRoomFor()
+    {
+        var reserve = new PocketReserve<String>();
+        reserve.addSlot(FIRST, "fiery", 32_000, 30_000);
+        reserve.addSlot(SECOND, "fiery", 10_000, 0);
+
+        reserve.setEmptying(FIRST, true);
+        assertThat(reserve.shown(FIRST).amount()).isEqualTo(20_000);
+        assertThat(reserve.room("fiery")).isZero();
+        assertThat(reserve.insert("fiery", 100)).isZero();
+
+        var share = reserve.removeSlot(FIRST);
+
+        assertThat(share.amount()).isEqualTo(20_000);
+        assertThat(reserve.amountOf("fiery")).isEqualTo(10_000);
+    }
+
+    @Test
+    void removeSlot_givenAVesselBesideAnEmptyingOne_thenTakesItsShareOfWhatItHolds()
+    {
+        var reserve = new PocketReserve<String>();
+        reserve.addSlot(FIRST, "fiery", 32_000, 30_000);
+        reserve.addSlot(SECOND, "fiery", 10_000, 0);
+        reserve.setEmptying(FIRST, true);
+
+        var share = reserve.removeSlot(SECOND);
+
+        assertThat(share.amount()).isEqualTo(10_000);
+        assertThat(reserve.removeSlot(FIRST).amount()).isEqualTo(20_000);
+        assertThat(reserve.amountOf("fiery")).isZero();
+    }
+
+    @Test
+    void setEmptying_givenItStopsEmptying_thenGivesItsRoomAgain()
+    {
+        var reserve = new PocketReserve<String>();
+        reserve.addSlot(FIRST, "fiery", 32_000, 10_000);
+        reserve.setEmptying(FIRST, true);
+
+        reserve.setEmptying(FIRST, false);
+
+        assertThat(reserve.room("fiery")).isEqualTo(22_000);
+        assertThat(reserve.removeSlot(FIRST).amount()).isEqualTo(10_000);
+    }
 }

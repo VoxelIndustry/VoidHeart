@@ -1157,14 +1157,64 @@ public class HoardClientTest implements FabricClientGameTest
                 + (storagePos.getZ() - 2.5));
         waitFor(context, server, 100, "the storage should pour into the player's own reserve",
                 minecraft -> hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == WIDE_ESSENCE);
-        server.runOnServer(minecraft -> sneakClick(player(minecraft), minecraft.getLevel(VoidHeart.VOID_WORLD_KEY), storagePos));
+
+        // A second, empty storage joins; the first, set emptying, hands it the whole share and is broken away with nothing, nothing lost
+        var swapPos = storagePos.offset(6, 0, 0);
+        server.runOnServer(minecraft -> minecraft.getLevel(VoidHeart.VOID_WORLD_KEY).setBlockAndUpdate(swapPos, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState()));
+        waitFor(context, server, 100, "the second storage did not join the player's reserve", minecraft -> hoard(minecraft).reserve().slots().size() == 2);
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            sneakClick(player(minecraft), voidLevel, storagePos);
+            var emptied = (RavenousStorageTile) voidLevel.getBlockEntity(storagePos);
+            expect(emptied.emptying() && emptied.widenedTo() == null, "a first sneak-click in a pocket did not set the storage emptying, kept for the player");
+        });
+        waitFor(context, server, 60, "an emptying storage in a pocket still shows essence on its pillars",
+                minecraft -> ((RavenousStorageTile) minecraft.getLevel(VoidHeart.VOID_WORLD_KEY).getBlockEntity(storagePos)).storage().amount() == 0
+                        && ((RavenousStorageTile) minecraft.getLevel(VoidHeart.VOID_WORLD_KEY).getBlockEntity(swapPos)).storage().amount() == WIDE_ESSENCE);
+        server.runOnServer(minecraft ->
+        {
+            minecraft.getLevel(VoidHeart.VOID_WORLD_KEY).removeBlock(storagePos, false);
+            var reserve = hoard(minecraft).reserve();
+            expect(reserve.amountOf(EssenceRegistry.FIERY) == WIDE_ESSENCE && reserve.slots().size() == 1,
+                    "breaking an emptied storage took " + (WIDE_ESSENCE - reserve.amountOf(EssenceRegistry.FIERY)) + " essence with it");
+        });
+
+        // The second steps on: emptying, then widened, carrying the whole share into the covenant's reserve
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            sneakClick(player(minecraft), voidLevel, swapPos);
+            sneakClick(player(minecraft), voidLevel, swapPos);
+            var widened = (RavenousStorageTile) voidLevel.getBlockEntity(swapPos);
+            expect(!widened.emptying() && widened.widenedTo() != null, "a second sneak-click in a pocket did not widen the storage, storing");
+        });
         waitFor(context, server, 100, "a widened storage should carry its essence into the covenant's reserve",
                 minecraft -> covenantHoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == WIDE_ESSENCE
                         && hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == 0);
         server.runOnServer(minecraft ->
         {
             var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
-            voidLevel.removeBlock(storagePos, false);
+            sneakClick(player(minecraft), voidLevel, swapPos);
+            var tile = (RavenousStorageTile) voidLevel.getBlockEntity(swapPos);
+            expect(tile.emptying() && tile.widenedTo() != null, "a third sneak-click did not set the widened storage emptying");
+            sneakClick(player(minecraft), voidLevel, swapPos);
+            expect(!tile.emptying() && tile.widenedTo() == null, "a fourth sneak-click did not keep the storage for the player again, storing");
+        });
+        waitFor(context, server, 100, "a storage kept again should carry its essence back into the player's reserve",
+                minecraft -> hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == WIDE_ESSENCE);
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            sneakClick(player(minecraft), voidLevel, swapPos);
+            sneakClick(player(minecraft), voidLevel, swapPos);
+        });
+        waitFor(context, server, 100, "a storage widened again should carry its essence into the covenant's reserve",
+                minecraft -> covenantHoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == WIDE_ESSENCE);
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            voidLevel.removeBlock(swapPos, false);
             expect(covenantHoard(minecraft).reserve().slots().isEmpty(), "a broken widened storage stayed a vessel of the covenant's reserve");
         });
         server.runCommand("execute in minecraft:overworld run tp @a " + (FOLD.getX() + 0.5) + " " + FLAT_FEET + " " + (FOLD.getZ() - 2.5));
