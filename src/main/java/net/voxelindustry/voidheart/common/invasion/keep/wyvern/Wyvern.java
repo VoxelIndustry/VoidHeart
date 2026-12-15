@@ -29,6 +29,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.FloatingEye;
@@ -60,6 +61,8 @@ public class Wyvern extends FloatingEye implements Talons
     // No wider than the two blocks between its hangar's front and the inner wall it climbs up between
     public static final float WIDTH  = 1.8F;
     public static final float HEIGHT = 1.8F;
+    /** How far apart the body is tried along a low pass, under a block so none slips between two tries. */
+    private static final double SWEEP_STEP = 0.5;
 
     public enum Phase
     {
@@ -634,17 +637,26 @@ public class Wyvern extends FloatingEye implements Talons
         return level.clip(new ClipContext(top, sky, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, foe)).getType() == HitResult.Type.MISS;
     }
 
-    /** Whether the way of a low pass over a foe is clear of the ground and walls. */
+    /** Whether the way of a low pass over a foe is clear of the ground and walls for the whole body, not only its middle. */
     boolean lowClear(ServerLevel level, LivingEntity foe)
     {
         var pass = WyvernFlight.lance(foe.position(), position());
-        var mid = foe.position().add(0, WyvernBalance.LANCE_HEIGHT + HEIGHT * 0.5, 0);
-        return clear(level, pass.start().add(0, HEIGHT * 0.5, 0), mid) && clear(level, mid, pass.end().add(0, HEIGHT * 0.5, 0));
+        var mid = foe.position().add(0, WyvernBalance.LANCE_HEIGHT, 0);
+        return swept(level, pass.start(), mid) && swept(level, mid, pass.end());
     }
 
-    private boolean clear(ServerLevel level, Vec3 from, Vec3 to)
+    /** Whether the body, its feet moved from one point to the other, meets no block on the way. */
+    private boolean swept(ServerLevel level, Vec3 from, Vec3 to)
     {
-        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
+        var way = to.subtract(from);
+        int steps = Math.max(1, Mth.ceil(way.length() / SWEEP_STEP));
+        for (int i = 0; i <= steps; i++)
+        {
+            var at = from.add(way.scale((double) i / steps));
+            if (!level.noBlockCollision(this, new AABB(at.x - WIDTH * 0.5, at.y, at.z - WIDTH * 0.5, at.x + WIDTH * 0.5, at.y + HEIGHT, at.z + WIDTH * 0.5)))
+                return false;
+        }
+        return true;
     }
 
     private void lineUp(ServerLevel level)
@@ -658,8 +670,12 @@ public class Wyvern extends FloatingEye implements Talons
         var toward = run.start().subtract(position());
         if (move == Move.BREATH && breathTicks() == 0 && toward.length() < WyvernBalance.RUN_SPEED * VoidFireBeam.CHARGE_TICKS)
             startBreath();
-        if (move == Move.BREATH && breathTicks() > 0)
-            breathTick(level);
+        // A breath spent while still lining up ends the pass, as one spent on the run does
+        if (move == Move.BREATH && breathTicks() > 0 && breathTick(level))
+        {
+            pullOut(level);
+            return;
+        }
         if (toward.length() < LINED_UP)
         {
             struckWithLance = false;
@@ -778,6 +794,12 @@ public class Wyvern extends FloatingEye implements Talons
 
     private void seize(ServerLevel level, LivingEntity foe)
     {
+        // Something that mounted on the way down is out of reach of the talons
+        if (foe.isPassenger() || foe.isVehicle())
+        {
+            pullOut(level);
+            return;
+        }
         foe.hurtServer(level, damageSources().mobAttack(this), WyvernBalance.GRAB_DAMAGE);
         if (!foe.isAlive() || !foe.startRiding(this, true, true))
         {
