@@ -126,6 +126,8 @@ public final class GlebeContent
                 .mapColor(MapColor.DIRT)
                 .lightLevel(GlebeContent::light)
                 .strength(0.5F)
+                // Pushed, a root would leave its saved cell behind, so it breaks instead, letting the cell go
+                .pushReaction(PushReaction.POPPED)
                 .sound(SoundType.ROOTED_DIRT));
         GLEBE_TRUNK = registerBare("glebe_trunk", GlebeTrunkBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_PURPLE)
@@ -147,6 +149,8 @@ public final class GlebeContent
                 .strength(0.5F)
                 .noOcclusion()
                 .ignitedByLava()
+                // Who set it is kept by where it stands, so pistons can't move it
+                .pushReaction(PushReaction.IMMOVEABLE)
                 .sound(SoundType.BAMBOO_WOOD), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".trellis.lore"));
 
         GRAFTING_BENCH = VoidHeartBlocks.registerBlock("grafting_bench", GraftingBenchBlock::new, BlockBehaviour.Properties.of()
@@ -169,6 +173,12 @@ public final class GlebeContent
 
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> GlebeShade.chunkLoaded(level, chunk));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_UNLOAD.register(GlebeShade::chunkUnloaded);
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
+        {
+            if (entity.level() instanceof net.minecraft.server.level.ServerLevel level && GlebeState.growsIn(level))
+                GlebeTempers.beforeDeath(level, entity);
+            return true;
+        });
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
         {
             if (!(entity.level() instanceof net.minecraft.server.level.ServerLevel level))
@@ -178,7 +188,7 @@ public final class GlebeContent
                 GlebeState.get(level).died(level, entity.blockPosition());
                 // Its loot already lies there, dropped before this event; eaten now, before any head seed falls, so the seed is never eaten
                 if (!(entity instanceof net.minecraft.world.entity.player.Player))
-                    GlebeTempers.eatCorpse(level, entity.blockPosition(), entity.getBoundingBox().inflate(1));
+                    GlebeTempers.eatCorpse(level, entity);
             }
             dropHeadSeed(level, entity);
         });

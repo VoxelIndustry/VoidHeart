@@ -70,7 +70,8 @@ public class GlebeTiesClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
-        var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+        var saved = saveClient(context);
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();

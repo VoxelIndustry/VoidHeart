@@ -330,7 +330,8 @@ public final class Glebe
         if (cell == null || cell.stage() != Stage.RIPE)
             return null;
         cell.age = GlebeBalance.GROWN_STEPS;
-        plantings.get(cell.planting).active.add(position);
+        // Grown again it may be taken, so rivals that rested beside it look again too
+        wake(position);
         return new Change(position, cell.planting, cell.stage());
     }
 
@@ -427,7 +428,9 @@ public final class Glebe
                 if (target != NOWHERE && canTake(planting, lineage, target, ground))
                     open.add(target);
             }
-            if (open.isEmpty())
+            // Spores and rhizomes reach past the cells beside them, so a fed one hemmed in still spreads, and keeps looking while it is fed
+            boolean jumps = spread == Allele.SPORE || spread == Allele.RHIZOME;
+            if (open.isEmpty() && !(jumps && fed))
             {
                 // A ripe parasite keeps looking while a host stands beside it, to drain it again
                 if (cell.stage() == Stage.RIPE && !onHost)
@@ -439,7 +442,8 @@ public final class Glebe
             // A sessile strain only fills out one small clump round where it was set
             if (spread == Allele.SESSILE && planting.cells.size() >= GlebeBalance.SESSILE_CELLS)
                 continue;
-            if (random.nextDouble() >= GlebeBalance.SPREAD_ODDS * pace * open.size() / sides.length)
+            double share = jumps ? GlebeBalance.JUMP_SHARE : (double) open.size() / sides.length;
+            if (random.nextDouble() >= GlebeBalance.SPREAD_ODDS * pace * share)
                 continue;
 
             long target = switch (spread)
@@ -677,8 +681,9 @@ public final class Glebe
         if (!planting.cells.isEmpty())
             return;
         plantings.remove(planting.id);
+        // Two plantings of one lineage restored empty both come here, and the first already took the lineage away
         var lineage = lineages.get(planting.lineage);
-        if (lineage.count <= 0)
+        if (lineage != null && lineage.count <= 0)
             lineages.remove(lineage.id);
     }
 

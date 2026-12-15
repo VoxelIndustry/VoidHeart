@@ -65,7 +65,7 @@ final class LevelGlebeGround implements GlebeGround
         return switch (habit)
         {
             case CARPET -> anchors(level, state, pos, Direction.DOWN, owner);
-            case STALK -> anchors(level, state, pos, Direction.DOWN, owner) || stalkBelow(level, pos) < STALK_HEIGHT - 1 && stalkBelow(level, pos) > 0;
+            case STALK -> anchors(level, state, pos, Direction.DOWN, owner) || stalkBelow(level, pos) < STALK_HEIGHT && stalkBelow(level, pos) > 0;
             case CREEPER -> GlebeCreeperBlock.CLINGS.stream().anyMatch(face -> anchors(level, state, pos, face, owner));
             case CANOPY -> open(level, pos.below()) && open(level, pos.below(2)) && anchors(level, state, pos.below(CANOPY_HEIGHT - 1), Direction.DOWN, owner);
             case ROOT -> nearSurface(level, pos);

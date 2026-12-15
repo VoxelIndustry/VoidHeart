@@ -32,7 +32,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 public final class GlebeState extends SavedData
 {
     private record Saved(int nextPlanting, int nextLineage, List<Glebe.SavedLineage> lineages, List<Glebe.SavedPlanting> plantings,
-                         List<Glebe.SavedCell> cells, Map<String, UUID> owners, List<Long> trellisAt, List<UUID> trellisOwners)
+                         List<Glebe.SavedCell> cells, Map<String, UUID> owners, List<Long> trellisAt, List<UUID> trellisOwners, List<Long> unlaid)
     {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.optionalFieldOf("next_planting", 0).forGetter(Saved::nextPlanting),
@@ -42,7 +42,8 @@ public final class GlebeState extends SavedData
                 GlebeCodecs.CELLS.optionalFieldOf("cells", List.of()).forGetter(Saved::cells),
                 Codec.unboundedMap(Codec.STRING, UUIDUtil.CODEC).optionalFieldOf("owners", Map.of()).forGetter(Saved::owners),
                 Codec.LONG.listOf().optionalFieldOf("trellis_at", List.of()).forGetter(Saved::trellisAt),
-                UUIDUtil.CODEC.listOf().optionalFieldOf("trellis_owners", List.of()).forGetter(Saved::trellisOwners)
+                UUIDUtil.CODEC.listOf().optionalFieldOf("trellis_owners", List.of()).forGetter(Saved::trellisOwners),
+                Codec.LONG.listOf().optionalFieldOf("unlaid", List.of()).forGetter(Saved::unlaid)
         ).apply(instance, Saved::new));
     }
 
@@ -55,6 +56,8 @@ public final class GlebeState extends SavedData
     private final Long2ObjectOpenHashMap<UUID> trellises = new Long2ObjectOpenHashMap<>();
     private final GlebeSchedule                schedule  = new GlebeSchedule();
     private final ArrayDeque<Glebe.Change>     pending   = new ArrayDeque<>();
+    /** Changes whose chunk was unloaded when they came to be laid, by chunk, laid once it loads again. */
+    private final Long2ObjectOpenHashMap<LongOpenHashSet> parked = new Long2ObjectOpenHashMap<>();
     private final SplittableRandom             random    = new SplittableRandom();
     /** Deaths lately, unsaved, for Carrion feeds. */
     private final java.util.ArrayDeque<Death> deaths = new java.util.ArrayDeque<>();
@@ -82,6 +85,9 @@ public final class GlebeState extends SavedData
         });
         for (int i = 0; i < Math.min(saved.trellisAt().size(), saved.trellisOwners().size()); i++)
             trellises.put((long) saved.trellisAt().get(i), saved.trellisOwners().get(i));
+        // What was still to be laid when it was saved is laid from the model as it stands, so blocks and cells agree again
+        for (long position : saved.unlaid())
+            pending.add(reconciling(position));
     }
 
     private Saved save()
@@ -95,7 +101,13 @@ public final class GlebeState extends SavedData
             at.add(entry.getLongKey());
             by.add(entry.getValue());
         }
-        return new Saved(glebe.nextPlanting(), glebe.nextLineage(), glebe.savedLineages(), glebe.savedPlantings(), glebe.savedCells(), savedOwners, at, by);
+        var unlaid = new java.util.ArrayList<Long>(pending.size());
+        for (var change : pending)
+            unlaid.add(change.position());
+        for (var chunk : parked.values())
+            unlaid.addAll(chunk);
+        return new Saved(glebe.nextPlanting(), glebe.nextLineage(), glebe.savedLineages(), glebe.savedPlantings(), glebe.savedCells(), savedOwners, at, by,
+                unlaid);
     }
 
     public static GlebeState get(ServerLevel level)
@@ -340,9 +352,11 @@ public final class GlebeState extends SavedData
 
     public void tick(ServerLevel level)
     {
-        if (glebe.isEmpty() && pending.isEmpty())
+        if (glebe.isEmpty() && pending.isEmpty() && parked.isEmpty())
             return;
         long now = level.getGameTime();
+        if (!parked.isEmpty() && now % 20 == 0)
+            unpark(level);
         if (!scheduled)
         {
             scheduled = true;
@@ -350,7 +364,7 @@ public final class GlebeState extends SavedData
                 schedule.add(planting.id(), now - random.nextInt(GlebeBalance.STEP_TICKS));
         }
 
-        lay(level);
+        int budget = lay(level, GlebeBalance.CHANGES_PER_TICK);
         if (!pending.isEmpty())
             return;
 
@@ -376,7 +390,7 @@ public final class GlebeState extends SavedData
             forgetGoneLineages();
             setDirty();
         }
-        lay(level);
+        lay(level, budget);
     }
 
     /** Steps every planting at once, ignoring the clock and the budget, for review. */
@@ -416,17 +430,60 @@ public final class GlebeState extends SavedData
         return true;
     }
 
-    private void lay(ServerLevel level)
+    /** Lays queued changes until the budget is spent, parking those whose chunk is gone, and gives back what is left of the budget. */
+    private int lay(ServerLevel level, int budget)
     {
-        for (int laid = 0; laid < GlebeBalance.CHANGES_PER_TICK && !pending.isEmpty(); laid++)
-            place(level, pending.poll());
+        while (budget > 0 && !pending.isEmpty())
+        {
+            var change = pending.poll();
+            if (!level.isLoaded(BlockPos.of(change.position())))
+            {
+                park(change.position());
+                continue;
+            }
+            place(level, change);
+            budget--;
+        }
+        return budget;
+    }
+
+    private void park(long position)
+    {
+        parked.computeIfAbsent(ChunkPos.pack(BlockPos.getX(position) >> 4, BlockPos.getZ(position) >> 4), chunk -> new LongOpenHashSet()).add(position);
+        setDirty();
+    }
+
+    /** Queues again the parked changes of every chunk loaded once more. */
+    private void unpark(ServerLevel level)
+    {
+        var chunks = parked.long2ObjectEntrySet().iterator();
+        while (chunks.hasNext())
+        {
+            var entry = chunks.next();
+            long chunk = entry.getLongKey();
+            if (entry.getValue().isEmpty() || !level.isLoaded(BlockPos.of(entry.getValue().iterator().nextLong())))
+                continue;
+            for (long position : entry.getValue())
+                pending.add(reconciling(position));
+            chunks.remove();
+        }
+    }
+
+    /** A change that lays a position as the model holds it now: its cell if one stands there, or bare ground if none does. */
+    private Glebe.Change reconciling(long position)
+    {
+        var cell = glebe.cell(position);
+        return new Glebe.Change(position, cell == null ? Glebe.NONE : cell.planting(), cell == null ? null : cell.stage());
     }
 
     private void place(ServerLevel level, Glebe.Change change)
     {
         var pos = BlockPos.of(change.position());
         if (!level.isLoaded(pos))
+        {
+            park(change.position());
             return;
+        }
         var current = level.getBlockState(pos);
         boolean isCell = GlebeContent.isCell(current);
         var cell = glebe.cell(change.position());

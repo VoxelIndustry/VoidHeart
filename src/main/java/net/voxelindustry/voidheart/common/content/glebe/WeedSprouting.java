@@ -63,7 +63,8 @@ public final class WeedSprouting
                 int z = site.getZ() + dz;
                 if (!level.isLoaded(probe.set(x, level.getMinY(), z)))
                     continue;
-                int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                // The same heightmap a weed is set by, so weeds under leaves are counted too
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 if (level.getBlockState(probe.set(x, y - 1, z)).is(GlebeContent.VOID_WEED) || level.getBlockState(probe.set(x, y, z)).is(GlebeContent.VOID_WEED))
                     standing++;
             }

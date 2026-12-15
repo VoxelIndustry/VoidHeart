@@ -257,7 +257,8 @@ final class AbominationGoals
         @Override
         public boolean canContinueToUse()
         {
-            return pasture != null && hungry();
+            // Its maker may have parted from the planter while it walked there
+            return pasture != null && hungry() && body.level() instanceof ServerLevel level && GlebeYields.mayGraze(level, pasture, body.makerId());
         }
 
         @Override
@@ -287,7 +288,7 @@ final class AbominationGoals
                 return;
             }
             body.getNavigation().stop();
-            if (GlebeYields.graze(level, pasture))
+            if (GlebeYields.graze(level, pasture, body.makerId()))
             {
                 body.heal(body.getMaxHealth() * GlebeBalance.GRAZE_MEND);
                 body.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);

@@ -16,7 +16,11 @@ import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /**
  * How a glebe treats what touches it, by its temper, once a cell is past sprouting. Snaring slows, Thorned pricks, Soporific dulls, all sparing the
@@ -58,14 +62,51 @@ public final class GlebeTempers
             affect(level, owner, temper, living, true);
     }
 
+    /** What already lay round a creature over a Hungry cell as it was about to die, so only what it drops is eaten. */
+    private static final Map<LivingEntity, Set<UUID>> LYING = new WeakHashMap<>();
+
+    /** Notes what lies round a creature about to die over a Hungry cell, before its drops fall. */
+    static void beforeDeath(ServerLevel level, LivingEntity entity)
+    {
+        if (entity instanceof Player || hungryUnder(GlebeState.get(level), entity.blockPosition()) == null)
+            return;
+        var lying = new HashSet<UUID>();
+        for (var item : level.getEntitiesOfClass(ItemEntity.class, corpseBox(entity), item -> !item.isRemoved()))
+            lying.add(item.getUUID());
+        LYING.put(entity, lying);
+    }
+
     /**
      * A creature died over a Hungry cell past sprouting, in it or on it, or over a root under it: the cell eats what it dropped at once and comes on a
-     * stage. Players' deaths are never eaten.
+     * stage. Players' deaths are never eaten, nor anything that lay there before it died.
      */
-    static void eatCorpse(ServerLevel level, BlockPos feet, AABB box)
+    static void eatCorpse(ServerLevel level, LivingEntity entity)
     {
+        var lying = LYING.remove(entity);
+        if (lying == null)
+            return;
         var state = GlebeState.get(level);
-        BlockPos at = null;
+        var at = hungryUnder(state, entity.blockPosition());
+        if (at == null)
+            return;
+        var drops = level.getEntitiesOfClass(ItemEntity.class, corpseBox(entity),
+                item -> !item.isRemoved() && item.getAge() <= GlebeBalance.CORPSE_DROP_AGE && !lying.contains(item.getUUID()));
+        if (drops.isEmpty())
+            return;
+        drops.forEach(Entity::discard);
+        level.playSound(null, at, SoundEvents.GENERIC_EAT.value(), SoundSource.BLOCKS, 0.9F, 0.5F);
+        level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5, 6, 0.4, 0.1, 0.4, 0);
+        state.quicken(level, at);
+    }
+
+    private static AABB corpseBox(LivingEntity entity)
+    {
+        return entity.getBoundingBox().inflate(1);
+    }
+
+    /** The Hungry cell past sprouting at a creature's feet or under them, or null. */
+    private static @Nullable BlockPos hungryUnder(GlebeState state, BlockPos feet)
+    {
         for (var pos : new BlockPos[] { feet, feet.below() })
         {
             var cell = state.glebe().cell(pos.asLong());
@@ -73,20 +114,9 @@ public final class GlebeTempers
                 continue;
             var planting = state.glebe().planting(cell.planting());
             if (planting != null && planting.genome().expressed(Locus.TEMPER) == Allele.HUNGRY)
-            {
-                at = pos;
-                break;
-            }
+                return pos;
         }
-        if (at == null)
-            return;
-        var drops = level.getEntitiesOfClass(ItemEntity.class, box, item -> !item.isRemoved() && item.getAge() <= GlebeBalance.CORPSE_DROP_AGE);
-        if (drops.isEmpty())
-            return;
-        drops.forEach(Entity::discard);
-        level.playSound(null, at, SoundEvents.GENERIC_EAT.value(), SoundSource.BLOCKS, 0.9F, 0.5F);
-        level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5, 6, 0.4, 0.1, 0.4, 0);
-        state.quicken(level, at);
+        return null;
     }
 
     /** Lays a temper's touch on a creature, sparing or mending the planter's side. */

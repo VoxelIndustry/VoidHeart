@@ -62,28 +62,47 @@ class GlebeGenesTest
     @Test
     void aRhizomeSendsUpWhatItLostFarFromWhatItKept()
     {
-        var field = new GlebeField(40, 3);
-        var glebe = new Glebe();
-        var planting = glebe.plant(Genome.pure(CARPET, RHIZOME, LIGHT, NOTHING, INERT, YIELDS, FIXED), at(0, 1));
-        var random = new SplittableRandom(11);
-        for (int step = 0; step < 800 && planting.size() < 100; step++)
-            round(glebe, field, random);
-        assertThat(planting.size()).isGreaterThanOrEqualTo(100);
+        // Each regrowth is a chance, so over several plantings a good share come back far; a runner creeps at most a block a step, never 13 in 12 steps
+        int grown = 0;
+        int farBack = 0;
+        for (int seed = 0; seed < 16; seed++)
+        {
+            var field = new GlebeField(40, 3);
+            var glebe = new Glebe();
+            var planting = glebe.plant(Genome.pure(CARPET, RHIZOME, LIGHT, NOTHING, INERT, YIELDS, FIXED), at(0, 1));
+            var random = new SplittableRandom(seed);
+            for (int step = 0; step < 800 && reach(planting) < 20; step++)
+                round(glebe, field, random);
+            if (reach(planting) < 20)
+                continue;
+            grown++;
 
-        // Cut down to its first few blocks: a runner could only creep back, a rhizome comes up where it was
-        for (long cell : planting.cells())
-        {
-            if (BlockPos.getX(cell) > 2)
-                glebe.remove(cell);
-        }
-        boolean farBack = false;
-        for (int step = 0; step < 12 && !farBack; step++)
-        {
-            round(glebe, field, random);
+            // Cut down to its first few blocks: a runner could only creep back, a rhizome comes up where it was
             for (long cell : planting.cells())
-                farBack |= BlockPos.getX(cell) >= 15;
+            {
+                if (BlockPos.getX(cell) > 2)
+                    glebe.remove(cell);
+            }
+            for (int step = 0; step < 12; step++)
+            {
+                round(glebe, field, random);
+                if (reach(planting) >= 15)
+                {
+                    farBack++;
+                    break;
+                }
+            }
         }
-        assertThat(farBack).as("a cell came back 12 blocks past any it kept").isTrue();
+        assertThat(grown).as("plantings that spread 20 blocks").isGreaterThanOrEqualTo(6);
+        assertThat(farBack).as("plantings with a cell back 12 blocks past any they kept, of " + grown).isGreaterThanOrEqualTo(grown / 3);
+    }
+
+    private static int reach(Glebe.Planting planting)
+    {
+        int furthest = Integer.MIN_VALUE;
+        for (long cell : planting.cells())
+            furthest = Math.max(furthest, BlockPos.getX(cell));
+        return furthest;
     }
 
     @Test
@@ -171,5 +190,68 @@ class GlebeGenesTest
         }
         assertThat(drained).isTrue();
         assertThat(glebe.cell(at(5, 4)).planting()).as("drained, not taken").isEqualTo(2);
+    }
+
+    @Test
+    void aSporeCellWithNoGroundBesideItStillSpreadsFurtherOff()
+    {
+        // Ground only every third block, so no cell ever has a side to creep to
+        var field = new GlebeField(16, 16);
+        GlebeGround sparse = new GlebeGround()
+        {
+            @Override
+            public boolean holds(long position, Allele habit, int lineage)
+            {
+                return field.holds(position, habit, lineage) && BlockPos.getX(position) % 3 == 0 && BlockPos.getZ(position) % 3 == 0;
+            }
+
+            @Override
+            public boolean barred(long from, long to)
+            {
+                return field.barred(from, to);
+            }
+
+            @Override
+            public boolean fed(long position, Allele feed)
+            {
+                return true;
+            }
+        };
+        var glebe = new Glebe();
+        var spores = glebe.plant(Genome.pure(CARPET, SPORE, LIGHT, NOTHING, INERT, YIELDS, FIXED), at(6, 6));
+        var runner = glebe.plant(Genome.pure(CARPET, RUNNER, LIGHT, NOTHING, INERT, YIELDS, FIXED), at(12, 12));
+        var random = new SplittableRandom(5);
+        for (int step = 0; step < 200; step++)
+            round(glebe, sparse, random);
+        assertThat(spores.size()).as("spore cells").isGreaterThan(1);
+        assertThat(runner.size()).as("runner cells").isEqualTo(1);
+    }
+
+    @Test
+    void restoringTwoEmptyPlantingsOfOneLineageDropsBoth()
+    {
+        var genome = Genome.pure(CARPET, RUNNER, LIGHT, NOTHING, INERT, YIELDS, FIXED);
+        var glebe = Glebe.restore(3, 2, List.of(new Glebe.SavedLineage(1, 64)),
+                List.of(new Glebe.SavedPlanting(1, 1, genome), new Glebe.SavedPlanting(2, 1, genome)), List.of());
+        assertThat(glebe.plantings()).isEmpty();
+        assertThat(glebe.lineage(1)).isNull();
+    }
+
+    @Test
+    void harvestingACellWakesTheRivalBesideIt()
+    {
+        var plain = Genome.pure(CARPET, RUNNER, LIGHT, NOTHING, INERT, YIELDS, FIXED);
+        var glebe = pair(plain, RIPE, plain, RIPE);
+        // Salted round, so each ripe cell's one side is the other, which a ripe rival can't take
+        var field = new GlebeField(16, 16);
+        for (int[] spot : new int[][] { { 3, 4 }, { 4, 3 }, { 4, 5 }, { 6, 4 }, { 5, 3 }, { 5, 5 } })
+            field.salt(spot[0], spot[1]);
+        var random = new SplittableRandom(3);
+        for (int step = 0; step < 4; step++)
+            round(glebe, field, random);
+        assertThat(glebe.planting(1).cost()).as("the west cell rests").isZero();
+
+        glebe.harvest(at(5, 4));
+        assertThat(glebe.planting(1).cost()).as("the west cell looks again at its grown neighbour").isEqualTo(1);
     }
 }

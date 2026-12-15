@@ -36,4 +36,14 @@ class StrainSketchTest
         var ley = Arrays.stream(StrainSketch.draw(Genome.pure(STALK, LEY, FIXED))).flatMapToInt(Arrays::stream).boxed().toList();
         assertThat(ley).contains(0xFF277D63);
     }
+
+    @Test
+    void theSketchIsSeededByAlleleNamesSoItHoldsAcrossRestarts()
+    {
+        var genome = Genome.pure(STALK, SPORE, VOID, FRUIT, THORNED, SYMBIONT, FIXED);
+        long expected = 17;
+        for (var locus : Locus.values())
+            expected = expected * 31 + genome.expressed(locus).name().hashCode();
+        assertThat(StrainSketch.seed(genome)).isEqualTo(expected);
+    }
 }

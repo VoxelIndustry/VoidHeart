@@ -51,7 +51,7 @@ public class GlebeLooksClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
-        var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+        var saved = saveClient(context);
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
@@ -185,12 +185,21 @@ public class GlebeLooksClientTest implements FabricClientGameTest
     private static void jade(ClientGameTestContext context, TestServerContext server)
     {
         server.runCommand("setblock " + BENCH.getX() + " " + BENCH.getY() + " " + BENCH.getZ() + " voidheart:grafting_bench");
+        JadeSeen.shown = null;
         aimFrom(context, server, -38.5, CELL + 2.2, 4.5, -38.5, CELL + 0.05, 2.5, 10);
-        context.waitTicks(20);
+        waitForJade(context, new BlockPos(-39, CELL, 2));
         context.takeScreenshot("glebe-looks-jade-cell");
+        JadeSeen.shown = null;
         aimFrom(context, server, BENCH.getX() + 0.5, CELL + 1.5, BENCH.getZ() + 3.5, BENCH.getX() + 0.5, CELL + 0.6, BENCH.getZ() + 0.5, 10);
-        context.waitTicks(20);
+        waitForJade(context, BENCH);
         context.takeScreenshot("glebe-looks-jade-bench");
+    }
+
+    /** Waits until Jade has drawn the Glebe's line for that block, then a few frames for it to settle on screen. */
+    private static void waitForJade(ClientGameTestContext context, BlockPos target)
+    {
+        context.waitFor(minecraft -> target.equals(JadeSeen.shown), 400);
+        context.waitTicks(3);
     }
 
     /** Every step of the Glebe's scenes has its line and plays through, then each is looked at in the research screen. */

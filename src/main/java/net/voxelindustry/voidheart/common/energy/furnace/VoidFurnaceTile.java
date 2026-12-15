@@ -147,6 +147,11 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
         var found = CHECK.getRecipeFor(new SingleRecipeInput(stack), level).orElse(null);
         if (found != null || !stack.is(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION))
             return found;
+        return rogationBurn();
+    }
+
+    private static RecipeHolder<SmeltingRecipe> rogationBurn()
+    {
         if (rogationBurn == null)
             rogationBurn = new RecipeHolder<>(ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(net.voxelindustry.voidheart.VoidHeart.MODID, "void_furnace/rogation_ash")),
@@ -553,9 +558,13 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
         var awarded = new ArrayList<RecipeHolder<?>>();
         for (var entry : recipesUsed.reference2IntEntrySet())
         {
-            level.recipeAccess().byKey(entry.getKey()).ifPresent(recipe ->
+            // The Rogation burn is no recipe of the book's: it pays its experience but is never awarded
+            boolean rogation = entry.getKey().equals(rogationBurn().id());
+            var found = rogation ? java.util.Optional.<RecipeHolder<?>>of(rogationBurn()) : level.recipeAccess().byKey(entry.getKey());
+            found.ifPresent(recipe ->
             {
-                awarded.add(recipe);
+                if (!rogation)
+                    awarded.add(recipe);
                 if (recipe.value() instanceof AbstractCookingRecipe cooking)
                 {
                     var total = entry.getIntValue() * cooking.experience();

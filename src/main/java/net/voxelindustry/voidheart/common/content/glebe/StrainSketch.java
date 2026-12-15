@@ -18,11 +18,20 @@ public final class StrainSketch
     {
     }
 
+    /** A seed from the expressed alleles' names, which stay the same from run to run as enum hashes need not. */
+    static long seed(Genome genome)
+    {
+        long seed = 17;
+        for (var locus : Locus.values())
+            seed = seed * 31 + genome.expressed(locus).name().hashCode();
+        return seed;
+    }
+
     /** ARGB per pixel, row by row; 0 is empty. */
     public static int[][] draw(Genome genome)
     {
         var pixels = new int[SIZE][SIZE];
-        var random = new SplittableRandom(genome.hashCode());
+        var random = new SplittableRandom(seed(genome));
         int[] body = bodyColours(genome.expressed(Locus.FEED));
 
         for (int x = 0; x < SIZE; x++)

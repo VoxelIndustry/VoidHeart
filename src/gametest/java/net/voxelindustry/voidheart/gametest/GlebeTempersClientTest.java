@@ -45,86 +45,95 @@ public class GlebeTempersClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var saved = saveClient(context);
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("gamemode creative @a");
-            server.runCommand("gamerule spawn_mobs false");
-            tp(server, -46.5, CELL + 10, -12.5);
-            context.waitTicks(10);
-            server.runCommand("fill -64 " + GROUND + " -4 -28 " + GROUND + " 4 grass_block");
-            server.runCommand("fill -64 " + CELL + " -4 -28 " + (CELL + 6) + " 4 air");
-            context.waitTicks(5);
-
-            plant(server, strain(Allele.THORNED, Allele.NOTHING, Allele.YIELDS), THORNED);
-            context.waitTicks(2);
-            expect(plantings(server) == 0, "a Thorned strain took before Rogation");
-
-            for (var research : List.of(GlebeStudies.ROGATION, GlebeStudies.TARES, GlebeStudies.HUNGRY_GROUND, GlebeStudies.LAMMAS))
-                server.runCommand("execute as @a run voidheart research grant " + research);
-            context.waitTicks(5);
-            plant(server, strain(Allele.SNARING, Allele.NOTHING, Allele.YIELDS), SNARING);
-            plant(server, strain(Allele.THORNED, Allele.NOTHING, Allele.YIELDS), THORNED);
-            plant(server, strain(Allele.SOPORIFIC, Allele.NOTHING, Allele.YIELDS), SOPORIFIC);
-            plant(server, strain(Allele.NOURISHING, Allele.NOTHING, Allele.YIELDS), NOURISHING);
-            plant(server, strain(Allele.HUNGRY, Allele.NOTHING, Allele.YIELDS), HUNGRY);
-            plant(server, strain(Allele.SNARING, Allele.SPORES, Allele.YIELDS), SPORES);
-            plant(server, strain(Allele.INERT, Allele.NOTHING, Allele.HOLDS), HOLDS);
-            plant(server, strain(Allele.INERT, Allele.NOTHING, Allele.YIELDS), YIELDS);
-            context.waitTicks(2);
-            expect(plantings(server) == 8, "only " + plantings(server) + " of eight strains took");
-
-            // A pig beside the Spores cell, off any cell, waits for it to ripen and puff
-            pig(server, SPORES.south(2));
-            server.runCommand("voidheart glebe grow 60");
-            context.waitTicks(5);
-            expect(server.computeOnServer(minecraft -> pigAt(minecraft, SPORES.south(2)).hasEffect(MobEffects.SLOWNESS)), "the Spores cell never puffed on the pig beside it");
-
-            pig(server, SNARING);
-            pig(server, THORNED);
-            pig(server, SOPORIFIC);
-            context.waitTicks(30);
-            expect(server.computeOnServer(minecraft -> pigAt(minecraft, SNARING).hasEffect(MobEffects.SLOWNESS)), "the Snaring cell didn't slow the pig in it");
-            expect(server.computeOnServer(minecraft -> pigAt(minecraft, THORNED).getHealth() < pigAt(minecraft, THORNED).getMaxHealth()), "the Thorned cell didn't prick the pig in it");
-            expect(server.computeOnServer(minecraft -> pigAt(minecraft, SOPORIFIC).hasEffect(MobEffects.WEAKNESS)), "the Soporific cell didn't dull the pig in it");
-
-            // The planter's own side is spared, and mended
-            server.runCommand("gamemode survival @a");
-            server.runCommand("effect clear @a");
-            tp(server, THORNED.getX() + 0.5, CELL, 0.5);
-            context.waitTicks(30);
-            expect(server.computeOnServer(minecraft -> player(minecraft).getHealth() == player(minecraft).getMaxHealth()), "the Thorned cell pricked its own planter");
-            tp(server, NOURISHING.getX() + 0.5, CELL, 0.5);
-            context.waitTicks(30);
-            expect(server.computeOnServer(minecraft -> player(minecraft).hasEffect(MobEffects.REGENERATION)), "the Nourishing cell didn't mend its planter");
-            server.runCommand("gamemode creative @a");
-            tp(server, -46.5, CELL + 10, -12.5);
-
-            // A Hungry cell eats what lies on it a while, never what was just dropped
-            server.runCommand("summon item " + (HUNGRY.getX() + 0.3) + " " + CELL + " 0.3 {Item:{id:\"minecraft:bone\",count:1},Age:590s}");
-            server.runCommand("summon item " + (HUNGRY.getX() + 0.7) + " " + CELL + " 0.7 {Item:{id:\"minecraft:stick\",count:1}}");
-            context.waitTicks(40);
-            expect(server.computeOnServer(minecraft -> items(minecraft, HUNGRY, Items.BONE)) == 0, "the Hungry cell didn't eat an item lying on it");
-            expect(server.computeOnServer(minecraft -> items(minecraft, HUNGRY, Items.STICK)) == 1, "the Hungry cell ate an item just dropped");
-
-            // A breach's flesh takes the Yields column but not the ripe, fed Holds one
-            server.runOnServer(minecraft ->
+            try
             {
-                FleshBlocks.takeColumn(minecraft.overworld(), HOLDS.getX(), HOLDS.getZ(), 0, null);
-                FleshBlocks.takeColumn(minecraft.overworld(), YIELDS.getX(), YIELDS.getZ(), 0, null);
-            });
-            context.waitTicks(2);
-            expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(HOLDS.below()).is(Blocks.GRASS_BLOCK)
-                    && GlebeState.get(minecraft.overworld()).glebe().cell(HOLDS.asLong()) != null), "the Holds cell lost its column to the flesh");
-            expect(server.computeOnServer(minecraft -> !minecraft.overworld().getBlockState(YIELDS.below()).is(Blocks.GRASS_BLOCK)
-                    && GlebeState.get(minecraft.overworld()).glebe().cell(YIELDS.asLong()) == null), "the flesh didn't take the Yields column");
+                world.getConnection().waitForChunksRender();
+                freezeTime(server, "noon");
+                server.runCommand("gamemode creative @a");
+                server.runCommand("gamerule spawn_mobs false");
+                tp(server, -46.5, CELL + 10, -12.5);
+                context.waitTicks(10);
+                server.runCommand("fill -64 " + GROUND + " -4 -28 " + GROUND + " 4 grass_block");
+                server.runCommand("fill -64 " + CELL + " -4 -28 " + (CELL + 6) + " 4 air");
+                context.waitTicks(5);
 
-            hideGui(context, true);
-            aimFrom(context, server, -40.5, CELL + 5, -7.5, -36.5, CELL, 0.5);
-            context.takeScreenshot("glebe-tempers-flesh");
-            hideGui(context, false);
+                plant(server, strain(Allele.THORNED, Allele.NOTHING, Allele.YIELDS), THORNED);
+                context.waitTicks(2);
+                expect(plantings(server) == 0, "a Thorned strain took before Rogation");
+
+                for (var research : List.of(GlebeStudies.ROGATION, GlebeStudies.TARES, GlebeStudies.HUNGRY_GROUND, GlebeStudies.LAMMAS))
+                    server.runCommand("execute as @a run voidheart research grant " + research);
+                context.waitTicks(5);
+                plant(server, strain(Allele.SNARING, Allele.NOTHING, Allele.YIELDS), SNARING);
+                plant(server, strain(Allele.THORNED, Allele.NOTHING, Allele.YIELDS), THORNED);
+                plant(server, strain(Allele.SOPORIFIC, Allele.NOTHING, Allele.YIELDS), SOPORIFIC);
+                plant(server, strain(Allele.NOURISHING, Allele.NOTHING, Allele.YIELDS), NOURISHING);
+                plant(server, strain(Allele.HUNGRY, Allele.NOTHING, Allele.YIELDS), HUNGRY);
+                plant(server, strain(Allele.SNARING, Allele.SPORES, Allele.YIELDS), SPORES);
+                plant(server, strain(Allele.INERT, Allele.NOTHING, Allele.HOLDS), HOLDS);
+                plant(server, strain(Allele.INERT, Allele.NOTHING, Allele.YIELDS), YIELDS);
+                context.waitTicks(2);
+                expect(plantings(server) == 8, "only " + plantings(server) + " of eight strains took");
+
+                // A pig beside the Spores cell, off any cell, waits for it to ripen and puff
+                pig(server, SPORES.south(2));
+                server.runCommand("voidheart glebe grow 60");
+                context.waitTicks(5);
+                expect(server.computeOnServer(minecraft -> pigAt(minecraft, SPORES.south(2)).hasEffect(MobEffects.SLOWNESS)), "the Spores cell never puffed on the pig beside it");
+
+                pig(server, SNARING);
+                pig(server, THORNED);
+                pig(server, SOPORIFIC);
+                context.waitTicks(30);
+                expect(server.computeOnServer(minecraft -> pigAt(minecraft, SNARING).hasEffect(MobEffects.SLOWNESS)), "the Snaring cell didn't slow the pig in it");
+                expect(server.computeOnServer(minecraft -> pigAt(minecraft, THORNED).getHealth() < pigAt(minecraft, THORNED).getMaxHealth()), "the Thorned cell didn't prick the pig in it");
+                expect(server.computeOnServer(minecraft -> pigAt(minecraft, SOPORIFIC).hasEffect(MobEffects.WEAKNESS)), "the Soporific cell didn't dull the pig in it");
+
+                // The planter's own side is spared, and mended
+                server.runCommand("gamemode survival @a");
+                server.runCommand("effect clear @a");
+                tp(server, THORNED.getX() + 0.5, CELL, 0.5);
+                context.waitTicks(30);
+                expect(server.computeOnServer(minecraft -> player(minecraft).getHealth() == player(minecraft).getMaxHealth()), "the Thorned cell pricked its own planter");
+                tp(server, NOURISHING.getX() + 0.5, CELL, 0.5);
+                context.waitTicks(30);
+                expect(server.computeOnServer(minecraft -> player(minecraft).hasEffect(MobEffects.REGENERATION)), "the Nourishing cell didn't mend its planter");
+                server.runCommand("gamemode creative @a");
+                tp(server, -46.5, CELL + 10, -12.5);
+
+                // A Hungry cell eats what lies on it a while, never what was just dropped
+                server.runCommand("summon item " + (HUNGRY.getX() + 0.3) + " " + CELL + " 0.3 {Item:{id:\"minecraft:bone\",count:1},Age:590s}");
+                server.runCommand("summon item " + (HUNGRY.getX() + 0.7) + " " + CELL + " 0.7 {Item:{id:\"minecraft:stick\",count:1}}");
+                context.waitTicks(40);
+                expect(server.computeOnServer(minecraft -> items(minecraft, HUNGRY, Items.BONE)) == 0, "the Hungry cell didn't eat an item lying on it");
+                expect(server.computeOnServer(minecraft -> items(minecraft, HUNGRY, Items.STICK)) == 1, "the Hungry cell ate an item just dropped");
+
+                // A breach's flesh takes the Yields column but not the ripe, fed Holds one
+                server.runOnServer(minecraft ->
+                {
+                    FleshBlocks.takeColumn(minecraft.overworld(), HOLDS.getX(), HOLDS.getZ(), 0, null);
+                    FleshBlocks.takeColumn(minecraft.overworld(), YIELDS.getX(), YIELDS.getZ(), 0, null);
+                });
+                context.waitTicks(2);
+                expect(server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(HOLDS.below()).is(Blocks.GRASS_BLOCK)
+                        && GlebeState.get(minecraft.overworld()).glebe().cell(HOLDS.asLong()) != null), "the Holds cell lost its column to the flesh");
+                expect(server.computeOnServer(minecraft -> !minecraft.overworld().getBlockState(YIELDS.below()).is(Blocks.GRASS_BLOCK)
+                        && GlebeState.get(minecraft.overworld()).glebe().cell(YIELDS.asLong()) == null), "the flesh didn't take the Yields column");
+
+                hideGui(context, true);
+                aimFrom(context, server, -40.5, CELL + 5, -7.5, -36.5, CELL, 0.5);
+                context.takeScreenshot("glebe-tempers-flesh");
+                hideGui(context, false);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 

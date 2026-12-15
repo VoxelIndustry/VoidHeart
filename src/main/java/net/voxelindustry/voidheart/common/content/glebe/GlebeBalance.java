@@ -19,6 +19,8 @@ public final class GlebeBalance
 
     /** Odds per step that a fed cell with every side open spreads, at full vigour. */
     public static final double SPREAD_ODDS = 0.125;
+    /** The share of those odds a spore or rhizome cell spreads at, its own sides open or not, since it lands further off. */
+    public static final double JUMP_SHARE  = 0.5;
     /** Fed steps a cell takes to grow out of a sprout. */
     public static final int    GROWN_STEPS = 8;
     /** Fed steps a cell takes to ripen. */

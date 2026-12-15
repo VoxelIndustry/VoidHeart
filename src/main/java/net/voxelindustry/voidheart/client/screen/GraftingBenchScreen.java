@@ -311,7 +311,7 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
         int color = MUTED_COLOR;
         boolean parents = parent(GraftingBenchTile.MOTHER).is(GlebeContent.SCION) && parent(GraftingBenchTile.FATHER).is(GlebeContent.SCION);
         boolean room = false;
-        for (int slot = GraftingBenchTile.OUTPUT; slot < GraftingBenchTile.SIZE; slot++)
+        for (int slot = GraftingBenchTile.OUTPUT; slot < GraftingBenchTile.OUTPUT + GraftingBenchTile.OUTPUTS; slot++)
             room |= menu.slots.get(slot).getItem().isEmpty();
         if (!parents)
             key = "parents";

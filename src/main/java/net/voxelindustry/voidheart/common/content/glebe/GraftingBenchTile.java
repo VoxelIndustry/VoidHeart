@@ -205,7 +205,9 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
     @Override
     public int spaceFor(EssenceType type)
     {
-        return grafting && type == EssenceRegistry.OFFERING ? Math.max(0, GlebeBalance.GRAFT_TANK - offering) : 0;
+        // A graft paid for keeps room for its Offering, so stopping it always gives the payment back whole
+        int held = offering + (started ? GlebeBalance.GRAFT_OFFERING : 0);
+        return grafting && type == EssenceRegistry.OFFERING ? Math.max(0, GlebeBalance.GRAFT_TANK - held) : 0;
     }
 
     @Override

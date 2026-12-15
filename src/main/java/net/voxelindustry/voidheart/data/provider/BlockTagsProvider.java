@@ -162,7 +162,8 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
                 VoidHeartBlocks.UNDERWAY_SHUTTER, VoidHeartBlocks.UNDERWAY_HATCH, VoidHeartBlocks.UNDERWAY_DOOR, VoidHeartBlocks.UNDERWAY_SURGE_DOOR))
             ricochets.add(block.builtInRegistryHolder().key());
         // The void's stone and masonry, the dungeons', the Daedalus' and the Underway's, which an Earth creature mends on
-        // What a glebe grows on with no Trellis near: the land's own soil and stone, never anything built or the void's own stone. Vanilla's tags are
+        // What a glebe grows on with no Trellis near: the land's own soil and stone, never anything built or the void's own stone. Sandstone, terracotta and snow lie in deserts, badlands and slopes;
+        // cobblestone and packed mud are left out as mostly laid by hand. Vanilla's tags are
         // only known to datagen as optional references
         var glebeGround = builder(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_GROUND)
                 .addOptionalTag(BlockTags.SUBSTRATE_OVERWORLD)
@@ -173,9 +174,8 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         for (var block : java.util.List.of(net.minecraft.world.level.block.Blocks.GRAVEL, net.minecraft.world.level.block.Blocks.CLAY,
                 net.minecraft.world.level.block.Blocks.MUD, net.minecraft.world.level.block.Blocks.MOSS_BLOCK, net.minecraft.world.level.block.Blocks.PALE_MOSS_BLOCK,
                 net.minecraft.world.level.block.Blocks.CALCITE, net.minecraft.world.level.block.Blocks.DRIPSTONE_BLOCK, net.minecraft.world.level.block.Blocks.SNOW_BLOCK,
-                net.minecraft.world.level.block.Blocks.SANDSTONE, net.minecraft.world.level.block.Blocks.RED_SANDSTONE, net.minecraft.world.level.block.Blocks.COBBLESTONE,
-                net.minecraft.world.level.block.Blocks.MOSSY_COBBLESTONE, net.minecraft.world.level.block.Blocks.END_STONE, net.minecraft.world.level.block.Blocks.SOUL_SAND,
-                net.minecraft.world.level.block.Blocks.SOUL_SOIL, net.minecraft.world.level.block.Blocks.TERRACOTTA, net.minecraft.world.level.block.Blocks.PACKED_MUD))
+                net.minecraft.world.level.block.Blocks.SANDSTONE, net.minecraft.world.level.block.Blocks.RED_SANDSTONE, net.minecraft.world.level.block.Blocks.END_STONE,
+                net.minecraft.world.level.block.Blocks.SOUL_SAND, net.minecraft.world.level.block.Blocks.SOUL_SOIL, net.minecraft.world.level.block.Blocks.TERRACOTTA))
             glebeGround.add(block.builtInRegistryHolder().key());
         var earthGround = builder(VoidHeartTags.EARTH_GROUND);
         var masonry = java.util.regex.Pattern.compile("voidstone|rock|ashlar|flagstone|concrete|marble|sandstone|stone|brick|tile|plaster");

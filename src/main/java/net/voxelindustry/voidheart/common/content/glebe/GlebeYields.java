@@ -118,13 +118,26 @@ public final class GlebeYields
     }
 
     /** Grazes a ripe Nourishing cell, setting it back to grown; false when none ripe stands there. */
-    public static boolean graze(ServerLevel level, BlockPos pos)
+    public static boolean graze(ServerLevel level, BlockPos pos, @Nullable UUID maker)
     {
-        var genome = genomeAt(level, pos);
-        if (genome == null || genome.expressed(Locus.TEMPER) != Allele.NOURISHING || !GlebeState.get(level).harvest(level, pos))
+        if (!mayGraze(level, pos, maker) || !GlebeState.get(level).harvest(level, pos))
             return false;
         level.playSound(null, pos, SoundEvents.GENERIC_EAT.value(), SoundSource.NEUTRAL, 1F, 0.7F + level.getRandom().nextFloat() * 0.3F);
         return true;
+    }
+
+    /** Whether a creature of this maker may still graze the cell here: Nourishing, and planted by its maker or one allied with them. */
+    public static boolean mayGraze(ServerLevel level, BlockPos pos, @Nullable UUID maker)
+    {
+        if (maker == null || !GlebeState.growsIn(level))
+            return false;
+        var state = GlebeState.get(level);
+        var cell = state.glebe().cell(pos.asLong());
+        var planting = cell == null ? null : state.glebe().planting(cell.planting());
+        if (planting == null || planting.genome().expressed(Locus.TEMPER) != Allele.NOURISHING)
+            return false;
+        var owner = state.ownerOf(planting.lineage());
+        return owner != null && Covenants.allied(level.getServer(), maker, owner);
     }
 
     /** Pours each ripe Essence cell of the planting into the receivers beside it. */
