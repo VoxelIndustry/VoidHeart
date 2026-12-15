@@ -122,7 +122,7 @@ public class KeepTearRender implements BlockEntityRenderer<KeepTearTile, KeepTea
             // The angle they turned to, slowing as they stop: the integral of their slowing speed
             float stop = KeepBalance.BANDS_STOP;
             float left = 1 - Math.min(since, stop) / stop;
-            turned = tile.closingSince() + stop / 3 * (1 - left * left * left);
+            turned = (double) tile.closingSince() + stop / 3 * (1 - left * left * left);
             state.open = 1 - KeepHold.shut(since);
             state.fallen = state.closed ? 1 : KeepHold.fallen(since);
         }

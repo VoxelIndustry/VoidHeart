@@ -318,6 +318,11 @@ public final class KeepCommands
             context.getSource().sendFailure(Component.literal("The keep's ground hasn't been loaded yet"));
             return 0;
         }
+        if (keep.raised() == 0)
+        {
+            context.getSource().sendFailure(Component.literal("The keep's tower hasn't risen yet"));
+            return 0;
+        }
         var chamber = keep.plan().chamber();
         var entity = context.getSource().getEntityOrException();
         entity.teleportTo(keep.x() + chamber[0] + 0.5, keep.base() + chamber[1], keep.z() + chamber[2] + 0.5);
@@ -361,6 +366,11 @@ public final class KeepCommands
         var keep = nearest(context);
         if (keep == null)
             return 0;
+        if (!KeepHolding.holders(context.getSource().getLevel(), keep).isEmpty())
+        {
+            context.getSource().sendFailure(Component.literal("Someone holds the keep's chamber; its suture won't unwind while they stay"));
+            return 0;
+        }
         keep.hold().abandon(context.getSource().getLevel().getGameTime());
         context.getSource().sendSuccess(() -> Component.literal("The keep's chamber counts as long empty; its suture unwinds"), true);
         return 1;
@@ -466,6 +476,11 @@ public final class KeepCommands
             return 0;
         }
         var beacon = KeepOutposts.beaconPos(outpost);
+        if (!overworld(context).getBlockState(beacon).is(InvasionContent.OUTPOST_BEACON))
+        {
+            context.getSource().sendFailure(Component.literal("The outpost's tower hasn't risen yet"));
+            return 0;
+        }
         context.getSource().getEntityOrException().teleportTo(beacon.getX() - 1.5, beacon.getY(), beacon.getZ() + 0.5);
         context.getSource().sendSuccess(() -> Component.literal("On the outpost's roof, by its beacon"), true);
         return 1;

@@ -201,8 +201,14 @@ public class KeepClosingClientTest implements FabricClientGameTest
 
         server.runCommand("gamemode survival @a");
         corner(context, server, keep, tear, 1);
-        server.runCommand(at + " suture pay " + (KeepBalance.SUTURE_COST / 2 - 60));
-        // The relay pays the last of it
+        // Paid to within a little of the whole from what it holds now, as the relay may have poured meanwhile, leaving the relay the last of it
+        int left = server.computeOnServer(minecraft ->
+        {
+            var hold = live(minecraft, node).hold();
+            hold.force(Math.max(0, KeepBalance.SUTURE_COST - hold.paid() - 60));
+            return KeepBalance.SUTURE_COST - hold.paid();
+        });
+        expect(left > 0, "Some of the suture should be left for the relay to pay, but " + left + " was");
         waitFor(context, server, 200, "The relay should pay the last of the suture and the keep start to close",
                 minecraft -> live(minecraft, node).hold().isClosing());
         server.runCommand("gamemode creative @a");
