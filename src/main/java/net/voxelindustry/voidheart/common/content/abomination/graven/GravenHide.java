@@ -10,9 +10,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -125,8 +125,9 @@ public final class GravenHide
         boolean salt = stack.is(VoidHeartItems.SALT);
         if (salt && !player.isSecondaryUseActive())
             return InteractionResult.PASS;
+        // The client only knows what the hide shows, so it leaves a bare one to whatever else salt does
         if (!(player instanceof ServerPlayer server) || !(body.level() instanceof ServerLevel level))
-            return InteractionResult.SUCCESS;
+            return salt && shown(body).isEmpty() ? InteractionResult.PASS : InteractionResult.SUCCESS;
         var maker = body.makerId();
         if (maker == null || !Covenants.allied(level.getServer(), maker, player.getUUID()))
             return InteractionResult.PASS;
@@ -184,7 +185,10 @@ public final class GravenHide
             return InteractionResult.FAIL;
         salt.consume(HideRules.SCOUR_SALT, player);
         show(level, body);
-        body.hurtServer(level, level.damageSources().source(SaltWard.DAMAGE), HideRules.SCOUR_BURN);
+        // The salt burns, but never past the last of its health, since a creature's death is for good
+        float burn = Math.min(HideRules.SCOUR_BURN, body.getHealth() - 1);
+        if (burn > 0)
+            body.hurtServer(level, level.damageSources().source(SaltWard.DAMAGE), burn);
         level.playSound(null, body.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL, 1, 0.7F);
         player.sendSystemMessage(Component.translatable(MODID + ".graven_hide.scoured", RuneText.describe(scoured.get())));
         return InteractionResult.SUCCESS;
@@ -198,12 +202,14 @@ public final class GravenHide
      */
     public static void hurt(ServerLevel level, Abomination body, DamageSource source, float before, float after)
     {
-        if (GearRunes.acting() || !body.isAlive() || source.is(DamageTypes.FALL))
+        if (GearRunes.acting() || !body.isAlive())
             return;
         var marks = marks(body);
         if (marks.isEmpty())
             return;
-        var attacker = source.getEntity() instanceof LivingEntity living && living != body ? living : null;
+        // A fall answers no Wound, but a drop below the brink is one whatever dealt it, as a player's marks have it
+        boolean fall = source.is(DamageTypeTags.IS_FALL);
+        var attacker = !fall && source.getEntity() instanceof LivingEntity living && living != body && living.isAlive() ? living : null;
         boolean brink = GearTriggers.crossesBrink(before, after, body.getMaxHealth());
         answerAll(level, body, marks, attacker, false, brink);
     }
@@ -329,10 +335,14 @@ public final class GravenHide
             return false;
         if (!HideRules.affords(mark, body.getHealth(), body.getMaxHealth()))
             return false;
+        var maker = body.makerId() == null ? null : level.getServer().getPlayerList().getPlayer(body.makerId());
+        // As the maker's own marks do, a hide's fall silent once the maker no longer bears them all, as when attunement was taken back
+        if (body.makerId() != null && !MarkRules.borne(maker == null ? List.of() : GravenMarks.marks(maker),
+                AbominationRoster.get(level.getServer()).hideWeightOf(body.makerId()), VoidGrafts.attunementOf(level.getServer(), body.makerId())))
+            return false;
         body.setHealth(body.getHealth() - HideRules.price(mark));
         var center = body.getBoundingBox().getCenter();
         level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, center.x, center.y, center.z, 3, body.getBbWidth() / 3, body.getBbHeight() / 4, body.getBbWidth() / 3, 0.1);
-        var maker = body.makerId() == null ? null : level.getServer().getPlayerList().getPlayer(body.makerId());
         if (maker != null && maker.level() == level && maker.distanceToSqr(body) <= RuneBalance.BOLT_RANGE * RuneBalance.BOLT_RANGE)
             RunePayment.foul(maker, mark);
         return true;
