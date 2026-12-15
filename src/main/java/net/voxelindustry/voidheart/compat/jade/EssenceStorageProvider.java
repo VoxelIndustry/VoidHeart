@@ -28,6 +28,7 @@ public class EssenceStorageProvider implements IServerDataProvider<BlockAccessor
     private static final String AMOUNT = "essenceAmount";
     private static final String MAX_AMOUNT = "essenceMaxAmount";
     private static final String STALL = "collectorStall";
+    private static final String EMPTYING = "storageEmptying";
 
     private final Identifier uid;
     private final Function<BlockEntity, @Nullable EssenceStorage> storage;
@@ -59,6 +60,9 @@ public class EssenceStorageProvider implements IServerDataProvider<BlockAccessor
         tag.putInt(MAX_AMOUNT, held.maximumAmount());
         if (accessor.getBlockEntity() instanceof RavenousCollectorTile collector && collector.stall() != RavenousCollectorTile.Stall.NONE)
             tag.putInt(STALL, collector.stall().ordinal());
+        if (accessor.getBlockEntity() instanceof net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile vat && vat.emptying()
+                || accessor.getBlockEntity() instanceof net.voxelindustry.voidheart.common.content.essence.GreatRavenousStorageTile great && great.cubeEmpties())
+            tag.putBoolean(EMPTYING, true);
     }
 
     public IBlockComponentProvider client()
@@ -77,6 +81,8 @@ public class EssenceStorageProvider implements IServerDataProvider<BlockAccessor
 
             tooltip.add(EssenceType.named(data.getStringOr(TYPE_NAME, "")));
             tooltip.append(Component.literal("  " + data.getIntOr(AMOUNT, 0) + " / " + data.getIntOr(MAX_AMOUNT, 0)));
+            if (data.getBooleanOr(EMPTYING, false))
+                tooltip.add(Component.translatable(MODID + ".jade.storage.emptying").withStyle(ChatFormatting.GRAY));
 
             if (!data.contains(STALL))
                 return;

@@ -121,14 +121,14 @@ public class RavenousStorageBlock extends TwoHighBlock<RavenousStorageBlock.Rave
             tile.restoreStorage(storage);
     }
 
-    /** Sneaking widens it to its pocket owner's covenant, or keeps it for them again. */
+    /** Sneaking widens it to its pocket owner's covenant or keeps it for them again in a pocket, and turns it between storing and emptying elsewhere. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
     {
         if (!player.isShiftKeyDown() || !(level.getBlockEntity(isUpper(state) ? pos.below() : pos) instanceof RavenousStorageTile tile))
             return InteractionResult.PASS;
         if (player instanceof ServerPlayer serverPlayer)
-            tile.toggleWidening(serverPlayer);
+            tile.sneakUse(serverPlayer);
         return InteractionResult.SUCCESS;
     }
 

@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.essence.GreatRavenousStorageTi
 import net.voxelindustry.voidheart.common.content.essence.GreatStorageLayout.Part;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
 import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
+import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
 import net.voxelindustry.voidheart.common.content.essence.StorageFill;
 import net.voxelindustry.voidheart.common.content.essence.StorageParts;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
@@ -63,6 +64,7 @@ public class GreatRavenousStorageClientTest implements FabricClientGameTest
 
             checkJoinsOnLastBlock(context, server);
             checkRelaysFillTheHolder(context, server);
+            checkCubeEmpties(context, server);
             showCube(context, server);
             checkBreakingKeepsShares(server);
             checkAspectsRefuse(server);
@@ -163,6 +165,50 @@ public class GreatRavenousStorageClientTest implements FabricClientGameTest
         context.waitTicks(5);
         expectClient(context, "the client does not see the cube's essence", minecraft ->
                 minecraft.level.getBlockEntity(CUBE) instanceof GreatRavenousStorageTile tile && tile.held().amount() > GreatRavenousStorageTile.CAPACITY / 3);
+    }
+
+    private static final BlockPos BESIDE_STORAGE = new BlockPos(7, FEET, 3);
+
+    /**
+     * Sneak-clicking an upper block sets the whole cube emptying: it takes nothing in and its relay pours it into a storage beside, losing none, until
+     * sneak-clicked again.
+     */
+    private static void checkCubeEmpties(ClientGameTestContext context, TestServerContext server)
+    {
+        var before = server.computeOnServer(minecraft ->
+        {
+            var level = level(minecraft);
+            level.setBlockAndUpdate(BESIDE_STORAGE, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState());
+            sneakUse(minecraft, at(CUBE, Part.UPPER_NE));
+            var holder = tile(minecraft, CUBE);
+            expect(holder.empties() && tile(minecraft, at(CUBE, Part.UPPER_NE)).cubeEmpties(), "sneak-clicking an upper block did not set the cube emptying");
+            expect(holder.spaceFor(EssenceRegistry.FIERY) == 0, "an emptying cube still has room");
+            return holder.amountOf(EssenceRegistry.FIERY);
+        });
+        waitFor(context, server, 200, "the emptying cube poured nothing into the storage beside it",
+                minecraft -> level(minecraft).getBlockEntity(BESIDE_STORAGE) instanceof RavenousStorageTile storage && storage.storage().amount() > 0);
+        server.runOnServer(minecraft ->
+        {
+            var level = level(minecraft);
+            var poured = ((RavenousStorageTile) level.getBlockEntity(BESIDE_STORAGE)).storage().amount();
+            var left = tile(minecraft, CUBE).amountOf(EssenceRegistry.FIERY);
+            expect(left + poured == before, "emptying the cube lost or made essence: " + left + " left and " + poured + " poured of " + before);
+            sneakUse(minecraft, CUBE);
+            expect(!tile(minecraft, CUBE).empties(), "sneak-clicking again did not set the cube storing");
+            level.removeBlock(BESIDE_STORAGE, false);
+            tile(minecraft, CUBE).receive(EssenceRegistry.FIERY, poured);
+        });
+    }
+
+    private static void sneakUse(MinecraftServer minecraft, BlockPos pos)
+    {
+        var level = level(minecraft);
+        var player = player(minecraft);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setShiftKeyDown(true);
+        level.getBlockState(pos).useWithoutItem(level, player, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
+                net.minecraft.core.Direction.UP, pos, false));
+        player.setShiftKeyDown(false);
     }
 
     private static void showCube(ClientGameTestContext context, TestServerContext server)

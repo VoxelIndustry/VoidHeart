@@ -75,23 +75,29 @@ public class RavenousRelayProvider implements IServerDataProvider<BlockAccessor>
     }
 
     /**
-     * A store and a machine linked together is a relay feeding the machine from the store, idle while the machine wants nothing.
+     * A store and a machine linked together is a relay feeding the machine from the store, idle while the machine wants nothing, as is a store set
+     * emptying linked beside others, idle while they have no room.
      */
     private static boolean feedsFromStore(RavenousRelayTile relay)
     {
         var level = relay.getLevel();
         boolean store = false;
         boolean machine = false;
+        boolean emptying = false;
         for (var pos : relay.linkedReceivers())
         {
             if (!level.isLoaded(pos) || !(EssenceReceivers.at(level, pos) instanceof IEssenceReceiver receiver))
                 continue;
             if (receiver.isStore())
+            {
                 store = true;
+                emptying |= receiver.empties();
+            }
             else
                 machine = true;
         }
-        return store && machine;
+        // A store set emptying is a source of its own, feeding the other stores as well as machines
+        return store && (machine || emptying);
     }
 
     public static class Client implements IBlockComponentProvider

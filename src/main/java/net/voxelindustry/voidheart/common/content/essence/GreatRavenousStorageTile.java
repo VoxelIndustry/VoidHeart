@@ -25,6 +25,10 @@ public class GreatRavenousStorageTile extends TileBase implements IEssenceReceiv
     public static final int SHARE_CAPACITY = CAPACITY / GreatStorageLayout.BLOCKS;
 
     private EssenceStorage share = new EssenceStorage(EssenceRegistry.EMPTY, SHARE_CAPACITY);
+    /**
+     * Whether the cube is set to empty itself into the other stores its relays reach, kept by the cube's holder.
+     */
+    private boolean emptying;
 
     public GreatRavenousStorageTile(BlockPos pos, BlockState state)
     {
@@ -109,7 +113,51 @@ public class GreatRavenousStorageTile extends TileBase implements IEssenceReceiv
     }
 
     @Override
+    public boolean empties()
+    {
+        return emptying && heldCube() != null;
+    }
+
+    /**
+     * @return whether the whole cube this block belongs to is emptying, for Jade on any of its blocks
+     */
+    public boolean cubeEmpties()
+    {
+        var cube = cube();
+        if (cube == null)
+            return false;
+        for (var tile : cube)
+        {
+            if (tile.empties())
+                return true;
+        }
+        return false;
+    }
+
+    /**
+     * Turns the whole cube between storing and emptying, for a player who sneak-clicked any block of it.
+     */
+    public static void sneakUse(GreatRavenousStorageTile[] cube, net.minecraft.server.level.ServerPlayer player)
+    {
+        for (var tile : cube)
+        {
+            if (!tile.getBlockState().getValue(GreatRavenousStorageBlock.PART).isHolder())
+                continue;
+            tile.emptying = !tile.emptying;
+            tile.setChanged();
+            player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(
+                    tile.emptying ? "voidheart.ravenous_storage.emptying" : "voidheart.ravenous_storage.storing"));
+        }
+    }
+
+    @Override
     public int spaceFor(EssenceType type)
+    {
+        return emptying ? 0 : storingSpaceFor(type);
+    }
+
+    @Override
+    public int storingSpaceFor(EssenceType type)
     {
         var cube = heldCube();
         if (cube == null)
@@ -258,6 +306,7 @@ public class GreatRavenousStorageTile extends TileBase implements IEssenceReceiv
         super.loadAdditional(nbt);
 
         nbt.read("share", EssenceStorage.CODEC).ifPresent(this::restoreLoaded);
+        emptying = nbt.getBooleanOr("emptying", false);
     }
 
     private void restoreLoaded(EssenceStorage loaded)
@@ -275,5 +324,7 @@ public class GreatRavenousStorageTile extends TileBase implements IEssenceReceiv
         super.saveAdditional(nbt);
 
         nbt.store("share", EssenceStorage.CODEC, share);
+        if (emptying)
+            nbt.putBoolean("emptying", true);
     }
 }

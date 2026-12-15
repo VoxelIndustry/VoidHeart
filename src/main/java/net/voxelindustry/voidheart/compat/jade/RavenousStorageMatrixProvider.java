@@ -41,6 +41,8 @@ public class RavenousStorageMatrixProvider implements IServerDataProvider<BlockA
                 tag.putInt("essenceAmount" + index, storage.storage().amounts()[index]);
             }
             tag.putInt("essenceMaxAmount", storage.storage().maximumAmount());
+            if (storage.emptying())
+                tag.putBoolean("storageEmptying", true);
         }
     }
 
@@ -73,6 +75,8 @@ public class RavenousStorageMatrixProvider implements IServerDataProvider<BlockA
 
             if (!shown)
                 tooltip.add(Component.translatable(MODID + ".jade.storage.empty"));
+            if (accessor.getServerData().getBooleanOr("storageEmptying", false))
+                tooltip.add(Component.translatable(MODID + ".jade.storage.emptying").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
 
         @Override

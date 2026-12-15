@@ -119,7 +119,10 @@ public final class RelayNetwork
             var aspect = source.aspect();
             if (source.store() instanceof IEssenceReceiver store)
             {
-                feedMachines(level, relays, flows, flowCarries, source, Math.min(TRANSFER_AMOUNT, store.amountOf(aspect)), amount -> store.extract(aspect, amount));
+                var budget = Math.min(TRANSFER_AMOUNT, store.amountOf(aspect));
+                var sent = feedMachines(level, relays, flows, flowCarries, source, budget, amount -> store.extract(aspect, amount));
+                if (store.empties())
+                    emptyInto(level, relays, flows, flowCarries, source, store, budget - sent);
                 continue;
             }
             if (source.yielder() instanceof IEssenceReceiver yielder)
@@ -208,6 +211,30 @@ public final class RelayNetwork
         var put = path.receiver().receive(aspect, taken);
         if (put < taken)
             yielder.restore(aspect, taken - put);
+        if (put > 0)
+            showFlow(flows, path, source.pos(), aspect);
+    }
+
+    /**
+     * Sends what an emptying store has left of its route's worth into the nearest other store with room, never one opening onto its own pool or
+     * emptying too, and puts back whatever that store would not take.
+     */
+    private static void emptyInto(Level level, Map<BlockPos, RavenousRelayTile> relays, Map<BlockPos, Flow> flows, BiPredicate<BlockPos, EssenceType> carries,
+                                  Source source, IEssenceReceiver store, int left)
+    {
+        if (left <= 0)
+            return;
+        var aspect = source.aspect();
+        var path = findPath(level, relays, carries, source.linked(), aspect,
+                receiver -> receiver.isStore() && !receiver.empties() && receiver.essencePool() != store.essencePool() && receiver.spaceFor(aspect) > 0);
+        if (path == null)
+            return;
+        var taken = store.extract(aspect, Math.min(left, path.receiver().spaceFor(aspect)));
+        if (taken <= 0)
+            return;
+        var put = path.receiver().receive(aspect, taken);
+        if (put < taken)
+            store.restore(aspect, taken - put);
         if (put > 0)
             showFlow(flows, path, source.pos(), aspect);
     }
@@ -319,7 +346,7 @@ public final class RelayNetwork
                 var amount = store.amountOf(aspect);
                 if (aspect == EssenceRegistry.EMPTY || amount <= 0 || !pools.add(java.util.List.of(store.essencePool(), aspect)))
                     continue;
-                var fill = amount / (float) (amount + Math.max(0, store.spaceFor(aspect)));
+                var fill = amount / (float) (amount + Math.max(0, store.storingSpaceFor(aspect)));
                 sources.add(new Source(pos, aspect, fill + (flowing.contains(pos) ? FLOWING_BONUS : 0), null, store, null,
                         relay -> relay.linkedReceivers().contains(pos)));
             }

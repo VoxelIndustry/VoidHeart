@@ -286,7 +286,7 @@ public class RavenousStorageMatrixBlock extends Block implements EntityBlock
         return pos.relative(state.getValue(PART).face().getOpposite()).equals(core);
     }
 
-    /** Sneaking widens it to its pocket owner's covenant, or keeps it for them again. */
+    /** Sneaking widens it to its pocket owner's covenant or keeps it for them again in a pocket, and turns it between storing and emptying elsewhere. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
     {
@@ -295,7 +295,7 @@ public class RavenousStorageMatrixBlock extends Block implements EntityBlock
         if (!player.isShiftKeyDown() || !(level.getBlockEntity(core) instanceof RavenousStorageMatrixTile tile))
             return InteractionResult.PASS;
         if (player instanceof ServerPlayer serverPlayer)
-            tile.toggleWidening(serverPlayer);
+            tile.sneakUse(serverPlayer);
         return InteractionResult.SUCCESS;
     }
 
