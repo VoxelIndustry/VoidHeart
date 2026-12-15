@@ -1,6 +1,9 @@
 package net.voxelindustry.voidheart.client.screen;
 
+import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
+import net.voxelindustry.voidheart.common.content.research.Constellations;
+import org.jspecify.annotations.Nullable;
 
 /**
  * How a constellation is told apart without touching the colors of a research's state: the light behind its island and its sigil. Where its name sits is
@@ -8,29 +11,17 @@ import net.voxelindustry.voidheart.common.content.research.Constellation;
  *
  * @param rgb      the sigil and the name
  * @param lightRgb the void lit around its researches, dark enough for the state colors to keep reading over it
- * @param sigilU   where its sigil is in the atlas
+ * @param sigilU   where its sigil is in the atlas, when it has no texture of its own
+ * @param sigil    a texture drawn whole as its sigil, or null for one in the atlas
  */
-record ConstellationLook(int rgb, int lightRgb, int sigilU)
+record ConstellationLook(int rgb, int lightRgb, int sigilU, @Nullable Identifier sigil)
 {
-    private static final ConstellationLook RITES     = new ConstellationLook(0xE08A5E, 0x5A2C1E, 0);
-    private static final ConstellationLook ARTIFICES = new ConstellationLook(0xD880C8, 0x5C1F4E, 10);
-    private static final ConstellationLook ARCHIVE   = new ConstellationLook(0xCDB36E, 0x4E4420, 20);
-    private static final ConstellationLook TRAVEL    = new ConstellationLook(0x7FB2EA, 0x1E4060, 30);
-    private static final ConstellationLook DEITIES   = new ConstellationLook(0xD8586A, 0x4A0E16, 40);
-    private static final ConstellationLook RUNES     = new ConstellationLook(0x6FD6C4, 0x17463F, 50);
-    private static final ConstellationLook ABOMINATIONS = new ConstellationLook(0xA6C25A, 0x2E3A12, 60);
+    /** For a constellation no data gives a look to. */
+    private static final ConstellationLook PLAIN = new ConstellationLook(0xB4B0A8, 0x34322E, 0, null);
 
     static ConstellationLook of(Constellation constellation)
     {
-        return switch (constellation)
-        {
-            case RITES -> RITES;
-            case ARTIFICES -> ARTIFICES;
-            case ARCHIVE -> ARCHIVE;
-            case TRAVEL -> TRAVEL;
-            case DEITIES -> DEITIES;
-            case RUNES -> RUNES;
-            case ABOMINATIONS -> ABOMINATIONS;
-        };
+        return Constellations.style(constellation).map(style -> new ConstellationLook(style.colour(), style.light(), style.sigilU(), style.sigil().orElse(null)))
+                .orElse(PLAIN);
     }
 }

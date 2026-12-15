@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.blight.BlightBalance;
 
 import java.util.ArrayList;
@@ -58,7 +60,7 @@ public final class RuneOutcome
         DEVOUR
     }
 
-    public sealed interface Effect permits Hurt, Ignite, Afflict, Hold, Fold, Strip, Cleanse, Heal, Bless, Push, PourBack, FoldAround, Gather
+    public sealed interface Effect permits Hurt, Ignite, Afflict, Hold, Fold, Strip, Cleanse, Heal, Bless, Push, PourBack, FoldAround, Gather, Custom
     {
     }
 
@@ -135,11 +137,34 @@ public final class RuneOutcome
     }
 
     /**
+     * An addon's effect, done by the {@link CustomEffects handler} registered under its id with what it was given, so it is still a value the pure tests
+     * can compare.
+     */
+    public record Custom(Identifier id, CompoundTag args) implements Effect
+    {
+        public Custom
+        {
+            args = args.copy();
+        }
+
+        @Override
+        public CompoundTag args()
+        {
+            return args.copy();
+        }
+    }
+
+    /**
      * What a rune reaching one creature does to it: a Touch, a Bolt, a link of a Chain or a creature on a Beam's line.
      *
      * @param link how many links of a Chain came before it
      */
     public static List<Effect> landing(Glyph element, Glyph form, RuneTempering tempering, RuneColour colour, int link)
+    {
+        return form.form().amend(landingOf(element, form, tempering, colour, link));
+    }
+
+    private static List<Effect> landingOf(Glyph element, Glyph form, RuneTempering tempering, RuneColour colour, int link)
     {
         var effects = new ArrayList<Effect>();
         if (!tempering.harms())
@@ -149,38 +174,38 @@ public final class RuneOutcome
                 give(form, tempering, effects);
             return effects;
         }
-        switch (element)
+        switch (element.kind())
         {
             case FIERY ->
             {
-                if (form == Glyph.BOLT)
+                if (form.delivery() == FormDelivery.BOLT)
                 {
                     // Pushed before the hurt, which sends the new motion to a player struck; what the bolt fails to hurt, it neither throws back nor sets
                     // alight
                     effects.add(new Push(RuneBalance.FIERY_BOLT_KNOCKBACK));
                     effects.add(new Hurt(RuneBalance.FIERY_BOLT_DAMAGE, Then.NOTHING, 0, true));
                 }
-                else if (form != Glyph.TOUCH)
+                else if (form.delivery() != FormDelivery.TOUCH)
                     effects.add(new Hurt(RuneBalance.FIERY_LINE_DAMAGE, Then.NOTHING, 0));
                 effects.add(new Ignite(RuneBalance.FIERY_BURN_SECONDS));
             }
-            case STILLNESS -> effects.add(switch (form)
+            case STILLNESS -> effects.add(switch (form.delivery())
             {
                 case BOLT -> new Hold(Status.PINNED, RuneBalance.PINNED_TICKS);
                 case BEAM -> new Afflict(Status.SLOWNESS, colour.holdTicks(tempering.ticks(RuneBalance.STILLNESS_SLOW_TICKS)), 2, Who.ANY);
                 case CHAIN -> new Hold(Status.STILLED, Math.round(RuneBalance.STILLED_TICKS * (float) Math.pow(RuneBalance.STILLNESS_CHAIN_FADE, link)));
                 default -> new Hold(Status.STILLED, RuneBalance.STILLED_TICKS);
             });
-            case SUFFERING -> effects.add(switch (form)
+            case SUFFERING -> effects.add(switch (form.delivery())
             {
                 case TOUCH -> new Afflict(Status.BLEEDING, tempering.ticks(RuneBalance.BLEED_TICKS), 0, Who.ANY);
                 case BOLT -> new Hurt(RuneBalance.SUFFERING_DAMAGE, Then.FEED, RuneBalance.SUFFERING_FEED);
                 case BEAM -> new Hurt(RuneBalance.SUFFERING_LINE_DAMAGE, Then.DRAIN, RuneBalance.SUFFERING_DRAIN);
                 default -> new Hurt(RuneBalance.SUFFERING_LINE_DAMAGE, Then.NOTHING, 0);
             });
-            case CONTRAVOID -> effects.add(form == Glyph.TOUCH ? new Strip()
+            case CONTRAVOID -> effects.add(form.delivery() == FormDelivery.TOUCH ? new Strip()
                     : new Afflict(Status.RADIANT, tempering.ticks(RuneBalance.RADIANT_TICKS), 0, Who.ANY));
-            case VOID -> effects.add(switch (form)
+            case VOID -> effects.add(switch (form.delivery())
             {
                 case BOLT -> new FoldAround();
                 case CHAIN -> new Gather();
@@ -188,12 +213,13 @@ public final class RuneOutcome
                 default -> new Fold(RuneBalance.FOLD_TICKS);
             });
             case OFFERING -> give(form, tempering, effects);
-            case HUNGER -> devour(switch (form)
+            case HUNGER -> devour(switch (form.delivery())
             {
                 case TOUCH -> RuneBalance.HUNGER_DAMAGE;
                 case BOLT -> RuneBalance.HUNGER_BOLT_DAMAGE;
                 default -> RuneBalance.HUNGER_LINE_DAMAGE;
             }, tempering, effects);
+            case null -> effects.addAll(element.element().landing(form.delivery(), tempering, colour, link));
             default ->
             {
             }
@@ -206,13 +232,27 @@ public final class RuneOutcome
      */
     public static List<Effect> spread(Glyph element, RuneTempering tempering)
     {
-        return spread(element, tempering, false);
+        return spread(element, Glyph.BURST, tempering, false);
     }
 
     /**
      * @param throat whether a Gullet drew it in, which its fire doesn't then blow back out
      */
     public static List<Effect> spread(Glyph element, RuneTempering tempering, boolean throat)
+    {
+        return spread(element, throat ? Glyph.GULLET : Glyph.BURST, tempering, throat);
+    }
+
+    /**
+     * @param form   the form that spread it, which may amend it
+     * @param throat whether a Gullet drew it in, which its fire doesn't then blow back out
+     */
+    public static List<Effect> spread(Glyph element, Glyph form, RuneTempering tempering, boolean throat)
+    {
+        return form.form().amend(spreadOf(element, tempering, throat));
+    }
+
+    private static List<Effect> spreadOf(Glyph element, RuneTempering tempering, boolean throat)
     {
         var effects = new ArrayList<Effect>();
         if (!tempering.harms())
@@ -222,7 +262,7 @@ public final class RuneOutcome
                 give(Glyph.BURST, tempering, effects);
             return effects;
         }
-        switch (element)
+        switch (element.kind())
         {
             case FIERY ->
             {
@@ -245,6 +285,7 @@ public final class RuneOutcome
             }
             case OFFERING -> give(Glyph.BURST, tempering, effects);
             case HUNGER -> devour(RuneBalance.HUNGER_SPREAD_DAMAGE, tempering, effects);
+            case null -> effects.addAll(element.element().spread(tempering, throat));
             default ->
             {
             }
@@ -257,6 +298,19 @@ public final class RuneOutcome
      */
     public static List<Effect> pulse(Glyph element, RuneTempering tempering)
     {
+        return pulse(element, Glyph.WARD, tempering);
+    }
+
+    /**
+     * @param form the form that laid the ward, which may amend it
+     */
+    public static List<Effect> pulse(Glyph element, Glyph form, RuneTempering tempering)
+    {
+        return form.form().amend(pulseOf(element, tempering));
+    }
+
+    private static List<Effect> pulseOf(Glyph element, RuneTempering tempering)
+    {
         var effects = new ArrayList<Effect>();
         if (!tempering.harms())
         {
@@ -265,7 +319,7 @@ public final class RuneOutcome
                 give(Glyph.WARD, tempering, effects);
             return effects;
         }
-        switch (element)
+        switch (element.kind())
         {
             // Ground of embers
             case FIERY -> effects.add(new Ignite(RuneBalance.EMBER_SECONDS));
@@ -281,6 +335,7 @@ public final class RuneOutcome
             case OFFERING -> give(Glyph.WARD, tempering, effects);
             // A pit of teeth
             case HUNGER -> devour(RuneBalance.HUNGER_PIT_DAMAGE, tempering, effects);
+            case null -> effects.addAll(element.element().pulse(tempering));
             default ->
             {
             }
@@ -290,7 +345,7 @@ public final class RuneOutcome
 
     private static void give(Glyph form, RuneTempering tempering, List<Effect> effects)
     {
-        switch (form)
+        switch (form.delivery())
         {
             case TOUCH -> effects.add(new Heal(RuneBalance.OFFERING_HEAL));
             case BOLT ->
@@ -390,9 +445,9 @@ public final class RuneOutcome
 
     public static Reach reach(RuneEffects.Cast cast, RuneTempering tempering)
     {
-        boolean hole = cast.element() == Glyph.VOID && (cast.form() == Glyph.BURST || cast.form() == Glyph.GULLET);
+        boolean hole = cast.element() == Glyph.VOID && (cast.form().delivery() == FormDelivery.BURST || cast.form().delivery() == FormDelivery.GULLET);
         int waits = RuneWaits.waits(cast) ? RuneBalance.STILL_WAIT_TICKS : 0;
-        return switch (cast.form())
+        return switch (cast.form().delivery())
         {
             case TOUCH -> new Reach(tempering.reach(RuneBalance.TOUCH_REACH), 0, 1, 0, waits);
             // A Scoured Void Bolt only cleanses what it strikes, pulling nothing around it

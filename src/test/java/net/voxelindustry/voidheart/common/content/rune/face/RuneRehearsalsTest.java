@@ -7,6 +7,7 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.Glyphs;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
@@ -89,7 +90,7 @@ class RuneRehearsalsTest
 
     private static RuneRehearsals.Fire fire(int node, Glyph form, float reach)
     {
-        return new RuneRehearsals.Fire(node, form.ordinal(), new Vec3(node * 4 + 0.5, 1, 0.5), new Vec3(0, 1, 0), reach, 0xFF8A3D, 2, 0, 0,
+        return new RuneRehearsals.Fire(node, Glyphs.rawId(form), new Vec3(node * 4 + 0.5, 1, 0.5), new Vec3(0, 1, 0), reach, 0xFF8A3D, 2, 0, 0,
                 Optional.empty(), 0, List.of());
     }
 

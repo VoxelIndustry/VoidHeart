@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.model.RavenousCollectorModel;
 import net.voxelindustry.voidheart.common.content.essence.RavenousCollectorTile;
@@ -37,9 +38,10 @@ public class RavenousCollectorRender extends GeoBlockRenderer<RavenousCollectorT
         private static final Vec3  CORE_CENTER  = new Vec3(0, 0.5, 0);
 
         /**
-         * @param source harvested block center, relative to the collector render origin
+         * @param source harvested block's shape center, relative to the collector render origin
+         * @param bounds harvested block's shape, relative to the collector render origin
          */
-        public record Harvest(Vec3 source, float growth, int color, long seed, float time)
+        public record Harvest(Vec3 source, AABB bounds, float growth, int color, long seed, float time)
         {
         }
 
@@ -56,9 +58,14 @@ public class RavenousCollectorRender extends GeoBlockRenderer<RavenousCollectorT
             if (harvestPos == null || growth <= 0 || collector.storage().isUnattuned() || collector.getLevel() == null)
                 return;
 
+            // Rooted in what the source is physically, such as a fissure's crack lying on the floor, a fluid or a gone block filling its whole cell
+            var shape = collector.getLevel().getBlockState(harvestPos).getShape(collector.getLevel(), harvestPos);
+            var local = shape.isEmpty() ? new AABB(0, 0, 0, 1, 1, 1) : shape.bounds();
             var origin = collector.getBlockPos();
+            var bounds = local.move(harvestPos.getX() - origin.getX() - 0.5, harvestPos.getY() - origin.getY(), harvestPos.getZ() - origin.getZ() - 0.5);
             renderState.addGeckolibData(HARVEST, new Harvest(
-                    new Vec3(harvestPos.getX() - origin.getX(), harvestPos.getY() - origin.getY() + 0.5, harvestPos.getZ() - origin.getZ()),
+                    bounds.getCenter(),
+                    bounds,
                     growth,
                     VoidBeamRender.aspectColor(collector.storage().type()),
                     harvestPos.asLong(),
@@ -74,7 +81,7 @@ public class RavenousCollectorRender extends GeoBlockRenderer<RavenousCollectorT
 
             // Rooted on the harvested block surface facing the collector, converging inside the core
             var bundle = new EssenceStrandRender.Bundle(harvest.source(), CORE_CENTER, 0.45F, 0.32F, 0.08F, harvest.growth(), harvest.color(),
-                    harvest.seed(), STRANDS);
+                    harvest.seed(), STRANDS, harvest.bounds());
             collector.submitCustomGeometry(renderPassInfo.poseStack(), RenderTypes.beaconBeam(VoidBeamRender.VEIL_TEXTURE, true),
                     (pose, buffer) -> EssenceStrandRender.render(pose, buffer, bundle, harvest.time()));
         }

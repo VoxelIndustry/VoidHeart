@@ -9,6 +9,8 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.RuneAct;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.minecraft.server.level.ServerBossEvent;
 import net.voxelindustry.voidheart.common.content.fight.FightParties;
@@ -630,6 +632,12 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         var coated = OilCoating.kindOf(source);
         if (coated != null)
             return coated;
+        // A rune's harm counts by its element: fire burns, hunger bites, and the rest is magic
+        var element = RuneAct.landingElement();
+        if (element == Glyph.FIERY)
+            return Kind.FIRE;
+        if (element == Glyph.HUNGER)
+            return Kind.BLADE;
         if (source.is(MalignantBoulder.MAGIC))
             return Kind.MAGIC;
         if (source.is(DamageTypeTags.IS_EXPLOSION))

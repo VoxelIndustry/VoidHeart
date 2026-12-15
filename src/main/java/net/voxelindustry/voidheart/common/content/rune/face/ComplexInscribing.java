@@ -222,7 +222,7 @@ public final class ComplexInscribing
      */
     static Map<Glyph, Integer> startCharge(ComplexDesign design)
     {
-        var charge = new EnumMap<Glyph, Integer>(Glyph.class);
+        var charge = new java.util.TreeMap<Glyph, Integer>();
         for (var rune : design.nodes())
             rune.single(GlyphRole.ELEMENT).ifPresent(element -> charge.merge(element, RuneBalance.FACE_START_CHARGE, Integer::sum));
         return charge;

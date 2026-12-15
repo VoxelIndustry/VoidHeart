@@ -17,12 +17,12 @@ class RuneTemperingTest
     }
 
     @Test
-    void searingIsStrongerAndShorterAndRestsLonger()
+    void searingIsStrongerAndShorterAndRestsNoLonger()
     {
         var searing = RuneTempering.of(Set.of(SEARING), false);
         assertThat(searing.strength()).isGreaterThan(1);
         assertThat(searing.duration()).isLessThan(1);
-        assertThat(searing.rest()).isGreaterThan(1);
+        assertThat(searing.rest()).isEqualTo(1);
         assertThat(searing.ticks(100)).isLessThan(100);
     }
 
@@ -43,14 +43,14 @@ class RuneTemperingTest
     }
 
     @Test
-    void deepReachesFurtherAndIsAGiftAndAFlaw()
+    void deepReachesFurtherAndStrikesHarderInTheVoid()
     {
         var inVoid = RuneTempering.of(Set.of(DEEP), true);
         var outside = RuneTempering.of(Set.of(DEEP), false);
         assertThat(inVoid.range()).isGreaterThan(1).isEqualTo(outside.range());
         assertThat(inVoid.reach(10)).isGreaterThan(10);
         assertThat(inVoid.strength()).isGreaterThan(1);
-        assertThat(outside.strength()).isLessThan(1);
+        assertThat(outside.strength()).isEqualTo(1);
     }
 
     @Test

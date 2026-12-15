@@ -70,6 +70,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -1238,7 +1239,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private static String litanyKey(Identifier litany)
     {
-        return "voidheart.page.litany." + litany.getPath();
+        return Litanies.pageKey(litany);
     }
 
     /**
@@ -2184,14 +2185,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         var litanies = minecraft.level.registryAccess().lookup(Litanies.REGISTRY);
         if (litanies.isEmpty())
             return Optional.empty();
-        var missing = EnumSet.noneOf(Glyph.class);
+        var missing = new java.util.TreeSet<Glyph>();
         research.litanies().forEach(id -> litanies.get().get(ResourceKey.create(Litanies.REGISTRY, id)).ifPresent(litany -> missing.addAll(litany.value().glyphs())));
         missing.removeAll(research.glyphs());
         missing.removeAll(learnedGlyphs);
         snapshot.completed().stream().map(tree::get).filter(Objects::nonNull).forEach(done -> missing.removeAll(done.glyphs()));
         if (missing.isEmpty())
             return Optional.empty();
-        var names = ComponentUtils.formatList(missing, glyph -> Component.translatable(MODID + ".glyph." + glyph.getSerializedName()));
+        var names = ComponentUtils.formatList(missing, glyph -> Component.translatable(glyph.translationKey()));
         return Optional.of(Component.translatable("voidheart.research.glyphs_missing", names));
     }
 
@@ -3180,12 +3181,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private static Identifier constellationId(Constellation constellation)
     {
-        return Identifier.fromNamespaceAndPath(MODID, constellation.name().toLowerCase(Locale.ROOT));
+        return constellation.id();
     }
 
     private static Constellation constellationOf(Identifier id)
     {
-        return Constellation.valueOf(id.getPath().toUpperCase(Locale.ROOT));
+        return Constellation.of(id);
     }
 
     /**
@@ -3195,7 +3196,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private ResearchSearch searchIndex()
     {
         var entries = new ArrayList<ResearchSearch.Entry>();
-        var shownConstellations = EnumSet.noneOf(Constellation.class);
+        var shownConstellations = new TreeSet<Constellation>();
         var items = new HashSet<Identifier>();
         var litanies = new HashSet<Identifier>();
         tree.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry ->

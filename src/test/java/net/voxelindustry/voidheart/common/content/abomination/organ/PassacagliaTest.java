@@ -14,6 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class PassacagliaTest
 {
+    private static final OrganScore SCORE = OrganScores.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart", "earth"));
+
     private static final int SMALL  = AbominationBalance.hymnTicks(FrameSize.SMALL);
     private static final int MEDIUM = AbominationBalance.hymnTicks(FrameSize.MEDIUM);
     private static final int LARGE  = AbominationBalance.hymnTicks(FrameSize.LARGE);
@@ -27,7 +29,7 @@ class PassacagliaTest
     {
         var notes = new ArrayList<Timed>();
         for (int tick = 0; tick < total; tick++)
-            for (var note : Passacaglia.SCORE.at(tick, total, ranks))
+            for (var note : SCORE.at(tick, total, ranks))
                 notes.add(new Timed(tick, note));
         return notes;
     }
@@ -40,12 +42,12 @@ class PassacagliaTest
     @Test
     void wayFor_givenEachFrameSize_thenTheLastTwoOrFourVariationsOrTheThemeAndAllFive()
     {
-        assertThat(Passacaglia.SCORE.wayFor(SMALL)).containsExactly(new Span(753, 1137, 23));
-        assertThat(Passacaglia.SCORE.wayFor(MEDIUM)).containsExactly(new Span(384, 1137, 23));
-        assertThat(Passacaglia.SCORE.wayFor(LARGE)).containsExactly(new Span(0, 1137, 23));
+        assertThat(SCORE.wayFor(SMALL)).containsExactly(new Span(753, 1137, 23));
+        assertThat(SCORE.wayFor(MEDIUM)).containsExactly(new Span(384, 1137, 23));
+        assertThat(SCORE.wayFor(LARGE)).containsExactly(new Span(0, 1137, 23));
         for (int total : new int[] { SMALL, MEDIUM, LARGE })
         {
-            double quarter = (double) total / OrganScore.length(Passacaglia.SCORE.wayFor(total)) * 8 / 20;
+            double quarter = (double) total / OrganScore.length(SCORE.wayFor(total)) * 8 / 20;
             assertThat(quarter).as("seconds a quarter note lasts over %d ticks", total).isBetween(0.55, 0.7);
         }
     }
@@ -100,7 +102,7 @@ class PassacagliaTest
             assertThat(pedal.note().semitone()).isEqualTo(TONIC);
             assertThat(soprano.note().semitone() % 12).isEqualTo(TONIC % 12);
             assertThat(notes.getLast().tick()).isEqualTo(soprano.tick()).isLessThan(total - total / 60);
-            assertThat(Passacaglia.SCORE.at(total, total, 3)).isEmpty();
+            assertThat(SCORE.at(total, total, 3)).isEmpty();
         }
     }
 }

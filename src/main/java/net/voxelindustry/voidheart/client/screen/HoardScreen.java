@@ -1406,10 +1406,11 @@ public class HoardScreen extends AbstractContainerScreen<HoardMenu> implements H
         if (hovered)
             graphics.outline(x, y, HoardShelf.CHIP_W - 2, HoardShelf.CHIP_H, CELL_HOVER);
         int textX = x + 2;
-        if (chip.aspect() != null && chip.aspect().glyph() != null)
+        var icon = chip.aspect() == null ? null : chip.aspect().iconText();
+        if (icon != null)
         {
-            graphics.text(font, chip.aspect().glyph(), textX, y + 1, 0xFFFFFFFF, false);
-            textX += font.width(chip.aspect().glyph()) + 1;
+            graphics.text(font, icon, textX, y + 1, 0xFFFFFFFF, false);
+            textX += font.width(icon) + 1;
         }
         var amount = chip.aspect() == null ? countText(chip.capacity()) : countText(chip.amount());
         amount = font.plainSubstrByWidth(amount, right - textX);

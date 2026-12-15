@@ -1,0 +1,14 @@
+{
+  "tier": 2,
+  "constellation": "voidheart_testmod:husbandry",
+  "icon": "minecraft:heart_of_the_sea",
+  "insight_cost": 1,
+  "knowledge_cost": 30,
+  "knowledge_per_second": 0.25,
+  "requires": [
+    "voidheart_testmod:deep_husk"
+  ],
+  "litanies": [
+    "voidheart_testmod:tidal_call"
+  ]
+}

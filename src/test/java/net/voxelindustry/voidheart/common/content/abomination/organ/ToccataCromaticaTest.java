@@ -14,6 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ToccataCromaticaTest
 {
+    private static final OrganScore SCORE = OrganScores.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart", "metal"));
+
     private static final int SMALL  = AbominationBalance.hymnTicks(FrameSize.SMALL);
     private static final int MEDIUM = AbominationBalance.hymnTicks(FrameSize.MEDIUM);
     private static final int LARGE  = AbominationBalance.hymnTicks(FrameSize.LARGE);
@@ -27,7 +29,7 @@ class ToccataCromaticaTest
     {
         var notes = new ArrayList<Timed>();
         for (int tick = 0; tick < total; tick++)
-            for (var note : ToccataCromatica.SCORE.at(tick, total, ranks))
+            for (var note : SCORE.at(tick, total, ranks))
                 notes.add(new Timed(tick, note));
         return notes;
     }
@@ -45,12 +47,12 @@ class ToccataCromaticaTest
     @Test
     void wayFor_givenEachFrameSize_thenFromTheTwentyFirstBarOrTheTenthsCadenceOrTheStart()
     {
-        assertThat(ToccataCromatica.SCORE.wayFor(SMALL)).containsExactly(new Span(20 * BAR, 32 * BAR, BAR / 2));
-        assertThat(ToccataCromatica.SCORE.wayFor(MEDIUM)).containsExactly(new Span(9 * BAR + BAR / 2, 32 * BAR, BAR / 2));
-        assertThat(ToccataCromatica.SCORE.wayFor(LARGE)).containsExactly(new Span(0, 32 * BAR, BAR / 2));
+        assertThat(SCORE.wayFor(SMALL)).containsExactly(new Span(20 * BAR, 32 * BAR, BAR / 2));
+        assertThat(SCORE.wayFor(MEDIUM)).containsExactly(new Span(9 * BAR + BAR / 2, 32 * BAR, BAR / 2));
+        assertThat(SCORE.wayFor(LARGE)).containsExactly(new Span(0, 32 * BAR, BAR / 2));
         for (int total : new int[] { SMALL, MEDIUM, LARGE })
         {
-            double bar = (double) total / OrganScore.length(ToccataCromatica.SCORE.wayFor(total)) * BAR / 20;
+            double bar = (double) total / OrganScore.length(SCORE.wayFor(total)) * BAR / 20;
             assertThat(bar).as("seconds a bar lasts over %d ticks", total).isBetween(2.3, 2.9);
         }
     }
@@ -75,12 +77,12 @@ class ToccataCromaticaTest
     @Test
     void at_givenEachSize_thenItOpensOnItsOwnBarRaisedAFifth()
     {
-        assertThat(ToccataCromatica.SCORE.at(0, LARGE, 1)).extracting(ToccataCromaticaTest::midi).as("B over E")
+        assertThat(SCORE.at(0, LARGE, 1)).extracting(ToccataCromaticaTest::midi).as("B over E")
                 .containsExactlyInAnyOrder(71 + 7, 52 - 5);
-        assertThat(ToccataCromatica.SCORE.at(0, SMALL, 1)).extracting(ToccataCromaticaTest::midi).as("A over F")
+        assertThat(SCORE.at(0, SMALL, 1)).extracting(ToccataCromaticaTest::midi).as("A over F")
                 .containsExactlyInAnyOrder(69 + 7, 53 - 5);
-        assertThat(ToccataCromatica.SCORE.at(0, MEDIUM, 1)).extracting(ToccataCromaticaTest::midi).as("B").containsExactly(71 + 7);
-        assertThat(ToccataCromatica.SCORE.at(BAR / 4 * MEDIUM / (22 * BAR + BAR), MEDIUM, 1)).extracting(ToccataCromaticaTest::midi)
+        assertThat(SCORE.at(0, MEDIUM, 1)).extracting(ToccataCromaticaTest::midi).as("B").containsExactly(71 + 7);
+        assertThat(SCORE.at(BAR / 4 * MEDIUM / (22 * BAR + BAR), MEDIUM, 1)).extracting(ToccataCromaticaTest::midi)
                 .as("the bass falling onto E").contains(52 - 5);
     }
 

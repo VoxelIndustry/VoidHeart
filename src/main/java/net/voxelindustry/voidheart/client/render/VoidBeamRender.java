@@ -42,14 +42,8 @@ public class VoidBeamRender
 
     private static final int FULL_BRIGHT = 15728880;
 
-    public static final int UNATTUNED_COLOR = 0x5EF2A6;
-    private static final int STILLNESS_COLOR = 0x7FB8FF;
-    private static final int FIERY_COLOR     = 0xFF8A3D;
-    private static final int SUFFERING_COLOR  = 0xC0182F;
-    private static final int CONTRAVOID_COLOR = 0xE9DDFF;
-    // The rune elements' colors, so a Void or Offering rune and the essence that feeds it read alike
-    private static final int VOID_COLOR       = 0x7A4FE0;
-    private static final int OFFERING_COLOR   = 0xE8C46A;
+    // Each essence's own colour is kept on it, see EssenceRegistry; the Void and Offering ones match their rune elements
+    public static final int UNATTUNED_COLOR = net.voxelindustry.voidheart.common.content.essence.EssenceType.PLAIN_COLOUR;
 
     private static final int VEILS_PER_LAYER = 6;
     private static final int VEIL_COUNT      = VEILS_PER_LAYER * 2;
@@ -448,16 +442,7 @@ public class VoidBeamRender
 
     public static int aspectColor(EssenceType aspect)
     {
-        return switch (aspect.identifier().getPath())
-        {
-            case "stillness" -> STILLNESS_COLOR;
-            case "fiery" -> FIERY_COLOR;
-            case "suffering" -> SUFFERING_COLOR;
-            case "contravoid" -> CONTRAVOID_COLOR;
-            case "void" -> VOID_COLOR;
-            case "offering" -> OFFERING_COLOR;
-            default -> UNATTUNED_COLOR;
-        };
+        return aspect.colour();
     }
 
     /**

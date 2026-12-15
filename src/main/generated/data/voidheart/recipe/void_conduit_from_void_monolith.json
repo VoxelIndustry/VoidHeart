@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "voidheart:void_monolith"
+  ],
+  "result": {
+    "id": "voidheart:void_conduit"
+  }
+}

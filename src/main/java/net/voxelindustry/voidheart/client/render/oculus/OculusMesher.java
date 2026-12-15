@@ -32,6 +32,12 @@ public final class OculusMesher
      * never drawn. Real colors are never this transparent, and solid border voxels are 1.
      */
     public static final int HOLLOW = 2;
+    /**
+     * Alpha of the voxels of a blueprint volume, whose red byte is their kind and whose green byte the mesher fills with the edges of each face to
+     * draw: the low four bits for each side, in the order -u, +u, -v, +v of {@link #FACES}, and the high four for those of them that are concave,
+     * where the face meets a wall rising from it.
+     */
+    public static final int BLUEPRINT_ALPHA = 0xD0;
 
     /**
      * Face ordinals follow {@link net.minecraft.core.Direction}: down, up, north, south, west, east.
@@ -93,6 +99,15 @@ public final class OculusMesher
      */
     public static int[] mesh(Volume volume)
     {
+        return mesh(volume, false);
+    }
+
+    /**
+     * @param outlined whether the volume is a blueprint one, whose faces carry the edges to draw
+     * @return the packed vertices, {@link #INTS_PER_QUAD} ints per quad
+     */
+    public static int[] mesh(Volume volume, boolean outlined)
+    {
         var out = new IntArrayList();
         var position = new int[3];
         var neighbor = new int[3];
@@ -131,6 +146,8 @@ public final class OculusMesher
                         boolean towardOpen = solid && next == 0;
                         boolean towardHollow = solid && next == HOLLOW;
 
+                        if (outlined && (towardOpen || towardHollow))
+                            color = color & 0xFFFF00FF | edges(volume, position, axis, sign, uAxis, vAxis, color, towardOpen) << 8;
                         open[u + v * sizeU] = towardOpen ? color : 0;
                         hollow[u + v * sizeU] = towardHollow ? color : 0;
                         anyOpen |= towardOpen;
@@ -152,6 +169,46 @@ public final class OculusMesher
         Arrays.fill(floor, FLOOR_COLOR);
         mergeSlice(floor, CHUNK, CHUNK, FLOOR_FACE, 1, 0, 2, 0, out);
         return out.toIntArray();
+    }
+
+    /**
+     * Which sides of a face are edges of the land's drawing: every side where the face doesn't run on into a face of the same kind in its plane.
+     * Faces with the same edges merge, so a merged face with a side marked is one voxel across toward it.
+     */
+    static int edges(Volume volume, int[] position, int axis, int sign, int uAxis, int vAxis, int color, boolean towardOpen)
+    {
+        int edges = 0;
+        var next = new int[3];
+        for (int side = 0; side < 4; side++)
+        {
+            next[0] = position[0];
+            next[1] = position[1];
+            next[2] = position[2];
+            next[side < 2 ? uAxis : vAxis] += side % 2 == 0 ? -1 : 1;
+            int beside = volume.get(next[0], next[1], next[2]);
+            next[axis] += sign;
+            int over = volume.get(next[0], next[1], next[2]);
+            boolean runsOn = solid(beside) && (towardOpen ? over == 0 : over == HOLLOW) && sameKind(color, beside);
+            if (runsOn)
+                continue;
+            edges |= 1 << side;
+            if (solid(over))
+                edges |= 1 << side + 4;
+        }
+        return edges;
+    }
+
+    private static boolean solid(int color)
+    {
+        return color != 0 && color != HOLLOW;
+    }
+
+    /**
+     * Border voxels only say a neighbouring chunk is solid there, so they match any kind.
+     */
+    private static boolean sameKind(int color, int other)
+    {
+        return other == 1 || (color >> 16 & 0xFF) == (other >> 16 & 0xFF);
     }
 
     private static void mergeSlice(int[] mask, int sizeU, int sizeV, int face, int axis, int plane, int uAxis, int vAxis, IntArrayList out)

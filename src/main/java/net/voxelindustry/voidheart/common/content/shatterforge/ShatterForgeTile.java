@@ -70,8 +70,11 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     @Getter
     private ItemStack stack = ItemStack.EMPTY;
 
-    private VoidPillarTile pillar;
-    private VoidPillarTile candidatePillar;
+    /**
+     * The pillars whose items the craft under way takes, one ingredient each.
+     */
+    private final List<VoidPillarTile> pillars = new ArrayList<>();
+    private List<VoidPillarTile> candidatePillars = List.of();
 
     /** Who was last told the source item is locked to them, and for what, so the forge's look every second tells them once. */
     private @Nullable UUID       toldPlacer;
@@ -90,6 +93,19 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     @Getter
     @Nullable
     private UUID ticket;
+
+    /**
+     * Whose items the Officiant laid for the craft of {@link #ticket}, the only ones it may take back off the source pillars.
+     */
+    @Getter
+    @Nullable
+    private UUID ticketOwner;
+
+    /**
+     * The source pillars the last {@link #placeInputs} filled, so an Officiant takes back what it laid and never an item set beside it later.
+     */
+    @Getter
+    private List<BlockPos> laidPillars = List.of();
 
     /**
      * The hoard an Officiant's craft draws the essence its track carries from, attuning the track's untuned energy to the recipe. Lives as long as the pin.
@@ -124,7 +140,27 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
     private int connectedMonolithCount;
     private Direction trackDirection;
-    private BlockPos sourcePillarPos;
+    /**
+     * Every pillar ending a track of the build, whose items are raised to the beam, empty or not.
+     */
+    private List<BlockPos> sourcePillars = List.of();
+
+    /**
+     * The overclock step its user set, from 0 up to its tier's highest.
+     */
+    @Getter
+    private int overclock;
+    private final net.voxelindustry.voidheart.common.energy.machine.DrawCredit credit = new net.voxelindustry.voidheart.common.energy.machine.DrawCredit();
+    private final ForgeOverclock.Pace pace = new ForgeOverclock.Pace();
+    /**
+     * Whether the last working tick went unpaid for want of void energy, told to Jade.
+     */
+    @Getter
+    private boolean powerStarved;
+    /**
+     * What each linked pillar held when the craft began, in the order of {@link #pillars}, which the beam carries to the forge.
+     */
+    private List<ItemStack> craftInputs = List.of();
     // Not saved, only told to Jade: whether the item on the source pillar matched no recipe at the last look
     private boolean noRecipe;
 
@@ -154,10 +190,14 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     ////////////
 
     @Getter
-    private ItemStack clientRecipeInput = ItemStack.EMPTY;
+    private List<ItemStack> clientRecipeInputs = List.of();
     @Getter
     private ItemStack clientRecipeOutput = ItemStack.EMPTY;
-    private BlockPos pillarPos;
+    /**
+     * Where the linked pillars stand, kept apart from {@link #pillars} so a reload finds them again.
+     */
+    private List<BlockPos> pillarPositions = List.of();
+    private final ForgeOverclock.Pace clientPace = new ForgeOverclock.Pace();
     private final long[] runeHeartbeats = new long[ShatterForgeLayout.MAX_TRACK_PAIRS * 4];
 
     /**
@@ -207,24 +247,28 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                             0,
                             0);
                 }
-                particlePosCache.move(trackDirection, 3);
+                particlePosCache.move(trackDirection, tier().frame().pitch());
             }
         }
 
-        if (isCrafting && recipeProgress > 1 && pillarPos != null && !clientRecipeOutput.isEmpty())
+        if (isCrafting && recipeProgress > 1 && !pillarPositions.isEmpty() && !clientRecipeOutput.isEmpty())
         {
             var beamY = getBlockPos().getY() + BEAM_HEIGHT;
-            for (var segment : itemPath())
+            for (var p = 0; p < pillarPositions.size(); p++)
             {
-                for (int i = 0; i < 2; i++)
+                var input = p < clientRecipeInputs.size() ? clientRecipeInputs.get(p) : ItemStack.EMPTY;
+                for (var segment : pathFrom(pillarPositions.get(p)))
                 {
-                    getLevel().addParticle(new ShatterForgeItemParticleEffect(clientRecipeInput, clientRecipeOutput),
+                    for (int i = 0; i < 2; i++)
+                    {
+                        getLevel().addParticle(new ShatterForgeItemParticleEffect(input, clientRecipeOutput),
                             segment.from().getX() + 0.5,
                             beamY,
                             segment.from().getZ() + 0.5,
                             segment.to().getX() + 0.5,
                             beamY,
                             segment.to().getZ() + 0.5);
+                    }
                 }
             }
         }
@@ -247,14 +291,6 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                 return segment;
         }
         return null;
-    }
-
-    /**
-     * Beam segments the input item travels through, from its pillar to the forge.
-     */
-    private List<BeamSegment> itemPath()
-    {
-        return pathFrom(pillarPos);
     }
 
     /**
@@ -338,11 +374,10 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     @Override
     public void removePillar(VoidPillarTile pillar)
     {
-        if (this.getPillar() != pillar)
+        if (!getPillars().contains(pillar))
             return;
 
-        this.pillar = null;
-        this.pillarPos = null;
+        unlinkPillars();
         if (this.isCrafting)
             failCrafting();
     }
@@ -350,16 +385,59 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     @Override
     public void onPillarStackChanged(VoidPillarTile pillar)
     {
-        if (isServer() && !isCrafting && this.getPillar() == pillar)
+        if (isServer() && !isCrafting && getPillars().contains(pillar))
             tryStartCrafting();
     }
 
-    private void unlinkPillar()
+    private void unlinkPillars()
     {
-        if (pillar != null)
-            pillar.removeAltar(getBlockPos());
-        pillar = null;
-        pillarPos = null;
+        for (var linked : pillars)
+            linked.removeAltar(getBlockPos());
+        pillars.clear();
+        pillarPositions = List.of();
+    }
+
+    /**
+     * @return what kind of forge this is, from its block
+     */
+    public ForgeTier tier()
+    {
+        return getBlockState().getBlock() instanceof ShatterForgeBlock block ? block.tier() : ForgeTier.GRAVEN;
+    }
+
+    /**
+     * Steps the overclock on, back to off after the highest its tier allows, and chimes the step taken. A craft under way keeps the step it started
+     * on, so what it costs is what was asked of it.
+     */
+    public void stepOverclock(Player player)
+    {
+        if (isCrafting)
+        {
+            player.sendOverlayMessage(Component.translatable("voidheart.shatter_forge.overclock.busy", overclockMessage()));
+            return;
+        }
+        overclock = ForgeOverclock.next(overclock, tier().maxOverclock());
+        play(VoidHeartSounds.FORGE_RUNE, 0.8F + 0.3F * overclock);
+        player.sendOverlayMessage(overclockMessage());
+        setChanged();
+        sync();
+    }
+
+    /**
+     * Carries the step set on the forge this one was upgraded from.
+     */
+    public void keepOverclock(int step)
+    {
+        overclock = Math.min(step, tier().maxOverclock());
+        setChanged();
+        sync();
+    }
+
+    public Component overclockMessage()
+    {
+        if (overclock == 0)
+            return Component.translatable("voidheart.shatter_forge.overclock.off");
+        return Component.translatable("voidheart.shatter_forge.overclock", ForgeOverclock.percent(overclock));
     }
 
     private void tryStartCrafting()
@@ -370,26 +448,68 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
         if (isStructureCorrect())
         {
-            if (pillar != candidatePillar)
-                unlinkPillar();
-
-            pillar = candidatePillar;
-            pillarPos = pillar.getBlockPos();
-            pillar.addAltar(getBlockPos());
+            unlinkPillars();
+            pillars.addAll(candidatePillars);
+            pillarPositions = pillars.stream().map(pillar -> pillar.getBlockPos().immutable()).toList();
+            craftInputs = pillars.stream().map(pillar -> pillar.getStack().copyWithCount(1)).toList();
+            for (var linked : pillars)
+                linked.addAltar(getBlockPos());
 
             startCrafting();
             setChanged();
             sync();
         }
         else
-            unlinkPillar();
+            unlinkPillars();
+    }
+
+    /**
+     * @return every recipe of the forge, its datapack ones and those made from vanilla's, which an old forge narrows to the single-ingredient ones
+     */
+    private List<ShatterForgeRecipe> allRecipes()
+    {
+        var all = new ArrayList<ShatterForgeRecipe>(VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getRecipes());
+        all.addAll(VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getVanillaRecipes());
+        if (!tier().frame().manyIngredients())
+            all.removeIf(recipe -> recipe.ingredientCount() != 1);
+        return all;
+    }
+
+    /**
+     * @return for each held item, which of the recipe's ingredients it is, or null when the items are not exactly its ingredients
+     */
+    private static int[] assignment(ShatterForgeRecipe recipe, List<ItemStack> held)
+    {
+        return ForgeIngredients.assign(held, recipe.getRecipeInputs(ItemStack.class), (ingredient, stack) -> ingredient.matchWithQuantity(stack));
+    }
+
+    /**
+     * @return the pillars ending the build's tracks that hold an item, in track order
+     */
+    private List<VoidPillarTile> loadedSources(BeamResolution resolution)
+    {
+        var loaded = new ArrayList<VoidPillarTile>();
+        for (var source : resolution.itemSources())
+        {
+            if (level.getBlockEntity(source) instanceof VoidPillarTile pillarTile && !pillarTile.getStack().isEmpty())
+                loaded.add(pillarTile);
+        }
+        return loaded;
+    }
+
+    /**
+     * @return whether whoever set each of the items knows how to forge the recipe
+     */
+    private boolean mayForgeAll(ShatterForgeRecipe recipe, List<VoidPillarTile> sources)
+    {
+        return sources.stream().allMatch(source -> mayForge(recipe, source.getPlacer()));
     }
 
 
     private boolean isStructureCorrect()
     {
         connectedBlocks.clear();
-        candidatePillar = null;
+        candidatePillars = List.of();
         currentRecipe = null;
         noRecipe = false;
 
@@ -401,20 +521,28 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             return false;
         }
 
-        if (resolution.itemSource().isEmpty() || !(level.getBlockEntity(resolution.itemSource().get()) instanceof VoidPillarTile pillarTile))
+        if (resolution.itemSources().isEmpty() || resolution.itemSources().stream().noneMatch(source -> level.getBlockEntity(source) instanceof VoidPillarTile))
         {
             updateBeamState(List.of(), BeamComposition.EMPTY, FormationError.NO_PILLAR_AT_END);
             return false;
         }
 
-        var inputStack = pillarTile.getStack();
-        var found = inputStack.isEmpty() ? List.<ShatterForgeRecipe>of() : VoidHeartRecipes.SHATTER_FORGE_CATEGORY.findRecipes(inputStack).toList();
-        noRecipe = !inputStack.isEmpty() && found.isEmpty();
-        // Only what whoever set the item knows how to forge, as an altar asks of whoever lays its catalyst
-        var matching = found.stream().filter(recipe -> mayForge(recipe, pillarTile.getPlacer())).toList();
+        var sources = loadedSources(resolution);
+        var held = sources.stream().map(VoidPillarTile::getStack).toList();
+        var found = held.isEmpty() ? List.<ShatterForgeRecipe>of() : allRecipes().stream().filter(recipe -> assignment(recipe, held) != null).toList();
+        noRecipe = !held.isEmpty() && found.isEmpty();
+        // Only what whoever set the items knows how to forge, as an altar asks of whoever lays its catalyst
+        var matching = found.stream().filter(recipe -> mayForgeAll(recipe, sources)).toList();
         if (!found.isEmpty() && matching.isEmpty())
         {
-            tellLocked(pillarTile.getPlacer(), found.getFirst());
+            for (var source : sources)
+            {
+                if (!mayForge(found.getFirst(), source.getPlacer()))
+                {
+                    tellLocked(source.getPlacer(), found.getFirst());
+                    break;
+                }
+            }
             updateBeamState(resolution.segments(), resolution.result(), FormationError.RESEARCH_LOCKED);
             return false;
         }
@@ -450,7 +578,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         var front = axis == Axis.Z ? Direction.NORTH : Direction.WEST;
         trackDirection = level.getBlockState(worldPosition.below().relative(front)).is(VoidHeartBlocks.VOID_CONDUIT) ? front : front.getOpposite();
 
-        candidatePillar = pillarTile;
+        candidatePillars = List.copyOf(sources);
         currentRecipe = selected;
         connectedMonolithCount = resolution.totalPairs();
         return true;
@@ -466,8 +594,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             return false;
         }
 
-        var linkedPillar = getPillar();
-        if (linkedPillar == null || resolution.itemSource().isEmpty() || !resolution.itemSource().get().equals(linkedPillar.getBlockPos()))
+        var linked = getPillars();
+        if (linked.isEmpty() || linked.stream().anyMatch(pillar -> !resolution.itemSources().contains(pillar.getBlockPos())))
         {
             updateBeamState(List.of(), BeamComposition.EMPTY, FormationError.NO_PILLAR_AT_END);
             return false;
@@ -574,7 +702,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
      */
     private boolean essencePaid()
     {
-        return recipeState != null && !recipeState.getIngredientConsumed(ItemStack.class, 0).isEmpty();
+        return recipeState != null && !recipeState.getIngredientsConsumed(ItemStack.class).isEmpty();
     }
 
     private List<CollectorDrain> computeDrains(ShatterForgeRecipe recipe, Map<BlockPos, Integer> contributions)
@@ -805,7 +933,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         var hoard = reserveHoard();
         if (hoard != null && level instanceof ServerLevel server)
         {
-            var member = pillar == null ? null : pillar.getPlacer();
+            var member = pillars.isEmpty() ? null : pillars.getFirst().getPlacer();
             reserveDraws(recipe, result).forEach((aspect, amount) ->
             {
                 var taken = (int) hoard.extractEssence(aspect, amount);
@@ -829,28 +957,47 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     }
 
     /**
-     * Tells the item source pillar of a valid structure to raise its item to the beam height, and the previous one to
-     * lower it back.
+     * Tells the item source pillars of a valid structure to raise their items to the beam height, and those no longer feeding it to lower them back.
      */
     private void markSourcePillar(BeamResolution resolution)
     {
-        BlockPos source = null;
-        if (resolution.isValid() && resolution.itemSource().isPresent() && level.getBlockEntity(resolution.itemSource().get()) instanceof VoidPillarTile)
-            source = resolution.itemSource().get();
-        setSourcePillar(source);
+        var sources = new ArrayList<BlockPos>();
+        if (resolution.isValid())
+        {
+            for (var source : resolution.itemSources())
+            {
+                if (level.getBlockEntity(source) instanceof VoidPillarTile)
+                    sources.add(source.immutable());
+            }
+        }
+        setSourcePillars(sources);
     }
 
-    private void setSourcePillar(BlockPos source)
+    private void setSourcePillars(List<BlockPos> sources)
     {
-        if (Objects.equals(source, sourcePillarPos))
+        if (sources.equals(sourcePillars))
             return;
 
-        if (sourcePillarPos != null && level.getBlockEntity(sourcePillarPos) instanceof VoidPillarTile previous)
-            previous.clearSourceOfForge(worldPosition);
-        sourcePillarPos = source;
-        if (source != null && level.getBlockEntity(source) instanceof VoidPillarTile current)
-            current.setSourceOfForge(worldPosition);
+        for (var previous : sourcePillars)
+        {
+            if (!sources.contains(previous) && level.getBlockEntity(previous) instanceof VoidPillarTile pillarTile)
+                pillarTile.clearSourceOfForge(worldPosition);
+        }
+        sourcePillars = List.copyOf(sources);
+        for (var source : sources)
+        {
+            if (level.getBlockEntity(source) instanceof VoidPillarTile current)
+                current.setSourceOfForge(worldPosition);
+        }
         setChanged();
+    }
+
+    /**
+     * @return every pillar ending a track of the build, holding an item or not
+     */
+    public List<BlockPos> getSourcePillars()
+    {
+        return sourcePillars;
     }
 
     /**
@@ -893,25 +1040,31 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
     /**
      * First use shows a track that can run the basic recipes, or the track already built when it is longer or closed.
-     * Later uses grow an open track by one monolith pair, or shrink it when sneaking.
+     * Later uses grow an open track by one pair. An old forge shrinks it when sneaking; a new one, whose sneaking use sets its overclock, starts over
+     * from the forge's own pair once the track can grow no further.
      */
     public void stepPreview(Player player, boolean shrink)
     {
         var view = new LevelBeamWorldView(level);
         var active = isPreviewActive();
+        var frame = tier().frame();
 
         if (!active)
-            previewDirection = ShatterForgeLayout.inferDirection(view, worldPosition, getBlockState().getValue(BlockStateProperties.HORIZONTAL_AXIS));
+            previewDirection = ShatterForgeLayout.inferDirection(view, worldPosition, getBlockState().getValue(BlockStateProperties.HORIZONTAL_AXIS), frame);
 
-        var built = ShatterForgeLayout.completeSegments(view, worldPosition, previewDirection);
-        var closed = ShatterForgeLayout.isEmitter(view, ShatterForgeLayout.endSlot(worldPosition, previewDirection, built));
+        var built = ShatterForgeLayout.completeSegments(view, worldPosition, previewDirection, frame);
+        var closed = ShatterForgeLayout.isEmitter(view, ShatterForgeLayout.endSlot(worldPosition, previewDirection, built, frame));
 
         if (!active)
             previewPairs = closed ? built : Math.max(STARTING_TRACK_PAIRS, built);
         else if (shrink)
             previewPairs = Math.max(0, previewPairs - 1);
+        else if (tier().maxOverclock() > 0 && (closed ? previewPairs >= built : previewPairs >= frame.maxTrackPairs()))
+            previewPairs = 0;
         else if (!closed)
-            previewPairs = Math.min(ShatterForgeLayout.MAX_TRACK_PAIRS, previewPairs + 1);
+            previewPairs = Math.min(frame.maxTrackPairs(), previewPairs + 1);
+        else
+            previewPairs = Math.min(built, previewPairs + 1);
 
         previewUntil = level.getGameTime() + PREVIEW_DURATION_TICKS;
         player.sendOverlayMessage(Component.translatable("voidheart.shatter_forge.preview", previewPairs + 1));
@@ -943,8 +1096,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
      */
     public boolean isOutputBlocking()
     {
-        return !isCrafting && !stack.isEmpty() && sourcePillarPos != null
-               && level.getBlockEntity(sourcePillarPos) instanceof VoidPillarTile source && !source.getStack().isEmpty();
+        return !isCrafting && !stack.isEmpty()
+               && sourcePillars.stream().anyMatch(pos -> level.getBlockEntity(pos) instanceof VoidPillarTile source && !source.getStack().isEmpty());
     }
 
     public Map<EssenceType, Integer> getRequiredAspects()
@@ -957,7 +1110,11 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     {
         this.stack = stack;
         if (stack.isEmpty())
+        {
             ticket = null;
+            ticketOwner = null;
+            laidPillars = List.of();
+        }
 
         setChanged();
         sync();
@@ -968,8 +1125,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
     public void removeItself()
     {
-        unlinkPillar();
-        setSourcePillar(null);
+        unlinkPillars();
+        setSourcePillars(List.of());
     }
 
     /**
@@ -983,9 +1140,15 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         setChanged();
     }
 
-    public void setTicket(@Nullable UUID ticket)
+    /**
+     * @param owner whose items the Officiant laid for this craft
+     */
+    public void setTicket(@Nullable UUID ticket, @Nullable UUID owner)
     {
         this.ticket = ticket;
+        this.ticketOwner = ticket == null ? null : owner;
+        if (ticket == null)
+            laidPillars = List.of();
         setChanged();
     }
 
@@ -998,12 +1161,14 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     {
         if (ticket == null)
             return;
-        var used = isCrafting && recipeState != null && !recipeState.getIngredientConsumed(ItemStack.class, 0).isEmpty();
+        var used = isCrafting && essencePaid();
         if (used || !isCrafting && !stack.isEmpty())
             return;
         if (isCrafting)
             failCrafting();
         ticket = null;
+        ticketOwner = null;
+        laidPillars = List.of();
         pinned = null;
         reserveKey = null;
         setChanged();
@@ -1019,13 +1184,12 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     }
 
     /**
-     * @return whether the output is an Officiant's finished craft that the Officiant under the source pillar still has to take back
+     * @return whether the output is an Officiant's finished craft that the Officiant under a source pillar still has to take back
      */
     public boolean isOfficiantsResult()
     {
-        return !isCrafting && !stack.isEmpty() && sourcePillarPos != null
-                && level.getBlockEntity(sourcePillarPos.below()) instanceof net.voxelindustry.voidheart.common.content.works.OfficiantTile officiant
-                && officiant.holds(ticket);
+        return !isCrafting && !stack.isEmpty() && sourcePillars.stream().anyMatch(source ->
+                level.getBlockEntity(source.below()) instanceof net.voxelindustry.voidheart.common.content.works.OfficiantTile officiant && officiant.holds(ticket));
     }
 
     /**
@@ -1045,8 +1209,9 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         if (!resolution.isValid())
             return List.of();
 
-        var all = new ArrayList<ShatterForgeRecipe>(VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getRecipes());
-        all.addAll(VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getVanillaRecipes());
+        var all = allRecipes();
+        // Each ingredient needs a pillar of its own
+        all.removeIf(recipe -> recipe.ingredientCount() > resolution.itemSources().size());
         if (!fromReserve)
             return ForgeSelection.runnable(all, resolution.result(), resolution.totalPairs());
         return all.stream()
@@ -1064,7 +1229,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         if (!resolution.isValid())
             return false;
         var beam = ForgeSelection.attuneFromReserve(resolution.result(), recipe);
-        if (!ForgeSelection.fits(recipe, beam, resolution.totalPairs()) || !hasEnoughEssence(recipe, resolution.collectorContributions()))
+        if (recipe.ingredientCount() > resolution.itemSources().size() || !ForgeSelection.fits(recipe, beam, resolution.totalPairs())
+            || !hasEnoughEssence(recipe, resolution.collectorContributions()) || !hasPowerFor(recipe))
             return false;
         var share = ForgeSelection.reserveShare(resolution.result(), recipe);
         if (share == null || !(level instanceof ServerLevel server) || net.voxelindustry.voidheart.common.content.hoard.HoardReach.forbidden(server))
@@ -1080,8 +1246,20 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     {
         var resolution = BeamResolver.resolve(level, worldPosition);
         return resolution.isValid()
+                && recipe.ingredientCount() <= resolution.itemSources().size()
                 && ForgeSelection.fits(recipe, resolution.result(), resolution.totalPairs())
-                && hasEnoughEssence(recipe, resolution.collectorContributions());
+                && hasEnoughEssence(recipe, resolution.collectorContributions())
+                && hasPowerFor(recipe);
+    }
+
+    /**
+     * A craft that draws void energy, the recipe's own or the overclock's, would wait on a forge no field reaches; its inputs wait in the hoard instead.
+     */
+    private boolean hasPowerFor(ShatterForgeRecipe recipe)
+    {
+        if (!tier().drawsPower() || ForgeOverclock.tickDraw(recipe.getPower(), overclock) == 0)
+            return true;
+        return level instanceof ServerLevel server && net.voxelindustry.voidheart.common.energy.VoidEnergy.available(server, worldPosition) > 0;
     }
 
     /** Whether a recipe may be forged on an item its placer set: free recipes always, locked ones once the placer finished their research. */
@@ -1107,19 +1285,61 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     }
 
     /**
-     * Sets an input on the source pillar as a hand would, in the name of whoever's work it is.
-     *
-     * @return false when the forge is busy, holds an output, or has no empty source pillar
+     * Lays a single input on the forge's source pillar, as a recipe of one item takes it.
      */
     public boolean placeInput(ItemStack input, @Nullable UUID placer)
     {
-        if (isCrafting || !stack.isEmpty() || input.isEmpty() || sourcePillarPos == null)
-            return false;
-        if (!(level.getBlockEntity(sourcePillarPos) instanceof VoidPillarTile source) || !source.getStack().isEmpty())
-            return false;
+        return placeInputs(List.of(input), placer);
+    }
 
-        source.setStack(input.copyWithCount(1), placer);
+    /**
+     * Sets the inputs on the source pillars as a hand would, one to a pillar, in the name of whoever's work it is.
+     *
+     * @return false when the forge is busy, holds an output, has fewer source pillars than inputs, or any of them holds an item
+     */
+    public boolean placeInputs(List<ItemStack> inputs, @Nullable UUID placer)
+    {
+        if (isCrafting || !stack.isEmpty() || inputs.isEmpty() || inputs.stream().anyMatch(ItemStack::isEmpty) || sourcePillars.size() < inputs.size())
+            return false;
+        var free = new ArrayList<VoidPillarTile>();
+        for (var pos : sourcePillars)
+        {
+            if (!(level.getBlockEntity(pos) instanceof VoidPillarTile source) || !source.getStack().isEmpty())
+                return false;
+            free.add(source);
+        }
+
+        var laid = new ArrayList<BlockPos>();
+        for (var i = 0; i < inputs.size(); i++)
+        {
+            free.get(i).setStack(inputs.get(i).copyWithCount(1), placer);
+            laid.add(free.get(i).getBlockPos());
+        }
+        laidPillars = List.copyOf(laid);
+        setChanged();
         return true;
+    }
+
+    /**
+     * @param owner whose items were laid, so another player's set on a pillar that was filled stays where it is
+     * @return what the pillars the last {@link #placeInputs} filled still hold of the owner's, now taken off them; an item set on another pillar stays
+     */
+    public List<ItemStack> takeLaid(@Nullable UUID owner)
+    {
+        var taken = new ArrayList<ItemStack>();
+        for (var pos : laidPillars)
+        {
+            if (!(level.getBlockEntity(pos) instanceof VoidPillarTile source))
+                continue;
+            var found = source.getStack();
+            if (found.isEmpty() || !Objects.equals(source.getPlacer(), owner))
+                continue;
+            source.setStack(ItemStack.EMPTY);
+            taken.add(found);
+        }
+        laidPillars = List.of();
+        setChanged();
+        return taken;
     }
 
     /**
@@ -1141,13 +1361,16 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
         for (var pos : this.connectedBlocks)
             level.setBlockAndUpdate(pos, level.getBlockState(pos).setValue(BlockStateProperties.LIT, true));
-        level.setBlockAndUpdate(getPillar().getBlockPos(), level.getBlockState(getPillar().getBlockPos()).setValue(BlockStateProperties.LIT, true));
+        for (var linked : getPillars())
+            level.setBlockAndUpdate(linked.getBlockPos(), level.getBlockState(linked.getBlockPos()).setValue(BlockStateProperties.LIT, true));
 
         isCrafting = true;
         play(VoidHeartSounds.FORGE_CHARGE, 1);
 
         recipeState = currentRecipe.createState();
         hasOutputtedResult = false;
+        pace.reset();
+        powerStarved = false;
 
         if (isServer())
             PartialTileSync.syncPart(this, ShatterForgeCraftingSyncElement.IDENTIFIER);
@@ -1189,15 +1412,17 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                     getLevel().setBlockAndUpdate(blockPos, blockState.setValue(BlockStateProperties.LIT, false));
             }
 
-            if (getPillar() != null)
+            for (var linked : getPillars())
             {
-                var pillarState = getLevel().getBlockState(getPillar().getBlockPos());
+                var pillarState = getLevel().getBlockState(linked.getBlockPos());
                 if (pillarState.is(VoidHeartBlocks.VOID_PILLAR))
-                    getLevel().setBlockAndUpdate(getPillar().getBlockPos(), pillarState.setValue(BlockStateProperties.LIT, false));
+                    getLevel().setBlockAndUpdate(linked.getBlockPos(), pillarState.setValue(BlockStateProperties.LIT, false));
             }
         }
 
-        unlinkPillar();
+        powerStarved = false;
+        craftInputs = List.of();
+        unlinkPillars();
         setChanged();
         sync();
         PartialTileSync.syncPart(this, ShatterForgeCraftingSyncElement.IDENTIFIER);
@@ -1211,8 +1436,9 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             forge.tickBeamFormation();
             clientSounds.accept(forge);
 
-            if (forge.isCrafting && forge.warmProgress < forge.getWarmingTime())
-                forge.warmProgress++;
+            // A forge the server holds for want of void energy warms no further here either
+            if (forge.isCrafting && !forge.powerStarved && forge.warmProgress < forge.getWarmingTime())
+                forge.warmProgress = Math.min(forge.getWarmingTime(), forge.warmProgress + forge.clientPace.advance(forge.speed()));
 
             return;
         }
@@ -1224,7 +1450,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             return;
         }
 
-        if (forge.currentRecipe == null || forge.recipeState == null || forge.getPillar() == null)
+        if (forge.currentRecipe == null || forge.recipeState == null || forge.getPillars().isEmpty())
         {
             forge.failCrafting();
             forge.sync();
@@ -1237,10 +1463,13 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             return;
         }
 
+        if (!forge.payPower((ServerLevel) world))
+            return;
+
         if (forge.warmProgress < forge.getWarmingTime())
         {
             var litBefore = forge.litRuneCount();
-            forge.warmProgress++;
+            forge.warmProgress = Math.min(forge.getWarmingTime(), forge.warmProgress + forge.pace.advance(forge.speed()));
             var lit = forge.litRuneCount();
             // Each rune chimes as it lights, a step higher than the last
             if (lit > litBefore)
@@ -1249,30 +1478,32 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             return;
         }
 
-        var recipeInput = forge.currentRecipe.getRecipeInputs(ItemStack.class).get(0);
-
         if (!forge.recipeState.isCompleted())
         {
-            var inputConsumed = !forge.recipeState.getIngredientConsumed(ItemStack.class, 0).isEmpty();
+            var inputConsumed = forge.essencePaid();
+            var held = forge.pillars.stream().map(VoidPillarTile::getStack).toList();
 
-            if (!inputConsumed && !recipeInput.matchWithQuantity(forge.pillar.getStack()))
+            if (!inputConsumed && assignment(forge.currentRecipe, held) == null)
             {
                 forge.failCrafting();
                 forge.sync();
                 return;
             }
 
-            forge.recipeState.tick(1);
-            forge.recipeProgress++;
-            if (forge.recipeProgress % HEARTBEAT_TICKS == 1)
+            var step = forge.pace.advance(forge.speed());
+            var before = forge.recipeProgress;
+            forge.recipeState.tick(step);
+            forge.recipeProgress += step;
+            // The forge throbs on the beat of its own pace, however many ticks of the recipe an overclocked one runs at once
+            if (step > 0 && (before == 0 || (forge.recipeProgress - 1) / HEARTBEAT_TICKS != (before - 1) / HEARTBEAT_TICKS))
                 forge.play(VoidHeartSounds.FORGE_HEARTBEAT, 1);
             if (world.getRandom().nextFloat() < CRACKLE_CHANCE)
                 forge.play(VoidHeartSounds.FORGE_CRACKLE, 0.8F + world.getRandom().nextFloat() * 0.4F);
 
             if (!inputConsumed && forge.recipeState.completionDelta() > 0.5F)
             {
-                // The item may have been swapped since the craft began: whoever set the one taken must be able to forge it too
-                if (!forge.mayForge(forge.currentRecipe, forge.pillar.getPlacer()))
+                // The items may have been swapped since the craft began: whoever set those taken must be able to forge it too
+                if (!forge.mayForgeAll(forge.currentRecipe, forge.pillars))
                 {
                     forge.failCrafting();
                     forge.sync();
@@ -1291,9 +1522,21 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                     forge.sync();
                     return;
                 }
+                // Each item fills the ingredient the assignment gave it, so ingredients two items could both answer are never left unfilled
+                var slots = assignment(forge.currentRecipe, forge.pillars.stream().map(VoidPillarTile::getStack).toList());
+                if (slots == null)
+                {
+                    forge.failCrafting();
+                    forge.sync();
+                    return;
+                }
                 forge.drainEssence(forge.currentRecipe, shatterResolution.collectorContributions(), shatterResolution.result());
-                forge.recipeState.consumeSlotless(ItemStack.class, forge.pillar.getStack());
-                forge.pillar.setStack(ItemStack.EMPTY);
+                for (var i = 0; i < forge.pillars.size(); i++)
+                {
+                    var linked = forge.pillars.get(i);
+                    forge.recipeState.consumeSlotted(ItemStack.class, linked.getStack(), slots[i]);
+                    linked.setStack(ItemStack.EMPTY);
+                }
                 forge.play(VoidHeartSounds.FORGE_SHATTER, 1);
                 forge.play(VoidHeartSounds.FORGE_SHATTER_SHARDS, 1);
             }
@@ -1357,14 +1600,24 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         connectedMonolithCount = tag.getIntOr("connectedMonolithCount", 0);
         trackDirection = Direction.from3DDataValue(tag.getByteOr("trackDirection", (byte) 0));
 
-        pillarPos = tag.getBooleanOr("hasPillar", false) ? BlockPos.of(tag.getLongOr("pillarPos", 0L)) : null;
-        sourcePillarPos = tag.getBooleanOr("hasSourcePillar", false) ? BlockPos.of(tag.getLongOr("sourcePillarPos", 0L)) : null;
+        // Forges saved before they took several pillars kept one of each
+        pillarPositions = tag.read("pillarPositions", BlockPos.CODEC.listOf())
+                .orElseGet(() -> tag.getBooleanOr("hasPillar", false) ? List.of(BlockPos.of(tag.getLongOr("pillarPos", 0L))) : List.of());
+        sourcePillars = tag.read("sourcePillars", BlockPos.CODEC.listOf())
+                .orElseGet(() -> tag.getBooleanOr("hasSourcePillar", false) ? List.of(BlockPos.of(tag.getLongOr("sourcePillarPos", 0L))) : List.of());
+        craftInputs = tag.read("craftInputs", ItemStack.OPTIONAL_CODEC.listOf()).orElse(List.of());
+        overclock = tag.getIntOr("overclock", 0);
+        powerStarved = tag.getBooleanOr("powerStarved", false);
+        pace.set(tag.getDoubleOr("pace", 0));
+        pillars.clear();
 
         previewPairs = tag.getIntOr("previewPairs", -1);
         previewDirection = Direction.from3DDataValue(tag.getByteOr("previewDirection", (byte) Direction.NORTH.get3DDataValue()));
         previewUntil = tag.getLongOr("previewUntil", 0L);
         pinned = tag.read("pinned", Identifier.CODEC).orElse(null);
         ticket = tag.read("works_ticket", UUIDUtil.CODEC).orElse(null);
+        ticketOwner = tag.read("works_ticket_owner", UUIDUtil.CODEC).orElse(null);
+        laidPillars = tag.read("works_laid", BlockPos.CODEC.listOf()).orElse(List.of());
         reserveKey = tag.read("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC).orElse(null);
 
         if (isServer())
@@ -1399,14 +1652,12 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         if (trackDirection != null)
             tag.putByte("trackDirection", (byte) trackDirection.ordinal());
 
-        var savedPillarPos = pillar != null ? pillar.getBlockPos() : pillarPos;
-        tag.putBoolean("hasPillar", savedPillarPos != null);
-        if (savedPillarPos != null)
-            tag.putLong("pillarPos", savedPillarPos.asLong());
-
-        tag.putBoolean("hasSourcePillar", sourcePillarPos != null);
-        if (sourcePillarPos != null)
-            tag.putLong("sourcePillarPos", sourcePillarPos.asLong());
+        tag.store("pillarPositions", BlockPos.CODEC.listOf(), pillarPositions);
+        tag.store("sourcePillars", BlockPos.CODEC.listOf(), sourcePillars);
+        tag.store("craftInputs", ItemStack.OPTIONAL_CODEC.listOf(), craftInputs);
+        tag.putInt("overclock", overclock);
+        tag.putBoolean("powerStarved", powerStarved);
+        tag.putDouble("pace", pace.carried());
 
         tag.putInt("previewPairs", previewPairs);
         tag.putByte("previewDirection", (byte) previewDirection.get3DDataValue());
@@ -1415,6 +1666,10 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
             tag.store("pinned", Identifier.CODEC, pinned);
         if (ticket != null)
             tag.store("works_ticket", UUIDUtil.CODEC, ticket);
+        if (ticketOwner != null)
+            tag.store("works_ticket_owner", UUIDUtil.CODEC, ticketOwner);
+        if (!laidPillars.isEmpty())
+            tag.store("works_laid", BlockPos.CODEC.listOf(), laidPillars);
         if (reserveKey != null)
             tag.store("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC, reserveKey);
 
@@ -1436,11 +1691,48 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         }
     }
 
-    private VoidPillarTile getPillar()
+    /**
+     * @return the pillars the craft under way takes from, found again from their positions after a reload
+     */
+    private List<VoidPillarTile> getPillars()
     {
-        if (pillar == null && pillarPos != null && level != null && level.getBlockEntity(pillarPos) instanceof VoidPillarTile pillarTile)
-            pillar = pillarTile;
-        return pillar;
+        if (pillars.isEmpty() && !pillarPositions.isEmpty() && level != null)
+        {
+            for (var pos : pillarPositions)
+            {
+                if (level.getBlockEntity(pos) instanceof VoidPillarTile pillarTile)
+                    pillars.add(pillarTile);
+            }
+            // A pillar gone while unloaded leaves the craft short
+            if (pillars.size() != pillarPositions.size())
+                pillars.clear();
+        }
+        return pillars;
+    }
+
+    private double speed()
+    {
+        return ForgeOverclock.speed(overclock);
+    }
+
+    /**
+     * Pays a working tick's void energy: an overclocked forge's, or a recipe's that draws power, nothing on an old forge.
+     *
+     * @return whether the tick is paid for and the craft may go on
+     */
+    private boolean payPower(ServerLevel server)
+    {
+        var need = tier().drawsPower() ? ForgeOverclock.tickDraw(currentRecipe.getPower(), overclock) : 0;
+        var paid = credit.pay(need, amount -> net.voxelindustry.voidheart.common.energy.VoidEnergy.draw(server, worldPosition, amount));
+        // A weak supply only slows the craft, paying every few ticks; starved means nothing came at all, so the flag doesn't flip tick by tick
+        var starved = !paid && credit.lastDrawn() == 0;
+        if (starved != powerStarved)
+        {
+            powerStarved = starved;
+            setChanged();
+            sync();
+        }
+        return paid;
     }
 
     @Override
@@ -1449,9 +1741,9 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         if (identifier.equals(ShatterForgeCraftingSyncElement.IDENTIFIER))
         {
             if (recipeState != null)
-                return Optional.of(new ShatterForgeCraftingSyncElement(recipeState.getInput(ItemStack.class, 0), recipeState.getOutput(ItemStack.class, 0)));
+                return Optional.of(new ShatterForgeCraftingSyncElement(craftInputs, recipeState.getOutput(ItemStack.class, 0)));
             else
-                return Optional.of(new ShatterForgeCraftingSyncElement(ItemStack.EMPTY, ItemStack.EMPTY));
+                return Optional.of(new ShatterForgeCraftingSyncElement(List.of(), ItemStack.EMPTY));
         }
         return Optional.empty();
     }
@@ -1463,7 +1755,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         {
             var shatterForgeCrafting = (ShatterForgeCraftingSyncElement) element;
 
-            clientRecipeInput = shatterForgeCrafting.ingredient();
+            clientRecipeInputs = shatterForgeCrafting.ingredients();
             clientRecipeOutput = shatterForgeCrafting.result();
         }
     }
@@ -1487,9 +1779,17 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     public void preRemoveSideEffects(BlockPos pos, BlockState state)
     {
         // The finished output of an Officiant's craft goes back to it rather than to the ground, so the craft isn't made again
-        if (!isCrafting && sourcePillarPos != null
-                && net.voxelindustry.voidheart.common.content.works.OfficiantTile.handOver(level, sourcePillarPos.below(), ticket, stack))
-            stack = ItemStack.EMPTY;
+        if (!isCrafting)
+        {
+            for (var source : sourcePillars)
+            {
+                if (net.voxelindustry.voidheart.common.content.works.OfficiantTile.handOver(level, source.below(), ticket, stack))
+                {
+                    stack = ItemStack.EMPTY;
+                    break;
+                }
+            }
+        }
         removeItself();
         Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, getStack());
         super.preRemoveSideEffects(pos, state);

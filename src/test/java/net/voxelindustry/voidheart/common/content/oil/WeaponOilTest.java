@@ -10,7 +10,7 @@ class WeaponOilTest
     @Test
     void freshCoat_hasTheOilsCharges()
     {
-        assertThat(WeaponOil.fresh(OilType.SEARING).charges()).isEqualTo(OilType.SEARING.charges()).isEqualTo(20);
+        assertThat(WeaponOil.fresh(OilType.SEARING).charges()).isEqualTo(OilType.SEARING.charges()).isEqualTo(48);
     }
 
     @Test

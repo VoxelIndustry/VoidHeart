@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.voxelindustry.voidheart.common.content.beam.BeamNodeKind;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolver;
 import net.voxelindustry.voidheart.common.content.beam.BeamWorldView;
+import net.voxelindustry.voidheart.common.content.beam.ForgeFrame;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,31 +16,37 @@ import java.util.List;
  */
 public final class ShatterForgeLayout
 {
-    public static final int MAX_TRACK_PAIRS = (BeamResolver.MAX_TRACK_LENGTH - 1) / 3;
+    /**
+     * The most pairs a track of any frame holds, which sizes what the client keeps per rune.
+     */
+    public static final int MAX_TRACK_PAIRS = Math.max(ForgeFrame.OLD.maxTrackPairs(), ForgeFrame.GRAVEN.maxTrackPairs());
 
     public enum Part
     {
-        CONDUIT(BeamNodeKind.CONDUIT),
-        MONOLITH_BOTTOM(BeamNodeKind.MONOLITH),
-        MONOLITH_MIDDLE(BeamNodeKind.MONOLITH),
-        MONOLITH_TOP(BeamNodeKind.MONOLITH),
-        PILLAR(BeamNodeKind.PILLAR);
+        CONDUIT,
+        COLUMN_BOTTOM,
+        COLUMN_MIDDLE,
+        COLUMN_TOP,
+        PILLAR;
 
-        private final BeamNodeKind kind;
-
-        Part(BeamNodeKind kind)
+        public boolean isColumn()
         {
-            this.kind = kind;
-        }
-
-        public BeamNodeKind kind()
-        {
-            return kind;
+            return this == COLUMN_BOTTOM || this == COLUMN_MIDDLE || this == COLUMN_TOP;
         }
     }
 
-    public record Expected(BlockPos pos, Part part)
+    /**
+     * @param kind what is built there on this frame: a column is a monolith on an old forge and a conduit on a new one
+     */
+    public record Expected(BlockPos pos, Part part, BeamNodeKind kind)
     {
+        /**
+         * @return whether what stands there already does the part's work
+         */
+        public boolean isMet(BeamNodeKind actual, ForgeFrame frame)
+        {
+            return part.isColumn() ? frame.isColumn(actual) : actual == kind;
+        }
     }
 
     private ShatterForgeLayout()
@@ -56,64 +63,76 @@ public final class ShatterForgeLayout
         return origin.relative(d, f).relative(d.getClockWise(), r).above(y);
     }
 
-    private static void addPair(List<Expected> out, BlockPos origin, Direction d, int f)
+    private static void addPair(List<Expected> out, BlockPos origin, Direction d, int f, ForgeFrame frame)
     {
         for (var r = -2; r <= 2; r++)
-            out.add(new Expected(at(origin, d, f, r, -1), Part.CONDUIT));
+            out.add(new Expected(at(origin, d, f, r, -1), Part.CONDUIT, BeamNodeKind.CONDUIT));
 
+        var column = frame.column();
         for (var r = -2; r <= 2; r += 4)
         {
-            out.add(new Expected(at(origin, d, f, r, 0), Part.MONOLITH_BOTTOM));
-            out.add(new Expected(at(origin, d, f, r, 1), Part.MONOLITH_MIDDLE));
-            out.add(new Expected(at(origin, d, f, r, 2), Part.MONOLITH_TOP));
+            out.add(new Expected(at(origin, d, f, r, 0), Part.COLUMN_BOTTOM, column));
+            out.add(new Expected(at(origin, d, f, r, 1), Part.COLUMN_MIDDLE, column));
+            out.add(new Expected(at(origin, d, f, r, 2), Part.COLUMN_TOP, column));
         }
     }
 
     /**
-     * Every block of a forge whose track runs along d with the given number of monolith pairs, the forge pair included,
-     * ending with the source pillar.
+     * Every block of a forge whose track runs along d with the given number of pairs, the forge pair included, ending with the source pillar.
      */
-    public static List<Expected> expected(BlockPos forge, Direction d, int trackPairs)
+    public static List<Expected> expected(BlockPos forge, Direction d, int trackPairs, ForgeFrame frame)
     {
         var out = new ArrayList<Expected>();
-        addPair(out, forge, d, 0);
+        addPair(out, forge, d, 0, frame);
 
+        var pitch = frame.pitch();
         for (var i = 0; i < trackPairs; i++)
         {
-            out.add(new Expected(at(forge, d, 3 * i + 1, 0, -1), Part.CONDUIT));
-            out.add(new Expected(at(forge, d, 3 * i + 2, 0, -1), Part.CONDUIT));
-            addPair(out, forge, d, 3 * i + 3);
+            for (var f = pitch * i + 1; f < pitch * (i + 1); f++)
+                out.add(new Expected(at(forge, d, f, 0, -1), Part.CONDUIT, BeamNodeKind.CONDUIT));
+            addPair(out, forge, d, pitch * (i + 1), frame);
         }
 
-        out.add(new Expected(endSlot(forge, d, trackPairs), Part.PILLAR));
+        out.add(new Expected(endSlot(forge, d, trackPairs, frame), Part.PILLAR, BeamNodeKind.PILLAR));
         return out;
     }
 
     /**
-     * Spots where a collector can retune the track beam: centered one block above each monolith pair of the track.
+     * Spots where a collector can retune the track beam: centered one block above each pair of the track.
      */
-    public static List<BlockPos> optionalCollectors(BlockPos forge, Direction d, int trackPairs)
+    public static List<BlockPos> optionalCollectors(BlockPos forge, Direction d, int trackPairs, ForgeFrame frame)
     {
         var out = new ArrayList<BlockPos>();
         for (var i = 0; i < trackPairs; i++)
-            out.add(at(forge, d, 3 * i + 3, 0, 3));
+            out.add(at(forge, d, frame.pitch() * (i + 1), 0, 3));
         return out;
     }
 
-    public static BlockPos endSlot(BlockPos forge, Direction d, int trackPairs)
+    public static BlockPos endSlot(BlockPos forge, Direction d, int trackPairs, ForgeFrame frame)
     {
-        return at(forge, d, 3 * trackPairs + 1, 0, 0);
+        return at(forge, d, frame.pitch() * trackPairs + 1, 0, 0);
     }
 
-    private static int segmentMatches(BeamWorldView view, BlockPos forge, Direction d, int segment)
+    /**
+     * @param pair 0 for the forge's own pair
+     * @return the middle of a pair's row, level with the forge, where the runes lit along the track are placed from
+     */
+    public static BlockPos pairCentre(BlockPos forge, Direction d, int pair, ForgeFrame frame)
+    {
+        return at(forge, d, frame.pitch() * pair, 0, 0);
+    }
+
+    private static int segmentMatches(BeamWorldView view, BlockPos forge, Direction d, int segment, ForgeFrame frame)
     {
         var matches = 0;
-        var f = 3 * segment + 3;
+        var pitch = frame.pitch();
+        var f = pitch * (segment + 1);
 
-        if (view.kindAt(at(forge, d, f - 2, 0, -1)) == BeamNodeKind.CONDUIT)
-            matches++;
-        if (view.kindAt(at(forge, d, f - 1, 0, -1)) == BeamNodeKind.CONDUIT)
-            matches++;
+        for (var gap = f - pitch + 1; gap < f; gap++)
+        {
+            if (view.kindAt(at(forge, d, gap, 0, -1)) == BeamNodeKind.CONDUIT)
+                matches++;
+        }
         for (var r = -2; r <= 2; r++)
         {
             if (view.kindAt(at(forge, d, f, r, -1)) == BeamNodeKind.CONDUIT)
@@ -123,50 +142,51 @@ public final class ShatterForgeLayout
         {
             for (var y = 0; y <= 2; y++)
             {
-                if (view.kindAt(at(forge, d, f, r, y)) == BeamNodeKind.MONOLITH)
+                if (frame.isColumn(view.kindAt(at(forge, d, f, r, y))))
                     matches++;
             }
         }
         return matches;
     }
 
-    private static boolean isSegmentComplete(BeamWorldView view, BlockPos forge, Direction d, int segment)
+    private static boolean isSegmentComplete(BeamWorldView view, BlockPos forge, Direction d, int segment, ForgeFrame frame)
     {
-        return segmentMatches(view, forge, d, segment) == 13;
+        // The gap's conduits, the row of five and the two columns of three
+        return segmentMatches(view, forge, d, segment, frame) == frame.pitch() - 1 + 5 + 6;
     }
 
     /**
      * Picks the side of the forge that already holds the most track blocks, the front when nothing is built.
      */
-    public static Direction inferDirection(BeamWorldView view, BlockPos forge, Direction.Axis forgeAxis)
+    public static Direction inferDirection(BeamWorldView view, BlockPos forge, Direction.Axis forgeAxis, ForgeFrame frame)
     {
         var front = front(forgeAxis);
         var back = front.getOpposite();
 
-        var frontScore = directionScore(view, forge, front);
-        var backScore = directionScore(view, forge, back);
+        var frontScore = directionScore(view, forge, front, frame);
+        var backScore = directionScore(view, forge, back, frame);
         return backScore > frontScore ? back : front;
     }
 
-    private static int directionScore(BeamWorldView view, BlockPos forge, Direction d)
+    private static int directionScore(BeamWorldView view, BlockPos forge, Direction d, ForgeFrame frame)
     {
         var score = 0;
-        for (var segment = 0; segment < MAX_TRACK_PAIRS; segment++)
+        for (var segment = 0; segment < frame.maxTrackPairs(); segment++)
         {
-            var matches = segmentMatches(view, forge, d, segment);
+            var matches = segmentMatches(view, forge, d, segment, frame);
             if (matches == 0)
                 break;
             score += matches;
         }
-        if (isEmitter(view, endSlot(forge, d, completeSegments(view, forge, d))))
+        if (isEmitter(view, endSlot(forge, d, completeSegments(view, forge, d, frame), frame)))
             score += 1;
         return score;
     }
 
-    public static int completeSegments(BeamWorldView view, BlockPos forge, Direction d)
+    public static int completeSegments(BeamWorldView view, BlockPos forge, Direction d, ForgeFrame frame)
     {
         var segments = 0;
-        while (segments < MAX_TRACK_PAIRS && isSegmentComplete(view, forge, d, segments))
+        while (segments < frame.maxTrackPairs() && isSegmentComplete(view, forge, d, segments, frame))
             segments++;
         return segments;
     }

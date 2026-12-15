@@ -271,7 +271,7 @@ public class VoidPocketClientTest implements FabricClientGameTest
         var plan = PocketBuilder.build(level, heart, blueprint);
         var grid = plan.grid();
 
-        int azurium = 0, rubrum = 0, wallHoles = 0;
+        int azurium = 0, rubrum = 0, cinnabar = 0, sulfur = 0, wallHoles = 0;
         for (int y = grid.bottom(); y <= grid.top(); y++)
         {
             for (int z = -PocketGrid.WALL_REACH; z <= PocketGrid.WALL_REACH; z++)
@@ -285,16 +285,23 @@ public class VoidPocketClientTest implements FabricClientGameTest
                         azurium++;
                     if (state.is(VoidHeartBlocks.SMALL_RUBRUM_BUNDLE) || state.is(VoidHeartBlocks.MEDIUM_RUBRUM_BUNDLE) || state.is(VoidHeartBlocks.LARGE_RUBRUM_BUNDLE))
                         rubrum++;
+                    if (state.is(Blocks.CINNABAR))
+                        cinnabar++;
+                    if (state.is(Blocks.SULFUR))
+                        sulfur++;
                 }
             }
         }
 
         var name = blueprint.variant().getSerializedName();
-        VoidHeart.LOGGER.info("Pocket test: " + name + " holds " + azurium + " azurium and " + rubrum + " rubrum bundles, of " + plan.crystals().size() + " planned, with " + plan.decor().size() + " decorations");
+        VoidHeart.LOGGER.info("Pocket test: " + name + " holds " + azurium + " azurium and " + rubrum + " rubrum bundles, of " + plan.crystals().size() + " planned, "
+                + cinnabar + " cinnabar and " + sulfur + " sulfur of " + plan.deposits().size() + " planned, with " + plan.decor().size() + " decorations");
         if (wallHoles > 0)
             throw new AssertionError(name + " has " + wallHoles + " holes in its pocket wall");
         if (azurium < PocketPlan.MINIMUM_CRYSTALS_PER_TYPE || rubrum < PocketPlan.MINIMUM_CRYSTALS_PER_TYPE)
             throw new AssertionError(name + " placed " + azurium + " azurium and " + rubrum + " rubrum bundles");
+        if (cinnabar + sulfur != plan.deposits().size() || cinnabar == 0 || sulfur == 0)
+            throw new AssertionError(name + " placed " + cinnabar + " cinnabar and " + sulfur + " sulfur of " + plan.deposits().size() + " planned");
         if (!level.getBlockState(heart.above()).isAir() || !level.getBlockState(heart.above(2)).isAir())
             throw new AssertionError(name + " does not leave room to arrive above the heart");
         if (level.getBlockState(heart.below()).is(Blocks.AIR))

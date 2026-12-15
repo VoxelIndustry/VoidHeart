@@ -119,7 +119,7 @@ public final class GlyphReading
         KnowledgePayloads.GlyphsGained.send(player, learned);
         glow(player.level(), learned, hit);
         player.level().playSound(null, hit.getBlockPos(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1, 0.8F);
-        var names = ComponentUtils.formatList(learned, glyph -> Component.translatable(MODID + ".glyph." + glyph.getSerializedName()));
+        var names = ComponentUtils.formatList(learned, glyph -> Component.translatable(glyph.translationKey()));
         player.sendOverlayMessage(Component.translatable(MODID + ".rune.carving.learned", names));
         return learned;
     }
