@@ -121,6 +121,35 @@ public final class ReactorBalance
      */
     public static final int PULSE_STALL_TICKS = 30 * 20;
 
+    /**
+     * Ruled: how many waves of void dungeon mobs Suffering's aftermath brings, and how far apart, in ticks.
+     */
+    public static final int SCAR_WAVES        = 3;
+    public static final int SCAR_WAVE_INTERVAL = 2 * 60 * 20;
+
+    /**
+     * Guess: how many mobs each wave brings, from an empty essence intake to a full one.
+     */
+    public static final int SCAR_WAVE_MIN_SIZE = 4;
+    public static final int SCAR_WAVE_MAX_SIZE = 8;
+
+    /**
+     * Guess: the depth whose roster and share of elites a wave takes, from an empty essence intake to a full one.
+     */
+    public static final int SCAR_WAVE_MIN_DEPTH = 2;
+    public static final int SCAR_WAVE_MAX_DEPTH = 5;
+
+    /**
+     * Guess: how far from the scar's centre a wave's mobs take shape, in blocks.
+     */
+    public static final int SCAR_WAVE_NEAR = 6;
+    public static final int SCAR_WAVE_FAR  = 16;
+
+    /**
+     * Ruled: the share of their pace creatures and random ticks keep in Stillness's still air.
+     */
+    public static final float STILL_AIR_PACE = 0.25F;
+
     private ReactorBalance()
     {
     }

@@ -41,16 +41,26 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public class ReactorScars extends SavedData
 {
-    private record Saved(int next, List<ReactorScar> scars)
+    private record Sent(int id, int waves)
+    {
+        static final Codec<Sent> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.fieldOf("id").forGetter(Sent::id),
+                Codec.INT.fieldOf("waves").forGetter(Sent::waves)
+        ).apply(instance, Sent::new));
+    }
+
+    private record Saved(int next, List<ReactorScar> scars, List<Sent> sent)
     {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.optionalFieldOf("next", 1).forGetter(Saved::next),
-                ReactorScar.CODEC.listOf().optionalFieldOf("scars", List.of()).forGetter(Saved::scars)
+                ReactorScar.CODEC.listOf().optionalFieldOf("scars", List.of()).forGetter(Saved::scars),
+                Sent.CODEC.listOf().optionalFieldOf("sent", List.of()).forGetter(Saved::sent)
         ).apply(instance, Saved::new));
     }
 
-    public static final Codec<ReactorScars> CODEC = Saved.CODEC.xmap(saved -> new ReactorScars(saved.next(), saved.scars()),
-            scars -> new Saved(scars.next, List.copyOf(scars.byId.values())));
+    public static final Codec<ReactorScars> CODEC = Saved.CODEC.xmap(saved -> new ReactorScars(saved.next(), saved.scars(), saved.sent()),
+            scars -> new Saved(scars.next, List.copyOf(scars.byId.values()),
+                    scars.wavesSent.entrySet().stream().map(entry -> new Sent(entry.getKey(), entry.getValue())).toList()));
 
     public static final SavedDataType<ReactorScars> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "reactor_scars"),
             ReactorScars::new, CODEC, null);
@@ -84,18 +94,34 @@ public class ReactorScars extends SavedData
     }
 
     private final Map<Integer, ReactorScar> byId = new LinkedHashMap<>();
+    /** Waves of Suffering's aftermath each scar has sent. */
+    private final Map<Integer, Integer> wavesSent = new LinkedHashMap<>();
     private int next;
 
     public ReactorScars()
     {
-        this(1, List.of());
+        this(1, List.of(), List.of());
     }
 
-    private ReactorScars(int next, List<ReactorScar> scars)
+    private ReactorScars(int next, List<ReactorScar> scars, List<Sent> sent)
     {
         this.next = next;
         for (var scar : scars)
             byId.put(scar.id(), scar);
+        for (var entry : sent)
+            if (byId.containsKey(entry.id()))
+                wavesSent.put(entry.id(), entry.waves());
+    }
+
+    public int wavesSent(ReactorScar scar)
+    {
+        return wavesSent.getOrDefault(scar.id(), 0);
+    }
+
+    public void sentWave(ReactorScar scar, int waves)
+    {
+        wavesSent.put(scar.id(), waves);
+        setDirty();
     }
 
     public static ReactorScars get(ServerLevel level)
@@ -136,6 +162,30 @@ public class ReactorScars extends SavedData
         var tick = level.getGameTime();
         for (var scar : standing)
             if (scar.deadCovers(x, y, z, tick))
+                return scar;
+        return null;
+    }
+
+    /**
+     * Every scar standing in the level, the cheap way.
+     */
+    public static List<ReactorScar> standing(ServerLevel level)
+    {
+        var standing = STANDING.get(level);
+        return standing == null ? List.of() : standing;
+    }
+
+    /**
+     * The scar whose aftermath of that fuel covers the block now, or null.
+     */
+    public static @Nullable ReactorScar aftermathAt(ServerLevel level, ReactorEssence fuel, int x, int y, int z)
+    {
+        var standing = STANDING.get(level);
+        if (standing == null || standing.isEmpty())
+            return null;
+        var tick = level.getGameTime();
+        for (var scar : standing)
+            if (scar.aftermath() == fuel && scar.aftermathCovers(x, y, z, tick))
                 return scar;
         return null;
     }
@@ -195,6 +245,7 @@ public class ReactorScars extends SavedData
     {
         var count = byId.size();
         byId.clear();
+        wavesSent.clear();
         setDirty();
         broadcast(level);
         return count;
@@ -205,6 +256,7 @@ public class ReactorScars extends SavedData
         var tick = level.getGameTime();
         if (byId.values().removeIf(scar -> scar.over(tick)))
         {
+            wavesSent.keySet().retainAll(byId.keySet());
             setDirty();
             broadcast(level);
         }

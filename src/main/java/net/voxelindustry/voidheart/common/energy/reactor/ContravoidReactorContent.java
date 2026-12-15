@@ -78,6 +78,7 @@ public final class ContravoidReactorContent
 
         ReactorScars.registerPayloads();
         ReactorScars.register();
+        ReactorAftermaths.register();
     }
 
     /**
