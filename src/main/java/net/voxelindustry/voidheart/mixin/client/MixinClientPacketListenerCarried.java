@@ -6,12 +6,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
-import net.voxelindustry.voidheart.common.content.monastery.Lammergeier;
+import net.voxelindustry.voidheart.common.content.mob.Talons;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Seized by a Lammergeier, a player isn't told to press sneak to dismount, as sneaking doesn't let them go: only a blow does.
+ * Seized by a Lammergeier or a Wyvern, a player isn't told to press sneak to dismount, as sneaking doesn't let them go: only a blow does.
  */
 @Mixin(ClientPacketListener.class)
 public class MixinClientPacketListenerCarried
@@ -33,6 +33,6 @@ public class MixinClientPacketListenerCarried
     private static boolean carried()
     {
         var player = Minecraft.getInstance().player;
-        return player != null && player.getVehicle() instanceof Lammergeier;
+        return player != null && Talons.held(player);
     }
 }

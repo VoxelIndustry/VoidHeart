@@ -33,6 +33,7 @@ public final class VoidHeartSounds
     public static final MobSounds FALLEN_HALLEBARDIER = mob("fallen_hallebardier");
     public static final MobSounds FALLEN_KNIGHT       = mob("fallen_knight");
     public static final MobSounds APOSTLE             = mob("apostle");
+    public static final MobSounds WYVERN              = mob("wyvern");
     public static final MobSounds KEEP_BALLISTA       = mob("keep_ballista");
     public static final MobSounds KEEP_TURRET         = mob("keep_turret");
     public static final SoundEvent BALLISTA_LAY         = register("entity.keep_ballista.lay");
@@ -281,6 +282,9 @@ public final class VoidHeartSounds
     public static final SoundEvent COLONY_LONE           = register("entity.colony_bell.lone");
     public static final MobSounds  LAMMERGEIER           = mob("lammergeier");
     public static final SoundEvent LAMMERGEIER_CRY       = register("entity.lammergeier.cry");
+    public static final SoundEvent WYVERN_FLAP           = register("entity.wyvern.flap");
+    public static final SoundEvent WYVERN_SCREECH        = register("entity.wyvern.screech");
+    public static final SoundEvent WYVERN_CRASH          = register("entity.wyvern.crash");
     public static final SoundEvent LAMMERGEIER_DIVE      = register("entity.lammergeier.dive");
     public static final SoundEvent LAMMERGEIER_SEIZE     = register("entity.lammergeier.seize");
     public static final SoundEvent LAMMERGEIER_PECK      = register("entity.lammergeier.peck");

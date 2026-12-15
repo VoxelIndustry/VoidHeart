@@ -96,6 +96,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenHallebardier> FALLEN_HALLEBARDIER;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenKnight>       FALLEN_KNIGHT;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.apostle.Apostle>          APOSTLE;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.wyvern.Wyvern>            WYVERN;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista>       KEEP_BALLISTA;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepTurret>         KEEP_TURRET;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.BallistaBolt>       BALLISTA_BOLT;
@@ -622,6 +623,14 @@ public class VoidHeartEntities
                 .eyeHeight(2.45F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(APOSTLE, net.voxelindustry.voidheart.common.invasion.keep.apostle.Apostle.createAttributes());
+        // The keep's built beast: its body a horse's length, its wings, drawn only, spanning seven blocks. Never saved, by its own shouldBeSaved: a type
+        // marked noSave can't be ridden, which its Knight and its catch both must
+        WYVERN = register("wyvern", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.wyvern.Wyvern::new, MobCategory.MONSTER)
+                .sized(net.voxelindustry.voidheart.common.invasion.keep.wyvern.Wyvern.WIDTH, net.voxelindustry.voidheart.common.invasion.keep.wyvern.Wyvern.HEIGHT)
+                .eyeHeight(1.1F)
+                .fireImmune()
+                .clientTrackingRange(16));
+        FabricDefaultAttributeRegistry.register(WYVERN, net.voxelindustry.voidheart.common.invasion.keep.wyvern.Wyvern.createAttributes());
 
         KEEP_BALLISTA = register("keep_ballista", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista::new, MobCategory.MONSTER)
                 .sized(1.3F, 1.4F)

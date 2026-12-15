@@ -44,14 +44,16 @@ public final class KeepBreach
             SORTIE.forGetter(keep -> new long[] { keep.lastSortie, keep.sortieOut }),
             KeepHold.CODEC.optionalFieldOf("hold").forGetter(keep -> Optional.of(keep.hold)),
             Codec.DOUBLE.optionalFieldOf("next_outpost", 0D).forGetter(KeepBreach::nextOutpost),
-            ApostleRecord.CODEC.optionalFieldOf("apostle").forGetter(keep -> Optional.of(keep.apostle))
-    ).apply(instance, (node, x, z, brokeAt, seed, progress, outposts, base, raised, garrison, lastReman, sortie, hold, nextOutpost, apostle) ->
+            ApostleRecord.CODEC.optionalFieldOf("apostle").forGetter(keep -> Optional.of(keep.apostle)),
+            Codec.LONG_STREAM.optionalFieldOf("wyverns").forGetter(keep -> Optional.of(LongStream.of(keep.wyverns)))
+    ).apply(instance, (node, x, z, brokeAt, seed, progress, outposts, base, raised, garrison, lastReman, sortie, hold, nextOutpost, apostle, wyverns) ->
     {
         var keep = new KeepBreach(node, x, z, brokeAt, seed, progress, outposts, base, raised);
         keep.hold = hold.orElseGet(KeepHold::new);
         keep.setNextOutpost(nextOutpost);
         keep.apostle = apostle.orElseGet(ApostleRecord::new);
         keep.garrison = garrison.map(LongStream::toArray).orElseGet(() -> new long[0]);
+        keep.wyverns = wyverns.map(LongStream::toArray).orElseGet(() -> new long[0]);
         keep.lastReman = lastReman;
         keep.lastSortie = sortie[0];
         keep.sortieOut = (int) Math.max(0, sortie[1]);
@@ -69,6 +71,7 @@ public final class KeepBreach
     private int    base;
     private int    raised;
     private long[] garrison = new long[0];
+    private long[] wyverns  = new long[0];
     private long   lastReman;
     private long   lastSortie;
     private int    sortieOut;
@@ -235,7 +238,23 @@ public final class KeepBreach
     public void clearGarrison()
     {
         garrison = new long[0];
+        wyverns = new long[0];
         lastReman = 0;
+    }
+
+    /** What it remembers of a bay of its hangar, as {@code WyvernBays} reads it. */
+    public long wyvern(int bay)
+    {
+        return bay >= 0 && bay < wyverns.length ? wyverns[bay] : 0;
+    }
+
+    public void setWyvern(int bay, long state)
+    {
+        if (bay < 0)
+            return;
+        if (bay >= wyverns.length)
+            wyverns = Arrays.copyOf(wyverns, bay + 1);
+        wyverns[bay] = state;
     }
 
     /**

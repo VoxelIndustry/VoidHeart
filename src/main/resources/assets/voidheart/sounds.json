@@ -455,6 +455,99 @@
       }
     ]
   },
+  "entity.wyvern.ambient": {
+    "subtitle": "subtitles.voidheart.entity.wyvern.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:block.furnace.fire_crackle",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.wyvern.hurt": {
+    "subtitle": "subtitles.voidheart.entity.wyvern.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.hurt",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.wyvern.death": {
+    "subtitle": "subtitles.voidheart.entity.wyvern.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.death",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.wyvern.step": {
+    "subtitle": "subtitles.voidheart.entity.wyvern.step",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.step",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.wyvern.flap": {
+    "subtitle": "subtitles.voidheart.entity.wyvern.flap",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.flap",
+        "type": "event",
+        "pitch": 0.45
+      },
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.wyvern.screech": {
+    "subtitle": "subtitles.voidheart.entity.wyvern.screech",
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.ambient",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.wyvern.crash": {
+    "subtitle": "subtitles.voidheart.entity.wyvern.crash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.damage",
+        "type": "event",
+        "pitch": 0.4
+      },
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
   "entity.keep_ballista.ambient": {
     "subtitle": "subtitles.voidheart.entity.keep_ballista.ambient",
     "sounds": [

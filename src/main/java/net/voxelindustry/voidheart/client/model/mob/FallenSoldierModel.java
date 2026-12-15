@@ -58,6 +58,10 @@ public class FallenSoldierModel extends EntityModel<FallenSoldierRenderState>
     private static final float ATTENTION_ARM_IN = 0.04F;
     /** A long sword at rest points down and ahead, its point clear of the ground. */
     private static final float SWORD_LOWERED    = Mth.PI - 0.75F;
+    /** Seated on a wyvern: its legs forward and apart as vanilla's riders sit, and how far a lance blow drives the arm on. */
+    private static final float SEAT_LEG         = -1.41F;
+    private static final float SEAT_SPLAY       = 0.31F;
+    private static final float LANCE_DRIVE      = 3;
 
     // The fist, in the arm's frame, and the weapon held a little in front of it
     private static final float FIST_Y = 9.5F;
@@ -73,6 +77,7 @@ public class FallenSoldierModel extends EntityModel<FallenSoldierRenderState>
     private final ModelPart tabardFront;
     private final ModelPart tabardBack;
     private final ModelPart held;
+    private final ModelPart lance;
 
     public FallenSoldierModel(ModelPart root, Rank rank)
     {
@@ -87,6 +92,7 @@ public class FallenSoldierModel extends EntityModel<FallenSoldierRenderState>
         rightLeg = root.getChild("right_leg");
         leftLeg = root.getChild("left_leg");
         held = rightArm.getChild("weapon");
+        lance = rank == Rank.KNIGHT ? rightArm.getChild("lance") : null;
     }
 
     public static LayerDefinition createLayer(Rank rank)
@@ -131,6 +137,9 @@ public class FallenSoldierModel extends EntityModel<FallenSoldierRenderState>
             case GUARD -> shortBlade();
             case KNIGHT -> longSword();
         }, PartPose.offset(0, FIST_Y, FIST_Z));
+        // Carried only on a wyvern, in the sword's place
+        if (rank == Rank.KNIGHT)
+            rightArm.addOrReplaceChild("lance", lance(), PartPose.offset(0, FIST_Y, FIST_Z - ModelBoxes.GAP));
         switch (rank)
         {
             // Hung before the body from shoulder to knee
@@ -206,6 +215,15 @@ public class FallenSoldierModel extends EntityModel<FallenSoldierRenderState>
                 .texOffs(114, 0).addBox(-0.5F, -17, -0.5F, 1, 1, 1, ModelBoxes.proud(1, 1, 0));
     }
 
+    /** A knight's lance: a long shaft, a vamplate round the fist and a steel head. A hair thicker than the sword's grip it shares the fist with. */
+    private static CubeListBuilder lance()
+    {
+        return CubeListBuilder.create()
+                .texOffs(124, 0).addBox(-0.5F, -24, -0.5F, 1, 30, 1, ModelBoxes.proud(2, 0, 2))
+                .texOffs(92, 4).addBox(-2, -0.6F, -2, 4, 2, 4)
+                .texOffs(118, 0).addBox(-0.5F, -27.2F, -0.5F, 1, 3, 1, ModelBoxes.proud(3, 0, 3));
+    }
+
     @Override
     public void setupAnim(FallenSoldierRenderState state)
     {
@@ -227,8 +245,30 @@ public class FallenSoldierModel extends EntityModel<FallenSoldierRenderState>
             case GUARD, KNIGHT -> shieldArms(state, stride);
         }
 
+        if (lance != null)
+        {
+            lance.visible = state.mounted;
+            held.visible = !state.mounted;
+        }
+        if (state.mounted)
+            seat(state);
+
         tabardFront.xRot = -Math.abs(stride) * TABARD_FOLLOW + Mth.sin(state.ageInTicks * 0.07F) * TABARD_SWAY;
         tabardBack.xRot = Math.abs(stride) * TABARD_FOLLOW + Mth.sin(state.ageInTicks * 0.07F + 1.3F) * TABARD_SWAY;
+    }
+
+    /** Astride a wyvern, the lance couched under the arm and driven on at a blow, the shield held up before it. */
+    private void seat(FallenSoldierRenderState state)
+    {
+        rightLeg.xRot = SEAT_LEG;
+        leftLeg.xRot = SEAT_LEG;
+        rightLeg.yRot = SEAT_SPLAY;
+        leftLeg.yRot = -SEAT_SPLAY;
+        rightArm.xRot = LANCE_ARM;
+        rightArm.zRot = 0;
+        rightArm.z -= Mth.sin(state.attack * Mth.PI) * LANCE_DRIVE;
+        leftArm.xRot = SHIELD_RAISED;
+        lance.xRot = LEVELLED;
     }
 
     private void halberdArms(FallenSoldierRenderState state, float stride)

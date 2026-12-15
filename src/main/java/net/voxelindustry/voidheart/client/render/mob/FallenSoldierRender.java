@@ -72,6 +72,7 @@ public class FallenSoldierRender<T extends KeepTroop> extends MobRenderer<T, Fal
         state.guarding = troop.hasPose(KeepTroop.GUARDING);
         state.winding = troop.hasPose(KeepTroop.WINDING);
         state.rushing = troop.hasPose(KeepTroop.RUSHING);
+        state.mounted = troop.getVehicle() instanceof net.voxelindustry.voidheart.common.invasion.keep.wyvern.Wyvern;
         state.atAttention = !state.aggressive && !state.guarding && state.walkAnimationSpeed < STANDING;
         state.fervent = troop.isFervent();
         if (state.fervent)

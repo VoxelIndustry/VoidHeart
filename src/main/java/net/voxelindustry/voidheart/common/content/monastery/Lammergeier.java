@@ -46,7 +46,7 @@ import java.util.UUID;
  * <p>
  * Its catch rides it, hanging under it, so the client keeps the carried player where it should be; a carried player can't let go by sneaking.
  */
-public class Lammergeier extends FloatingEye
+public class Lammergeier extends FloatingEye implements net.voxelindustry.voidheart.common.content.mob.Talons
 {
     public static final float WIDTH = 1.4F;
     public static final float HEIGHT = 1.0F;
@@ -211,6 +211,13 @@ public class Lammergeier extends FloatingEye
     }
 
     // Riding -------------------------------------------------------------------------------------------------------------
+
+    /** Whatever rides it hangs in its talons: it takes nothing else. */
+    @Override
+    public boolean holdsInTalons(Entity passenger)
+    {
+        return true;
+    }
 
     /** Nothing climbs onto it: it only takes its catch itself, by a forced ride that doesn't ask. */
     @Override

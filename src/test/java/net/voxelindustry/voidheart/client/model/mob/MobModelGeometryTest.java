@@ -78,6 +78,7 @@ class MobModelGeometryTest
             new Model("apostle", ApostleModel::createBodyLayer, "keep/apostle"),
             new Model("keep_ballista", KeepBallistaModel::createLayer, "keep/keep_ballista"),
             new Model("keep_turret", KeepTurretModel::createLayer, "keep/keep_turret"),
+            new Model("wyvern", WyvernModel::createBodyLayer, "keep/wyvern"),
             new Model("ballista_bolt", net.voxelindustry.voidheart.client.render.mob.BallistaBoltRender::createLayer, "keep/keep_ballista"),
             new Model("keep_siege_ram", KeepSiegeRamModel::createLayer, "keep/keep_siege_ram"),
             new Model("sapper_charge", SapperChargeModel::createLayer, "keep/sapper_charge"),
