@@ -21,20 +21,11 @@ public final class AlliciumShade
     private static final int[] CORE  = { 1, 2, 3 };
     private static final int   FULL  = 15;
 
-    /** The dark at each squared distance, for each size: worked out once, since it is read for every lit vertex near a bundle. */
-    private static final byte[][] TABLE = new byte[BundleSize.values().length][];
-
-    static
-    {
-        for (var size : BundleSize.values())
-        {
-            var reach = REACH[size.ordinal()];
-            var table = new byte[reach * reach];
-            for (int distSq = 0; distSq < table.length; distSq++)
-                table[distSq] = (byte) compute(size, Math.sqrt(distSq));
-            TABLE[size.ordinal()] = table;
-        }
-    }
+    /**
+     * The dark at each squared distance, for each reach and core: worked out once, since it is read for every lit vertex near a source. Bundles use three
+     * of them, a failed reactor's scar one per step of its spread.
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<Integer, byte[]> TABLES = new java.util.concurrent.ConcurrentHashMap<>();
 
     private AlliciumShade()
     {
@@ -46,10 +37,25 @@ public final class AlliciumShade
         return REACH[size.ordinal()];
     }
 
-    private static int compute(BundleSize size, double distance)
+    /** How far from a bundle of this size it is wholly dark, in blocks. */
+    public static int core(BundleSize size)
     {
-        var reach = REACH[size.ordinal()];
-        var core = CORE[size.ordinal()];
+        return CORE[size.ordinal()];
+    }
+
+    private static byte[] table(int reach, int core)
+    {
+        return TABLES.computeIfAbsent(reach << 8 | core, key ->
+        {
+            var table = new byte[reach * reach];
+            for (int distSq = 0; distSq < table.length; distSq++)
+                table[distSq] = (byte) compute(reach, core, Math.sqrt(distSq));
+            return table;
+        });
+    }
+
+    private static int compute(int reach, int core, double distance)
+    {
         if (distance <= core)
             return FULL;
         if (distance >= reach)
@@ -62,22 +68,43 @@ public final class AlliciumShade
      */
     public static int dim(BundleSize size, int distSq)
     {
-        var table = TABLE[size.ordinal()];
+        return dim(reach(size), core(size), distSq);
+    }
+
+    /**
+     * Light taken off at that squared distance from a source of that reach and core.
+     */
+    public static int dim(int reach, int core, int distSq)
+    {
+        var table = table(reach, core);
         return distSq < 0 || distSq >= table.length ? 0 : table[distSq];
     }
 
-    /** What light reads once the dark of the sources around it is taken off. */
+    /** What block light reads once the dark of the sources around it is taken off. */
     public static int shaded(Sources sources, int x, int y, int z, int light)
+    {
+        return shaded(sources, x, y, z, light, false);
+    }
+
+    /** What block light, or sky light, reads once the dark of the sources around it is taken off; only some sources darken the sky. */
+    public static int shaded(Sources sources, int x, int y, int z, int light, boolean sky)
     {
         if (light <= 0)
             return light;
-        var dark = sources.darkAt(x, y, z);
+        var dark = sources.darkAt(x, y, z, sky);
         return dark == 0 ? light : Math.max(0, light - dark);
     }
 
-    /** A bundle drawing the dark around it. */
-    public record Source(int x, int y, int z, BundleSize size)
+    /**
+     * Something drawing the dark around it: a bundle, which only darkens block light, or a failed reactor's scar, which darkens the sky too so that
+     * monsters spawn in it at noon.
+     */
+    public record Source(int x, int y, int z, int reach, int core, boolean sky)
     {
+        public Source(int x, int y, int z, BundleSize size)
+        {
+            this(x, y, z, AlliciumShade.reach(size), AlliciumShade.core(size), false);
+        }
     }
 
     /** Implemented on every level, so the light engine finds its bundles without a lookup. */
@@ -93,13 +120,25 @@ public final class AlliciumShade
     public static final class Sources
     {
         private volatile Long2ObjectOpenHashMap<Source[]> bySection = new Long2ObjectOpenHashMap<>();
+        /** Whether any source filed darkens the sky, so sky light reads cost one check where none does. */
+        private volatile boolean          darkensSky;
 
         public boolean isEmpty()
         {
             return bySection.isEmpty();
         }
 
+        public boolean darkensSky()
+        {
+            return darkensSky;
+        }
+
         public int darkAt(int x, int y, int z)
+        {
+            return darkAt(x, y, z, false);
+        }
+
+        public int darkAt(int x, int y, int z, boolean sky)
         {
             var index = bySection;
             if (index.isEmpty())
@@ -110,10 +149,12 @@ public final class AlliciumShade
             int dark = 0;
             for (var source : here)
             {
+                if (sky && !source.sky())
+                    continue;
                 int dx = x - source.x();
                 int dy = y - source.y();
                 int dz = z - source.z();
-                dark = Math.max(dark, dim(source.size(), dx * dx + dy * dy + dz * dz));
+                dark = Math.max(dark, dim(source.reach(), source.core(), dx * dx + dy * dy + dz * dz));
             }
             return dark;
         }
@@ -128,7 +169,7 @@ public final class AlliciumShade
             removeFrom(copy, source.x(), source.y(), source.z(), null);
             var reach = sectionsReached(source);
             forEachSection(reach, key -> copy.merge(key, new Source[] { source }, Sources::join));
-            bySection = copy;
+            swap(copy);
             return reach;
         }
 
@@ -153,13 +194,23 @@ public final class AlliciumShade
             var removed = removeFrom(copy, x, y, z, expected);
             if (removed == null)
                 return null;
-            bySection = copy;
+            swap(copy);
             return sectionsReached(removed);
         }
 
         public synchronized void clear()
         {
-            bySection = new Long2ObjectOpenHashMap<>();
+            swap(new Long2ObjectOpenHashMap<>());
+        }
+
+        private void swap(Long2ObjectOpenHashMap<Source[]> index)
+        {
+            var sky = false;
+            for (var sources : index.values())
+                for (var source : sources)
+                    sky |= source.sky();
+            bySection = index;
+            darkensSky = sky;
         }
 
         /** Takes out the source filed at that block, only when it is the expected one if one is given. */
@@ -202,7 +253,7 @@ public final class AlliciumShade
 
         private static int[] sectionsReached(Source source)
         {
-            var reach = reach(source.size()) - 1;
+            var reach = source.reach() - 1;
             return new int[] { (source.x() - reach) >> 4, (source.y() - reach) >> 4, (source.z() - reach) >> 4,
                     (source.x() + reach) >> 4, (source.y() + reach) >> 4, (source.z() + reach) >> 4 };
         }

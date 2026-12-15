@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.energy;
 
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScars;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeSources;
@@ -34,6 +36,8 @@ public final class VoidEnergy
     /** As {@link #available}, for a player drawing: worn frames walking as pylons feed only their wearer's covenant. */
     public static long available(ServerLevel level, BlockPos pos, net.minecraft.world.entity.player.@org.jspecify.annotations.Nullable Player drawer)
     {
+        if (cut(level, pos, drawer))
+            return 0;
         long here = availableHere(level, pos);
         return here == Long.MAX_VALUE ? here : Math.min(Long.MAX_VALUE / 2, here + DeepReach.available(level, pos) + WalkingPylons.available(level, pos, drawer));
     }
@@ -45,6 +49,8 @@ public final class VoidEnergy
     {
         if (CreativeSources.wells(level).covers(pos))
             return Long.MAX_VALUE;
+        if (ReactorScars.inDeadZone(level, pos))
+            return 0;
         return Math.max(0, provider.available(level, pos));
     }
 
@@ -60,6 +66,8 @@ public final class VoidEnergy
     /** As {@link #draw}, for a player drawing: worn frames walking as pylons feed only their wearer's covenant. */
     public static long draw(ServerLevel level, BlockPos pos, long amount, net.minecraft.world.entity.player.@org.jspecify.annotations.Nullable Player drawer)
     {
+        if (cut(level, pos, drawer))
+            return 0;
         long got = drawStanding(level, pos, amount);
         if (got < amount)
             got += WalkingPylons.draw(level, pos, amount - got, drawer);
@@ -71,6 +79,8 @@ public final class VoidEnergy
      */
     public static long drawStanding(ServerLevel level, BlockPos pos, long amount)
     {
+        if (ReactorScars.inDeadZone(level, pos))
+            return 0;
         long got = drawHere(level, pos, amount);
         if (got < amount)
             got += DeepReach.draw(level, pos, amount - got);
@@ -86,6 +96,8 @@ public final class VoidEnergy
             return 0;
         if (CreativeSources.wells(level).covers(pos))
             return amount;
+        if (ReactorScars.inDeadZone(level, pos))
+            return 0;
         return Math.clamp(provider.draw(level, pos, amount), 0, amount);
     }
 
@@ -98,6 +110,8 @@ public final class VoidEnergy
             return 0;
         if (CreativeSources.wells(level).covers(pos))
             return amount;
+        if (ReactorScars.inDeadZone(level, pos))
+            return 0;
         return Math.clamp(provider.offer(level, pos, amount), 0, amount);
     }
 
@@ -117,7 +131,7 @@ public final class VoidEnergy
      */
     public static long exclusive(ServerLevel level, BlockPos pos)
     {
-        if (CreativeSources.wells(level).covers(pos))
+        if (CreativeSources.wells(level).covers(pos) || ReactorScars.inDeadZone(level, pos))
             return 0;
         return Math.clamp(provider.exclusive(level, pos), 0, Math.max(0, provider.available(level, pos)));
     }
@@ -130,6 +144,14 @@ public final class VoidEnergy
         if (CreativeSources.wells(level).covers(pos))
             return Set.of();
         return provider.drawsFrom(level, pos);
+    }
+
+    /**
+     * Whether a failed reactor cuts this draw off: the spot lies in a dead zone, or the player drawing carries gear its pulse stalled.
+     */
+    private static boolean cut(ServerLevel level, BlockPos pos, net.minecraft.world.entity.player.@org.jspecify.annotations.Nullable Player drawer)
+    {
+        return ReactorScars.inDeadZone(level, pos) || drawer != null && drawer.hasEffect(VoidHeartEffects.VOID_STALL);
     }
 
     public static void install(VoidNetworkProvider provider)

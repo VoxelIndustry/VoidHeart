@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.energy.fissure;
 
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScars;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
@@ -386,7 +387,7 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
      */
     public int pay(int amount)
     {
-        if (isClosing() || amount <= 0 || !(level instanceof ServerLevel server))
+        if (isClosing() || amount <= 0 || !(level instanceof ServerLevel server) || waitsOnDeadZone())
             return 0;
         var taken = Math.min(amount, cost() - paid);
         if (taken <= 0)
@@ -411,7 +412,15 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
     @Override
     public int spaceFor(EssenceType type)
     {
-        return type == EssenceRegistry.CONTRAVOID && !isClosing() ? Math.max(0, cost() - paid) : 0;
+        return type == EssenceRegistry.CONTRAVOID && !isClosing() && !waitsOnDeadZone() ? Math.max(0, cost() - paid) : 0;
+    }
+
+    /**
+     * A wound left by a failed reactor takes nothing while the dead zone around it stands.
+     */
+    public boolean waitsOnDeadZone()
+    {
+        return isWound() && level instanceof ServerLevel server && ReactorScars.inDeadZone(server, worldPosition);
     }
 
     @Override

@@ -235,6 +235,12 @@ public class LargeRubrumCellTile extends TileBase implements IVoidHolder
         return activity;
     }
 
+    @Override
+    public void discharge()
+    {
+        setCharge(0);
+    }
+
     /**
      * Sets the charge outright, for review commands.
      */

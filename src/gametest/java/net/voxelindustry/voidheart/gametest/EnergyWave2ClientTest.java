@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScars;
 import com.mojang.blaze3d.platform.InputConstants;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -557,7 +558,7 @@ public class EnergyWave2ClientTest implements FabricClientGameTest
 
     /**
      * The shell stays whole: the wound keeps its crack inside the core's spot, and the relay that fed the west intake pays it Contravoid through the
-     * intake until it draws shut. No relay links to the wound itself.
+     * intake once the failure's dead zone is cleared, until it draws shut. No relay links to the wound itself.
      */
     private static void closeWoundThroughIntake(ClientGameTestContext context, TestServerContext server, Scene scene)
     {
@@ -572,6 +573,12 @@ public class EnergyWave2ClientTest implements FabricClientGameTest
         context.takeScreenshot("wave2-wound-shell-east");
         context.getInput().pressKey(InputConstants.KEY_F1);
 
+        // The wound waits on the failure's dead zone, then takes Contravoid once it has gone
+        server.runOnServer(minecraft ->
+        {
+            expect(wound(minecraft, core).waitsOnDeadZone(), "The wound should wait while the failure's dead zone stands");
+            ReactorScars.get(minecraft.overworld()).clear(minecraft.overworld());
+        });
         server.runOnServer(minecraft -> collector(minecraft, scene.contravoid()).storage().fill(EssenceRegistry.CONTRAVOID, RavenousCollectorTile.CAPACITY));
         waitFor(context, server, 2_400, "The relay should pay the wound's cost through the west intake", minecraft -> wound(minecraft, core).isClosing());
         server.runOnServer(minecraft ->

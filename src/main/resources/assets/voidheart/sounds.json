@@ -5943,6 +5943,17 @@
       }
     ]
   },
+  "entity.player.void_stall.crackle": {
+    "subtitle": "subtitles.voidheart.entity.player.void_stall.crackle",
+    "sounds": [
+      {
+        "name": "minecraft:block.campfire.crackle",
+        "type": "event",
+        "pitch": 2.0,
+        "volume": 0.3
+      }
+    ]
+  },
   "block.shatter_forge.shatter": {
     "subtitle": "subtitles.voidheart.block.shatter_forge.shatter",
     "sounds": [

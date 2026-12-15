@@ -54,7 +54,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * or Rubrum shard in a crucible the recipe doesn't use strengthens or prolongs the brew, and a sin-metal flask can stand in for the glass bottle. A brew draws
  * void energy as it runs, slows on a weak supply and waits without one.
  */
-public class AthanorTile extends TileBase
+public class AthanorTile extends TileBase implements net.voxelindustry.voidheart.common.energy.PulseStruck
 {
     public static final int CHECK_INTERVAL = 10;
     /** Share of its fire and smoke a brew on a weak supply still shows. */
@@ -820,5 +820,18 @@ public class AthanorTile extends TileBase
             stack = ItemStack.EMPTY;
         Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
         super.preRemoveSideEffects(pos, state);
+    }
+
+    /**
+     * A failed reactor's pulse undoes the brew so far, which begins again once it has power.
+     */
+    @Override
+    public void struckByPulse()
+    {
+        if (progress == 0)
+            return;
+        progress = 0;
+        setChanged();
+        sync();
     }
 }

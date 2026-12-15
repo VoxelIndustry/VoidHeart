@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScars;
 import net.voxelindustry.voidheart.common.energy.FoundationBalance;
 import net.voxelindustry.voidheart.common.energy.IVoidHolder;
 import net.voxelindustry.voidheart.common.energy.VoidNetworkProvider;
@@ -230,7 +231,8 @@ public final class VoidGrid
         for (var pos : sorted)
         {
             var bundle = PylonBundle.held(level, pos);
-            if (bundle == PylonBundle.NONE || AzuriumPylonBlock.disabled(level.getBlockState(pos)))
+            // A failed reactor's dead zone darkens every pylon and lantern standing in it
+            if (bundle == PylonBundle.NONE || AzuriumPylonBlock.disabled(level.getBlockState(pos)) || ReactorScars.inDeadZone(level, pos))
             {
                 forgetDeepReaches(pos);
                 continue;
@@ -297,7 +299,7 @@ public final class VoidGrid
                 for (var entry : chunk.getBlockEntities().entrySet())
                 {
                     var pos = entry.getKey();
-                    if (!holders.containsKey(pos) && pylon.covers(pos) && holderAt(level, pos) != null)
+                    if (!holders.containsKey(pos) && pylon.covers(pos) && holderAt(level, pos) != null && !ReactorScars.inDeadZone(level, pos))
                         holders.put(pos.immutable(), layout.covering(pos));
                 }
             }

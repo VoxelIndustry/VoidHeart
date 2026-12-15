@@ -326,6 +326,16 @@ public class CellSocketTile extends TileBase implements HarmDrinker, IVoidHolder
         return taken;
     }
 
+    @Override
+    public void discharge()
+    {
+        if (RubrumCellItem.charge(cell) <= 0)
+            return;
+        var emptied = cell.copy();
+        RubrumCellItem.setCharge(emptied, 0);
+        setCell(emptied);
+    }
+
     public void setCell(ItemStack cell)
     {
         this.cell = cell.copy();

@@ -448,6 +448,8 @@ public final class VoidHeartSounds
     public static final SoundEvent FORGE_HEARTBEAT       = register("block.shatter_forge.heartbeat");
     public static final SoundEvent FORGE_HUM             = register("block.shatter_forge.hum");
     public static final SoundEvent FORGE_CRACKLE         = register("block.shatter_forge.crackle");
+    // Gear a failed reactor's pulse stalled, shorting out on its wearer
+    public static final SoundEvent VOID_STALL_CRACKLE    = register("entity.player.void_stall.crackle");
     public static final SoundEvent FORGE_SHATTER         = register("block.shatter_forge.shatter");
     public static final SoundEvent FORGE_SHATTER_SHARDS  = register("block.shatter_forge.shatter_shards");
     public static final SoundEvent FORGE_FORGED          = register("block.shatter_forge.forged");
