@@ -20,16 +20,34 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class MendingAltarBlock extends Block implements EntityBlock
 {
+    // The void altar's shape, which the model shares
+    private static final VoxelShape SHAPE = Shapes.or(
+            box(0, 0, 0, 16, 4, 16),
+            box(1, 4, 1, 15, 8, 15),
+            box(0, 8, 0, 16, 14, 16),
+            box(5, 14, 5, 11, 16, 11)
+    );
+
     public MendingAltarBlock(Properties settings)
     {
-        super(settings);
+        super(settings.noOcclusion());
 
         this.registerDefaultState(getStateDefinition().any()
                 .setValue(BlockStateProperties.LIT, false));
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context)
+    {
+        return SHAPE;
     }
 
     @Override
