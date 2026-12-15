@@ -148,6 +148,21 @@ class LeyTaintStateTest
     }
 
     @Test
+    void oldSavesKeepTheirTaintersOnceGainedAndShareNoLedger()
+    {
+        var oldSave = JsonParser.parseString("{\"nodes\":[{\"node\":1,\"taint\":40}]}");
+        var first = LeyTaintState.CODEC.parse(JsonOps.INSTANCE, oldSave).getOrThrow();
+        var second = LeyTaintState.CODEC.parse(JsonOps.INSTANCE, oldSave).getOrThrow();
+        var ana = new UUID(1, 1);
+        first.add(1, 10, ana);
+
+        assertThat(second.ledger().nodes()).isEmpty();
+        var json = LeyTaintState.CODEC.encodeStart(JsonOps.INSTANCE, first).getOrThrow();
+        var reloaded = LeyTaintState.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertThat(reloaded.ledger().shares(1).getDouble(ana)).isEqualTo(10);
+    }
+
+    @Test
     void defaultFlowStoresTaintInTheOverworld()
     {
         var state = new LeyTaintState();

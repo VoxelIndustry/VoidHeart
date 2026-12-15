@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -36,8 +37,9 @@ public class LeyTaintState extends SavedData
 
     public static final Codec<LeyTaintState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Entry.CODEC.listOf().fieldOf("nodes").forGetter(LeyTaintState::entries),
-            TaintLedger.CODEC.optionalFieldOf("tainters", new TaintLedger()).forGetter(state -> state.ledger)
-    ).apply(instance, LeyTaintState::new));
+            // Read into a fresh ledger when absent, and always written, so an older save's attribution is kept from its first save on
+            TaintLedger.CODEC.optionalFieldOf("tainters").forGetter(state -> Optional.of(state.ledger))
+    ).apply(instance, (entries, ledger) -> new LeyTaintState(entries, ledger.orElseGet(TaintLedger::new))));
 
     public static final SavedDataType<LeyTaintState> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(MODID, "ley_taint"),
