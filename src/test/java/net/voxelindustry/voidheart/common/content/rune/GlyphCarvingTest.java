@@ -12,7 +12,7 @@ class GlyphCarvingTest
     @Test
     void eachCarvingHoldsItsOwnGlyphs()
     {
-        var seen = EnumSet.noneOf(Glyph.class);
+        var seen = new java.util.TreeSet<Glyph>();
         for (var carving : GlyphCarving.values())
         {
             assertThat(carving.glyphs()).as(carving.name()).hasSize(2);

@@ -255,7 +255,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
             var rune = RuneHolders.rune(carrier);
             return rune != null && rune.single(GlyphRole.TRIGGER).orElse(null) == Glyph.WOUND;
         }
-        return kind == RuneCarrier.WEAPON || kind == RuneCarrier.ARMOR;
+        // An addon's carrier answers at the base too: what sets it off is its addon's, and may come as often as a blow
+        return kind == RuneCarrier.WEAPON || kind == RuneCarrier.ARMOR || kind != null && kind.kind() == null;
     }
 
     /**

@@ -572,7 +572,11 @@ public class VoidHeartClient implements ClientModInitializer
                 screen.setTerrain(payload);
         });
         ClientPlayNetworking.registerGlobalReceiver(Litanies.Known.TYPE, (payload, context) -> Litanies.accept(payload));
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> Litanies.remember(handler.registryAccess()));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+        {
+            Litanies.remember(handler.registryAccess());
+            net.voxelindustry.voidheart.common.content.research.Constellations.remember(handler.registryAccess(), null);
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
         {
             net.voxelindustry.voidheart.client.ResearchUnlocks.clear();
@@ -795,5 +799,8 @@ public class VoidHeartClient implements ClientModInitializer
                 new AsphodelMoteParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(VoidHeart.FUNERARY_FLAME_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new FuneraryFlameParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+
+        // Last, so addons find every look of the mod set up
+        net.voxelindustry.voidheart.client.ClientAddons.register();
     }
 }

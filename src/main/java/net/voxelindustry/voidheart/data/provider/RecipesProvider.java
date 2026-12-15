@@ -51,6 +51,7 @@ import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.content.allicium.AlliciumContent;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusComponent;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
@@ -771,7 +772,7 @@ public class RecipesProvider extends FabricRecipeProvider
         }
 
         /**
-         * The frame is built around a Dragoon's Core, in Void-Hardened Plates, with rubrum to hold its charge. Its base, a stand that charges it, and its
+         * The frame is built around a Dragoon's Core, in Void-Hardened Plates and netherite. Its base, a stand that charges it, and its
          * modules each have a catalyst of their own, as the apparatus components do. Every module that bears weight takes a plate for each pair of steel or
          * gold ingots it would otherwise need, save the Rune Mount: Greater Glyphs teaches it to players who may not have the forge.
          */
@@ -781,7 +782,7 @@ public class RecipesProvider extends FabricRecipeProvider
                     Items.NETHERITE_INGOT, Items.NETHERITE_INGOT,
                     VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
                     VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
-                    VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD);
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE);
             offerAltarRecipe("void_armor_base", VoidArmorContent.VOID_ARMOR_BASE, Items.ARMOR_STAND,
                     VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT,
                     VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
@@ -797,7 +798,7 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, Items.AMETHYST_SHARD, Items.AMETHYST_SHARD,
                     VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.VOID_PEARL);
             armorModule(ArmorModule.EXOSKELETON_POWER, Items.PISTON,
-                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, Items.REDSTONE, Items.REDSTONE, VoidHeartItems.RUBRUM_SHARD);
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, AlliciumContent.ALLICIUM_SHARD, AlliciumContent.ALLICIUM_SHARD, VoidHeartItems.RUBRUM_SHARD);
             // The belt's membrane, unpicked into the frame's lacing so the frame can carry itself, around superfluid azurium that weighs nothing
             armorModuleWith(ArmorModule.LEVITATION, VoidHeartItems.LEVITATION_BELT, TesseractItem.full(),
                     Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE,

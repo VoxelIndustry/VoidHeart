@@ -90,7 +90,7 @@ public final class RuneRei
                 continue;
             if (!first)
                 list.append(", ");
-            list.append(Component.translatable(MODID + ".glyph." + glyph.getSerializedName())).append(" " + glyph.weight());
+            list.append(Component.translatable(glyph.translationKey())).append(" " + glyph.weight());
             first = false;
         }
         return line("rune.weights", Component.translatable(MODID + ".rei.rune.role." + role.name().toLowerCase(Locale.ROOT)), list);

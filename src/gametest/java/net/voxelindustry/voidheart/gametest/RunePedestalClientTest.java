@@ -35,7 +35,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The Rune Pedestal, for a survival player: a spent sword laid on it by hand floats there and gains charge from its tank each pour, with the script rising to
  * it; an empty hand takes it back, and breaking the pedestal drops it. A Void rune draws void energy instead. A Rune Staff used on a Ravenous Storage no
- * longer refills from it.
+ * longer refills from it. Broken and set down again, a pedestal or a Graving Table keeps the essence in its tanks, and Jade names what a pedestal holds.
  */
 public class RunePedestalClientTest implements FabricClientGameTest
 {
@@ -71,6 +71,7 @@ public class RunePedestalClientTest implements FabricClientGameTest
                 voidPour(context, server);
                 relayThreads(context, server);
                 staffOnStorage(context, server);
+                keptEssence(context, server);
             }
             finally
             {
@@ -243,6 +244,96 @@ public class RunePedestalClientTest implements FabricClientGameTest
             int stored = ((RavenousStorageTile) minecraft.overworld().getBlockEntity(STORAGE)).amountOf(EssenceRegistry.FIERY);
             expect(stored == TANK, "The storage should keep its essence, holds " + stored);
         });
+    }
+
+    private static final BlockPos KEPT_PEDESTAL = new BlockPos(-14, Y, 3);
+    private static final BlockPos KEPT_TABLE    = new BlockPos(-14, Y, 8);
+    private static final int      KEPT_FIERY    = 300;
+    private static final int      KEPT_STILL    = 120;
+
+    /**
+     * A pedestal and a table with essence in their tanks, broken by the player: each drops itself carrying that essence, and set down again by hand holds
+     * it once more.
+     */
+    private static void keptEssence(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(KEPT_PEDESTAL, RuneContent.RUNE_PEDESTAL.defaultBlockState());
+            level.setBlockAndUpdate(KEPT_TABLE, RuneContent.GRAVING_TABLE.defaultBlockState());
+            var pedestal = pedestal(minecraft, KEPT_PEDESTAL);
+            pedestal.receive(EssenceRegistry.FIERY, KEPT_FIERY);
+            pedestal.receive(EssenceRegistry.STILLNESS, KEPT_STILL);
+            var table = (GravingTableTile) level.getBlockEntity(KEPT_TABLE);
+            table.receive(EssenceRegistry.FIERY, KEPT_FIERY);
+            table.receive(EssenceRegistry.STILLNESS, KEPT_STILL);
+            player(minecraft).getInventory().clearContent();
+        });
+
+        // Jade names both essences the pedestal holds
+        hideGui(context, false);
+        aimAt(context, server, KEPT_PEDESTAL);
+        context.waitTicks(10);
+        context.takeScreenshot("rune-pedestal-jade");
+        hideGui(context, true);
+
+        for (var pos : List.of(KEPT_PEDESTAL, KEPT_TABLE))
+        {
+            var stack = server.computeOnServer(minecraft ->
+            {
+                var level = minecraft.overworld();
+                level.destroyBlock(pos, true, player(minecraft));
+                var dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2));
+                expect(dropped.size() == 1, "Breaking at " + pos + " should drop one item, dropped " + dropped.stream().map(ItemEntity::getItem).toList());
+                var item = dropped.getFirst().getItem().copy();
+                dropped.getFirst().discard();
+                var tanks = item.get(VoidHeartDataComponents.MULTI_ESSENCE_STORAGE);
+                expect(tanks != null && tanks.amountOf(EssenceRegistry.FIERY) == KEPT_FIERY && tanks.amountOf(EssenceRegistry.STILLNESS) == KEPT_STILL,
+                        "The dropped " + item + " should carry its essence, carries " + tanks);
+                var inventory = player(minecraft).getInventory();
+                inventory.setItem(0, item);
+                inventory.setSelectedSlot(0);
+                return item;
+            });
+            // Set down again by hand on the ground where it stood
+            aimFrom(context, server, pos.getX() + 0.5, Y, pos.getZ() - 1.5, pos.getX() + 0.5, Y, pos.getZ() + 0.5, 5);
+            rightClick(context);
+            context.waitTicks(2);
+            server.runOnServer(minecraft ->
+            {
+                var tile = minecraft.overworld().getBlockEntity(pos);
+                int fiery, still;
+                if (tile instanceof RunePedestalTile pedestal)
+                {
+                    fiery = pedestal.stored(EssenceRegistry.FIERY);
+                    still = pedestal.stored(EssenceRegistry.STILLNESS);
+                }
+                else if (tile instanceof GravingTableTile table)
+                {
+                    fiery = table.held(EssenceRegistry.FIERY);
+                    still = table.held(EssenceRegistry.STILLNESS);
+                }
+                else
+                    throw new AssertionError("Setting " + stack + " down should place it again at " + pos + ", found " + tile);
+                expect(fiery == KEPT_FIERY && still == KEPT_STILL,
+                        "Set down again, " + stack + " should hold its essence again, holds " + fiery + " Fiery and " + still + " Stillness");
+                expect(player(minecraft).getMainHandItem().isEmpty(), "Setting it down should take it from the hand");
+            });
+        }
+
+        // Broken empty, they drop plain items that stack
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.removeBlock(KEPT_PEDESTAL, false);
+            level.setBlockAndUpdate(KEPT_PEDESTAL, RuneContent.RUNE_PEDESTAL.defaultBlockState());
+            level.destroyBlock(KEPT_PEDESTAL, true, player(minecraft));
+            var dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(KEPT_PEDESTAL).inflate(2));
+            expect(dropped.size() == 1 && !dropped.getFirst().getItem().has(VoidHeartDataComponents.MULTI_ESSENCE_STORAGE),
+                    "An empty pedestal should drop a plain item, dropped " + dropped.stream().map(ItemEntity::getItem).toList());
+        });
+        clearScene(server);
     }
 
     // Scene

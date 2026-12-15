@@ -115,7 +115,7 @@ public class GlyphToast implements Toast
 
         int x = PAD * 2 + ICON + TEXT_GAP;
         graphics.text(font, title, x, TEXT_TOP, ResearchScreen.KNOWN_COLOR, false);
-        graphics.text(font, Component.translatable(MODID + ".glyph." + glyph.getSerializedName()), x, TEXT_TOP + LINE,
+        graphics.text(font, Component.translatable(glyph.translationKey()), x, TEXT_TOP + LINE,
                 ARGB.color(alpha, ResearchScreen.TEXT_COLOR), false);
     }
 

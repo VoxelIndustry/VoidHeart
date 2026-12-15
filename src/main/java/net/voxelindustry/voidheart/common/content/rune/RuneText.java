@@ -31,12 +31,12 @@ public final class RuneText
 
     public static Component name(Glyph glyph)
     {
-        return Component.translatable(MODID + ".glyph." + glyph.getSerializedName());
+        return Component.translatable(glyph.translationKey());
     }
 
     public static Component phrase(Glyph glyph)
     {
-        return Component.translatable(MODID + ".glyph." + glyph.getSerializedName() + ".phrase");
+        return Component.translatable(glyph.translationKey() + ".phrase");
     }
 
     public static Component describe(Rune rune)
@@ -90,7 +90,7 @@ public final class RuneText
      */
     public static List<Component> does(Glyph glyph)
     {
-        String key = MODID + ".glyph." + glyph.getSerializedName();
+        String key = glyph.translationKey();
         return switch (glyph.role())
         {
             case ELEMENT -> List.of(Component.translatable(key + ".does").withStyle(ChatFormatting.WHITE));

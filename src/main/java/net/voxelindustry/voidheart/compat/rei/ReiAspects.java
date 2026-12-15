@@ -18,16 +18,7 @@ final class ReiAspects
 
     static int color(EssenceType type)
     {
-        return switch (type.identifier().getPath())
-        {
-            case "stillness" -> 0xFF7FB8FF;
-            case "fiery" -> 0xFFFF8A3D;
-            case "suffering" -> 0xFFD8606A;
-            case "contravoid" -> 0xFFB48CE6;
-            case "void" -> 0xFF9A7AE8;
-            case "offering" -> 0xFFC9A440;
-            default -> 0xFF999999;
-        };
+        return 0xFF000000 | type.textColour();
     }
 
     static Map<Identifier, Integer> ids(Map<EssenceType, Integer> aspects)

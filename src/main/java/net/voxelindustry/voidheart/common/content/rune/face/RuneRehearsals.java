@@ -22,7 +22,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
+import net.voxelindustry.voidheart.common.content.rune.FormDelivery;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.Glyphs;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
@@ -134,7 +136,7 @@ public final class RuneRehearsals
      * One rune of what is rehearsed firing, as the rehearsal plays it on a loop.
      *
      * @param node     which rune of the complex
-     * @param form     the form glyph's ordinal
+     * @param form     the form glyph's id in the registry, see Glyphs
      * @param from     where the form leaves: the middle of the rune's face, a little out from it
      * @param dir      which way it goes: out from the face
      * @param reach    how far a Bolt, Beam or Chain runs before a wall stops it, or how wide a Burst, Gullet or Ward opens, in blocks
@@ -166,7 +168,7 @@ public final class RuneRehearsals
 
         public Glyph shape()
         {
-            return Glyph.values()[form];
+            return Glyphs.byRawId(form);
         }
 
         /** The tick its form lands, after its wait. */
@@ -192,7 +194,7 @@ public final class RuneRehearsals
     /** Ticks from a rune acting until its form lands. */
     public static int lands(Glyph form, float reach)
     {
-        return switch (form)
+        return switch (form.delivery())
         {
             case BOLT -> Math.max(2, (int) Math.ceil(reach / BOLT_SPEED));
             case BEAM -> BEAM_GROW;
@@ -205,7 +207,7 @@ public final class RuneRehearsals
     /** Ticks from a rune acting until the last of its form is gone. */
     public static int lasts(Glyph form, float reach)
     {
-        return switch (form)
+        return switch (form.delivery())
         {
             case BOLT -> lands(form, reach) + FADE_TICKS;
             case BEAM -> BEAM_GROW + BEAM_HOLD + FADE_TICKS;
@@ -393,11 +395,11 @@ public final class RuneRehearsals
             {
                 var room = aimsAt == Glyph.ITEM ? itemRoom(level, cast, place) : null;
                 // A Ward settles on the ground under its face, as it does laid
-                var acting = cast.form() == Glyph.WARD && aimsAt == null ? FaceRunes.ground(level, place) : place.out();
+                var acting = cast.form().delivery() == FormDelivery.WARD && aimsAt == null ? FaceRunes.ground(level, place) : place.out();
                 marks.addAll(marks(cast, tempering, trigger, aimsAt, place.middle(), acting, room));
             }
             var from = place.middle().add(place.normal().scale(FIRE_LIFT));
-            fires.add(new Fire(index, cast.form().ordinal(), from, place.normal(), shownReach(level, cast, tempering, from, place.normal(), hit),
+            fires.add(new Fire(index, Glyphs.rawId(cast.form()), from, place.normal(), shownReach(level, cast, tempering, from, place.normal(), hit),
                     RuneCasting.rgb(cast.element()), RuneCasting.character(cast.element()), RuneOutcome.reach(cast, tempering).waits(), 0, Optional.empty(), 0,
                     List.copyOf(hit)));
         }
@@ -412,7 +414,7 @@ public final class RuneRehearsals
     {
         var facing = place.facing();
         var front = place.front();
-        return switch (cast.form())
+        return switch (cast.form().delivery())
         {
             case TOUCH -> front;
             case BOLT, BEAM -> front.expandTowards(place.normal().scale(WorldVerbs.openAhead(level, BlockPos.containing(front.getCenter()), facing)));
@@ -483,14 +485,14 @@ public final class RuneRehearsals
     {
         var reach = RuneOutcome.reach(cast, tempering);
         // A rune naming blocks runs as far as the farthest block it reaches, past what it acts on, which stops a creature's line
-        if (!hit.isEmpty() && (cast.form() == Glyph.BOLT || cast.form() == Glyph.BEAM))
+        if (!hit.isEmpty() && (cast.form().delivery() == FormDelivery.BOLT || cast.form().delivery() == FormDelivery.BEAM))
         {
             double farthest = 0;
             for (var pos : hit)
                 farthest = Math.max(farthest, Vec3.atCenterOf(pos).subtract(from).dot(dir) + 0.5);
             return (float) farthest;
         }
-        return switch (cast.form())
+        return switch (cast.form().delivery())
         {
             case BOLT, BEAM, CHAIN ->
             {
@@ -587,21 +589,21 @@ public final class RuneRehearsals
     {
         int rgb = RuneCasting.rgb(cast.element());
         var marks = new ArrayList<Mark>();
-        double wakes = trigger == null ? 0 : switch (trigger)
+        double wakes = trigger == null ? 0 : switch (trigger.kind())
         {
             case APPROACH -> RuneBalance.APPROACH_RADIUS;
             case HARM -> RuneBalance.HARM_RADIUS;
             case GAZE -> RuneBalance.GAZE_RANGE;
             // Those that answer no one in particular go at whoever stands in front
             case SIGNAL, TIDE, REST, CHANGE -> aimsAt == null ? RuneBalance.FACE_SIGNAL_REACH : 0;
-            default -> 0;
+            case null, default -> 0;
         };
         if (wakes > 0)
             marks.add(new Mark(WAKES, middle, (float) wakes, rgb));
         if (aimsAt == Glyph.ITEM)
         {
             var form = cast.form();
-            boolean line = form == Glyph.TOUCH || form == Glyph.BOLT || form == Glyph.BEAM;
+            boolean line = form.delivery() == FormDelivery.TOUCH || form.delivery() == FormDelivery.BOLT || form.delivery() == FormDelivery.BEAM;
             if (room != null)
                 marks.add(Mark.room(room, rgb));
             else
@@ -611,7 +613,7 @@ public final class RuneRehearsals
         if (aimsAt != null)
             return marks;
         var reach = RuneOutcome.reach(cast, tempering);
-        double acts = switch (cast.form())
+        double acts = switch (cast.form().delivery())
         {
             case TOUCH -> RuneBalance.FACE_TOUCH_REACH;
             case BURST, GULLET, WARD -> reach.radius();

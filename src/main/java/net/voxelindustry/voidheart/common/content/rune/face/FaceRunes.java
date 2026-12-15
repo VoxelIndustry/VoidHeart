@@ -31,6 +31,7 @@ import net.voxelindustry.voidheart.common.content.essence.EssenceReceivers;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
+import net.voxelindustry.voidheart.common.content.rune.FormDelivery;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
 import net.voxelindustry.voidheart.common.content.rune.GravingTableTile;
@@ -353,7 +354,7 @@ public final class FaceRunes
         LivingEntity target = null;
         ItemEntity restingItem = null;
         boolean answered = false;
-        switch (trigger)
+        switch (trigger.kind())
         {
             // A signal that rose while the rune rested is held until it can answer, so a clock quicker than its rest still drives it
             case SIGNAL -> answered = watch.rose && rested;
@@ -390,7 +391,7 @@ public final class FaceRunes
                 answered = restingItem != null && rested;
             }
             case CHANGE -> answered = changed(level, node, watch) && rested;
-            default ->
+            case null, default ->
             {
             }
         }
@@ -827,7 +828,7 @@ public final class FaceRunes
     {
         var normal = place.normal();
         var heading = target == null ? normal : target.getBoundingBox().getCenter().subtract(place.out());
-        return switch (cast.form())
+        return switch (cast.form().delivery())
         {
             case TOUCH -> target != null && target.getBoundingBox().getCenter().distanceTo(place.middle()) <= RuneBalance.FACE_TOUCH_REACH + target.getBbWidth() / 2
                           ? new RuneCasting.Aim(place.out(), null, target, place.out(), heading) : null;
@@ -847,7 +848,7 @@ public final class FaceRunes
         var heading = at.subtract(place.out());
         if (heading.lengthSqr() < 1.0E-6)
             heading = place.normal();
-        return switch (cast.form())
+        return switch (cast.form().delivery())
         {
             case TOUCH, CHAIN -> target == null ? null : new RuneCasting.Aim(at, null, target, at, heading);
             case BURST, WARD -> new RuneCasting.Aim(place.out(), null, target, target == null ? point : target.position(), heading);
