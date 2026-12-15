@@ -6,6 +6,7 @@
   "client": [
     "ChunkMapAccessor",
     "GameOptionsMixin",
+    "GlebeJadeSeenMixin",
     "JadeClockMixin",
     "JadeStaticClockMixin",
     "MinecraftClockMixin",

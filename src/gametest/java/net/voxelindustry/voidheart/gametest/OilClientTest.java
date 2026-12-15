@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -282,7 +283,28 @@ public class OilClientTest implements FabricClientGameTest
             OilCoating.coat(sword, OilType.ARCANE);
             strikeUntilStep(player, dragoon);
             expect(DragoonAdaptation.count(dragoon.adaptation(), Kind.MAGIC) == 1, "Expected an arcane sword's hit to count as magic");
+            // Rooting oil has no kind of its own: a sword coated with it still teaches the Dragoon blades
+            OilCoating.coat(sword, OilType.ROOTING);
+            strikeUntilStep(player, dragoon);
+            expect(DragoonAdaptation.count(dragoon.adaptation(), Kind.BLADE) == 1, "Expected a rooting sword's hit to count as the blade it is");
             dragoon.discard();
+
+            // Rooting: a struck zombie is held where it stands, and isn't held again the moment it is let go
+            var rooted = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            rooted.snapTo(3.5, GROUND_Y, 0.5, 0, 0);
+            level.addFreshEntity(rooted);
+            double walk = rooted.getAttributeValue(Attributes.MOVEMENT_SPEED);
+            OilCoating.coat(sword, OilType.ROOTING);
+            attack(player, rooted);
+            var root = rooted.getEffect(VoidHeartEffects.ROOTED);
+            expect(root != null && root.getDuration() == OilCoating.ROOT_TICKS, "Expected a rooting hit to root the zombie, got " + rooted.getActiveEffects());
+            expect(rooted.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0 && rooted.getAttributeValue(Attributes.JUMP_STRENGTH) == 0,
+                    "Expected the rooted zombie unable to walk or jump, its speed " + rooted.getAttributeValue(Attributes.MOVEMENT_SPEED) + " from " + walk);
+            rooted.removeEffect(VoidHeartEffects.ROOTED);
+            attack(player, rooted);
+            expect(!rooted.hasEffect(VoidHeartEffects.ROOTED), "Expected a zombie just let go not to be rooted again at once");
+            expect(rooted.getAttributeValue(Attributes.MOVEMENT_SPEED) == walk, "Expected the zombie's own speed back once let go");
+            rooted.discard();
 
             // Concussive: the same blow throws a zombie much further
             sword.remove(VoidHeartDataComponents.WEAPON_OIL);

@@ -1,0 +1,184 @@
+package net.voxelindustry.voidheart.common.content.glebe;
+
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
+import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.common.content.salt.SaltWard;
+import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
+import net.voxelindustry.voidheart.common.energy.grid.VoidGrid;
+import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
+import org.jspecify.annotations.Nullable;
+
+import java.util.UUID;
+
+/**
+ * A level answering what its glebes ask of it, for one tick. A cell holds on to ground: a sturdy face of a block in the {@code glebe_ground} tag, or of
+ * any block near its planter's Trellis. A carpet lies on it, a stalk stands on it or on the stalk below, up to {@link #STALK_HEIGHT} high, a creeper
+ * clings to it on a wall or ceiling, and a canopy hangs over it with two blocks open between. A root grows through natural soil with open air no more than {@link #ROOT_DEPTH} blocks of soil over it. Salt
+ * stands in the way of all but the root. What feeds a cell is looked up once per tick, from the cell or the block over it, so roots see the sky: Void
+ * in a pylon's field or the pockets, Seep where a fissure or a breach leaks, Carrion where a creature died lately.
+ */
+final class LevelGlebeGround implements GlebeGround
+{
+    /** Light a Light-fed cell needs, as crops do. */
+    static final int LIGHT_FEED = 9;
+    /** The most light a Dark-fed cell bears. */
+    static final int DARK_FEED  = 6;
+    /** How far a Water-fed cell finds water, as farmland does. */
+    static final int WATER_REACH = 4;
+    /** The tallest a stalk grows. */
+    static final int STALK_HEIGHT = 4;
+    /** How high a canopy hangs over its ground. */
+    static final int CANOPY_HEIGHT = 3;
+    /** How deep under open air a root grows. */
+    static final int ROOT_DEPTH = 3;
+
+    private final ServerLevel           level;
+    private final GlebeState            state;
+    private final Long2ByteOpenHashMap  fedCache = new Long2ByteOpenHashMap();
+    private final BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+
+    LevelGlebeGround(ServerLevel level, GlebeState state)
+    {
+        this.level = level;
+        this.state = state;
+    }
+
+    @Override
+    public boolean holds(long position, Allele habit, int lineage)
+    {
+        return holds(level, state, position, habit, state.ownerOf(lineage));
+    }
+
+    /** Whether a cell of the habit could stand here for the owner, also asked when a scion is planted. */
+    static boolean holds(ServerLevel level, GlebeState state, long position, Allele habit, @Nullable UUID owner)
+    {
+        var pos = BlockPos.of(position);
+        if (level.isOutsideBuildHeight(pos) || !level.isLoaded(pos))
+            return false;
+        var here = level.getBlockState(pos);
+        if (!GlebeContent.roomFor(habit, here) || !GlebeContent.isCell(here) && habit != Allele.ROOT && SaltWard.isSalt(level, pos))
+            return false;
+        return switch (habit)
+        {
+            case CARPET -> anchors(level, state, pos, Direction.DOWN, owner);
+            case STALK -> anchors(level, state, pos, Direction.DOWN, owner) || stalkBelow(level, pos) < STALK_HEIGHT && stalkBelow(level, pos) > 0;
+            case CREEPER -> GlebeCreeperBlock.CLINGS.stream().anyMatch(face -> anchors(level, state, pos, face, owner));
+            case CANOPY -> open(level, pos.below()) && open(level, pos.below(2)) && anchors(level, state, pos.below(CANOPY_HEIGHT - 1), Direction.DOWN, owner);
+            case ROOT -> nearSurface(level, pos);
+            default -> false;
+        };
+    }
+
+    /** Whether the block on that side of the spot is ground with a sturdy face toward it. */
+    private static boolean anchors(ServerLevel level, GlebeState state, BlockPos pos, Direction side, @Nullable UUID owner)
+    {
+        var at = pos.relative(side);
+        var ground = level.getBlockState(at);
+        if (!ground.isFaceSturdy(level, at, side.getOpposite()))
+            return false;
+        return ground.is(GlebeContent.GLEBE_GROUND) || state.trellisNear(level, pos.asLong(), owner);
+    }
+
+    private static int stalkBelow(ServerLevel level, BlockPos pos)
+    {
+        int count = 0;
+        while (count < STALK_HEIGHT && level.getBlockState(pos.below(count + 1)).getBlock() instanceof GlebeStalkBlock)
+            count++;
+        return count;
+    }
+
+    private static boolean open(ServerLevel level, BlockPos pos)
+    {
+        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+    }
+
+    private static boolean nearSurface(ServerLevel level, BlockPos pos)
+    {
+        // Only through soil: a root never creeps under a floor laid over it
+        for (int up = 1; up <= ROOT_DEPTH; up++)
+        {
+            var above = pos.above(up);
+            if (open(level, above))
+                return true;
+            if (!GlebeContent.roomFor(Allele.ROOT, level.getBlockState(above)))
+                return false;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean barred(long from, long to)
+    {
+        int x0 = BlockPos.getX(from), y0 = BlockPos.getY(from), z0 = BlockPos.getZ(from);
+        int x1 = BlockPos.getX(to), y1 = BlockPos.getY(to), z1 = BlockPos.getZ(to);
+        int samples = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)) * 2;
+        for (int i = 1; i < samples; i++)
+        {
+            double t = (double) i / samples;
+            int x = (int) Math.floor(x0 + 0.5 + (x1 - x0) * t);
+            int z = (int) Math.floor(z0 + 0.5 + (z1 - z0) * t);
+            int y = (int) Math.round(y0 + (y1 - y0) * t);
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if (SaltWard.isSalt(level, probe.set(x, y + dy, z)))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean fed(long position, Allele feed)
+    {
+        long key = position * 31 + feed.ordinal();
+        byte cached = fedCache.getOrDefault(key, (byte) -1);
+        if (cached >= 0)
+            return cached == 1;
+        boolean fed = feeds(position, feed);
+        fedCache.put(key, (byte) (fed ? 1 : 0));
+        return fed;
+    }
+
+    private boolean feeds(long position, Allele feed)
+    {
+        var pos = BlockPos.of(position);
+        if (!level.isLoaded(pos))
+            return false;
+        return switch (feed)
+        {
+            case LIGHT -> light(pos) >= LIGHT_FEED;
+            case DARK -> light(pos) <= DARK_FEED;
+            case WATER -> nearWater(pos);
+            case LEY -> LeyTopology.get(level).map(topology -> !topology.attachment(pos.getX(), pos.getZ()).isNone()).orElse(false);
+            case VOID -> level.dimension() == VoidHeart.VOID_WORLD_KEY || !VoidGrid.pylonsCovering(level, pos).isEmpty();
+            case SEEP -> VoidFissures.strengthAt(level, pos) > 0;
+            case CARRION -> state.carrionNear(pos, level.getGameTime());
+            default -> false;
+        };
+    }
+
+    private int light(BlockPos pos)
+    {
+        return Math.max(level.getRawBrightness(pos, 0), level.getRawBrightness(pos.above(), 0));
+    }
+
+    private boolean nearWater(BlockPos pos)
+    {
+        for (int dx = -WATER_REACH; dx <= WATER_REACH; dx++)
+        {
+            for (int dz = -WATER_REACH; dz <= WATER_REACH; dz++)
+            {
+                for (int dy = -1; dy <= 0; dy++)
+                {
+                    if (level.getFluidState(probe.set(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz)).is(FluidTags.WATER))
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+}

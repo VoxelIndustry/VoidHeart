@@ -19,6 +19,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.renderer.block.dispatch.Variant;
+import net.minecraft.client.renderer.block.dispatch.VariantMutator;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.renderer.item.ClientItem;
 import net.minecraft.client.renderer.item.properties.numeric.CrossbowPull;
@@ -390,6 +392,344 @@ public class ModelsProvider extends FabricModelProvider
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(RimeContent.RIME_CRUST,
                 plainVariant(CRUST_TEMPLATE.create(RimeContent.RIME_CRUST, crust, generator.modelOutput))));
         registerRimeHazards();
+        registerGlebe();
+    }
+
+    /**
+     * A glebe's cells, each drawn as its growth in {@link net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage}, in several shapes turned at
+     * random: carpets of leaf rosettes over their litter, stalks of cane and fronds crowned at their tops, creepers of vines and leaves on each side they
+     * cling to, canopies of fronds over their mat, and roots of threaded soil with a bulb breaking it. Their leaves and bodies are tinted by their feed,
+     * what a ripe one yields by its yield; the weed and the Trellis are crosses.
+     */
+    private void registerGlebe()
+    {
+        var carpet = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_CARPET;
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(carpet)
+                .with(PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE,
+                                net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.YIELD)
+                        .generate((stage, yield) -> glebeGrowth(carpet, "", stage, yield, GLEBE_TURNS, (shape, allele) ->
+                        {
+                            var model = glebeCellModel("voidheart:block/glebe_carpet_" + stage + "_" + (shape % 2), List.of());
+                            appendFoliage(model, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.carpet(stage, shape, allele));
+                            return model;
+                        }))));
+
+        // A stalk's segment by its stage, its yield once ripe and whether it tops its column, its foot undergrown where a carpet borders it
+        var stalk = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_STALK;
+        var stalkParts = MultiPartGenerator.multiPart(stalk);
+        int yields = net.voxelindustry.voidheart.common.content.glebe.Allele.of(net.voxelindustry.voidheart.common.content.glebe.Locus.YIELD).size();
+        for (boolean top : new boolean[] { false, true })
+            for (int stage = 0; stage <= 2; stage++)
+                for (int yield = stage < 2 ? -1 : 0; yield < (stage < 2 ? 0 : yields); yield++)
+                {
+                    int grown = stage;
+                    boolean topped = top;
+                    var condition = BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE, stage).term(net.voxelindustry.voidheart.common.content.glebe.GlebeStalkBlock.TOP, top);
+                    if (yield >= 0)
+                        condition = condition.term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.YIELD, yield);
+                    stalkParts.with(condition, glebeGrowth(stalk, top ? "_top" : "", stage, Math.max(yield, 0), GLEBE_TURNS, (shape, allele) ->
+                    {
+                        var model = glebeCellModel("voidheart:block/glebe_blades", List.of());
+                        appendFoliage(model, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.stalk(grown, shape, allele, topped));
+                        return model;
+                    }));
+                }
+        stalkParts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.UNDERGROWN, true), undergrowth());
+        generator.blockStateOutput.accept(stalkParts);
+
+        var canopy = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_CANOPY;
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(canopy)
+                .with(PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE, net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.YIELD)
+                        .generate((stage, yield) -> glebeGrowth(canopy, "", stage, yield, GLEBE_TURNS, (shape, allele) ->
+                        {
+                            var model = glebeCellModel("voidheart:block/glebe_canopy_" + stage + "_" + (shape % 2), List.of());
+                            appendFoliage(model, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.canopy(stage, shape, allele));
+                            return model;
+                        }))));
+
+        // A root's soil, threaded, with its growth breaking it; the soil's faces cull against what covers them
+        var root = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_ROOT;
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(root)
+                .with(PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE,
+                                net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.YIELD)
+                        .generate((stage, yield) -> glebeGrowth(root, "", stage, yield, GLEBE_TURNS, (shape, allele) ->
+                        {
+                            int v = shape % 2;
+                            var layers = List.of(
+                                    GlebeLayer.cube("voidheart:block/glebe_root_dirt_top_" + v, "voidheart:block/glebe_root_dirt_side_" + v, "minecraft:block/dirt", -1),
+                                    GlebeLayer.cube("voidheart:block/glebe_root_top_" + stage + "_" + v, "voidheart:block/glebe_root_side_" + stage + "_" + v, null, 0));
+                            var model = glebeCellModel("voidheart:block/glebe_root_dirt_side_" + v, layers);
+                            for (var element : model.getAsJsonArray("elements"))
+                                for (var face : element.getAsJsonObject().getAsJsonObject("faces").entrySet())
+                                    face.getValue().getAsJsonObject().addProperty("cullface", face.getKey());
+                            appendFoliage(model, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.rootGrowth(stage, shape, allele));
+                            return model;
+                        }))));
+
+        // A creeper's mat on each side it clings to: the wall's drawn on the north wall and turned to the others, the ceiling's of its own
+        var creeper = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_CREEPER;
+        var creeperParts = MultiPartGenerator.multiPart(creeper);
+        int yieldCount = yields;
+        for (var face : net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.CLINGS)
+        {
+            boolean ceiling = face == net.minecraft.core.Direction.UP;
+            var turn = switch (face)
+            {
+                case EAST -> BlockModelGenerators.Y_ROT_90;
+                case SOUTH -> BlockModelGenerators.Y_ROT_180;
+                case WEST -> BlockModelGenerators.Y_ROT_270;
+                default -> BlockModelGenerators.NOP;
+            };
+            for (int stage = 0; stage <= 2; stage++)
+                for (int yield = stage < 2 ? -1 : 0; yield < (stage < 2 ? 0 : yieldCount); yield++)
+                {
+                    int grown = stage;
+                    var condition = BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE, stage).term(net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.FACES.get(face), true);
+                    if (yield >= 0)
+                        condition = condition.term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.YIELD, yield);
+                    creeperParts.with(condition, glebeGrowth(creeper, ceiling ? "_ceiling" : "_wall", stage, Math.max(yield, 0), List.of(turn), (shape, allele) ->
+                    {
+                        var model = glebeCellModel("voidheart:block/glebe_creeper_" + grown + "_" + (shape % 2), List.of());
+                        appendFoliage(model, ceiling ? net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.creeperCeiling(grown, shape, allele) : net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.creeperWall(grown, shape, allele));
+                        return model;
+                    }));
+                }
+        }
+        creeperParts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.UNDERGROWN, true),
+                undergrowth());
+        generator.blockStateOutput.accept(creeperParts);
+
+        // The canopy's trunk: a post of pale bark tinted by its feed, its rings showing at its ends, ridged and wound with a root that runs on unbroken from
+        // segment to segment, so never turned
+        var trunk = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_TRUNK;
+        var trunkModel = ModelLocationUtils.getModelLocation(trunk);
+        var trunkFaces = new java.util.EnumMap<net.minecraft.core.Direction, String>(net.minecraft.core.Direction.class);
+        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL)
+            trunkFaces.put(side, "voidheart:block/glebe_trunk_side");
+        trunkFaces.put(net.minecraft.core.Direction.UP, "voidheart:block/glebe_trunk_end");
+        trunkFaces.put(net.minecraft.core.Direction.DOWN, "voidheart:block/glebe_trunk_end");
+        // The top segment's post runs on into the canopy's block, up to the underside of its roof
+        var trunkTopModel = ModelLocationUtils.getModelLocation(trunk, "_top");
+        var trunkJson = glebeCellModel("voidheart:block/glebe_trunk_side",
+                List.of(new GlebeLayer(new float[] { 5, 0, 5 }, new float[] { 11, 16, 11 }, trunkFaces, 0)));
+        var trunkSides = new java.util.EnumMap<>(trunkFaces);
+        trunkSides.remove(net.minecraft.core.Direction.UP);
+        var trunkUpper = new java.util.EnumMap<>(trunkFaces);
+        trunkUpper.remove(net.minecraft.core.Direction.DOWN);
+        var trunkTopJson = glebeCellModel("voidheart:block/glebe_trunk_side",
+                List.of(new GlebeLayer(new float[] { 5, 0, 5 }, new float[] { 11, 16, 11 }, trunkSides, 0),
+                        new GlebeLayer(new float[] { 5, 16, 5 }, new float[] { 11, 30, 11 }, trunkUpper, 0)));
+        // Above its own block the bark takes the same columns as below and the texture's upper rows, rather than reading off the sprite
+        for (var face : trunkTopJson.getAsJsonArray("elements").get(1).getAsJsonObject().getAsJsonObject("faces").entrySet())
+        {
+            var uv = new com.google.gson.JsonArray();
+            boolean end = face.getKey().equals("up");
+            for (float value : end ? new float[] { 5, 5, 11, 11 } : new float[] { 5, 2, 11, 16 })
+                uv.add(value);
+            face.getValue().getAsJsonObject().add("uv", uv);
+        }
+        appendFoliage(trunkJson, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.trunk());
+        appendFoliage(trunkTopJson, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.trunk());
+        generator.modelOutput.accept(trunkModel, () -> trunkJson);
+        generator.modelOutput.accept(trunkTopModel, () -> trunkTopJson);
+        generator.blockStateOutput.accept(MultiPartGenerator.multiPart(trunk)
+                .with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock.TOP, false), plainVariant(trunkModel))
+                .with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock.TOP, true), plainVariant(trunkTopModel))
+                .with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.UNDERGROWN, true), undergrowth()));
+        generator.createCrossBlock(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.VOID_WEED, BlockModelGenerators.PlantType.NOT_TINTED);
+        var trellis = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.TRELLIS;
+        generator.createCrossBlock(trellis, BlockModelGenerators.PlantType.NOT_TINTED);
+        generator.registerSimpleFlatItemModel(trellis);
+
+        var bench = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GRAFTING_BENCH;
+        var benchTextures = new TextureMapping()
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(bench, "_top"))
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(bench, "_side"))
+                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(VoidHeartBlocks.VOIDSTONE_POLISHED));
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(bench,
+                plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(bench, benchTextures, generator.modelOutput))));
+    }
+
+    private static final List<VariantMutator> GLEBE_TURNS = List.of(BlockModelGenerators.NOP, BlockModelGenerators.Y_ROT_90,
+            BlockModelGenerators.Y_ROT_180, BlockModelGenerators.Y_ROT_270);
+
+    /**
+     * A grown habit's models for one stage and yield, one per shape, each turned four ways at random. Below ripeness the yield shows nothing, so those
+     * stages share one set of models whatever the yield.
+     */
+    private MultiVariant glebeGrowth(Block block, String kind, int stage, int yield, List<VariantMutator> turns,
+                                     java.util.function.BiFunction<Integer, net.voxelindustry.voidheart.common.content.glebe.Allele, com.google.gson.JsonObject> model)
+    {
+        var allele = net.voxelindustry.voidheart.common.content.glebe.Allele.of(net.voxelindustry.voidheart.common.content.glebe.Locus.YIELD).get(yield);
+        var variants = new ArrayList<Variant>();
+        for (int shape = 0; shape < net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.SHAPES; shape++)
+        {
+            var suffix = kind + (stage < 2 ? "_" + stage + "_" + shape : "_" + stage + "_" + allele.name().toLowerCase(java.util.Locale.ROOT) + "_" + shape);
+            var location = ModelLocationUtils.getModelLocation(block, suffix);
+            if (glebeModels.add(location))
+            {
+                var json = model.apply(shape, allele);
+                generator.modelOutput.accept(location, () -> json);
+            }
+            for (var turn : turns)
+                variants.add(plainModel(location).with(turn));
+        }
+        return BlockModelGenerators.variants(variants.toArray(Variant[]::new));
+    }
+
+    /** The undergrowth a carpet draws round what stands in it, one model per shape, made once and turned four ways at random. */
+    private MultiVariant undergrowth()
+    {
+        var variants = new ArrayList<Variant>();
+        for (int shape = 0; shape < net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.SHAPES; shape++)
+        {
+            var location = Identifier.fromNamespaceAndPath(MODID, "block/glebe_undergrowth_" + shape);
+            if (glebeModels.add(location))
+            {
+                var json = glebeCellModel("voidheart:block/glebe_carpet_1_" + (shape % 2), List.of());
+                appendFoliage(json, net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.undergrowth(shape));
+                generator.modelOutput.accept(location, () -> json);
+            }
+            for (var turn : GLEBE_TURNS)
+                variants.add(plainModel(location).with(turn));
+        }
+        return BlockModelGenerators.variants(variants.toArray(Variant[]::new));
+    }
+
+    private final java.util.Set<Identifier> glebeModels = new java.util.HashSet<>();
+
+    /**
+     * Adds a habit's growth to a cell's model: each part an element turned about its origin, its faces tinted by its strain's feed or yield, lit by
+     * itself where it glows. The model is lit flat, as plants are, so leaves reaching past the block take its own light.
+     */
+    private static void appendFoliage(com.google.gson.JsonObject model, List<net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.Part> parts)
+    {
+        var textures = model.getAsJsonObject("textures");
+        var keys = new java.util.HashMap<String, String>();
+        for (var entry : textures.entrySet())
+            if (!entry.getKey().equals("particle"))
+                keys.put(entry.getValue().getAsString(), entry.getKey());
+        var elements = model.getAsJsonArray("elements");
+        for (var part : parts)
+        {
+            var element = new com.google.gson.JsonObject();
+            element.add("from", glebeVector(part.from()));
+            element.add("to", glebeVector(part.to()));
+            if (part.pitch() != 0 || part.yaw() != 0 || part.roll() != 0)
+            {
+                var rotation = new com.google.gson.JsonObject();
+                rotation.add("origin", glebeVector(part.origin()));
+                rotation.addProperty("x", glebeRound(part.pitch()));
+                rotation.addProperty("y", glebeRound(part.yaw()));
+                rotation.addProperty("z", glebeRound(part.roll()));
+                element.add("rotation", rotation);
+            }
+            if (part.light() > 0)
+                element.addProperty("light_emission", part.light());
+            var faces = new com.google.gson.JsonObject();
+            for (var entry : part.faces().entrySet())
+            {
+                var face = entry.getValue();
+                var texture = "voidheart:block/" + face.texture();
+                var key = keys.computeIfAbsent(texture, made ->
+                {
+                    var name = "g" + keys.size();
+                    textures.addProperty(name, made);
+                    return name;
+                });
+                var quad = new com.google.gson.JsonObject();
+                quad.addProperty("texture", "#" + key);
+                var uv = new com.google.gson.JsonArray();
+                for (float value : new float[] { face.u0(), face.v0(), face.u1(), face.v1() })
+                    uv.add(glebeRound(value));
+                quad.add("uv", uv);
+                if (part.tint().index >= 0)
+                    quad.addProperty("tintindex", part.tint().index);
+                faces.add(entry.getKey().getSerializedName(), quad);
+            }
+            element.add("faces", faces);
+            elements.add(element);
+        }
+        model.addProperty("ambientocclusion", false);
+    }
+
+    private static com.google.gson.JsonArray glebeVector(float[] vector)
+    {
+        var json = new com.google.gson.JsonArray();
+        for (float value : vector)
+            json.add(glebeRound(value));
+        return json;
+    }
+
+    private static double glebeRound(float value)
+    {
+        return Math.round(value * 10000.0) / 10000.0;
+    }
+
+    private static Variant plainModel(Identifier model)
+    {
+        return new Variant(model);
+    }
+
+    /** One box of a glebe cell's model, its faces showing the textures given per side, tinted by its feed (0), its yield (1) or not at all (-1). */
+    private record GlebeLayer(float[] from, float[] to, java.util.Map<net.minecraft.core.Direction, String> faces, int tint)
+    {
+        /** A full block, its top, sides and bottom each showing a texture or nothing when null. */
+        static GlebeLayer cube(@Nullable String top, @Nullable String side, @Nullable String bottom, int tint)
+        {
+            var faces = new java.util.EnumMap<net.minecraft.core.Direction, String>(net.minecraft.core.Direction.class);
+            if (top != null)
+                faces.put(net.minecraft.core.Direction.UP, top);
+            if (bottom != null)
+                faces.put(net.minecraft.core.Direction.DOWN, bottom);
+            if (side != null)
+                for (var each : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                    faces.put(each, side);
+            return new GlebeLayer(new float[] { 0, 0, 0 }, new float[] { 16, 16, 16 }, faces, tint);
+        }
+
+    }
+
+    private static com.google.gson.JsonObject glebeCellModel(String particle, List<GlebeLayer> layers)
+    {
+        var textures = new com.google.gson.JsonObject();
+        textures.addProperty("particle", particle);
+        var keys = new java.util.HashMap<String, String>();
+        var elements = new com.google.gson.JsonArray();
+        for (var layer : layers)
+        {
+            var faces = new com.google.gson.JsonObject();
+            for (var entry : layer.faces().entrySet())
+            {
+                var key = keys.computeIfAbsent(entry.getValue(), texture ->
+                {
+                    var made = "t" + keys.size();
+                    textures.addProperty(made, texture);
+                    return made;
+                });
+                var quad = new com.google.gson.JsonObject();
+                quad.addProperty("texture", "#" + key);
+                if (layer.tint() >= 0)
+                    quad.addProperty("tintindex", layer.tint());
+                faces.add(entry.getKey().getSerializedName(), quad);
+            }
+            var element = new com.google.gson.JsonObject();
+            var fromJson = new com.google.gson.JsonArray();
+            var toJson = new com.google.gson.JsonArray();
+            for (int i = 0; i < 3; i++)
+            {
+                fromJson.add(layer.from()[i]);
+                toJson.add(layer.to()[i]);
+            }
+            element.add("from", fromJson);
+            element.add("to", toJson);
+            element.add("faces", faces);
+            elements.add(element);
+        }
+        var json = new com.google.gson.JsonObject();
+        json.add("textures", textures);
+        json.add("elements", elements);
+        return json;
     }
 
     /**
@@ -607,6 +947,12 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.STUDY_LEAF, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.FOLIO, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.BLACK_BLOOD, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SICKLE, ModelTemplates.FLAT_HANDHELD_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_FRUIT, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.ROGATION_ASH, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SOUR_SAP, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.PILGRIM_CLOTH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.COVENANT_BANNER, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.TIDE_LENS, ModelTemplates.FLAT_ITEM);
@@ -670,6 +1016,7 @@ public class ModelsProvider extends FabricModelProvider
                         crossbowIdle),
                 ItemModelUtils.when(CrossbowItem.ChargeType.ARROW, ItemModelUtils.plainModel(generator.createFlatItemModel(crossbow, "_arrow", ModelTemplates.CROSSBOW)))));
         generateFlask(generator, VoidHeartItems.SEARING_OIL, "oil");
+        generateFlask(generator, VoidHeartItems.ROOTING_OIL, "oil");
         generateFlask(generator, VoidHeartItems.CONCUSSIVE_OIL, "oil");
         generateFlask(generator, VoidHeartItems.ARCANE_OIL, "oil");
         generateFlask(generator, VoidHeartItems.KERNACIAN_OIL, "oil");

@@ -254,7 +254,7 @@ public final class DirectFeed
                     shared.positions().add(pos);
                     continue;
                 }
-                var fill = amount / (float) (amount + Math.max(0, store.spaceFor(aspect)));
+                var fill = amount / (float) (amount + Math.max(0, store.storingSpaceFor(aspect)));
                 var source = new Source(new ArrayList<>(List.of(pos)), aspect, fill, amount, taken -> store.extract(aspect, taken),
                         back -> store.restore(aspect, back), tile::setChanged);
                 pools.put(pool, source);

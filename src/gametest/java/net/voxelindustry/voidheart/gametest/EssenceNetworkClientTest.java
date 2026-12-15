@@ -93,6 +93,7 @@ public class EssenceNetworkClientTest implements FabricClientGameTest
             showItems(context, server);
             checkStorageBreaksWhole(server);
             checkMatrix(context, server);
+            checkStorageEmpties(context, server);
             checkAltarCrafts(context, server);
         }
     }
@@ -677,6 +678,15 @@ public class EssenceNetworkClientTest implements FabricClientGameTest
             var level = level(minecraft);
             var player = player(minecraft);
             var held = matrixTile(minecraft).storage().copy();
+
+            // Sneaking on a column outside a pocket sets the matrix emptying, and again storing
+            player.setShiftKeyDown(true);
+            useOn(player, MATRIX.north());
+            expect(matrixTile(minecraft).empties(), "sneaking on a column did not set the matrix emptying");
+            expect(matrixTile(minecraft).spaceFor(EssenceRegistry.FIERY) == 0, "an emptying matrix still has room");
+            useOn(player, MATRIX.north());
+            expect(!matrixTile(minecraft).empties(), "sneaking again did not set the matrix storing");
+            player.setShiftKeyDown(false);
             player.setGameMode(GameType.SURVIVAL);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
             player.gameMode.destroyBlock(MATRIX.north());
@@ -692,6 +702,73 @@ public class EssenceNetworkClientTest implements FabricClientGameTest
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         });
         server.runCommand("kill @e[type=item]");
+    }
+
+    private static final BlockPos EMPTYING_STORAGE = new BlockPos(0, FEET, 40);
+    private static final BlockPos EMPTYING_RELAY   = EMPTYING_STORAGE.east(4);
+    private static final BlockPos RECEIVING_STORAGE = EMPTYING_STORAGE.east(8);
+    private static final int      EMPTIED_AMOUNT   = 8_000;
+
+    /**
+     * Two storages on one relay: storing, neither fills the other; sneak-clicked, the full one empties into the other through the relay, losing
+     * nothing and taking nothing in, until it is set storing again.
+     */
+    private static void checkStorageEmpties(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = level(minecraft);
+            var full = new EssenceStorage(EssenceRegistry.FIERY, RavenousStorageTile.CAPACITY);
+            full.fill(EssenceRegistry.FIERY, EMPTIED_AMOUNT);
+            placeStorage(level, EMPTYING_STORAGE, full);
+            placeStorage(level, RECEIVING_STORAGE, null);
+            level.setBlockAndUpdate(EMPTYING_RELAY, VoidHeartBlocks.RAVENOUS_RELAY.defaultBlockState());
+        });
+        context.waitTicks(60);
+        server.runOnServer(minecraft ->
+        {
+            expect(RavenousRelayTile.scanLinks(level(minecraft), EMPTYING_RELAY).receivers().containsAll(List.of(EMPTYING_STORAGE, RECEIVING_STORAGE)),
+                    "the relay does not link both storages");
+            expect(storageTile(minecraft, RECEIVING_STORAGE).storage().amount() == 0, "a storing storage filled another");
+
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setShiftKeyDown(true);
+            useOn(player, EMPTYING_STORAGE.above());
+            player.setShiftKeyDown(false);
+            expect(storageTile(minecraft, EMPTYING_STORAGE).empties(), "sneaking on the pillars did not set the storage emptying");
+            expect(storageTile(minecraft, EMPTYING_STORAGE).spaceFor(EssenceRegistry.FIERY) == 0, "an emptying storage still has room");
+        });
+
+        waitFor(context, server, 200, "the emptying storage sent nothing into the other",
+                minecraft -> storageTile(minecraft, RECEIVING_STORAGE).storage().amount() > 0);
+        server.runOnServer(minecraft ->
+        {
+            var total = storageTile(minecraft, EMPTYING_STORAGE).storage().amount() + storageTile(minecraft, RECEIVING_STORAGE).storage().amount();
+            expect(total == EMPTIED_AMOUNT, "emptying lost or made essence midway, " + total + " held of " + EMPTIED_AMOUNT);
+        });
+
+        // Jade names its mode while it pours
+        aimFrom(context, server, EMPTYING_STORAGE.getX() + 0.5, FEET + 0.5, EMPTYING_STORAGE.getZ() - 2.5, EMPTYING_STORAGE.getX() + 0.5, FEET + 0.6,
+                EMPTYING_STORAGE.getZ() + 0.5, 20);
+        context.takeScreenshot("storage-emptying-jade");
+
+        waitFor(context, server, 2000, "the emptying storage did not empty",
+                minecraft -> storageTile(minecraft, EMPTYING_STORAGE).storage().amount() == 0);
+        context.waitTicks(40);
+        server.runOnServer(minecraft ->
+        {
+            var received = storageTile(minecraft, RECEIVING_STORAGE).storage();
+            expect(received.type() == EssenceRegistry.FIERY && received.amount() == EMPTIED_AMOUNT,
+                    "the other storage holds " + received.amount() + " of " + EMPTIED_AMOUNT + " after emptying");
+            expect(storageTile(minecraft, EMPTYING_STORAGE).storage().amount() == 0, "the emptied storage took essence back");
+
+            var player = player(minecraft);
+            player.setShiftKeyDown(true);
+            useOn(player, EMPTYING_STORAGE);
+            player.setShiftKeyDown(false);
+            expect(!storageTile(minecraft, EMPTYING_STORAGE).empties(), "sneaking again did not set the storage storing");
+        });
     }
 
     private static RavenousStorageMatrixTile matrixTile(MinecraftServer minecraft)

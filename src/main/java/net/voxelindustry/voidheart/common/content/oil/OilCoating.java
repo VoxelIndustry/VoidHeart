@@ -15,6 +15,8 @@ import net.voxelindustry.voidheart.common.content.mob.DragoonAdaptation;
 import net.voxelindustry.voidheart.common.content.mob.FallenBishop;
 import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
+import net.minecraft.world.effect.MobEffectInstance;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -51,11 +53,21 @@ public final class OilCoating
     public static final float CONSTRUCT_BONUS      = 0.3F;
     public static final float STRONG_CONSTRUCT_BONUS = 0.5F;
     /**
+     * How long a rooting hit holds its target where it stands, plain and from a stronger brew, and how long after a root wears off before another
+     * takes, so a quick blade can't hold a foe for good.
+     */
+    public static final int   ROOT_TICKS           = 30;
+    public static final int   STRONG_ROOT_TICKS    = 50;
+    public static final int   ROOT_REST_TICKS      = 60;
+
+    /**
      * Arrows one flask coats.
      */
     public static final int   ARROWS_PER_FLASK     = 32;
 
     private static final OilSwings SWINGS = new OilSwings();
+    /** When each creature rooted lately may be rooted again, by game time; forgotten with the creature. */
+    private static final java.util.Map<LivingEntity, Long> ROOT_REST = new java.util.WeakHashMap<>();
     private static int bladeless;
 
     private OilCoating()
@@ -210,6 +222,7 @@ public final class OilCoating
             case SEARING -> target.igniteForSeconds(strong ? STRONG_FIRE_SECONDS : SEARING_FIRE_SECONDS);
             case CONCUSSIVE -> concuss(target, source, strong ? STRONG_KNOCKBACK : CONCUSSIVE_KNOCKBACK);
             case ARCANE -> dispel(target, strong ? STRONG_STRIPS : ARCANE_STRIPS);
+            case ROOTING -> root(target, strong ? STRONG_ROOT_TICKS : ROOT_TICKS);
             // Its whole effect is on the damage, before the hit lands, see againstConstruct
             case KERNACIAN ->
             {
@@ -252,6 +265,20 @@ public final class OilCoating
         target.knockback(strength, awayX, awayZ, source, 0);
         if (target instanceof FallenBishop bishop)
             bishop.breakLance();
+    }
+
+    /**
+     * Holds the target where it stands a moment, unless it is held already or was let go too lately.
+     */
+    private static void root(LivingEntity target, int ticks)
+    {
+        long now = target.level().getGameTime();
+        var rest = ROOT_REST.get(target);
+        if (target.hasEffect(VoidHeartEffects.ROOTED) || rest != null && now < rest)
+            return;
+        target.addEffect(new MobEffectInstance(VoidHeartEffects.ROOTED, ticks));
+        ROOT_REST.put(target, now + ticks + ROOT_REST_TICKS);
+        target.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.ROOTED_DIRT_PLACE, SoundSource.NEUTRAL, 1F, 0.7F);
     }
 
     /**

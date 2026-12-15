@@ -1107,6 +1107,8 @@ final class WorksView
             return;
         ClientPlayNetworking.send(new WorksPayloads.Begin(menu.containerId, menu.getWorksCovenant(), chosen, amount));
         chosen = null;
+        // The next item chosen starts from one again, rather than carrying this order's count
+        amount = 1;
         menu.clearPlan();
     }
 

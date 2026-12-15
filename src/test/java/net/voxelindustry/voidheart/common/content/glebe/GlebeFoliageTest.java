@@ -1,0 +1,242 @@
+package net.voxelindustry.voidheart.common.content.glebe;
+
+import net.minecraft.core.Direction;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeFoliage.Part;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class GlebeFoliageTest
+{
+    private static final List<Allele> YIELDS = Allele.of(Locus.YIELD);
+
+    private interface Habit
+    {
+        List<Part> grow(int stage, int shape, Allele yield);
+    }
+
+    /** Every habit's growth, its stalk both inside a column and topping it. */
+    private static final List<Habit> HABITS = List.of(GlebeFoliage::carpet, GlebeFoliage::rootGrowth, (stage, shape, yield) -> GlebeFoliage.stalk(stage,
+            shape, yield, false), (stage, shape, yield) -> GlebeFoliage.stalk(stage, shape, yield, true), GlebeFoliage::creeperWall,
+            GlebeFoliage::creeperCeiling, GlebeFoliage::canopy);
+
+    private static List<List<Part>> every(Habit habit)
+    {
+        var all = new ArrayList<List<Part>>();
+        for (int stage = 0; stage <= 2; stage++)
+            for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+                for (var yield : YIELDS)
+                    all.add(habit.grow(stage, shape, yield));
+        return all;
+    }
+
+    private static float top(List<Part> parts)
+    {
+        float top = Float.NEGATIVE_INFINITY;
+        for (var part : parts)
+            for (var corner : part.corners())
+                top = Math.max(top, corner[1]);
+        return top;
+    }
+
+    @Test
+    void everyPartStaysWithinAModelsBoundsAndItsReach()
+    {
+        var all = new ArrayList<List<Part>>();
+        HABITS.forEach(habit -> all.addAll(every(habit)));
+        all.add(GlebeFoliage.trunk());
+        for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+            all.add(GlebeFoliage.undergrowth(shape));
+        for (var parts : all)
+            for (var part : parts)
+            {
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    assertThat(part.from()[axis]).isBetween(-16F, 32F);
+                    assertThat(part.to()[axis]).isBetween(-16F, 32F);
+                }
+                for (var corner : part.corners())
+                {
+                    assertThat(corner[0]).isBetween(-GlebeFoliage.REACH, 16 + GlebeFoliage.REACH);
+                    assertThat(corner[2]).isBetween(-GlebeFoliage.REACH, 16 + GlebeFoliage.REACH);
+                    assertThat(corner[1]).isBetween(-16F, 32F);
+                }
+            }
+    }
+
+    @Test
+    void aCarpetKeepsAboveItsGround()
+    {
+        for (var parts : every(GlebeFoliage::carpet))
+            for (var part : parts)
+                for (var corner : part.corners())
+                    assertThat(corner[1]).isGreaterThan(-0.5F);
+    }
+
+    /** A wall creeper, drawn on the north wall, grows out of it, what it yields jutting outward rather than into the stone. */
+    @Test
+    void aWallCreeperGrowsOutOfItsWall()
+    {
+        for (var parts : every(GlebeFoliage::creeperWall))
+            for (var part : parts)
+                for (var corner : part.corners())
+                    assertThat(corner[2]).isGreaterThan(-0.1F);
+    }
+
+    /** A face takes as many texels as it is long, so a pixel of a sprite stays a pixel of the block. */
+    @Test
+    void noFaceStretchesItsSprite()
+    {
+        var all = new ArrayList<List<Part>>();
+        HABITS.forEach(habit -> all.addAll(every(habit)));
+        all.add(GlebeFoliage.trunk());
+        for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+            all.add(GlebeFoliage.undergrowth(shape));
+        for (var parts : all)
+            for (var part : parts)
+                for (var entry : part.faces().entrySet())
+                {
+                    var face = entry.getValue();
+                    var axis = entry.getKey().getAxis();
+                    float width = axis == Direction.Axis.X ? part.to()[2] - part.from()[2] : part.to()[0] - part.from()[0];
+                    float height = axis == Direction.Axis.Y ? part.to()[2] - part.from()[2] : part.to()[1] - part.from()[1];
+                    assertThat(Math.abs(face.u1() - face.u0())).as(face.texture()).isCloseTo(width, org.assertj.core.data.Offset.offset(1e-4F));
+                    assertThat(Math.abs(face.v1() - face.v0())).as(face.texture()).isCloseTo(height, org.assertj.core.data.Offset.offset(1e-4F));
+                    for (float uv : new float[] { face.u0(), face.v0(), face.u1(), face.v1() })
+                        assertThat(uv).isBetween(0F, 16F);
+                }
+    }
+
+    @Test
+    void aCarpetStandsTallerAtEachStageAndShinHighRipe()
+    {
+        float[][] bounds = { { 2, 3.5F }, { 4, 6 }, { 7, 9 } };
+        for (int stage = 0; stage <= 2; stage++)
+            for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+            {
+                float top = top(GlebeFoliage.carpet(stage, shape, Allele.NOTHING));
+                assertThat(top).as("stage " + stage + " shape " + shape).isBetween(bounds[stage][0], bounds[stage][1]);
+                assertThat(top).isLessThanOrEqualTo(GlebeFoliage.CARPET_HEIGHT[stage] + 1);
+            }
+    }
+
+    /**
+     * What a ripe strain yields is added to the same plant, so strains of one habit differ only in it, and every yield shows in some shape of every
+     * habit; a wall creeper leaves it out of one, so a wall of them never lines up in rows.
+     */
+    @Test
+    void aYieldOnlyAddsToTheRipePlant()
+    {
+        for (Habit habit : HABITS)
+        {
+            for (var yield : YIELDS)
+            {
+                boolean shown = false;
+                for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+                {
+                    var bare = habit.grow(2, shape, Allele.NOTHING);
+                    var ripe = habit.grow(2, shape, yield);
+                    assertThat(ripe.size()).isGreaterThanOrEqualTo(bare.size());
+                    for (int i = 0; i < bare.size(); i++)
+                        assertThat(ripe.get(i).from()).containsExactly(bare.get(i).from());
+                    shown |= ripe.size() > bare.size();
+                }
+                assertThat(shown).as(yield.name()).isEqualTo(yield != Allele.NOTHING);
+            }
+            for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+                for (int stage = 0; stage < 2; stage++)
+                    assertThat(habit.grow(stage, shape, Allele.FRUIT)).hasSameSizeAs(habit.grow(stage, shape, Allele.NOTHING));
+        }
+    }
+
+    /**
+     * A root is a full block, so the game lights a face of its growth lying flat on an axis from the block that face looks at: below or beside it, soil.
+     * Only flat tops, lit from above, and faces that light themselves may lie on an axis.
+     */
+    @Test
+    void aRootsGrowthIsLitFromItsOwnBlock()
+    {
+        for (var parts : every(GlebeFoliage::rootGrowth))
+            for (var part : parts)
+                for (var face : part.faces().keySet())
+                {
+                    var normal = part.normal(face);
+                    boolean onAxis = Math.abs(normal[0]) > 0.9999F || Math.abs(normal[1]) > 0.9999F || Math.abs(normal[2]) > 0.9999F;
+                    if (!onAxis || part.light() > 0)
+                        continue;
+                    assertThat(normal[1]).as("a face lying on an axis over a root that isn't a top: " + face).isGreaterThan(0.9999F);
+                }
+    }
+
+    @Test
+    void aRootsBulbStandsProudOfItsSoilAsTallAsItsOutline()
+    {
+        for (int stage = 0; stage <= 2; stage++)
+            for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+            {
+                float bulb = 0;
+                float lowest = Float.MAX_VALUE;
+                for (var part : GlebeFoliage.rootGrowth(stage, shape, Allele.NOTHING))
+                {
+                    for (var corner : part.corners())
+                        lowest = Math.min(lowest, corner[1]);
+                    if (part.faces().values().stream().anyMatch(face -> face.texture().equals(GlebeFoliage.BULB)))
+                        bulb = Math.max(bulb, part.to()[1] - 16);
+                }
+                assertThat(bulb).isEqualTo(GlebeFoliage.BULB_HEIGHT[stage]);
+                assertThat(lowest).as("growth sinking into its soil").isGreaterThan(15.4F);
+            }
+    }
+
+    /** Every shape of a stalk stands the same cane up the middle of its block, so a column's segments, each shaped at random, meet. */
+    @Test
+    void aStalksCaneMeetsTheSegmentsAboveAndBelow()
+    {
+        for (int stage = 0; stage <= 2; stage++)
+            for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+                for (boolean top : new boolean[] { false, true })
+                {
+                    var cane = GlebeFoliage.stalk(stage, shape, Allele.NOTHING, top).getFirst();
+                    assertThat(cane.from()).containsExactly(7, 0, 7);
+                    assertThat(cane.to()).containsExactly(9, top ? 12 : 16, 9);
+                    assertThat(cane.yaw()).isZero();
+                }
+    }
+
+    /** The root wound round a trunk ends a block up where it began, so stacked segments wind one root. */
+    @Test
+    void aTrunksRootRunsOnFromSegmentToSegment()
+    {
+        var rods = GlebeFoliage.trunk().stream().filter(part -> part.faces().values().stream().anyMatch(face -> face.u0() == GlebeFoliage.ROOTLET.u()
+                && face.texture().equals(GlebeFoliage.FRONDS))).toList();
+        assertThat(rods).hasSize(4);
+        float[] start = rods.getFirst().origin();
+        var last = rods.getLast();
+        var end = GlebeFoliage.turn(new float[] { last.origin()[0], last.to()[1], last.origin()[2] }, last.origin(), last.pitch(), last.yaw(), 0);
+        assertThat(end[0]).isCloseTo(start[0], org.assertj.core.data.Offset.offset(1e-3F));
+        assertThat(end[1]).isCloseTo(start[1] + 16, org.assertj.core.data.Offset.offset(1e-3F));
+        assertThat(end[2]).isCloseTo(start[2], org.assertj.core.data.Offset.offset(1e-3F));
+    }
+
+    /** Undergrowth lies low round what stands in its block, its rosettes rooted clear of the cane or post in the middle and tinted by its carpet. */
+    @Test
+    void undergrowthLiesLowAndClearOfTheMiddle()
+    {
+        for (int shape = 0; shape < GlebeFoliage.SHAPES; shape++)
+        {
+            var parts = GlebeFoliage.undergrowth(shape);
+            assertThat(top(parts)).isBetween(4F, 6F);
+            for (var part : parts)
+            {
+                assertThat(part.tint()).isEqualTo(GlebeFoliage.Tint.UNDER);
+                if (part.pitch() == 0)
+                    continue;
+                float x = part.origin()[0], z = part.origin()[2];
+                assertThat(x > 11 || x < 5 || z > 11 || z < 5).as("a rosette rooted under the middle at " + x + ", " + z).isTrue();
+            }
+        }
+    }
+}

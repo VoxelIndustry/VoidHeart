@@ -162,6 +162,10 @@ public final class FleshBlocks
         var chunks = level.getChunkSource();
         int ground = chunks.getGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, chunks.randomState()) - 1;
         int bottom = Math.max(level.getMinY(), Math.max(Math.min(ground, top) - DEPTH + 1, top - MAX_SCAN));
+        // A glebe bred to hold may keep its column from the flesh, for now
+        if (net.voxelindustry.voidheart.common.content.glebe.GlebeState.growsIn(level)
+                && net.voxelindustry.voidheart.common.content.glebe.GlebeState.get(level).holdsAgainstFlesh(level, x, bottom, top, z))
+            return 0;
 
         int changed = 0;
         // The first block left standing from the top, where a vein may sprout if it is flesh

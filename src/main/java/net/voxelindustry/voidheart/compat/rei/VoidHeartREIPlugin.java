@@ -89,6 +89,7 @@ public class VoidHeartREIPlugin implements REIClientPlugin
         OrganMakingDisplay.all().forEach(registry::add);
         EnergyRei.registerDisplays(registry);
         RuneRei.registerDisplays();
+        net.voxelindustry.voidheart.common.content.glebe.GlebeRei.registerDisplays();
         // An organ page waits on the research the organ itself asks for, as the server refuses a making without it
         registry.registerVisibilityPredicate((category, display) -> display instanceof OrganMakingDisplay organ
                 && !ResearchUnlocks.knows(organ.research())

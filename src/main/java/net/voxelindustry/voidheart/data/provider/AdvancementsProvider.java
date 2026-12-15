@@ -99,7 +99,7 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         kept(altar, "inventory_inserter", "got_inventory_inserter", VoidHeartBlocks.INVENTORY_INSERTER, false, has(VoidHeartBlocks.INVENTORY_INSERTER));
         task(altar, "sin_infusion", VoidHeartItems.ARROGANT_IRON_INGOT, TASK, reached(Milestone.SIN_INFUSION));
         task(altar, "avenging_reach", VoidHeartItems.AVENGING_REACH[3], GOAL, has(VoidHeartItems.AVENGING_REACH[3]));
-        anyOf(altar, "alchemy", VoidHeartBlocks.ATHANOR, TASK, VoidHeartItems.SEARING_OIL, VoidHeartItems.CONCUSSIVE_OIL, VoidHeartItems.ARCANE_OIL,
+        anyOf(altar, "alchemy", VoidHeartBlocks.ATHANOR, TASK, VoidHeartItems.SEARING_OIL, VoidHeartItems.CONCUSSIVE_OIL, VoidHeartItems.ARCANE_OIL, VoidHeartItems.ROOTING_OIL,
                 VoidHeartItems.KERNACIAN_OIL, VoidHeartItems.EMBER_DRAUGHT, VoidHeartItems.STILLWATER, VoidHeartItems.BULWARK_ELIXIR,
                 VoidHeartItems.INSIGHT_ELIXIR, VoidHeartItems.CLARITY_DRAUGHT);
 

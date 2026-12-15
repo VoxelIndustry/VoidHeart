@@ -29,6 +29,17 @@ public final class VoidFissureBalance
     public static final float SEEP_GROWTH_PER_MINUTE = 1;
 
     /**
+     * Ripe cells of Seep-fed glebe inside the seep that halve its spread, a third as many again slowing it to a third and so on; it never stops, since
+     * only Contravoid closes a fissure. Guess.
+     */
+    public static final int GLEBE_HALVING_CELLS = 16;
+
+    /**
+     * Ticks between counts of the Seep-fed glebe drawing on a spreading seep. Guess.
+     */
+    public static final int GLEBE_COUNT_TICKS = 200;
+
+    /**
      * Inside the seep, every rise of corruption is multiplied by 1 + this × strength. Guess.
      */
     public static final float CORRUPTION_BOOST = 1.5F;

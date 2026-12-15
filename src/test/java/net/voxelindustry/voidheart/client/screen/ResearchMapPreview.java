@@ -29,7 +29,7 @@ class ResearchMapPreview
 
     private static final Map<Constellation, Color> COLORS = Map.of(Constellation.RITES, new Color(0xE08A5E), Constellation.ARTIFICES, new Color(0xD880C8),
             Constellation.ARCHIVE, new Color(0xCDB36E), Constellation.TRAVEL, new Color(0x7FB2EA), Constellation.DEITIES, new Color(0xD8586A), Constellation.RUNES, new Color(0x6FD6C4), Constellation.ABOMINATIONS, new Color(0xA6C25A),
-            Constellation.CRYSTALLOGRAPHY, new Color(0xB79CF0));
+            Constellation.CRYSTALLOGRAPHY, new Color(0xB79CF0), Constellation.GLEBE, new Color(0xB08A5C));
 
     @Test
     void drawMaps() throws IOException

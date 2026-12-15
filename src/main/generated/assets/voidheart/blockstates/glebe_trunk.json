@@ -1,0 +1,87 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_trunk"
+      },
+      "when": {
+        "top": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_trunk_top"
+      },
+      "when": {
+        "top": "true"
+      }
+    },
+    {
+      "apply": [
+        {
+          "model": "voidheart:block/glebe_undergrowth_0"
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_0",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_0",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_0",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_1"
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_1",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_1",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_1",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_2"
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_2",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_2",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_2",
+          "y": 270
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_3"
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_3",
+          "y": 90
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_3",
+          "y": 180
+        },
+        {
+          "model": "voidheart:block/glebe_undergrowth_3",
+          "y": 270
+        }
+      ],
+      "when": {
+        "undergrown": "true"
+      }
+    }
+  ]
+}

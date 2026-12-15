@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.energy.fissure;
 
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.energy.reactor.ReactorScars;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -56,6 +58,8 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
     private @Nullable UUID owner;
     private float seepFrom;
     private long  seepSince    = -1;
+    // How fast the seep spreads, slowed by the Seep-fed glebe drawing on it
+    private float spreadPace   = 1;
     private long  tornAt       = Long.MIN_VALUE;
     private long  closingSince = -1;
     private int   paid;
@@ -120,6 +124,8 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
 
         if (Math.floorMod(now + worldPosition.hashCode(), TAINT_TICKS) == 0)
             taintNearbyLine(level);
+        if (Math.floorMod(now + worldPosition.hashCode(), VoidFissureBalance.GLEBE_COUNT_TICKS) == 0)
+            countDrawingGlebe(level, now);
         if (VoidHarvest.pours(now, worldPosition))
         {
             VoidHarvest.emit(level, worldPosition, VoidHarvest.fromFissure(size()));
@@ -185,6 +191,32 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         level.sendParticles(ParticleTypes.SQUID_INK, worldPosition.getX() + 0.5, worldPosition.getY() + 0.1, worldPosition.getZ() + 0.5, 12, width * 0.4, 0.05, 0.2, 0.01);
         setChanged();
         sync();
+    }
+
+    /**
+     * Counts the ripe Seep-fed glebe inside a seep still spreading and slows its spread by it, carrying on from where the seep stands.
+     */
+    public void countDrawingGlebe(ServerLevel level, long now)
+    {
+        var radius = seepRadius(now);
+        // A seep at its full reach spreads no further, so nothing draws on its spread, and a later widening starts from a fresh count
+        var pace = radius >= SeepMath.targetRadius(width) ? 1F
+                : SeepMath.spreadPace(GlebeState.ripeCellsFedOn(level, Allele.SEEP, worldPosition, radius));
+        if (pace == spreadPace)
+            return;
+        seepFrom = radius;
+        seepSince = now;
+        spreadPace = pace;
+        setChanged();
+        sync();
+    }
+
+    /**
+     * Whether a Seep-fed glebe is drawing on this seep, slowing its spread.
+     */
+    public boolean isDrawnOn()
+    {
+        return spreadPace < 1;
     }
 
     /**
@@ -288,7 +320,7 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
     {
         if (seepSince < 0)
             return 0;
-        return SeepMath.radiusAt(seepFrom, seepSince, now, SeepMath.targetRadius(width));
+        return SeepMath.radiusAt(seepFrom, seepSince, now, SeepMath.targetRadius(width), spreadPace);
     }
 
     public boolean isWound()
@@ -489,6 +521,8 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         var from = nbt.getFloatOr("seepFrom", 0);
         seepFrom = Float.isFinite(from) ? Math.max(0, from) : 0;
         seepSince = nbt.getLongOr("seepSince", -1);
+        var pace = nbt.getFloatOr("spreadPace", 1);
+        spreadPace = Float.isFinite(pace) ? Math.clamp(pace, 0, 1) : 1;
         tornAt = nbt.getLongOr("tornAt", Long.MIN_VALUE);
         closingSince = Math.max(-1, nbt.getLongOr("closingSince", -1));
         paid = Math.clamp(nbt.getIntOr("paid", 0), 0, cost());
@@ -509,6 +543,7 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         nbt.putFloat("width", width);
         nbt.putFloat("seepFrom", seepFrom);
         nbt.putLong("seepSince", seepSince);
+        nbt.putFloat("spreadPace", spreadPace);
         nbt.putLong("tornAt", tornAt);
         nbt.putLong("closingSince", closingSince);
         nbt.putInt("paid", paid);

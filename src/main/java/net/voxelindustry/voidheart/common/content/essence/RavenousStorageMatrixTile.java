@@ -34,6 +34,10 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
     /** The covenant its pocket's owner widened it to, or null while it is kept for them. */
     @Nullable
     private UUID widenedTo;
+    /**
+     * Whether it is set to empty itself into the other stores its relays reach, outside a pocket.
+     */
+    private boolean emptying;
 
     public RavenousStorageMatrixTile(BlockPos pos, BlockState state)
     {
@@ -42,6 +46,12 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
 
     @Override
     public int spaceFor(EssenceType type)
+    {
+        return emptying ? 0 : storingSpaceFor(type);
+    }
+
+    @Override
+    public int storingSpaceFor(EssenceType type)
     {
         return vessel ? 0 : storage.spaceFor(type);
     }
@@ -76,6 +86,12 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
     }
 
     @Override
+    public boolean empties()
+    {
+        return emptying && !vessel;
+    }
+
+    @Override
     public int extract(EssenceType type, int amount)
     {
         if (vessel)
@@ -95,6 +111,7 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
         vessel = nbt.getBooleanOr("vessel", false);
         joinedKey = nbt.read("joined", HoardKey.CODEC).orElse(null);
         widenedTo = nbt.read("widened_to", UUIDUtil.CODEC).orElse(null);
+        emptying = nbt.getBooleanOr("emptying", false);
     }
 
     @Override
@@ -109,6 +126,8 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
             nbt.store("joined", HoardKey.CODEC, joinedKey);
         if (widenedTo != null)
             nbt.store("widened_to", UUIDUtil.CODEC, widenedTo);
+        if (emptying)
+            nbt.putBoolean("emptying", true);
     }
 
     // As a vessel of its pocket's reserve
@@ -152,6 +171,46 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
     }
 
     /**
+     * For a player who sneak-clicked it: anywhere but a pocket, turns it between storing and emptying. In a pocket it steps from kept to kept and
+     * emptying, to widened, to widened and emptying and back to kept, its room in the reserve emptying into the other storages' while it empties.
+     */
+    public void sneakUse(ServerPlayer player)
+    {
+        var inPocket = serverLevel() != null && ReserveVessels.pocketAt(serverLevel(), worldPosition).isPresent();
+        if (inPocket && emptying)
+        {
+            // Stops emptying before it leaves for the other reserve, so it takes its whole share along
+            setEmptying(false);
+            var before = widenedTo;
+            toggleWidening(player);
+            if (Objects.equals(before, widenedTo))
+                player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("voidheart.ravenous_storage.storing"));
+            return;
+        }
+        setEmptying(!emptying);
+        player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(emptying ? "voidheart.ravenous_storage.emptying" : "voidheart.ravenous_storage.storing"));
+    }
+
+    private void setEmptying(boolean emptying)
+    {
+        this.emptying = emptying;
+        setChanged();
+        if (vessel && serverLevel() != null)
+            ReserveVessels.joinedHoard(serverLevel(), worldPosition, joinedKey).ifPresent(this::markEmptying);
+    }
+
+    private void markEmptying(PocketHoard.Hoard hoard)
+    {
+        for (int slot = 0; slot < storage.storageCount(); slot++)
+            hoard.setVesselEmptying(ReserveVessels.slot(worldPosition, slot), emptying);
+    }
+
+    public boolean emptying()
+    {
+        return emptying;
+    }
+
+    /**
      * Flips it between its pocket's owner and their covenant, for a player who sneak-clicked it.
      */
     public void toggleWidening(ServerPlayer player)
@@ -186,6 +245,7 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
             joinedKey = hoard.key();
             setChanged();
         }
+        markEmptying(hoard);
 
         var shown = new MultiEssenceStorage(CAPACITY, count);
         var differs = false;

@@ -162,6 +162,21 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
                 VoidHeartBlocks.UNDERWAY_SHUTTER, VoidHeartBlocks.UNDERWAY_HATCH, VoidHeartBlocks.UNDERWAY_DOOR, VoidHeartBlocks.UNDERWAY_SURGE_DOOR))
             ricochets.add(block.builtInRegistryHolder().key());
         // The void's stone and masonry, the dungeons', the Daedalus' and the Underway's, which an Earth creature mends on
+        // What a glebe grows on with no Trellis near: the land's own soil and stone, never anything built or the void's own stone. Sandstone, terracotta and snow lie in deserts, badlands and slopes;
+        // cobblestone and packed mud are left out as mostly laid by hand. Vanilla's tags are
+        // only known to datagen as optional references
+        var glebeGround = builder(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_GROUND)
+                .addOptionalTag(BlockTags.SUBSTRATE_OVERWORLD)
+                .addOptionalTag(BlockTags.BASE_STONE_OVERWORLD)
+                .addOptionalTag(BlockTags.BASE_STONE_NETHER)
+                .addOptionalTag(BlockTags.SAND)
+                .addOptionalTag(BlockTags.NYLIUM);
+        for (var block : java.util.List.of(net.minecraft.world.level.block.Blocks.GRAVEL, net.minecraft.world.level.block.Blocks.CLAY,
+                net.minecraft.world.level.block.Blocks.MUD, net.minecraft.world.level.block.Blocks.MOSS_BLOCK, net.minecraft.world.level.block.Blocks.PALE_MOSS_BLOCK,
+                net.minecraft.world.level.block.Blocks.CALCITE, net.minecraft.world.level.block.Blocks.DRIPSTONE_BLOCK, net.minecraft.world.level.block.Blocks.SNOW_BLOCK,
+                net.minecraft.world.level.block.Blocks.SANDSTONE, net.minecraft.world.level.block.Blocks.RED_SANDSTONE, net.minecraft.world.level.block.Blocks.END_STONE,
+                net.minecraft.world.level.block.Blocks.SOUL_SAND, net.minecraft.world.level.block.Blocks.SOUL_SOIL, net.minecraft.world.level.block.Blocks.TERRACOTTA))
+            glebeGround.add(block.builtInRegistryHolder().key());
         var earthGround = builder(VoidHeartTags.EARTH_GROUND);
         var masonry = java.util.regex.Pattern.compile("voidstone|rock|ashlar|flagstone|concrete|marble|sandstone|stone|brick|tile|plaster");
         var notGround = java.util.regex.Pattern.compile("bookshelf|creative|lamp|glass|door|ore$|button|pressure|ley_stone$|tally_stone|mosaic");
@@ -184,6 +199,7 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         for (var block : java.util.List.of(SaltPitsContent.ROTTEN_TIMBER, SaltPitsContent.ORE_CART, SaltPitsContent.CART_WRECK))
             axe.add(block.builtInRegistryHolder().key());
         builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false).add(SaltPitsContent.SPILLED_ORE.builtInRegistryHolder().key());
+        builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false).add(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_ROOT.builtInRegistryHolder().key());
         // The Shores: sand and ash to a shovel, glass fastest to a pickaxe though any tool breaks it, and all of it ground heightmaps stand on
         builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false)
                 .add(ShoresContent.BONE_SAND.builtInRegistryHolder().key())

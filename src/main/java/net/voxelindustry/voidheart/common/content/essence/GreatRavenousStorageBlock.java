@@ -212,6 +212,23 @@ public class GreatRavenousStorageBlock extends Block implements EntityBlock
         return List.of(stack);
     }
 
+    /**
+     * Sneaking with an empty hand on any block of a whole cube turns it between storing and emptying.
+     */
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                                                    net.minecraft.world.phys.BlockHitResult hit)
+    {
+        if (!player.isShiftKeyDown())
+            return net.minecraft.world.InteractionResult.PASS;
+        var cube = GreatRavenousStorageTile.cubeAt(level, pos, state);
+        if (cube == null)
+            return net.minecraft.world.InteractionResult.PASS;
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)
+            GreatRavenousStorageTile.sneakUse(cube, serverPlayer);
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {

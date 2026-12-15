@@ -1,0 +1,22 @@
+{
+  "tier": 2,
+  "constellation": "glebe",
+  "icon": "voidheart:scion",
+  "insight_cost": 6,
+  "knowledge_cost": 150,
+  "knowledge_per_second": 0.75,
+  "requires": [
+    "voidheart:void_husbandry"
+  ],
+  "unlocks": [
+    "voidheart:sickle",
+    "voidheart:trellis"
+  ],
+  "recipes": [
+    "voidheart:sickle",
+    "voidheart:trellis"
+  ],
+  "pages": [
+    "voidheart:scion"
+  ]
+}

@@ -51,6 +51,7 @@ public final class VoidFissureJade
             tag.putInt("paid", fissure.paid());
             tag.putInt("cost", fissure.cost());
             tag.putBoolean("closing", fissure.isClosing());
+            tag.putBoolean("drawn", fissure.isDrawnOn() && fissure.seepRadius(now) < SeepMath.targetRadius(fissure.size()));
         }
 
         @Override
@@ -79,6 +80,8 @@ public final class VoidFissureJade
             else
                 tooltip.add(Component.translatable(MODID + ".jade.void_wound.dead"));
             tooltip.add(Component.translatable(MODID + ".jade.void_fissure.seep", data.getIntOr("seep", 0), data.getIntOr("seepTarget", 0)));
+            if (data.getBooleanOr("drawn", false))
+                tooltip.add(Component.translatable(MODID + ".jade.void_fissure.drawn"));
             tooltip.add(Component.translatable(MODID + ".jade.void_fissure.contravoid", data.getIntOr("paid", 0), data.getIntOr("cost", 0)));
         }
 

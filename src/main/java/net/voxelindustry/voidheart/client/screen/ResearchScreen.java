@@ -1029,6 +1029,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "searing_charges" -> wholeNumber(OilType.SEARING.charges());
             case "concussive_charges" -> wholeNumber(OilType.CONCUSSIVE.charges());
             case "arcane_charges" -> wholeNumber(OilType.ARCANE.charges());
+            case "rooting_charges" -> wholeNumber(OilType.ROOTING.charges());
             case "kernacian_charges" -> wholeNumber(OilType.KERNACIAN.charges());
             case "construct_percent" -> wholeNumber(Math.round(OilCoating.CONSTRUCT_BONUS * 100));
             case "arrows_per_flask" -> wholeNumber(OilCoating.ARROWS_PER_FLASK);
@@ -2314,7 +2315,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void refine()
     {
-        if (mayAct() && canRefine())
+        // Shift pours up to ten at a time; the server refuses each one the repository can't pay
+        int times = minecraft.hasShiftDown() ? 10 : 1;
+        for (int i = 0; i < times && mayAct() && canRefine(); i++)
             send(Action.Kind.BUY_INSIGHT, null);
     }
 

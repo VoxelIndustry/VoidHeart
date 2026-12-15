@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " K ",
+    "PPP",
+    "V V"
+  ],
+  "key": {
+    "K": "voidheart:sickle",
+    "P": "voidheart:voidstone_polished",
+    "V": "voidheart:voidstone"
+  },
+  "result": {
+    "id": "voidheart:grafting_bench"
+  }
+}

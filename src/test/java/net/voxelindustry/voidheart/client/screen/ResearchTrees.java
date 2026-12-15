@@ -30,10 +30,11 @@ final class ResearchTrees
     static final Constellation HUSBANDRY = Constellation.of(Identifier.fromNamespaceAndPath("example", "husbandry"));
     static final Constellation TIDES     = Constellation.of(Identifier.fromNamespaceAndPath("other", "tides"));
 
-    private static final Map<Constellation, String> NAMES = Map.of(Constellation.RITES, "The Rites", Constellation.ARTIFICES, "Artifices",
-            Constellation.ARCHIVE, "The Archive", Constellation.TRAVEL, "Art of Travel", Constellation.DEITIES, "The Deities", Constellation.RUNES, "The Graven Tongue", Constellation.ABOMINATIONS, "Abominations",
-            Constellation.CRYSTALLOGRAPHY, "Crystallography",
-            ResearchTrees.HUSBANDRY, "Husbandry of the Deep", ResearchTrees.TIDES, "Tides");
+    private static final Map<Constellation, String> NAMES = Map.ofEntries(Map.entry(Constellation.RITES, "The Rites"),
+            Map.entry(Constellation.ARTIFICES, "Artifices"), Map.entry(Constellation.ARCHIVE, "The Archive"), Map.entry(Constellation.TRAVEL, "Art of Travel"),
+            Map.entry(Constellation.DEITIES, "The Deities"), Map.entry(Constellation.RUNES, "The Graven Tongue"), Map.entry(Constellation.ABOMINATIONS, "Abominations"),
+            Map.entry(Constellation.CRYSTALLOGRAPHY, "Crystallography"),
+            Map.entry(Constellation.GLEBE, "The Glebe"), Map.entry(ResearchTrees.HUSBANDRY, "Husbandry of the Deep"), Map.entry(ResearchTrees.TIDES, "Tides"));
 
     private ResearchTrees()
     {

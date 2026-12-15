@@ -1,0 +1,254 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#t0"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#t2"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#t2"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#t2"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#t1"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#t2"
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "cullface": "east",
+          "texture": "#t4",
+          "tintindex": 0
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#t4",
+          "tintindex": 0
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#t4",
+          "tintindex": 0
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#t3",
+          "tintindex": 0
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#t4",
+          "tintindex": 0
+        }
+      },
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#g5",
+          "tintindex": 0,
+          "uv": [
+            0.0,
+            7.0,
+            2.0,
+            8.0
+          ]
+        },
+        "north": {
+          "texture": "#g5",
+          "tintindex": 0,
+          "uv": [
+            0.0,
+            7.0,
+            2.0,
+            8.0
+          ]
+        },
+        "south": {
+          "texture": "#g5",
+          "tintindex": 0,
+          "uv": [
+            0.0,
+            7.0,
+            2.0,
+            8.0
+          ]
+        },
+        "up": {
+          "texture": "#g5",
+          "tintindex": 0,
+          "uv": [
+            11.0,
+            3.0,
+            13.0,
+            5.0
+          ]
+        },
+        "west": {
+          "texture": "#g5",
+          "tintindex": 0,
+          "uv": [
+            0.0,
+            7.0,
+            2.0,
+            8.0
+          ]
+        }
+      },
+      "from": [
+        6.0,
+        16.0,
+        7.0
+      ],
+      "rotation": {
+        "origin": [
+          7.0,
+          16.0,
+          8.0
+        ],
+        "x": 0.0,
+        "y": 77.0,
+        "z": 0.0
+      },
+      "to": [
+        8.0,
+        17.0,
+        9.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#g6",
+          "tintindex": 0,
+          "uv": [
+            12.0,
+            13.0,
+            15.0,
+            10.0
+          ]
+        },
+        "up": {
+          "texture": "#g6",
+          "tintindex": 0,
+          "uv": [
+            12.0,
+            10.0,
+            15.0,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        5.5,
+        17.0,
+        5.0
+      ],
+      "rotation": {
+        "origin": [
+          7.0,
+          17.0,
+          8.0
+        ],
+        "x": 55.0,
+        "y": 61.0,
+        "z": 0.0
+      },
+      "to": [
+        8.5,
+        17.0,
+        8.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#g6",
+          "tintindex": 0,
+          "uv": [
+            12.0,
+            13.0,
+            15.0,
+            10.0
+          ]
+        },
+        "up": {
+          "texture": "#g6",
+          "tintindex": 0,
+          "uv": [
+            12.0,
+            10.0,
+            15.0,
+            13.0
+          ]
+        }
+      },
+      "from": [
+        5.5,
+        17.0,
+        5.0
+      ],
+      "rotation": {
+        "origin": [
+          7.0,
+          17.0,
+          8.0
+        ],
+        "x": 55.0,
+        "y": 241.0,
+        "z": 0.0
+      },
+      "to": [
+        8.5,
+        17.0,
+        8.0
+      ]
+    }
+  ],
+  "textures": {
+    "g5": "voidheart:block/glebe_bulb",
+    "g6": "voidheart:block/glebe_leaves",
+    "particle": "voidheart:block/glebe_root_dirt_side_1",
+    "t0": "minecraft:block/dirt",
+    "t1": "voidheart:block/glebe_root_dirt_top_1",
+    "t2": "voidheart:block/glebe_root_dirt_side_1",
+    "t3": "voidheart:block/glebe_root_top_0_1",
+    "t4": "voidheart:block/glebe_root_side_0_1"
+  }
+}

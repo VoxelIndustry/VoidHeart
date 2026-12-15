@@ -1,0 +1,110 @@
+package net.voxelindustry.voidheart.client.glebe;
+
+import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.color.block.BlockTintSources;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.Locus;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * A glebe cell's colours: its body, drawn pale, takes its feed's hue, as the Grafting Bench's sketches colour a strain, and its glints and ripe seeds take
+ * its yield's, so two strains growing side by side read apart.
+ */
+public final class GlebeTints
+{
+    private GlebeTints()
+    {
+    }
+
+    public static int feed(Allele feed)
+    {
+        return switch (feed)
+        {
+            case LIGHT -> 0xFFC6A6DC;
+            case WATER -> 0xFF86AADA;
+            case DARK -> 0xFF7E5496;
+            case LEY -> 0xFF5ED8C2;
+            case VOID -> 0xFFA868F6;
+            case SEEP -> 0xFFA83A44;
+            case CARRION -> 0xFFC8AA90;
+            default -> 0xFF9C6EA2;
+        };
+    }
+
+    public static int yield(Allele yield)
+    {
+        return switch (yield)
+        {
+            case GLOW -> 0xFFFFF6C0;
+            case FRUIT -> 0xFFEFA650;
+            case SAP -> 0xFFD8AE40;
+            case ESSENCE -> 0xFF78DCEA;
+            case SHADE -> 0xFF2A1A34;
+            case SPORES -> 0xFFDCD2AE;
+            default -> 0xFFC99AD0;
+        };
+    }
+
+    private record Layer(Property<Integer> property, Locus locus, boolean body) implements BlockTintSource
+    {
+        @Override
+        public int color(BlockState state)
+        {
+            var allele = Allele.of(locus).get(state.getValue(property));
+            return body ? feed(allele) : GlebeTints.yield(allele);
+        }
+
+        @Override
+        public Set<Property<?>> relevantProperties()
+        {
+            return Set.of(property);
+        }
+    }
+
+    /**
+     * Undergrowth takes the feed of the carpet growing beside it, a side first and then a corner, since its block's state names only its own strain. Held
+     * or out of the world, it takes the plain feed's.
+     */
+    private static final class Undergrowth implements BlockTintSource
+    {
+        private static final int[][] AROUND = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
+
+        @Override
+        public int color(BlockState state)
+        {
+            return feed(Allele.LIGHT);
+        }
+
+        @Override
+        public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos)
+        {
+            var near = new BlockPos.MutableBlockPos();
+            for (var offset : AROUND)
+            {
+                var carpet = level.getBlockState(near.setWithOffset(pos, offset[0], 0, offset[1]));
+                if (carpet.is(GlebeContent.GLEBE_CARPET))
+                    return feed(Allele.of(Locus.FEED).get(carpet.getValue(GlebeCellBlock.FEED)));
+            }
+            return color(state);
+        }
+    }
+
+    public static void register()
+    {
+        var feed = new Layer(GlebeCellBlock.FEED, Locus.FEED, true);
+        var yield = new Layer(GlebeCellBlock.YIELD, Locus.YIELD, false);
+        BlockColorRegistry.register(List.of(feed, yield), GlebeContent.GLEBE_CARPET, GlebeContent.GLEBE_CANOPY, GlebeContent.GLEBE_ROOT);
+        BlockColorRegistry.register(List.of(feed, yield, new Undergrowth()), GlebeContent.GLEBE_STALK, GlebeContent.GLEBE_CREEPER);
+        // A trunk yields nothing, so its second layer is left plain
+        BlockColorRegistry.register(List.of(feed, BlockTintSources.constant(0xFFFFFFFF), new Undergrowth()), GlebeContent.GLEBE_TRUNK);
+    }
+}

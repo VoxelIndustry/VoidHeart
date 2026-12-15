@@ -1,0 +1,59 @@
+package net.voxelindustry.voidheart.common.content.glebe;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.SplittableRandom;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class WildStockTest
+{
+    @Test
+    void eachFloraShowsAndCarriesItsSignature()
+    {
+        var random = new SplittableRandom(7);
+        for (var source : WildStock.Source.values())
+        {
+            for (int i = 0; i < 50; i++)
+            {
+                var genome = WildStock.cut(source, random);
+                for (var entry : source.signature().entrySet())
+                {
+                    assertThat(genome.first()[entry.getKey().ordinal()]).as(source + " shows " + entry.getValue()).isEqualTo(entry.getValue());
+                    assertThat(genome.second()[entry.getKey().ordinal()]).as(source + " carries " + entry.getValue()).isEqualTo(entry.getValue());
+                }
+            }
+        }
+    }
+
+    @Test
+    void writhingGrowthHidesRareAllelesWeedsNeverCarry()
+    {
+        var random = new SplittableRandom(11);
+        var carried = new HashSet<Allele>();
+        for (int i = 0; i < 2000; i++)
+        {
+            var genome = WildStock.cut(WildStock.Source.WRITHING_GROWTH, random);
+            for (var locus : Locus.values())
+            {
+                assertThat(WildStock.POOLS.get(locus)).contains(genome.first()[locus.ordinal()]);
+                carried.add(genome.second()[locus.ordinal()]);
+            }
+        }
+        assertThat(carried).contains(Allele.PARASITIC, Allele.SYMBIONT, Allele.ESSENCE, Allele.VOID, Allele.NOURISHING, Allele.WILD)
+                .doesNotContain(Allele.DEVOURS);
+    }
+
+    @Test
+    void aHeadSeedBreedsTrueForItsGene()
+    {
+        var random = new SplittableRandom(13);
+        for (int i = 0; i < 50; i++)
+        {
+            var genome = WildStock.seed(Allele.CANOPY, random);
+            assertThat(genome.expressed(Locus.HABIT)).isEqualTo(Allele.CANOPY);
+            assertThat(genome.second()[Locus.HABIT.ordinal()]).isEqualTo(Allele.CANOPY);
+        }
+    }
+}
