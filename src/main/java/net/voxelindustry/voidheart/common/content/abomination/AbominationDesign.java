@@ -68,12 +68,12 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
     }
 
     /**
-     * Everything but the parts and the seed in one int, for the client to build the body from: 2 bits each of size, form, blood and calling, then a bit per
-     * stop. Never saved, so the enums' order only has to agree between a client and its server.
+     * Everything but the parts and the seed in one int, for the client to build the body from: 2 bits each of size, blood and calling, a bit per stop
+     * from the ninth, and the form's id in the registry in the third byte. Never saved, so the order only has to agree between a client and its server.
      */
     public int pack()
     {
-        int bits = size.ordinal() | form.ordinal() << 2 | blood.ordinal() << 4 | calling.ordinal() << 6;
+        int bits = size.ordinal() | blood.ordinal() << 4 | calling.ordinal() << 6 | FrameForms.rawId(form) << 16;
         for (var stop : stops)
             bits |= 1 << 8 + stop.ordinal();
         return bits;
@@ -92,7 +92,7 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
         for (var stop : OrganStop.values())
             if ((bits & 1 << 8 + stop.ordinal()) != 0)
                 stops.add(stop);
-        return new AbominationDesign(pick(FrameSize.values(), bits), pick(FrameForm.values(), bits >> 2), pick(BloodTier.values(), bits >> 4),
+        return new AbominationDesign(pick(FrameSize.values(), bits), FrameForms.byRawId(bits >> 16 & 0xFF), pick(BloodTier.values(), bits >> 4),
                 parts, stops, pick(Calling.values(), bits >> 6), seed);
     }
 

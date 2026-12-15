@@ -73,9 +73,9 @@ public class OrganMakingDisplay extends BasicDisplay
             {
                 var frame = AbominationContent.FRAMES.get(size).get(form);
                 var made = new AbominationDesign(size, form, size == FrameSize.SMALL ? BloodTier.MAKER : BloodTier.QUICKENED, List.of(), Set.of(),
-                        Calling.COMPANION, PICTURE_SEED + size.ordinal() * 3 + form.ordinal());
+                        Calling.COMPANION, PICTURE_SEED + size.ordinal() * 3 + form.index());
                 displays.add(new OrganMakingDisplay(List.of(EntryIngredients.of(frame)), List.of(EntryIngredients.of(GlassJarItem.picturing(made))),
-                        "frame/" + name(size) + "/" + name(form)));
+                        "frame/" + name(size) + "/" + form.id()));
             }
 
         for (var item : BuiltInRegistries.ITEM)

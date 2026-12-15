@@ -21,5 +21,9 @@
   "voidheart_testmod.litany.tidal_call.refusal": "The tide won't come into fire",
   "research.voidheart_testmod.crust_lore": "Crust Lore",
   "research.voidheart_testmod.crust_lore.desc": "A fourth research of the addon's, teaching its abomination part.",
-  "voidheart_testmod.abomination.part.barnacle_crust": "Barnacle Crust"
+  "voidheart_testmod.abomination.part.barnacle_crust": "Barnacle Crust",
+  "voidheart_testmod.abomination.form.coral": "Coral",
+  "item.voidheart_testmod.small_coral_frame": "Small Coral Frame",
+  "item.voidheart_testmod.medium_coral_frame": "Medium Coral Frame",
+  "item.voidheart_testmod.large_coral_frame": "Large Coral Frame"
 }

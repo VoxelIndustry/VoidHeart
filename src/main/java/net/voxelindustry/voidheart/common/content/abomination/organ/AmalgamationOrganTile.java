@@ -727,8 +727,9 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
 
     public static EssenceType essenceOf(FrameForm form)
     {
-        return switch (form)
+        return switch (form.kind())
         {
+            case null -> form.behaviour().essence();
             case FLESH -> EssenceRegistry.SUFFERING;
             case EARTH -> EssenceRegistry.STILLNESS;
             case METAL -> EssenceRegistry.FIERY;

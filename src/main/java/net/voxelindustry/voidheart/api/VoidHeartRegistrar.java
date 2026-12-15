@@ -76,4 +76,14 @@ public interface VoidHeartRegistrar
      * @throws IllegalStateException    when there is no room for another part
      */
     Identifier abominationPart(String path, PartDefinition definition);
+
+    /**
+     * Registers a frame form under the addon's own namespace, and a frame of it in each size. VoidHeart holds at most 256 forms, its own three included.
+     * Give its bodies' backs their trims with {@link VoidHeartClientRegistrar#abominationForm}.
+     *
+     * @return its id
+     * @throws IllegalArgumentException when the addon already registered a form of that path
+     * @throws IllegalStateException    when there is no room for another form
+     */
+    Identifier frameForm(String path, net.voxelindustry.voidheart.api.abomination.FormDefinition definition);
 }

@@ -51,7 +51,7 @@ public final class AbominationCommands
         builder.then(literal("abomination")
                 .then(literal("spawn")
                         .then(argument("size", StringArgumentType.word()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(names(FrameSize.values()), suggestions))
-                                .then(argument("form", StringArgumentType.word()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(names(FrameForm.values()), suggestions))
+                                .then(argument("form", StringArgumentType.string()).suggests((context, suggestions) -> SharedSuggestionProvider.suggest(Arrays.stream(FrameForm.values()).map(form -> StringArgumentType.escapeIfRequired(form.getSerializedName())), suggestions))
                                         .executes(context -> spawn(context, "", ""))
                                         .then(argument("parts", StringArgumentType.string())
                                                 .executes(context -> spawn(context, StringArgumentType.getString(context, "parts"), ""))
@@ -96,7 +96,9 @@ public final class AbominationCommands
     {
         var player = context.getSource().getPlayerOrException();
         var size = parse(FrameSize.class, StringArgumentType.getString(context, "size"));
-        var form = parse(FrameForm.class, StringArgumentType.getString(context, "form"));
+        var formName = StringArgumentType.getString(context, "form");
+        var form = FrameForm.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, new com.google.gson.JsonPrimitive(formName.toLowerCase(Locale.ROOT))).result()
+                .orElseThrow(() -> new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(Component.literal("Unknown form: " + formName)).create());
         var partList = new ArrayList<AbominationPart>();
         for (var name : parts.split("\\+"))
             if (!name.isBlank() && !name.equals("none"))

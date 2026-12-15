@@ -28,5 +28,14 @@ public final class ClientAddons
                 throw new IllegalArgumentException("No abomination part " + part + " is registered");
             net.voxelindustry.voidheart.client.model.abomination.BodyContributors.register(found, contributor);
         }
+
+        @Override
+        public void abominationForm(net.minecraft.resources.Identifier form, net.voxelindustry.voidheart.api.abomination.BodyContributor contributor)
+        {
+            var found = net.voxelindustry.voidheart.common.content.abomination.FrameForm.byId(form);
+            if (found == null)
+                throw new IllegalArgumentException("No frame form " + form + " is registered");
+            net.voxelindustry.voidheart.client.model.abomination.BodyContributors.register(found, contributor);
+        }
     }
 }

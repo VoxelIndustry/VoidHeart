@@ -1550,8 +1550,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         super.dropCustomDeathLoot(level, source, killedByPlayer);
         // Part of its frame stays behind
-        var remains = switch (design.form())
+        var remains = switch (design.form().kind())
         {
+            case null -> design.form().behaviour().remains();
             case FLESH -> Items.ROTTEN_FLESH;
             case EARTH -> Items.CLAY_BALL;
             case METAL -> AbominationContent.LISTLESS_LEAD_NUGGET;
@@ -1604,8 +1605,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     private VoidHeartSounds.MobSounds voice()
     {
-        return switch (design.form())
+        return switch (design.form().kind())
         {
+            case null -> design.form().behaviour().voice();
             case FLESH -> VoidHeartSounds.ABOMINATION_FLESH;
             case EARTH -> VoidHeartSounds.ABOMINATION_EARTH;
             case METAL -> VoidHeartSounds.ABOMINATION_METAL;

@@ -689,8 +689,9 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private int essenceColor()
     {
         var form = menu.frame().getItem() instanceof FrameItem frame ? frame.form() : FrameForm.FLESH;
-        return switch (form)
+        return switch (form.kind())
         {
+            case null -> 0xFF000000 | AmalgamationOrganTile.essenceOf(form).colour();
             case FLESH -> 0xFFC04050;
             case EARTH -> 0xFF5C9AD0;
             case METAL -> 0xFFF0A050;
@@ -1103,7 +1104,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     private static Component kind(AbominationDesign design)
     {
         return Component.translatable(MODID + ".organ.roster.kind", sizeName(design.size()),
-                Component.translatable(MODID + ".abomination.form." + design.form().name().toLowerCase(Locale.ROOT)), calling(design.calling()));
+                Component.translatable(design.form().translationKey()), calling(design.calling()));
     }
 
     private static Component sizeName(FrameSize size)

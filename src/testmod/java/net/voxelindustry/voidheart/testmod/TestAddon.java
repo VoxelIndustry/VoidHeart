@@ -34,6 +34,11 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.voxelindustry.voidheart.api.abomination.PartAbilities;
 import net.voxelindustry.voidheart.api.abomination.PartDefinition;
 import net.voxelindustry.voidheart.api.abomination.PartStats;
+import net.voxelindustry.voidheart.api.abomination.FormDefinition;
+import net.voxelindustry.voidheart.api.abomination.FormStats;
+import net.voxelindustry.voidheart.api.abomination.FormVoice;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -58,6 +63,10 @@ import java.util.List;
  * Its abomination part, the Barnacle Crust, taught by Crust Lore and paid for with prismarine crystals: a crust of barnacles that gives the body more health
  * and armor and slows it, crusts over whatever it strikes and slows it, and wets the body's fire out. Its look, plates of crust down the back and over the
  * head, is registered on the client.
+ * <p>
+ * Its frame form, Coral, draws Brine: hard and slow, mending a little and barely burning, it leaves prismarine shards, bursts into prismarine and speaks
+ * as a guardian. The organ plays it the addon's own eight bars, under data/voidheart_testmod/voidheart/organ_score. Its skins are under
+ * textures/entity/abomination, and its trims, branches of coral along the back, are registered on the client.
  */
 public class TestAddon implements VoidHeartAddon
 {
@@ -77,6 +86,10 @@ public class TestAddon implements VoidHeartAddon
     public static Identifier conch;
     public static Identifier tidalCall;
     public static Identifier barnacleCrust;
+    public static Identifier coral;
+
+    /** What a Coral body's numbers are bent by. */
+    public static final FormStats CORAL_STATS = new FormStats(1.4, 1.1, 0.85, 2, 0.004, 0.2, 1, 0.9);
 
     /** The tag a creature struck by a crusted body carries, and the tag the crust leaves on its body as it ticks, for the game tests to find. */
     public static final String ENCRUSTED   = MOD_ID + ".encrusted";
@@ -124,6 +137,9 @@ public class TestAddon implements VoidHeartAddon
         barnacleCrust = registrar.abominationPart("barnacle_crust", PartDefinition.of(1, Identifier.fromNamespaceAndPath(MOD_ID, "crust_lore"),
                 TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "barnacle_crusts")), new PartStats(1.25, 1, 0.9, 4, 0.1))
                 .withAbilities(new BarnacleCrust()));
+        coral = registrar.frameForm("coral", new FormDefinition(brine, CORAL_STATS, () -> Items.PRISMARINE_SHARD, Blocks.PRISMARINE::defaultBlockState,
+                new FormVoice(SoundEvents.GUARDIAN_AMBIENT, SoundEvents.GUARDIAN_HURT, SoundEvents.GUARDIAN_DEATH, SoundEvents.CORAL_BLOCK_STEP),
+                Identifier.fromNamespaceAndPath(MOD_ID, "coral")));
         UseItemCallback.EVENT.register((player, level, hand) ->
         {
             var stack = player.getItemInHand(hand);

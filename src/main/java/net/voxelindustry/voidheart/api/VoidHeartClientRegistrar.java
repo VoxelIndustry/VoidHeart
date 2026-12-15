@@ -21,4 +21,13 @@ public interface VoidHeartClientRegistrar
      * @throws IllegalArgumentException when no addon registered that part, or it already has a look
      */
     void abominationBody(net.minecraft.resources.Identifier part, net.voxelindustry.voidheart.api.abomination.BodyContributor contributor);
+
+    /**
+     * Gives an addon's frame form the trims along its bodies' backs, as VoidHeart's Flesh swells, its Earth bears boulders and its Metal plates. Without
+     * one the form's bodies have none.
+     *
+     * @param form a form registered through {@link VoidHeartRegistrar#frameForm}, by this addon or another
+     * @throws IllegalArgumentException when no addon registered that form, or it already has trims
+     */
+    void abominationForm(net.minecraft.resources.Identifier form, net.voxelindustry.voidheart.api.abomination.BodyContributor contributor);
 }

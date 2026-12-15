@@ -61,14 +61,14 @@ public class AbominationFrameRiteClientTest implements FabricClientGameTest
             context.waitTicks(50);
 
             for (var size : FrameSize.values())
-                for (var form : FrameForm.values())
+                for (var form : ownForms())
                     craft(context, server, size, form);
         }
     }
 
     private static void craft(ClientGameTestContext context, TestServerContext server, FrameSize size, FrameForm form)
     {
-        var name = size.name().toLowerCase() + "_" + form.name().toLowerCase() + "_frame";
+        var name = size.name().toLowerCase() + "_" + form.id().getPath() + "_frame";
         var frame = AbominationContent.frameItem(size, form);
         server.runOnServer(minecraft ->
         {

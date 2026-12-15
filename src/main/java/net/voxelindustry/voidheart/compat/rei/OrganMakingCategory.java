@@ -87,7 +87,7 @@ public class OrganMakingCategory implements DisplayCategory<OrganMakingDisplay>
         var parts = subject.split("/");
         return switch (parts[0])
         {
-            case "frame" -> frame(FrameSize.valueOf(parts[1].toUpperCase(Locale.ROOT)), FrameForm.valueOf(parts[2].toUpperCase(Locale.ROOT)));
+            case "frame" -> frame(FrameSize.valueOf(parts[1].toUpperCase(Locale.ROOT)), java.util.Objects.requireNonNull(FrameForm.byId(net.minecraft.resources.Identifier.parse(parts[2]))));
             case "part" -> part(OrganMakingDisplay.part(parts[1]));
             default -> blood(BloodTier.valueOf(parts[1].toUpperCase(Locale.ROOT)));
         };

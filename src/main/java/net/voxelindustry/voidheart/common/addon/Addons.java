@@ -113,6 +113,14 @@ public final class Addons
         }
 
         @Override
+        public Identifier frameForm(String path, net.voxelindustry.voidheart.api.abomination.FormDefinition definition)
+        {
+            var id = Identifier.fromNamespaceAndPath(addonId, path);
+            AddonForms.register(id, definition);
+            return id;
+        }
+
+        @Override
         public Identifier runeCarrier(String path, CarrierDefinition definition)
         {
             var id = Identifier.fromNamespaceAndPath(addonId, path);

@@ -45,8 +45,20 @@ public record AbominationStats(double health, double damage, double speed, doubl
         double chaseRange = CHASE_RANGE;
         double edge = 1;
 
-        switch (design.form())
+        switch (design.form().kind())
         {
+            case null ->
+            {
+                var numbers = design.form().behaviour().numbers();
+                regen = numbers.regen();
+                fireTaken = numbers.fireTaken();
+                magicTaken = numbers.magicTaken();
+                physicalTaken = numbers.physicalTaken();
+                edge += numbers.damage() - 1;
+                speed *= numbers.speed();
+                armor += numbers.armor();
+                health *= numbers.health();
+            }
             case FLESH ->
             {
                 regen = FLESH_REGEN;
