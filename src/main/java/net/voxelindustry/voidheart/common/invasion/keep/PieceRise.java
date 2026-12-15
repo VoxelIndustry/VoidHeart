@@ -167,7 +167,7 @@ public final class PieceRise
     /** Whether soil still slides off its top, through the first blocks of its rise. */
     public boolean shedding(float ticks)
     {
-        return !sinks && ticks > CRACK && below(ticks) > rise - CLODS_BLOCKS;
+        return !sinks && ticks > CRACK && ticks < risenAt() && below(ticks) > rise - CLODS_BLOCKS;
     }
 
     private int blockAt(float ticks)
