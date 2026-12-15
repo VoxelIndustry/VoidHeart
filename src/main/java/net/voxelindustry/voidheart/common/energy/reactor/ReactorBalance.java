@@ -111,6 +111,16 @@ public final class ReactorBalance
      */
     public static final float AFTERMATH_RADIUS = DEAD_ZONE_MAX_RADIUS;
 
+    /**
+     * Guess: the chance the pulse fouls a placed bundle at the core, falling evenly to none at the dead zone's edge.
+     */
+    public static final float PULSE_FOUL_CHANCE = 0.5F;
+
+    /**
+     * Ruled: how long the pulse stalls the void-powered gear of a player it catches, in ticks.
+     */
+    public static final int PULSE_STALL_TICKS = 30 * 20;
+
     private ReactorBalance()
     {
     }

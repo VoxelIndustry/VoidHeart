@@ -461,6 +461,14 @@ public class RubrumConstructTile extends TileBase implements IVoidHolder, VoidSe
         return charge.extract(amount, simulate);
     }
 
+    @Override
+    public void discharge()
+    {
+        charge.setStored(0);
+        setChanged();
+        sync();
+    }
+
     //
     // Accessors
     //

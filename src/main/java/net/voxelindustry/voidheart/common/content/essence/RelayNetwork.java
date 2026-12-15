@@ -1,5 +1,7 @@
 package net.voxelindustry.voidheart.common.content.essence;
 
+import net.minecraft.server.level.ServerLevel;
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScars;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -82,6 +84,9 @@ public final class RelayNetwork
     static void route(RavenousRelayTile caller)
     {
         var level = caller.getLevel();
+        // A relay standing in a failed reactor's dead zone carries nothing, and the others route around it
+        if (level instanceof ServerLevel server && ReactorScars.inDeadZone(server, caller.getBlockPos()))
+            return;
         var relays = gather(level, caller);
         var leader = relays.keySet().stream().min(Comparator.naturalOrder()).orElseThrow();
         if (!leader.equals(caller.getBlockPos()))
@@ -407,6 +412,8 @@ public final class RelayNetwork
             for (var pos : queue.poll().linkedRelays())
             {
                 if (relays.containsKey(pos) || !level.isLoaded(pos))
+                    continue;
+                if (level instanceof ServerLevel server && ReactorScars.inDeadZone(server, pos))
                     continue;
                 if (level.getBlockEntity(pos) instanceof RavenousRelayTile relay && !relay.isRemoved())
                 {

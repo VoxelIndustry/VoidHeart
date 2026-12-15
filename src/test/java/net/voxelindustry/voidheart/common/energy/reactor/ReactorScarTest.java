@@ -76,6 +76,17 @@ class ReactorScarTest
     }
 
     @Test
+    void thePulseFoulsLessTheFurtherOut_andNothingAtTheEdge()
+    {
+        var scar = scar(1, 1, ReactorEssence.FIERY);
+        assertThat(scar.foulChance(0)).isEqualTo(ReactorBalance.PULSE_FOUL_CHANCE);
+        assertThat(scar.foulChance(scar.radius() / 2)).isCloseTo(ReactorBalance.PULSE_FOUL_CHANCE / 2, within(1e-6F));
+        assertThat(scar.foulChance(scar.radius())).isZero();
+        assertThat(scar.foulChance(scar.radius() + 5)).isZero();
+        assertThat(scar.withRadius(0).foulChance(0)).isZero();
+    }
+
+    @Test
     void itIsOverOnceTheLongerOfItsTwoParts()
     {
         var longDead = scar(1, 0, ReactorEssence.FIERY);

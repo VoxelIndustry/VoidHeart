@@ -153,6 +153,16 @@ public record ReactorScar(int id, int x, int y, int z, long start, float radius,
         return within(x, y, z, radiusAt(tick));
     }
 
+    /**
+     * The chance the pulse fouls a placed bundle this far from the centre: {@link ReactorBalance#PULSE_FOUL_CHANCE} at it, none at the edge or past.
+     */
+    public float foulChance(double distance)
+    {
+        if (radius <= 0 || distance >= radius)
+            return 0;
+        return ReactorBalance.PULSE_FOUL_CHANCE * (float) (1 - Math.max(0, distance) / radius);
+    }
+
     public boolean aftermathAt(long tick)
     {
         return tick - start < aftermathTicks();

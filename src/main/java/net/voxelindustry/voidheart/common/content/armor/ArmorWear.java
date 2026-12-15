@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.armor;
 
+import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -182,7 +183,8 @@ public final class ArmorWear
     public static long charge(Player player)
     {
         var worn = worn(player);
-        if (worn == null)
+        // A failed reactor's pulse stalls the frame: it runs as though empty until it wears off
+        if (worn == null || player.hasEffect(VoidHeartEffects.VOID_STALL))
             return 0;
         var wearer = player instanceof ServerPlayer ? WEARERS.get(player.getUUID()) : null;
         return Math.max(0, worn.charge() - (wearer == null ? 0 : wearer.drawn));
@@ -230,7 +232,7 @@ public final class ArmorWear
     public static long draw(ServerPlayer player, long amount)
     {
         var worn = worn(player);
-        if (worn == null || amount <= 0)
+        if (worn == null || amount <= 0 || player.hasEffect(VoidHeartEffects.VOID_STALL))
             return 0;
         var wearer = wearer(player);
         long taken = Math.min(amount, Math.max(0, worn.charge() - wearer.drawn));

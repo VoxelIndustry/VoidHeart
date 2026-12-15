@@ -54,7 +54,8 @@ import java.util.function.Consumer;
  * burns {@link ReactorBalance#FUSION_KINDLING} Contravoid as it lights, then burns the allicium alone.
  * <p>
  * Its mistakes and their countdown are in {@link ReactorCycle}. It only moves on while every chunk of its shell ticks, so an unloaded reactor, or one
- * whose shell is half loaded, freezes where it was. A failure opens a void wound where the core stood, taints the nearest ley node and loses the fuel.
+ * whose shell is half loaded, freezes where it was. A failure opens a void wound where the core stood, taints the nearest ley node, loses the fuel and
+ * leaves a {@link ReactorScar}: a dead zone its {@link ReactorPulse} goes out through at once, and the aftermath of what it burned.
  */
 public class ContravoidReactorTile extends TileBase
 {
@@ -349,6 +350,11 @@ public class ContravoidReactorTile extends TileBase
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         LeyLattice.get(level).flatMap(lattice -> lattice.nearestNode(pos.getX(), pos.getZ()))
                 .ifPresent(node -> Ley.addTaint(level, node.id(), ReactorBalance.FAILURE_TAINT, owner));
+
+        // The pulse goes out through the dead zone once the core is gone, so it never strikes the reactor itself
+        var struck = ReactorPulse.strike(level, scar);
+        VoidHeart.LOGGER.info("The pulse shut down " + struck.shutDown().size() + " blocks, fouled " + struck.fouled().size() + " bundles and stalled "
+                              + struck.stalled().size() + " players");
     }
 
     /**

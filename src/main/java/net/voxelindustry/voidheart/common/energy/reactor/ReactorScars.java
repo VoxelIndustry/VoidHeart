@@ -4,10 +4,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -15,7 +18,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.voxelindustry.voidheart.common.energy.grid.VoidGrid;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jspecify.annotations.Nullable;
 
@@ -25,6 +31,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -50,6 +57,15 @@ public class ReactorScars extends SavedData
 
     /** How often, in ticks, scars that are over are let go. */
     private static final int PRUNE_TICKS = 100;
+
+    /** How often, in ticks, players in a dead zone are made sick again, and for how long each time. */
+    private static final int SICKNESS_TICKS    = 20;
+    private static final int SICKNESS_DURATION = 60;
+
+    /**
+     * Each loaded level's scars, kept apart from the saved data so the energy calls asking whether a block lies in a dead zone never touch storage.
+     */
+    private static final Map<ServerLevel, List<ReactorScar>> STANDING = new WeakHashMap<>();
 
     /** Every scar in the player's level, replacing what was sent before. */
     public record Shown(List<ReactorScar> scars) implements CustomPacketPayload
@@ -97,11 +113,60 @@ public class ReactorScars extends SavedData
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> send(handler.getPlayer()));
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> send(player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> send(newPlayer));
+        ServerLevelEvents.LOAD.register((server, level) -> get(level).stand(level));
+        ServerLevelEvents.UNLOAD.register((server, level) -> STANDING.remove(level));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> STANDING.clear());
         ServerTickEvents.END_LEVEL_TICK.register(level ->
         {
             if (level.getGameTime() % PRUNE_TICKS == 0)
                 get(level).prune(level);
+            if (level.getGameTime() % SICKNESS_TICKS == 0)
+                sicken(level);
         });
+    }
+
+    /**
+     * The scar whose dead zone covers the block now, or null. Cheap enough for every draw on the grid.
+     */
+    public static @Nullable ReactorScar deadZoneAt(ServerLevel level, int x, int y, int z)
+    {
+        var standing = STANDING.get(level);
+        if (standing == null || standing.isEmpty())
+            return null;
+        var tick = level.getGameTime();
+        for (var scar : standing)
+            if (scar.deadCovers(x, y, z, tick))
+                return scar;
+        return null;
+    }
+
+    public static boolean inDeadZone(ServerLevel level, BlockPos pos)
+    {
+        return deadZoneAt(level, pos.getX(), pos.getY(), pos.getZ()) != null;
+    }
+
+    /**
+     * Players standing in a dead zone sicken while they stay.
+     */
+    private static void sicken(ServerLevel level)
+    {
+        var standing = STANDING.get(level);
+        if (standing == null || standing.isEmpty())
+            return;
+        for (var player : level.players())
+        {
+            if (player.isSpectator() || player.isCreative())
+                continue;
+            var feet = player.blockPosition();
+            if (deadZoneAt(level, feet.getX(), feet.getY(), feet.getZ()) != null)
+                player.addEffect(new MobEffectInstance(VoidHeartEffects.VOID_SICKNESS, SICKNESS_DURATION, 0, true, true));
+        }
+    }
+
+    private void stand(ServerLevel level)
+    {
+        STANDING.put(level, List.copyOf(byId.values()));
+        VoidGrid.markDirty(level);
     }
 
     /**
@@ -126,18 +191,6 @@ public class ReactorScars extends SavedData
         return Collections.unmodifiableCollection(byId.values());
     }
 
-    /**
-     * The scar whose dead zone covers the block now, or null.
-     */
-    public @Nullable ReactorScar deadAt(ServerLevel level, int x, int y, int z)
-    {
-        var tick = level.getGameTime();
-        for (var scar : byId.values())
-            if (scar.deadCovers(x, y, z, tick))
-                return scar;
-        return null;
-    }
-
     public int clear(ServerLevel level)
     {
         var count = byId.size();
@@ -159,6 +212,7 @@ public class ReactorScars extends SavedData
 
     private void broadcast(ServerLevel level)
     {
+        stand(level);
         var payload = new Shown(new ArrayList<>(byId.values()));
         for (var player : level.players())
             ServerPlayNetworking.send(player, payload);
