@@ -12,16 +12,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class AbominationDesignTest
 {
-    /** Every subset of an enum's values, in ordinal order. */
-    private static <E extends Enum<E>> List<List<E>> subsets(E[] values)
+    /** Every subset of the values, each in their order. */
+    private static <E> List<List<E>> subsets(E[] values)
     {
         var subsets = new ArrayList<List<E>>();
         for (int mask = 0; mask < 1 << values.length; mask++)
         {
             var subset = new ArrayList<E>();
-            for (var value : values)
-                if ((mask & 1 << value.ordinal()) != 0)
-                    subset.add(value);
+            for (int i = 0; i < values.length; i++)
+                if ((mask & 1 << i) != 0)
+                    subset.add(values[i]);
             subsets.add(subset);
         }
         return subsets;
@@ -43,7 +43,7 @@ class AbominationDesignTest
                             for (var stops : subsets(OrganStop.values()))
                             {
                                 var design = new AbominationDesign(size, form, blood, parts, Set.copyOf(stops), calling, 1234L);
-                                assertThat(AbominationDesign.unpack(design.pack(), 1234L)).isEqualTo(design);
+                                assertThat(AbominationDesign.unpack(design.pack(), design.partBits(), 1234L)).isEqualTo(design);
                             }
     }
 
@@ -53,7 +53,7 @@ class AbominationDesignTest
         for (var parts : subsets(AbominationPart.values()))
         {
             var design = new AbominationDesign(FrameSize.LARGE, FrameForm.EARTH, BloodTier.QUICKENED, parts, Set.of(OrganStop.VIGIL), Calling.MOUNT, 99L);
-            assertThat(AbominationDesign.unpack(design.pack(), 99L).parts()).isEqualTo(parts);
+            assertThat(AbominationDesign.unpack(design.pack(), design.partBits(), 99L).parts()).isEqualTo(parts);
         }
     }
 
@@ -119,7 +119,7 @@ class AbominationDesignTest
     void unpack_givenBitsPastAnEnumsEnd_thenClampsToItsLast()
     {
         // Three sizes in two bits leave one value unused, which a stray packet must not turn into a crash
-        var design = AbominationDesign.unpack(3, 0);
+        var design = AbominationDesign.unpack(3, 0, 0);
 
         assertThat(design.size()).isEqualTo(FrameSize.LARGE);
     }
@@ -130,7 +130,7 @@ class AbominationDesignTest
         var design = new AbominationDesign(FrameSize.LARGE, FrameForm.METAL, BloodTier.ICHOR, List.of(AbominationPart.values()),
                 java.util.EnumSet.allOf(OrganStop.class), Calling.MOUNT, 77);
 
-        var back = AbominationDesign.unpack(design.pack(), 77);
+        var back = AbominationDesign.unpack(design.pack(), design.partBits(), 77);
 
         assertThat(back.parts()).containsExactlyInAnyOrder(AbominationPart.values());
         assertThat(back.stops()).isEqualTo(design.stops());

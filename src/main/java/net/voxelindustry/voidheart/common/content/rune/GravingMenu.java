@@ -77,7 +77,8 @@ public class GravingMenu extends AbstractContainerMenu
 
     // Known glyphs as 16-bit masks, the bearable strain, the table's six tanks, then what the player's hoard holds toward each price: whether it is
     // reached at all, its ink, its shard of each temper's habit, its reserve of each element's essence and its memoriam shards, capped to fit a synced short
-    private static final int KNOWN_WORDS = (Glyph.values().length + 15) / 16;
+    // A button carries a glyph's id in six bits, so there are never more than 64 glyphs, see Glyphs.MOST
+    private static final int KNOWN_WORDS = (Glyphs.MOST + 15) / 16;
     // The tempers paid in a shard of their habit: every one but the profane Teeth, paid in corruption
     private static final Glyph[] TEMPERS = Glyph.of(GlyphRole.TEMPER).stream().filter(temper -> temper.habit() != null).toArray(Glyph[]::new);
     private static final int STRAIN      = KNOWN_WORDS;
@@ -271,14 +272,14 @@ public class GravingMenu extends AbstractContainerMenu
     {
         int bits = 0;
         for (var glyph : known)
-            if (glyph.ordinal() / 16 == word)
-                bits |= 1 << glyph.ordinal() % 16;
+            if (Glyphs.rawId(glyph) / 16 == word)
+                bits |= 1 << Glyphs.rawId(glyph) % 16;
         return bits;
     }
 
     public boolean knows(Glyph glyph)
     {
-        return (data.get(glyph.ordinal() / 16) & 1 << glyph.ordinal() % 16) != 0;
+        return (data.get(Glyphs.rawId(glyph) / 16) & 1 << Glyphs.rawId(glyph) % 16) != 0;
     }
 
     public int bearableStrain()
@@ -444,7 +445,7 @@ public class GravingMenu extends AbstractContainerMenu
 
     public static int placeButton(Glyph glyph, int x, int y, int rotation)
     {
-        return button(PLACE, x, y, rotation) | glyph.ordinal() << 13;
+        return button(PLACE, x, y, rotation) | Glyphs.rawId(glyph) << 13;
     }
 
     /** Lays a glyph on a tablet node, carrying which node of the design seen it was aimed at. */
@@ -473,7 +474,7 @@ public class GravingMenu extends AbstractContainerMenu
     /** A lift at a cell, naming the glyph seen there with where its corner lay and how it was turned. */
     private static int takeButton(Placement seen, int x, int y)
     {
-        return button(TAKE, x, y, seen.rotation()) | seen.glyph().ordinal() << 13 | (seen.x() & 15) << ORIGIN_SHIFT | (seen.y() & 15) << ORIGIN_SHIFT + 4;
+        return button(TAKE, x, y, seen.rotation()) | Glyphs.rawId(seen.glyph()) << 13 | (seen.x() & 15) << ORIGIN_SHIFT | (seen.y() & 15) << ORIGIN_SHIFT + 4;
     }
 
     /**
@@ -613,9 +614,9 @@ public class GravingMenu extends AbstractContainerMenu
             selected = id >>> NODE_SHIFT & 15;
         boolean accepted = press != null && switch (action)
         {
-            case PLACE -> aimedHere(id, press) && glyph < Glyph.values().length && place(player, Glyph.values()[glyph], x, y, rotation);
-            case TAKE -> aimedHere(id, press) && glyph < Glyph.values().length
-                         && take(player, new Placement(Glyph.values()[glyph], id >>> ORIGIN_SHIFT & 15, id >>> ORIGIN_SHIFT + 4 & 15, rotation), x, y, press.revision());
+            case PLACE -> aimedHere(id, press) && glyph < Glyphs.count() && place(player, Glyphs.byRawId(glyph), x, y, rotation);
+            case TAKE -> aimedHere(id, press) && glyph < Glyphs.count()
+                         && take(player, new Placement(Glyphs.byRawId(glyph), id >>> ORIGIN_SHIFT & 15, id >>> ORIGIN_SHIFT + 4 & 15, rotation), x, y, press.revision());
             case SET_SLATE -> setSlate(player);
             case TAKE_SLATE -> !onTablet() && takeSlate(player);
             // A node or an edge named by index on a design that changed since is not this one's

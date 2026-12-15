@@ -59,7 +59,7 @@ public class OfficiantClientTest implements FabricClientGameTest
     private static final BlockPos FORGE  = new BlockPos(-8, FLAT_FEET, 4);
     private static final Direction TRACK = Direction.NORTH;
     private static final int TRACK_PAIRS = 2;
-    private static final BlockPos SOURCE = ShatterForgeLayout.endSlot(FORGE, TRACK, TRACK_PAIRS);
+    private static final BlockPos SOURCE = ShatterForgeLayout.endSlot(FORGE, TRACK, TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN);
     private static final BlockPos ABSENT_TABLE = new BlockPos(8, FLAT_FEET, -10);
     private static final BlockPos ESSENCE_RELAY = new BlockPos(0, FLAT_FEET, 3);
     private static final BlockPos ESSENCE_FOLD  = new BlockPos(2, FLAT_FEET, 3);
@@ -188,17 +188,17 @@ public class OfficiantClientTest implements FabricClientGameTest
         officiant(level, ALTAR.below(), minecraft);
 
         level.setBlockAndUpdate(FORGE, VoidHeartBlocks.SHATTER_FORGE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z));
-        for (var expected : ShatterForgeLayout.expected(FORGE, TRACK, TRACK_PAIRS))
+        for (var expected : ShatterForgeLayout.expected(FORGE, TRACK, TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
         {
             var block = switch (expected.part())
             {
                 case CONDUIT -> VoidHeartBlocks.VOID_CONDUIT;
                 case PILLAR -> VoidHeartBlocks.VOID_PILLAR;
-                default -> VoidHeartBlocks.VOID_MONOLITH;
+                default -> VoidHeartBlocks.VOID_CONDUIT;
             };
             level.setBlockAndUpdate(expected.pos(), block.defaultBlockState());
         }
-        for (var spot : ShatterForgeLayout.optionalCollectors(FORGE, TRACK, TRACK_PAIRS))
+        for (var spot : ShatterForgeLayout.optionalCollectors(FORGE, TRACK, TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
         {
             level.setBlockAndUpdate(spot, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
             var collector = (RavenousCollectorTile) level.getBlockEntity(spot);

@@ -36,10 +36,10 @@ class KleinStarLitanyTest
     }
 
     @Test
-    void theStarIsGravenOnAGreaterSlateAndWeighsThirtyFive()
+    void theStarIsGravenOnAGreaterSlateAndWeighsThirty()
     {
         assertThat(KleinStarLitany.ARRANGEMENT.slate()).isEqualTo(SlateSize.GREATER);
-        assertThat(KleinStarLitany.ARRANGEMENT.weight()).isEqualTo(35);
+        assertThat(KleinStarLitany.ARRANGEMENT.weight()).isEqualTo(30);
         assertThat(RuneGrammar.flaws(KleinStarLitany.ARRANGEMENT, RuneCarrier.STAFF)).isEmpty();
     }
 
@@ -52,10 +52,10 @@ class KleinStarLitanyTest
     }
 
     @Test
-    void aStaffHoldsEightCastsOnceItsRuneAsksMoreThanTheLeastItHolds()
+    void aStaffHoldsTwelveCastsOnceItsRuneAsksMoreThanTheLeastItHolds()
     {
         assertThat(RuneBalance.staffCapacity(RuneBalance.castCost(KleinStarLitany.ARRANGEMENT))).isEqualTo(RuneBalance.STAFF_CHARGE);
-        assertThat(RuneBalance.staffCapacity(500)).isEqualTo(4_000);
+        assertThat(RuneBalance.staffCapacity(500)).isEqualTo(6_000);
     }
 
     @Test

@@ -576,7 +576,11 @@ public class VoidHeartClient implements ClientModInitializer
                 screen.setTerrain(payload);
         });
         ClientPlayNetworking.registerGlobalReceiver(Litanies.Known.TYPE, (payload, context) -> Litanies.accept(payload));
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> Litanies.remember(handler.registryAccess()));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+        {
+            Litanies.remember(handler.registryAccess());
+            net.voxelindustry.voidheart.common.content.research.Constellations.remember(handler.registryAccess(), null);
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
         {
             net.voxelindustry.voidheart.client.ResearchUnlocks.clear();
@@ -593,6 +597,7 @@ public class VoidHeartClient implements ClientModInitializer
             OculusControls.clear();
             OculusMarkers.clear();
             OculusLeyLayer.clear();
+            net.voxelindustry.voidheart.client.render.oculus.OculusGridLayer.clear();
             CabinetHighlightRender.clear();
             ForgeSlotHintRender.clear();
             MosaicStare.clear();
@@ -607,6 +612,7 @@ public class VoidHeartClient implements ClientModInitializer
             net.voxelindustry.voidheart.common.content.rune.RuneText.bearable = () -> 0;
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusLeyLayer::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.oculus.OculusGridLayer::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.portal.PortalSurfaces::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.portal.PortalSurfaceRender::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.render.portal.DoorSurfaces::tick);
@@ -626,6 +632,8 @@ public class VoidHeartClient implements ClientModInitializer
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "portal_crossing"),
                 net.voxelindustry.voidheart.client.render.portal.PortalCrossingHud::extract);
         ClientPlayNetworking.registerGlobalReceiver(OculusLeyPayloads.Layer.TYPE, OculusLeyLayer::receive);
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads.Layer.TYPE,
+                net.voxelindustry.voidheart.client.render.oculus.OculusGridLayer::receive);
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusControls::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusMarkers::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(OculusFigurine::collectSubmits);
@@ -795,5 +803,8 @@ public class VoidHeartClient implements ClientModInitializer
                 new AsphodelMoteParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(VoidHeart.FUNERARY_FLAME_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new FuneraryFlameParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+
+        // Last, so addons find every look of the mod set up
+        net.voxelindustry.voidheart.client.ClientAddons.register();
     }
 }

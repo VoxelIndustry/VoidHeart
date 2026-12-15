@@ -391,4 +391,11 @@ public final class GameTestKit
                         .mapToLong(line -> line.count()).sum())
                 .orElse(0L);
     }
+
+    /** The mod's own frame forms, leaving out those the test addon, loaded in every game test, registers. */
+    public static net.voxelindustry.voidheart.common.content.abomination.FrameForm[] ownForms()
+    {
+        return java.util.Arrays.stream(net.voxelindustry.voidheart.common.content.abomination.FrameForm.values()).filter(form -> form.kind() != null)
+                .toArray(net.voxelindustry.voidheart.common.content.abomination.FrameForm[]::new);
+    }
 }

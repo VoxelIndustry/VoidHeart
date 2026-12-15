@@ -51,7 +51,7 @@ public class OilClientTest implements FabricClientGameTest
     private static final int OIL_SLOT   = 37;
     private static final int ARROW_SLOT = 40;
     private static final int ARCANE_SLOT = 41;
-    private static final int ARROWS     = 20;
+    private static final int ARROWS     = 40;
     /**
      * Button numbers a container click carries, which a menu reads as primary and secondary. They are not the mouse button codes.
      */
@@ -175,38 +175,54 @@ public class OilClientTest implements FabricClientGameTest
                 expect(DragoonAdaptation.count(packed, Kind.FIRE) == 1, "Expected the coated hits to count as fire, got " + DragoonAdaptation.count(packed, Kind.FIRE));
                 expect(DragoonAdaptation.count(packed, Kind.BLADE) == 0, "Expected the coated hits not to count as a blade too");
                 expect(!dragoon.isOnFire(), "Expected the Dragoon not set alight, its burning would teach it fire again");
-                expect(OilCoating.coatingOf(player.getMainHandItem()).charges() == OilType.SEARING.charges() - hits, "Expected each of the " + hits + " hits to use a charge");
-
+                // Struck within one tick, the hits are one swing, as a sweep's are
+                expect(OilCoating.coatingOf(player.getMainHandItem()).charges() == OilType.SEARING.charges() - 1, "Expected the " + hits + " hits of one tick to use one charge, "
+                        + OilCoating.coatingOf(player.getMainHandItem()));
+            });
+            context.waitTicks(1);
+            server.runOnServer(minecraft ->
+            {
+                var level = minecraft.overworld();
+                var player = player(minecraft);
                 var zombie = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
                 zombie.setNoAi(true);
                 zombie.snapTo(3.5, GROUND_Y, 0.5, 0, 0);
                 level.addFreshEntity(zombie);
                 attack(player, zombie);
                 expect(zombie.isOnFire(), "Expected the coated hit to set the zombie alight");
-                expect(OilCoating.coatingOf(player.getMainHandItem()).charges() == OilType.SEARING.charges() - hits - 1, "Expected a charge per landed hit");
+                expect(OilCoating.coatingOf(player.getMainHandItem()).charges() == OilType.SEARING.charges() - 2, "Expected the next swing to use another charge");
                 zombie.discard();
 
                 // Uncoated, a sword is a blade again
+                var dragoon = GameTestKit.first(minecraft, VoidHeartEntities.KERNACIAN_DRAGOON);
                 player.getInventory().setSelectedSlot(3);
                 strikeUntilStep(player, dragoon);
                 expect(DragoonAdaptation.count(dragoon.adaptation(), Kind.BLADE) == 1, "Expected an uncoated sword to count as a blade");
                 expect(DragoonAdaptation.count(dragoon.adaptation(), Kind.FIRE) == 1, "Expected the uncoated sword not to count as fire");
                 dragoon.discard();
 
-                // The last charge wears the coat off
                 player.getInventory().setSelectedSlot(0);
-                var sword = player.getMainHandItem();
-                OilCoating.coat(sword, OilType.SEARING);
-                for (int hit = 0; hit < OilType.SEARING.charges(); hit++)
+                OilCoating.coat(player.getMainHandItem(), OilType.SEARING);
+            });
+            // The last charge wears the coat off, a swing a tick
+            for (int hit = 0; hit < OilType.SEARING.charges(); hit++)
+            {
+                context.waitTicks(1);
+                server.runOnServer(minecraft ->
                 {
+                    var level = minecraft.overworld();
                     var target = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
                     target.setNoAi(true);
                     target.snapTo(3.5, GROUND_Y, 0.5, 0, 0);
                     level.addFreshEntity(target);
-                    attack(player, target);
+                    attack(player(minecraft), target);
                     target.discard();
-                }
-                expect(OilCoating.coatingOf(sword) == null, "Expected the coat to wear off after its last charge");
+                });
+            }
+            server.runOnServer(minecraft ->
+            {
+                var sword = player(minecraft).getMainHandItem();
+                expect(OilCoating.coatingOf(sword) == null, "Expected the coat to wear off after its last charge, " + OilCoating.coatingOf(sword));
                 OilCoating.coat(sword, OilType.SEARING);
             });
             otherOils(server);

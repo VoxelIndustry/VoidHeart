@@ -318,10 +318,11 @@ public final class WorksCatalogue
 
     private void addForge(ShatterForgeRecipe recipe)
     {
-        var input = recipe.getRecipeInputs(ItemStack.class).getFirst().getRaw();
+        // One ingredient to each source pillar
+        var inputs = recipe.ingredients().stream().map(input -> exactly(input.copyWithCount(1))).toList();
         var output = recipe.getRecipeOutputs(ItemStack.class).getFirst().getRaw();
         add(new WorksRecipe<>(recipe.getId().toString(), StationKind.FORGE, List.of(new WorksRecipe.Stack<>(ItemVariant.of(output), output.getCount())),
-                List.of(exactly(input.copyWithCount(1))), List.of(), Map.of()), recipe);
+                inputs, List.of(), Map.of()), recipe);
     }
 
     private void addTable(MinecraftServer server, UUID owner)

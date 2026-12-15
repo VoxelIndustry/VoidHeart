@@ -76,7 +76,7 @@ public class AbominationHideClientTest implements FabricClientGameTest
     private static void wounds(ClientGameTestContext context, TestServerContext server)
     {
         aimFrom(context, server, ROW_X + SPACING, FLAT_FEET + 2, ROW_Z + 9, ROW_X + SPACING, FLAT_FEET + 1, ROW_Z, 10);
-        var forms = FrameForm.values();
+        var forms = ownForms();
         for (int i = 0; i < forms.length; i++)
             stand(context, server, FrameSize.LARGE, forms[i], KIT, ROW_X + i * SPACING, FLAT_FEET, 90);
         context.waitTicks(5);
@@ -123,7 +123,7 @@ public class AbominationHideClientTest implements FabricClientGameTest
     /** Close on a tailed Large Flesh body's flank and on its neck, where the cuffs ring the legs, the head and the tail's root. */
     private static void seams(ClientGameTestContext context, TestServerContext server)
     {
-        for (var form : FrameForm.values())
+        for (var form : ownForms())
         {
             stand(context, server, FrameSize.LARGE, form, List.of(AbominationPart.ARMS), ROW_X, FLAT_FEET, 90);
             aimFrom(context, server, ROW_X - 0.8, FLAT_FEET + 0.6, ROW_Z + 3.2, ROW_X, FLAT_FEET + 0.8, ROW_Z, 5);

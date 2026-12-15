@@ -13,7 +13,7 @@ public final class AbominationBalance
         return switch (size)
         {
             case SMALL -> 18;
-            case MEDIUM -> 36;
+            case MEDIUM -> 45;
             case LARGE -> 70;
         };
     }
@@ -23,8 +23,8 @@ public final class AbominationBalance
         return switch (size)
         {
             case SMALL -> 3;
-            case MEDIUM -> 6;
-            case LARGE -> 7;
+            case MEDIUM -> 8;
+            case LARGE -> 10;
         };
     }
 
@@ -181,7 +181,8 @@ public final class AbominationBalance
     /** Share of the most health a Listless Lead Nugget patches back into a Metal body. */
     public static final double METAL_PATCH          = 0.1;
     public static final float[] WOUND_STAGES        = { 0.75F, 0.5F, 0.25F };
-    public static final double WARDEN_TAKEN         = 0.2;
+    /** What a warden or boss that shrugs off creatures takes of their blows. */
+    public static final double WARDEN_TAKEN         = 0.15;
     public static final int    AMBIENT_INTERVAL     = 240;
     public static final int    SIGHTING_INTERVAL    = 100;
 
@@ -285,8 +286,8 @@ public final class AbominationBalance
     public static final double HASTE_HEALTH         = 0.85;
     public static final double FEROCITY_DAMAGE      = 1.3;
     /** How far from its maker a companion chases a foe, and how far a Ferocious one strays. */
-    public static final double CHASE_RANGE          = 12;
-    public static final double FEROCITY_CHASE_RANGE = 20;
+    public static final double CHASE_RANGE          = 20;
+    public static final double FEROCITY_CHASE_RANGE = 28;
     /** How far it notices foes, and how far a Vigilant one does. */
     public static final double FOLLOW_RANGE         = 16;
     public static final double VIGIL_FOLLOW_RANGE   = 24;
@@ -357,14 +358,17 @@ public final class AbominationBalance
 
     // Expeditions ------------------------------------------------------------------------------------------------------
 
-    /** The part of a wave a creature brings the first time it enters a dungeon or district not yet cleared. */
+    /**
+     * The part of a wave a creature brings the first time it enters a dungeon or district not yet cleared: a garrison's worth at most, never a
+     * player's, since no creature fights as one.
+     */
     public static double waveShare(FrameSize size)
     {
         return switch (size)
         {
-            case SMALL -> 0.25;
-            case MEDIUM -> 0.5;
-            case LARGE -> 1.0;
+            case SMALL -> 0.02;
+            case MEDIUM -> 0.05;
+            case LARGE -> 0.1;
         };
     }
 
@@ -375,7 +379,9 @@ public final class AbominationBalance
     /** A move longer than this in one tick counts as a jump its followers are carried over. */
     public static final double JUMP_DISTANCE        = 16;
     /** Ticks a Metal creature is held after an arc or a ring of current strikes it. */
-    public static final int    STUN_TICKS           = 40;
+    public static final int    STUN_TICKS           = 15;
+    /** Ticks after a stun ends in which no arc or ring holds it again, so a gallery's collars can't keep it pinned. */
+    public static final int    STUN_GRACE_TICKS     = 100;
 
     private AbominationBalance()
     {

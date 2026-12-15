@@ -1,10 +1,13 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * What a litany does when cast, in place of what its element and form would. Its cost is drawn from its carrier's charge of the rune's element, as any cast's.
@@ -37,6 +40,15 @@ public interface LitanyCast
     default @Nullable String refusal(ServerLevel level, Player caster)
     {
         return null;
+    }
+
+    /**
+     * What the caster is told when it won't answer, or null when it will. An addon's litany words its own.
+     */
+    default @Nullable Component refusalMessage(ServerLevel level, Player caster)
+    {
+        var key = refusal(level, caster);
+        return key == null ? null : Component.translatable(MODID + ".rune_staff." + key);
     }
 
     /**

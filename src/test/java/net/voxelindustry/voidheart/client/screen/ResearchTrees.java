@@ -11,9 +11,8 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -27,8 +26,13 @@ final class ResearchTrees
     /** The widest a glyph of the game's font gets, so a name here is never narrower than in game. */
     private static final int GLYPH_WIDEST = 6;
 
+    /** Two constellations of two addons, see {@link #withAddons()}. */
+    static final Constellation HUSBANDRY = Constellation.of(Identifier.fromNamespaceAndPath("example", "husbandry"));
+    static final Constellation TIDES     = Constellation.of(Identifier.fromNamespaceAndPath("other", "tides"));
+
     private static final Map<Constellation, String> NAMES = Map.of(Constellation.RITES, "The Rites", Constellation.ARTIFICES, "Artifices",
-            Constellation.ARCHIVE, "The Archive", Constellation.TRAVEL, "Art of Travel", Constellation.DEITIES, "The Deities", Constellation.RUNES, "The Graven Tongue", Constellation.ABOMINATIONS, "Abominations");
+            Constellation.ARCHIVE, "The Archive", Constellation.TRAVEL, "Art of Travel", Constellation.DEITIES, "The Deities", Constellation.RUNES, "The Graven Tongue", Constellation.ABOMINATIONS, "Abominations",
+            ResearchTrees.HUSBANDRY, "Husbandry of the Deep", ResearchTrees.TIDES, "Tides");
 
     private ResearchTrees()
     {
@@ -69,7 +73,7 @@ final class ResearchTrees
                     continue;
                 var cells = line.split("\t", -1);
                 var requires = cells.length < 3 || cells[2].isBlank() ? List.<Identifier>of() : Arrays.stream(cells[2].split(",")).map(Identifier::parse).toList();
-                tree.put(Identifier.parse(cells[0]), new Research(3, Constellation.valueOf(cells[1].toUpperCase(Locale.ROOT)), Identifier.withDefaultNamespace("stone"), 1,
+                tree.put(Identifier.parse(cells[0]), new Research(3, Constellation.parse(cells[1]), Identifier.withDefaultNamespace("stone"), 1,
                         1, 1, requires, 0, 0, 0, 0, List.of(), List.of()));
             }
         }
@@ -118,6 +122,34 @@ final class ResearchTrees
     }
 
     /**
+     * The crowded tree with two addons' constellations of their own beside the mod's: one growing deep from a root of the rites, with one research of it
+     * hung back in the rites, and one fanning wide from travel.
+     */
+    static TreeMap<Identifier, Research> withAddons()
+    {
+        var tree = crowded();
+        addon(tree, "example:a1", HUSBANDRY, "voidheart:altar_rite");
+        addon(tree, "example:a2", HUSBANDRY, "example:a1");
+        addon(tree, "example:a3", HUSBANDRY, "example:a1");
+        addon(tree, "example:a4", HUSBANDRY, "example:a2");
+        addon(tree, "example:a5", HUSBANDRY, "example:a3");
+        addon(tree, "example:a6", HUSBANDRY, "example:a4");
+        addon(tree, "example:a7", HUSBANDRY, "example:a4");
+        addon(tree, "example:a_rite", Constellation.RITES, "example:a1");
+        addon(tree, "other:b1", TIDES, "voidheart:portal_flexion");
+        for (int i = 2; i <= 6; i++)
+            addon(tree, "other:b" + i, TIDES, "other:b1");
+        addon(tree, "other:b7", TIDES, "other:b2");
+        return tree;
+    }
+
+    private static void addon(TreeMap<Identifier, Research> tree, String id, Constellation constellation, String requires)
+    {
+        tree.put(Identifier.parse(id), new Research(3, constellation, Identifier.withDefaultNamespace("stone"), 1, 1, 1, List.of(Identifier.parse(requires)), 0, 0,
+                0, 0, List.of(), List.of()));
+    }
+
+    /**
      * The tree as other mods might leave it: many more researches hung anywhere on it, some in a constellation other than the one they hang from, and a few
      * growing from the eye. Which goes where is fixed by the seed, so the same tree comes out every time, and grown from the frozen tree, so it stays the same
      * as researches are added to the mod.
@@ -125,7 +157,7 @@ final class ResearchTrees
     static TreeMap<Identifier, Research> sprawling(int more, long seed)
     {
         var tree = frozen();
-        var constellations = Constellation.values();
+        var constellations = Constellation.BUILT_IN.toArray(Constellation[]::new);
         long state = seed;
         for (int i = 0; i < more; i++)
         {
@@ -158,7 +190,7 @@ final class ResearchTrees
     static ResearchMapPlan.Frame frame()
     {
         int scale = ResearchMapView.EYE_SCALE;
-        var widths = new EnumMap<Constellation, Integer>(Constellation.class);
+        var widths = new HashMap<Constellation, Integer>();
         NAMES.forEach((constellation, name) -> widths.put(constellation, ResearchMapView.SIGIL_SIZE + ResearchMapView.SIGIL_GAP + name.length() * GLYPH_WIDEST));
         return new ResearchMapPlan.Frame(ResearchMapView.eyeHalfWidth(scale), ResearchMapView.eyeHalfHeight(scale), ResearchMapView.NODE_SIZE, widths, ResearchMapView.NAME_HEIGHT);
     }

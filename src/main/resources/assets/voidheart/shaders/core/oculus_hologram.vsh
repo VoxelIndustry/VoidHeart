@@ -10,6 +10,8 @@ layout(location = 1) in vec4 Color;
 layout(location = 0) out vec3 holoPos;
 layout(location = 1) out vec4 vertexColor;
 layout(location = 2) flat out uint face;
+// Within the chunk slice, in world blocks, so the blueprint finds the edges of each voxel
+layout(location = 3) out vec3 voxelPos;
 
 void main() {
     vec3 world = vec3(Position.xyz) + ChunkOffset.xyz;
@@ -20,4 +22,5 @@ void main() {
     holoPos = holo;
     vertexColor = Color;
     face = Position.w;
+    voxelPos = vec3(Position.xyz);
 }

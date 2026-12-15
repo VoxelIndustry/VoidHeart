@@ -2,7 +2,6 @@ package net.voxelindustry.voidheart.common.content.rune;
 
 import org.jspecify.annotations.Nullable;
 
-import java.util.EnumSet;
 import java.util.Set;
 
 /**
@@ -23,12 +22,12 @@ public final class RuneEffects
 
         public static Cast of(Glyph element, Glyph form, Glyph... tempers)
         {
-            return new Cast(element, form, tempers.length == 0 ? Set.of() : EnumSet.of(tempers[0], tempers));
+            return new Cast(element, form, Set.copyOf(java.util.Arrays.asList(tempers)));
         }
 
         public boolean flies()
         {
-            return form == Glyph.BOLT;
+            return form.delivery() == FormDelivery.BOLT;
         }
 
         public boolean tempered(Glyph temper)
@@ -41,7 +40,7 @@ public final class RuneEffects
          */
         public boolean spreads()
         {
-            return form == Glyph.BURST || form == Glyph.WARD || form == Glyph.GULLET;
+            return form.delivery() == FormDelivery.BURST || form.delivery() == FormDelivery.WARD || form.delivery() == FormDelivery.GULLET;
         }
 
         /**
@@ -66,7 +65,7 @@ public final class RuneEffects
             return null;
         var element = rune.single(GlyphRole.ELEMENT).orElseThrow();
         var form = rune.single(GlyphRole.FORM).orElseThrow();
-        var tempers = EnumSet.noneOf(Glyph.class);
+        var tempers = new java.util.TreeSet<Glyph>();
         for (var temper : rune.of(GlyphRole.TEMPER))
             tempers.add(temper.glyph());
         return new Cast(element, form, tempers);
@@ -91,7 +90,7 @@ public final class RuneEffects
      */
     public static @Nullable Glyph opposed(Glyph element)
     {
-        return switch (element)
+        return switch (element.kind())
         {
             case HUNGER -> null;
             case FIERY -> Glyph.STILLNESS;
@@ -100,6 +99,11 @@ public final class RuneEffects
             case OFFERING -> Glyph.SUFFERING;
             case CONTRAVOID -> Glyph.VOID;
             case VOID -> Glyph.CONTRAVOID;
+            case null ->
+            {
+                var opposed = element.element().opposed();
+                yield opposed == null ? null : Glyph.byId(opposed);
+            }
             default -> throw new IllegalArgumentException(element + " is not an element");
         };
     }

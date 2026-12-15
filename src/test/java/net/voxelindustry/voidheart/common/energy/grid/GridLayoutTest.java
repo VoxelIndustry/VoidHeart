@@ -71,4 +71,33 @@ class GridLayoutTest
         var layout = GridLayout.link(List.of(small(0), lantern(18), lantern(36), small(54)), (a, b) -> true);
         assertThat(layout.arcs().length).isEqualTo(3);
     }
+
+    @Test
+    void aTableInAFieldSeesThePylonsAndLanternsArcedToIt()
+    {
+        // 0 and 12 arc, the lantern at 21 arcs to 12, and 60 stands alone
+        var layout = GridLayout.link(List.of(small(0), small(12), lantern(21), small(60)), (a, b) -> true);
+        var network = layout.network(List.of(new BlockPos(2, Y, 0)));
+
+        assertThat(network.get(0)).isTrue();
+        assertThat(network.get(1)).isTrue();
+        assertThat(network.get(2)).isTrue();
+        assertThat(network.get(3)).isFalse();
+    }
+
+    @Test
+    void aTableOutsideEveryFieldIsInNoNetwork()
+    {
+        var layout = GridLayout.link(List.of(small(0), lantern(9)), (a, b) -> true);
+
+        assertThat(layout.network(List.of(new BlockPos(9, Y + 1, 2))).isEmpty()).isTrue();
+        assertThat(layout.network(List.of(new BlockPos(40, Y, 0))).isEmpty()).isTrue();
+    }
+
+    @Test
+    void aLanternLetsATableSeeAsFarAsASmallBundle()
+    {
+        assertThat(GridLayout.sightRadius(lantern(0))).isEqualTo(VoidGridBalance.SMALL_RADIUS);
+        assertThat(GridLayout.sightRadius(large(0))).isEqualTo(VoidGridBalance.LARGE_RADIUS);
+    }
 }

@@ -50,7 +50,7 @@ public class RuneBolt extends Projectile
             setOwner(act.caster());
         speed = RuneBalance.BOLT_SPEED * act.tempering().speed();
         range = act.tempering().reach(RuneBalance.BOLT_RANGE);
-        entityData.set(ELEMENT, act.element().ordinal());
+        entityData.set(ELEMENT, Glyphs.rawId(act.element()));
         entityData.set(CHARACTER, RuneCasting.character(act.element()));
         setPos(from.x, from.y - getBbHeight() / 2, from.z);
         setDeltaMovement(direction.normalize().scale(speed));
@@ -59,14 +59,13 @@ public class RuneBolt extends Projectile
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
-        builder.define(ELEMENT, Glyph.FIERY.ordinal());
+        builder.define(ELEMENT, Glyphs.rawId(Glyph.FIERY));
         builder.define(CHARACTER, 0);
     }
 
     public Glyph element()
     {
-        var glyphs = Glyph.values();
-        return glyphs[Math.floorMod(entityData.get(ELEMENT), glyphs.length)];
+        return Glyphs.byRawId(entityData.get(ELEMENT));
     }
 
     public int character()
