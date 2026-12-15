@@ -29,7 +29,7 @@ import java.util.function.IntConsumer;
  *
  * @param caster  who let it go, or null once they are gone
  * @param carrier the staff, weapon, armor piece or Rune Mount it answered from, which Wrung and Suffering pour charge back into, all but a Rune Mount
- * @param owner   who a rune laid in the world belongs to, standing in for the caster when judging allies
+ * @param owner   who a rune laid in the world, or a creature's Graven Mark, belongs to, standing in for or beside the caster when judging allies
  * @param refill  where charge poured back goes when it answered from no item
  * @param forGear whether gear let it go in answer, judged once when it is let go, so a ward a weapon left keeps striking as a weapon's even once the
  *                weapon is gone
@@ -66,6 +66,14 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     {
         return new RuneAct(level, cast, caster, carrier, colour, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), null, null,
                 answersForGear(caster, carrier, null));
+    }
+
+    /**
+     * A Graven Mark answering from a creature's hide: the creature lets it go, as gear does, and judges allies and foes as its maker would.
+     */
+    public static RuneAct graven(ServerLevel level, RuneEffects.Cast cast, LivingEntity creature, UUID maker)
+    {
+        return new RuneAct(level, cast, creature, null, RuneColour.PLAIN, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), maker, null, true);
     }
 
     /**
@@ -106,8 +114,9 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     {
         if (entity == caster)
             return true;
-        var user = caster != null ? caster.getUUID() : owner;
-        return user != null && RuneAllies.allied(level, user, entity);
+        if (caster != null && RuneAllies.allied(level, caster.getUUID(), entity))
+            return true;
+        return owner != null && RuneAllies.allied(level, owner, entity);
     }
 
     /**
@@ -121,7 +130,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
 
     private boolean huntsUser(LivingEntity hunted)
     {
-        return caster != null ? hunted == caster : owner != null && owner.equals(hunted.getUUID());
+        return hunted == caster || owner != null && owner.equals(hunted.getUUID());
     }
 
     /**
@@ -145,7 +154,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     {
         if (caster instanceof Player by)
             return by == struck || by.canHarmPlayer(struck);
-        if (caster != null || owner == null || owner.equals(struck.getUUID()))
+        if (owner == null || owner.equals(struck.getUUID()))
             return true;
         var ownerPlayer = level.getServer().getPlayerList().getPlayer(owner);
         return ownerPlayer != null ? ownerPlayer.canHarmPlayer(struck) : level.isPvpAllowed();

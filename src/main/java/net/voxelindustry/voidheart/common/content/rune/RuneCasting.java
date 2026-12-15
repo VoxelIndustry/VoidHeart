@@ -707,7 +707,7 @@ public final class RuneCasting
         return BlockPos.containing(point.x, point.y - 0.01, point.z);
     }
 
-    static List<LivingEntity> inside(ServerLevel level, Vec3 center, double radius, double height)
+    public static List<LivingEntity> inside(ServerLevel level, Vec3 center, double radius, double height)
     {
         return level.getEntitiesOfClass(LivingEntity.class, new AABB(center.x - radius, center.y - 0.5, center.z - radius, center.x + radius, center.y + height,
                 center.z + radius), living -> living.isAlive() && Math.hypot(living.getX() - center.x, living.getZ() - center.z) <= radius);

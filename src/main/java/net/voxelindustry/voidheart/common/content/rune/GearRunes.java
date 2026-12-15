@@ -591,10 +591,16 @@ public final class GearRunes
         quietly(() -> RuneCasting.release(RuneAct.of(level, cast, holder, item, colour), aim));
     }
 
+    /** Whether gear's answer is landing now, which no other gear answers in turn. */
+    public static boolean acting()
+    {
+        return acting;
+    }
+
     /**
      * Lands what gear sent while no other gear answers the hurt it deals.
      */
-    static void quietly(Runnable landing)
+    public static void quietly(Runnable landing)
     {
         boolean was = acting;
         acting = true;
@@ -628,7 +634,7 @@ public final class GearRunes
      * How far an Offering looks for an ally: a Burst, Ward or Gullet only as far as it spreads, since an ally beyond that would be paid for and given nothing,
      * the rest as far as a leap.
      */
-    private static double offeringReach(ServerLevel level, RuneEffects.Cast cast)
+    public static double offeringReach(ServerLevel level, RuneEffects.Cast cast)
     {
         if (!cast.spreads())
             return RuneBalance.LEAP_REACH;
