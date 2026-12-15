@@ -445,7 +445,7 @@ final class ResearchItemPage
 
     private static Component glyphName(Glyph glyph)
     {
-        return Component.translatable("voidheart.glyph." + glyph.getSerializedName());
+        return Component.translatable(glyph.translationKey());
     }
 
     private static Component joined(List<Component> parts)

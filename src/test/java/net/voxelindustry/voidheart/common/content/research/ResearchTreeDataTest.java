@@ -137,7 +137,7 @@ class ResearchTreeDataTest
     @Test
     void tree_everyConstellationHasResearch()
     {
-        assertThat(TREE.values().stream().map(Research::constellation).distinct()).containsExactlyInAnyOrder(Constellation.values());
+        assertThat(TREE.values().stream().map(Research::constellation).distinct()).containsExactlyInAnyOrderElementsOf(Constellation.BUILT_IN);
     }
 
     @Test

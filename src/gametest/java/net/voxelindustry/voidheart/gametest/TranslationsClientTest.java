@@ -21,7 +21,6 @@ import net.voxelindustry.voidheart.common.content.mob.DragoonAdaptation;
 import net.voxelindustry.voidheart.common.content.oil.OilType;
 import net.voxelindustry.voidheart.common.content.oil.SinVessel;
 import net.voxelindustry.voidheart.common.content.permeablebarrier.BarrierConfig;
-import net.voxelindustry.voidheart.common.content.research.Constellation;
 import net.voxelindustry.voidheart.common.content.research.Discoveries;
 import net.voxelindustry.voidheart.common.content.research.GoldenPath;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
@@ -115,13 +114,14 @@ public class TranslationsClientTest implements FabricClientGameTest
         registries.lookup(Litanies.REGISTRY).ifPresent(lookup -> lookup.listElements()
                 .forEach(entry -> check(Litanies.name(entry.key().identifier()), "litany " + entry.key().identifier())));
 
-        each(Constellation.values(), Constellation::nameKey, "constellation");
+        Knowledge.tree(registries).values().stream().map(Research::constellation).distinct()
+                .forEach(constellation -> check(constellation.nameKey(), "constellation " + constellation));
         each(DungeonTheme.values(), theme -> "voidheart.armillary.bubble.theme." + theme.getSerializedName(), "armillary bubble");
         each(DungeonSize.values(), size -> "voidheart.armillary.bubble.size." + size.getSerializedName(), "armillary bubble");
         for (int danger = 1; danger <= MAX_DANGER; danger++)
             check("voidheart.armillary.bubble.danger." + danger, "armillary bubble");
         each(ConnectionTimeline.Stage.values(), stage -> "voidheart.armillary.screen.connected." + lower(stage), "armillary connection");
-        each(Glyph.values(), glyph -> "voidheart.glyph." + glyph.getSerializedName(), "glyph");
+        each(Glyph.values(), glyph -> glyph.translationKey(), "glyph");
         each(Sin.values(), Sin::translationKey, "sin");
         each(SinVessel.values(), SinVessel::traitKey, "sin vessel");
         each(OilType.values(), OilType::nameKey, "oil");

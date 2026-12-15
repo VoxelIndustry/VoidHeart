@@ -191,7 +191,25 @@ loom {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = "UTF-8"
+    options.compilerArgs += ["-Xmaxerrs", "1000"]
     options.release = 25
+}
+
+// The API alone, which an addon compiles against without VoidHeart's own dependencies. The mod's jar holds it too, so players install nothing more
+def apiClasses = 'net/voxelindustry/voidheart/api/**'
+tasks.register('apiJar', Jar) {
+    archiveClassifier = 'api'
+    from(sourceSets.main.output) {
+        include apiClasses
+    }
+    from "LICENSE"
+}
+tasks.register('apiSourcesJar', Jar) {
+    archiveClassifier = 'api-sources'
+    from(sourceSets.main.allJava) {
+        include apiClasses
+    }
+    from "LICENSE"
 }
 
 publishing {
@@ -199,6 +217,16 @@ publishing {
         mavenJava(MavenPublication) {
             artifact(jar) {
                 builtBy jar
+            }
+        }
+        api(MavenPublication) {
+            artifactId = "${project.archives_base_name}-api"
+            version = project.api_version
+            artifact(tasks.apiJar) {
+                classifier = null
+            }
+            artifact(tasks.apiSourcesJar) {
+                classifier = 'sources'
             }
         }
     }
@@ -223,6 +251,26 @@ fabricApi {
         enableClientGameTests = true
         eula = true
         clearRunDirectory = true
+    }
+}
+
+// The test addon, built against the API alone as an outside mod would be, and loaded by the client game tests
+sourceSets {
+    testmod {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+    gametest {
+        compileClasspath += testmod.output
+        runtimeClasspath += testmod.output
+    }
+}
+
+loom {
+    mods {
+        voidheart_testmod {
+            sourceSet sourceSets.testmod
+        }
     }
 }
 

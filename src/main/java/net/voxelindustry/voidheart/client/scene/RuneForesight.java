@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.client.scene.Scene.Leg;
 import net.voxelindustry.voidheart.client.scene.Scene.Look;
 import net.voxelindustry.voidheart.client.scene.Scene.Moment;
 import net.voxelindustry.voidheart.client.scene.Scene.Shape;
+import net.voxelindustry.voidheart.common.content.rune.FormDelivery;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.BileLitany;
 import net.voxelindustry.voidheart.common.content.rune.DragoonBeamLitany;
@@ -398,7 +399,7 @@ public final class RuneForesight
      */
     private static List<Figure> foes(RuneEffects.Cast cast, RuneOutcome.Reach reach, RuneCarrier carrier, List<Figure> figures)
     {
-        var places = switch (cast.form())
+        var places = switch (cast.form().delivery())
         {
             case TOUCH -> List.of(carrier == RuneCarrier.FACE || carrier == RuneCarrier.COMPLEX_NODE ? new Vec3(5.6, 0, 2.5) : NEAR);
             case BEAM -> List.of(new Vec3(4.6, 0, 2.5), new Vec3(6.8, 0, 2.5), new Vec3(6.6, 0, 4.4));
@@ -517,7 +518,7 @@ public final class RuneForesight
      */
     static void acted(Scene.Builder builder, Glyph element, boolean scoured, BlockPos pos, int arrives)
     {
-        switch (element)
+        switch (element.kind())
         {
             case FIERY ->
             {
@@ -549,7 +550,7 @@ public final class RuneForesight
                 builder.place(arrives, pos, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CROP_SOWN));
                 builder.place(Math.min(FILM_TICKS - 1, arrives + REGROW_TICKS), pos, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CROP_GROWN));
             }
-            default -> builder.place(0, pos, Blocks.STONE.defaultBlockState());
+            case null, default -> builder.place(0, pos, Blocks.STONE.defaultBlockState());
         }
     }
 
@@ -569,7 +570,7 @@ public final class RuneForesight
             arrives = at + travel(source, face);
             builder.bolt(at, arrives - at, source, face, rgb, glyph);
         }
-        else if (cast.form() != Glyph.TOUCH)
+        else if (cast.form().delivery() != FormDelivery.TOUCH)
             builder.spell(at, new Moment(0, at + LINE_TICKS), Shape.LINE, source, face, 0, rgb, glyph);
         // A rune on items gathers them from before it; there is no block to change, so the stone only takes its mark
         if (blocks)
@@ -602,7 +603,7 @@ public final class RuneForesight
             if (RuneEffects.reaches(cast, clear, false, false))
                 targets.add(foe);
 
-        switch (cast.form())
+        switch (cast.form().delivery())
         {
             case TOUCH ->
             {
@@ -684,7 +685,7 @@ public final class RuneForesight
                 // A Void one opens a hole, Scoured too: that one pulls no one and only cleanses those around it as it pulses
                 boolean hole = cast.element() == Glyph.VOID;
                 // A harmful Gullet drags what it doesn't give to into its throat before its element lands
-                boolean throat = cast.form() == Glyph.GULLET && tempering.harms() && !cast.gives();
+                boolean throat = cast.form().delivery() == FormDelivery.GULLET && tempering.harms() && !cast.gives();
                 builder.spell(at, new Moment(0, hole ? Math.min(FILM_TICKS, at + reach.lasts()) : at + BURST_TICKS), hole ? Shape.HOLE : Shape.BURST, center,
                         Vec3.ZERO, (float) radius, rgb, glyph);
                 for (var target : inside(targets, center, radius))
@@ -692,12 +693,12 @@ public final class RuneForesight
                     if (hole && tempering.harms())
                         pull(target, center, at);
                     else if (hole)
-                        spread(builder, RuneOutcome.spread(cast.element(), tempering), cast, tempering, target, center, at + 10, user);
+                        spread(builder, RuneOutcome.spread(cast.element(), cast.form(), tempering, false), cast, tempering, target, center, at + 10, user);
                     else
                     {
                         if (throat)
                             pull(target, center, at);
-                        spread(builder, RuneOutcome.spread(cast.element(), tempering, cast.form() == Glyph.GULLET), cast, tempering, target, center, at + 2,
+                        spread(builder, RuneOutcome.spread(cast.element(), cast.form(), tempering, cast.form().delivery() == FormDelivery.GULLET), cast, tempering, target, center, at + 2,
                                 user);
                     }
                 }
@@ -708,12 +709,12 @@ public final class RuneForesight
                 builder.spell(at, new Moment(0, Math.min(FILM_TICKS, at + Math.max(40, reach.lasts()))), Shape.WARD, center, Vec3.ZERO, (float) radius, rgb,
                         glyph);
                 for (var target : inside(targets, center, radius))
-                    spread(builder, RuneOutcome.pulse(cast.element(), tempering), cast, tempering, target, center, at + 10, user);
+                    spread(builder, RuneOutcome.pulse(cast.element(), cast.form(), tempering), cast, tempering, target, center, at + 10, user);
                 if (helps && targets.contains(ally))
                 {
                     // A shrine or a sanctuary: the wolf comes in to it
                     ally.walk(at, center.add(-0.8, 0, 0.2), 16);
-                    spread(builder, RuneOutcome.pulse(cast.element(), tempering), cast, tempering, ally, center, at + 18, user);
+                    spread(builder, RuneOutcome.pulse(cast.element(), cast.form(), tempering), cast, tempering, ally, center, at + 18, user);
                 }
             }
             default ->
@@ -813,6 +814,10 @@ public final class RuneForesight
                 {
                 }
                 case RuneOutcome.Cleanse ignored ->
+                {
+                }
+                // An addon's effect has no look in a scene of its own
+                case RuneOutcome.Custom ignored ->
                 {
                 }
             }

@@ -1,0 +1,127 @@
+package net.voxelindustry.voidheart.common.addon;
+
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.voxelindustry.voidheart.api.ResearchAccess;
+import net.voxelindustry.voidheart.api.VoidHeartAddon;
+import net.voxelindustry.voidheart.api.VoidHeartApi;
+import net.voxelindustry.voidheart.api.VoidHeartRegistrar;
+import net.voxelindustry.voidheart.api.essence.Essence;
+import net.voxelindustry.voidheart.api.essence.EssenceAccess;
+import net.voxelindustry.voidheart.api.essence.EssenceDefinition;
+import net.voxelindustry.voidheart.api.rune.GlyphDefinition;
+import net.voxelindustry.voidheart.api.rune.RuneEffectHandler;
+import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.research.Knowledge;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.function.BiConsumer;
+
+import static net.voxelindustry.voidheart.VoidHeart.LOGGER;
+
+/**
+ * Installs the API and calls every addon's {@link VoidHeartAddon}, at the end of the mod's own initializer.
+ */
+public final class Addons
+{
+    public static final String ENTRYPOINT        = "voidheart";
+    public static final String CLIENT_ENTRYPOINT = "voidheart-client";
+
+    private Addons()
+    {
+    }
+
+    public static void register()
+    {
+        VoidHeartApi.install(new Research(), new Essences());
+        callEach(ENTRYPOINT, VoidHeartAddon.class, (addon, id) -> addon.register(new Registrar(id)));
+    }
+
+    /**
+     * Calls each entrypoint of that name in turn, telling which addon failed, since a stack trace through the loader rarely says.
+     */
+    public static <T> void callEach(String name, Class<T> type, BiConsumer<T, String> call)
+    {
+        for (EntrypointContainer<T> container : FabricLoader.getInstance().getEntrypointContainers(name, type))
+        {
+            var id = container.getProvider().getMetadata().getId();
+            try
+            {
+                call.accept(container.getEntrypoint(), id);
+            }
+            catch (RuntimeException | LinkageError failure)
+            {
+                throw new IllegalStateException("VoidHeart addon " + id + " failed in its " + name + " entrypoint", failure);
+            }
+            LOGGER.info("Registered VoidHeart addon " + id + " (" + name + ")");
+        }
+    }
+
+    private record Registrar(String addonId) implements VoidHeartRegistrar
+    {
+        @Override
+        public Essence essence(String path, EssenceDefinition definition)
+        {
+            return EssenceRegistry.registerAddon(Identifier.fromNamespaceAndPath(addonId, path), definition);
+        }
+
+        @Override
+        public Identifier glyph(String path, GlyphDefinition definition)
+        {
+            return AddonGlyphs.register(Identifier.fromNamespaceAndPath(addonId, path), definition);
+        }
+
+        @Override
+        public Identifier runeEffect(String path, RuneEffectHandler handler)
+        {
+            return AddonGlyphs.registerEffect(Identifier.fromNamespaceAndPath(addonId, path), handler);
+        }
+    }
+
+    private static final class Essences implements EssenceAccess
+    {
+        @Override
+        public Optional<Essence> get(Identifier id)
+        {
+            return EssenceRegistry.ESSENCE_REGISTRY.getOptional(id).filter(type -> type != EssenceRegistry.EMPTY).map(Essence.class::cast);
+        }
+
+        @Override
+        public List<Essence> all()
+        {
+            return EssenceRegistry.ESSENCE_REGISTRY.stream().filter(type -> type != EssenceRegistry.EMPTY).map(Essence.class::cast).toList();
+        }
+    }
+
+    private static final class Research implements ResearchAccess
+    {
+        @Override
+        public boolean exists(MinecraftServer server, Identifier research)
+        {
+            return Knowledge.tree(server.registryAccess()).containsKey(research);
+        }
+
+        @Override
+        public boolean isComplete(ServerPlayer player, Identifier research)
+        {
+            return Knowledge.of(player.level().getServer(), player.getUUID()).getCompleted().contains(research);
+        }
+
+        @Override
+        public boolean knowsBlueprint(ServerPlayer player, Identifier blueprint)
+        {
+            return Knowledge.of(player.level().getServer(), player.getUUID()).knowsBlueprint(blueprint);
+        }
+
+        @Override
+        public boolean teachBlueprint(ServerPlayer player, Identifier blueprint)
+        {
+            return BlessedContraptionItem.learn(player, blueprint);
+        }
+    }
+}

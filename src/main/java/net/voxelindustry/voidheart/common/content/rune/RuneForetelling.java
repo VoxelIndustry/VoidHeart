@@ -59,8 +59,8 @@ public final class RuneForetelling
         // A rune naming a target acts on blocks or items instead of on creatures
         var target = rune.single(GlyphRole.TARGET).orElse(null);
         lines.add(form(cast, tempering, laid, target));
-        var effects = cast.form() == Glyph.WARD ? RuneOutcome.pulse(cast.element(), tempering)
-                      : cast.spreads() ? RuneOutcome.spread(cast.element(), tempering, cast.form() == Glyph.GULLET)
+        var effects = cast.form().delivery() == FormDelivery.WARD ? RuneOutcome.pulse(cast.element(), cast.form(), tempering)
+                      : cast.spreads() ? RuneOutcome.spread(cast.element(), cast.form(), tempering, cast.form().delivery() == FormDelivery.GULLET)
                       : RuneOutcome.landing(cast.element(), cast.form(), tempering, RuneColour.PLAIN, 0);
         if (target == null)
         {
@@ -91,7 +91,7 @@ public final class RuneForetelling
         String name = trigger.getSerializedName();
         MutableComponent text = trigger == Glyph.ANSWER ? Component.translatable(KEY + "when.answer")
                                 : Component.translatable(KEY + "when", RuneText.phrase(trigger));
-        var detail = switch (trigger)
+        var detail = switch (trigger.kind())
         {
             case APPROACH -> Component.translatable(KEY + "when.detail." + name, number(RuneBalance.APPROACH_RADIUS));
             case HARM -> Component.translatable(KEY + "when.detail." + name, number(RuneBalance.HARM_RADIUS));
@@ -100,7 +100,7 @@ public final class RuneForetelling
             case BRINK, GLUT, SIGNAL -> Component.translatable(KEY + "when.detail." + name);
             case TIDE -> Component.translatable(KEY + "when.detail." + name, seconds(RuneBalance.TIDE_TICKS));
             case CONCORD -> Component.translatable(KEY + "when.detail." + name, seconds(RuneBalance.CONCORD_WINDOW));
-            default -> null;
+            case null, default -> null;
         };
         if (detail != null)
             text.append(Component.literal(" ")).append(detail);
@@ -118,24 +118,24 @@ public final class RuneForetelling
         if (target != null)
             text = targetForm(cast, target);
         // Scoured, a Void Bolt only cleanses what it strikes, and its hole cleanses rather than pulls
-        else if (cast.element() == Glyph.VOID && form == Glyph.BOLT && tempering.harms())
+        else if (cast.element() == Glyph.VOID && form.delivery() == FormDelivery.BOLT && tempering.harms())
             text = Component.translatable(KEY + "form.void_bolt", number(reach.reach()), number(reach.radius()));
-        else if (reach.lasts() > 0 && form != Glyph.WARD)
+        else if (reach.lasts() > 0 && form.delivery() != FormDelivery.WARD)
             text = Component.translatable(KEY + "form.hole" + (tempering.harms() ? "" : ".scoured"), number(reach.reach()), number(reach.radius()),
                     seconds(reach.lasts()));
-        else if (cast.element() == Glyph.OFFERING && form == Glyph.BEAM)
+        else if (cast.element() == Glyph.OFFERING && form.delivery() == FormDelivery.BEAM)
             text = Component.translatable(KEY + "form.tether", number(reach.reach()), seconds(tempering.ticks(RuneBalance.TETHER_TICKS)),
                     number(RuneOutcome.heal(RuneColour.PLAIN, tempering, RuneBalance.TETHER_HEAL)), seconds(RuneBalance.TETHER_PULSE_TICKS));
         else
-            text = switch (form)
+            text = switch (form.delivery())
             {
                 // A rune laid in the world touches from its face, as far as FaceRunes lets it, whatever its tempers
                 case TOUCH -> Component.translatable(KEY + "form.touch", number(laid ? RuneBalance.FACE_TOUCH_REACH : reach.reach()));
-                case BOLT, BEAM -> Component.translatable(KEY + "form." + form.getSerializedName(), number(reach.reach()));
+                case BOLT, BEAM -> Component.translatable(KEY + "form." + form.delivery().key(), number(reach.reach()));
                 case CHAIN -> Component.translatable(KEY + "form.chain", reach.links(), number(reach.radius()), number(reach.reach()));
                 // Laid in the world, a burst or a gullet opens around the rune itself rather than at a point ahead
-                case BURST, GULLET -> laid ? Component.translatable(KEY + "form." + form.getSerializedName() + ".laid", number(reach.radius()))
-                                           : Component.translatable(KEY + "form." + form.getSerializedName(), number(reach.radius()), number(reach.reach()));
+                case BURST, GULLET -> laid ? Component.translatable(KEY + "form." + form.delivery().key() + ".laid", number(reach.radius()))
+                                           : Component.translatable(KEY + "form." + form.delivery().key(), number(reach.radius()), number(reach.reach()));
                 case WARD -> Component.translatable(KEY + "form.ward", number(reach.radius()), seconds(reach.lasts()), seconds(RuneBalance.WARD_PULSE));
                 default -> Component.empty();
             };
@@ -151,13 +151,13 @@ public final class RuneForetelling
         int lane = WorldVerbs.reach(cast);
         String key = KEY + "form.target." + target.getSerializedName() + ".";
         if (target == Glyph.ITEM)
-            return switch (form)
+            return switch (form.delivery())
             {
                 case TOUCH -> Component.translatable(key + "touch");
-                case BOLT, BEAM -> Component.translatable(key + form.getSerializedName(), RuneBalance.TARGET_LINE_BLOCKS);
+                case BOLT, BEAM -> Component.translatable(key + form.delivery().key(), RuneBalance.TARGET_LINE_BLOCKS);
                 default -> Component.translatable(key + "around", RuneBalance.TARGET_ITEM_BURST_BLOCKS);
             };
-        return switch (form)
+        return switch (form.delivery())
         {
             case TOUCH -> Component.translatable(key + "touch");
             case BOLT -> Component.translatable(key + "bolt", lane);
@@ -204,6 +204,7 @@ public final class RuneForetelling
                 case RuneOutcome.PourBack pour -> Component.translatable(KEY + "effect.pour_back", pour.amount());
                 case RuneOutcome.FoldAround fold -> null;
                 case RuneOutcome.Gather gather -> Component.translatable(KEY + "effect.gather");
+                case RuneOutcome.Custom custom -> CustomEffects.describe(custom).copy();
             };
             if (part != null)
                 parts.add(part);
@@ -234,9 +235,10 @@ public final class RuneForetelling
 
     private static Component temperLine(RuneEffects.Cast cast, Glyph temper, boolean inVoid)
     {
-        String key = KEY + "temper." + temper.getSerializedName();
+        // An addon's temper says what it gives under its own name
+        String key = temper.isBuiltIn() ? KEY + "temper." + temper.getSerializedName() : temper.translationKey();
         int corruption = RuneBalance.corruption(temper);
-        MutableComponent gives = switch (temper)
+        MutableComponent gives = switch (temper.kind())
         {
             case SEARING -> Component.translatable(key + ".gives", number(RuneBalance.SEARING_STRENGTH));
             case STILL -> Component.translatable(key + ".gives", number(RuneBalance.STILL_DURATION));
@@ -246,17 +248,17 @@ public final class RuneForetelling
             case CLEAR -> Component.translatable(KEY + (cast.gives() ? "clear.gives" : "clear"));
             case FOULED -> Component.translatable(key + ".gives", number(RuneBalance.FOULED_STRENGTH));
             case TEETH -> Component.translatable(key + ".gives", number(RuneBalance.TEETH_STRENGTH));
-            default -> Component.translatable(key + ".gives");
+            case null, default -> Component.translatable(key + ".gives");
         };
-        @Nullable MutableComponent costs = switch (temper)
+        @Nullable MutableComponent costs = switch (temper.kind())
         {
             case SEARING -> Component.translatable(key + ".costs", number(RuneBalance.SEARING_DURATION));
             // A Still bolt flies slower; every other form gathers before it acts, for as long as the form line says
-            case STILL -> cast.form() == Glyph.BOLT ? Component.translatable(key + ".costs.bolt", number(RuneBalance.STILL_SPEED))
+            case STILL -> cast.form().delivery() == FormDelivery.BOLT ? Component.translatable(key + ".costs.bolt", number(RuneBalance.STILL_SPEED))
                                                     : Component.translatable(key + ".costs");
             case SCOURED -> Component.translatable(key + ".costs");
             case FOULED, TEETH -> Component.translatable(KEY + "corrupts", corruption);
-            default -> null;
+            case null, default -> null;
         };
         MutableComponent text = Component.translatable(KEY + "temper", RuneText.name(temper).copy().withStyle(ChatFormatting.WHITE),
                 gives.withStyle(ChatFormatting.DARK_AQUA));

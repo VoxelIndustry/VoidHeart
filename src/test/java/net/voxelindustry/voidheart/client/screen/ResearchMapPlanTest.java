@@ -37,7 +37,7 @@ class ResearchMapPlanTest
 
     static Stream<Arguments> trees()
     {
-        return Stream.of(Arguments.of("shipped", ResearchTrees.shipped()), Arguments.of("grown", ResearchTrees.grown()), Arguments.of("crowded", ResearchTrees.crowded()),
+        return Stream.of(Arguments.of("shipped", ResearchTrees.shipped()), Arguments.of("grown", ResearchTrees.grown()), Arguments.of("crowded", ResearchTrees.crowded()), Arguments.of("with addons", ResearchTrees.withAddons()),
                 Arguments.of("one constellation", oneConstellation()), Arguments.of("one research", oneResearch()));
     }
 

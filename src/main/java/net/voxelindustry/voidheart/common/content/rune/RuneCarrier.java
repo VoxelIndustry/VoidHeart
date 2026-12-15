@@ -2,7 +2,6 @@ package net.voxelindustry.voidheart.common.content.rune;
 
 import org.jspecify.annotations.Nullable;
 
-import java.util.EnumSet;
 import java.util.Set;
 
 import static net.voxelindustry.voidheart.common.content.rune.Glyph.*;
@@ -12,15 +11,15 @@ import static net.voxelindustry.voidheart.common.content.rune.Glyph.*;
  */
 public enum RuneCarrier
 {
-    STAFF(SlateSize.SUPREME, EnumSet.of(CAST), CAST),
-    WEAPON(SlateSize.GREATER, EnumSet.of(STRIKE, KILL, GLUT), null),
-    ARMOR(SlateSize.LESSER, EnumSet.of(WOUND, BRINK, FALL), null),
-    VOID_ARMOR(SlateSize.GREATER, EnumSet.of(CAST, WOUND), null),
+    STAFF(SlateSize.SUPREME, Set.of(CAST), CAST),
+    WEAPON(SlateSize.GREATER, Set.of(STRIKE, KILL, GLUT), null),
+    ARMOR(SlateSize.LESSER, Set.of(WOUND, BRINK, FALL), null),
+    VOID_ARMOR(SlateSize.GREATER, Set.of(CAST, WOUND), null),
     /** The Void Armor's flak cannon, which takes a staff's slate and casts it as a staff does. */
-    ASSAULT_STAFF(SlateSize.SUPREME, EnumSet.of(CAST), CAST),
-    BODY(SlateSize.LESSER, EnumSet.of(WOUND, BRINK, FALL, HEARTBREAK), null),
-    FACE(SlateSize.GREATER, EnumSet.of(TREAD, GAZE, APPROACH, HARM, SIGNAL), null),
-    COMPLEX_NODE(SlateSize.GREATER, EnumSet.of(TREAD, GAZE, APPROACH, HARM, SIGNAL, ANSWER, CONCORD, TIDE, REST, CHANGE), ANSWER);
+    ASSAULT_STAFF(SlateSize.SUPREME, Set.of(CAST), CAST),
+    BODY(SlateSize.LESSER, Set.of(WOUND, BRINK, FALL, HEARTBREAK), null),
+    FACE(SlateSize.GREATER, Set.of(TREAD, GAZE, APPROACH, HARM, SIGNAL), null),
+    COMPLEX_NODE(SlateSize.GREATER, Set.of(TREAD, GAZE, APPROACH, HARM, SIGNAL, ANSWER, CONCORD, TIDE, REST, CHANGE), ANSWER);
 
     private final SlateSize           largest;
     private final Set<Glyph>          triggers;

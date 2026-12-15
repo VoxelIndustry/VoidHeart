@@ -1,0 +1,48 @@
+package net.voxelindustry.voidheart.api;
+
+import net.voxelindustry.voidheart.api.essence.Essence;
+import net.voxelindustry.voidheart.api.essence.EssenceDefinition;
+import net.voxelindustry.voidheart.api.rune.GlyphDefinition;
+import net.voxelindustry.voidheart.api.rune.RuneEffectHandler;
+import net.minecraft.resources.Identifier;
+import org.jetbrains.annotations.ApiStatus;
+
+/**
+ * What an addon registers its content through, handed to {@link VoidHeartAddon#register}. It is only good during that call.
+ * <p>
+ * Research, discoveries and litanies' arrangements need no registrar: they are read from an addon's data, under {@code data/<namespace>/voidheart/research},
+ * {@code discovery} and {@code litany}, as VoidHeart's own are.
+ */
+@ApiStatus.Experimental
+@ApiStatus.NonExtendable
+public interface VoidHeartRegistrar
+{
+    /**
+     * The mod id of the addon being registered.
+     */
+    String addonId();
+
+    /**
+     * Registers an essence under the addon's own namespace, {@code <addonId>:<path>}. A server and its clients must run the same addons, which the game checks
+     * on joining.
+     *
+     * @throws IllegalArgumentException when the addon already registered an essence of that path
+     */
+    Essence essence(String path, EssenceDefinition definition);
+
+    /**
+     * Registers a glyph under the addon's own namespace. VoidHeart holds at most 64 glyphs, its own forty included, so register only those the addon needs.
+     *
+     * @return its id, which research lists to teach it
+     * @throws IllegalArgumentException when the addon already registered a glyph of that path, or its definition doesn't fit its role
+     * @throws IllegalStateException    when there is no room for another glyph
+     */
+    Identifier glyph(String path, GlyphDefinition definition);
+
+    /**
+     * Registers the handler of an addon's own rune effect, which its glyphs return as a {@link net.voxelindustry.voidheart.api.rune.RuneEffect.Custom}.
+     *
+     * @return the id those effects name
+     */
+    Identifier runeEffect(String path, RuneEffectHandler handler);
+}
