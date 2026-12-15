@@ -63,6 +63,8 @@ public class KeepPaceClientTest implements FabricClientGameTest
             expect(span.length == 2, "KEEP_PACE_AWAY should be from-to in minutes, was " + away);
             awayFrom = Integer.parseInt(span[0].trim());
             awayTo = Integer.parseInt(span[1].trim());
+            // The player leaves on a minute's sample, the first of which is minute 1, after the keep has found its ground
+            expect(awayFrom >= 1 && awayTo > awayFrom, "KEEP_PACE_AWAY should start at minute 1 or later and end after it starts, was " + away);
         }
         else
         {
