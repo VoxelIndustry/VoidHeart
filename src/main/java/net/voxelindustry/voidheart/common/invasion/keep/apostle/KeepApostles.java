@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBlock;
@@ -76,7 +77,9 @@ public final class KeepApostles
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
         {
-            if (entity.level() instanceof ServerLevel level && entity instanceof KeepTroop troop && !(troop instanceof Apostle) && !troop.isIllusion())
+            // Courts stand in the overworld alone; a troop fallen elsewhere is none of theirs
+            if (entity.level() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD && entity instanceof KeepTroop troop
+                    && !(troop instanceof Apostle) && !troop.isIllusion())
                 fallenNear(level, troop);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(server ->
@@ -147,9 +150,7 @@ public final class KeepApostles
         {
             if (keep.base() == KeepBreach.NO_BASE || !level.isPositionEntityTicking(hallCentre(keep)))
                 continue;
-            var record = keep.apostle();
-            if (record.unmade() != 0 && RESTORED.add(keep.node()) && !COURTS.containsKey(keep.node()))
-                restore(level, keep, record.unmade());
+            settle(level, keep);
             var court = COURTS.get(keep.node());
             if (court != null && !court.folds.isEmpty())
                 stepFolds(level, keep, court, now);
@@ -165,6 +166,17 @@ public final class KeepApostles
                     manifest(level, keep, player);
             }
         }
+    }
+
+    /**
+     * Puts back once the units a keep had turned when the world last closed, before anything else turns one or stands up its court, so the record of
+     * them is never written over while they still stand turned.
+     */
+    private static void settle(ServerLevel level, KeepBreach keep)
+    {
+        int unmade = keep.apostle().unmade();
+        if (unmade != 0 && RESTORED.add(keep.node()) && !COURTS.containsKey(keep.node()))
+            restore(level, keep, unmade);
     }
 
     private static boolean canManifest(KeepBreach keep, long now)
@@ -261,6 +273,7 @@ public final class KeepApostles
     /** Manifests a keep's Apostle in its top hall now, at the spot farthest from someone, whatever its stage and wait, for review. */
     public static @Nullable Apostle manifest(ServerLevel level, KeepBreach keep, @Nullable Entity from)
     {
+        settle(level, keep);
         var court = court(keep.node());
         var standing = living(level, court);
         if (standing != null)
@@ -566,6 +579,14 @@ public final class KeepApostles
         if (!(fallen.type().create(level, EntitySpawnReason.EVENT) instanceof KeepTroop troop))
             return;
         troop.snapTo(fallen.at().x, fallen.at().y, fallen.at().z, apostle.getYRot(), 0);
+        // A slab folded over where it fell since: it comes up beside it, or not at all
+        if (!level.noCollision(troop))
+        {
+            var room = room(level, troop);
+            if (room == null)
+                return;
+            troop.snapTo(room.x, room.y, room.z, apostle.getYRot(), 0);
+        }
         troop.addTag(KeepHolding.COURT_TAG + apostle.keepNode());
         troop.raise();
         level.addFreshEntity(troop);
@@ -578,6 +599,28 @@ public final class KeepApostles
                 30, 0.4, 0.05, 0.4, 0.1);
         level.playSound(null, troop.getX(), troop.getY(), troop.getZ(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 1.5F, 0.6F);
         level.playSound(null, apostle.getX(), apostle.getEyeY(), apostle.getZ(), apostle.getAmbientSound(), SoundSource.HOSTILE, 0.8F, 1.5F);
+    }
+
+    /** The nearest open cell beside or over where a troop stands, or null within a few blocks. */
+    private static @Nullable Vec3 room(ServerLevel level, Entity entity)
+    {
+        var box = entity.getBoundingBox();
+        for (int reach = 1; reach <= 3; reach++)
+        {
+            for (int dy = 0; dy <= 2; dy++)
+            {
+                for (int dx = -reach; dx <= reach; dx++)
+                {
+                    for (int dz = -reach; dz <= reach; dz++)
+                    {
+                        var to = new Vec3(Math.floor(entity.getX()) + dx + 0.5, Math.floor(entity.getY()) + dy, Math.floor(entity.getZ()) + dz + 0.5);
+                        if (level.noCollision(entity, box.move(to.subtract(entity.position()))))
+                            return to;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     /** A troop fallen within reach of a standing Apostle, which may raise it. */
@@ -629,8 +672,12 @@ public final class KeepApostles
     /** Turns one unit of a keep's hall now, if it isn't already moving or turned. */
     public static boolean turn(ServerLevel level, KeepBreach keep, int unit)
     {
+        // Nothing to turn until the hall and its court have risen
+        if (unit < 0 || unit >= HallUnmaking.of(keep.plan()).units().size() || !courtRisen(keep))
+            return false;
+        settle(level, keep);
         var court = court(keep.node());
-        if (court.folds.containsKey(unit) || unit < 0 || unit >= HallUnmaking.of(keep.plan()).units().size())
+        if (court.folds.containsKey(unit))
             return false;
         long now = level.getGameTime();
         court.folds.put(unit, new Fold(unit, now));
@@ -639,18 +686,27 @@ public final class KeepApostles
         return true;
     }
 
-    /** Folds every turned unit of a keep's hall back now, for review. */
-    public static void foldBack(ServerLevel level, KeepBreach keep)
+    /**
+     * Folds every turned unit of a keep's hall back now, for review.
+     *
+     * @return how many started back; one still turning out is left to land first
+     */
+    public static int foldBack(ServerLevel level, KeepBreach keep)
     {
         var court = COURTS.get(keep.node());
         if (court == null)
-            return;
+            return 0;
         long now = level.getGameTime();
+        int started = 0;
         for (var fold : court.folds.values())
         {
             if (fold.landed && !fold.back)
+            {
                 back(level, keep, fold, now);
+                started++;
+            }
         }
+        return started;
     }
 
     private static void stepFolds(ServerLevel level, KeepBreach keep, Court court, long now)
@@ -732,7 +788,7 @@ public final class KeepApostles
             if (was == null)
             {
                 // Clearing: only its own block, as the plan or the turn set it
-                if (block != KeepBlock.AIR && existing.getBlock() == KeepBlocks.state(codes[at]).getBlock())
+                if (block != KeepBlock.AIR && ownBlock(level, pos, existing, KeepBlocks.state(codes[at])))
                     level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), PLACE_FLAGS);
                 continue;
             }
@@ -756,6 +812,16 @@ public final class KeepApostles
             }
             shove(level, joint);
         }
+    }
+
+    /**
+     * Whether a block is still the one a unit set, its shape aside, as neighbours shape stairs and walls; not one someone set in its place turned
+     * another way.
+     */
+    private static boolean ownBlock(ServerLevel level, BlockPos pos, BlockState existing, BlockState expected)
+    {
+        return existing.getBlock() == expected.getBlock()
+                && Block.updateFromNeighbourShapes(existing, level, pos) == Block.updateFromNeighbourShapes(expected, level, pos);
     }
 
     /** Lifts whatever stands in a block just set out of it, to the nearest room beside or over it. */

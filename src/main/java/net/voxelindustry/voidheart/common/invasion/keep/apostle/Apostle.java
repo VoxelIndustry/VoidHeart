@@ -157,7 +157,7 @@ public class Apostle extends KeepTroop implements PartyBoss
     /** The parts of its fight under way, kept once begun. */
     public int parts()
     {
-        begun = ApostleFight.parts(getHealth() / getMaxHealth(), begun);
+        begun = ApostleFight.parts((double) getHealth() / getMaxHealth(), begun);
         return begun;
     }
 
@@ -285,7 +285,8 @@ public class Apostle extends KeepTroop implements PartyBoss
         @Override
         public boolean canContinueToUse()
         {
-            return ticks >= 0 || canUse();
+            // An unmade double never finishes its blow on the one who saw it
+            return ticks >= 0 && !isUnmade() || canUse();
         }
 
         @Override

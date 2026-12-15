@@ -5,12 +5,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -38,12 +40,14 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import java.util.List;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.ClientSettings;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.restoreClient;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.spawn;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.tp;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
@@ -75,46 +79,54 @@ public class ApostleClientTest implements FabricClientGameTest
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("difficulty normal");
-            server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("voidheart invasion breaking off");
-            server.runOnServer(ApostleClientTest::clearTaint);
-            hideGui(context, true);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                world.getConnection().waitForChunksRender();
+                freezeTime(server, "noon");
+                server.runCommand("difficulty normal");
+                server.runCommand("gamerule spawn_mobs false");
+                server.runCommand("voidheart invasion breaking off");
+                server.runOnServer(ApostleClientTest::clearTaint);
+                hideGui(context, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
-            var node = nearestNode(server);
-            server.runCommand("forceload add " + (node.x() - REACH) + " " + (node.z() - REACH) + " " + (node.x() + REACH) + " " + (node.z() + REACH));
-            String at = at(node);
-            server.runCommand(at);
-            server.runCommand(at + " stage city");
-            server.runCommand(at + " rise all");
-            server.runCommand("effect give @a minecraft:resistance 100000 4 true");
-            server.runCommand("effect give @a minecraft:saturation 100000 0 true");
+                var node = nearestNode(server);
+                server.runCommand("forceload add " + (node.x() - REACH) + " " + (node.z() - REACH) + " " + (node.x() + REACH) + " " + (node.z() + REACH));
+                String at = at(node);
+                server.runCommand(at);
+                server.runCommand(at + " stage city");
+                server.runCommand(at + " rise all");
+                server.runCommand("effect give @a minecraft:resistance 100000 4 true");
+                server.runCommand("effect give @a minecraft:saturation 100000 0 true");
 
-            var keep = keep(server, node);
-            var tear = KeepHolding.tearPos(keep);
-            waitFor(context, server, 200, "The keep's tear should hang in its top chamber",
-                    minecraft -> minecraft.overworld().getBlockEntity(tear) instanceof KeepTearTile);
-            expect(server.computeOnServer(minecraft -> KeepApostles.courtRisen(live(minecraft, node))), "The court's screens should rise with the City");
+                var keep = keep(server, node);
+                var tear = KeepHolding.tearPos(keep);
+                waitFor(context, server, 200, "The keep's tear should hang in its top chamber",
+                        minecraft -> minecraft.overworld().getBlockEntity(tear) instanceof KeepTearTile);
+                expect(server.computeOnServer(minecraft -> KeepApostles.courtRisen(live(minecraft, node))), "The court's screens should rise with the City");
 
-            server.runCommand("gamemode creative @a");
-            server.runCommand("kill @e[type=!player]");
-            corner(context, server, keep, 3);
-            world.getConnection().waitForChunksRender();
-            context.takeScreenshot("apostle-hall");
+                server.runCommand("gamemode creative @a");
+                server.runCommand("kill @e[type=!player]");
+                corner(context, server, keep, 3);
+                world.getConnection().waitForChunksRender();
+                context.takeScreenshot("apostle-hall");
 
-            var apostle = manifests(context, server, world, node, keep);
-            court(context, server, node, keep, apostle);
-            unmaking(context, server, world, node, keep);
-            fervour(context, server, node, keep);
-            falls(context, server, node, keep);
-            closes(context, server, node, keep);
+                var apostle = manifests(context, server, world, node, keep);
+                court(context, server, node, keep, apostle);
+                unmaking(context, server, world, node, keep);
+                fervour(context, server, node, keep);
+                falls(context, server, node, keep);
+                closes(context, server, node, keep);
 
-            server.runCommand("gamemode creative @a");
-            server.runCommand("forceload remove all");
-            server.runOnServer(ApostleClientTest::clearTaint);
-            hideGui(context, false);
+                server.runCommand("gamemode creative @a");
+                server.runCommand("forceload remove all");
+                server.runOnServer(ApostleClientTest::clearTaint);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 
@@ -423,21 +435,35 @@ public class ApostleClientTest implements FabricClientGameTest
         return minecraft.overworld().getEntitiesOfClass(Apostle.class, hallBox(keep), apostle -> apostle.isAlive() && apostle.isIllusion());
     }
 
-    /** Whether a unit's built side, the plan's or turned, stands in the world, judged by its body's blocks. */
+    /**
+     * Whether a unit's built side, the plan's or turned, stands in the world, judged by its body's blocks, each facing as it should, and whether the
+     * other side's body has gone from where this one leaves air.
+     */
     private static boolean stands(MinecraftServer minecraft, KeepBreach keep, HallUnmaking.Unit unit, boolean turned)
     {
         var level = minecraft.overworld();
         int[] codes = turned ? unit.to() : unit.from();
         for (int at : unit.body(turned))
         {
-            int place = unit.places()[at];
             if (KeepBlock.of(codes[at]) == KeepBlock.AIR)
                 continue;
-            var pos = new BlockPos(keep.x() + KeepPlan.x(place), keep.base() + KeepPlan.y(place), keep.z() + KeepPlan.z(place));
-            if (level.getBlockState(pos).getBlock() != KeepBlocks.state(codes[at]).getBlock())
+            var pos = posOf(keep, unit.places()[at]);
+            // Shaped by the same neighbours, so only a stair's shape may differ from the code's
+            var expected = Block.updateFromNeighbourShapes(KeepBlocks.state(codes[at]), level, pos);
+            if (Block.updateFromNeighbourShapes(level.getBlockState(pos), level, pos) != expected)
+                return false;
+        }
+        for (int at : unit.body(!turned))
+        {
+            if (KeepBlock.of(codes[at]) == KeepBlock.AIR && !level.getBlockState(posOf(keep, unit.places()[at])).isAir())
                 return false;
         }
         return true;
+    }
+
+    private static BlockPos posOf(KeepBreach keep, int place)
+    {
+        return new BlockPos(keep.x() + KeepPlan.x(place), keep.base() + KeepPlan.y(place), keep.z() + KeepPlan.z(place));
     }
 
     private static void expectStands(TestServerContext server, KeepBreach keep, HallUnmaking.Unit unit, boolean turned, String message)

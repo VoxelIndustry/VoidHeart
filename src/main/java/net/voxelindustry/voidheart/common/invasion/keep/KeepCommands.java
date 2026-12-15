@@ -141,6 +141,9 @@ public final class KeepCommands
         KeepOutposts.fellAll(level, keep);
         KeepGarrisons.disband(level, keep);
         KeepHolding.wave(level, keep).forEach(Entity::discard);
+        // Its hall put back and its court gone first, as closing does, so no turned unit is left with no record
+        net.voxelindustry.voidheart.common.invasion.keep.apostle.KeepApostles.closed(level, keep);
+        KeepHolding.court(level, keep).forEach(Entity::discard);
         KeepState.get(level).remove(keep.node());
         if (level.getBlockState(KeepHolding.tearPos(keep)).is(InvasionContent.KEEP_TEAR))
             level.removeBlock(KeepHolding.tearPos(keep), false);
@@ -576,9 +579,14 @@ public final class KeepCommands
         var keep = nearest(context);
         if (keep == null)
             return 0;
-        KeepApostles.foldBack(context.getSource().getLevel(), keep);
-        context.getSource().sendSuccess(() -> Component.literal("The hall folds back"), true);
-        return 1;
+        int started = KeepApostles.foldBack(context.getSource().getLevel(), keep);
+        if (started == 0)
+        {
+            context.getSource().sendFailure(Component.literal("Nothing of the hall stands turned to fold back"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal(started + " of the hall's units fold back"), true);
+        return started;
     }
 
     private static int apostleFervour(CommandContext<CommandSourceStack> context)
