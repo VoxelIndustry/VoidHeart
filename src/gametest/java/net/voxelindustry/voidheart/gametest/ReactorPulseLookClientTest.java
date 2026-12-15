@@ -69,7 +69,7 @@ public class ReactorPulseLookClientTest implements FabricClientGameTest
         context.getInput().pressKey(InputConstants.KEY_F1);
         aimFrom(context, server, 0.5, F, 10.5, 0.5, F + 0.8, 3.5, 3);
         context.waitTicks(5);
-        server.runCommand("voidheart energy reactor fail " + CORE.getX() + " " + CORE.getY() + " " + CORE.getZ() + " 60 50 fiery");
+        server.runCommand("voidheart energy reactor fail " + CORE.getX() + " " + CORE.getY() + " " + CORE.getZ() + " 60 50 stillness");
 
         waitFor(context, server, 20, "The player's gear should be stalled", minecraft -> player(minecraft).hasEffect(VoidHeartEffects.VOID_STALL));
         waitForClient(context, 20, "The client should be told what the pulse struck", minecraft -> PulseArcsRender.arcing(false) > 0);

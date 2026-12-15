@@ -12,7 +12,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
-import net.voxelindustry.voidheart.client.render.energy.LeapingArc;
 import net.voxelindustry.voidheart.common.energy.reactor.ReactorPulsePayload;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -28,9 +27,9 @@ import java.util.List;
  * wrap over an edge onto the next face; now and then one leaps to a neighbouring struck block. Dark pylons go on arcing in a short burst every few
  * seconds while a dead zone still covers them.
  * <p>
- * Render type: additive {@code GLOW}, writing no depth, so crossed planes and overlapping arcs blend in any order and nothing fights the face below,
- * {@value #FACE_OFFSET} off it. Per frame: at most {@value #MAX_DRAWN} blocks near the camera, a few live arcs each of about 30 quads, rebuilt from
- * their seeds; nothing cached beyond each block's planned strikes.
+ * Render type: additive {@code GLOW}, writing no depth, so overlapping arcs blend in any order and nothing fights the face below, {@value #FACE_OFFSET}
+ * off it. Each arc is one strip lying on its face, its pieces sharing their joints. Per frame: at most {@value #MAX_DRAWN} blocks near the camera, a
+ * few live arcs each of about 20 quads, rebuilt from their seeds; nothing cached beyond each block's planned strikes.
  */
 public final class PulseArcsRender
 {
@@ -39,8 +38,10 @@ public final class PulseArcsRender
     static final int CORE_RGB = 0xFFA89E;
 
     private static final float FACE_OFFSET   = 0.02F;
-    private static final float CORE_WIDTH    = 0.045F;
-    private static final float HALO_WIDTH    = 0.17F;
+    /** Half-widths: the core about half a block pixel across, the halo about a pixel and a half. */
+    private static final float CORE_WIDTH    = 0.015F;
+    private static final float HALO_WIDTH    = 0.045F;
+    private static final float END_WIDTH     = 0.35F;
     private static final float CORE_ALPHA    = 0.9F;
     private static final float HALO_ALPHA    = 0.6F;
     private static final float FLICKER       = 0.35F;
@@ -278,20 +279,43 @@ public final class PulseArcsRender
         return points;
     }
 
-    private static void path(PoseStack.Pose pose, VertexConsumer buffer, Vector3f origin, Direction face, List<float[]> points, float fade)
+    /** A joint of an arc, camera-relative, with the normal of the surface it lies on, or the way to the camera for one in the air. */
+    private record Joint(Vector3f pos, Vector3f normal)
     {
-        for (int i = 0; i + 1 < points.size(); i++)
-        {
-            var from = onBlock(origin, face, points.get(i)[0], points.get(i)[1]);
-            var to = onBlock(origin, face, points.get(i + 1)[0], points.get(i + 1)[1]);
-            segment(pose, buffer, from, to, faceNormal(face), fade);
-        }
     }
 
     /**
-     * A point of a face in its own coordinates, past its edge wrapped over onto the next face, all a hair off the block.
+     * An arc on a block, laid as one strip through its joints. Where a piece crosses a face's edge a joint is set on the edge, so the strip folds round
+     * it instead of cutting across the corner into the block.
      */
-    private static Vector3f onBlock(Vector3f origin, Direction face, float u, float v)
+    private static void path(PoseStack.Pose pose, VertexConsumer buffer, Vector3f origin, Direction face, List<float[]> points, float fade)
+    {
+        var joints = new ArrayList<Joint>();
+        for (int i = 0; i < points.size(); i++)
+        {
+            var point = points.get(i);
+            if (i > 0)
+            {
+                var previous = points.get(i - 1);
+                var crossings = new ArrayList<Float>();
+                for (int axis = 0; axis < 2; axis++)
+                    for (float edge = 0; edge <= 1; edge++)
+                        if ((previous[axis] - edge) * (point[axis] - edge) < 0)
+                            crossings.add((edge - previous[axis]) / (point[axis] - previous[axis]));
+                crossings.sort(null);
+                for (var t : crossings)
+                    joints.add(onBlock(origin, face, Mth.lerp(t, previous[0], point[0]), Mth.lerp(t, previous[1], point[1])));
+            }
+            joints.add(onBlock(origin, face, point[0], point[1]));
+        }
+        strip(pose, buffer, joints, fade, HALO_WIDTH, CORE_WIDTH);
+    }
+
+    /**
+     * A point of a face in its own coordinates, past its edge wrapped over onto the next face, all a hair off the block, with the normal of the face
+     * it ends up on.
+     */
+    private static Joint onBlock(Vector3f origin, Direction face, float u, float v)
     {
         var normal = faceNormal(face);
         var a = tangent(face, true);
@@ -308,12 +332,13 @@ public final class PulseArcsRender
         var over = Math.min(1, Math.abs(overU) + Math.abs(overV));
         point.sub(new Vector3f(normal).mul(over));
         if (over == 0)
+        {
             point.add(new Vector3f(normal).mul(FACE_OFFSET));
-        if (overU != 0)
-            point.add(new Vector3f(a).mul(Math.signum(overU) * FACE_OFFSET));
-        if (overV != 0)
-            point.add(new Vector3f(b).mul(Math.signum(overV) * FACE_OFFSET));
-        return point;
+            return new Joint(point, normal);
+        }
+        var outward = new Vector3f(a).mul(Math.signum(overU)).add(new Vector3f(b).mul(Math.signum(overV))).normalize();
+        point.add(new Vector3f(outward).mul(FACE_OFFSET));
+        return new Joint(point, outward);
     }
 
     private static Vector3f faceNormal(Direction face)
@@ -332,7 +357,7 @@ public final class PulseArcsRender
     }
 
     /**
-     * A jagged leap from the face of one struck block toward another.
+     * A jagged leap from the face of one struck block toward another, through the air, facing the camera.
      */
     private static void jump(PoseStack.Pose pose, VertexConsumer buffer, BlockPos from, BlockPos to, RandomSource random, float fade, Vec3 camera)
     {
@@ -341,17 +366,17 @@ public final class PulseArcsRender
         var axis = new Vector3f(end).sub(start);
         var side = new Vector3f(axis).cross(Math.abs(axis.normalize(new Vector3f()).y) > 0.9F ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0)).normalize();
         var up = new Vector3f(side).cross(axis).normalize();
-        int joints = Math.max(JOINTS, Mth.ceil(axis.length() * 3));
-        var previous = start;
-        for (int i = 1; i <= joints; i++)
+        int count = Math.max(JOINTS, Mth.ceil(axis.length() * 3));
+        var joints = new ArrayList<Joint>();
+        for (int i = 0; i <= count; i++)
         {
-            var point = new Vector3f(start).lerp(end, i / (float) joints);
-            if (i < joints)
+            var point = new Vector3f(start).lerp(end, i / (float) count);
+            if (i > 0 && i < count)
                 point.add(new Vector3f(side).mul((random.nextFloat() * 2 - 1) * JITTER * 2))
                         .add(new Vector3f(up).mul((random.nextFloat() * 2 - 1) * JITTER * 2));
-            segment(pose, buffer, previous, point, up, fade * 0.85F);
-            previous = point;
+            joints.add(facingCamera(point));
         }
+        strip(pose, buffer, joints, fade * 0.85F, HALO_WIDTH, CORE_WIDTH);
     }
 
     private static Vector3f faceToward(BlockPos from, BlockPos to, Vec3 camera)
@@ -363,26 +388,63 @@ public final class PulseArcsRender
                 (float) (from.getZ() + 0.5 + face.getStepZ() * (0.5 + FACE_OFFSET) - camera.z));
     }
 
-    /**
-     * One piece of an arc: a dark-red halo and a pale core, each two crossed planes, one of them lying on the face.
-     */
-    static void segment(PoseStack.Pose pose, VertexConsumer buffer, Vector3f from, Vector3f to, Vector3f normal, float fade)
+    /** A joint in the air, its strip turned to the camera, which stands at the origin of camera-relative space. */
+    private static Joint facingCamera(Vector3f point)
     {
-        segment(pose, buffer, from, to, normal, fade, HALO_WIDTH, CORE_WIDTH);
+        var toCamera = new Vector3f(point).negate();
+        return new Joint(point, toCamera.lengthSquared() < 1e-6F ? new Vector3f(0, 1, 0) : toCamera.normalize());
     }
 
-    static void segment(PoseStack.Pose pose, VertexConsumer buffer, Vector3f from, Vector3f to, Vector3f normal, float fade, float haloWidth, float coreWidth)
+    /**
+     * A short streak through the air facing the camera, as a spark's, in camera-relative space.
+     */
+    static void streak(PoseStack.Pose pose, VertexConsumer buffer, Vector3f from, Vector3f to, float fade, float haloWidth, float coreWidth)
     {
-        var direction = new Vector3f(to).sub(from);
-        if (direction.lengthSquared() < 1e-6F)
+        strip(pose, buffer, List.of(facingCamera(from), facingCamera(to)), fade, haloWidth, coreWidth);
+    }
+
+    /**
+     * An arc as one strip through its joints: a dark-red halo and a pale core, each lying flat on the surface under it. Neighbouring pieces share the
+     * edge at their joint, turned halfway between them, so the arc bends without gaps or overlaps that additive blending would show as breaks and knots.
+     * It narrows to its ends. Widths are half-widths.
+     */
+    private static void strip(PoseStack.Pose pose, VertexConsumer buffer, List<Joint> joints, float fade, float haloWidth, float coreWidth)
+    {
+        int count = joints.size();
+        if (count < 2)
             return;
-        direction.normalize();
-        var side = new Vector3f(direction).cross(normal);
-        if (side.lengthSquared() < 1e-4F)
-            side = new Vector3f(direction).cross(Math.abs(direction.y) > 0.9F ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0));
-        side.normalize();
-        var up = new Vector3f(side).cross(direction).normalize();
-        LeapingArc.ribbon(pose, buffer, from, to, side, up, haloWidth, ARGB.color(Math.round(255 * Math.min(1, HALO_ALPHA * fade)), HALO_RGB));
-        LeapingArc.ribbon(pose, buffer, from, to, side, up, coreWidth, ARGB.color(Math.round(255 * Math.min(1, CORE_ALPHA * fade)), CORE_RGB));
+        var sides = new Vector3f[count];
+        for (int i = 0; i < count; i++)
+        {
+            var before = joints.get(Math.max(0, i - 1)).pos();
+            var after = joints.get(Math.min(count - 1, i + 1)).pos();
+            var tangent = new Vector3f(after).sub(before);
+            var side = tangent.lengthSquared() < 1e-8F ? new Vector3f() : new Vector3f(tangent).cross(joints.get(i).normal());
+            sides[i] = side.lengthSquared() < 1e-8F ? (i > 0 ? sides[i - 1] : new Vector3f(0, 1, 0)) : side.normalize();
+        }
+        var halo = ARGB.color(Math.round(255 * Math.min(1, HALO_ALPHA * fade)), HALO_RGB);
+        var core = ARGB.color(Math.round(255 * Math.min(1, CORE_ALPHA * fade)), CORE_RGB);
+        for (var layer = 0; layer < 2; layer++)
+        {
+            var width = layer == 0 ? haloWidth : coreWidth;
+            var color = layer == 0 ? halo : core;
+            for (int i = 0; i + 1 < count; i++)
+            {
+                var a = joints.get(i).pos();
+                var b = joints.get(i + 1).pos();
+                var wa = new Vector3f(sides[i]).mul(width * taper(i, count));
+                var wb = new Vector3f(sides[i + 1]).mul(width * taper(i + 1, count));
+                buffer.addVertex(pose, a.x - wa.x, a.y - wa.y, a.z - wa.z).setColor(color);
+                buffer.addVertex(pose, a.x + wa.x, a.y + wa.y, a.z + wa.z).setColor(color);
+                buffer.addVertex(pose, b.x + wb.x, b.y + wb.y, b.z + wb.z).setColor(color);
+                buffer.addVertex(pose, b.x - wb.x, b.y - wb.y, b.z - wb.z).setColor(color);
+            }
+        }
+    }
+
+    /** How wide an arc is at a joint, narrowing to {@value #END_WIDTH} of itself at either end. */
+    private static float taper(int joint, int count)
+    {
+        return joint == 0 || joint == count - 1 ? END_WIDTH : 1;
     }
 }

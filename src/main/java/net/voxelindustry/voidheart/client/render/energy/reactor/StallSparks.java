@@ -48,8 +48,8 @@ public final class StallSparks
     private static final float BODY_RADIUS  = 0.28F;
     private static final float CRACKLE_VOLUME = 0.3F;
     /** About a block pixel wide, so a spark reads as a fleck of hot metal. */
-    private static final float HALO_WIDTH   = 0.09F;
-    private static final float CORE_WIDTH   = 0.03F;
+    private static final float HALO_WIDTH   = 0.035F;
+    private static final float CORE_WIDTH   = 0.012F;
 
     private record Spark(Vector3f origin, Vector3f velocity, long born, int life)
     {
@@ -175,8 +175,7 @@ public final class StallSparks
                 var head = relative(spark.at(age), camera);
                 var tail = relative(spark.at(Math.max(0, age - TAIL)), camera);
                 var fade = 1 - 0.6F * age / spark.life();
-                var normal = new Vector3f(head).sub(tail).cross(0, 1, 0);
-                PulseArcsRender.segment(pose, buffer, tail, head, normal.lengthSquared() < 1e-6F ? new Vector3f(1, 0, 0) : normal.normalize(), fade, HALO_WIDTH, CORE_WIDTH);
+                PulseArcsRender.streak(pose, buffer, tail, head, fade, HALO_WIDTH, CORE_WIDTH);
             }
         });
     }
