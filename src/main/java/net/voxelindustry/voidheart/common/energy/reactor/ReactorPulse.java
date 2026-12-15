@@ -35,10 +35,11 @@ public final class ReactorPulse
      * What the pulse struck, for the arcs drawn on blocks and the sparks on players.
      *
      * @param shutDown blocks it emptied, set back or darkened
+     * @param pylons   pylons and lanterns among them, which the dead zone keeps dark
      * @param fouled   bundles it fouled
      * @param stalled  players whose gear it stalled
      */
-    public record Struck(List<BlockPos> shutDown, List<BlockPos> fouled, List<UUID> stalled)
+    public record Struck(List<BlockPos> shutDown, List<BlockPos> pylons, List<BlockPos> fouled, List<UUID> stalled)
     {
     }
 
@@ -57,11 +58,12 @@ public final class ReactorPulse
     public static Struck strike(ServerLevel level, ReactorScar scar, boolean load)
     {
         var shutDown = new ArrayList<BlockPos>();
+        var pylons = new ArrayList<BlockPos>();
         var fouled = new ArrayList<BlockPos>();
         var stalled = new ArrayList<UUID>();
         var radius = scar.radius();
         if (radius <= 0)
-            return new Struck(shutDown, fouled, stalled);
+            return new Struck(shutDown, pylons, fouled, stalled);
 
         int reach = (int) Math.ceil(radius);
         int minChunkX = (scar.x() - reach) >> 4;
@@ -78,8 +80,12 @@ public final class ReactorPulse
                 for (var blockEntity : List.copyOf(chunk.getBlockEntities().values()))
                 {
                     var pos = blockEntity.getBlockPos();
-                    if (covers(scar, pos) && strikeBlockEntity(blockEntity))
+                    if (!covers(scar, pos))
+                        continue;
+                    if (strikeBlockEntity(blockEntity))
                         shutDown.add(pos.immutable());
+                    if (blockEntity instanceof AzuriumPylonTile)
+                        pylons.add(pos.immutable());
                 }
                 foul(level, chunk, scar, fouled);
             }
@@ -98,7 +104,9 @@ public final class ReactorPulse
             player.addEffect(new MobEffectInstance(VoidHeartEffects.VOID_STALL, ReactorBalance.PULSE_STALL_TICKS, 0, false, false, true));
             stalled.add(player.getUUID());
         }
-        return new Struck(shutDown, fouled, stalled);
+        var struck = new Struck(shutDown, pylons, fouled, stalled);
+        ReactorPulsePayload.send(level, scar, struck);
+        return struck;
     }
 
     private static boolean covers(ReactorScar scar, BlockPos pos)

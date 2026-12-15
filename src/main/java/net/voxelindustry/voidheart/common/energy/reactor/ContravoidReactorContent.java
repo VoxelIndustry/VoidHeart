@@ -77,6 +77,7 @@ public final class ContravoidReactorContent
                 new net.fabricmc.fabric.api.menu.v1.ExtendedMenuType<>(ReactorIntakeMenu::new, net.minecraft.core.BlockPos.STREAM_CODEC));
 
         ReactorScars.registerPayloads();
+        ReactorPulsePayload.register();
         ReactorScars.register();
         ReactorAftermaths.register();
     }
