@@ -87,6 +87,9 @@ public final class RisingPieceRender
         var existing = RISING.get(key);
         if (existing != null && existing.start == payload.start())
             return;
+        // The server rises one piece of a keep at a time, so one of its pieces still short of landing was replaced and never lands
+        RISING.values().removeIf(other -> other.origin.getX() == payload.x() && other.origin.getZ() == payload.z()
+                && other.piece.index() != payload.piece() && payload.start() - other.start < other.rise.landsAt());
         var piece = pieces.get(payload.piece());
         RISING.put(key, new Rising(new BlockPos(payload.x(), payload.base(), payload.z()), payload.seed(), piece, payload.start()));
     }

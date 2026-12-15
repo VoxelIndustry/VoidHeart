@@ -78,6 +78,8 @@ public final class KeepBreach
     private KeepHold hold = new KeepHold();
     private double nextOutpost;
     private ApostleRecord apostle = new ApostleRecord();
+    /** Its plan, held while it stands so that many sites never push each other's out of the shared caches; unsaved. */
+    private KeepPlan plan;
     /** Since when someone has stood within its sorties' reach, unsaved: -1 while nobody does. */
     private long   noticedFrom = -1;
 
@@ -131,7 +133,9 @@ public final class KeepBreach
     /** The fortress it raises: a keep's, or an outpost's smaller one. */
     public KeepPlan plan()
     {
-        return isOutpost() ? KeepPlan.outpost(seed) : KeepPlan.of(seed);
+        if (plan == null)
+            plan = isOutpost() ? KeepPlan.outpost(seed) : KeepPlan.of(seed);
+        return plan;
     }
 
     /** Minutes on its clock from which a keep plants its next outpost. */
