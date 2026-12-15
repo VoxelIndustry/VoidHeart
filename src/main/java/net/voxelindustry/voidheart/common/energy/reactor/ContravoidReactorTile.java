@@ -594,6 +594,14 @@ public class ContravoidReactorTile extends TileBase
         }
     }
 
+    /**
+     * What a failure burning this would leave, named for the countdown and Jade: a dead zone, and the essence's aftermath when there is one.
+     */
+    public static Component aftermathName(@Nullable ReactorEssence essence)
+    {
+        return Component.translatable("voidheart.reactor.aftermath." + (essence == null ? "none" : essence.name().toLowerCase(java.util.Locale.ROOT)));
+    }
+
     public Component statusLine()
     {
         return switch (cycle.phase())
@@ -601,7 +609,7 @@ public class ContravoidReactorTile extends TileBase
             case COLD -> Component.translatable(complete ? "voidheart.reactor.cold" : "voidheart.reactor.incomplete");
             case IGNITING -> Component.translatable("voidheart.reactor.igniting.progress", Math.round(cycle.charge() * 100F / ReactorBalance.IGNITION));
             case LIT -> Component.translatable("voidheart.reactor.lit", Math.round(averageOutput));
-            case FAILING -> Component.translatable("voidheart.reactor.failing", Math.max(1, (cycle.countdown() + 19) / 20));
+            case FAILING -> Component.translatable("voidheart.reactor.failing", Math.max(1, (cycle.countdown() + 19) / 20), aftermathName(burning));
             case COLLAPSING, FAILED -> Component.translatable("voidheart.reactor.collapsing");
         };
     }

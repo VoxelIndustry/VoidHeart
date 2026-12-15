@@ -424,6 +424,11 @@ public class ContravoidReactorClientTest implements FabricClientGameTest
         expect(counted[0] - counted[1] >= MEASURED - 2 && counted[0] - counted[1] <= MEASURED + 2, "The countdown should run a tick at a time, it went from "
                 + counted[0] + " to " + counted[1] + " in " + MEASURED + " ticks");
         server.runOnServer(minecraft -> expect(core(minecraft).lastOutput() == 0, "A dry reactor should give nothing"));
+        String status = server.computeOnServer(minecraft -> core(minecraft).statusLine().getString());
+        expect(status.contains("a dead zone and green wildfire"), "The countdown should name what a Fiery failure leaves, it reads: " + status);
+        aimFrom(context, server, 0.5, F, 3.2, 0.5, F + 1.5, 1.4, 3);
+        context.waitTicks(10);
+        context.takeScreenshot("reactor-jade-failing");
 
         context.getInput().pressKey(InputConstants.KEY_F1);
         aimFrom(context, server, 6, F + 3, -5, 0.5, F + 1, 0.5, 3);

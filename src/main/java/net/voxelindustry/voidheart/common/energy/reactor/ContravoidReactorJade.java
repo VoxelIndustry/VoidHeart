@@ -90,6 +90,8 @@ public final class ContravoidReactorJade
             tag.putDouble("burn", core.averageBurn());
             tag.putInt("countdown", core.cycle().countdown());
             tag.putInt("causes", core.cycle().causes());
+            if (core.burning() != null)
+                tag.putString("burning", core.burning().name());
             var intakes = core.intakes();
             for (var side = 0; side < intakes.size(); side++)
             {
@@ -159,6 +161,8 @@ public final class ContravoidReactorJade
             });
             if (data.getBooleanOr("powered", false))
                 tooltip.add(Component.translatable(MODID + ".jade.reactor.powered"));
+            if (phase == Phase.LIT || phase == Phase.FAILING)
+                tooltip.add(Component.translatable(MODID + ".jade.reactor.would_leave", ContravoidReactorTile.aftermathName(burning(data.getStringOr("burning", "")))));
 
             if (data.contains("own"))
                 return;
@@ -185,6 +189,17 @@ public final class ContravoidReactorJade
             if (Cause.CONTRAVOID_DRY.in(causes))
                 return "contravoid";
             return "essence";
+        }
+
+        private static @org.jspecify.annotations.Nullable ReactorEssence burning(String name)
+        {
+            try
+            {
+                return name.isEmpty() ? null : ReactorEssence.valueOf(name);
+            } catch (IllegalArgumentException unknown)
+            {
+                return null;
+            }
         }
 
         private static Phase parse(String name)
