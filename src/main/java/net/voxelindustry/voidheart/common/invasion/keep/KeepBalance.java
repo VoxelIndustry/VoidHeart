@@ -77,6 +77,8 @@ public final class KeepBalance
     /** Between one sortie's setting out and the next's, and how long someone must stay in reach before the first. */
     public static final int SORTIE_EVERY  = 20 * 60 * 4;
     public static final int SORTIE_NOTICE = 20 * 20;
+    /** How long after it set out a sortie's troops still out are taken back wherever they are, so a keep whose count of them went astray sends again. */
+    public static final int SORTIE_LASTS  = 20 * 60 * 6;
     /** How long a sortie marches before it fights where it is, how long it fights, and when anyone still out goes home regardless. */
     public static final int SORTIE_MARCH  = 20 * 60 * 2;
     public static final int SORTIE_FIGHT  = 20 * 90;
