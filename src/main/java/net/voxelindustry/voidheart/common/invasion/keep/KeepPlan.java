@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.invasion.keep;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import net.voxelindustry.voidheart.common.invasion.keep.apostle.HallUnmaking;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -861,6 +862,15 @@ public final class KeepPlan
             store.lamp(sign * 12, 2, 23, sign > 0 ? Compass.WEST : Compass.EAST);
             store.finish();
         }
+
+        // The Apostle's court: screens standing in the keep's top hall, which it swings about as it folds the hall
+        var court = new Laying("court", KeepStage.CITY, false);
+        for (int[] cell : HallUnmaking.screenCells())
+        {
+            for (int height = 0; height < HallUnmaking.SCREEN_HEIGHT; height++)
+                court.put(cell[0], HallUnmaking.FEET + height, cell[1], HallUnmaking.screenCode(height));
+        }
+        court.finish();
     }
 
     private void layHangar()

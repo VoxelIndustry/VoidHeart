@@ -95,6 +95,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenGuard>        FALLEN_GUARD;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenHallebardier> FALLEN_HALLEBARDIER;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.FallenKnight>       FALLEN_KNIGHT;
+    public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.apostle.Apostle>          APOSTLE;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista>       KEEP_BALLISTA;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.KeepTurret>         KEEP_TURRET;
     public static EntityType<net.voxelindustry.voidheart.common.invasion.keep.army.BallistaBolt>       BALLISTA_BOLT;
@@ -169,6 +170,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.depths.ColonyBell> COLONY_BELL;
     public static EntityType<net.voxelindustry.voidheart.common.content.depths.BuddedBell> BUDDED_BELL;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.DevouringMaw> DEVOURING_MAW;
+    public static EntityType<net.voxelindustry.voidheart.common.content.rune.CourtDouble> COURT_DOUBLE;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.RootSpread> ROOT_SPREAD;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.RimeGlaze> RIME_GLAZE;
     public static EntityType<net.voxelindustry.voidheart.common.content.rune.SwingChain> SWING_CHAIN;
@@ -303,6 +305,15 @@ public class VoidHeartEntities
                 .updateInterval(1)
                 .noSave()
                 .noSummon());
+        // The Apostle's Court's doubles: a player's size, never saved
+        COURT_DOUBLE = register("court_double", EntityType.Builder.<net.voxelindustry.voidheart.common.content.rune.CourtDouble>of(
+                        net.voxelindustry.voidheart.common.content.rune.CourtDouble::new, MobCategory.MISC)
+                .sized(0.6F, 1.8F)
+                .eyeHeight(1.62F)
+                .clientTrackingRange(10)
+                .noSave()
+                .noSummon());
+        FabricDefaultAttributeRegistry.register(COURT_DOUBLE, net.voxelindustry.voidheart.common.content.rune.CourtDouble.createAttributes());
         // Lies still under whoever took root
         ROOT_SPREAD = register("root_spread", EntityType.Builder.<net.voxelindustry.voidheart.common.content.rune.RootSpread>of(
                         net.voxelindustry.voidheart.common.content.rune.RootSpread::new, MobCategory.MISC)
@@ -605,6 +616,12 @@ public class VoidHeartEntities
                 .eyeHeight(2.1F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(FALLEN_KNIGHT, net.voxelindustry.voidheart.common.invasion.keep.army.FallenKnight.createAttributes());
+        // The keep's preacher, its hood high over a knight's helm, under the halls' four
+        APOSTLE = register("apostle", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.apostle.Apostle::new, MobCategory.MONSTER)
+                .sized(0.9F, 2.8F)
+                .eyeHeight(2.45F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(APOSTLE, net.voxelindustry.voidheart.common.invasion.keep.apostle.Apostle.createAttributes());
 
         KEEP_BALLISTA = register("keep_ballista", EntityType.Builder.of(net.voxelindustry.voidheart.common.invasion.keep.army.KeepBallista::new, MobCategory.MONSTER)
                 .sized(1.3F, 1.4F)

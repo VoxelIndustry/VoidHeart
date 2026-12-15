@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.invasion.keep;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.voxelindustry.voidheart.common.invasion.keep.apostle.ApostleRecord;
 
 import java.util.Arrays;
 import java.util.Optional;
@@ -42,12 +43,14 @@ public final class KeepBreach
             Codec.LONG.optionalFieldOf("last_reman", 0L).forGetter(KeepBreach::lastReman),
             SORTIE.forGetter(keep -> new long[] { keep.lastSortie, keep.sortieOut }),
             KeepHold.CODEC.optionalFieldOf("hold").forGetter(keep -> Optional.of(keep.hold)),
-            Codec.DOUBLE.optionalFieldOf("next_outpost", 0D).forGetter(KeepBreach::nextOutpost)
-    ).apply(instance, (node, x, z, brokeAt, seed, progress, outposts, base, raised, garrison, lastReman, sortie, hold, nextOutpost) ->
+            Codec.DOUBLE.optionalFieldOf("next_outpost", 0D).forGetter(KeepBreach::nextOutpost),
+            ApostleRecord.CODEC.optionalFieldOf("apostle").forGetter(keep -> Optional.of(keep.apostle))
+    ).apply(instance, (node, x, z, brokeAt, seed, progress, outposts, base, raised, garrison, lastReman, sortie, hold, nextOutpost, apostle) ->
     {
         var keep = new KeepBreach(node, x, z, brokeAt, seed, progress, outposts, base, raised);
         keep.hold = hold.orElseGet(KeepHold::new);
         keep.setNextOutpost(nextOutpost);
+        keep.apostle = apostle.orElseGet(ApostleRecord::new);
         keep.garrison = garrison.map(LongStream::toArray).orElseGet(() -> new long[0]);
         keep.lastReman = lastReman;
         keep.lastSortie = sortie[0];
@@ -71,6 +74,7 @@ public final class KeepBreach
     private int    sortieOut;
     private KeepHold hold = new KeepHold();
     private double nextOutpost;
+    private ApostleRecord apostle = new ApostleRecord();
     /** Its plan, held while it stands so that many sites never push each other's out of the shared caches; unsaved. */
     private KeepPlan plan;
     /** Since when someone has stood within its sorties' reach, unsaved: -1 while nobody does. */
@@ -267,6 +271,12 @@ public final class KeepBreach
     public void setSortieOut(int sortieOut)
     {
         this.sortieOut = Math.max(0, sortieOut);
+    }
+
+    /** What it remembers of its Apostle. */
+    public ApostleRecord apostle()
+    {
+        return apostle;
     }
 
     /** The fight for its top chamber. */

@@ -1,8 +1,10 @@
 -- Draws a keep's army: the Fallen Guard, Hallebardier and Knight, a Fallen's skull and thin limbs inside the worn, riveted plate of the lost world,
--- a tabard of its dark cloth front and back, and one texture of each's helm slit, lit amber, for its glow layer; and their spawn eggs.
+-- a tabard of its dark cloth front and back, and one texture of each's helm slit, lit amber, for its glow layer, a second of the slit burning
+-- white-hot and bled over the plate round it for the Apostle's fervour; and their spawn eggs.
 -- Run from the repository root:
 --   "/c/Program Files (x86)/Steam/steamapps/common/Aseprite/Aseprite.exe" -b [--script-param "out=<folder>"] --script ".claude/tools/keep_troops.lua"
--- out defaults to src/main/resources/assets/voidheart/textures and gets entity/keep/<rank>.png, entity/keep/<rank>_glow.png and
+-- out defaults to src/main/resources/assets/voidheart/textures and gets entity/keep/<rank>.png, entity/keep/<rank>_glow.png,
+-- entity/keep/<rank>_fervent.png and
 -- item/<rank>_spawn_egg.png. Each box of FallenSoldierModel is painted where its texOffs unwraps it: top and bottom side by side, then right, front,
 -- left and back in a row. Only the tabard, a flat plate, may hold clear texels; the glow textures are clear but for the slits.
 -- Each --script-param must come before --script, or the script runs without it.
@@ -46,6 +48,8 @@ local ROBE = hex("2A2430")
 local SLIT = hex("56381A")
 local AMBER = hex("FFB040")
 local AMBER_HOT = hex("FFE296")
+-- Fervour's light: the slit white-hot, bleeding a row up and down in amber
+local FERVENT_HOT = hex("FFF6D8")
 
 local function new()
   local img = Image(W, H, ColorMode.RGB)
@@ -152,14 +156,22 @@ local function skullFace(p, rect)
   end
 end
 
--- A slit across a helm's front at a row, dark amber, and its light in the glow texture
-local function slit(p, glow, rect, row, x0, x1, bar)
+-- A slit across a helm's front at a row, dark amber, its light in the glow texture, and in the fervent one burning white-hot, its light
+-- bled a row up and down short of its ends
+local function slit(p, glow, rect, row, x0, x1, bar, fervent)
   for x = x0, x1 do
     if not (bar and x == bar) then
       p.put(rect.x + x, rect.y + row, SLIT)
       glow.put(rect.x + x, rect.y + row, (x == x0 or x == x1) and AMBER or AMBER_HOT)
+      fervent.put(rect.x + x, rect.y + row, (x == x0 or x == x1) and AMBER_HOT or FERVENT_HOT)
+    end
+    if x > x0 and x < x1 then
+      fervent.put(rect.x + x, rect.y + row - 1, AMBER)
+      fervent.put(rect.x + x, rect.y + row + 1, AMBER)
     end
   end
+  fervent.put(rect.x + x0 - 1, rect.y + row, AMBER)
+  fervent.put(rect.x + x1 + 1, rect.y + row, AMBER)
 end
 
 -- A tabard, front and back alike, its hem ragged
@@ -205,9 +217,9 @@ local function figure(p)
 end
 
 local RANKS = {
-  hallebardier = function(p, glow)
+  hallebardier = function(p, glow, fervent)
     local helm = p.box(32, 0, 9, 5, 9, plate(3, false), 10)
-    slit(p, glow, helm.front, 3, 1, 7)
+    slit(p, glow, helm.front, 3, 1, 7, nil, fervent)
     p.box(68, 0, 7, 1, 3, plate(4, false), 11)
     p.box(24, 16, 9, 13, 5, coat, 12)
     p.box(76, 16, 4, 7, 4, coat, 13)
@@ -216,9 +228,9 @@ local RANKS = {
     p.box(98, 0, 1, 2, 2, steel, 16)
     p.box(104, 0, 1, 3, 1, steel, 17)
   end,
-  guard = function(p, glow)
+  guard = function(p, glow, fervent)
     local helm = p.box(32, 0, 9, 8, 9, plate(4, false), 20)
-    slit(p, glow, helm.front, 2, 1, 7)
+    slit(p, glow, helm.front, 2, 1, 7, nil, fervent)
     local snout = p.box(68, 0, 5, 4, 2, plate(5, false), 21)
     -- Breaths through the snout
     for _, h in ipairs({ { 1, 1 }, { 3, 1 }, { 2, 2 }, { 1, 3 }, { 3, 3 } }) do p.put(snout.front.x + h[1], snout.front.y + h[2], IRON_DARK) end
@@ -243,9 +255,9 @@ local RANKS = {
     end, 28)
     p.box(58, 36, 3, 3, 1, plate(9, false), 29)
   end,
-  knight = function(p, glow)
+  knight = function(p, glow, fervent)
     local helm = p.box(32, 0, 9, 9, 9, plate(5, true), 30)
-    slit(p, glow, helm.front, 3, 1, 7, 4)
+    slit(p, glow, helm.front, 3, 1, 7, 4, fervent)
     for _, h in ipairs({ { 6, 6 }, { 7, 6 }, { 6, 7 }, { 7, 7 } }) do p.put(helm.front.x + h[1], helm.front.y + h[2], IRON_DARK) end
     -- The crest, a ridge of the cloth stood on the crown
     p.box(68, 0, 1, 3, 7, function(face, x, y, w, h, r)
@@ -304,10 +316,13 @@ for name, paint in pairs(RANKS) do
   local glowImg = new()
   local p = painter(img, seeds[name])
   local glow = painter(glowImg, seeds[name])
+  local ferventImg = new()
+  local fervent = painter(ferventImg, seeds[name])
   figure(p)
   tabard(p, 52, 16, seeds[name] + 7)
-  paint(p, glow)
+  paint(p, glow, fervent)
   img:saveAs(OUT .. "/entity/keep/fallen_" .. name .. ".png")
   glowImg:saveAs(OUT .. "/entity/keep/fallen_" .. name .. "_glow.png")
+  ferventImg:saveAs(OUT .. "/entity/keep/fallen_" .. name .. "_fervent.png")
   egg(seeds[name]):saveAs(OUT .. "/item/fallen_" .. name .. "_spawn_egg.png")
 end

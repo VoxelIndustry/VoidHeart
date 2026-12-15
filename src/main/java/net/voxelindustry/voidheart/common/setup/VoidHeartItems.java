@@ -274,6 +274,7 @@ public class VoidHeartItems
         registerSpawnEgg("fallen_guard", VoidHeartEntities.FALLEN_GUARD);
         registerSpawnEgg("fallen_hallebardier", VoidHeartEntities.FALLEN_HALLEBARDIER);
         registerSpawnEgg("fallen_knight", VoidHeartEntities.FALLEN_KNIGHT);
+        registerSpawnEgg("apostle", VoidHeartEntities.APOSTLE);
         registerSpawnEgg("keep_sapper", VoidHeartEntities.KEEP_SAPPER);
         registerSpawnEgg("eye_maw", VoidHeartEntities.EYE_MAW);
         registerSpawnEgg("large_eye_maw", VoidHeartEntities.LARGE_EYE_MAW);

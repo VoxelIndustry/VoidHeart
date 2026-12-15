@@ -215,6 +215,14 @@ public final class RisingPieceRender
         }
     }
 
+    /** The height of the top of what a piece comes through at a column: the land, or the keep's floor for a piece inside it. */
+    private static int ground(ClientLevel level, Rising rising, int x, int z)
+    {
+        if (rising.piece.inside())
+            return rising.origin.getY() + rising.piece.ground();
+        return level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+    }
+
     private static void sound(ClientLevel level, Rising rising, net.minecraft.sounds.SoundEvent sound, float pitch)
     {
         level.playLocalSound(rising.centreX, rising.groundY + 1, rising.centreZ, sound, SoundSource.HOSTILE, SOUND_VOLUME, pitch, false);
@@ -230,7 +238,7 @@ public final class RisingPieceRender
             long cell = rising.outline.getLong(random.nextInt(rising.outline.size()));
             int x = rising.origin.getX() + (int) (cell >> 32);
             int z = rising.origin.getZ() + (int) cell;
-            int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            int top = ground(level, rising, x, z);
             var ground = level.getBlockState(new BlockPos(x, top - 1, z));
             double px = x + random.nextDouble();
             double pz = z + random.nextDouble();
@@ -253,7 +261,7 @@ public final class RisingPieceRender
             int dz = (int) cell;
             int x = rising.origin.getX() + dx;
             int z = rising.origin.getZ() + dz;
-            int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            int top = ground(level, rising, x, z);
             var ground = level.getBlockState(new BlockPos(x, top - 1, z));
             if (ground.isAir())
                 continue;
@@ -335,7 +343,7 @@ public final class RisingPieceRender
                 long cell = cells.getLong(at);
                 int dx = (int) (cell >> 32);
                 int dz = (int) cell;
-                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, rising.origin.getX() + dx, rising.origin.getZ() + dz);
+                int top = ground(level, rising, rising.origin.getX() + dx, rising.origin.getZ() + dz);
                 crackQuad(pose, buffer, dx, top + CRACK_LIFT, dz);
             }
         });
@@ -385,7 +393,7 @@ public final class RisingPieceRender
             this.piece = piece;
             this.start = start;
             rise = new PieceRise(seed, piece);
-            groundY = origin.getY() - 1;
+            groundY = origin.getY() + piece.ground() - 1;
 
             var columns = new LongOpenHashSet();
             var topColumns = new LongOpenHashSet();
