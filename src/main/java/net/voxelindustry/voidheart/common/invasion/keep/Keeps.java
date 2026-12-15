@@ -138,7 +138,7 @@ public final class Keeps
             if (keep.base() == KeepBreach.NO_BASE || keep.raised() == 0)
                 continue;
             double dx = entity.getX() - (keep.x() + 0.5), dz = entity.getZ() - (keep.z() + 0.5);
-            int walls = keep.isOutpost() ? KeepPlan.OUTPOST_RING : keep.stage() == KeepStage.KEEP ? KeepPlan.KEEP_HALF + KeepPlan.APRON : KeepPlan.CURTAIN;
+            int walls = keep.isOutpost() ? KeepPlan.OUTPOST_RING : keep.stage() == KeepStage.KEEP ? KeepPlan.APRON : KeepPlan.CURTAIN;
             if (Math.max(Math.abs(dx), Math.abs(dz)) > walls + 0.5)
                 continue;
             int[] span = keep.plan().span();
