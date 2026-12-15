@@ -12,8 +12,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * What a research is about, by id: making and gathering, useful devices, the repository itself, going elsewhere, what waits in the void, the ley script runes
- * are graved in, the creatures made at the organ,
- * the strains bred and set on the ground, or whatever an addon adds. How each looks is data, see {@link Constellations}.
+ * are graved in, the creatures made at the organ, how crystals grow, the strains bred and set on the ground, or whatever an addon adds. How each
+ * looks is data, see {@link Constellations}.
  * <p>
  * There is one instance per id, so constellations compare with {@code ==}. The mod's own sort first, in their order below, and any other after them by id,
  * which is the order the research map lays their islands out in.
@@ -29,10 +29,11 @@ public final class Constellation implements Comparable<Constellation>
     public static final Constellation DEITIES      = builtIn("deities");
     public static final Constellation RUNES        = builtIn("runes");
     public static final Constellation ABOMINATIONS = builtIn("abominations");
-    public static final Constellation GLEBE        = builtIn("glebe");
+    public static final Constellation CRYSTALLOGRAPHY = builtIn("crystallography");
+    public static final Constellation GLEBE           = builtIn("glebe");
 
     /** The mod's own, in the order the map lays them out. */
-    public static final List<Constellation> BUILT_IN = List.of(RITES, ARTIFICES, ARCHIVE, TRAVEL, DEITIES, RUNES, ABOMINATIONS, GLEBE);
+    public static final List<Constellation> BUILT_IN = List.of(RITES, ARTIFICES, ARCHIVE, TRAVEL, DEITIES, RUNES, ABOMINATIONS, CRYSTALLOGRAPHY, GLEBE);
 
     /** An id, where one without a namespace is the mod's own, as research files name them. */
     public static final Codec<Constellation> CODEC = Codec.STRING.comapFlatMap(Constellation::read, constellation ->

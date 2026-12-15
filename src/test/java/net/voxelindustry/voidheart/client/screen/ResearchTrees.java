@@ -33,6 +33,7 @@ final class ResearchTrees
     private static final Map<Constellation, String> NAMES = Map.ofEntries(Map.entry(Constellation.RITES, "The Rites"),
             Map.entry(Constellation.ARTIFICES, "Artifices"), Map.entry(Constellation.ARCHIVE, "The Archive"), Map.entry(Constellation.TRAVEL, "Art of Travel"),
             Map.entry(Constellation.DEITIES, "The Deities"), Map.entry(Constellation.RUNES, "The Graven Tongue"), Map.entry(Constellation.ABOMINATIONS, "Abominations"),
+            Map.entry(Constellation.CRYSTALLOGRAPHY, "Crystallography"),
             Map.entry(Constellation.GLEBE, "The Glebe"), Map.entry(ResearchTrees.HUSBANDRY, "Husbandry of the Deep"), Map.entry(ResearchTrees.TIDES, "Tides"));
 
     private ResearchTrees()
