@@ -96,6 +96,21 @@ public class ReactorPulseLookClientTest implements FabricClientGameTest
                 }
             expect(fouled > 0 && fouled < total, "Some of the " + total + " bundles should foul once the ripple has passed, " + fouled + " did");
         });
+
+        // The seam where its dead zone meets the ground, 32 blocks out, by night and by day
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        aimFrom(context, server, 6.5, F + 2, -38.5, 0.5, F, -28, 3);
+        context.waitTicks(5);
+        context.takeScreenshot("reactor-dead-edge-night");
+        context.waitTicks(3);
+        context.takeScreenshot("reactor-dead-edge-night-flicker");
+        freezeTime(server, "noon");
+        context.waitTicks(5);
+        context.takeScreenshot("reactor-dead-edge-noon");
+        aimFrom(context, server, 31.5, F + 1.6, 6.5, 26, F, 0.5, 3);
+        context.waitTicks(5);
+        context.takeScreenshot("reactor-dead-edge-close");
+        context.getInput().pressKey(InputConstants.KEY_F1);
     }
 
     private static void strike(ClientGameTestContext context, TestServerContext server, String time)

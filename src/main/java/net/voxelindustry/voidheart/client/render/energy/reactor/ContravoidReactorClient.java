@@ -26,6 +26,7 @@ public final class ContravoidReactorClient
         ClientPlayNetworking.registerGlobalReceiver(ReactorPulsePayload.TYPE, (payload, context) -> PulseArcsRender.receive(payload));
         LevelRenderEvents.COLLECT_SUBMITS.register(PulseArcsRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(StallSparks::collectSubmits);
+        LevelRenderEvents.COLLECT_SUBMITS.register(DeadZoneEdgeRender::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(StallSparks::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ShownReactorScars::tick);
     }
