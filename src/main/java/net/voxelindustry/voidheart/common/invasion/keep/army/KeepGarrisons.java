@@ -253,6 +253,7 @@ public final class KeepGarrisons
         }));
         troops.forEach(Entity::discard);
         KeepSortieMarch.disband(level, keep);
+        net.voxelindustry.voidheart.common.invasion.keep.wyvern.KeepWyverns.disband(level, keep);
         keep.clearGarrison();
         KeepState.get(level).changed();
     }

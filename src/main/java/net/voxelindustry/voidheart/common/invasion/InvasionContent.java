@@ -344,6 +344,7 @@ public final class InvasionContent
         net.voxelindustry.voidheart.common.invasion.keep.army.KeepGarrisons.install();
         net.voxelindustry.voidheart.common.invasion.keep.army.KeepSortieMarch.install();
         net.voxelindustry.voidheart.common.invasion.keep.KeepHolding.install();
+        net.voxelindustry.voidheart.common.invasion.keep.wyvern.KeepWyverns.install();
         net.voxelindustry.voidheart.common.invasion.keep.KeepOutposts.install();
         net.voxelindustry.voidheart.common.invasion.keep.apostle.KeepApostles.install();
         BreachSkies.install();

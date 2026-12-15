@@ -323,7 +323,9 @@ public final class KeepHolding
             String rest = tag.startsWith(WAVE_TAG) ? tag.substring(WAVE_TAG.length())
                     : tag.startsWith(SORTIE_TAG) ? tag.substring(SORTIE_TAG.length())
                     : tag.startsWith(POST_TAG) ? tag.substring(POST_TAG.length())
-                    : tag.startsWith(COURT_TAG) ? tag.substring(COURT_TAG.length()) : null;
+                    : tag.startsWith(COURT_TAG) ? tag.substring(COURT_TAG.length())
+                    : tag.startsWith(net.voxelindustry.voidheart.common.invasion.keep.wyvern.KeepWyverns.TAG)
+                            ? tag.substring(net.voxelindustry.voidheart.common.invasion.keep.wyvern.KeepWyverns.TAG.length()) : null;
             if (rest == null)
                 continue;
             int colon = rest.indexOf(':');

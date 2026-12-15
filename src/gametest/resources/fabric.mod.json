@@ -323,6 +323,7 @@
       "net.voxelindustry.voidheart.gametest.KeepClosingClientTest",
       "net.voxelindustry.voidheart.gametest.ApostleClientTest",
       "net.voxelindustry.voidheart.gametest.KeepOutpostClientTest",
+      "net.voxelindustry.voidheart.gametest.WyvernClientTest",
       "net.voxelindustry.voidheart.gametest.LeyFlowClientTest",
       "net.voxelindustry.voidheart.gametest.BreachAtSeaClientTest",
       "net.voxelindustry.voidheart.gametest.BreachFeedersClientTest",

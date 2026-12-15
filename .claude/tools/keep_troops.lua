@@ -274,6 +274,14 @@ local RANKS = {
     p.box(92, 0, 7, 1, 1, function(face, x, y, w, h, r) return speck(BRASS, r, 6) end, 37)
     p.box(108, 0, 1, 14, 2, steel, 38)
     p.box(114, 0, 1, 1, 1, steel, 39)
+    -- The lance it couches on a wyvern: a long wooden shaft, an iron vamplate edged in brass round the fist and a steel head
+    p.box(124, 0, 1, 30, 1, wood, 41)
+    p.box(92, 4, 4, 2, 4, function(face, x, y, w, h, r)
+      if face ~= "top" and face ~= "bottom" then return y == 0 and BRASS or speck(IRON, r, 5) end
+      if x == 0 or y == 0 or x == w - 1 or y == h - 1 then return BRASS end
+      return speck(IRON_DARK, r, 5)
+    end, 42)
+    p.box(118, 0, 1, 3, 1, steel, 43)
     p.box(36, 36, 7, 10, 1, function(face, x, y, w, h, r)
       if face == "front" then
         if x == 0 or x == w - 1 or y == 0 then return BRASS end

@@ -18,6 +18,10 @@ import net.voxelindustry.voidheart.common.invasion.keep.army.KeepGarrison;
 import net.voxelindustry.voidheart.common.invasion.keep.army.KeepGarrisons;
 import net.voxelindustry.voidheart.common.invasion.keep.army.KeepSortieMarch;
 import net.voxelindustry.voidheart.common.invasion.keep.army.KeepSorties;
+import net.voxelindustry.voidheart.common.invasion.keep.wyvern.KeepWyverns;
+import net.voxelindustry.voidheart.common.invasion.keep.wyvern.Wyvern;
+import net.voxelindustry.voidheart.common.invasion.keep.wyvern.WyvernBays;
+import net.voxelindustry.voidheart.common.invasion.keep.wyvern.WyvernTactics;
 import net.voxelindustry.voidheart.common.ley.LeyLattice;
 import org.jspecify.annotations.Nullable;
 
@@ -29,14 +33,20 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * {@code /voidheart invasion keep [where|clear|stage <stage>|rise [all|reset|piece <name>]|garrison [man|disband]|sortie [now|recall]|top
- * |suture [pay <amount>|unwind|wave|close]|outpost [plant [risen]|fall|top]|apostle [hall|manifest|court|unmake [unit]|foldback|fervour|slay|reset]]}: breaks the nearest node as a keep, reports on the nearest keep, removes it,
+ * |suture [pay <amount>|unwind|wave|close]|outpost [plant [risen]|fall|top]|apostle [hall|manifest|court|unmake [unit]|foldback|fervour|slay|reset]
+ * |wyvern [hangar|build <bay> <percent>|launch [bay]|breath|snatch|lance|down]]}: breaks the nearest node as a keep, reports on the nearest keep, removes it,
  * sets its clock to a stage, raises its fortress's pieces now, reports on, mans or sends away its garrison, sends or recalls a sortie, stands in its top
  * chamber, reports on, pays, unwinds, sends a wave against or closes its suture, or reports on its outposts, plants one, fells the nearest or stands on
  * its roof, or reports on its Apostle, stands in its hall, manifests it, casts its court, turns a part of its hall or folds it all back, preaches its
- * sermon, slays it or sends the next at once, for review.
+ * sermon, slays it or sends the next at once, or reports on its Wyverns, stands before its hangar, sets a bay's build, sends Wyverns out, sends the nearest
+ * on a pass at the caller or downs it, for review.
  */
 public final class KeepCommands
 {
+    /** How far before the hangar's bays {@code wyvern hangar} stands, between its front and the inner wall, and how high its eyes look down from. */
+    private static final int HANGAR_STANDOFF = 7;
+    private static final int HANGAR_EYE_LIFT = 1;
+
     private KeepCommands()
     {
     }
@@ -90,7 +100,20 @@ public final class KeepCommands
                         .then(literal("foldback").executes(KeepCommands::apostleFoldBack))
                         .then(literal("fervour").executes(KeepCommands::apostleFervour))
                         .then(literal("slay").executes(KeepCommands::apostleSlay))
-                        .then(literal("reset").executes(KeepCommands::apostleReset)));
+                        .then(literal("reset").executes(KeepCommands::apostleReset)))
+                .then(literal("wyvern")
+                        .executes(KeepCommands::wyverns)
+                        .then(literal("hangar").executes(KeepCommands::wyvernHangar))
+                        .then(literal("build").then(argument("bay", IntegerArgumentType.integer(0))
+                                .then(argument("percent", IntegerArgumentType.integer(0, 100)).executes(KeepCommands::wyvernBuild))))
+                        .then(literal("launch")
+                                .executes(context -> wyvernLaunch(context, -1))
+                                .then(argument("bay", IntegerArgumentType.integer(0))
+                                        .executes(context -> wyvernLaunch(context, IntegerArgumentType.getInteger(context, "bay")))))
+                        .then(literal("breath").executes(context -> wyvernPass(context, WyvernTactics.Move.BREATH)))
+                        .then(literal("snatch").executes(context -> wyvernPass(context, WyvernTactics.Move.SNATCH)))
+                        .then(literal("lance").executes(context -> wyvernPass(context, WyvernTactics.Move.LANCE)))
+                        .then(literal("down").executes(KeepCommands::wyvernDown)));
     }
 
     private static int breakNearest(CommandContext<CommandSourceStack> context)
@@ -616,6 +639,152 @@ public final class KeepCommands
         if (outpost.isEmpty())
             context.getSource().sendFailure(Component.literal("No outpost stands"));
         return outpost.orElse(null);
+    }
+
+    private static int wyverns(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        var level = context.getSource().getLevel();
+        long now = level.getGameTime();
+        var bays = KeepWyverns.bays(keep.plan());
+        var out = new StringBuilder("Wyverns due ").append(WyvernBays.due(keep.stage(), keep.outposts())).append(" of ").append(bays.size());
+        for (int bay = 0; bay < bays.size(); bay++)
+        {
+            long state = keep.wyvern(bay);
+            out.append("; bay ").append(bay).append(' ');
+            if (state == WyvernBays.NEVER)
+                out.append("empty");
+            else if (state == WyvernBays.FLYING)
+                out.append("flying");
+            else
+                out.append("building ").append(Math.round(WyvernBays.built(state, now) * 100)).append('%');
+        }
+        for (var wyvern : KeepWyverns.all(level, keep))
+            out.append("\nBay ").append(wyvern.bay()).append(": ").append(wyvern.phase().name().toLowerCase(Locale.ROOT)).append(" at ")
+                    .append(wyvern.blockPosition().toShortString()).append(", ").append((int) wyvern.getHealth()).append('/').append((int) wyvern.getMaxHealth())
+                    .append(wyvern.rider() != null ? ", ridden" : "").append(wyvern.carried() != null ? ", carrying" : "");
+        context.getSource().sendSuccess(() -> Component.literal(out.toString()), false);
+        return 1;
+    }
+
+    private static int wyvernHangar(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        var bays = KeepWyverns.bays(keep.plan());
+        if (keep.base() == KeepBreach.NO_BASE || bays.isEmpty())
+        {
+            context.getSource().sendFailure(Component.literal(bays.isEmpty() ? "This keep has no hangar" : "The keep's ground hasn't been loaded yet"));
+            return 0;
+        }
+        // Before the first bay, between the pillars either side of it: the hangar is too wide to see whole from the gap before it
+        var first = KeepGarrisons.postPos(keep, keep.plan().posts().get(bays.getInt(0)));
+        var last = first;
+        // Before the hangar's open front, looking in at its bays
+        // The hangar opens toward the plan's south, turned with the rest of the keep
+        int[] out = KeepPlan.turned(0, 1, keep.plan().turns());
+        double x = (first.getX() + last.getX()) / 2.0 + 0.5 + out[0] * HANGAR_STANDOFF;
+        double z = (first.getZ() + last.getZ()) / 2.0 + 0.5 + out[1] * HANGAR_STANDOFF;
+        float facing = (float) Math.toDegrees(Math.atan2(out[0], -out[1]));
+        context.getSource().getEntityOrException().teleportTo(context.getSource().getLevel(), x, first.getY() + HANGAR_EYE_LIFT, z, java.util.Set.of(), facing, 15, true);
+        context.getSource().sendSuccess(() -> Component.literal("Before the keep's hangar, at its first bay"), true);
+        return 1;
+    }
+
+    private static int wyvernBuild(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        int bay = IntegerArgumentType.getInteger(context, "bay");
+        if (bay >= KeepWyverns.bays(keep.plan()).size())
+        {
+            context.getSource().sendFailure(Component.literal("No such bay"));
+            return 0;
+        }
+        int percent = IntegerArgumentType.getInteger(context, "percent");
+        KeepWyverns.buildTo(context.getSource().getLevel(), keep, bay, percent / 100F);
+        context.getSource().sendSuccess(() -> Component.literal("Bay " + bay + " built to " + percent + "%"), true);
+        return 1;
+    }
+
+    private static int wyvernLaunch(CommandContext<CommandSourceStack> context, int bay)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        var level = context.getSource().getLevel();
+        int sent = 0;
+        int bays = KeepWyverns.bays(keep.plan()).size();
+        int due = WyvernBays.due(keep.stage(), keep.outposts());
+        for (int each = 0; each < bays; each++)
+        {
+            if ((bay < 0 ? each < due : each == bay) && KeepWyverns.launchNow(level, keep, each))
+                sent++;
+        }
+        int count = sent;
+        if (count == 0)
+            context.getSource().sendFailure(Component.literal("No bay could send a Wyvern"));
+        else
+            context.getSource().sendSuccess(() -> Component.literal("Sent " + count + " Wyvern" + (count == 1 ? "" : "s") + " out"), true);
+        return count;
+    }
+
+    private static int wyvernPass(CommandContext<CommandSourceStack> context, WyvernTactics.Move move) throws CommandSyntaxException
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        var level = context.getSource().getLevel();
+        var foe = context.getSource().getPlayerOrException();
+        var wyvern = nearestWyvern(level, keep, foe);
+        if (wyvern == null)
+        {
+            context.getSource().sendFailure(Component.literal("No Wyvern of this keep flies"));
+            return 0;
+        }
+        if (!wyvern.foe(foe) || !wyvern.forcePass(level, foe, move))
+        {
+            context.getSource().sendFailure(Component.literal("The Wyvern can't make that pass at you here"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("A Wyvern sets out on a " + move.name().toLowerCase(Locale.ROOT) + " pass"), true);
+        return 1;
+    }
+
+    private static int wyvernDown(CommandContext<CommandSourceStack> context)
+    {
+        var keep = nearest(context);
+        if (keep == null)
+            return 0;
+        var level = context.getSource().getLevel();
+        var at = context.getSource().getEntity();
+        var wyvern = nearestWyvern(level, keep, at);
+        if (wyvern == null)
+        {
+            context.getSource().sendFailure(Component.literal("No Wyvern of this keep flies"));
+            return 0;
+        }
+        var source = at instanceof net.minecraft.world.entity.player.Player player ? level.damageSources().playerAttack(player) : level.damageSources().genericKill();
+        wyvern.hurtServer(level, source, Float.MAX_VALUE);
+        context.getSource().sendSuccess(() -> Component.literal("Downed the Wyvern of bay " + wyvern.bay()), true);
+        return 1;
+    }
+
+    private static @Nullable Wyvern nearestWyvern(ServerLevel level, KeepBreach keep, @Nullable Entity near)
+    {
+        Wyvern best = null;
+        for (var wyvern : KeepWyverns.all(level, keep))
+        {
+            if (wyvern.isDowned() || wyvern.phase() == Wyvern.Phase.ASSEMBLING)
+                continue;
+            if (best == null || near != null && wyvern.distanceToSqr(near) < best.distanceToSqr(near))
+                best = wyvern;
+        }
+        return best;
     }
 
     private static @Nullable KeepBreach nearest(CommandContext<CommandSourceStack> context)
