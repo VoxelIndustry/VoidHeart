@@ -407,6 +407,14 @@ public class ModelsProvider extends FabricModelProvider
         var trellis = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.TRELLIS;
         generator.createCrossBlock(trellis, BlockModelGenerators.PlantType.NOT_TINTED);
         generator.registerSimpleFlatItemModel(trellis);
+
+        var bench = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GRAFTING_BENCH;
+        var benchTextures = new TextureMapping()
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(bench, "_top"))
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(bench, "_side"))
+                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(VoidHeartBlocks.VOIDSTONE_POLISHED));
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(bench,
+                plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(bench, benchTextures, generator.modelOutput))));
     }
 
     /**

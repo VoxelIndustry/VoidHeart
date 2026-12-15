@@ -1,6 +1,9 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -12,6 +15,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
@@ -19,6 +23,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.voxelindustry.voidheart.common.item.LoreBlockItem;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
+import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -28,12 +33,18 @@ public final class GlebeContent
     /** Ground a glebe grows on without a Trellis: natural soil and stone, never built materials. */
     public static final TagKey<Block> GLEBE_GROUND = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "glebe_ground"));
 
+    /** The research that shows a strain's hidden genes at the bench. */
+    public static final Identifier HIDDEN_SEED = Identifier.fromNamespaceAndPath(MODID, "the_hidden_seed");
+
     public static DataComponentType<Genome> GENOME;
     public static Block                     GLEBE_CARPET;
     public static Block                     VOID_WEED;
     public static Block                     TRELLIS;
     public static Item                      SCION;
     public static Item                      SICKLE;
+    public static Block                     GRAFTING_BENCH;
+    public static BlockEntityType<GraftingBenchTile> GRAFTING_BENCH_TILE;
+    public static ExtendedMenuType<GraftingBenchMenu, BlockPos> GRAFTING_BENCH_MENU;
 
     private GlebeContent()
     {
@@ -71,6 +82,15 @@ public final class GlebeContent
                 .noOcclusion()
                 .ignitedByLava()
                 .sound(SoundType.BAMBOO_WOOD), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".trellis.lore"));
+
+        GRAFTING_BENCH = VoidHeartBlocks.registerBlock("grafting_bench", GraftingBenchBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .strength(2.5F, 6F)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.STONE), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".grafting_bench.lore"));
+        VoidHeartTiles.registerTile(GRAFTING_BENCH_TILE = FabricBlockEntityTypeBuilder.create(GraftingBenchTile::new, GRAFTING_BENCH).build(), "grafting_bench");
+        GRAFTING_BENCH_MENU = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "grafting_bench"),
+                new ExtendedMenuType<>(GraftingBenchMenu::new, BlockPos.STREAM_CODEC));
 
         SCION = VoidHeartItems.registerItem("scion", properties -> new ScionItem(properties.component(GENOME, WildStock.PLAIN)));
         SICKLE = VoidHeartItems.registerItem("sickle", properties -> new SickleItem(properties.durability(250), MODID + ".sickle.lore"));

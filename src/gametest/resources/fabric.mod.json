@@ -11,6 +11,7 @@
     "fabric-client-gametest": [
       "net.voxelindustry.voidheart.gametest.OculusTableClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeClientTest",
+      "net.voxelindustry.voidheart.gametest.GraftingBenchClientTest",
       "net.voxelindustry.voidheart.gametest.AdvancementsClientTest",
       "net.voxelindustry.voidheart.gametest.OculusControlsClientTest",
       "net.voxelindustry.voidheart.gametest.OculusRemoteChunksClientTest",

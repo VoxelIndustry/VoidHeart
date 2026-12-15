@@ -1,0 +1,17 @@
+{
+  "tier": 2,
+  "constellation": "glebe",
+  "icon": "voidheart:grafting_bench",
+  "insight_cost": 6,
+  "knowledge_cost": 180,
+  "knowledge_per_second": 0.75,
+  "requires": [
+    "voidheart:first_furrow"
+  ],
+  "unlocks": [
+    "voidheart:grafting_bench"
+  ],
+  "recipes": [
+    "voidheart:grafting_bench"
+  ]
+}

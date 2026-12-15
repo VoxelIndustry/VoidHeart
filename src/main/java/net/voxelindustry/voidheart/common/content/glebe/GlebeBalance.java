@@ -47,6 +47,13 @@ public final class GlebeBalance
     /** How far round a Trellis its setter's glebes may grow over built materials, in blocks each way. */
     public static final int TRELLIS_REACH = 8;
 
+    /** How long a graft takes at the bench, in ticks. */
+    public static final int GRAFT_TICKS    = 200;
+    /** Offering a graft costs, paid as it begins: fifteen experience points' worth. */
+    public static final int GRAFT_OFFERING = 150;
+    /** Offering the bench holds ahead, enough for two grafts. */
+    public static final int GRAFT_TANK     = 2 * GRAFT_OFFERING;
+
     private GlebeBalance()
     {
     }
