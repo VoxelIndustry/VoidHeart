@@ -1,9 +1,11 @@
 package net.voxelindustry.voidheart.common.invasion.keep;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.stream.LongStream;
 
 /**
@@ -13,6 +15,12 @@ public final class KeepBreach
 {
     /** A base not yet found, before the keep's ground was first loaded. */
     public static final int NO_BASE = Integer.MIN_VALUE;
+
+    /** When its last sortie set out and how many of it are still out, loaded or not, saved flat beside its other fields. */
+    private static final MapCodec<long[]> SORTIE = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Codec.LONG.optionalFieldOf("last_sortie", 0L).forGetter(sortie -> sortie[0]),
+            Codec.LONG.optionalFieldOf("sortie_out", 0L).forGetter(sortie -> sortie[1])
+    ).apply(instance, (last, out) -> new long[] { last, out }));
 
     public static final Codec<KeepBreach> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.LONG.fieldOf("node").forGetter(KeepBreach::node),
@@ -24,15 +32,17 @@ public final class KeepBreach
             Codec.INT.optionalFieldOf("outposts", 0).forGetter(KeepBreach::outposts),
             Codec.INT.optionalFieldOf("base", NO_BASE).forGetter(KeepBreach::base),
             Codec.INT.optionalFieldOf("raised", 0).forGetter(KeepBreach::raised),
-            Codec.LONG_STREAM.optionalFieldOf("garrison", LongStream.empty()).forGetter(keep -> LongStream.of(keep.garrison)),
+            // A stream is read once, so the field is optional with no shared default
+            Codec.LONG_STREAM.optionalFieldOf("garrison").forGetter(keep -> Optional.of(LongStream.of(keep.garrison))),
             Codec.LONG.optionalFieldOf("last_reman", 0L).forGetter(KeepBreach::lastReman),
-            Codec.LONG.optionalFieldOf("last_sortie", 0L).forGetter(KeepBreach::lastSortie)
-    ).apply(instance, (node, x, z, brokeAt, seed, progress, outposts, base, raised, garrison, lastReman, lastSortie) ->
+            SORTIE.forGetter(keep -> new long[] { keep.lastSortie, keep.sortieOut })
+    ).apply(instance, (node, x, z, brokeAt, seed, progress, outposts, base, raised, garrison, lastReman, sortie) ->
     {
         var keep = new KeepBreach(node, x, z, brokeAt, seed, progress, outposts, base, raised);
-        keep.garrison = garrison.toArray();
+        keep.garrison = garrison.map(LongStream::toArray).orElseGet(() -> new long[0]);
         keep.lastReman = lastReman;
-        keep.lastSortie = lastSortie;
+        keep.lastSortie = sortie[0];
+        keep.sortieOut = (int) Math.max(0, sortie[1]);
         return keep;
     }));
 
@@ -49,6 +59,7 @@ public final class KeepBreach
     private long[] garrison = new long[0];
     private long   lastReman;
     private long   lastSortie;
+    private int    sortieOut;
     /** Since when someone has stood within its sorties' reach, unsaved: -1 while nobody does. */
     private long   noticedFrom = -1;
 
@@ -184,6 +195,17 @@ public final class KeepBreach
     public void setLastSortie(long lastSortie)
     {
         this.lastSortie = lastSortie;
+    }
+
+    /** How many of its last sortie are still out, loaded or not: counted as it sets out, and down as each is killed or falls back into the keep. */
+    public int sortieOut()
+    {
+        return sortieOut;
+    }
+
+    public void setSortieOut(int sortieOut)
+    {
+        this.sortieOut = Math.max(0, sortieOut);
     }
 
     public long noticedFrom()

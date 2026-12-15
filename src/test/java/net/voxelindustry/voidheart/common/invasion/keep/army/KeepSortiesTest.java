@@ -139,4 +139,16 @@ class KeepSortiesTest
         }
         return targets;
     }
+
+    @Test
+    void aKeepWaitsOnItsLastSortieWhileAnyOfItIsOutLoadedOrNot()
+    {
+        long now = 100_000;
+        assertThat(KeepSorties.lastIsOver(now, now - 10, 0)).isTrue();
+        assertThat(KeepSorties.lastIsOver(now, now - KeepBalance.SORTIE_EVERY, 2)).isFalse();
+        assertThat(KeepSorties.lastIsOver(now, now - KeepBalance.SORTIE_LASTS, 2)).isTrue();
+        assertThat(KeepSorties.overdue(now, now - KeepBalance.SORTIE_LASTS + 1)).isFalse();
+        assertThat(KeepBalance.SORTIE_LASTS).as("a sortie marches and fights before it is taken back")
+                .isGreaterThan(KeepBalance.SORTIE_MARCH + KeepBalance.SORTIE_FIGHT);
+    }
 }

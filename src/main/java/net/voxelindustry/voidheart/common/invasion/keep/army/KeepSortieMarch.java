@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.invasion.keep.army;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -27,11 +28,13 @@ import java.util.List;
 /**
  * Sends each loaded keep's sorties out as {@link KeepSorties} plans them: once someone has stood within its reach a while and its last sortie is long
  * enough gone, a muster forms in its courtyard, marches round its walls to them and fights there, then walks home and falls back into the keep. One sortie
- * of a keep is out at a time. Its troops carry a tag naming their keep, saved with them, and their own orders.
+ * of a keep is out at a time, loaded or not: the keep counts its troops out and down as each is killed or falls back in, and those still out long after
+ * are taken back once loaded. Its troops carry tags naming their keep and when they set out, saved with them, and their own orders.
  */
 public final class KeepSortieMarch
 {
     static final String TAG = "voidheart_keep_sortie:";
+    static final String SET_OUT = "voidheart_keep_sortie_at:";
     private static final int EVERY = 20;
     /** How far past its reach a keep's sortie is looked for. */
     private static final int STRAY = 64;
@@ -49,6 +52,62 @@ public final class KeepSortieMarch
             if (level.dimension() == Level.OVERWORLD && level.getGameTime() % EVERY == 0)
                 tick(level);
         });
+        ServerEntityEvents.ENTITY_UNLOAD.register(KeepSortieMarch::gone);
+    }
+
+    /** Counts a sortie's troop down as it is killed or falls back into the keep, not as its ground unloads. */
+    private static void gone(Entity entity, ServerLevel level)
+    {
+        var reason = entity.getRemovalReason();
+        if (reason == null || !reason.shouldDestroy())
+            return;
+        long node = tagged(entity, TAG);
+        if (node == Long.MIN_VALUE)
+            return;
+        var keeps = KeepState.get(level);
+        var keep = keeps.get(node);
+        if (keep == null || keep.sortieOut() <= 0 || setOut(entity) != keep.lastSortie())
+            return;
+        keep.setSortieOut(keep.sortieOut() - 1);
+        keeps.changed();
+    }
+
+    /** The number after a tag's prefix on an entity, or {@link Long#MIN_VALUE} without one. */
+    private static long tagged(Entity entity, String prefix)
+    {
+        for (var tag : entity.entityTags())
+        {
+            if (!tag.startsWith(prefix))
+                continue;
+            try
+            {
+                return Long.parseLong(tag.substring(prefix.length()));
+            }
+            catch (NumberFormatException ignored)
+            {
+                return Long.MIN_VALUE;
+            }
+        }
+        return Long.MIN_VALUE;
+    }
+
+    /** When a troop's sortie set out, or its keep's last sortie for one that set out before this was kept. */
+    private static long setOut(Entity entity)
+    {
+        return tagged(entity, SET_OUT);
+    }
+
+    /** Takes back what is loaded of a keep's sorties past their time, or of one before its last. */
+    private static void takeBackOverdue(ServerLevel level, KeepBreach keep, long now)
+    {
+        for (var mob : members(level, keep))
+        {
+            long setOut = setOut(mob);
+            if (setOut == Long.MIN_VALUE)
+                setOut = keep.lastSortie();
+            if (setOut != keep.lastSortie() || KeepSorties.overdue(now, setOut))
+                mob.discard();
+        }
     }
 
     private static void tick(ServerLevel level)
@@ -61,6 +120,7 @@ public final class KeepSortieMarch
         {
             if (keep.base() == KeepBreach.NO_BASE || !KeepSorties.sallies(keep.stage()))
                 continue;
+            takeBackOverdue(level, keep, now);
             var plan = KeepPlan.of(keep.seed());
             if (!level.isPositionEntityTicking(musterPos(keep, plan)))
                 continue;
@@ -72,7 +132,8 @@ public final class KeepSortieMarch
             }
             if (keep.noticedFrom() < 0)
                 keep.setNoticedFrom(now);
-            if (!KeepSorties.due(now, keep.lastSortie(), keep.noticedFrom()) || !members(level, keep).isEmpty())
+            if (!KeepSorties.due(now, keep.lastSortie(), keep.noticedFrom()) || !KeepSorties.lastIsOver(now, keep.lastSortie(), keep.sortieOut())
+                    || !members(level, keep).isEmpty())
                 continue;
             launch(level, keep, plan, target);
             keeps.changed();
@@ -139,12 +200,14 @@ public final class KeepSortieMarch
             mob.finalizeSpawn(level, level.getCurrentDifficultyAt(at), EntitySpawnReason.EVENT, null);
             mob.setPersistenceRequired();
             mob.addTag(TAG + keep.node());
+            mob.addTag(SET_OUT + now);
             if (mob instanceof KeepTroop troop)
                 troop.setOrders(SortieOrders.of(keep.node(), keepColumn, targetPos, way, now));
             level.addFreshEntity(mob);
             sortie.add(mob);
         }
         keep.setLastSortie(now);
+        keep.setSortieOut(sortie.size());
         keep.setNoticedFrom(-1);
         KeepState.get(level).changed();
         level.playSound(null, at, VoidHeartSounds.KEEP_SORTIE_HORN, SoundSource.HOSTILE, 8, 1);
@@ -180,6 +243,7 @@ public final class KeepSortieMarch
     public static void disband(ServerLevel level, KeepBreach keep)
     {
         members(level, keep).forEach(Entity::discard);
+        keep.setSortieOut(0);
         int reach = KeepSorties.reach(keep.stage()) + STRAY;
         var area = new AABB(keep.x(), level.getMinY(), keep.z(), keep.x(), level.getMaxY(), keep.z()).inflate(reach, 0, reach);
         level.getEntitiesOfClass(SapperCharge.class, area, charge -> true).forEach(Entity::discard);
