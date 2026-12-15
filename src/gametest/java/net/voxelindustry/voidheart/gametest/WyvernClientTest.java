@@ -291,6 +291,12 @@ public class WyvernClientTest implements FabricClientGameTest
             var wyvern = downedOf(minecraft, node);
             return wyvern != null && wyvern.phase() == Wyvern.Phase.WRECK;
         });
+        server.runOnServer(minecraft ->
+        {
+            var knight = minecraft.overworld().getEntity(knightId);
+            expect(knight instanceof FallenKnight fallen && fallen.isFightingOn() && fallen.getTarget() == player(minecraft),
+                    "Its Knight should fight on afoot against whoever downed its Wyvern");
+        });
         context.waitTicks(10);
         var wreck = server.computeOnServer(minecraft -> downedOf(minecraft, node).position());
         server.runCommand("gamemode creative @a");
@@ -306,7 +312,16 @@ public class WyvernClientTest implements FabricClientGameTest
             expect(!scrap.isEmpty(), "The wreck should let fall its scrap");
             var knight = level.getEntity(knightId);
             expect(knight instanceof FallenKnight fallen && fallen.isAlive() && !fallen.isPassenger(), "Its Knight should have jumped clear and live on");
-            System.out.println("[Wyvern] Knight afoot at " + knight.blockPosition().toShortString() + ", targeting " + ((FallenKnight) knight).getTarget());
+            System.out.println("[Wyvern] Knight afoot at " + knight.blockPosition().toShortString() + ", its post waiting " + ((FallenKnight) knight).isFightingOn());
+        });
+        server.runCommand("gamemode survival @a");
+        server.runOnServer(GameTestKit::heal);
+        waitFor(context, server, 20 * 20, "Its Knight should strike the player afoot", minecraft -> player(minecraft).getHealth() < HEALTH);
+        server.runCommand("gamemode creative @a");
+        waitFor(context, server, KNIGHT_CALM, "With nobody left to fight, its Knight should take up its bay as its post", minecraft ->
+        {
+            var knight = minecraft.overworld().getEntity(knightId);
+            return knight instanceof FallenKnight fallen && !fallen.isFightingOn() && fallen.post() != null;
         });
         waitFor(context, server, WyvernBalance.WRECK_TICKS + 100, "The wreck should crumble in time", minecraft -> downedOf(minecraft, node) == null);
     }
@@ -330,6 +345,8 @@ public class WyvernClientTest implements FabricClientGameTest
     }
 
     /** Looks over the player's shoulder, so a pass shows the Wyvern and whom it passes at, not the fire on the screen. */
+    /** The Knight's few seconds of calm before it takes up its post, and the while its foe takes to drop it. */
+    private static final int   KNIGHT_CALM   = 20 * 20;
     private static final float ASIDE_DEGREES = 28;
     private static final float ASIDE_PITCH = 12;
 

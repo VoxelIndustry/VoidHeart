@@ -67,9 +67,14 @@ public abstract class KeepTroop extends VoidMonster
     public static final double LEASH = 24;
     private static final double AT_POST_RANGE = 0.8;
     private static final float  FACE_TURN    = 12;
+    /** How long it stands with nobody to fight, fighting on where it fell, before it takes up its post again. */
+    static final int            FIGHT_ON_CALM = 100;
 
     private @Nullable BlockPos     post;
     private float                  postYaw;
+    /** The post it takes up once it has fought on with nobody left to fight, unhorsed far from it, and how long it has stood idle. */
+    private @Nullable BlockPos     postAfter;
+    private int                    calmFor;
     private @Nullable SortieOrders orders;
     /** The way up the keep while it climbs to its top in a wave, and the stop it walks to next. */
     private @Nullable List<BlockPos> climb;
@@ -131,6 +136,26 @@ public abstract class KeepTroop extends VoidMonster
         this.postYaw = yaw;
     }
 
+    /**
+     * Fights on where it is, with no post to hold it back, against a foe if it has one, and once it has stood a while with nobody to fight, takes up a post
+     * it keeps to after.
+     */
+    public void fightOn(BlockPos after, float yaw, @Nullable LivingEntity foe)
+    {
+        post = null;
+        postAfter = after.immutable();
+        postYaw = yaw;
+        calmFor = 0;
+        if (foe != null && foe.isAlive() && canAttack(foe))
+            setTarget(foe);
+    }
+
+    /** Whether it is fighting on, its post waiting until it has nobody to fight. */
+    public boolean isFightingOn()
+    {
+        return postAfter != null;
+    }
+
     public @Nullable BlockPos post()
     {
         return post;
@@ -185,6 +210,8 @@ public abstract class KeepTroop extends VoidMonster
         }
         if (orders != null)
             followOrders(level);
+        if (postAfter != null)
+            fightingOn();
         if (post != null && getTarget() != null && distanceToSqr(Vec3.atBottomCenterOf(post)) > LEASH * LEASH)
             setTarget(null);
         boolean atPost = isAtPost();
@@ -195,6 +222,23 @@ public abstract class KeepTroop extends VoidMonster
             yBodyRot = yaw;
         }
         setPose(AT_POST, atPost);
+    }
+
+    /** Takes up its waiting post once nobody has been left to fight a while. */
+    private void fightingOn()
+    {
+        var target = getTarget();
+        if (target != null && (!target.isAlive() || !canAttack(target)))
+        {
+            setTarget(null);
+            target = null;
+        }
+        calmFor = target != null ? 0 : calmFor + 1;
+        if (calmFor < FIGHT_ON_CALM)
+            return;
+        post = postAfter;
+        postAfter = null;
+        calmFor = 0;
     }
 
     /** Turns from marching to fighting to going home as its sortie's clock and foes say. */
@@ -444,6 +488,11 @@ public abstract class KeepTroop extends VoidMonster
             output.store("keep_post", BlockPos.CODEC, post);
             output.putFloat("keep_post_yaw", postYaw);
         }
+        if (postAfter != null)
+        {
+            output.store("keep_post_after", BlockPos.CODEC, postAfter);
+            output.putFloat("keep_post_yaw", postYaw);
+        }
         if (orders != null)
             output.store("keep_sortie", SortieOrders.CODEC, orders);
         if (climb != null)
@@ -458,6 +507,7 @@ public abstract class KeepTroop extends VoidMonster
     {
         super.readAdditionalSaveData(input);
         post = input.read("keep_post", BlockPos.CODEC).orElse(null);
+        postAfter = input.read("keep_post_after", BlockPos.CODEC).orElse(null);
         postYaw = input.getFloatOr("keep_post_yaw", 0);
         orders = input.read("keep_sortie", SortieOrders.CODEC).orElse(null);
         climb = input.read("keep_climb", BlockPos.CODEC.listOf()).orElse(null);

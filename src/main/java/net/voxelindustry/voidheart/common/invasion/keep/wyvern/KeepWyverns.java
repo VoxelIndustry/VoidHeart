@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -188,7 +189,7 @@ public final class KeepWyverns
     }
 
     /** Its Knight jumped clear of a downed Wyvern: it fights on afoot, then keeps to the hangar, its post the bay. */
-    static void dismounted(ServerLevel level, Wyvern wyvern, FallenKnight knight)
+    static void dismounted(ServerLevel level, Wyvern wyvern, FallenKnight knight, @Nullable LivingEntity foe)
     {
         var keep = KeepState.get(level).get(wyvern.keepNode());
         if (keep == null || wyvern.bay() < 0)
@@ -198,7 +199,7 @@ public final class KeepWyverns
         if (wyvern.bay() >= bays.size())
             return;
         var post = plan.posts().get(bays.getInt(wyvern.bay()));
-        knight.setPost(KeepGarrisons.postPos(keep, post), KeepGarrisons.yaw(post));
+        knight.fightOn(KeepGarrisons.postPos(keep, post), KeepGarrisons.yaw(post), foe);
     }
 
     /** Sends a keep's Wyverns away, as the keep is cleared or raised again for review. */

@@ -468,7 +468,7 @@ public class Wyvern extends FloatingEye implements Talons
         var side = Vec3.directionFromRotation(0, getYRot() + 90).scale(0.5);
         knight.setDeltaMovement(side.x, 0.4, side.z);
         knight.needsSync = true;
-        KeepWyverns.dismounted(level, this, knight);
+        KeepWyverns.dismounted(level, this, knight, downedBy != null && downedBy.getEntity() instanceof LivingEntity downer ? downer : getTarget());
     }
 
     private double aboveGround()
