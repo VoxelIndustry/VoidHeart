@@ -55,9 +55,9 @@ public class DaedalusMobsClientTest implements FabricClientGameTest
     private static final int SPACING = 6;
     private static final int CLOSE_FOV = 45;
     private static final int DEFAULT_FOV = 70;
-    // Full netherite with Protection IV everywhere leaves 0.64 * 0.36 of a 60 hit, and 0.36 of anything that ignores armor
-    private static final float RUSH_ON_NETHERITE = 14.69F;
-    private static final float CREEP_ON_NETHERITE = 2.59F;
+    // Full netherite with Protection IV everywhere leaves 0.376 * 0.36 of a 22 hit, 0.264 * 0.36 of an 8 hit, and 0.36 of anything that ignores armor
+    private static final float RUSH_ON_NETHERITE = 2.98F;
+    private static final float CREEP_ON_NETHERITE = 0.76F;
     private static final float LANCE_ON_PROTECTION = 2.88F;
 
     private record Pose(String name, EntityType<? extends Mob> type, double height, Consumer<Mob> setup, boolean side)
@@ -355,13 +355,13 @@ public class DaedalusMobsClientTest implements FabricClientGameTest
             expect(player.getHealth() == player.getMaxHealth(), "A short look must not set off the rush, health " + player.getHealth());
         });
 
-        // A full stare: the rush lands for about fifteen through Protection IV netherite
+        // A full stare: the rush lands for about three through Protection IV netherite
         waitFor(context, server, 200, "The stalker should go back behind", minecraft -> first(minecraft, VoidHeartEntities.STALKING_WRAITH).phase() == Phase.STALK);
         lookAtStalker(server);
         waitFor(context, server, 40, "The stalker should notice the stare", minecraft -> first(minecraft, VoidHeartEntities.STALKING_WRAITH).phase() == Phase.STARE);
         context.waitTicks(WraithStalk.CONTACT_TICKS - 4);
         context.takeScreenshot("daedalus-stalker-stare-full");
-        waitFor(context, server, 40, "The stalker should rush", minecraft -> first(minecraft, VoidHeartEntities.STALKING_WRAITH).phase() == Phase.RUSH);
+        waitFor(context, server, 40 + WraithStalk.WINDUP_TICKS, "The stalker should rush", minecraft -> first(minecraft, VoidHeartEntities.STALKING_WRAITH).phase() == Phase.RUSH);
         context.waitTicks(2);
         context.takeScreenshot("daedalus-stalker-rush");
         waitFor(context, server, 40, "The rush should end", minecraft -> first(minecraft, VoidHeartEntities.STALKING_WRAITH).phase() == Phase.RECOVER);
@@ -385,7 +385,7 @@ public class DaedalusMobsClientTest implements FabricClientGameTest
         lookAtStalker(server);
         raiseShield(context, server);
         var blockedAt = new String[1];
-        waitFor(context, server, 80, "The stalker should rush the shield", minecraft ->
+        waitFor(context, server, 80 + WraithStalk.WINDUP_TICKS, "The stalker should rush the shield", minecraft ->
         {
             var wraith = first(minecraft, VoidHeartEntities.STALKING_WRAITH);
             if (wraith.phase() == Phase.RUSH)

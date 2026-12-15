@@ -64,13 +64,13 @@ class FaceTriggersTest
     }
 
     @Test
-    void aSearingRuneRestsLonger()
+    void aSearingRuneRestsNoLonger()
     {
         var plain = rune(new Placement(FIERY, 0, 0, 0), new Placement(TOUCH, 2, 0, 0), new Placement(TREAD, 3, 0, 0));
         var searing = plain.with(new Placement(SEARING, 0, 1, 0));
 
         assertThat(FaceTriggers.rest(plain)).isEqualTo(RuneBalance.FACE_REST_TICKS);
-        assertThat(FaceTriggers.rest(searing)).isGreaterThan(RuneBalance.FACE_REST_TICKS);
+        assertThat(FaceTriggers.rest(searing)).isEqualTo(RuneBalance.FACE_REST_TICKS);
         assertThat(FaceTriggers.rested(100, 100)).isTrue();
         assertThat(FaceTriggers.rested(99, 100)).isFalse();
     }

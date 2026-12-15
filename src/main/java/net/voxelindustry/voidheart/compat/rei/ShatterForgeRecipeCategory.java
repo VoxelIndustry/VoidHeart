@@ -51,13 +51,16 @@ public class ShatterForgeRecipeCategory implements DisplayCategory<ShatterForgeR
         int centerX = bounds.getCenterX();
         int rowY = bounds.y + 8;
 
-        widgets.add(Widgets.createSlot(new Point(centerX - 41, rowY)).entries(display.getInputEntries().isEmpty() ? List.of() : display.getInputEntries().get(0)).markInput());
+        // One slot to each source pillar, side by side before the arrow
+        var inputs = display.getInputEntries();
+        for (var i = 0; i < inputs.size(); i++)
+            widgets.add(Widgets.createSlot(new Point(centerX - 41 - 18 * (inputs.size() - 1 - i), rowY)).entries(inputs.get(i)).markInput());
         widgets.add(Widgets.createArrow(new Point(centerX - 12, rowY)).animationDurationTicks(display.getTime()));
         widgets.add(Widgets.createResultSlotBackground(new Point(centerX + 24, rowY)));
         widgets.add(Widgets.createSlot(new Point(centerX + 24, rowY)).entries(display.getOutputEntries().isEmpty() ? List.of() : display.getOutputEntries().get(0)).disableBackground().markOutput());
 
         widgets.add(Widgets.createLabel(new Point(centerX, rowY + 26),
-                        Component.translatable(MODID + ".shatter_forge_crafting.monoliths", display.getMonolithCount()))
+                        Component.translatable(MODID + ".shatter_forge_crafting.pairs", display.getMonolithCount()))
                 .centered().noShadow().color(0xFF404040, 0xFFBBBBBB));
         widgets.add(Widgets.createLabel(new Point(centerX, rowY + 38),
                         Component.translatable(MODID + ".shatter_forge_crafting.time", SECONDS_FORMAT.format(display.getTime() / 20D)))
@@ -75,6 +78,13 @@ public class ShatterForgeRecipeCategory implements DisplayCategory<ShatterForgeR
         {
             widgets.add(Widgets.createLabel(new Point(centerX, lineY),
                             Component.translatable(MODID + ".rei.shatter_forge.draw", display.getDraw()))
+                    .centered().noShadow().color(0xFF404040, 0xFFBBBBBB));
+            lineY += 12;
+        }
+        if (display.getPower() > 0)
+        {
+            widgets.add(Widgets.createLabel(new Point(centerX, lineY),
+                            Component.translatable(MODID + ".rei.shatter_forge.power", display.getPower()))
                     .centered().noShadow().color(0xFF404040, 0xFFBBBBBB));
             lineY += 12;
         }

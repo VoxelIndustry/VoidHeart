@@ -31,12 +31,16 @@ import java.util.function.IntConsumer;
  * @param carrier the staff, weapon, armor piece or Rune Mount it answered from, which Wrung and Suffering pour charge back into, all but a Rune Mount
  * @param owner   who a rune laid in the world belongs to, standing in for the caster when judging allies
  * @param refill  where charge poured back goes when it answered from no item
+ * @param forGear whether gear let it go in answer, judged once when it is let go, so a ward a weapon left keeps striking as a weapon's even once the
+ *                weapon is gone
  */
 public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable LivingEntity caster, @Nullable ItemStack carrier, RuneColour colour,
-                      RuneTempering tempering, @Nullable UUID owner, @Nullable IntConsumer refill)
+                      RuneTempering tempering, @Nullable UUID owner, @Nullable IntConsumer refill, boolean forGear)
 {
     /** Set while a rune's own damage lands, so the sin of the weapon in hand neither raises it again nor learns from it twice. */
     private static boolean landing;
+    /** The element of the rune whose hurt is landing now, for those who tell one harm from another. */
+    private static @Nullable Glyph landingElement;
     /** The creature a weapon's blow just struck, while that blow's rune answers. */
     private static @Nullable LivingEntity followed;
 
@@ -60,7 +64,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
 
     public static RuneAct of(ServerLevel level, RuneEffects.Cast cast, @Nullable LivingEntity caster, @Nullable ItemStack carrier, RuneColour colour)
     {
-        return new RuneAct(level, cast, caster, carrier, colour, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), null, null);
+        return new RuneAct(level, cast, caster, carrier, colour, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), null, null,
+                answersForGear(caster, carrier, null));
     }
 
     /**
@@ -68,7 +73,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
      */
     public static RuneAct laid(ServerLevel level, RuneEffects.Cast cast, UUID owner, IntConsumer refill)
     {
-        return new RuneAct(level, cast, null, null, RuneColour.PLAIN, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), owner, refill);
+        return new RuneAct(level, cast, null, null, RuneColour.PLAIN, RuneTempering.of(cast, VoidGrafts.isVoid(level.dimension())), owner, refill, false);
     }
 
     public Glyph element()
@@ -82,6 +87,14 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
     public static boolean isLanding()
     {
         return landing;
+    }
+
+    /**
+     * The element of the rune whose hurt is landing now, or null outside one.
+     */
+    public static @Nullable Glyph landingElement()
+    {
+        return landing ? landingElement : null;
     }
 
     // Who it reaches
@@ -181,7 +194,9 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         boolean[] landed = new boolean[1];
         // An armor rune answering this very hit lands inside it, and must leave it still marked as a rune's own when it returns
         boolean outer = landing;
+        var outerElement = landingElement;
         landing = true;
+        landingElement = cast.element();
         // The cooldown the blow left, kept so a hurt the creature refuses leaves it as it was
         boolean followsBlow = target == followed;
         int armed = target.damageCooldownTime;
@@ -189,7 +204,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         {
             if (followsBlow)
                 target.damageCooldownTime = 0;
-            Runnable hit = () -> landed[0] = target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), RuneOutcome.damage(colour, tempering, base));
+            float scale = answersForGear() ? 1 : RuneBalance.CAST_DAMAGE_SCALE;
+            Runnable hit = () -> landed[0] = target.hurtServer(level, level.damageSources().indirectMagic(direct, caster), RuneOutcome.damage(colour, tempering, base) * scale);
             // What a weapon or armor rune or a Graven Mark deals, however late it lands, sets off no gear in turn, so two runed players never trade answers
             if (answersForGear())
                 GearRunes.quietly(hit);
@@ -199,6 +215,7 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         finally
         {
             landing = outer;
+            landingElement = outerElement;
         }
         if (!landed[0])
         {
@@ -206,6 +223,9 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
                 target.damageCooldownTime = armed;
             return -1;
         }
+        // A rune names its foe as a blow does, so the caster's creatures come to their aid
+        if (caster != null && target != caster)
+            caster.setLastHurtMob(target);
         float lost = Math.max(0, before - target.getHealth());
         drank(lost);
         // Teeth leave every wound open
@@ -220,6 +240,11 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
      */
     private boolean answersForGear()
     {
+        return forGear;
+    }
+
+    private static boolean answersForGear(@Nullable LivingEntity caster, @Nullable ItemStack carrier, @Nullable UUID owner)
+    {
         if (caster == null || owner != null)
             return false;
         if (carrier == null)
@@ -230,7 +255,8 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
             var rune = RuneHolders.rune(carrier);
             return rune != null && rune.single(GlyphRole.TRIGGER).orElse(null) == Glyph.WOUND;
         }
-        return kind == RuneCarrier.WEAPON || kind == RuneCarrier.ARMOR;
+        // An addon's carrier answers at the base too: what sets it off is its addon's, and may come as often as a blow
+        return kind == RuneCarrier.WEAPON || kind == RuneCarrier.ARMOR || kind != null && kind.kind() == null;
     }
 
     /**

@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.common.content.rune.face;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.voxelindustry.voidheart.common.content.rune.FormDelivery;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 
@@ -46,7 +47,7 @@ public final class TargetReach
                                         BiPredicate<BlockPos, BlockPos> alike, Set<BlockPos> own, int length)
     {
         Predicate<BlockPos> reachable = pos -> !own.contains(pos) && acts.test(pos);
-        return switch (form)
+        return switch (form.delivery())
         {
             case TOUCH -> fronts.stream().filter(reachable).toList();
             case BOLT -> bolt(fronts, out, reachable, walls, length);
@@ -73,7 +74,7 @@ public final class TargetReach
         if (touched.isEmpty())
             return List.of();
         Predicate<BlockPos> reachable = pos -> !own.contains(pos) && acts.test(pos);
-        return switch (form)
+        return switch (form.delivery())
         {
             case TOUCH -> touched.stream().distinct().filter(reachable).toList();
             case CHAIN ->

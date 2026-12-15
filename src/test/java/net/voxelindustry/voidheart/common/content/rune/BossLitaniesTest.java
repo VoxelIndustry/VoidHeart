@@ -55,7 +55,7 @@ class BossLitaniesTest
     {
         assertThat(FuneraryFlameLitany.ARRANGEMENT.weight()).isEqualTo(20);
         assertThat(BileLitany.ARRANGEMENT.weight()).isEqualTo(30);
-        assertThat(DragoonBeamLitany.ARRANGEMENT.weight()).isEqualTo(30);
+        assertThat(DragoonBeamLitany.ARRANGEMENT.weight()).isEqualTo(25);
     }
 
     @Test

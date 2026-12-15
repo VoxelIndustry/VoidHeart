@@ -24,7 +24,7 @@ public record Litany(Set<Glyph> glyphs, Set<Touch> touches)
 
         public static Touch of(Glyph one, Glyph other)
         {
-            return one.ordinal() <= other.ordinal() ? new Touch(one, other) : new Touch(other, one);
+            return one.index() <= other.index() ? new Touch(one, other) : new Touch(other, one);
         }
     }
 
@@ -44,7 +44,7 @@ public record Litany(Set<Glyph> glyphs, Set<Touch> touches)
      */
     public static Litany of(Rune rune)
     {
-        var glyphs = EnumSet.noneOf(Glyph.class);
+        var glyphs = new java.util.TreeSet<Glyph>();
         var touches = new HashSet<Touch>();
         var laid = arranged(rune);
         for (var placement : laid)

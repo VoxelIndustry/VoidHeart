@@ -27,10 +27,10 @@ class LitanyTest
     private static final Litany KLEIN_LITANY = Litany.of(KLEIN_STAR);
 
     @Test
-    void theKleinStarWeighsThirtyFive()
+    void theKleinStarWeighsThirty()
     {
-        assertThat(KLEIN_STAR.weight()).isEqualTo(35);
-        assertThat(KLEIN_LITANY.weight()).isEqualTo(35);
+        assertThat(KLEIN_STAR.weight()).isEqualTo(30);
+        assertThat(KLEIN_LITANY.weight()).isEqualTo(30);
         assertThat(RuneGrammar.reads(KLEIN_STAR, RuneCarrier.STAFF)).isTrue();
     }
 

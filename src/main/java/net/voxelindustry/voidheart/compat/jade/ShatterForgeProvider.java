@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.beam.BeamComposition;
 import net.voxelindustry.voidheart.common.content.beam.FormationError;
+import net.voxelindustry.voidheart.common.content.shatterforge.ForgeOverclock;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
@@ -18,6 +19,7 @@ import snownee.jade.api.StreamServerDataProvider;
 import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.ui.JadeUI;
 
+import java.util.List;
 import java.util.Map;
 
 public class ShatterForgeProvider implements StreamServerDataProvider<BlockAccessor, ShatterForgeProvider.Data>
@@ -38,13 +40,15 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
             var crafting = forge.getRecipeState() != null;
             var error = forge.getFormationError();
 
-            return new Data(crafting ? forge.getRecipeState().getInput(ItemStack.class, 0) : ItemStack.EMPTY,
+            return new Data(crafting ? forge.getRecipeState().getInputs(ItemStack.class).stream().map(ingredient -> ingredient.getRaw()).toList() : List.of(),
                     crafting ? forge.getRecipeState().completionDelta() : -1F,
                     crafting ? forge.getRecipeState().getOutput(ItemStack.class, 0) : ItemStack.EMPTY,
                     forge.getBeamComposition(),
                     new BeamComposition(crafting ? forge.getRequiredAspects() : Map.of(), 0),
                     error == null ? "" : error.name(),
-                    forge.isOutputBlocking() ? STALL_OUTPUT : forge.hasNoRecipe() ? STALL_NO_RECIPE : STALL_NONE);
+                    forge.isOutputBlocking() ? STALL_OUTPUT : forge.hasNoRecipe() ? STALL_NO_RECIPE : STALL_NONE,
+                    forge.getOverclock(),
+                    crafting && forge.isPowerStarved());
         }
         return null;
     }
@@ -72,18 +76,23 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
 
     /**
      * A negative progress means the forge is not crafting. The stall says why an idle forge doesn't start where no formation error does.
+     *
+     * @param inputs  the craft's ingredients, one to a pillar
+     * @param starved whether the craft waits on void energy it can't draw
      */
-    public record Data(ItemStack input, float progress, ItemStack output, BeamComposition beam, BeamComposition required, String error,
-                       int stall)
+    public record Data(List<ItemStack> inputs, float progress, ItemStack output, BeamComposition beam, BeamComposition required, String error,
+                       int stall, int overclock, boolean starved)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = StreamCodec.composite(
-                ItemStack.OPTIONAL_STREAM_CODEC, Data::input,
+                ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list()), Data::inputs,
                 ByteBufCodecs.FLOAT, Data::progress,
                 ItemStack.OPTIONAL_STREAM_CODEC, Data::output,
                 BeamComposition.STREAM_CODEC, Data::beam,
                 BeamComposition.STREAM_CODEC, Data::required,
                 ByteBufCodecs.STRING_UTF8, Data::error,
                 ByteBufCodecs.VAR_INT, Data::stall,
+                ByteBufCodecs.VAR_INT, Data::overclock,
+                ByteBufCodecs.BOOL, Data::starved,
                 Data::new);
 
         public boolean crafting()
@@ -112,9 +121,12 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
             {
                 if (data.crafting())
                 {
-                    tooltip.append(JadeUI.item(data.input()));
+                    for (var input : data.inputs())
+                        tooltip.append(JadeUI.item(input));
                     tooltip.append(JadeUI.progressArrow(data.progress()));
                     tooltip.append(JadeUI.item(data.output()));
+                    if (data.starved())
+                        tooltip.add(Component.translatable("voidheart.jade.shatter_forge.starved").withStyle(ChatFormatting.YELLOW));
                 }
                 else if (data.stall() == STALL_OUTPUT)
                     tooltip.add(Component.translatable("voidheart.jade.shatter_forge.output_full").withStyle(ChatFormatting.YELLOW));
@@ -131,6 +143,9 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
                     appendRequirements(tooltip, data);
                 else
                     appendBeam(tooltip, data.beam());
+
+                if (data.overclock() > 0)
+                    tooltip.add(Component.translatable("voidheart.shatter_forge.overclock", ForgeOverclock.percent(data.overclock())).withStyle(ChatFormatting.GOLD));
             });
         }
 

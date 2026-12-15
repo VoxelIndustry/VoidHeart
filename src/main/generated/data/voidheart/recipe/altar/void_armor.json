@@ -35,11 +35,11 @@
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:rubrum_shard"
+        "item": "voidheart:void_hardened_plate"
       },
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:rubrum_shard"
+        "item": "voidheart:void_hardened_plate"
       }
     ]
   },

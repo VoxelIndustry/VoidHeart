@@ -9,8 +9,8 @@ import java.util.Random;
 
 /**
  * The hymn an organ plays with no frame laid, written out from the making's seed: a slow chorale in a minor mode leaning on the flattened second
- * and the tritone, a pedal under every bar and a melody wandering the chord, closing on its tonic. A frame's form plays a written piece instead:
- * {@link AdamsFall}, {@link Passacaglia} or {@link ToccataCromatica}.
+ * and the tritone, a pedal under every bar and a melody wandering the chord, closing on its tonic. A frame's form plays the written piece its
+ * score names instead, see {@link OrganScores}.
  */
 public final class OrganHymn
 {
@@ -80,13 +80,8 @@ public final class OrganHymn
 
     public static List<Note> at(int tick, int total, long seed, int ranks, @Nullable FrameForm form)
     {
-        if (form == FrameForm.FLESH)
-            return AdamsFall.SCORE.at(tick, total, ranks);
-        if (form == FrameForm.EARTH)
-            return Passacaglia.SCORE.at(tick, total, ranks);
-        if (form == FrameForm.METAL)
-            return ToccataCromatica.SCORE.at(tick, total, ranks);
-        return at(tick, total, seed, ranks);
+        var score = form == null ? null : OrganScores.get(form.score());
+        return score == null ? at(tick, total, seed, ranks) : score.at(tick, total, ranks);
     }
 
     /**

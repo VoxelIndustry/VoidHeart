@@ -90,7 +90,7 @@ public final class FaceRuneTextures
         for (var placement : rune.placements())
         {
             var loop = PieceOutline.loop(placement.cells(), PieceOutline.RIM_INSET);
-            rims.add(new Rim(loop, PieceOutline.length(loop), GravingScreen.rgb(placement.glyph()), placement.glyph().ordinal() * 397 + placement.x() * 31 + placement.y() * 17));
+            rims.add(new Rim(loop, PieceOutline.length(loop), GravingScreen.rgb(placement.glyph()), placement.glyph().index() * 397 + placement.x() * 31 + placement.y() * 17));
         }
         int id = next++;
         graved = new Graved(upload(minecraft, "dynamic/face_rune/" + id, painted.image()), upload(minecraft, "dynamic/face_rune/" + id + "_lit", painted.lit()),

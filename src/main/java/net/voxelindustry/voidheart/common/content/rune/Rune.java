@@ -90,7 +90,7 @@ public record Rune(SlateSize slate, List<Placement> placements)
         int hash = mix(0x811C9DC5, slate.ordinal() + 1);
         for (var placement : placements)
         {
-            hash = mix(hash, placement.glyph().ordinal() + 1);
+            hash = mix(hash, Glyphs.rawId(placement.glyph()) + 1);
             hash = mix(hash, placement.x() + 1);
             hash = mix(hash, placement.y() + 1);
             hash = mix(hash, placement.rotation() + 1);

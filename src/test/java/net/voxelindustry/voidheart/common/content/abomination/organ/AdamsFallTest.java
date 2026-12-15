@@ -14,6 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class AdamsFallTest
 {
+    private static final OrganScore SCORE = OrganScores.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart", "flesh"));
+
     private static final int SMALL  = AbominationBalance.hymnTicks(FrameSize.SMALL);
     private static final int MEDIUM = AbominationBalance.hymnTicks(FrameSize.MEDIUM);
     private static final int LARGE  = AbominationBalance.hymnTicks(FrameSize.LARGE);
@@ -26,7 +28,7 @@ class AdamsFallTest
     {
         var notes = new ArrayList<Timed>();
         for (int tick = 0; tick < total; tick++)
-            for (var note : AdamsFall.SCORE.at(tick, total, ranks))
+            for (var note : SCORE.at(tick, total, ranks))
                 notes.add(new Timed(tick, note));
         return notes;
     }
@@ -39,13 +41,13 @@ class AdamsFallTest
     @Test
     void wayFor_givenEachFrameSize_thenTheWholeOnceOrRepeatedAndThenTheAbgesangOrTwiceAndThenTheAbgesang()
     {
-        assertThat(AdamsFall.SCORE.wayFor(SMALL)).containsExactly(new Span(0, 112), new Span(144, 424));
-        assertThat(AdamsFall.SCORE.wayFor(MEDIUM)).containsExactly(new Span(0, 144), new Span(16, 112), new Span(144, 424, 8), new Span(160, 424));
-        assertThat(AdamsFall.SCORE.wayFor(LARGE)).containsExactly(new Span(0, 144), new Span(16, 112), new Span(144, 424, 8), new Span(0, 112),
+        assertThat(SCORE.wayFor(SMALL)).containsExactly(new Span(0, 112), new Span(144, 424));
+        assertThat(SCORE.wayFor(MEDIUM)).containsExactly(new Span(0, 144), new Span(16, 112), new Span(144, 424, 8), new Span(160, 424));
+        assertThat(SCORE.wayFor(LARGE)).containsExactly(new Span(0, 144), new Span(16, 112), new Span(144, 424, 8), new Span(0, 112),
                 new Span(144, 424, 8), new Span(160, 424));
         for (int total : new int[] { SMALL, MEDIUM, LARGE })
         {
-            double quarter = (double) total / OrganScore.length(AdamsFall.SCORE.wayFor(total)) * 8 / 20;
+            double quarter = (double) total / OrganScore.length(SCORE.wayFor(total)) * 8 / 20;
             assertThat(quarter).as("seconds a quarter note lasts over %d ticks", total).isBetween(0.55, 0.7);
         }
     }
@@ -92,8 +94,8 @@ class AdamsFallTest
             assertThat(pedal.note().semitone()).isEqualTo(45 - 6 - Voice.PEDAL.lowestMidi());
             assertThat(chorale.note().semitone() % 12).isEqualTo(pedal.note().semitone() % 12);
             assertThat(pedal.tick()).isEqualTo(chorale.tick()).isLessThan(total);
-            assertThat(AdamsFall.SCORE.at(total, total, 3)).isEmpty();
-            assertThat(AdamsFall.SCORE.at(-1, total, 3)).isEmpty();
+            assertThat(SCORE.at(total, total, 3)).isEmpty();
+            assertThat(SCORE.at(-1, total, 3)).isEmpty();
         }
     }
 

@@ -88,7 +88,7 @@ public final class RuneCasting
         var look = caster.getLookAngle();
         level.playSound(null, caster.getX(), caster.getEyeY(), caster.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.9F,
                 cast.flies() ? 1.4F : 1.1F);
-        switch (cast.form())
+        switch (cast.form().delivery())
         {
             // Left from the staff's head, which already stands clear of the caster
             case BOLT -> release(act, new Aim(eye.add(look.scale(0.6)).add(0, -0.15, 0), null, null, eye, look));
@@ -100,14 +100,14 @@ public final class RuneCasting
             }
             default ->
             {
-                double reach = switch (cast.form())
+                double reach = switch (cast.form().delivery())
                 {
                     case CHAIN -> RuneBalance.CHAIN_REACH;
                     case BURST, GULLET -> RuneBalance.BURST_REACH;
                     default -> RuneBalance.TOUCH_REACH;
                 };
                 var sight = sight(level, caster, eye, look, act.tempering().reach(reach));
-                if (sight.creature() == null && cast.form() != Glyph.BURST && cast.form() != Glyph.GULLET)
+                if (sight.creature() == null && cast.form().delivery() != FormDelivery.BURST && cast.form().delivery() != FormDelivery.GULLET)
                 {
                     if (sight.block() != null)
                         markFace(level, cast.element(), sight.block());
@@ -165,7 +165,7 @@ public final class RuneCasting
     {
         var level = act.level();
         var cast = act.cast();
-        switch (cast.form())
+        switch (cast.form().delivery())
         {
             case TOUCH ->
             {
@@ -289,7 +289,7 @@ public final class RuneCasting
         }
         level.playSound(null, first.getX(), first.getY(), first.getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.8F, 1.6F);
 
-        switch (act.element())
+        switch (act.element().kind())
         {
             case SUFFERING ->
             {
@@ -333,7 +333,7 @@ public final class RuneCasting
                     markCreature(level, act.element(), living);
                 }
             }
-            default ->
+            case null, default ->
             {
                 for (int i = 0; i < struck.size(); i++)
                 {
@@ -426,7 +426,7 @@ public final class RuneCasting
      */
     private static void landSpread(RuneAct act, LivingEntity target, Vec3 center, boolean throat)
     {
-        apply(act, target, direct(act, target), target.position().subtract(center), RuneOutcome.spread(act.element(), act.tempering(), throat));
+        apply(act, target, direct(act, target), target.position().subtract(center), RuneOutcome.spread(act.element(), act.cast().form(), act.tempering(), throat));
         markCreature(act.level(), act.element(), target);
     }
 
@@ -435,7 +435,7 @@ public final class RuneCasting
      */
     static void pulse(RuneAct act, LivingEntity target, Entity ward)
     {
-        apply(act, target, ward, Vec3.ZERO, RuneOutcome.pulse(act.element(), act.tempering()));
+        apply(act, target, ward, Vec3.ZERO, RuneOutcome.pulse(act.element(), act.cast().form(), act.tempering()));
     }
 
     /**
@@ -505,6 +505,12 @@ public final class RuneCasting
                 case RuneOutcome.Gather gather ->
                 {
                 }
+                case RuneOutcome.Custom custom ->
+                {
+                    var handler = CustomEffects.get(custom.id());
+                    if (handler != null)
+                        handler.apply(act, target, direct, heading, custom.args());
+                }
             }
         }
     }
@@ -545,7 +551,7 @@ public final class RuneCasting
         var opposed = RuneEffects.opposed(act.element());
         if (opposed == null)
             return false;
-        boolean met = switch (opposed)
+        boolean met = switch (opposed.kind())
         {
             case FIERY ->
             {
@@ -558,6 +564,7 @@ public final class RuneCasting
             case OFFERING -> target.removeEffect(MobEffects.REGENERATION) | target.removeEffect(MobEffects.ABSORPTION);
             case CONTRAVOID -> target.removeEffect(VoidHeartEffects.RADIANT);
             case VOID -> target.removeEffect(RuneContent.FOLDED);
+            case null -> opposed.element().undo(target);
             default -> false;
         };
         if (met)
@@ -598,7 +605,7 @@ public final class RuneCasting
 
     public static int rgb(Glyph element)
     {
-        return switch (element)
+        return switch (element.kind())
         {
             case FIERY -> 0xFF8A3D;
             case STILLNESS -> 0x7FB8FF;
@@ -606,6 +613,7 @@ public final class RuneCasting
             case CONTRAVOID -> 0x9B5CF0;
             case VOID -> 0x7A4FE0;
             case HUNGER -> 0xB23A48;
+            case null -> element.element().rgb();
             default -> 0xE8C46A;
         };
     }

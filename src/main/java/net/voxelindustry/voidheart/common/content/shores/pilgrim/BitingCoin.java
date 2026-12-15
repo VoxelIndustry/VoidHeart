@@ -19,6 +19,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.content.shores.army.ArmyMob;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
@@ -251,7 +252,8 @@ public class BitingCoin extends Entity
         {
             if (!AlmonerPattern.bites(getX(), getY(), getZ(), living.getX(), living.getY(), living.getZ(), reach()))
                 continue;
-            living.hurtServer(level, source, AlmonerPattern.BITE_DAMAGE);
+            // A purse coin bites in its carrier's name, not with the weapon in their hand
+            OilCoating.bladeless(() -> living.hurtServer(level, source, AlmonerPattern.BITE_DAMAGE));
             living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, AlmonerPattern.HELD, AlmonerPattern.HELD_LEVEL), biter());
             bit = true;
         }

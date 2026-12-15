@@ -8,20 +8,22 @@ import net.voxelindustry.voidheart.common.content.oculus.OculusFootprint;
 import net.voxelindustry.voidheart.common.content.oculus.OculusTableBlock;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * A vertical strip of buttons floating just outside one outer edge of a table, facing away from it.
  *
  * @param cell   table block whose edge the strip stands on
  * @param facing side of that block the strip faces, toward the viewer
- * @param center middle of the strip
+ * @param center  middle of the strip
+ * @param buttons the buttons the table offers, left to right
  */
-record OculusControlPanel(BlockPos cell, Direction facing, Vec3 center)
+record OculusControlPanel(BlockPos cell, Direction facing, Vec3 center, List<Button> buttons)
 {
     static final float OUTSET = 0.2F;
     static final float HEIGHT = 0.5F;
     static final float BUTTON = 0.22F;
     static final float GAP = 0.04F;
-    static final float WIDTH = Button.values().length * BUTTON + (Button.values().length - 1) * GAP;
     /**
      * How much closer another edge must be before the strip moves there, so it does not flicker between two.
      */
@@ -33,7 +35,8 @@ record OculusControlPanel(BlockPos cell, Direction facing, Vec3 center)
         ZOOM_IN(Action.ZOOM_IN),
         FOLLOW(Action.CYCLE_FOLLOW),
         LEY_LINES(Action.TOGGLE_LEY_LINES),
-        CAVING(Action.TOGGLE_CAVING);
+        CAVING(Action.TOGGLE_CAVING),
+        GRID(Action.TOGGLE_GRID);
 
         final Action action;
 
@@ -41,14 +44,30 @@ record OculusControlPanel(BlockPos cell, Direction facing, Vec3 center)
         {
             this.action = action;
         }
+    }
 
-        /**
-         * Horizontal center of the button along the strip, from its middle.
-         */
-        float offset()
-        {
-            return -WIDTH / 2 + ordinal() * (BUTTON + GAP) + BUTTON / 2;
-        }
+    private static final List<Button> PLAIN   = List.of(Button.ZOOM_OUT, Button.ZOOM_IN, Button.FOLLOW, Button.LEY_LINES, Button.CAVING);
+    private static final List<Button> NETWORK = List.of(Button.values());
+
+    /**
+     * @param network whether the table sees through a network, which adds the button laying its current over the land
+     */
+    static List<Button> buttons(boolean network)
+    {
+        return network ? NETWORK : PLAIN;
+    }
+
+    float width()
+    {
+        return buttons.size() * BUTTON + (buttons.size() - 1) * GAP;
+    }
+
+    /**
+     * Horizontal center of a button along the strip, from its middle.
+     */
+    float offset(Button button)
+    {
+        return -width() / 2 + buttons.indexOf(button) * (BUTTON + GAP) + BUTTON / 2;
     }
 
     record Hit(Button button, double distance)
@@ -71,7 +90,7 @@ record OculusControlPanel(BlockPos cell, Direction facing, Vec3 center)
     /**
      * The outer edge nearest the viewer. The previous strip is kept unless another edge is clearly closer.
      */
-    static @Nullable OculusControlPanel place(OculusFootprint footprint, @Nullable OculusControlPanel previous, Vec3 viewer)
+    static @Nullable OculusControlPanel place(OculusFootprint footprint, @Nullable OculusControlPanel previous, Vec3 viewer, List<Button> buttons)
     {
         OculusControlPanel nearest = null;
         double nearestDistance = Double.MAX_VALUE;
@@ -104,7 +123,7 @@ record OculusControlPanel(BlockPos cell, Direction facing, Vec3 center)
                         nearest = new OculusControlPanel(cell, facing, new Vec3(
                                 edgeX + facing.getStepX() * OUTSET,
                                 footprint.y() + OculusTableBlock.HEIGHT + HEIGHT,
-                                edgeZ + facing.getStepZ() * OUTSET));
+                                edgeZ + facing.getStepZ() * OUTSET), buttons);
                     }
                 }
             }
@@ -112,7 +131,7 @@ record OculusControlPanel(BlockPos cell, Direction facing, Vec3 center)
 
         if (previous != null && previousDistance != Double.MAX_VALUE
                 && Math.sqrt(previousDistance) <= Math.sqrt(nearestDistance) + SWITCH_MARGIN)
-            return previous;
+            return new OculusControlPanel(previous.cell, previous.facing, previous.center, buttons);
         return nearest;
     }
 
@@ -136,9 +155,9 @@ record OculusControlPanel(BlockPos cell, Direction facing, Vec3 center)
         if (Math.abs(up) > BUTTON / 2)
             return null;
 
-        for (var button : Button.values())
+        for (var button : buttons)
         {
-            if (Math.abs(along - button.offset()) <= BUTTON / 2)
+            if (Math.abs(along - offset(button)) <= BUTTON / 2)
                 return new Hit(button, distance);
         }
         return null;

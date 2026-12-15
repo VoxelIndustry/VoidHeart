@@ -63,8 +63,9 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addTag(VoidHeartTags.MOBS_FALLEN);
         tag(VoidHeartTags.MOBS_BOSSES, KERNACIAN_DRAGOON, VILE_FLESH_MASS, WormContent.JORMUNGANDR, WormContent.HEART);
-        tag(VoidHeartTags.SHRUGS_OFF_CREATURES, INGROWN, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM, DULLAHAN, KERNACIAN_MESS)
-                .addTag(VoidHeartTags.MOBS_BOSSES);
+        // The Dragoon is left out: its own hardening against each kind of blow already holds creatures off
+        tag(VoidHeartTags.SHRUGS_OFF_CREATURES, INGROWN, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM, DULLAHAN, KERNACIAN_MESS, VILE_FLESH_MASS,
+                WormContent.JORMUNGANDR, WormContent.HEART);
         // Every boss, the mod's own, vanilla's and other mods', takes a rune's pin as a brief slow
         tag(VoidHeartTags.RUNE_BOSSES, DULLAHAN, KERNACIAN_MESS)
                 .addTag(VoidHeartTags.MOBS_BOSSES)
@@ -102,7 +103,8 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 .add(vanilla("elder_guardian"));
         // Wraiths pass through the Writhing's walls, crawlers live on them, its warden grew out of them, and no boss or other warden is held by one
         tag(VoidHeartTags.SLIPS_WRITHING_WALLS, HARVEST_WRAITH, CORRUPTED_BARNACLE, CORRUPTED_CRAB_SMALL, CORRUPTED_CRAB_MEDIUM, CORRUPTED_CRAB_LARGE,
-                KERNACIAN_DRAGOON, INGROWN, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM)
+                KERNACIAN_DRAGOON, INGROWN, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM, AbominationContent.SMALL_ABOMINATION,
+                AbominationContent.MEDIUM_ABOMINATION, AbominationContent.LARGE_ABOMINATION)
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addTag(VoidHeartTags.RUNE_BOSSES);
         // A Ravenous tool's chewing never calls a boss or the warden down on its wielder

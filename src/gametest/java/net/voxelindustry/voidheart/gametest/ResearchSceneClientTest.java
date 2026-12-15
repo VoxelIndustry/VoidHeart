@@ -46,6 +46,7 @@ public class ResearchSceneClientTest implements FabricClientGameTest
     private static final Identifier VOID_FLESH = id("void_flesh");
     private static final Identifier FORGE      = id("shatter_forge");
     private static final Identifier ATHANOR    = id("tria_prima");
+    private static final Identifier STELLAR_FORGE = Identifier.fromNamespaceAndPath(MODID, "stellar_shatter_forge");
     private static final Identifier VOID_ENERGY = id("void_energy");
     private static final Identifier ARMILLARY  = id("armillary");
     private static final Identifier ARCHIVE    = id("archive_expansion");
@@ -190,6 +191,17 @@ public class ResearchSceneClientTest implements FabricClientGameTest
             captureSteps(context, "athanor");
             captureMoment(context, "athanor-brewing", 6, 100);
             captureMoment(context, "athanor-done-puff", 7, 8);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitTicks(3);
+
+            // The crowned forge's research lies far off the map too
+            context.runOnClient(client -> screen(client).showScene(STELLAR_FORGE));
+            context.waitTicks(3);
+            if (!context.computeOnClient(client -> screen(client).sceneOpen()))
+                throw new AssertionError("Stellar Corona should open the crowned forge's scene");
+            hover(context, new int[] { 2, 2 });
+            captureSteps(context, "stellar");
+            captureMoment(context, "stellar-crowned", 1, 40);
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(3);
 
@@ -403,19 +415,21 @@ public class ResearchSceneClientTest implements FabricClientGameTest
         if (resolution.segments().isEmpty())
             throw new AssertionError("The forge scene has no beam to show");
         if (resolution.totalPairs() + 1 < 3)
-            throw new AssertionError("Gold takes three monolith pairs, the scene shows " + (resolution.totalPairs() + 1));
+            throw new AssertionError("Gold takes three pairs, the scene shows " + (resolution.totalPairs() + 1));
 
-        // Fiery from the collector starting one branch, Stillness from the collector over the other's pair, and one plain part from the forge's own track
+        // Stillness from the collector starting one branch and from the collector over the other's pair, and one plain part from the forge's own track
         var focus = ResearchScenes.all(FORGE).get(1);
         var joined = BeamResolver.resolve(focus.beam().view(), BlockPos.ZERO);
         if (joined.error().isPresent())
             throw new AssertionError("The focus scene's structure would not form: " + joined.error().get());
         var beam = joined.result();
-        if (beam.amount(EssenceRegistry.FIERY) != 2 || beam.amount(EssenceRegistry.STILLNESS) != 2 || beam.unattuned() != 1)
-            throw new AssertionError("The focus scene should bring two Fiery, two Stillness and one plain part to the forge, got " + beam);
-        var echo = VoidHeartRecipes.SHATTER_FORGE_CATEGORY.findOneRecipe(new ItemStack(Items.DIAMOND)).orElseThrow();
-        if (!ForgeSelection.fits(echo, beam, joined.totalPairs()))
-            throw new AssertionError("The focus scene's beam should run the echo shard's recipe, pairs " + joined.totalPairs());
+        if (beam.amount(EssenceRegistry.STILLNESS) != 4 || beam.unattuned() != 1)
+            throw new AssertionError("The focus scene should bring four Stillness and one plain part to the forge, got " + beam);
+        if (joined.itemSources().size() != 2)
+            throw new AssertionError("The focus scene should hold the shell and the shard on two pillars, holds " + joined.itemSources());
+        var heart = VoidHeartRecipes.SHATTER_FORGE_CATEGORY.getRecipe(id("shatterforge/heart_of_the_sea_from_nautilus_shell_and_echo_shard")).orElseThrow();
+        if (!ForgeSelection.fits(heart, beam, joined.totalPairs()))
+            throw new AssertionError("The focus scene's beam should run the Heart of the Sea's recipe, pairs " + joined.totalPairs());
         if (joined.segments().size() < 4)
             throw new AssertionError("The focus scene should show both branches, the retuning and the joined beam, got " + joined.segments().size() + " runs");
 
