@@ -166,7 +166,8 @@ public class CourtDouble extends PathfinderMob
         if (isRemoved())
             return false;
         puff(level, true);
-        return true;
+        // Struck it comes apart, and takes no blow, so nothing it copied, Thorns included, answers it
+        return false;
     }
 
     /** Falls apart into cloth and ash, louder struck than when its time runs out. */

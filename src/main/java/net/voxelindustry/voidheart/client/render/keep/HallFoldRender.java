@@ -76,8 +76,11 @@ public final class HallFoldRender
         var units = payload.hall().units();
         if (payload.unit() < 0 || payload.unit() >= units.size())
             return;
+        var level = Minecraft.getInstance().level;
+        if (level == null)
+            return;
         long key = (long) payload.x() << 40 ^ (long) payload.z() << 12 ^ payload.unit();
-        FOLDS.put(key, new Fold(new BlockPos(payload.x(), payload.base(), payload.z()), units.get(payload.unit()), payload.back(), payload.start()));
+        FOLDS.put(key, new Fold(level, new BlockPos(payload.x(), payload.base(), payload.z()), units.get(payload.unit()), payload.back(), payload.start()));
     }
 
     /** How many units this client is drawing coming apart or back, for tests. */
@@ -132,6 +135,12 @@ public final class HallFoldRender
         while (iterator.hasNext())
         {
             var fold = iterator.next();
+            // A fold belongs to the level it was told in: going through a portal or rejoining leaves it behind
+            if (fold.level != level)
+            {
+                iterator.remove();
+                continue;
+            }
             int ticks = (int) (now - fold.start);
             int landsAt = ApostleBalance.FOLD_DUST + ApostleBalance.FOLD_TURN;
             if (ticks > landsAt + LANDING_GRACE)
@@ -228,6 +237,8 @@ public final class HallFoldRender
         long now = level.getGameTime();
         for (var fold : FOLDS.values())
         {
+            if (fold.level != level)
+                continue;
             float ticks = now - fold.start + partial;
             if (ticks < ApostleBalance.FOLD_DUST || fold.landed || fold.piece == null)
                 continue;
@@ -256,6 +267,7 @@ public final class HallFoldRender
     /** One unit of a hall coming apart, or back, on this client. */
     private static final class Fold
     {
+        final ClientLevel       level;
         final BlockPos          origin;
         final HallUnmaking.Unit unit;
         final boolean           back;
@@ -273,8 +285,9 @@ public final class HallFoldRender
         boolean wasMoving;
         int     lastEffects = Integer.MIN_VALUE;
 
-        Fold(BlockPos origin, HallUnmaking.Unit unit, boolean back, long start)
+        Fold(ClientLevel level, BlockPos origin, HallUnmaking.Unit unit, boolean back, long start)
         {
+            this.level = level;
             this.origin = origin;
             this.unit = unit;
             this.back = back;

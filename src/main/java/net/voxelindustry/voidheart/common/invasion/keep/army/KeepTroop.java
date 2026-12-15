@@ -328,13 +328,13 @@ public abstract class KeepTroop extends VoidMonster
         return (seer == null || seer.equals(target.getUUID())) && super.canAttack(target);
     }
 
-    /** An illusion takes no harm: the first blow from a player shows it false, and nothing else touches it. */
+    /** An illusion takes no harm: the first blow from the player it shows itself to shows it false, and nothing else touches it. */
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
         if (seer == null)
             return super.hurtServer(level, source, damage);
-        if (source.getEntity() instanceof ServerPlayer)
+        if (source.getEntity() instanceof ServerPlayer striker && striker.getUUID().equals(seer))
             unmake();
         return false;
     }

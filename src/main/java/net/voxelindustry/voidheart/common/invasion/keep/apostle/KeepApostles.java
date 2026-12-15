@@ -541,6 +541,7 @@ public final class KeepApostles
     /** It folds a part of its hall that can turn without stranding anyone, never the floor it stands on. */
     public static boolean unmakeOne(ServerLevel level, KeepBreach keep, @Nullable Apostle apostle)
     {
+        settle(level, keep);
         var court = court(keep.node());
         var hall = HallUnmaking.of(keep.plan());
         int skip = 0;
