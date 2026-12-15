@@ -11,7 +11,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
@@ -125,7 +124,9 @@ public final class GlebeState extends SavedData
         if (owner != null)
             owners.put(planting.lineage(), owner);
         schedule.add(planting.id(), level.getGameTime());
-        level.setBlock(pos, GlebeContent.cellState(genome, Glebe.Stage.SPROUT), Block.UPDATE_ALL);
+        var cell = GlebeContent.cellState(level, pos, genome, Glebe.Stage.SPROUT);
+        if (cell != null)
+            level.setBlock(pos, cell, Block.UPDATE_ALL);
         setDirty();
         return planting;
     }
@@ -289,19 +290,21 @@ public final class GlebeState extends SavedData
         if (cell == null || change.planting() == Glebe.NONE)
         {
             if (isCell && cell == null)
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(pos, GlebeContent.emptyState(current), Block.UPDATE_ALL);
             return;
         }
         var planting = glebe.planting(cell.planting());
         if (planting == null)
             return;
-        if (!isCell && !current.canBeReplaced())
+        var state = GlebeContent.roomFor(planting.genome().expressed(Locus.HABIT), current)
+                    ? GlebeContent.cellState(level, pos, planting.genome(), cell.stage()) : null;
+        if (state == null)
         {
-            // Something was set here since the glebe looked, so it gives the cell up
+            // Something was set here, or what held the cell went, since the glebe looked, so it gives the cell up
             glebe.remove(change.position());
             return;
         }
-        level.setBlock(pos, GlebeContent.cellState(planting.genome(), cell.stage()), Block.UPDATE_ALL);
+        level.setBlock(pos, state, Block.UPDATE_ALL);
     }
 
     /** Queues a step's changes, counting in any sport it budded off. */

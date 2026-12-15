@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "minecraft:block/dirt",
+    "side": "voidheart:block/glebe_root_side_1",
+    "top": "voidheart:block/glebe_root_top_1"
+  }
+}

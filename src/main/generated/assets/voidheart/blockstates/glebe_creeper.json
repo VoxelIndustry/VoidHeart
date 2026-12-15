@@ -1,0 +1,139 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_0_north"
+      },
+      "when": {
+        "north": "true",
+        "stage": "0"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_0_east"
+      },
+      "when": {
+        "east": "true",
+        "stage": "0"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_0_south"
+      },
+      "when": {
+        "south": "true",
+        "stage": "0"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_0_west"
+      },
+      "when": {
+        "stage": "0",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_0_up"
+      },
+      "when": {
+        "stage": "0",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_1_north"
+      },
+      "when": {
+        "north": "true",
+        "stage": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_1_east"
+      },
+      "when": {
+        "east": "true",
+        "stage": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_1_south"
+      },
+      "when": {
+        "south": "true",
+        "stage": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_1_west"
+      },
+      "when": {
+        "stage": "1",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_1_up"
+      },
+      "when": {
+        "stage": "1",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_2_north"
+      },
+      "when": {
+        "north": "true",
+        "stage": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_2_east"
+      },
+      "when": {
+        "east": "true",
+        "stage": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_2_south"
+      },
+      "when": {
+        "south": "true",
+        "stage": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_2_west"
+      },
+      "when": {
+        "stage": "2",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "voidheart:block/glebe_creeper_2_up"
+      },
+      "when": {
+        "stage": "2",
+        "up": "true"
+      }
+    }
+  ]
+}

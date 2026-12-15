@@ -17,8 +17,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * One cell of a carpet glebe, lying on the ground. The glebe's saved data says whose it is; the block only shows how ripe it is. Broken by any means,
- * or left without ground, it tells its glebe, which forgets it and looks again round it.
+ * One cell of a carpet glebe, lying on the ground, and the base of every other habit's cell. The glebe's saved data says whose it is; the block only
+ * shows how ripe it is. Broken by any means, or left without what holds it, it tells its glebe, which forgets it and looks again round it.
  */
 public class GlebeCellBlock extends Block
 {

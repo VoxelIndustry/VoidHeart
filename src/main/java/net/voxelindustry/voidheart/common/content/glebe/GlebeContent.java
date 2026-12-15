@@ -11,9 +11,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -36,8 +38,15 @@ public final class GlebeContent
     /** The research that shows a strain's hidden genes at the bench. */
     public static final Identifier HIDDEN_SEED = Identifier.fromNamespaceAndPath(MODID, "the_hidden_seed");
 
+    /** The research every habit but the carpet's, and spores and rhizomes, wait on before a scion of them takes. */
+    public static final Identifier CLIMBING_THINGS = Identifier.fromNamespaceAndPath(MODID, "climbing_things");
+
     public static DataComponentType<Genome> GENOME;
     public static Block                     GLEBE_CARPET;
+    public static Block                     GLEBE_STALK;
+    public static Block                     GLEBE_CREEPER;
+    public static Block                     GLEBE_CANOPY;
+    public static Block                     GLEBE_ROOT;
     public static Block                     VOID_WEED;
     public static Block                     TRELLIS;
     public static Item                      SCION;
@@ -66,6 +75,34 @@ public final class GlebeContent
                 .noLootTable()
                 .pushReaction(PushReaction.POPPED)
                 .sound(SoundType.MOSS_CARPET));
+        GLEBE_STALK = registerBare("glebe_stalk", GlebeStalkBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_PURPLE)
+                .noCollision()
+                .noOcclusion()
+                .instabreak()
+                .noLootTable()
+                .pushReaction(PushReaction.POPPED)
+                .sound(SoundType.BAMBOO_SAPLING));
+        GLEBE_CREEPER = registerBare("glebe_creeper", GlebeCreeperBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_PURPLE)
+                .noCollision()
+                .noOcclusion()
+                .instabreak()
+                .noLootTable()
+                .pushReaction(PushReaction.POPPED)
+                .sound(SoundType.VINE));
+        GLEBE_CANOPY = registerBare("glebe_canopy", GlebeCanopyBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_PURPLE)
+                .noCollision()
+                .noOcclusion()
+                .instabreak()
+                .noLootTable()
+                .pushReaction(PushReaction.POPPED)
+                .sound(SoundType.AZALEA_LEAVES));
+        GLEBE_ROOT = registerBare("glebe_root", GlebeRootBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.DIRT)
+                .strength(0.5F)
+                .sound(SoundType.ROOTED_DIRT));
         VOID_WEED = registerBare("void_weed", VoidWeedBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_PURPLE)
                 .noCollision()
@@ -110,13 +147,47 @@ public final class GlebeContent
         return Registry.register(BuiltInRegistries.BLOCK, identifier, factory.apply(properties.setId(ResourceKey.create(Registries.BLOCK, identifier))));
     }
 
-    public static BlockState cellState(Genome genome, Glebe.Stage stage)
+    /** The block a habit's cells are. */
+    public static Block blockFor(Allele habit)
     {
-        return GLEBE_CARPET.defaultBlockState().setValue(GlebeCellBlock.STAGE, stage.ordinal());
+        return switch (habit)
+        {
+            case STALK -> GLEBE_STALK;
+            case CREEPER -> GLEBE_CREEPER;
+            case CANOPY -> GLEBE_CANOPY;
+            case ROOT -> GLEBE_ROOT;
+            default -> GLEBE_CARPET;
+        };
+    }
+
+    /** The cell a strain stands as here, or null when a creeper has nothing left to cling to. */
+    public static @org.jspecify.annotations.Nullable BlockState cellState(net.minecraft.world.level.BlockGetter level, BlockPos pos, Genome genome, Glebe.Stage stage)
+    {
+        var state = blockFor(genome.expressed(Locus.HABIT)).defaultBlockState().setValue(GlebeCellBlock.STAGE, stage.ordinal());
+        return state.getBlock() instanceof GlebeCreeperBlock ? GlebeCreeperBlock.clinging(state, level, pos) : state;
     }
 
     public static boolean isCell(BlockState state)
     {
-        return state.is(GLEBE_CARPET);
+        return state.getBlock() instanceof GlebeCellBlock;
+    }
+
+    /** What a cell leaves behind when it goes: the dirt a root grew through, or air. */
+    public static BlockState emptyState(BlockState cell)
+    {
+        return cell.is(GLEBE_ROOT) ? Blocks.DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState();
+    }
+
+    /**
+     * Whether a cell of the habit could take this block's place: a root only natural soil or a root, anything else what is replaceable and dry or a cell
+     * standing in the open.
+     */
+    public static boolean roomFor(Allele habit, BlockState state)
+    {
+        if (habit == Allele.ROOT)
+            return state.is(GLEBE_ROOT) || state.is(BlockTags.SUBSTRATE_OVERWORLD);
+        if (isCell(state))
+            return !state.is(GLEBE_ROOT);
+        return state.canBeReplaced() && state.getFluidState().isEmpty();
     }
 }

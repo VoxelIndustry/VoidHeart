@@ -80,9 +80,24 @@ class GlebeSaveTest
             assertThat(genome.expressed(Locus.HABIT)).isEqualTo(CARPET);
             for (var locus : Locus.values())
             {
-                assertThat(WildStock.POOLS.get(locus)).contains(genome.first()[locus.ordinal()], genome.second()[locus.ordinal()]);
+                assertThat(WildStock.POOLS.get(locus)).contains(genome.first()[locus.ordinal()]);
+                assertThat(WildStock.CARRIED.get(locus)).contains(genome.second()[locus.ordinal()]);
             }
             assertThat(genome.reach()).isGreaterThanOrEqualTo(128);
         }
+    }
+
+    @Test
+    void crossingWeedsSometimesBringsOutAHabitNoWeedShows()
+    {
+        var random = new SplittableRandom(2);
+        int brought = 0;
+        for (int i = 0; i < 2000; i++)
+        {
+            var child = Genome.cross(WildStock.cut(random), WildStock.cut(random), random);
+            if (child.expressed(Locus.HABIT) != CARPET)
+                brought++;
+        }
+        assertThat(brought).isBetween(10, 200);
     }
 }

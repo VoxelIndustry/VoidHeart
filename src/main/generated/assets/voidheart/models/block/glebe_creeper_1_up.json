@@ -1,0 +1,28 @@
+{
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#sheet"
+        },
+        "up": {
+          "texture": "#sheet"
+        }
+      },
+      "from": [
+        0.0,
+        15.2,
+        0.0
+      ],
+      "to": [
+        16.0,
+        15.2,
+        16.0
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/glebe_creeper_1",
+    "sheet": "voidheart:block/glebe_creeper_1"
+  }
+}

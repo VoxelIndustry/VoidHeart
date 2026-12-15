@@ -394,7 +394,8 @@ public class ModelsProvider extends FabricModelProvider
     }
 
     /**
-     * A glebe's carpet, one model per stage of ripeness; the weed and the Trellis are crosses.
+     * A glebe's cells, one model per stage of ripeness for each habit: the carpet a layer, the stalk a cross, the creeper a sheet on each side it clings
+     * to, the canopy a slab hung at the top of its block and the root a soil block whose top shows its bulb; the weed and the Trellis are crosses.
      */
     private void registerGlebe()
     {
@@ -403,6 +404,47 @@ public class ModelsProvider extends FabricModelProvider
                 .with(PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE)
                         .generate(stage -> plainVariant(ModelTemplates.CARPET.createWithSuffix(carpet, "_" + stage,
                                 new TextureMapping().put(TextureSlot.WOOL, TextureMapping.getBlockTexture(carpet, "_" + stage)), generator.modelOutput)))));
+        var stalk = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_STALK;
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(stalk)
+                .with(PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE)
+                        .generate(stage -> plainVariant(ModelTemplates.CROSS.createWithSuffix(stalk, "_" + stage,
+                                TextureMapping.cross(TextureMapping.getBlockTexture(stalk, "_" + stage)), generator.modelOutput)))));
+
+        var root = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_ROOT;
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(root)
+                .with(PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE)
+                        .generate(stage -> plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.createWithSuffix(root, "_" + stage, new TextureMapping()
+                                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(root, "_top_" + stage))
+                                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(root, "_side_" + stage))
+                                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(net.minecraft.world.level.block.Blocks.DIRT)), generator.modelOutput)))));
+
+        var canopy = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_CANOPY;
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(canopy)
+                .with(PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE)
+                        .generate(stage ->
+                        {
+                            var model = ModelLocationUtils.getModelLocation(canopy, "_" + stage);
+                            var json = glebeSheetModel(new float[] { 0, 13, 0 }, new float[] { 16, 16, 16 }, TextureMapping.getBlockTexture(canopy, "_" + stage).sprite());
+                            generator.modelOutput.accept(model, () -> json);
+                            return plainVariant(model);
+                        })));
+
+        var creeper = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_CREEPER;
+        var creeperParts = MultiPartGenerator.multiPart(creeper);
+        for (int stage = 0; stage <= 2; stage++)
+            for (var face : net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.CLINGS)
+            {
+                float[] from = { 0, 0, 0 }, to = { 16, 16, 16 };
+                int axis = face.getAxis().ordinal();
+                from[axis] = to[axis] = face.getAxisDirection() == net.minecraft.core.Direction.AxisDirection.POSITIVE ? 15.2F : 0.8F;
+                var model = ModelLocationUtils.getModelLocation(creeper, "_" + stage + "_" + face.getSerializedName());
+                var json = glebeSheetModel(from, to, TextureMapping.getBlockTexture(creeper, "_" + stage).sprite());
+                generator.modelOutput.accept(model, () -> json);
+                creeperParts.with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE, stage)
+                        .term(net.voxelindustry.voidheart.common.content.glebe.GlebeCreeperBlock.FACES.get(face), true), plainVariant(model));
+            }
+        generator.blockStateOutput.accept(creeperParts);
+
         generator.createCrossBlock(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.VOID_WEED, BlockModelGenerators.PlantType.NOT_TINTED);
         var trellis = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.TRELLIS;
         generator.createCrossBlock(trellis, BlockModelGenerators.PlantType.NOT_TINTED);
@@ -415,6 +457,47 @@ public class ModelsProvider extends FabricModelProvider
                 .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(VoidHeartBlocks.VOIDSTONE_POLISHED));
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(bench,
                 plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(bench, benchTextures, generator.modelOutput))));
+    }
+
+    /** A box, or a flat sheet when one of its sides is zero, with every face showing the one texture, cut out. */
+    private static com.google.gson.JsonObject glebeSheetModel(float[] from, float[] to, Identifier texture)
+    {
+        var faces = new com.google.gson.JsonObject();
+        int flatAxis = -1;
+        for (int i = 0; i < 3; i++)
+        {
+            if (from[i] == to[i])
+                flatAxis = i;
+        }
+        for (var side : net.minecraft.core.Direction.values())
+        {
+            // A sheet shows only its two broad faces
+            if (flatAxis >= 0 && side.getAxis().ordinal() != flatAxis)
+                continue;
+            var quad = new com.google.gson.JsonObject();
+            quad.addProperty("texture", "#sheet");
+            faces.add(side.getSerializedName(), quad);
+        }
+        var element = new com.google.gson.JsonObject();
+        var fromJson = new com.google.gson.JsonArray();
+        var toJson = new com.google.gson.JsonArray();
+        for (int i = 0; i < 3; i++)
+        {
+            fromJson.add(from[i]);
+            toJson.add(to[i]);
+        }
+        element.add("from", fromJson);
+        element.add("to", toJson);
+        element.add("faces", faces);
+        var elements = new com.google.gson.JsonArray();
+        elements.add(element);
+        var textures = new com.google.gson.JsonObject();
+        textures.addProperty("particle", texture.toString());
+        textures.addProperty("sheet", texture.toString());
+        var json = new com.google.gson.JsonObject();
+        json.add("textures", textures);
+        json.add("elements", elements);
+        return json;
     }
 
     /**

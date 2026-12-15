@@ -547,7 +547,7 @@ public final class Glebe
 
     private static int[] rises(Allele habit)
     {
-        return habit == Allele.CARPET || habit == Allele.ROOT ? FOLLOWS_GROUND : LEVEL;
+        return habit == Allele.CARPET || habit == Allele.ROOT || habit == Allele.CANOPY ? FOLLOWS_GROUND : LEVEL;
     }
 
     private static long resolve(long from, int[] side, Allele habit, int lineage, GlebeGround ground)

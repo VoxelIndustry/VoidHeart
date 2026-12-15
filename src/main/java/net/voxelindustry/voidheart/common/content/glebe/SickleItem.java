@@ -44,7 +44,7 @@ public class SickleItem extends LoreItem
                 return InteractionResult.FAIL;
             genome = planting.genome();
         }
-        server.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        server.setBlock(pos, weed ? Blocks.AIR.defaultBlockState() : GlebeContent.emptyState(state), Block.UPDATE_ALL);
         Block.popResource(server, pos, ScionItem.of(genome));
         server.playSound(null, pos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.8F, 1.2F);
         if (context.getPlayer() != null)
