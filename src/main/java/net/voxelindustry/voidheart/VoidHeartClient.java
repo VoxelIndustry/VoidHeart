@@ -279,6 +279,7 @@ public class VoidHeartClient implements ClientModInitializer
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> net.voxelindustry.voidheart.client.sound.MachineHum.clear());
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.BREACH_CORE_TILE, net.voxelindustry.voidheart.client.render.invasion.BreachTearRender::new);
         net.voxelindustry.voidheart.client.render.invasion.InvasionClient.register();
+        net.voxelindustry.voidheart.client.render.keep.RisingPieceRender.register();
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.TUBE_LATTICE_TILE,
                 net.voxelindustry.voidheart.client.render.atelier.TubeLatticeRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.ATELIER_LOCK_TILE,

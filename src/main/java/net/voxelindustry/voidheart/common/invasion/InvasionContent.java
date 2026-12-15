@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -48,6 +49,9 @@ public final class InvasionContent
     public static Block BREACH_ARTERY;
     public static Block BREACH_ARTERY_DRAPE;
     public static Block HARVESTED_GROUND;
+    /** A keep's walls and courtyard, voidstone worn and fused by the breach they rose over. */
+    public static Block KEEP_MASONRY;
+    public static Block KEEP_PAVING;
     public static Block BREACH_CAPILLARY;
     public static Block SEVERED_TISSUE;
     public static Block BREACH_PUSTULE;
@@ -78,6 +82,17 @@ public final class InvasionContent
 
     private InvasionContent()
     {
+    }
+
+    /** Mined as the voidstone bricks it was cut from, so a keep comes down no slower than a wall a player built. */
+    private static BlockBehaviour.Properties keepStone()
+    {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.STONE)
+                .strength(1.5F, 6.0F);
     }
 
     public static void register()
@@ -163,6 +178,8 @@ public final class InvasionContent
                 .mapColor(MapColor.COLOR_LIGHT_GRAY)
                 .strength(0.6F)
                 .sound(SoundType.SUSPICIOUS_GRAVEL), true);
+        KEEP_MASONRY = VoidHeartBlocks.registerBlock("keep_masonry", Block::new, keepStone(), true);
+        KEEP_PAVING = VoidHeartBlocks.registerBlock("keep_paving", Block::new, keepStone(), true);
 
         BREACH_CAPILLARY = VoidHeartBlocks.registerBlock("breach_capillary", BreachCapillaryBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.CRIMSON_STEM)
@@ -287,6 +304,7 @@ public final class InvasionContent
                 .build(tentacleKey));
 
         Breaches.install();
+        net.voxelindustry.voidheart.common.invasion.keep.KeepRising.install();
         BreachSkies.install();
         Arteries.install();
         SporeClumps.install();
