@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.server.level.ServerLevel;
 import net.voxelindustry.voidheart.common.content.mausoleum.FuneraryFire;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.client.render.energy.reactor.StillAirClient;
 import net.voxelindustry.voidheart.common.energy.reactor.ContravoidReactorContent;
 import net.voxelindustry.voidheart.common.energy.reactor.ReactorAftermaths;
 import net.voxelindustry.voidheart.common.energy.reactor.ReactorBalance;
@@ -96,6 +98,20 @@ public class ReactorAftermathClientTest implements FabricClientGameTest
         double base = server.computeOnServer(minecraft -> cow.getAttribute(Attributes.MOVEMENT_SPEED).getBaseValue());
 
         waitFor(context, server, 30, "The cow should be held in still air", minecraft -> ReactorAftermaths.isStill(cow));
+
+        // Dust hangs in it, and smoke rising through it hangs too
+        aimFrom(context, server, 0.5, F, -24.5, 0.5, F + 1.5, -32.5, 3);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        server.runCommand("particle minecraft:campfire_cosy_smoke 0.5 " + (F + 1) + " -30.5 0.1 0.1 0.1 0.01 6 force");
+        context.waitTicks(40);
+        int motes = context.computeOnClient(minecraft -> StillAirClient.motes());
+        expect(motes > 50, "Dust should hang in the still air round the player, " + motes + " motes do");
+        context.takeScreenshot("reactor-still-air-noon");
+        freezeTime(server, "night");
+        context.waitTicks(10);
+        context.takeScreenshot("reactor-still-air-night");
+        freezeTime(server, "noon");
+        context.getInput().pressKey(InputConstants.KEY_F1);
         server.runOnServer(minecraft ->
         {
             var speed = cow.getAttributeValue(Attributes.MOVEMENT_SPEED);
@@ -117,6 +133,7 @@ public class ReactorAftermathClientTest implements FabricClientGameTest
             ReactorScars.get(level).clear(level);
         });
         waitFor(context, server, 30, "The cow should be let go once the still air is gone", minecraft -> !ReactorAftermaths.isStill(cow));
+        waitForClient(context, 100, "The dust should drift down and fade once the still air is gone", minecraft -> StillAirClient.motes() == 0);
         server.runOnServer(minecraft -> expect(Math.abs(cow.getAttributeValue(Attributes.MOVEMENT_SPEED) - base) < 1e-6, "The cow should move at its own pace again"));
     }
 

@@ -79,6 +79,8 @@
     "MixinThrownTridentSin"
   ],
   "client": [
+    "client.MixinParticleGroupStillAir",
+    "client.ParticleStillAirAccessor",
     "client.MixinAtmosphericFogClarity",
     "client.MixinFogRendererConvoy",
     "client.MixinGuiGraphicsAppetiteSparks",
