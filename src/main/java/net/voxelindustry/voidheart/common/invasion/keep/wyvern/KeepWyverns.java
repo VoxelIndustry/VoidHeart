@@ -7,10 +7,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBreach;
+import net.voxelindustry.voidheart.common.invasion.keep.KeepHolding;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepPlan;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepPost;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepState;
@@ -52,14 +54,19 @@ public final class KeepWyverns
         var keeps = KeepState.get(level);
         if (keeps.isEmpty())
             return;
-        long now = level.getGameTime();
         for (var keep : List.copyOf(keeps.all()))
         {
             if (keep.base() == KeepBreach.NO_BASE || keep.raised() == 0)
                 continue;
-            if (work(level, keep, now))
+            if (work(level, keep, clock(keep)))
                 keeps.changed();
         }
+    }
+
+    /** The keep's clock in ticks, which its bays build on, so a hangar left unloaded builds at the keep's pace, not the world's. */
+    static long clock(KeepBreach keep)
+    {
+        return (long) (keep.progress() * 20 * 60);
     }
 
     /** Settles and works a keep's bays; tells whether it has more to remember. */
@@ -164,7 +171,8 @@ public final class KeepWyverns
     {
         String tag = tag(keep, bay);
         var near = new AABB(wyvern.blockPosition()).inflate(KNIGHT_REACH);
-        for (var knight : level.getEntitiesOfClass(FallenKnight.class, near, knight -> knight.isAlive() && !knight.isPassenger() && knight.entityTags().contains(tag)))
+        for (var knight : level.getEntitiesOfClass(FallenKnight.class, near, knight -> knight.isAlive() && !knight.isPassenger() && knight.entityTags().contains(tag)
+                && !KeepHolding.ofEarlier(knight, keep)))
             return knight;
         var knight = VoidHeartEntities.FALLEN_KNIGHT.create(level, EntitySpawnReason.EVENT);
         if (knight == null)
@@ -173,6 +181,7 @@ public final class KeepWyverns
         knight.finalizeSpawn(level, level.getCurrentDifficultyAt(wyvern.blockPosition()), EntitySpawnReason.EVENT, null);
         knight.setPersistenceRequired();
         knight.addTag(tag);
+        KeepHolding.stamp(knight, keep);
         level.addFreshEntity(knight);
         return knight;
     }
@@ -184,7 +193,7 @@ public final class KeepWyverns
         var keep = keeps.get(wyvern.keepNode());
         if (keep == null || wyvern.bay() < 0)
             return;
-        keep.setWyvern(wyvern.bay(), WyvernBays.downed(wyvern.bay(), WyvernBays.due(keep.stage(), keep.outposts()), level.getGameTime()));
+        keep.setWyvern(wyvern.bay(), WyvernBays.downed(wyvern.bay(), WyvernBays.due(keep.stage(), keep.outposts()), clock(keep)));
         keeps.changed();
     }
 
@@ -207,6 +216,12 @@ public final class KeepWyverns
     {
         for (var wyvern : all(level, keep))
         {
+            // A Knight in the saddle rides with its wits set aside; set down, it has them back
+            for (var rider : wyvern.getPassengers())
+            {
+                if (rider instanceof Mob mob)
+                    mob.setNoAi(false);
+            }
             wyvern.ejectPassengers();
             wyvern.discard();
         }
@@ -236,12 +251,17 @@ public final class KeepWyverns
         return true;
     }
 
-    /** For review: sets a bay's build so far along, beginning it if need be. */
-    public static void buildTo(ServerLevel level, KeepBreach keep, int bay, float share)
+    /**
+     * For review: sets a bay's build so far along, beginning it if need be; tells whether it could, which it can't while the bay's Wyvern is out.
+     */
+    public static boolean buildTo(ServerLevel level, KeepBreach keep, int bay, float share)
     {
-        long now = level.getGameTime();
-        keep.setWyvern(bay, WyvernBays.building(now - (long) (share * WyvernBalance.BUILD_TICKS)));
+        var out = find(level, keep, bay);
+        if (out != null && out.phase() != Wyvern.Phase.ASSEMBLING)
+            return false;
+        keep.setWyvern(bay, WyvernBays.building(clock(keep) - (long) (share * WyvernBalance.BUILD_TICKS)));
         KeepState.get(level).changed();
+        return true;
     }
 
     /** Whether an entity belongs to a keep's Wyverns, as a Wyvern or its Knight, by its tag; for the keep's crumbling. */

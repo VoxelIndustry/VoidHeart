@@ -87,6 +87,12 @@ class HallUnmakingTest
                     case FLIGHT -> assertThat(block).isIn(KeepBlock.STAIRS, KeepBlock.FLOOR, KeepBlock.RAIL);
                 }
             }
+            if (unit.kind() == HallUnmaking.Kind.FLIGHT)
+            {
+                // Turned over, its treads climb the other way
+                assertThat(treadFacings(unit, true)).isEqualTo(treadFacings(unit, false).stream().map(facing -> (facing + 2) % 4)
+                        .collect(java.util.stream.Collectors.toSet()));
+            }
         }
     }
 
@@ -103,7 +109,10 @@ class HallUnmakingTest
                 if (random.nextInt(3) == 0 && busy != 0)
                 {
                     // Something folds back, only if what stays turned leaves the hall whole
-                    int unit = Integer.numberOfTrailingZeros(Integer.lowestOneBit(busy >>> random.nextInt(4) | busy));
+                    int rest = busy;
+                    for (int skip = random.nextInt(Integer.bitCount(busy)); skip > 0; skip--)
+                        rest &= rest - 1;
+                    int unit = Integer.numberOfTrailingZeros(rest);
                     if (hall.whole(busy & ~(1 << unit)))
                         busy &= ~(1 << unit);
                     continue;
@@ -146,5 +155,18 @@ class HallUnmakingTest
                 vx * cos + cx * sin + kx * dot * (1 - cos) + unit.pivot()[0],
                 vy * cos + cy * sin + ky * dot * (1 - cos) + unit.pivot()[1],
                 vz * cos + cz * sin + kz * dot * (1 - cos) + unit.pivot()[2] };
+    }
+
+    private static java.util.Set<Integer> treadFacings(HallUnmaking.Unit unit, boolean turned)
+    {
+        int[] codes = turned ? unit.to() : unit.from();
+        var facings = new java.util.HashSet<Integer>();
+        for (int at : unit.body(turned))
+        {
+            if (KeepBlock.of(codes[at]) == KeepBlock.STAIRS)
+                facings.add(KeepBlock.facing(codes[at]));
+        }
+        assertThat(facings).as("a flight has treads").isNotEmpty();
+        return facings;
     }
 }

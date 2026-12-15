@@ -27,6 +27,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.FloatingEye;
@@ -41,6 +43,7 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -109,6 +112,8 @@ public class Wyvern extends FloatingEye implements Talons
     private long  keepNode = -1;
     private int   bay      = -1;
     private Vec3  home     = Vec3.ZERO;
+    /** Loaded from a save, as only one carrying a creature off is; unsaved. */
+    private boolean fromSave;
     private boolean homeSet;
     private float launchYaw;
     private @Nullable Vec3 launchedFrom;
@@ -682,9 +687,9 @@ public class Wyvern extends FloatingEye implements Talons
         }
         if (breathTicks() == 0)
             startBreath();
-        breathTick(level);
+        boolean breathed = breathTick(level);
         var toward = run.end().subtract(position());
-        if (toward.length() < LINED_UP || VoidFireBeam.isOver(breathTicks()))
+        if (breathed || toward.length() < LINED_UP)
         {
             pullOut(level);
             return;
@@ -692,8 +697,12 @@ public class Wyvern extends FloatingEye implements Talons
         fly(toward.normalize().scale(WyvernBalance.RUN_SPEED), RUN_TURN, false);
     }
 
-    /** Its breath a tick on: charging in its throat, then pouring from its maw onto the ground ahead of it. */
-    private void breathTick(ServerLevel level)
+    /**
+     * Its breath a tick on: charging in its throat, then pouring from its maw onto the ground ahead of it.
+     *
+     * @return whether it has just run out
+     */
+    private boolean breathTick(ServerLevel level)
     {
         int ticks = breathTicks() + 1;
         entityData.set(DATA_BREATH, ticks);
@@ -701,10 +710,10 @@ public class Wyvern extends FloatingEye implements Talons
         {
             entityData.set(DATA_BREATH, 0);
             setJawsOpen(false);
-            return;
+            return true;
         }
         if (!VoidFireBeam.isFiring(ticks))
-            return;
+            return false;
         if (ticks == VoidFireBeam.CHARGE_TICKS + 1)
             playSound(VoidHeartSounds.DRAGOON_BEAM, 4, 0.7F);
         var from = maw(1);
@@ -715,6 +724,7 @@ public class Wyvern extends FloatingEye implements Talons
         entityData.set(DATA_BREATH_END, new Vector3f((float) end.x, (float) end.y, (float) end.z));
         if (VoidFireBeam.burnsAt(ticks))
             VoidFireBeam.burnLiving(level, this, from, end, this::foe);
+        return false;
     }
 
     private void lance(ServerLevel level)
@@ -870,10 +880,55 @@ public class Wyvern extends FloatingEye implements Talons
             VoidFireBeam.charging(level(), random, from, Vec3.directionFromRotation(getXRot(), getYRot()), ticks);
     }
 
+    /**
+     * Never kept itself, its bay sending it out again, but saved while it carries off someone's creature, so that creature is kept with it and set
+     * down when it next loads.
+     */
     @Override
     public boolean shouldBeSaved()
     {
+        for (var passenger : getPassengers())
+        {
+            if (!(passenger instanceof FallenKnight))
+                return true;
+        }
         return false;
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input)
+    {
+        super.readAdditionalSaveData(input);
+        fromSave = true;
+    }
+
+    @Override
+    public void tick()
+    {
+        if (fromSave && level() instanceof ServerLevel level)
+        {
+            setDown(level);
+            return;
+        }
+        super.tick();
+    }
+
+    /** Loaded from a save with a creature in its talons: sets it on the ground below and goes, its Knight with it. */
+    private void setDown(ServerLevel level)
+    {
+        for (var passenger : List.copyOf(getPassengers()))
+        {
+            passenger.stopRiding();
+            if (passenger instanceof FallenKnight)
+            {
+                passenger.discard();
+                continue;
+            }
+            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, passenger.getBlockX(), passenger.getBlockZ());
+            passenger.teleportTo(passenger.getX(), Math.min(passenger.getY(), ground), passenger.getZ());
+            passenger.resetFallDistance();
+        }
+        discard();
     }
 
     @Override

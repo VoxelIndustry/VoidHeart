@@ -168,6 +168,13 @@ public final class KeepHolding
 
     // Waves
 
+    /** A keep's court loaded now: its Apostle, its doubles and the Fallen it raised. */
+    public static List<Mob> court(ServerLevel level, KeepBreach keep)
+    {
+        String tag = COURT_TAG + keep.node();
+        return level.getEntitiesOfClass(Mob.class, around(level, keep, ARMY_REACH), mob -> mob.isAlive() && mob.entityTags().contains(tag));
+    }
+
     /** A keep's wave troops loaded now. */
     public static List<Mob> wave(ServerLevel level, KeepBreach keep)
     {

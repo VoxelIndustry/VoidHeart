@@ -250,8 +250,8 @@ public class WyvernModel extends EntityModel<WyvernRenderState>
             }
             else if (wreck)
             {
-                // The upper wing broken upward at its wrist, the lower one torn away under it
-                wing.visible = side == 0;
+                // The upper wing broken upward at its wrist, the lower one torn away under it: the roll lowers the right side, +x
+                wing.visible = side == 1;
                 wing.zRot = -sign * 0.4F;
                 wing.yRot = -sign * 0.5F;
                 outer.zRot = sign * 1.9F;
@@ -276,7 +276,7 @@ public class WyvernModel extends EntityModel<WyvernRenderState>
                 outer.zRot = -sign * lagged * GLIDE_SWING * 0.7F;
                 outer.yRot = -sign * sweep * 0.5F;
             }
-            wing.visible = !wreck || side == 0;
+            wing.visible = !wreck || side == 1;
 
             legs[side].xRot = switch (phase)
             {
