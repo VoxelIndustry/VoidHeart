@@ -43,7 +43,7 @@ public class GlebeCreeperBlock extends GlebeCellBlock
     public GlebeCreeperBlock(Properties properties)
     {
         super(properties);
-        var state = defaultBlockState();
+        var state = defaultBlockState().setValue(UNDERGROWN, false);
         for (var face : CLINGS)
             state = state.setValue(FACES.get(face), false);
         registerDefaultState(state);
@@ -53,6 +53,7 @@ public class GlebeCreeperBlock extends GlebeCellBlock
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
         super.createBlockStateDefinition(builder);
+        builder.add(UNDERGROWN);
         for (var face : CLINGS)
             builder.add(FACES.get(face));
     }
@@ -103,6 +104,6 @@ public class GlebeCreeperBlock extends GlebeCellBlock
             return Blocks.AIR.defaultBlockState();
         if (level instanceof ServerLevel server)
             GlebeState.get(server).wake(pos);
-        return clinging;
+        return withUndergrowth(clinging, level, pos);
     }
 }

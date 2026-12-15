@@ -280,6 +280,9 @@ public final class GlebeContent
                 .setValue(GlebeCellBlock.GLOWING, stage == Glebe.Stage.RIPE && genome.expressed(Locus.YIELD) == Allele.GLOW)
                 .setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(genome.expressed(Locus.FEED)))
                 .setValue(GlebeCellBlock.YIELD, Allele.of(Locus.YIELD).indexOf(genome.expressed(Locus.YIELD)));
+        state = GlebeCellBlock.withUndergrowth(state, level, pos);
+        if (state.getBlock() instanceof GlebeStalkBlock)
+            return GlebeStalkBlock.topped(state, level, pos);
         return state.getBlock() instanceof GlebeCreeperBlock ? GlebeCreeperBlock.clinging(state, level, pos) : state;
     }
 

@@ -2,6 +2,9 @@ package net.voxelindustry.voidheart.client.glebe;
 
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.color.block.BlockTintSources;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
@@ -67,10 +70,41 @@ public final class GlebeTints
         }
     }
 
+    /**
+     * Undergrowth takes the feed of the carpet growing beside it, a side first and then a corner, since its block's state names only its own strain. Held
+     * or out of the world, it takes the plain feed's.
+     */
+    private static final class Undergrowth implements BlockTintSource
+    {
+        private static final int[][] AROUND = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
+
+        @Override
+        public int color(BlockState state)
+        {
+            return feed(Allele.LIGHT);
+        }
+
+        @Override
+        public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos)
+        {
+            var near = new BlockPos.MutableBlockPos();
+            for (var offset : AROUND)
+            {
+                var carpet = level.getBlockState(near.setWithOffset(pos, offset[0], 0, offset[1]));
+                if (carpet.is(GlebeContent.GLEBE_CARPET))
+                    return feed(Allele.of(Locus.FEED).get(carpet.getValue(GlebeCellBlock.FEED)));
+            }
+            return color(state);
+        }
+    }
+
     public static void register()
     {
-        BlockColorRegistry.register(List.of(new Layer(GlebeCellBlock.FEED, Locus.FEED, true), new Layer(GlebeCellBlock.YIELD, Locus.YIELD, false)),
-                GlebeContent.GLEBE_CARPET, GlebeContent.GLEBE_STALK, GlebeContent.GLEBE_CREEPER, GlebeContent.GLEBE_CANOPY, GlebeContent.GLEBE_ROOT);
-        BlockColorRegistry.register(List.of(new Layer(GlebeCellBlock.FEED, Locus.FEED, true)), GlebeContent.GLEBE_TRUNK);
+        var feed = new Layer(GlebeCellBlock.FEED, Locus.FEED, true);
+        var yield = new Layer(GlebeCellBlock.YIELD, Locus.YIELD, false);
+        BlockColorRegistry.register(List.of(feed, yield), GlebeContent.GLEBE_CARPET, GlebeContent.GLEBE_CANOPY, GlebeContent.GLEBE_ROOT);
+        BlockColorRegistry.register(List.of(feed, yield, new Undergrowth()), GlebeContent.GLEBE_STALK, GlebeContent.GLEBE_CREEPER);
+        // A trunk yields nothing, so its second layer is left plain
+        BlockColorRegistry.register(List.of(feed, BlockTintSources.constant(0xFFFFFFFF), new Undergrowth()), GlebeContent.GLEBE_TRUNK);
     }
 }

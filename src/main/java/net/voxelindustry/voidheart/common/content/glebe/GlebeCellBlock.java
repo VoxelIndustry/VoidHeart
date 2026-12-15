@@ -41,8 +41,20 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
     /** The strain's feed and yield, as their places in {@link Allele#of}, which tint its body and its glints and seeds. */
     public static final IntegerProperty FEED    = IntegerProperty.create("feed", 0, Allele.of(Locus.FEED).size() - 1);
     public static final IntegerProperty YIELD   = IntegerProperty.create("yield", 0, Allele.of(Locus.YIELD).size() - 1);
+    /**
+     * Set on a stalk's foot, a trunk's foot or a creeper on the ground when a carpet borders it, as water logs a block: the carpet's growth is drawn round
+     * it, so the habits overlap where they can. It is looks alone; nothing grows, yields or holds ground there.
+     */
+    public static final BooleanProperty UNDERGROWN = BooleanProperty.create("undergrown");
 
-    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
+    /** A carpet's outline at each stage, as tall as its leaves stand. */
+    private static final VoxelShape[] SHAPES = new VoxelShape[GlebeFoliage.CARPET_HEIGHT.length];
+
+    static
+    {
+        for (int stage = 0; stage < SHAPES.length; stage++)
+            SHAPES[stage] = Block.box(0, 0, 0, 16, GlebeFoliage.CARPET_HEIGHT[stage], 16);
+    }
 
     public GlebeCellBlock(Properties properties)
     {
@@ -56,10 +68,30 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
         builder.add(STAGE, GLOWING, FEED, YIELD);
     }
 
+    /** Whether growth standing here is undergrown: on sturdy ground, with a carpet cell beside it. */
+    public static boolean undergrown(BlockGetter level, BlockPos pos)
+    {
+        var below = pos.below();
+        if (!level.getBlockState(below).isFaceSturdy(level, below, Direction.UP))
+            return false;
+        for (var side : Direction.Plane.HORIZONTAL)
+        {
+            if (level.getBlockState(pos.relative(side)).is(GlebeContent.GLEBE_CARPET))
+                return true;
+        }
+        return false;
+    }
+
+    /** The state with its undergrowth looked at again, for the blocks that carry one. */
+    public static BlockState withUndergrowth(BlockState state, BlockGetter level, BlockPos pos)
+    {
+        return state.hasProperty(UNDERGROWN) ? state.setValue(UNDERGROWN, undergrown(level, pos)) : state;
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
-        return SHAPE;
+        return SHAPES[state.getValue(STAGE)];
     }
 
     @Override

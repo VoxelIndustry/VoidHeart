@@ -3,97 +3,105 @@
   "elements": [
     {
       "faces": {
-        "north": {
-          "texture": "#t0",
+        "east": {
+          "texture": "#g0",
           "tintindex": 0,
           "uv": [
-            0,
-            0,
-            16,
-            16
+            10.0,
+            0.0,
+            12.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            10.0,
+            0.0,
+            12.0,
+            16.0
           ]
         },
         "south": {
-          "texture": "#t0",
+          "texture": "#g0",
           "tintindex": 0,
           "uv": [
-            0,
-            0,
-            16,
-            16
+            10.0,
+            0.0,
+            12.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            10.0,
+            0.0,
+            12.0,
+            16.0
           ]
         }
       },
       "from": [
-        0.8,
+        7.0,
         0.0,
-        8.0
+        7.0
       ],
-      "rotation": {
-        "angle": 45,
-        "axis": "y",
-        "origin": [
-          8,
-          8,
-          8
-        ],
-        "rescale": true
-      },
-      "shade": false,
       "to": [
-        15.2,
+        9.0,
         16.0,
-        8.0
+        9.0
       ]
     },
     {
       "faces": {
-        "east": {
-          "texture": "#t0",
+        "down": {
+          "texture": "#g0",
           "tintindex": 0,
           "uv": [
-            0,
-            0,
-            16,
-            16
+            3.0,
+            10.0,
+            5.0,
+            0.0
           ]
         },
-        "west": {
-          "texture": "#t0",
+        "up": {
+          "texture": "#g0",
           "tintindex": 0,
           "uv": [
-            0,
-            0,
-            16,
-            16
+            3.0,
+            0.0,
+            5.0,
+            10.0
           ]
         }
       },
       "from": [
-        8.0,
-        0.0,
-        0.8
+        7.0,
+        6.5,
+        -2.0
       ],
       "rotation": {
-        "angle": 45,
-        "axis": "y",
         "origin": [
-          8,
-          8,
-          8
+          8.0,
+          6.5,
+          8.0
         ],
-        "rescale": true
+        "x": 55.0,
+        "y": 187.0,
+        "z": 0.0
       },
-      "shade": false,
       "to": [
-        8.0,
-        16.0,
-        15.2
+        9.0,
+        6.5,
+        8.0
       ]
     }
   ],
   "textures": {
-    "particle": "voidheart:block/glebe_stalk_0_1",
-    "t0": "voidheart:block/glebe_stalk_0_1"
+    "g0": "voidheart:block/glebe_blades",
+    "particle": "voidheart:block/glebe_blades"
   }
 }

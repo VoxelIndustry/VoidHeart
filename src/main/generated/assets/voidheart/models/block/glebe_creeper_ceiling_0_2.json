@@ -1,0 +1,166 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#g0",
+          "tintindex": 0,
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        0.0,
+        15.7,
+        0.0
+      ],
+      "to": [
+        16.0,
+        15.7,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#g1",
+          "tintindex": 0,
+          "uv": [
+            7.0,
+            14.0,
+            10.0,
+            11.0
+          ]
+        },
+        "up": {
+          "texture": "#g1",
+          "tintindex": 0,
+          "uv": [
+            7.0,
+            11.0,
+            10.0,
+            14.0
+          ]
+        }
+      },
+      "from": [
+        4.5,
+        15.4,
+        10.0
+      ],
+      "rotation": {
+        "origin": [
+          6.0,
+          15.4,
+          13.0
+        ],
+        "x": -35.0,
+        "y": 93.0,
+        "z": 0.0
+      },
+      "to": [
+        7.5,
+        15.4,
+        13.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#g1",
+          "tintindex": 0,
+          "uv": [
+            7.0,
+            14.0,
+            10.0,
+            11.0
+          ]
+        },
+        "up": {
+          "texture": "#g1",
+          "tintindex": 0,
+          "uv": [
+            7.0,
+            11.0,
+            10.0,
+            14.0
+          ]
+        }
+      },
+      "from": [
+        5.5,
+        15.4,
+        3.0
+      ],
+      "rotation": {
+        "origin": [
+          7.0,
+          15.4,
+          6.0
+        ],
+        "x": -39.0,
+        "y": 98.0,
+        "z": 0.0
+      },
+      "to": [
+        8.5,
+        15.4,
+        6.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#g1",
+          "tintindex": 0,
+          "uv": [
+            7.0,
+            14.0,
+            10.0,
+            11.0
+          ]
+        },
+        "up": {
+          "texture": "#g1",
+          "tintindex": 0,
+          "uv": [
+            7.0,
+            11.0,
+            10.0,
+            14.0
+          ]
+        }
+      },
+      "from": [
+        2.5,
+        15.4,
+        5.0
+      ],
+      "rotation": {
+        "origin": [
+          4.0,
+          15.4,
+          8.0
+        ],
+        "x": -21.0,
+        "y": 324.0,
+        "z": 0.0
+      },
+      "to": [
+        5.5,
+        15.4,
+        8.0
+      ]
+    }
+  ],
+  "textures": {
+    "g0": "voidheart:block/glebe_creeper_0_0",
+    "g1": "voidheart:block/glebe_fronds",
+    "particle": "voidheart:block/glebe_creeper_0_0"
+  }
+}

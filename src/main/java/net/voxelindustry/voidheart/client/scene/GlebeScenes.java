@@ -253,7 +253,11 @@ public final class GlebeScenes
 
         scene.step("stalk", 90, view, ground(2.5, 0.5));
         for (int y = 0; y < 3; y++)
-            grow(scene, 6 + y * 14, 30, 0, new BlockPos(2, y, 0), stage -> cell(GlebeContent.GLEBE_STALK.defaultBlockState(), stage, Allele.GLOW));
+        {
+            // Only the column's last segment wears the crown
+            var segment = GlebeContent.GLEBE_STALK.defaultBlockState().setValue(net.voxelindustry.voidheart.common.content.glebe.GlebeStalkBlock.TOP, y == 2);
+            grow(scene, 6 + y * 14, 30, 0, new BlockPos(2, y, 0), stage -> cell(segment, stage, Allele.GLOW));
+        }
 
         scene.step("canopy", 100, view, ground(2.5, 1.5));
         int leaf = 6;

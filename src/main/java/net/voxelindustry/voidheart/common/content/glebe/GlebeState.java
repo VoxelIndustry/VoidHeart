@@ -191,7 +191,7 @@ public final class GlebeState extends SavedData
             // Grass or a flower under the canopy gives way to the trunk, dropping what it would when broken
             if (!here.isAir())
                 level.destroyBlock(at, true);
-            level.setBlock(at, trunk.setValue(GlebeTrunkBlock.TOP, depth == 0), Block.UPDATE_ALL);
+            level.setBlock(at, GlebeCellBlock.withUndergrowth(trunk.setValue(GlebeTrunkBlock.TOP, depth == 0), level, at), Block.UPDATE_ALL);
         }
     }
 

@@ -24,13 +24,22 @@ public class GlebeTrunkBlock extends Block
     public GlebeTrunkBlock(Properties properties)
     {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(GlebeCellBlock.FEED, 0).setValue(TOP, false));
+        registerDefaultState(stateDefinition.any().setValue(GlebeCellBlock.FEED, 0).setValue(TOP, false).setValue(GlebeCellBlock.UNDERGROWN, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(GlebeCellBlock.FEED, TOP);
+        builder.add(GlebeCellBlock.FEED, TOP, GlebeCellBlock.UNDERGROWN);
+    }
+
+    /** A trunk's foot standing in a carpet is undergrown by it. */
+    @Override
+    protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level, net.minecraft.world.level.ScheduledTickAccess ticks,
+                                     BlockPos pos, net.minecraft.core.Direction direction, BlockPos neighborPos, BlockState neighbor,
+                                     net.minecraft.util.RandomSource random)
+    {
+        return direction == net.minecraft.core.Direction.UP ? state : GlebeCellBlock.withUndergrowth(state, level, pos);
     }
 
     @Override

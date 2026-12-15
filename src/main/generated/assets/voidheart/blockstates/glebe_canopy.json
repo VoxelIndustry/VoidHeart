@@ -1,6 +1,6 @@
 {
   "variants": {
-    "stage=0": [
+    "stage=0,yield=0": [
       {
         "model": "voidheart:block/glebe_canopy_0_0"
       },
@@ -30,9 +30,411 @@
       {
         "model": "voidheart:block/glebe_canopy_0_1",
         "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 270
       }
     ],
-    "stage=1": [
+    "stage=0,yield=1": [
+      {
+        "model": "voidheart:block/glebe_canopy_0_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 270
+      }
+    ],
+    "stage=0,yield=2": [
+      {
+        "model": "voidheart:block/glebe_canopy_0_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 270
+      }
+    ],
+    "stage=0,yield=3": [
+      {
+        "model": "voidheart:block/glebe_canopy_0_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 270
+      }
+    ],
+    "stage=0,yield=4": [
+      {
+        "model": "voidheart:block/glebe_canopy_0_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 270
+      }
+    ],
+    "stage=0,yield=5": [
+      {
+        "model": "voidheart:block/glebe_canopy_0_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 270
+      }
+    ],
+    "stage=0,yield=6": [
+      {
+        "model": "voidheart:block/glebe_canopy_0_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_0_3",
+        "y": 270
+      }
+    ],
+    "stage=1,yield=0": [
       {
         "model": "voidheart:block/glebe_canopy_1_0"
       },
@@ -62,37 +464,841 @@
       {
         "model": "voidheart:block/glebe_canopy_1_1",
         "y": 270
-      }
-    ],
-    "stage=2": [
-      {
-        "model": "voidheart:block/glebe_canopy_2_0"
       },
       {
-        "model": "voidheart:block/glebe_canopy_2_0",
+        "model": "voidheart:block/glebe_canopy_1_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
         "y": 90
       },
       {
-        "model": "voidheart:block/glebe_canopy_2_0",
+        "model": "voidheart:block/glebe_canopy_1_2",
         "y": 180
       },
       {
-        "model": "voidheart:block/glebe_canopy_2_0",
+        "model": "voidheart:block/glebe_canopy_1_2",
         "y": 270
       },
       {
-        "model": "voidheart:block/glebe_canopy_2_1"
+        "model": "voidheart:block/glebe_canopy_1_3"
       },
       {
-        "model": "voidheart:block/glebe_canopy_2_1",
+        "model": "voidheart:block/glebe_canopy_1_3",
         "y": 90
       },
       {
-        "model": "voidheart:block/glebe_canopy_2_1",
+        "model": "voidheart:block/glebe_canopy_1_3",
         "y": 180
       },
       {
-        "model": "voidheart:block/glebe_canopy_2_1",
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 270
+      }
+    ],
+    "stage=1,yield=1": [
+      {
+        "model": "voidheart:block/glebe_canopy_1_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 270
+      }
+    ],
+    "stage=1,yield=2": [
+      {
+        "model": "voidheart:block/glebe_canopy_1_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 270
+      }
+    ],
+    "stage=1,yield=3": [
+      {
+        "model": "voidheart:block/glebe_canopy_1_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 270
+      }
+    ],
+    "stage=1,yield=4": [
+      {
+        "model": "voidheart:block/glebe_canopy_1_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 270
+      }
+    ],
+    "stage=1,yield=5": [
+      {
+        "model": "voidheart:block/glebe_canopy_1_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 270
+      }
+    ],
+    "stage=1,yield=6": [
+      {
+        "model": "voidheart:block/glebe_canopy_1_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_1_3",
+        "y": 270
+      }
+    ],
+    "stage=2,yield=0": [
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_nothing_3",
+        "y": 270
+      }
+    ],
+    "stage=2,yield=1": [
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_glow_3",
+        "y": 270
+      }
+    ],
+    "stage=2,yield=2": [
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_fruit_3",
+        "y": 270
+      }
+    ],
+    "stage=2,yield=3": [
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_sap_3",
+        "y": 270
+      }
+    ],
+    "stage=2,yield=4": [
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_essence_3",
+        "y": 270
+      }
+    ],
+    "stage=2,yield=5": [
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_shade_3",
+        "y": 270
+      }
+    ],
+    "stage=2,yield=6": [
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_0"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_0",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_0",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_0",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_1"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_1",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_1",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_1",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_2"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_2",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_2",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_2",
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_3"
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_3",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_3",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_canopy_2_spores_3",
         "y": 270
       }
     ]

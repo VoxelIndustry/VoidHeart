@@ -17,29 +17,25 @@ local PLUM = { hex("#2A1830"), hex("#3E2446"), hex("#5A3663"), hex("#7A4E82"), h
 local GLINT = hex("#C99AD0")
 local SEED = hex("#E6C27A")
 
--- Cells are drawn pale, for their feed's hue to tint, with their glints and seeds on a separate white layer for their yield's; each stage has two variants
+-- Cells are drawn pale, for their feed's hue to tint; what a ripe one yields is a piece of its model, tinted by its yield. Each stage has two variants
 local GREY = { hex("#464646"), hex("#626262"), hex("#808080"), hex("#A2A2A2"), hex("#C6C6C6") }
-local GLINT_W = hex("#D8D8D8")
-local SEED_W = hex("#FFFFFF")
 local VARIANTS = 2
 
 local function save(img, name)
   img:saveAs(out .. "/block/" .. name .. ".png")
 end
 
--- Writes a cell's body and, past sprouting, its accents
+-- Writes the flat layer a cell lies on, under its growth
 local function cell(habit, stage, v, draw)
   local body = Image(16, 16, ColorMode.RGB)
-  local accent = Image(16, 16, ColorMode.RGB)
-  draw(body, accent, 1000 * v)
+  draw(body, 1000 * v)
   save(body, "glebe_" .. habit .. "_" .. stage .. "_" .. v)
-  if stage >= 1 then save(accent, "glebe_" .. habit .. "_" .. stage .. "_" .. v .. "_accent") end
 end
 
--- A carpet: tufts clumped by a coarse noise, covering more as it ripens
+-- A carpet's litter, under its leaves: tufts clumped by a coarse noise, covering more as it ripens
 for stage = 0, 2 do
   for v = 0, VARIANTS - 1 do
-    cell("carpet", stage, v, function(body, accent, salt)
+    cell("carpet", stage, v, function(body, salt)
       local cover = ({ 0.36, 0.7, 0.92 })[stage + 1]
       for y = 0, 15 do
         for x = 0, 15 do
@@ -50,8 +46,6 @@ for stage = 0, 2 do
             if hash(x, y - 1, 7 + salt) > cover then i = math.min(5, i + 1) end
             if shade < 0.12 then i = 1 end
             body:drawPixel(x, y, GREY[i])
-            if stage >= 1 and hash(x, y, 41 + salt) < 0.05 then accent:drawPixel(x, y, GLINT_W) end
-            if stage == 2 and hash(x, y, 53 + salt) < 0.045 then accent:drawPixel(x, y, SEED_W) end
           end
         end
       end
@@ -59,40 +53,10 @@ for stage = 0, 2 do
   end
 end
 
--- A stalk: a jointed stem with leaves at its nodes, more of them as it ripens, seed heads when ripe
+-- A creeper's moss, laid on what it clings to under its vines and leaves: a mat of clinging tufts with tendrils hanging from it, thicker as it ripens
 for stage = 0, 2 do
   for v = 0, VARIANTS - 1 do
-    cell("stalk", stage, v, function(body, accent, salt)
-      local sway = v
-      for y = 0, 15 do
-        local x = 7 + ((y // 5 + sway) % 2)
-        body:drawPixel(x, y, GREY[3 + (y % 5 == 0 and 1 or 0)])
-        body:drawPixel(x + 1, y, GREY[2])
-      end
-      local leaves = ({ 2, 4, 6 })[stage + 1]
-      for n = 0, leaves - 1 do
-        local y0 = 14 - n * 2 - ((n + v) % 2)
-        local dir = ((n + v) % 2 == 0) and -1 or 1
-        local x0 = dir < 0 and 7 or 8
-        local reach = 3 + math.floor(hash(n, v, 67) * 2)
-        for i = 1, reach do
-          local x = x0 + dir * i
-          local y = y0 - math.floor(i * 0.6)
-          if x >= 0 and x <= 15 and y >= 0 then body:drawPixel(x, y, GREY[math.min(5, 3 + i // 2)]) end
-        end
-        if stage >= 1 and hash(n, y0, 61 + salt) < 0.5 then accent:drawPixel(x0 + dir * reach, y0 - 3, GLINT_W) end
-      end
-      if stage == 2 then
-        for _, p in ipairs({ { 7, 0 }, { 8, 0 }, { 6, 1 }, { 9, 1 }, { 7, 1 } }) do accent:drawPixel(p[1] + v, p[2], SEED_W) end
-      end
-    end)
-  end
-end
-
--- A creeper: a mat of clinging tufts with tendrils hanging from it, thicker as it ripens
-for stage = 0, 2 do
-  for v = 0, VARIANTS - 1 do
-    cell("creeper", stage, v, function(body, accent, salt)
+    cell("creeper", stage, v, function(body, salt)
       local cover = ({ 0.3, 0.55, 0.78 })[stage + 1]
       for y = 0, 15 do
         for x = 0, 15 do
@@ -100,8 +64,6 @@ for stage = 0, 2 do
           if coarse < cover then
             local i = 2 + math.floor(hash(x, y, 29 + stage + salt) * 3)
             body:drawPixel(x, y, GREY[i])
-            if stage >= 1 and hash(x, y, 43 + salt) < 0.04 then accent:drawPixel(x, y, GLINT_W) end
-            if stage == 2 and hash(x, y, 57 + salt) < 0.035 then accent:drawPixel(x, y, SEED_W) end
           end
         end
       end
@@ -116,10 +78,10 @@ for stage = 0, 2 do
   end
 end
 
--- A canopy: a roof of overlapping leaves with gaps that close as it ripens
+-- A canopy's mat, under its fronds: a roof of overlapping leaves with gaps that close as it ripens
 for stage = 0, 2 do
   for v = 0, VARIANTS - 1 do
-    cell("canopy", stage, v, function(body, accent, salt)
+    cell("canopy", stage, v, function(body, salt)
       local cover = ({ 0.55, 0.75, 0.9 })[stage + 1]
       for y = 0, 15 do
         for x = 0, 15 do
@@ -129,8 +91,6 @@ for stage = 0, 2 do
             local i = 2 + math.floor(shade * 3)
             if (x + y + v) % 4 == 0 then i = math.min(5, i + 1) end
             body:drawPixel(x, y, GREY[i])
-            if stage >= 1 and hash(x, y, 47 + salt) < 0.035 then accent:drawPixel(x, y, GLINT_W) end
-            if stage == 2 and hash(x, y, 59 + salt) < 0.04 then accent:drawPixel(x, y, SEED_W) end
           end
         end
       end
@@ -138,7 +98,7 @@ for stage = 0, 2 do
   end
 end
 
--- A root: dirt, left untinted, threaded with pale roots, more as it ripens, and on top a bulb once ripe
+-- A root: dirt, left untinted, threaded with pale roots, more as it ripens; its bulb is drawn in its model
 local DIRT = { hex("#593D29"), hex("#6C4A32"), hex("#79553A"), hex("#866043"), hex("#966C4A") }
 local function dirt(img, salt)
   for y = 0, 15 do
@@ -172,27 +132,125 @@ for stage = 0, 2 do
     threads(side, 3 + stage * 3, 137 + stage + salt)
     save(side, "glebe_root_side_" .. stage .. "_" .. v)
     local top = Image(16, 16, ColorMode.RGB)
-    local accent = Image(16, 16, ColorMode.RGB)
     threads(top, 2 + stage * 2, 149 + stage + salt)
-    if stage == 2 then
-      local cx, cy = 7.5 + v, 7.5 - v
-      for y = 2, 13 do
-        for x = 2, 13 do
-          local dx, dy = x - cx, y - cy
-          local d = dx * dx + dy * dy
-          if d <= 13 then top:drawPixel(x, y, d < 4 and GREY[5] or (dx + dy < 0 and GREY[5] or GREY[4])) end
-        end
-      end
-      accent:drawPixel(math.floor(cx) - 1, math.floor(cy) - 1, GLINT_W)
-      accent:drawPixel(math.floor(cx), math.floor(cy) - 4, SEED_W)
-      accent:drawPixel(math.floor(cx) + 1, math.floor(cy) - 5, SEED_W)
-    elseif stage == 1 then
-      accent:drawPixel(4 + v * 5, 9 - v * 3, GLINT_W)
-    end
     save(top, "glebe_root_top_" .. stage .. "_" .. v)
-    if stage >= 1 then save(accent, "glebe_root_top_" .. stage .. "_" .. v .. "_accent") end
   end
 end
+
+-- The growth drawn in the cells' models: sheets of sprites, each at the place GlebeFoliage reads it from, pale for the strain's feed or yield to tint.
+-- Leaves are drawn tip up, their base on their bottom row: a pale midrib, veins climbing out of it, darker edges.
+local MIDRIB = hex("#B4B4B4")
+local function leafSprite(img, x0, y0, rows, salt)
+  local h = #rows
+  local w = #rows[1]
+  local mid = (w - 1) / 2
+  local function on(x, y)
+    return x >= 0 and y >= 0 and x < w and y < h and rows[y + 1]:sub(x + 1, x + 1) == "#"
+  end
+  for y = 0, h - 1 do
+    for x = 0, w - 1 do
+      if on(x, y) then
+        local i = 4
+        local dx = math.abs(x - mid)
+        if w >= 3 and dx < 0.6 and y >= 1 then i = 5
+        elseif w < 3 then i = (x == 0) and 5 or 4
+        elseif dx >= 1 and (y + math.floor(dx)) % 3 == 0 then i = 5 end
+        if w >= 3 and not (on(x - 1, y) and on(x + 1, y)) then i = 3 end
+        if i == 4 and hash(x, y, salt) < 0.14 then i = 3 end
+        -- Shaded toward the base, where the leaves above it overlap
+        if y >= h - 2 and i > 2 then i = i - 1 end
+        -- The midrib and veins only a shade paler than the blade, so a leaf reads whole rather than striped
+        img:drawPixel(x0 + x, y0 + y, i == 5 and MIDRIB or GREY[i])
+      end
+    end
+  end
+end
+
+-- The carpet's leaves: broad and lobed, wide, and the smaller ones of young rosettes
+local leaves = Image(16, 16, ColorMode.RGB)
+leafSprite(leaves, 0, 0, { "....#....", "...###...", "..#####..", ".#######.", ".#######.", "#########", "#########", "#########", "####.####",
+  ".##...##." }, 211)
+leafSprite(leaves, 9, 0, { "...#...", "..###..", ".#####.", ".#####.", "#######", "#######", "#######", "#######", ".#####.", "...#..." }, 223)
+leafSprite(leaves, 0, 10, { "...#...", ".#####.", "#######", "#######", ".#####.", "...#..." }, 227)
+leafSprite(leaves, 7, 10, { "..#..", ".###.", "#####", ".###.", "..#.." }, 229)
+leafSprite(leaves, 12, 10, { ".#.", "###", ".#." }, 233)
+save(leaves, "glebe_leaves")
+
+-- Blades: a root's strap leaves, a stalk's long drooping frond, its cane's skin and the ring at its node
+local blades = Image(16, 16, ColorMode.RGB)
+local strap = { ".#.", ".#." }
+for _ = 1, 9 do strap[#strap + 1] = "###" end
+leafSprite(blades, 0, 0, strap, 239)
+local ribbon = { "#." }
+for _ = 1, 9 do ribbon[#ribbon + 1] = "##" end
+leafSprite(blades, 3, 0, ribbon, 241)
+local frond = { "..#..", "..#..", ".###.", ".###." }
+for _ = 1, 9 do frond[#frond + 1] = "#####" end
+frond[#frond + 1] = ".###."
+frond[#frond + 1] = "..#.."
+leafSprite(blades, 5, 0, frond, 243)
+for y = 0, 15 do
+  blades:drawPixel(10, y, GREY[(y % 5 == 0) and 3 or 4])
+  blades:drawPixel(11, y, GREY[(y % 5 == 0) and 2 or 3])
+end
+for y = 0, 3 do
+  for x = 0, 3 do
+    local edge = x == 0 or y == 0 or x == 3 or y == 3
+    blades:drawPixel(12 + x, y, GREY[edge and 2 or 3])
+  end
+end
+save(blades, "glebe_blades")
+
+-- Fronds: a canopy's split leaf and its pinnate palm frond, a creeper's heart leaves, its vine, and aerial roots
+local fronds = Image(16, 16, ColorMode.RGB)
+leafSprite(fronds, 0, 0, { "....#....", "...###...", "..#####..", ".##.#.##.", "#########", ".#######.", "##.###.##", "#########", "#.#####.#",
+  ".#######.", "...###..." }, 251)
+leafSprite(fronds, 9, 0, { "..#..", ".###.", "#.#.#", ".###.", "#.#.#", ".###.", "#.#.#", ".###.", "#.#.#", ".###.", "#.#.#", "..#.." }, 257)
+leafSprite(fronds, 0, 11, { "...#...", "..###..", ".#####.", "#######", ".##.##." }, 263)
+leafSprite(fronds, 7, 11, { ".#.", "###", "#.#" }, 269)
+for y = 0, 15 do
+  fronds:drawPixel(14, y, GREY[(y % 3 == 0) and 2 or 3])
+  fronds:drawPixel(15, y, GREY[(y % 4 == 0) and 3 or 4])
+end
+save(fronds, "glebe_fronds")
+
+-- A bulb's skin: its sides banded from a pale shoulder down to a soil-stained foot, striated; its tops ringed round a dark crown
+local bulb = Image(16, 16, ColorMode.RGB)
+for y = 0, 7 do
+  for x = 0, 7 do
+    local i = ({ 5, 5, 4, 4, 4, 3, 3, 2 })[y + 1]
+    if x % 3 == 1 then i = math.max(1, i - 1) end
+    if hash(x, y, 251) < 0.1 then i = math.min(5, i + 1) end
+    bulb:drawPixel(x, y, GREY[i])
+  end
+end
+for y = 0, 7 do
+  for x = 8, 15 do
+    local d = math.sqrt((x - 11.5) ^ 2 + (y - 3.5) ^ 2)
+    local i = 5
+    if d < 0.8 then i = 1 elseif d < 1.6 then i = 3 elseif d > 2.6 and d < 3.4 then i = 4 end
+    bulb:drawPixel(x, y, GREY[i])
+  end
+end
+save(bulb, "glebe_bulb")
+
+-- What ripe strains yield, white and pale grey for their yield's tint: fruit skin lit from the top left, a lantern's glow, a crystal's facets, a
+-- puffball's pores, a hooded pod's veins, a bead of sap and the green stem a lantern hangs from
+local W, L, M, D = hex("#FFFFFF"), hex("#E2E2E2"), hex("#C2C2C2"), hex("#989898")
+local orn = Image(16, 16, ColorMode.RGB)
+local function rows(x0, y0, grid)
+  for y, row in ipairs(grid) do
+    for x, c in ipairs(row) do orn:drawPixel(x0 + x - 1, y0 + y - 1, c) end
+  end
+end
+rows(0, 0, { { W, L, L, M }, { L, L, M, M }, { L, M, M, D }, { M, M, D, D } })
+rows(4, 0, { { L, W, W, L }, { W, W, W, W }, { W, W, W, W }, { L, W, W, L } })
+rows(8, 0, { { W, L }, { L, M }, { L, M }, { W, M }, { L, D }, { M, D } })
+rows(10, 0, { { W, L, W, L }, { L, M, L, W }, { L, L, M, L }, { M, L, L, M } })
+rows(0, 4, { { L, L, L, L }, { M, D, M, D }, { M, D, M, D }, { M, D, M, D }, { D, D, D, D } })
+rows(4, 4, { { W, L }, { L, M } })
+for y = 0, 7 do orn:drawPixel(6, 4 + y, GREY[(y % 2 == 0) and 4 or 3]) end
+save(orn, "glebe_ornaments")
 
 -- The weed: a few arching blades with a pale bud at the tallest
 local weed = Image(16, 16, ColorMode.RGB)

@@ -24,6 +24,7 @@
       "net.voxelindustry.voidheart.gametest.GlebeWildStockClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeTiesClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeLooksClientTest",
+      "net.voxelindustry.voidheart.gametest.GlebePerformanceClientTest",
       "net.voxelindustry.voidheart.gametest.GraftingBenchClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeMutagenClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeGenesClientTest",
