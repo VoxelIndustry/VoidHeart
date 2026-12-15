@@ -30,8 +30,11 @@ public final class KeepBalance
      * How much faster each standing outpost runs its keep's clock.
      */
     public static final double OUTPOST_QUICKENING = 0.1;
-    /** Minutes of its clock between a keep's outposts, from its hangar on, and how many stand at most. */
-    public static final double OUTPOST_EVERY = 15;
+    /**
+     * Minutes of its clock between a keep's outposts, from its hangar on, and how many stand at most. Paced so the four stand about an hour and a half
+     * after the hangar, loaded, rather than within its first forty minutes.
+     */
+    public static final double OUTPOST_EVERY = 30;
     public static final int    OUTPOST_MOST  = 4;
     /** How far from the tear an outpost rises, and how far round from another it must stand, in degrees. */
     public static final int    OUTPOST_NEAR  = 112;
