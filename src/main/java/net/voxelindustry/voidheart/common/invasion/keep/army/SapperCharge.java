@@ -164,6 +164,12 @@ public class SapperCharge extends Entity
         return !isRemoved();
     }
 
+    /** The column of the keep whose sapper set it. */
+    public BlockPos keep()
+    {
+        return keep;
+    }
+
     @Override
     public boolean shouldBeSaved()
     {
