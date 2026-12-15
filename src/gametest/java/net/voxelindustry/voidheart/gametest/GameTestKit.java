@@ -132,6 +132,18 @@ public final class GameTestKit
         server.runCommand("tp @a " + x + " " + y + " " + z);
     }
 
+    /** Puts the player in the air and keeps them flying there, since a creative player not flying falls during the waits that follow. */
+    public static void tpFlying(TestServerContext server, double x, double y, double z)
+    {
+        tp(server, x, y, z);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        });
+    }
+
     /**
      * The arguments of a {@code tp} that puts the player's feet at one point and their eyes on another. Written out in plain decimals, since the
      * command refuses a number like {@code -4.9E-13}, which a level aim gives, and the camera then silently stays where it was.

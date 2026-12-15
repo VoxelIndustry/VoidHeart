@@ -45,16 +45,16 @@ public class GlebeYieldsClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         var saved = saveClient(context);
-        context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             try
             {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
                 world.getConnection().waitForChunksRender();
                 freezeTime(server, "noon");
                 server.runCommand("gamemode creative @a");
-                tp(server, -31.5, CELL + 8, -8.5);
+                tpFlying(server, -31.5, CELL + 8, -8.5);
                 context.waitTicks(10);
                 server.runCommand("fill -44 " + GROUND + " -4 -20 " + GROUND + " 4 grass_block");
                 server.runCommand("fill -44 " + CELL + " -4 -20 " + (CELL + 6) + " 4 air");

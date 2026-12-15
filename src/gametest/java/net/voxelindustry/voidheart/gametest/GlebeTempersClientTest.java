@@ -46,17 +46,17 @@ public class GlebeTempersClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         var saved = saveClient(context);
-        context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             try
             {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
                 world.getConnection().waitForChunksRender();
                 freezeTime(server, "noon");
                 server.runCommand("gamemode creative @a");
                 server.runCommand("gamerule spawn_mobs false");
-                tp(server, -46.5, CELL + 10, -12.5);
+                tpFlying(server, -46.5, CELL + 10, -12.5);
                 context.waitTicks(10);
                 server.runCommand("fill -64 " + GROUND + " -4 -28 " + GROUND + " 4 grass_block");
                 server.runCommand("fill -64 " + CELL + " -4 -28 " + (CELL + 6) + " 4 air");
@@ -104,7 +104,7 @@ public class GlebeTempersClientTest implements FabricClientGameTest
                 context.waitTicks(30);
                 expect(server.computeOnServer(minecraft -> player(minecraft).hasEffect(MobEffects.REGENERATION)), "the Nourishing cell didn't mend its planter");
                 server.runCommand("gamemode creative @a");
-                tp(server, -46.5, CELL + 10, -12.5);
+                tpFlying(server, -46.5, CELL + 10, -12.5);
 
                 // A Hungry cell eats what lies on it a while, never what was just dropped
                 server.runCommand("summon item " + (HUNGRY.getX() + 0.3) + " " + CELL + " 0.3 {Item:{id:\"minecraft:bone\",count:1},Age:590s}");

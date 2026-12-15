@@ -31,12 +31,12 @@ public class GlebeClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         var saved = saveClient(context);
-        context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
             try
             {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
                 world.getConnection().waitForChunksRender();
                 freezeTime(server, "noon");
                 server.runCommand("gamemode creative @a");
@@ -45,7 +45,7 @@ public class GlebeClientTest implements FabricClientGameTest
                 // A salt line east of the planting, and a plank floor west of it
                 server.runCommand("fill " + SALT_X + " " + CELL + " -24 " + SALT_X + " " + CELL + " 24 voidheart:salt_ward");
                 server.runCommand("fill -12 " + GROUND + " -4 -8 " + GROUND + " 4 oak_planks");
-                tp(server, 0.5, CELL + 20, -14.5);
+                tpFlying(server, 0.5, CELL + 20, -14.5);
                 context.waitTicks(10);
 
                 var seed = new BlockPos(0, GROUND, 0);

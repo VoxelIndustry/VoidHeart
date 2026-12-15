@@ -71,13 +71,13 @@ public class GlebeTiesClientTest implements FabricClientGameTest
     public void runTest(ClientGameTestContext context)
     {
         var saved = saveClient(context);
-        context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
             try
             {
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+                world.getConnection().waitForChunksRender();
                 run(context, server);
             }
             finally
