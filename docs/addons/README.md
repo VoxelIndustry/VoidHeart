@@ -13,6 +13,8 @@ Everything an addon may rely on is in `net.voxelindustry.voidheart.api` and the 
 
 The test addon in [`src/testmod`](../../src/testmod) uses one of each and is built against the API alone. Read it beside this guide. The client game tests load it, so every example below runs in game.
 
+Agents writing an addon, and anyone working like one, should also read [`AGENTS.md`](AGENTS.md): what the API won't do, and the numbers and rules VoidHeart holds its own content to.
+
 ## Versions
 
 The API has its own version, `VoidHeartApi.VERSION`, separate from the mod's. It follows semver:
