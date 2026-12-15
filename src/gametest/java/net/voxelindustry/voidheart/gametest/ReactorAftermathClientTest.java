@@ -8,6 +8,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.energy.reactor.ContravoidReactorContent;
 import net.voxelindustry.voidheart.common.energy.reactor.ReactorAftermaths;
@@ -22,6 +24,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The aftermaths of a failed reactor that need no look of their own. Suffering's first wave takes shape around the scar while the player stands too
  * far off to see it. Stillness's still air slows a cow to a quarter and lets only a quarter of random ticks through, and lets the cow go once it ends.
+ * Allicium's dark spreads out of the wound until monsters spawn there at noon, and lifts once the scar is gone.
  */
 public class ReactorAftermathClientTest implements FabricClientGameTest
 {
@@ -29,6 +32,7 @@ public class ReactorAftermathClientTest implements FabricClientGameTest
 
     private static final BlockPos SUFFERING_CORE = new BlockPos(0, F + 1, 0);
     private static final BlockPos STILL_CORE     = new BlockPos(0, F + 1, -40);
+    private static final BlockPos DARK_CORE      = new BlockPos(60, F + 1, 0);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -44,6 +48,7 @@ public class ReactorAftermathClientTest implements FabricClientGameTest
 
             sufferingDisgorges(context, server);
             stillnessThickensTheAir(context, server);
+            alliciumDarkens(context, server);
         }
     }
 
@@ -104,6 +109,40 @@ public class ReactorAftermathClientTest implements FabricClientGameTest
         });
         waitFor(context, server, 30, "The cow should be let go once the still air is gone", minecraft -> !ReactorAftermaths.isStill(cow));
         server.runOnServer(minecraft -> expect(Math.abs(cow.getAttributeValue(Attributes.MOVEMENT_SPEED) - base) < 1e-6, "The cow should move at its own pace again"));
+    }
+
+    private static void alliciumDarkens(ClientGameTestContext context, TestServerContext server)
+    {
+        var spot = DARK_CORE.offset(4, -1, 0);
+        server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(DARK_CORE, ContravoidReactorContent.CONTRAVOID_REACTOR_CORE.defaultBlockState()));
+        aimFrom(context, server, DARK_CORE.getX() + 20.5, F, 0.5, DARK_CORE.getX() + 0.5, F, 0.5);
+        context.waitTicks(5);
+        context.takeScreenshot("reactor-allicium-before");
+        server.runOnServer(minecraft -> expect(!Monster.isDarkEnoughToSpawn(minecraft.overworld(), spot, RandomSource.create(1)),
+                "Monsters shouldn't spawn in the open at noon before the failure"));
+        server.runCommand("voidheart energy reactor fail " + DARK_CORE.getX() + " " + DARK_CORE.getY() + " " + DARK_CORE.getZ() + " 0 100 allicium");
+
+        context.waitTicks(ReactorBalance.ALLICIUM_DARK_SPREAD / 2);
+        context.takeScreenshot("reactor-allicium-spreading");
+        context.waitTicks(ReactorBalance.ALLICIUM_DARK_SPREAD / 2 + 40);
+        context.takeScreenshot("reactor-allicium-dark");
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            expect(level.getBrightness(LightLayer.SKY, spot) == 0, "The sky should be dark beside the wound, reads " + level.getBrightness(LightLayer.SKY, spot));
+            for (int seed = 0; seed < 20; seed++)
+                expect(Monster.isDarkEnoughToSpawn(level, spot, RandomSource.create(seed)), "Monsters should spawn in the dark at noon");
+            var far = DARK_CORE.offset(40, -1, 0);
+            expect(level.getBrightness(LightLayer.SKY, far) == 15, "The sky should be whole past its reach, reads " + level.getBrightness(LightLayer.SKY, far));
+        });
+        int clientSky = context.computeOnClient(minecraft -> minecraft.level.getBrightness(LightLayer.SKY, spot));
+        expect(clientSky == 0, "The client should see the sky dark beside the wound too, reads " + clientSky);
+
+        server.runOnServer(minecraft -> ReactorScars.get(minecraft.overworld()).clear(minecraft.overworld()));
+        waitForClient(context, 40, "The client's sky should come back once the scar is gone", minecraft -> minecraft.level.getBrightness(LightLayer.SKY, spot) == 15);
+        server.runOnServer(minecraft -> expect(minecraft.overworld().getBrightness(LightLayer.SKY, spot) == 15, "The sky should come back once the scar is gone"));
+        context.waitTicks(5);
+        context.takeScreenshot("reactor-allicium-lifted");
     }
 
     private static int nearScar(net.minecraft.server.level.ServerLevel level)

@@ -65,6 +65,9 @@ public class ReactorScars extends SavedData
     public static final SavedDataType<ReactorScars> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "reactor_scars"),
             ReactorScars::new, CODEC, null);
 
+    /** How often, in ticks, an allicium scar's dark is filed again as it spreads and draws back. */
+    public static final int DARK_TICKS = 20;
+
     /** How often, in ticks, scars that are over are let go. */
     private static final int PRUNE_TICKS = 100;
 
@@ -148,6 +151,8 @@ public class ReactorScars extends SavedData
                 get(level).prune(level);
             if (level.getGameTime() % SICKNESS_TICKS == 0)
                 sicken(level);
+            if (level.getGameTime() % DARK_TICKS == 0)
+                ReactorDark.follow(level, STANDING.getOrDefault(level, List.of()), level.getGameTime(), null);
         });
     }
 
@@ -216,6 +221,7 @@ public class ReactorScars extends SavedData
     private void stand(ServerLevel level)
     {
         STANDING.put(level, List.copyOf(byId.values()));
+        ReactorDark.follow(level, STANDING.get(level), level.getGameTime(), null);
         VoidGrid.markDirty(level);
     }
 

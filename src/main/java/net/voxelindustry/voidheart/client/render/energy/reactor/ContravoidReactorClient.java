@@ -27,5 +27,6 @@ public final class ContravoidReactorClient
         LevelRenderEvents.COLLECT_SUBMITS.register(PulseArcsRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(StallSparks::collectSubmits);
         ClientTickEvents.END_CLIENT_TICK.register(StallSparks::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(ShownReactorScars::tick);
     }
 }

@@ -112,6 +112,16 @@ public final class ReactorBalance
     public static final float AFTERMATH_RADIUS = DEAD_ZONE_MAX_RADIUS;
 
     /**
+     * Guess: how far an allicium reactor's dark reaches from the wound, from an empty intake to a full one, how far round it is wholly dark, how long it
+     * takes to spread out and to draw back in, and the step it spreads by, each step redrawing the sections it reaches.
+     */
+    public static final int ALLICIUM_DARK_MIN_REACH = 16;
+    public static final int ALLICIUM_DARK_MAX_REACH = 32;
+    public static final int ALLICIUM_DARK_CORE      = 6;
+    public static final int ALLICIUM_DARK_SPREAD    = 60 * 20;
+    public static final int ALLICIUM_DARK_STEP      = 2;
+
+    /**
      * Guess: the chance the pulse fouls a placed bundle at the core, falling evenly to none at the dead zone's edge.
      */
     public static final float PULSE_FOUL_CHANCE = 0.5F;
