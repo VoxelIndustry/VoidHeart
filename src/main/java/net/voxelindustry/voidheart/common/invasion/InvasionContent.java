@@ -305,6 +305,8 @@ public final class InvasionContent
 
         Breaches.install();
         net.voxelindustry.voidheart.common.invasion.keep.KeepRising.install();
+        net.voxelindustry.voidheart.common.invasion.keep.army.KeepGarrisons.install();
+        net.voxelindustry.voidheart.common.invasion.keep.army.KeepSortieMarch.install();
         BreachSkies.install();
         Arteries.install();
         SporeClumps.install();

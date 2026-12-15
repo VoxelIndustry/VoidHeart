@@ -178,6 +178,32 @@ class KeepPlanTest
     }
 
     @Test
+    void everyPostStandsOnceItsFloorHasRisen()
+    {
+        for (int seed = 0; seed < 4; seed++)
+        {
+            var plan = KeepPlan.of(seed);
+            var holder = new java.util.HashMap<Long, Integer>();
+            for (var piece : plan.pieces())
+            {
+                for (int at = 0; at < piece.size(); at++)
+                {
+                    if (KeepBlock.of(piece.codes()[at]).isSolid())
+                        holder.putIfAbsent(((long) piece.x(at) << 40) ^ ((long) piece.y(at) << 20) ^ piece.z(at) & 0xFFFFF, piece.index());
+                }
+            }
+            for (var post : plan.posts())
+            {
+                var piece = plan.pieces().get(post.piece());
+                assertThat(piece.stage()).as("the stage of %s's piece %s", post, piece.name()).isLessThanOrEqualTo(post.stage());
+                var floor = holder.get(((long) post.x() << 40) ^ ((long) (post.y() - 1) << 20) ^ post.z() & 0xFFFFF);
+                assertThat(floor).as("the piece under %s", post).isNotNull();
+                assertThat(floor).as("the piece under %s, standing in %s", post, piece.name()).isLessThanOrEqualTo(post.piece());
+            }
+        }
+    }
+
+    @Test
     void theSeedTurnsTheGate()
     {
         Set<String> gates = new HashSet<>();

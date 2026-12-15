@@ -94,6 +94,17 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(FallenModel.NOVICE, FallenModel::createNoviceLayer);
         ModelLayerRegistry.registerModelLayer(FallenModel.ADEPT, FallenModel::createAdeptLayer);
         ModelLayerRegistry.registerModelLayer(FallenElderModel.LAYER, FallenElderModel::createBodyLayer);
+        for (var rank : net.voxelindustry.voidheart.client.model.mob.FallenSoldierModel.Rank.values())
+            ModelLayerRegistry.registerModelLayer(rank.layer, () -> net.voxelindustry.voidheart.client.model.mob.FallenSoldierModel.createLayer(rank));
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.KeepBallistaModel.LAYER,
+                net.voxelindustry.voidheart.client.model.mob.KeepBallistaModel::createLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.KeepTurretModel.LAYER,
+                net.voxelindustry.voidheart.client.model.mob.KeepTurretModel::createLayer);
+        ModelLayerRegistry.registerModelLayer(BallistaBoltRender.LAYER, BallistaBoltRender::createLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.SapperChargeModel.LAYER,
+                net.voxelindustry.voidheart.client.model.mob.SapperChargeModel::createLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.KeepSiegeRamModel.LAYER,
+                net.voxelindustry.voidheart.client.model.mob.KeepSiegeRamModel::createLayer);
         ModelLayerRegistry.registerModelLayer(EyeMawModel.SMALL, EyeMawModel::createSmallLayer);
         ModelLayerRegistry.registerModelLayer(EyeMawModel.LARGE, EyeMawModel::createLargeLayer);
         ModelLayerRegistry.registerModelLayer(ArcaneEyeModel.LAYER, ArcaneEyeModel::createBodyLayer);
@@ -153,6 +164,18 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.FALLEN_ADEPT,
                 context -> new FallenRender<>(context, FallenModel.ADEPT, texture("fallen_adept"), texture("fallen_adept_glow")));
         EntityRenderers.register(VoidHeartEntities.FALLEN_ELDER, FallenElderRender::new);
+        EntityRenderers.register(VoidHeartEntities.FALLEN_GUARD,
+                context -> new FallenSoldierRender<>(context, net.voxelindustry.voidheart.client.model.mob.FallenSoldierModel.Rank.GUARD));
+        EntityRenderers.register(VoidHeartEntities.FALLEN_HALLEBARDIER,
+                context -> new FallenSoldierRender<>(context, net.voxelindustry.voidheart.client.model.mob.FallenSoldierModel.Rank.HALLEBARDIER));
+        EntityRenderers.register(VoidHeartEntities.FALLEN_KNIGHT,
+                context -> new FallenSoldierRender<>(context, net.voxelindustry.voidheart.client.model.mob.FallenSoldierModel.Rank.KNIGHT));
+        EntityRenderers.register(VoidHeartEntities.KEEP_BALLISTA, KeepEngineRender.Ballista::new);
+        EntityRenderers.register(VoidHeartEntities.KEEP_TURRET, KeepEngineRender.Turret::new);
+        EntityRenderers.register(VoidHeartEntities.BALLISTA_BOLT, BallistaBoltRender::new);
+        EntityRenderers.register(VoidHeartEntities.KEEP_SAPPER, KeepSapperRender::new);
+        EntityRenderers.register(VoidHeartEntities.KEEP_SIEGE_RAM, KeepSiegeRamRender::new);
+        EntityRenderers.register(VoidHeartEntities.SAPPER_CHARGE, SapperChargeRender::new);
         // Drawn by KleinStarRender with its arcs and burst, which outlive it
         EntityRenderers.register(VoidHeartEntities.KLEIN_STAR, NoopRenderer::new);
         EntityRenderers.register(VoidHeartEntities.VOID_ORB, context -> new GlowQuadRender<>(context, texture("void_orb"), 0.42F));

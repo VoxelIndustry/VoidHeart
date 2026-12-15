@@ -86,7 +86,13 @@ public final class VoidFireBeam
     /** @return where the beam stops: at its full range, or at the first block in its way */
     public static Vec3 end(Level level, Entity shooter, Vec3 from, Vec3 direction)
     {
-        var end = from.add(direction.scale(RANGE));
+        return end(level, shooter, from, direction, RANGE);
+    }
+
+    /** As {@link #end(Level, Entity, Vec3, Vec3)}, for a shooter whose beam reaches further, from a keep's height. */
+    public static Vec3 end(Level level, Entity shooter, Vec3 from, Vec3 direction, double range)
+    {
+        var end = from.add(direction.scale(range));
         return level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter)).getLocation();
     }
 
@@ -106,6 +112,21 @@ public final class VoidFireBeam
                 continue;
             if (player.hurtServer(level, shooter.damageSources().source(DAMAGE, shooter), Elixirs.againstVoidFire(player, againstFireProtection(player, HIT_DAMAGE))))
                 player.igniteForSeconds(BURN_SECONDS);
+        }
+    }
+
+    /** Burns every creature the beam crosses that it means to, players and others alike, and sets them alight. */
+    public static void burnLiving(ServerLevel level, Entity shooter, Vec3 from, Vec3 to, Predicate<LivingEntity> foe)
+    {
+        net.voxelindustry.voidheart.common.content.saltpits.FiredampTile.lineThrough(level, from, to);
+        for (var living : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(1), EntitySelector.NO_CREATIVE_OR_SPECTATOR))
+        {
+            if (living == shooter || !foe.test(living) || living.getBoundingBox().inflate(HIT_RADIUS).clip(from, to).isEmpty())
+                continue;
+            float damage = living instanceof Player player ? Elixirs.againstVoidFire(player, againstFireProtection(player, HIT_DAMAGE))
+                    : againstFireProtection(living, HIT_DAMAGE);
+            if (living.hurtServer(level, shooter.damageSources().source(DAMAGE, shooter), damage))
+                living.igniteForSeconds(BURN_SECONDS);
         }
     }
 
