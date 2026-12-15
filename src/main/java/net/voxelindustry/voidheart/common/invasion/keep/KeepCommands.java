@@ -371,6 +371,11 @@ public final class KeepCommands
         var keep = nearest(context);
         if (keep == null)
             return 0;
+        if (keep.base() == KeepBreach.NO_BASE)
+        {
+            context.getSource().sendFailure(Component.literal("The keep's ground hasn't been loaded yet"));
+            return 0;
+        }
         var level = context.getSource().getLevel();
         var sent = KeepHolding.sendWave(level, keep, keep.hold().sendWave(level.getGameTime(), 0));
         KeepState.get(level).changed();

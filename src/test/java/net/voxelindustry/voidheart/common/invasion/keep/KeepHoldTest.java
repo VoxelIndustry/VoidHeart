@@ -57,6 +57,10 @@ class KeepHoldTest
             step = hold.step(now);
         assertThat(step).isEqualTo(KeepHold.Step.UNWOUND);
         assertThat(hold.paid()).isZero();
+        // A new attempt, so the waves of the one undone are told from the next
+        assertThat(hold.attempt()).isEqualTo(1);
+        var saved = KeepHold.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, hold).getOrThrow();
+        assertThat(KeepHold.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow().attempt()).isEqualTo(1);
         assertThat(now - started).isLessThanOrEqualTo(KeepBalance.UNWIND_TICKS / 2 + 1);
     }
 

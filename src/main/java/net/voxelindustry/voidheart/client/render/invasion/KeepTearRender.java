@@ -111,13 +111,14 @@ public class KeepTearRender implements BlockEntityRenderer<KeepTearTile, KeepTea
         state.pouring = tile.held() && tile.sutured() < 1;
         state.closed = tile.isClosed();
 
-        float time = (tile.getLevel() == null ? 0 : tile.getLevel().getGameTime()) + partialTicks;
-        float turned = time;
+        // Kept in double, as a float clock steps in a world some days old
+        long gameTime = tile.getLevel() == null ? 0 : tile.getLevel().getGameTime();
+        double turned = gameTime + (double) partialTicks;
         state.open = 1;
         state.fallen = 0;
         if (tile.closingSince() >= 0)
         {
-            float since = Math.max(0, time - tile.closingSince());
+            float since = (float) Math.max(0, gameTime - tile.closingSince() + (double) partialTicks);
             // The angle they turned to, slowing as they stop: the integral of their slowing speed
             float stop = KeepBalance.BANDS_STOP;
             float left = 1 - Math.min(since, stop) / stop;
@@ -126,7 +127,7 @@ public class KeepTearRender implements BlockEntityRenderer<KeepTearTile, KeepTea
             state.fallen = state.closed ? 1 : KeepHold.fallen(since);
         }
         for (int ring = 0; ring < 3; ring++)
-            state.angles[ring] = turned * SPEEDS[ring] + ring * 1.3F;
+            state.angles[ring] = (float) (turned * SPEEDS[ring] % (Math.PI * 2)) + ring * 1.3F;
     }
 
     @Override
