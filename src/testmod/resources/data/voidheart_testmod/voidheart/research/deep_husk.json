@@ -1,0 +1,16 @@
+{
+  "tier": 2,
+  "constellation": "voidheart_testmod:husbandry",
+  "icon": "minecraft:ender_pearl",
+  "insight_cost": 1,
+  "knowledge_cost": 30,
+  "knowledge_per_second": 0.25,
+  "requires": [
+    "voidheart_testmod:husk_lore"
+  ],
+  "glyphs": [
+    "voidheart_testmod:brine",
+    "voidheart_testmod:harpoon",
+    "voidheart_testmod:sound"
+  ]
+}

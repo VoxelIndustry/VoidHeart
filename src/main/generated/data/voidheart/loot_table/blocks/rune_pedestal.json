@@ -8,6 +8,13 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "modifier": {
+            "type": "minecraft:copy_components",
+            "include": [
+              "voidheart:multi_essence_storage"
+            ],
+            "source": "block_entity"
+          },
           "name": "voidheart:rune_pedestal"
         }
       ],

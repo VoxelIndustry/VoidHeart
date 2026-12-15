@@ -10,7 +10,6 @@ import net.voxelindustry.voidheart.common.content.rune.Rune.Placement;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 
-import java.util.EnumSet;
 import java.util.List;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -39,7 +38,7 @@ public class RuneClientTest implements FabricClientGameTest
             server.runOnServer(minecraft ->
             {
                 var data = knowledge(minecraft);
-                expect(data.getGlyphs().equals(EnumSet.of(Glyph.FIERY, Glyph.SEARING)), "The command should teach exactly the glyphs named, got " + data.getGlyphs());
+                expect(data.getGlyphs().equals(java.util.Set.of(Glyph.FIERY, Glyph.SEARING)), "The command should teach exactly the glyphs named, got " + data.getGlyphs());
                 expect(data.knowsLitany(id("klein_star")), "The command should teach the litany");
             });
 

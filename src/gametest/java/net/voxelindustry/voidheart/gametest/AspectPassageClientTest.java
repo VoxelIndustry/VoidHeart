@@ -316,7 +316,7 @@ public class AspectPassageClientTest implements FabricClientGameTest
      */
     private static void checkNetherForge(ClientGameTestContext context, TestServerContext server)
     {
-        var source = net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout.endSlot(NETHER_FORGE, NETHER_TRACK, NETHER_PAIRS);
+        var source = net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout.endSlot(NETHER_FORGE, NETHER_TRACK, NETHER_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN);
         var relay = NETHER_FORGE.above(4);
         var netherFold = relay.east(2);
         var before = server.computeOnServer(minecraft -> reserve(minecraft, EssenceRegistry.FIERY));
@@ -333,18 +333,18 @@ public class AspectPassageClientTest implements FabricClientGameTest
 
             nether.setBlockAndUpdate(NETHER_FORGE, VoidHeartBlocks.SHATTER_FORGE.defaultBlockState()
                     .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS, net.minecraft.core.Direction.Axis.Z));
-            for (var expected : net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout.expected(NETHER_FORGE, NETHER_TRACK, NETHER_PAIRS))
+            for (var expected : net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout.expected(NETHER_FORGE, NETHER_TRACK, NETHER_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
             {
                 var block = switch (expected.part())
                 {
                     case CONDUIT -> VoidHeartBlocks.VOID_CONDUIT;
                     case PILLAR -> VoidHeartBlocks.VOID_PILLAR;
-                    default -> VoidHeartBlocks.VOID_MONOLITH;
+                    default -> VoidHeartBlocks.VOID_CONDUIT;
                 };
                 nether.setBlockAndUpdate(expected.pos(), block.defaultBlockState());
             }
             // Attuned but empty: whatever the forge drinks must come through the Fold
-            for (var spot : net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout.optionalCollectors(NETHER_FORGE, NETHER_TRACK, NETHER_PAIRS))
+            for (var spot : net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout.optionalCollectors(NETHER_FORGE, NETHER_TRACK, NETHER_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
             {
                 nether.setBlockAndUpdate(spot, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
                 ((RavenousCollectorTile) nether.getBlockEntity(spot)).storage().attune(EssenceRegistry.FIERY);

@@ -100,8 +100,9 @@ public final class ImpureReincarnation
 
     private static BlockState frame(Abomination body)
     {
-        return switch (body.design().form())
+        return switch (body.design().form().kind())
         {
+            case null -> body.design().form().behaviour().burst();
             case FLESH -> Blocks.NETHER_WART_BLOCK.defaultBlockState();
             case EARTH -> AbominationContent.KNEADED_EARTH_BLOCK.defaultBlockState();
             case METAL -> Blocks.IRON_BLOCK.defaultBlockState();

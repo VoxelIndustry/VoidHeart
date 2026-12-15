@@ -68,6 +68,10 @@ import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonReinforcements;
 import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
+import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
+import net.voxelindustry.voidheart.common.content.underway.security.SecurityMob;
+import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
+import net.minecraft.world.entity.monster.Enemy;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -89,6 +93,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 {
     private static final EntityDataAccessor<Integer> DATA_DESIGN  = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long>    DATA_SEED    = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long>    DATA_PARTS   = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
     /** Its chime, synced so the link can be drawn to whoever looks at it or the chime. */
     private static final EntityDataAccessor<Optional<BlockPos>> DATA_CHIME = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Boolean> DATA_STUNNED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
@@ -134,6 +139,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** The dungeon or district it last stood in, so it looks for a wave to bring only on coming into a new one. Not saved. */
     private @Nullable Object                      lastPlace;
     private int                                   stunTicks;
+    private int                                   stunGrace;
     private int                                   ramCooldown;
     private int                                   spitCooldown;
     /** When its rider last struck something, so a ridden spitter spits once at each new blow. */
@@ -237,6 +243,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         navigation = this.design.has(AbominationPart.HOOKED_LEGS) ? new WallClimberNavigation(this, level()) : new GroundPathNavigation(this, level());
         navigation.setCanFloat(floats());
         entityData.set(DATA_DESIGN, this.design.pack());
+        entityData.set(DATA_PARTS, this.design.partBits());
         entityData.set(DATA_SEED, this.design.seed());
         applyStats();
         if (level() instanceof ServerLevel level)
@@ -272,6 +279,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         super.defineSynchedData(builder);
         builder.define(DATA_DESIGN, 0);
         builder.define(DATA_SEED, 0L);
+        builder.define(DATA_PARTS, 0L);
         builder.define(DATA_CHIME, Optional.empty());
         builder.define(DATA_STUNNED, false);
         builder.define(DATA_RAMMING, false);
@@ -282,9 +290,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor)
     {
         super.onSyncedDataUpdated(accessor);
-        if (level().isClientSide() && (DATA_DESIGN.equals(accessor) || DATA_SEED.equals(accessor)))
+        if (level().isClientSide() && (DATA_DESIGN.equals(accessor) || DATA_SEED.equals(accessor) || DATA_PARTS.equals(accessor)))
         {
-            design = AbominationDesign.unpack(entityData.get(DATA_DESIGN), entityData.get(DATA_SEED));
+            design = AbominationDesign.unpack(entityData.get(DATA_DESIGN), entityData.get(DATA_PARTS), entityData.get(DATA_SEED));
             stats = AbominationStats.of(design);
         }
     }
@@ -386,6 +394,19 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (makerId == null)
             return !(target instanceof Player);
         return !RuneAllies.allied(level, makerId, target);
+    }
+
+    /**
+     * Whether a monster is one to go looking for: an Underway unit asleep off its section's power and a dormant Daedalus mob take no harm, so a creature
+     * would only clank at them and wake nothing.
+     */
+    static boolean stirring(LivingEntity candidate)
+    {
+        if (!(candidate instanceof Enemy))
+            return false;
+        if (candidate instanceof SecurityMob unit)
+            return unit.isUnderPressure();
+        return !(candidate instanceof VoidMonster monster) || !monster.isDormant();
     }
 
     @Override
@@ -663,6 +684,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** Holds it where it stands for this long, or longer if it already was: a Metal body struck by an arc or a ring of current. */
     public void stun(int ticks)
     {
+        if (stunGrace > 0)
+            return;
         stunTicks = Math.max(stunTicks, ticks);
         entityData.set(DATA_STUNNED, true);
         navigation.stop();
@@ -879,7 +902,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             return false;
         var below = level().getBlockState(getBlockPosBelowThatAffectsMyMovement());
         return below.is(BlockTags.BASE_STONE_OVERWORLD) || below.is(BlockTags.BASE_STONE_NETHER) || below.is(BlockTags.SUBSTRATE_OVERWORLD)
-               || below.is(BlockTags.STONE_BRICKS) || below.is(BlockTags.SAND);
+               || below.is(BlockTags.STONE_BRICKS) || below.is(BlockTags.SAND) || below.is(VoidHeartTags.EARTH_GROUND);
     }
 
     // Moving ----------------------------------------------------------------------------------------------------------
@@ -994,10 +1017,20 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             takeGivenName(level);
         }
         if (!level().isClientSide() && stunTicks > 0 && --stunTicks == 0)
+        {
             entityData.set(DATA_STUNNED, false);
+            stunGrace = AbominationBalance.STUN_GRACE_TICKS;
+        }
+        else if (stunGrace > 0)
+            stunGrace--;
         super.tick();
         if (level() instanceof ServerLevel level && isAlive())
+        {
             weaponsTick(level);
+            for (var part : design.parts())
+                if (part.behaviour() != null)
+                    part.behaviour().tick(this);
+        }
         if (level().isClientSide() && isStunned() && random.nextInt(2) == 0)
             level().addParticle(ParticleTypes.ELECTRIC_SPARK, getRandomX(0.7), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.7),
                     (random.nextDouble() - 0.5) * 0.2, random.nextDouble() * 0.15, (random.nextDouble() - 0.5) * 0.2);
@@ -1440,6 +1473,10 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             playSound(VoidHeartSounds.ABOMINATION_BITE, 1, getVoicePitch());
         if (hurt && stats.biteMend() > 0 && target instanceof LivingEntity living)
             heal((float) (Math.max(0, before - living.getHealth()) * stats.biteMend()));
+        if (hurt && target instanceof LivingEntity living)
+            for (var part : design.parts())
+                if (part.behaviour() != null)
+                    part.behaviour().struck(this, living);
         return hurt;
     }
 
@@ -1513,8 +1550,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         super.dropCustomDeathLoot(level, source, killedByPlayer);
         // Part of its frame stays behind
-        var remains = switch (design.form())
+        var remains = switch (design.form().kind())
         {
+            case null -> design.form().behaviour().remains();
             case FLESH -> Items.ROTTEN_FLESH;
             case EARTH -> Items.CLAY_BALL;
             case METAL -> AbominationContent.LISTLESS_LEAD_NUGGET;
@@ -1567,8 +1605,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     private VoidHeartSounds.MobSounds voice()
     {
-        return switch (design.form())
+        return switch (design.form().kind())
         {
+            case null -> design.form().behaviour().voice();
             case FLESH -> VoidHeartSounds.ABOMINATION_FLESH;
             case EARTH -> VoidHeartSounds.ABOMINATION_EARTH;
             case METAL -> VoidHeartSounds.ABOMINATION_METAL;

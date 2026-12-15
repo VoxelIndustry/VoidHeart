@@ -65,6 +65,40 @@ class PocketPlanTest
 
     @ParameterizedTest
     @EnumSource(PocketVariant.class)
+    void deposits_veinTheRockWhereTheyCanBeSeen(PocketVariant variant)
+    {
+        for (long seed : SEEDS)
+        {
+            var plan = plan(variant, seed);
+            var grid = plan.grid();
+            var cells = new HashSet<List<Integer>>();
+            for (var deposit : plan.deposits())
+            {
+                var slot = grid.slot(deposit.x(), deposit.y(), deposit.z());
+                assertThat(slot).as("%s %s deposit at %s", variant, seed, deposit)
+                        .isIn(PocketSlot.ROCK, PocketSlot.STRATA, PocketSlot.CEILING, PocketSlot.SKIN, PocketSlot.CONE);
+                assertThat(cells.add(List.of(deposit.x(), deposit.y(), deposit.z()))).as("%s %s deposit laid twice at %s", variant, seed, deposit).isTrue();
+            }
+            assertThat(plan.decor()).as("%s %s decor in a deposit", variant, seed)
+                    .noneMatch(decor -> cells.contains(List.of(decor.x(), decor.y(), decor.z())));
+
+            for (var mineral : PocketDeposit.Mineral.values())
+            {
+                var veins = plan.deposits().stream().filter(deposit -> deposit.mineral() == mineral).toList();
+                assertThat(veins).as("%s %s has %s", variant, seed, mineral).isNotEmpty();
+                assertThat(veins).as("%s %s shows %s to the open", variant, seed, mineral).anyMatch(deposit ->
+                {
+                    for (var side : Direction.values())
+                        if (grid.slot(deposit.x() + side.getStepX(), deposit.y() + side.getStepY(), deposit.z() + side.getStepZ()) == PocketSlot.AIR)
+                            return true;
+                    return false;
+                });
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(PocketVariant.class)
     void fluid_hasNowhereToFlow(PocketVariant variant)
     {
         for (long seed : SEEDS)

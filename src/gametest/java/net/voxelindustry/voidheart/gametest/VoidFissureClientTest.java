@@ -561,7 +561,19 @@ public class VoidFissureClientTest implements FabricClientGameTest
             expect(scene.collector().closerThan(scene.fissure(), RavenousRelayTile.RANGE), "The collector should stand within reach of the fissure");
         });
         // A collector that sees the fissure, with no relay between, pours nothing in: closing it is left to a relay. The open fissure leaks Contravoid
-        // into it all the while
+        // into it all the while, its strands rooted in the crack on the floor
+        context.waitFor(minecraft -> minecraft.level != null && minecraft.level.getBlockEntity(scene.collector()) instanceof RavenousCollectorTile collector
+                && collector.getHarvestStrandGrowth(1) > 0.99F, 400);
+        server.runCommand("tick freeze");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        var c = scene.collector();
+        var fc = scene.fissure();
+        double mx = (c.getX() + fc.getX()) / 2.0 + 0.5, mz = (c.getZ() + fc.getZ()) / 2.0 + 0.5;
+        var side = scene.out().scale(-5);
+        aimFrom(context, server, mx + side.x, FLAT_FEET + 1.5, mz + side.z, mx, FLAT_FEET + 0.5, mz, 5);
+        context.takeScreenshot("fissure-leak-strands");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        server.runCommand("tick unfreeze");
         context.waitTicks(100);
         server.runOnServer(minecraft ->
         {

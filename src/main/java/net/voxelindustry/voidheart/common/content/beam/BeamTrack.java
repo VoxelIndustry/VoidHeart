@@ -16,8 +16,9 @@ import java.util.List;
  * @param emitter    what starts its beam: a pillar, a focus or a collector
  * @param emitterPos where that emitter stands, one block up for a collector
  * @param collector  the collector that tunes its beam, the emitter itself or one within the track's reach, none when the track runs untuned
+ * @param pitch      the distance between its pairs, from {@link ForgeFrame#pitch()}
  */
-public record BeamTrack(BlockPos origin, Direction direction, int pairs, BeamNodeKind emitter, BlockPos emitterPos, @Nullable BlockPos collector)
+public record BeamTrack(BlockPos origin, Direction direction, int pairs, BeamNodeKind emitter, BlockPos emitterPos, @Nullable BlockPos collector, int pitch)
 {
     /**
      * Where a collector may sit over the track: centred one block above each of its pairs.
@@ -26,7 +27,7 @@ public record BeamTrack(BlockPos origin, Direction direction, int pairs, BeamNod
     {
         var tops = new ArrayList<BlockPos>(pairs);
         for (var i = 0; i < pairs; i++)
-            tops.add(origin.relative(direction, 3 * i + 3).above(3));
+            tops.add(origin.relative(direction, pitch * (i + 1)).above(3));
         return tops;
     }
 
@@ -42,7 +43,7 @@ public record BeamTrack(BlockPos origin, Direction direction, int pairs, BeamNod
     }
 
     /**
-     * Where a relay would best stand to feed the track's collector, nearest first: on the monoliths flanking it when it sits over a pair, then above
+     * Where a relay would best stand to feed the track's collector, nearest first: on the columns flanking it when it sits over a pair, then above
      * and around it. None when the track has no collector to feed.
      */
     public List<BlockPos> relaySpots()

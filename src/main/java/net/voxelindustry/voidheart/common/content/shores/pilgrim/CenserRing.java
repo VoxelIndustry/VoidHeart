@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import org.jspecify.annotations.Nullable;
@@ -97,7 +98,7 @@ public class CenserRing extends HymnRing
                 continue;
             struck.add(foe.getUUID());
             var source = level.damageSources().playerAttack(carrier);
-            foe.hurtServer(level, source, damage);
+            OilCoating.bladeless(() -> foe.hurtServer(level, source, damage));
             foe.knockback(CenserRings.PUSH, getX() - foe.getX(), getZ() - foe.getZ(), source, damage);
             level.sendParticles(ParticleTypes.END_ROD, foe.getX(), foe.getY() + 0.3, foe.getZ(), SPARKS, 0.25, 0.15, 0.25, 0.04);
             level.playSound(null, foe.getX(), foe.getY(), foe.getZ(), VoidHeartSounds.HYMN_RING_BURN, SoundSource.PLAYERS, 0.8F,

@@ -168,7 +168,7 @@ public final class GearRunes
         var heading = next == null ? killer.getLookAngle() : next.getBoundingBox().getCenter().subtract(center);
         SinRunes.answering(killer, answer);
         var colour = glutton ? answer.colour().strengthened(glut) : answer.colour();
-        release(level, killer, weapon, cast, colour, new RuneCasting.Aim(center, entity, next, cast.form() == Glyph.WARD ? entity.position() : center, heading));
+        release(level, killer, weapon, cast, colour, new RuneCasting.Aim(center, entity, next, cast.form().delivery() == FormDelivery.WARD ? entity.position() : center, heading));
         SinRunes.answered(killer, answer, cast.gives() ? null : next);
     }
 
@@ -214,7 +214,7 @@ public final class GearRunes
             var ally = offeringAlly(level, striker, cast, self, striker.position());
             if (ally == null)
                 return;
-            aim = new RuneCasting.Aim(self, striker, ally, cast.form() == Glyph.WARD ? striker.position() : self, striker.getLookAngle());
+            aim = new RuneCasting.Aim(self, striker, ally, cast.form().delivery() == FormDelivery.WARD ? striker.position() : self, striker.getLookAngle());
             answered = null;
         }
         else if (cast.flies())
@@ -243,9 +243,9 @@ public final class GearRunes
         else
         {
             // A blow that slew leaves nothing for a Touch to land on or a Chain to start from
-            if (!target.isAlive() && (cast.form() == Glyph.TOUCH || cast.form() == Glyph.CHAIN))
+            if (!target.isAlive() && (cast.form().delivery() == FormDelivery.TOUCH || cast.form().delivery() == FormDelivery.CHAIN))
                 return;
-            aim = new RuneCasting.Aim(striker.getEyePosition(), striker, target, cast.form() == Glyph.WARD ? target.position() : struck, struck.subtract(self));
+            aim = new RuneCasting.Aim(striker.getEyePosition(), striker, target, cast.form().delivery() == FormDelivery.WARD ? target.position() : struck, struck.subtract(self));
             answered = target;
         }
         var answer = SinRunes.prepare(striker, weapon, rune, cast);
@@ -311,13 +311,13 @@ public final class GearRunes
         var cast = RuneEffects.resolve(rune, carrier);
         if (cast == null || trigger == null)
             return 0;
-        boolean answered = switch (trigger)
+        boolean answered = switch (trigger.kind())
         {
             case WOUND -> !fall && attacker != null && answerFoe(level, wearer, piece, cast, attacker, price);
             case BRINK -> brink && answerFoe(level, wearer, piece, cast,
                     attacker != null ? attacker : nearestFoe(level, wearer, wearer.getBoundingBox().getCenter(), RuneBalance.LEAP_REACH, null), price);
             case FALL -> landing && answerFall(level, wearer, piece, cast, price);
-            default -> false;
+            case null, default -> false;
         };
         if (!answered)
             return 0;
@@ -387,7 +387,7 @@ public final class GearRunes
             var ally = offeringAlly(level, shooter, cast, self, shooter.position());
             if (ally == null)
                 return;
-            aim = new RuneCasting.Aim(self, shooter, ally, cast.form() == Glyph.WARD ? shooter.position() : self, shooter.getLookAngle());
+            aim = new RuneCasting.Aim(self, shooter, ally, cast.form().delivery() == FormDelivery.WARD ? shooter.position() : self, shooter.getLookAngle());
             answered = null;
         }
         else if (cast.spreads())
@@ -397,7 +397,7 @@ public final class GearRunes
         }
         else
         {
-            double reach = cast.form() == Glyph.TOUCH ? RuneBalance.TOUCH_REACH + 1 : RuneBalance.LEAP_REACH;
+            double reach = cast.form().delivery() == FormDelivery.TOUCH ? RuneBalance.TOUCH_REACH + 1 : RuneBalance.LEAP_REACH;
             var foe = nearestFoe(level, shooter, at, reach, null);
             if (foe == null)
                 return;
@@ -451,14 +451,14 @@ public final class GearRunes
         {
             if (target == null)
                 return false;
-            double reach = cast.form() == Glyph.TOUCH && !cast.gives() ? RuneBalance.TOUCH_REACH + target.getBbWidth() / 2 : RuneBalance.BOLT_RANGE;
+            double reach = cast.form().delivery() == FormDelivery.TOUCH && !cast.gives() ? RuneBalance.TOUCH_REACH + target.getBbWidth() / 2 : RuneBalance.BOLT_RANGE;
             if (target.distanceTo(wearer) > reach)
                 return false;
         }
         if (!pay.getAsBoolean())
             return false;
         var heading = target == null ? wearer.getLookAngle() : target.getBoundingBox().getCenter().subtract(self);
-        release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, target, cast.form() == Glyph.WARD ? wearer.position() : self, heading));
+        release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, target, cast.form().delivery() == FormDelivery.WARD ? wearer.position() : self, heading));
         return true;
     }
 
@@ -470,7 +470,7 @@ public final class GearRunes
     {
         var center = wearer.position();
         var self = wearer.getBoundingBox().getCenter();
-        if (cast.form() == Glyph.TOUCH && !cast.gives())
+        if (cast.form().delivery() == FormDelivery.TOUCH && !cast.gives())
         {
             var around = foes(level, wearer, center, RuneBalance.FALL_RADIUS, null);
             if (around.isEmpty() || !price.getAsBoolean())
@@ -486,7 +486,7 @@ public final class GearRunes
                              : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null) != null;
             if (!anyone || !price.getAsBoolean())
                 return false;
-            release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, null, cast.form() == Glyph.WARD ? center : self, wearer.getLookAngle()));
+            release(level, wearer, piece, cast, RuneColour.PLAIN, new RuneCasting.Aim(self, wearer, null, cast.form().delivery() == FormDelivery.WARD ? center : self, wearer.getLookAngle()));
             return true;
         }
         var target = cast.gives() ? offeringAlly(level, wearer, cast, self, center) : nearestFoe(level, wearer, center, RuneBalance.LEAP_REACH, null);
@@ -633,7 +633,7 @@ public final class GearRunes
         if (!cast.spreads())
             return RuneBalance.LEAP_REACH;
         var tempering = RuneAct.of(level, cast, null, null, RuneColour.PLAIN).tempering();
-        return tempering.reach(switch (cast.form())
+        return tempering.reach(switch (cast.form().delivery())
         {
             case WARD -> RuneBalance.WARD_RADIUS;
             case GULLET -> RuneBalance.GULLET_RADIUS;
@@ -651,7 +651,7 @@ public final class GearRunes
     private static @Nullable LivingEntity offeringAlly(ServerLevel level, ServerPlayer holder, RuneEffects.Cast cast, Vec3 center, Vec3 wardAt)
     {
         double reach = offeringReach(level, cast);
-        if (cast.form() != Glyph.WARD)
+        if (cast.form().delivery() != FormDelivery.WARD)
             return neediestAlly(level, holder, center, reach);
         return RuneCasting.inside(level, wardAt, reach, RuneWard.HEIGHT).stream()
                 .filter(entity -> entity != holder && !entity.isSpectator() && isAlly(entity, holder))

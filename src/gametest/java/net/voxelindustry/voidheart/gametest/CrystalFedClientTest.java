@@ -263,6 +263,8 @@ public class CrystalFedClientTest implements FabricClientGameTest
         var first = stations.getFirst();
         aimFrom(context, server, first.cradle().getX() + 0.5, Y + 1.5, first.cradle().getZ() - 4.5, first.relay().getX() + 0.5, Y + 0.5, 1.5, 10);
         context.takeScreenshot("crystal-fed-relay");
+        aimFrom(context, server, first.cradle().getX() + 2.2, Y + 1.6, first.cradle().getZ() - 1.2, first.cradle().getX() + 0.5, Y + 0.2, first.cradle().getZ() + 0.3, 5);
+        context.takeScreenshot("crystal-fed-relay-threads");
         context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_F1);
 
         server.runOnServer(minecraft ->

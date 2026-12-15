@@ -46,10 +46,12 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
 import net.voxelindustry.voidheart.common.recipe.ShatterForgeRecipe;
+import net.voxelindustry.voidheart.common.content.shatterforge.ForgeOverclock;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent;
 import net.voxelindustry.voidheart.common.content.theatre.TheatreContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.content.allicium.AlliciumContent;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusComponent;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
@@ -311,8 +313,27 @@ public class RecipesProvider extends FabricRecipeProvider
             offerShatterForgeRecipe(VoidHeartBlocks.SEETHING_STEEL_BLOCK, VoidHeartItems.VOID_HARDENED_PLATE, 1, 100, 5, 3000,
                     Map.of(EssenceRegistry.STILLNESS, 3, EssenceRegistry.FIERY, 3, EssenceRegistry.VOID, 3));
 
-            // Tier 3: prestige transmutations, large structures
+            // Two ingredients, each on a pillar of its own: the shell of the deep made whole around the forge's own echo
+            offerShatterForgeRecipe("heart_of_the_sea_from_nautilus_shell_and_echo_shard", List.of(Items.NAUTILUS_SHELL, Items.ECHO_SHARD), Items.HEART_OF_THE_SEA,
+                    1, 100, 5, 2500, Map.of(EssenceRegistry.STILLNESS, 4));
+
+            // Tier 3: prestige transmutations, large structures, which draw void energy as they work
             offerShatterForgeRecipe(Items.DIAMOND_BLOCK, Items.HEAVY_CORE, 1, 200, 7, 6000, Map.of(EssenceRegistry.STILLNESS, 6, EssenceRegistry.FIERY, 4));
+
+            // Forges raised before the conduit columns, and the monoliths they stood between, are made anew in a grid
+            shapeless(RecipeCategory.MISC, VoidHeartBlocks.SHATTER_FORGE)
+                    .requires(VoidHeartBlocks.OLD_SHATTER_FORGE)
+                    .unlockedBy(getHasName(VoidHeartBlocks.OLD_SHATTER_FORGE), has(VoidHeartBlocks.OLD_SHATTER_FORGE))
+                    .save(output, MODID + ":graven_shatter_forge_from_shatter_forge");
+            shapeless(RecipeCategory.MISC, VoidHeartBlocks.VOID_CONDUIT)
+                    .requires(VoidHeartBlocks.VOID_MONOLITH)
+                    .unlockedBy(getHasName(VoidHeartBlocks.VOID_MONOLITH), has(VoidHeartBlocks.VOID_MONOLITH))
+                    .save(output, MODID + ":void_conduit_from_void_monolith");
+            shapeless(RecipeCategory.MISC, VoidHeartBlocks.STELLAR_SHATTER_FORGE)
+                    .requires(VoidHeartBlocks.SHATTER_FORGE)
+                    .requires(VoidHeartItems.STELLAR_CORONA)
+                    .unlockedBy(getHasName(VoidHeartItems.STELLAR_CORONA), has(VoidHeartItems.STELLAR_CORONA))
+                    .save(output);
 
             // Altar: the catalyst sits on the altar, each ingredient on one of the eight pillars
             shieldingApparatus();
@@ -444,6 +465,12 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
             offerAltarRecipe("void_amalgam", VoidHeartItems.VOID_AMALGAM, Items.ENDER_PEARL, eight(VoidHeartItems.OBSIDIAN_SHARD));
+            // A star's heart bound in plate and gluttonous gold, a crown for the forge's anvil. Placeholder ingredients until picked from play
+            offerAltarRecipe("stellar_corona", VoidHeartItems.STELLAR_CORONA, Items.NETHER_STAR,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
+                    VoidHeartBlocks.RAVENOUS_GOLD_BLOCK, VoidHeartBlocks.RAVENOUS_GOLD_BLOCK,
+                    VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
+                    Items.ECHO_SHARD, Items.ECHO_SHARD);
             offerAltarRecipe("void_lamp_from_glowstone", VoidHeartBlocks.VOID_LAMP, Blocks.GLOWSTONE,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,
                     Items.REDSTONE, Items.REDSTONE, Items.REDSTONE, Items.REDSTONE);
@@ -745,7 +772,7 @@ public class RecipesProvider extends FabricRecipeProvider
         }
 
         /**
-         * The frame is built around a Dragoon's Core, in Void-Hardened Plates, with rubrum to hold its charge. Its base, a stand that charges it, and its
+         * The frame is built around a Dragoon's Core, in Void-Hardened Plates and netherite. Its base, a stand that charges it, and its
          * modules each have a catalyst of their own, as the apparatus components do. Every module that bears weight takes a plate for each pair of steel or
          * gold ingots it would otherwise need, save the Rune Mount: Greater Glyphs teaches it to players who may not have the forge.
          */
@@ -755,7 +782,7 @@ public class RecipesProvider extends FabricRecipeProvider
                     Items.NETHERITE_INGOT, Items.NETHERITE_INGOT,
                     VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
                     VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
-                    VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD);
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE);
             offerAltarRecipe("void_armor_base", VoidArmorContent.VOID_ARMOR_BASE, Items.ARMOR_STAND,
                     VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT,
                     VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
@@ -771,7 +798,7 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, Items.AMETHYST_SHARD, Items.AMETHYST_SHARD,
                     VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.VOID_PEARL);
             armorModule(ArmorModule.EXOSKELETON_POWER, Items.PISTON,
-                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, Items.REDSTONE, Items.REDSTONE, VoidHeartItems.RUBRUM_SHARD);
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, AlliciumContent.ALLICIUM_SHARD, AlliciumContent.ALLICIUM_SHARD, VoidHeartItems.RUBRUM_SHARD);
             // The belt's membrane, unpicked into the frame's lacing so the frame can carry itself, around superfluid azurium that weighs nothing
             armorModuleWith(ArmorModule.LEVITATION, VoidHeartItems.LEVITATION_BELT, TesseractItem.full(),
                     Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE,
@@ -1203,12 +1230,23 @@ public class RecipesProvider extends FabricRecipeProvider
 
         private void offerShatterForgeRecipe(ItemLike input, ItemLike output, int outputCount, int time, int monolithCount, int draw, Map<EssenceType, Integer> aspects)
         {
-            var recipeId = Identifier.fromNamespaceAndPath(MODID, "shatterforge/" + getConversionRecipeName(output, input));
+            offerShatterForgeRecipe(getConversionRecipeName(output, input), List.of(input), output, outputCount, time, monolithCount, draw, aspects);
+        }
 
-            var recipe = new ShatterForgeRecipe(recipeId, new ItemStack(output, outputCount), new ItemStack(input), time, monolithCount, aspects, draw);
+        /**
+         * @param inputs one ingredient to each source pillar. The largest builds' recipes also draw void energy as they work
+         */
+        private void offerShatterForgeRecipe(String name, List<ItemLike> inputs, ItemLike output, int outputCount, int time, int monolithCount, int draw,
+                                             Map<EssenceType, Integer> aspects)
+        {
+            var recipeId = Identifier.fromNamespaceAndPath(MODID, "shatterforge/" + name);
+            var power = monolithCount >= ForgeOverclock.POWERED_PAIRS ? ForgeOverclock.POWERED_DRAW : 0;
+
+            var recipe = new ShatterForgeRecipe(recipeId, new ItemStackRecipeIngredient(new ItemStack(output, outputCount), false),
+                    inputs.stream().map(input -> new ItemStackRecipeIngredient(new ItemStack(input), false)).toList(), time, monolithCount, aspects, draw, power);
 
             new RecipeBaseBuilder(recipe, RecipeCategory.MISC)
-                    .unlockedBy(getHasName(input), has(input))
+                    .unlockedBy(getHasName(inputs.getFirst()), has(inputs.getFirst()))
                     .save(this.output, recipeId.toString());
         }
     }

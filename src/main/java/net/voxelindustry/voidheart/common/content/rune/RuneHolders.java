@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModuleItem;
@@ -7,14 +10,20 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import org.jspecify.annotations.Nullable;
 
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
 /**
  * The items a slate is set into at the Graving Table: the Rune Staff, weapons, armor pieces and the Void Armor's Rune Mount and Assault Staff. Each keeps the
  * slate's rune, and all but the frame's pieces a charge of its element: theirs is paid from the frame they are set in.
  */
 public final class RuneHolders
 {
-    /** The carriers a bare slate may be meant for, in the order its trigger is matched against them. */
+    /** The mod's own carriers a bare slate may be meant for, in the order its trigger is matched against them, before addons' own. */
     private static final RuneCarrier[] SLATE_CARRIERS = {RuneCarrier.STAFF, RuneCarrier.WEAPON, RuneCarrier.ARMOR, RuneCarrier.BODY, RuneCarrier.FACE};
+
+    /** A carrier's id as an item names it, where one without a namespace is the mod's own. */
+    public static final Codec<Identifier> CARRIER_ID_CODEC = Codec.STRING.comapFlatMap(RuneHolders::readCarrierId,
+            id -> id.getNamespace().equals(MODID) ? id.getPath() : id.toString());
 
     private RuneHolders()
     {
@@ -27,6 +36,15 @@ public final class RuneHolders
     {
         if (stack.isEmpty())
             return null;
+        // An item naming a carrier is that carrier, unless the addon naming it is gone. Only a staff, weapon, armor piece or addon's carrier may be named:
+        // the rest are a frame's modules, the body and the world
+        var named = VoidHeartDataComponents.RUNE_CARRIER == null ? null : stack.get(VoidHeartDataComponents.RUNE_CARRIER);
+        if (named != null)
+        {
+            var carrier = RuneCarrier.byId(named);
+            if (carrier != null && nameable(carrier))
+                return carrier;
+        }
         if (stack.getItem() instanceof RuneStaffItem)
             return RuneCarrier.STAFF;
         if (stack.is(VoidHeartTags.RUNE_WEAPONS))
@@ -37,7 +55,22 @@ public final class RuneHolders
             return RuneCarrier.VOID_ARMOR;
         if (stack.getItem() instanceof ArmorModuleItem module && module.module() == ArmorModule.ASSAULT_STAFF)
             return RuneCarrier.ASSAULT_STAFF;
+        for (var carrier : RuneCarrier.all())
+            if (carrier.items() != null && stack.is(carrier.items()))
+                return carrier;
         return null;
+    }
+
+    /** Whether an item may name the carrier as its own through {@link VoidHeartDataComponents#RUNE_CARRIER}. */
+    public static boolean nameable(RuneCarrier carrier)
+    {
+        return carrier.kind() == null || carrier == RuneCarrier.STAFF || carrier == RuneCarrier.WEAPON || carrier == RuneCarrier.ARMOR;
+    }
+
+    private static DataResult<Identifier> readCarrierId(String name)
+    {
+        var id = Identifier.tryParse(name.contains(":") ? name : MODID + ":" + name);
+        return id == null ? DataResult.error(() -> "Not a rune carrier's id: " + name) : DataResult.success(id);
     }
 
     /**
@@ -63,13 +96,7 @@ public final class RuneHolders
      */
     public static int capacity(RuneCarrier carrier)
     {
-        return switch (carrier)
-        {
-            case WEAPON -> RuneBalance.WEAPON_CHARGE;
-            case ARMOR -> RuneBalance.ARMOR_CHARGE;
-            case VOID_ARMOR, ASSAULT_STAFF -> 0;
-            default -> RuneBalance.STAFF_CHARGE;
-        };
+        return carrier.charge();
     }
 
     /**
@@ -121,9 +148,14 @@ public final class RuneHolders
     {
         var trigger = rune.single(GlyphRole.TRIGGER).orElse(null);
         if (trigger != null)
+        {
             for (var carrier : SLATE_CARRIERS)
                 if (carrier.triggers().contains(trigger))
                     return carrier;
+            for (var carrier : RuneCarrier.all())
+                if (carrier.kind() == null && carrier.triggers().contains(trigger))
+                    return carrier;
+        }
         return RuneCarrier.STAFF;
     }
 

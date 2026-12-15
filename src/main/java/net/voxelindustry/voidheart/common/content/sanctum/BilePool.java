@@ -154,7 +154,7 @@ public class BilePool extends Entity
         for (var living : level.getEntitiesOfClass(LivingEntity.class, box, living -> living != owner && living.isAlive() && !living.isSpectator()))
         {
             double dx = living.getX() - getX(), dz = living.getZ() - getZ();
-            if (dx * dx + dz * dz > radius * radius || living instanceof Player player && player.isCreative() || !living.hurtServer(level, source, CASTER_DAMAGE))
+            if (dx * dx + dz * dz > radius * radius || living instanceof Player player && player.isCreative() || !living.hurtServer(level, source, CASTER_DAMAGE * net.voxelindustry.voidheart.common.content.rune.RuneBalance.CAST_DAMAGE_SCALE))
                 continue;
             // Gone to another level, the caster's coordinates there say nothing of how near the pool they stand
             if (owner != null && owner.isAlive() && owner.level() == level && owner.distanceToSqr(this) <= CASTER_FEED_REACH * CASTER_FEED_REACH)

@@ -11,6 +11,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 
@@ -88,7 +89,7 @@ public final class TallymansLedger
         try
         {
             foe.damageCooldownTime = 0;
-            foe.hurtServer(level, level.damageSources().playerAttack(carrier), damage);
+            OilCoating.bladeless(() -> foe.hurtServer(level, level.damageSources().playerAttack(carrier), damage));
         }
         finally
         {

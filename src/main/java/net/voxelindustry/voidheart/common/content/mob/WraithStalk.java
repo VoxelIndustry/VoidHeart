@@ -11,6 +11,16 @@ public final class WraithStalk
     public static final double HOLD_FAR = 6;
     public static final int CONTACT_TICKS = 30;
     public static final int UNNOTICED_TICKS = 20 * 20;
+    // Hurts badly through netherite or diamond without killing from full health
+    public static final float RUSH_DAMAGE = 22;
+    public static final float CREEP_DAMAGE = 8;
+    // It draws back and hangs a moment before the rush, its heading fixed from then on, so a step aside dodges it
+    public static final int WINDUP_TICKS = 12;
+    // Struck, it stares back this long before the rush instead of rushing at once
+    public static final int PROVOKED_STARE_TICKS = 10;
+    public static final float SHIELD_DISABLE_SECONDS = 5;
+    // Outlasts the shield it disabled, so a blocked rush leaves time to strike back
+    public static final int RECOVER_TICKS = 120;
 
     private static final double HOLD_SPOT = (HOLD_NEAR + HOLD_FAR) / 2;
 
@@ -50,6 +60,14 @@ public final class WraithStalk
     public static boolean rushes(int contact)
     {
         return contact >= CONTACT_TICKS;
+    }
+
+    /**
+     * A blow sets the stare this close to the rush, or leaves it where it was if it was already closer.
+     */
+    public static int provokedContact(int contact)
+    {
+        return Math.max(contact, CONTACT_TICKS - PROVOKED_STARE_TICKS);
     }
 
     public static boolean creeps(int unnoticedTicks)
