@@ -92,6 +92,7 @@ public class VoidArmorResearchClientTest implements FabricClientGameTest
         {
             var completed = new java.util.HashSet<>(knowledge(minecraft).getCompleted());
             completed.add(VOID_ENERGY);
+            completed.add(Identifier.fromNamespaceAndPath("voidheart", "allicium_fusion"));
             return Knowledge.tree(minecraft.registryAccess()).get(VOID_ARMOR).isInSight(completed, java.util.List.of());
         });
         expect(!withoutCore, "Expected the Void Armor's research hidden with Void Energy done but no Core studied");
@@ -108,6 +109,7 @@ public class VoidArmorResearchClientTest implements FabricClientGameTest
         // A Core handed over by a mate skips the Daedalus, so the research also waits for Void Energy, which teaches the rubrum cell its battery cell needs
         expect(server.computeOnServer(minecraft -> !discoverable(minecraft, VOID_ARMOR)), "Expected the Void Armor's research hidden until Void Energy is done");
         server.runCommand("execute as @a run voidheart research grant voidheart:void_energy");
+        server.runCommand("execute as @a run voidheart research grant voidheart:allicium_fusion");
         context.waitTicks(3);
         expect(server.computeOnServer(minecraft -> discoverable(minecraft, VOID_ARMOR)), "Expected the Void Armor's research in sight once the Core is studied");
         context.takeScreenshot("void-armor-core-studied");
@@ -158,7 +160,7 @@ public class VoidArmorResearchClientTest implements FabricClientGameTest
     private static void lay(MinecraftServer minecraft)
     {
         Item[] items = { Items.NETHERITE_INGOT, Items.NETHERITE_INGOT, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
-                VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD };
+                VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE };
         var level = minecraft.overworld();
         for (int index = 0; index < PILLARS.size(); index++)
             ((VoidPillarTile) level.getBlockEntity(ALTAR.offset(PILLARS.get(index)))).setStack(new ItemStack(items[index]));
