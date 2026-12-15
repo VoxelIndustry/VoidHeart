@@ -23,6 +23,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
+import java.util.List;
 
 /**
  * What every rank of a keep's army shares. Each stands at a post of its fortress, turning only its head, fights whoever comes near and walks back to its post
@@ -48,6 +49,9 @@ public abstract class KeepTroop extends VoidMonster
     private @Nullable BlockPos     post;
     private float                  postYaw;
     private @Nullable SortieOrders orders;
+    /** The way up the keep while it climbs to its top in a wave, and the stop it walks to next. */
+    private @Nullable List<BlockPos> climb;
+    private int                      climbNext;
 
     protected KeepTroop(EntityType<? extends KeepTroop> type, Level level)
     {
@@ -60,6 +64,7 @@ public abstract class KeepTroop extends VoidMonster
     {
         goalSelector.addGoal(3, new MeleeAttackGoal(this, CHASE_SPEED, true));
         goalSelector.addGoal(4, new SortieGoal());
+        goalSelector.addGoal(4, new ClimbGoal());
         goalSelector.addGoal(5, new ReturnToPostGoal());
         addIdleGoals(6);
         targetSelector.addGoal(0, new HurtByTargetGoal(this));
@@ -109,6 +114,20 @@ public abstract class KeepTroop extends VoidMonster
     public @Nullable SortieOrders orders()
     {
         return orders;
+    }
+
+    /** Sends it up the keep a stop at a time, in a wave climbing to its top, with no post to keep to. */
+    public void setClimb(List<BlockPos> stops)
+    {
+        climb = List.copyOf(stops);
+        climbNext = 0;
+        post = null;
+    }
+
+    /** Whether it is still on its way up the keep. */
+    public boolean isClimbing()
+    {
+        return climb != null;
     }
 
     public boolean isAtPost()
@@ -199,7 +218,7 @@ public abstract class KeepTroop extends VoidMonster
     @Override
     protected boolean restsUnwatched()
     {
-        return orders == null;
+        return orders == null && climb == null;
     }
 
     @Override
@@ -213,6 +232,11 @@ public abstract class KeepTroop extends VoidMonster
         }
         if (orders != null)
             output.store("keep_sortie", SortieOrders.CODEC, orders);
+        if (climb != null)
+        {
+            output.store("keep_climb", BlockPos.CODEC.listOf(), climb);
+            output.putInt("keep_climb_next", climbNext);
+        }
     }
 
     @Override
@@ -222,6 +246,8 @@ public abstract class KeepTroop extends VoidMonster
         post = input.read("keep_post", BlockPos.CODEC).orElse(null);
         postYaw = input.getFloatOr("keep_post_yaw", 0);
         orders = input.read("keep_sortie", SortieOrders.CODEC).orElse(null);
+        climb = input.read("keep_climb", BlockPos.CODEC.listOf()).orElse(null);
+        climbNext = input.getIntOr("keep_climb_next", 0);
     }
 
     /** How fast it marches on a sortie's way. */
@@ -293,6 +319,81 @@ public abstract class KeepTroop extends VoidMonster
             if (--repath <= 0 || getNavigation().isDone())
             {
                 getNavigation().moveTo(stop.x, stop.y, stop.z, marchSpeed());
+                repath = 20;
+            }
+        }
+    }
+
+    /**
+     * Up the keep, a stop at a time, whenever it has nobody to fight. Each stop is near the last, so its way is short enough to find; one it can't reach
+     * after a while is passed over, so a wave never stands stuck on a stair.
+     */
+    private final class ClimbGoal extends Goal
+    {
+        private static final double NEAR      = 1.6;
+        private static final int    GIVE_UP   = 20 * 12;
+        private int repath;
+        private int trying;
+
+        ClimbGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            return climb != null && getTarget() == null;
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return canUse();
+        }
+
+        @Override
+        public void start()
+        {
+            repath = 0;
+        }
+
+        @Override
+        public void stop()
+        {
+            getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick()
+        {
+            return true;
+        }
+
+        @Override
+        public void tick()
+        {
+            // The selector checks whether it goes on only every other tick, so the climb it ended last tick may be gone
+            if (climb == null)
+                return;
+            if (climbNext >= climb.size())
+            {
+                climb = null;
+                return;
+            }
+            var stop = climb.get(climbNext);
+            double dx = stop.getX() + 0.5 - getX();
+            double dz = stop.getZ() + 0.5 - getZ();
+            if ((dx * dx + dz * dz <= NEAR * NEAR && Math.abs(stop.getY() - getY()) < 1.5) || ++trying > GIVE_UP)
+            {
+                climbNext++;
+                repath = 0;
+                trying = 0;
+                return;
+            }
+            if (--repath <= 0 || getNavigation().isDone())
+            {
+                getNavigation().moveTo(stop.getX() + 0.5, stop.getY(), stop.getZ() + 0.5, marchSpeed());
                 repath = 20;
             }
         }

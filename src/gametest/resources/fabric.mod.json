@@ -333,6 +333,8 @@
       "net.voxelindustry.voidheart.gametest.KeepTroopsClientTest",
       "net.voxelindustry.voidheart.gametest.KeepArmamentsClientTest",
       "net.voxelindustry.voidheart.gametest.KeepSortieClientTest",
+      "net.voxelindustry.voidheart.gametest.KeepClosingClientTest",
+      "net.voxelindustry.voidheart.gametest.KeepOutpostClientTest",
       "net.voxelindustry.voidheart.gametest.LeyFlowClientTest",
       "net.voxelindustry.voidheart.gametest.BreachAtSeaClientTest",
       "net.voxelindustry.voidheart.gametest.BreachFeedersClientTest",

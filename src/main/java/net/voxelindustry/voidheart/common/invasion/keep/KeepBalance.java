@@ -30,6 +30,13 @@ public final class KeepBalance
      * How much faster each standing outpost runs its keep's clock.
      */
     public static final double OUTPOST_QUICKENING = 0.1;
+    /** Minutes of its clock between a keep's outposts, from its hangar on, and how many stand at most. */
+    public static final double OUTPOST_EVERY = 15;
+    public static final int    OUTPOST_MOST  = 4;
+    /** How far from the tear an outpost rises, and how far round from another it must stand, in degrees. */
+    public static final int    OUTPOST_NEAR  = 112;
+    public static final int    OUTPOST_FAR   = 144;
+    public static final double OUTPOST_APART = 60;
 
     /**
      * How long after a post's troop falls the keep mans it again, and how long it waits between manning one fallen post and the next.
@@ -96,6 +103,29 @@ public final class KeepBalance
     public static final float  CHARGE_RESISTS = 1200;
     public static final double CHARGE_BLAST   = 3.5;
     public static final float  CHARGE_DAMAGE  = 12;
+
+    /**
+     * Holding the top: the Contravoid its suture takes and how fast it takes it at most, so a full feed pours for three minutes; how much a relay's
+     * round may bring at once; and how long after someone was last seen in the chamber it still counts as held.
+     */
+    public static final int    SUTURE_COST   = 9000;
+    public static final double SUTURE_INTAKE = 2.5;
+    public static final int    SUTURE_BURST  = 50;
+    public static final int    HELD_FRESH    = 20;
+    /** With the chamber empty this long, the suture unwinds, all of it in so long again. */
+    public static final int    EMPTY_GRACE   = 20 * 20;
+    public static final int    UNWIND_TICKS  = 20 * 10;
+    /** While it pours, a wave climbs the tower this often, the first so long after the first Contravoid, and at most so many of them stand at once. */
+    public static final int    WAVE_EVERY    = 20 * 30;
+    public static final int    WAVE_LEAD     = 20 * 10;
+    public static final int    WAVE_MOST     = 10;
+    public static final int    WAVE_FIRST    = 3;
+    public static final int    WAVE_LARGEST  = 6;
+    /** Its closing, from the suture paid: the bands slow to a stop, the slit draws shut, the bands fall and clang on the floor, the chamber cracks. */
+    public static final int    BANDS_STOP    = 40;
+    public static final int    SLIT_SHUT     = 70;
+    public static final int    BANDS_LAND    = 82;
+    public static final int    CLOSE_TICKS   = 100;
 
     private KeepBalance()
     {

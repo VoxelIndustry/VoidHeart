@@ -68,7 +68,7 @@ public final class KeepRising
             return;
         }
         long now = level.getGameTime();
-        for (var keep : keeps.all())
+        for (var keep : keeps.sites())
         {
             if (!level.isPositionEntityTicking(new BlockPos(keep.x(), level.getSeaLevel(), keep.z())))
             {
@@ -80,7 +80,7 @@ public final class KeepRising
                 keep.setBase(findBase(level, keep));
                 keeps.changed();
             }
-            var plan = KeepPlan.of(keep.seed());
+            var plan = keep.plan();
             var rising = RISING.get(keep.node());
             if (rising == null)
             {
@@ -91,7 +91,7 @@ public final class KeepRising
             }
             advance(level, keep, rising, now);
         }
-        RISING.keySet().removeIf(node -> !keeps.isBroken(node));
+        RISING.keySet().removeIf(node -> keeps.get(node) == null);
     }
 
     private static void advance(ServerLevel level, KeepBreach keep, Rising rising, long now)
@@ -148,12 +148,13 @@ public final class KeepRising
                 heights[at++] = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, keep.x() + dx, keep.z() + dz);
         }
         Arrays.sort(heights);
-        return heights[heights.length / 2];
+        // Low enough that its top, and its tear, stand under the build limit
+        return Math.min(heights[heights.length / 2], level.getMaxY() - keep.plan().span()[1]);
     }
 
     private static void tell(ServerLevel level, KeepBreach keep, Rising rising)
     {
-        var payload = new Payload(keep.x(), keep.z(), keep.base(), keep.seed(), rising.piece.index(), rising.start);
+        var payload = new Payload(keep.x(), keep.z(), keep.base(), keep.seed(), keep.isOutpost(), rising.piece.index(), rising.start);
         for (var player : level.players())
         {
             if (rising.told.contains(player.getUUID()))
@@ -251,7 +252,7 @@ public final class KeepRising
         if (keep.base() == KeepBreach.NO_BASE)
             keep.setBase(findBase(level, keep));
         RISING.remove(keep.node());
-        var plan = KeepPlan.of(keep.seed());
+        var plan = keep.plan();
         int due = due(plan, keep.stage());
         int raised = 0;
         for (int index = keep.raised(); index < due; index++)
@@ -311,11 +312,12 @@ public final class KeepRising
     /**
      * A piece of the keep at a tear's column starting to surface.
      *
-     * @param base  the height feet stand at on its courtyard
-     * @param piece its index in the plan its seed lays out
-     * @param start the game time it started at
+     * @param base    the height feet stand at on its courtyard
+     * @param outpost whether its seed lays out an outpost's plan rather than a keep's
+     * @param piece   its index in the plan its seed lays out
+     * @param start   the game time it started at
      */
-    public record Payload(int x, int z, int base, long seed, int piece, long start) implements CustomPacketPayload
+    public record Payload(int x, int z, int base, long seed, boolean outpost, int piece, long start) implements CustomPacketPayload
     {
         public static final Type<Payload>                                TYPE  = new Type<>(Identifier.fromNamespaceAndPath(MODID, "keep_piece_rise"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Payload> CODEC = StreamCodec.composite(
@@ -323,6 +325,7 @@ public final class KeepRising
                 ByteBufCodecs.VAR_INT, Payload::z,
                 ByteBufCodecs.VAR_INT, Payload::base,
                 ByteBufCodecs.VAR_LONG, Payload::seed,
+                ByteBufCodecs.BOOL, Payload::outpost,
                 ByteBufCodecs.VAR_INT, Payload::piece,
                 ByteBufCodecs.VAR_LONG, Payload::start,
                 Payload::new);
@@ -331,6 +334,11 @@ public final class KeepRising
         public Type<Payload> type()
         {
             return TYPE;
+        }
+
+        public KeepPlan plan()
+        {
+            return outpost ? KeepPlan.outpost(seed) : KeepPlan.of(seed);
         }
     }
 }

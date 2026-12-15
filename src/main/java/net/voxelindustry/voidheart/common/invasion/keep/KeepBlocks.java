@@ -50,6 +50,7 @@ public final class KeepBlocks
             case LAMP -> lamp(facing, false);
             case SPIKE -> Blocks.POINTED_DRIPSTONE.defaultBlockState().setValue(PointedDripstoneBlock.TIP_DIRECTION, Direction.UP)
                     .setValue(PointedDripstoneBlock.THICKNESS, SpeleothemThickness.TIP);
+            case BEACON -> InvasionContent.OUTPOST_BEACON.defaultBlockState();
         };
     }
 

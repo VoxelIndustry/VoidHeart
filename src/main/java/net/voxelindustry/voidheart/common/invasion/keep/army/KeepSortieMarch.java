@@ -16,6 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBalance;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepBreach;
+import net.voxelindustry.voidheart.common.invasion.keep.KeepHolding;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepPlan;
 import net.voxelindustry.voidheart.common.invasion.keep.KeepState;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
@@ -201,6 +202,7 @@ public final class KeepSortieMarch
             mob.setPersistenceRequired();
             mob.addTag(TAG + keep.node());
             mob.addTag(SET_OUT + now);
+            KeepHolding.stamp(mob, keep);
             if (mob instanceof KeepTroop troop)
                 troop.setOrders(SortieOrders.of(keep.node(), keepColumn, targetPos, way, now));
             level.addFreshEntity(mob);

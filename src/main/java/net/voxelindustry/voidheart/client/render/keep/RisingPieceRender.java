@@ -80,7 +80,7 @@ public final class RisingPieceRender
 
     static void receive(KeepRising.Payload payload)
     {
-        var pieces = KeepPlan.of(payload.seed()).pieces();
+        var pieces = payload.plan().pieces();
         if (payload.piece() < 0 || payload.piece() >= pieces.size())
             return;
         long key = (long) payload.x() << 40 ^ (long) payload.z() << 12 ^ payload.piece();

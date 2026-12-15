@@ -13,7 +13,8 @@ import java.util.Map;
 /**
  * The fortress a keep raises round its tear, laid out from its seed alone: the keep over the tear, its halls four high and its top chamber holding the
  * tear, then the curtain wall with its towers and gatehouse, the spiked pits before it, the inner wall, barracks, forge and stores, and last the hangar.
- * Every piece is tagged with the stage it rises at, and pieces rise in the order they are listed.
+ * Every piece is tagged with the stage it rises at, and pieces rise in the order they are listed. An {@link #outpost} is smaller: a tower of two halls
+ * whose roof holds its beacon, in a low ring wall, both rising at once.
  * <p>
  * Places are relative to the tear's column, {@code y} 0 where feet stand on the courtyard, the ground at -1. The seed turns the whole a quarter at a time,
  * so the gate may face any way. A piece's cut never clears what an earlier piece built, and its blocks never replace them. Pure.
@@ -59,26 +60,51 @@ public final class KeepPlan
     static final int INNER       = 16;
     static final int INNER_TOP   = 5;
 
+    /** An outpost's tower, its halls as the keep's. */
+    public static final int OUTPOST_HALF  = 4;
+    public static final int OUTPOST_HALLS = 2;
+    /** Where feet stand on an outpost tower's roof, beside its beacon. */
+    public static final int OUTPOST_TOP   = OUTPOST_HALLS * LEVEL_PITCH;
+    /** An outpost's ring wall's outer face, and how high it stands to its merlons. */
+    public static final int OUTPOST_RING  = 9;
+    static final int        RING_TOP      = 3;
+    static final int        OUTPOST_CUT   = 16;
+
     private static final int CACHED = 4;
-    private static final Map<Long, KeepPlan> CACHE = new LinkedHashMap<>(CACHED, 0.75F, true)
+    private static final Map<Long, KeepPlan> CACHE          = cache();
+    private static final Map<Long, KeepPlan> OUTPOST_CACHE  = cache();
+
+    private static Map<Long, KeepPlan> cache()
     {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, KeepPlan> eldest)
+        return new LinkedHashMap<>(CACHED, 0.75F, true)
         {
-            return size() > CACHED;
-        }
-    };
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<Long, KeepPlan> eldest)
+            {
+                return size() > CACHED;
+            }
+        };
+    }
 
     private final long                 seed;
+    private final boolean              outpost;
     private final int                  turns;
     private final List<KeepPiece>      pieces    = new ArrayList<>();
     private final List<KeepPost>       posts     = new ArrayList<>();
     private final Int2IntOpenHashMap   composite = new Int2IntOpenHashMap();
+    private volatile int[]             span;
 
-    private KeepPlan(long seed)
+    private KeepPlan(long seed, boolean outpost)
     {
         this.seed = seed;
+        this.outpost = outpost;
         turns = (int) Math.floorMod(seed ^ seed >>> 29, 4L);
+        if (outpost)
+        {
+            layOutpostTower();
+            layOutpostRing();
+            return;
+        }
         layKeep();
         layCurtain();
         layPits();
@@ -90,8 +116,28 @@ public final class KeepPlan
     {
         synchronized (CACHE)
         {
-            return CACHE.computeIfAbsent(seed, KeepPlan::new);
+            return CACHE.computeIfAbsent(seed, each -> new KeepPlan(each, false));
         }
+    }
+
+    /** The smaller fortress of an outpost a keep plants. */
+    public static KeepPlan outpost(long seed)
+    {
+        synchronized (OUTPOST_CACHE)
+        {
+            return OUTPOST_CACHE.computeIfAbsent(seed, each -> new KeepPlan(each, true));
+        }
+    }
+
+    /** A seed like another but turning its fortress a given number of quarters, its gate facing south, west, north or east. */
+    public static long seedTurned(long seed, int turns)
+    {
+        return seed & ~3L | (turns ^ seed >>> 29) & 3L;
+    }
+
+    public boolean isOutpost()
+    {
+        return outpost;
     }
 
     public long seed()
@@ -103,6 +149,23 @@ public final class KeepPlan
     public int turns()
     {
         return turns;
+    }
+
+    /** The lowest and the highest block any of its pieces sets, from the ground. */
+    public int[] span()
+    {
+        var known = span;
+        if (known == null)
+        {
+            int bottom = 0, top = 0;
+            for (var piece : pieces)
+            {
+                bottom = Math.min(bottom, piece.bottom());
+                top = Math.max(top, piece.top());
+            }
+            span = known = new int[] { bottom, top };
+        }
+        return known;
     }
 
     public List<KeepPiece> pieces()
@@ -131,6 +194,18 @@ public final class KeepPlan
                 count++;
         }
         return count;
+    }
+
+    /** Where an outpost's beacon stands, in the middle of its tower's roof. */
+    public int[] beacon()
+    {
+        return new int[] { 0, OUTPOST_TOP, 0 };
+    }
+
+    /** Where feet stand before an outpost's gate, outside its ring wall, facing in. */
+    public int[] outpostGate()
+    {
+        return turn(0, 0, OUTPOST_RING + 2);
     }
 
     /** Where the tear hangs in the top chamber. */
@@ -163,9 +238,46 @@ public final class KeepPlan
         return turn(0, CHAMBER_FEET, -3);
     }
 
+    /** Where feet stand in the courtyard before the keep's door, facing in. */
+    public int[] door()
+    {
+        return turn(0, 0, KEEP_HALF + 2);
+    }
+
+    /**
+     * The way up the keep from before its door to the top chamber: in at the door, then the foot and the head of each hall's flight, ending beside the
+     * tear. Each stop is near enough the last for a troop to find its way between them.
+     */
+    public List<int[]> climb()
+    {
+        var stops = new ArrayList<int[]>();
+        stops.add(door());
+        stops.add(turn(0, 0, KEEP_HALF - 2));
+        int row = -(KEEP_HALF - 1);
+        for (int level = 0; level < HALLS; level++)
+        {
+            int floor = level * LEVEL_PITCH;
+            stops.add(turn(-5, floor, row, level & 3));
+            stops.add(turn(1, floor + LEVEL_PITCH, row, level & 3));
+        }
+        stops.add(turn(0, CHAMBER_FEET, 2));
+        return stops;
+    }
+
+    /** Whether a place, from the tear's column at the keep's base, lies in the top chamber where its holders stand. */
+    public static boolean inChamber(double dx, double dy, double dz)
+    {
+        return Math.abs(dx) < KEEP_HALF && Math.abs(dz) < KEEP_HALF && dy >= CHAMBER_FEET - 0.5 && dy < KEEP_ROOF;
+    }
+
     private int[] turn(int u, int y, int v)
     {
-        int[] at = turned(u, v, turns);
+        return turn(u, y, v, 0);
+    }
+
+    private int[] turn(int u, int y, int v, int quarters)
+    {
+        int[] at = turned(u, v, turns + quarters);
         return new int[] { at[0], y, at[1] };
     }
 
@@ -277,7 +389,7 @@ public final class KeepPlan
         }
 
         for (int level = 0; level < HALLS; level++)
-            layFlight(keep, level);
+            layFlight(keep, level, KEEP_HALF);
 
         for (int level = 0; level <= HALLS; level++)
         {
@@ -303,19 +415,135 @@ public final class KeepPlan
      * The flight from one hall to the next, along the inside of a wall that turns a quarter each level, so the keep is climbed round. Each tread has three
      * blocks clear over it, the floor above opened where it would be closer, and the top one is set in the floor it leads onto. The opening is railed.
      */
-    private void layFlight(Laying keep, int level)
+    private void layFlight(Laying keep, int level, int half)
     {
         keep.turns = level & 3;
         int floor = level * LEVEL_PITCH;
-        int row = -(KEEP_HALF - 1);
+        int row = -(half - 1);
+        int start = -(half - 2);
         for (int step = 0; step < LEVEL_PITCH; step++)
-            keep.put(-4 + step, floor + step, row, KeepBlock.STAIRS.code(Compass.EAST));
+            keep.put(start + step, floor + step, row, KeepBlock.STAIRS.code(Compass.EAST));
         for (int step = 1; step < LEVEL_PITCH - 1; step++)
-            keep.put(-4 + step, floor + LEVEL_PITCH - 1, row, KeepBlock.AIR.code());
-        for (int along = -4; along <= -1; along++)
+            keep.put(start + step, floor + LEVEL_PITCH - 1, row, KeepBlock.AIR.code());
+        for (int along = start; along <= start + 3; along++)
             keep.put(along, floor + LEVEL_PITCH, row + 1, KeepBlock.RAIL.code());
-        keep.put(-4, floor + LEVEL_PITCH, row, KeepBlock.RAIL.code());
+        keep.put(start, floor + LEVEL_PITCH, row, KeepBlock.RAIL.code());
         keep.turns = 0;
+    }
+
+    // An outpost
+
+    /**
+     * An outpost's tower: two halls climbed round as the keep's are, slit on the three sides away from its door, and a crenellated roof with its beacon
+     * in the middle, a ballista on the corner over the door and a knight and a sentry keeping the beacon. The ground round it is paved out to its ring.
+     */
+    private void layOutpostTower()
+    {
+        var tower = new Laying("outpost_tower", KeepStage.KEEP, false);
+        int apron = OUTPOST_RING - 1;
+        int half = OUTPOST_HALF;
+        for (int u = -apron; u <= apron; u++)
+        {
+            for (int v = -apron; v <= apron; v++)
+            {
+                for (int h = 0; h <= OUTPOST_CUT; h++)
+                    tower.put(u, h, v, KeepBlock.AIR.code());
+                if (Math.abs(u) > half || Math.abs(v) > half)
+                {
+                    tower.put(u, -1, v, KeepBlock.PAVING.code());
+                    tower.put(u, -2, v, KeepBlock.FOUNDATION.code());
+                    tower.put(u, -3, v, KeepBlock.FOUNDATION.code());
+                }
+            }
+        }
+        for (int u = -half; u <= half; u++)
+        {
+            for (int v = -half; v <= half; v++)
+            {
+                for (int h = -FOUNDATION; h <= -2; h++)
+                    tower.put(u, h, v, KeepBlock.FOUNDATION.code());
+                boolean edge = Math.abs(u) == half || Math.abs(v) == half;
+                boolean corner = Math.abs(u) == half && Math.abs(v) == half;
+                tower.put(u, -1, v, (edge ? KeepBlock.MASONRY : KeepBlock.FLOOR).code());
+                if (edge)
+                {
+                    for (int h = 0; h < OUTPOST_TOP - 1; h++)
+                    {
+                        var block = corner ? KeepBlock.TRIM : h % LEVEL_PITCH == LEVEL_PITCH - 1 ? KeepBlock.BAND : KeepBlock.MASONRY;
+                        tower.put(u, h, v, block.code());
+                    }
+                    tower.put(u, OUTPOST_TOP - 1, v, KeepBlock.MASONRY.code());
+                    if ((u + v & 1) == 0)
+                        tower.put(u, OUTPOST_TOP, v, KeepBlock.MASONRY.code());
+                }
+                else
+                {
+                    for (int level = 1; level < OUTPOST_HALLS; level++)
+                        tower.put(u, level * LEVEL_PITCH - 1, v, KeepBlock.FLOOR.code());
+                    tower.put(u, OUTPOST_TOP - 1, v, KeepBlock.ROOF.code());
+                }
+            }
+        }
+        // Slits on every side but the door's, the south once turned two quarters
+        for (int side : new int[] { 0, 1, 3 })
+        {
+            tower.turns = side;
+            for (int level = 0; level < OUTPOST_HALLS; level++)
+            {
+                tower.put(0, level * LEVEL_PITCH + 1, -half, KeepBlock.BARS.code());
+                tower.put(0, level * LEVEL_PITCH + 2, -half, KeepBlock.BARS.code());
+            }
+        }
+        tower.turns = 0;
+        tower.door(half, -1, 1, 2, false);
+        for (int level = 0; level < OUTPOST_HALLS; level++)
+            layFlight(tower, level, half);
+
+        tower.lamp(-2, 2, half - 1, Compass.NORTH);
+        tower.lamp(2, 2, half - 1, Compass.NORTH);
+        tower.lamp(-(half - 1), LEVEL_PITCH + 2, 0, Compass.EAST);
+        tower.lamp(0, LEVEL_PITCH + 2, half - 1, Compass.NORTH);
+
+        tower.put(0, OUTPOST_TOP, 0, KeepBlock.BEACON.code());
+        for (int level = 0; level < OUTPOST_HALLS; level++)
+            post(KeepPost.Kind.HALL, KeepStage.KEEP, 0, level * LEVEL_PITCH, 1, Compass.SOUTH);
+        post(KeepPost.Kind.KNIGHT, KeepStage.KEEP, -2, OUTPOST_TOP, -2, Compass.SOUTH);
+        post(KeepPost.Kind.SENTRY, KeepStage.KEEP, -2, OUTPOST_TOP, 2, Compass.SOUTH);
+        // The ballista stands on the roof's corner over the door, its merlon left out, as the keep's turret does
+        tower.put(half, OUTPOST_TOP, half, KeepBlock.AIR.code());
+        post(KeepPost.Kind.BALLISTA, KeepStage.KEEP, half, OUTPOST_TOP, half, Compass.SOUTH);
+        tower.finish();
+    }
+
+    /** An outpost's ring wall, low and crenellated, its gate before the tower's door held by two guards. */
+    private void layOutpostRing()
+    {
+        var ring = new Laying("outpost_wall", KeepStage.KEEP, false);
+        for (int u = -OUTPOST_RING; u <= OUTPOST_RING; u++)
+        {
+            for (int v = -OUTPOST_RING; v <= OUTPOST_RING; v++)
+            {
+                if (Math.max(Math.abs(u), Math.abs(v)) != OUTPOST_RING)
+                    continue;
+                boolean corner = Math.abs(u) == OUTPOST_RING && Math.abs(v) == OUTPOST_RING;
+                for (int h = -3; h <= -1; h++)
+                    ring.put(u, h, v, KeepBlock.FOUNDATION.code());
+                for (int h = 0; h < RING_TOP; h++)
+                    ring.put(u, h, v, (corner ? KeepBlock.TRIM : KeepBlock.MASONRY).code());
+                if ((u + v & 1) == 0)
+                    ring.put(u, RING_TOP, v, KeepBlock.MASONRY.code());
+            }
+        }
+        for (int u = -1; u <= 1; u++)
+        {
+            for (int h = 0; h <= RING_TOP; h++)
+                ring.put(u, h, OUTPOST_RING, KeepBlock.AIR.code());
+            for (int v = OUTPOST_RING; v <= OUTPOST_RING + 2; v++)
+                ring.put(u, -1, v, KeepBlock.PAVING.code());
+        }
+        post(KeepPost.Kind.GATE_GUARD, KeepStage.KEEP, -2, 0, OUTPOST_RING - 1, Compass.SOUTH);
+        post(KeepPost.Kind.GATE_GUARD, KeepStage.KEEP, 2, 0, OUTPOST_RING - 1, Compass.SOUTH);
+        ring.finish();
     }
 
     // The curtain

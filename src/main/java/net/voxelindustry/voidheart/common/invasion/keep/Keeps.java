@@ -6,6 +6,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.voxelindustry.voidheart.common.content.research.DiscoveryPlaces;
 import net.voxelindustry.voidheart.common.content.research.KnowledgeState;
@@ -24,6 +26,9 @@ import java.util.UUID;
  */
 public final class Keeps
 {
+    /** How far over its highest block someone still stands on a keep's ground, as on its roof. */
+    private static final int OVER_ROOF = 4;
+
     private Keeps()
     {
     }
@@ -93,7 +98,9 @@ public final class Keeps
             // A broken node stays at its worst for as long as the keep stands, as under a flesh breach
             taint.set(keep.node(), FoundationBalance.MAX_TAINT);
             boolean loaded = level.isPositionEntityTicking(new BlockPos(keep.x(), level.getSeaLevel(), keep.z()));
+            keep.setOutposts(KeepOutposts.standing(keeps, keep));
             keep.setProgress(KeepClock.advance(keep.progress(), minutes, loaded, keep.outposts()));
+            KeepOutposts.plantDue(level, keep);
         }
         keeps.changed();
     }
@@ -111,6 +118,38 @@ public final class Keeps
     {
         return KeepState.get(level).all().stream()
                 .min(Comparator.comparingDouble(keep -> sq(keep.x() + 0.5 - x) + sq(keep.z() + 0.5 - z)));
+    }
+
+    /**
+     * How far into a standing keep someone is: in its top chamber, or within its walls, its apron before its curtain rises, or an outpost's ring; or null
+     * outside them all.
+     */
+    public static @Nullable KeepGround groundUnder(ServerLevel level, Entity entity)
+    {
+        // Keeps stand in the overworld alone, though their state is read from any level
+        if (entity.level().dimension() != Level.OVERWORLD)
+            return null;
+        var keeps = KeepState.get(level);
+        if (keeps.isEmpty())
+            return null;
+        KeepGround deepest = null;
+        for (var keep : keeps.sites())
+        {
+            if (keep.base() == KeepBreach.NO_BASE || keep.raised() == 0)
+                continue;
+            double dx = entity.getX() - (keep.x() + 0.5), dz = entity.getZ() - (keep.z() + 0.5);
+            int walls = keep.isOutpost() ? KeepPlan.OUTPOST_RING : keep.stage() == KeepStage.KEEP ? KeepPlan.APRON : KeepPlan.CURTAIN;
+            if (Math.max(Math.abs(dx), Math.abs(dz)) > walls + 0.5)
+                continue;
+            int[] span = keep.plan().span();
+            double dy = entity.getY() - keep.base();
+            if (dy < span[0] - 1 || dy > span[1] + OVER_ROOF)
+                continue;
+            if (!keep.isOutpost() && KeepPlan.inChamber(dx, entity.getY() - keep.base(), dz))
+                return KeepGround.CHAMBER;
+            deepest = KeepGround.WARD;
+        }
+        return deepest;
     }
 
     private static double sq(double value)
