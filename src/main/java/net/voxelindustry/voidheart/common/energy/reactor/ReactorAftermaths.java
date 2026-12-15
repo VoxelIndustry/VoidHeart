@@ -12,6 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.trawler.AnchorWaves;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonMobSpawner;
@@ -31,7 +32,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * Runs the aftermaths of the scars standing in each level, only while their centre is loaded. Suffering disgorges waves of void dungeon mobs that
  * take shape out of sight around the scar ({@link ScarWaves}). Stillness thickens the air: creatures in it move and swing at a quarter, through a
- * modifier taken off once they leave or it ends, and random ticks run at a quarter ({@link #allowsRandomTick}).
+ * modifier taken off once they leave or it ends, and random ticks run at a quarter ({@link #allowsRandomTick}). Fiery throws out green fire
+ * ({@link WoundFireBlock}).
  */
 public final class ReactorAftermaths
 {
@@ -93,6 +95,7 @@ public final class ReactorAftermaths
             {
                 case STILLNESS -> still(level, scar, tick, stillNow);
                 case SUFFERING -> disgorge(level, scar, tick);
+                case FIERY -> throwFire(level, scar, tick);
                 case null, default ->
                 {
                 }
@@ -149,6 +152,33 @@ public final class ReactorAftermaths
     {
         var speed = living.getAttribute(Attributes.MOVEMENT_SPEED);
         return speed != null && speed.hasModifier(STILL_AIR);
+    }
+
+    /**
+     * Now and then the wound throws green fire onto the ground at random within the aftermath's reach, where it can stand; from there it spreads as
+     * fire does. Nothing is thrown while fire ticks are off.
+     */
+    private static void throwFire(ServerLevel level, ReactorScar scar, long tick)
+    {
+        if (tick % ReactorBalance.WOUND_FIRE_THROW_TICKS >= TICKS)
+            return;
+        var fire = (WoundFireBlock) ContravoidReactorContent.WOUND_FIRE;
+        var random = level.getRandom();
+        for (int i = 0; i < ReactorBalance.WOUND_FIRE_THROWS; i++)
+        {
+            var angle = random.nextDouble() * Math.PI * 2;
+            var distance = Math.sqrt(random.nextDouble()) * ReactorBalance.AFTERMATH_RADIUS;
+            int x = scar.x() + (int) Math.round(Math.cos(angle) * distance);
+            int z = scar.z() + (int) Math.round(Math.sin(angle) * distance);
+            if (!level.isLoaded(new BlockPos(x, scar.y(), z)))
+                continue;
+            var pos = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z);
+            if (!scar.aftermathCovers(pos.getX(), pos.getY(), pos.getZ(), tick) || !level.canSpreadFireAround(pos) || !level.isEmptyBlock(pos))
+                continue;
+            var state = fire.stateFor(level, pos, 0);
+            if (state.canSurvive(level, pos))
+                level.setBlockAndUpdate(pos, state);
+        }
     }
 
     private static void disgorge(ServerLevel level, ReactorScar scar, long tick)

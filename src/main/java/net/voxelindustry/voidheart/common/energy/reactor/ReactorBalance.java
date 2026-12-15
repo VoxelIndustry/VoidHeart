@@ -160,6 +160,18 @@ public final class ReactorBalance
      */
     public static final float STILL_AIR_PACE = 0.25F;
 
+    /**
+     * Guess: the wildfire's ticks, in game ticks, half vanilla fire's 30 to 40 so it spreads twice as fast.
+     */
+    public static final int WOUND_FIRE_TICK_MIN    = 15;
+    public static final int WOUND_FIRE_TICK_SPREAD = 5;
+
+    /**
+     * Guess: how often the wound throws out green fire through Fiery's aftermath, in ticks, and how many spots each throw tries.
+     */
+    public static final int WOUND_FIRE_THROW_TICKS = 40;
+    public static final int WOUND_FIRE_THROWS      = 3;
+
     private ReactorBalance()
     {
     }

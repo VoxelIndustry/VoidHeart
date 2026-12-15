@@ -36,6 +36,8 @@ public final class ContravoidReactorContent
     public static Block CONTRAVOID_REACTOR_CORE;
     public static Block REACTOR_CONTAINMENT;
     public static Block REACTOR_INTAKE;
+    /** The green fire a failed Fiery reactor throws out of its wound. */
+    public static Block WOUND_FIRE;
 
     public static BlockEntityType<ContravoidReactorTile> CONTRAVOID_REACTOR_TILE;
     public static BlockEntityType<ReactorIntakeTile>     REACTOR_INTAKE_TILE;
@@ -68,6 +70,14 @@ public final class ContravoidReactorContent
         REACTOR_CONTAINMENT = VoidHeartBlocks.registerBlock("reactor_containment", ReactorContainmentBlock::new, shell(MapColor.COLOR_BLACK), true);
         // The storage's item already carries one essence on the stack and lists it in its tooltip
         REACTOR_INTAKE = VoidHeartBlocks.registerBlock("reactor_intake", ReactorIntakeBlock::new, shell(MapColor.COLOR_BLACK), RavenousStorageBlockItem::new);
+        WOUND_FIRE = VoidHeartBlocks.registerBlock("wound_fire", WoundFireBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.EMERALD)
+                .replaceable()
+                .noCollision()
+                .instabreak()
+                .lightLevel(state -> 15)
+                .sound(SoundType.WOOL)
+                .pushReaction(PushReaction.POPPED), false);
 
         VoidHeartTiles.registerTile(CONTRAVOID_REACTOR_TILE = FabricBlockEntityTypeBuilder.create(ContravoidReactorTile::new, CONTRAVOID_REACTOR_CORE).build(),
                 "contravoid_reactor_core");

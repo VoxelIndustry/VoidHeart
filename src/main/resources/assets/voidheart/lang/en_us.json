@@ -3311,6 +3311,7 @@
   "block.voidheart.contravoid_reactor_core.usage": "\ue101 its shell empty-handed to light it\nA redstone signal shuts it down",
   "block.voidheart.reactor_containment": "Reactor Containment",
   "block.voidheart.reactor_intake": "Reactor Intake",
+  "block.voidheart.wound_fire": "Wound Fire",
   "block.voidheart.heart_cradle": "Heart Cradle",
   "block.voidheart.heart_cradle.usage": "\ue101 it with an offering to lay it in\nSneak and \ue101 empty-handed to take it back",
   "block.voidheart.ventricle_basin": "Ventricle Basin",
