@@ -15,7 +15,7 @@ public final class VoidHeartApi
     /**
      * The version of this API, kept apart from the mod's own and following semver: a minor version adds, a major one breaks.
      */
-    public static final String VERSION = "0.4.0";
+    public static final String VERSION = "0.5.0";
 
     private static ResearchAccess research;
     private static EssenceAccess  essences;

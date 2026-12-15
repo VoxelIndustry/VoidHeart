@@ -1239,7 +1239,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private static String litanyKey(Identifier litany)
     {
-        return "voidheart.page.litany." + litany.getPath();
+        return Litanies.pageKey(litany);
     }
 
     /**

@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.api.rune.ElementGlyph;
 import net.voxelindustry.voidheart.api.rune.FormDelivery;
 import net.voxelindustry.voidheart.api.rune.FormGlyph;
 import net.voxelindustry.voidheart.api.rune.GlyphDefinition;
+import net.voxelindustry.voidheart.api.rune.LitanyCast;
 import net.voxelindustry.voidheart.api.rune.RuneEffect;
 import net.voxelindustry.voidheart.api.rune.RuneEffectHandler;
 import net.voxelindustry.voidheart.api.rune.SlateSize;
@@ -46,6 +47,9 @@ import java.util.List;
  * <p>
  * Its rune carrier, the Conch, is any item of the conches tag, a nautilus shell: a slate set into it answers on Sound, which this addon sets off when its
  * holder blows it, at the nearest monster around them.
+ * <p>
+ * Its litany, the Tidal Call, is Brine and a Harpoon touching, taught by Tide Lore: a staff of it lets its caster breathe under water a while, and won't
+ * answer one standing in fire.
  */
 public class TestAddon implements VoidHeartAddon
 {
@@ -63,6 +67,10 @@ public class TestAddon implements VoidHeartAddon
     public static Identifier soak;
     public static Identifier soundGlyph;
     public static Identifier conch;
+    public static Identifier tidalCall;
+
+    /** The tag the Tidal Call leaves on its caster, for the game tests to find. */
+    public static final String TIDE_CALLED = MOD_ID + ".tide_called";
 
     /** How far a conch is heard, and the rest between blowing it. */
     public static final double CONCH_REACH = 12;
@@ -99,6 +107,7 @@ public class TestAddon implements VoidHeartAddon
 
         conch = registrar.runeCarrier("conch", CarrierDefinition.of(SlateSize.LESSER, 60,
                 TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "conches")), soundGlyph));
+        tidalCall = registrar.litanyCast("tidal_call", new TidalCall());
         UseItemCallback.EVENT.register((player, level, hand) ->
         {
             var stack = player.getItemInHand(hand);
@@ -151,6 +160,35 @@ public class TestAddon implements VoidHeartAddon
         public boolean undo(LivingEntity target)
         {
             return target.removeTag(SOAKED);
+        }
+    }
+
+    private static final class TidalCall implements LitanyCast
+    {
+        @Override
+        public int cost()
+        {
+            return 30;
+        }
+
+        @Override
+        public int cooldown()
+        {
+            return 60;
+        }
+
+        @Override
+        public void cast(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.player.Player caster, net.minecraft.world.InteractionHand hand)
+        {
+            caster.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WATER_BREATHING, 600));
+            caster.addTag(TIDE_CALLED);
+            level.playSound(null, caster.blockPosition(), SoundEvents.CONDUIT_ACTIVATE, SoundSource.PLAYERS, 1, 1.2F);
+        }
+
+        @Override
+        public Component refusal(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.player.Player caster)
+        {
+            return caster.isOnFire() ? Component.translatable(MOD_ID + ".litany.tidal_call.refusal") : null;
         }
     }
 

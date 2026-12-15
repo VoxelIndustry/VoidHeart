@@ -4,6 +4,7 @@ import net.voxelindustry.voidheart.api.essence.Essence;
 import net.voxelindustry.voidheart.api.essence.EssenceDefinition;
 import net.voxelindustry.voidheart.api.rune.CarrierDefinition;
 import net.voxelindustry.voidheart.api.rune.GlyphDefinition;
+import net.voxelindustry.voidheart.api.rune.LitanyCast;
 import net.voxelindustry.voidheart.api.rune.RuneEffectHandler;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.ApiStatus;
@@ -55,4 +56,13 @@ public interface VoidHeartRegistrar
      * @throws IllegalArgumentException when the addon already registered a carrier of that path
      */
     Identifier runeCarrier(String path, CarrierDefinition definition);
+
+    /**
+     * Gives the litany {@code <addonId>:<path>} what it does when cast; its arrangement is data, see {@link LitanyCast}. A litany with no cast registered is
+     * never answered as one.
+     *
+     * @return its id
+     * @throws IllegalArgumentException when a cast is already registered for it
+     */
+    Identifier litanyCast(String path, LitanyCast cast);
 }

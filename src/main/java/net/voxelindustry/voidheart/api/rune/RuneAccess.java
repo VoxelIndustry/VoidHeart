@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.api.rune;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -24,6 +25,9 @@ public interface RuneAccess
 
     /** The trigger the item's rune answers on, its own or its carrier's default, if it has a rune that reads. */
     Optional<Identifier> triggerOf(ItemStack stack);
+
+    /** Whether a player knows a litany, taught by a research they finished, so that a staff of its arrangement answers as it for them. */
+    boolean knowsLitany(Player player, Identifier litany);
 
     /** How much of its element the item holds now. */
     int charge(ItemStack stack);

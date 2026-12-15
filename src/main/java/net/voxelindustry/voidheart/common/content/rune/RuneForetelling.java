@@ -42,7 +42,7 @@ public final class RuneForetelling
     public static List<Component> lines(Rune rune, RuneCarrier carrier, ItemStack stack, boolean inVoid, @Nullable Identifier litany, @Nullable Identifier laidAs)
     {
         var lines = new ArrayList<Component>();
-        boolean laid = carrier == RuneCarrier.FACE || carrier == RuneCarrier.COMPLEX_NODE;
+        boolean laid = carrier.laid();
         var cast = laid ? RuneEffects.resolveLaid(rune, carrier) : RuneEffects.resolve(rune, carrier);
         if (cast == null)
             return lines;
@@ -52,7 +52,7 @@ public final class RuneForetelling
         if (litany != null)
         {
             lines.add(line(Component.translatable(KEY + "litany", Litanies.name(litany)), ChatFormatting.GOLD));
-            lines.add(line(Component.translatable(KEY + "litany.does." + litany.getPath()), ChatFormatting.WHITE));
+            lines.add(line(Component.translatable(Litanies.doesKey(litany)), ChatFormatting.WHITE));
             lines.add(litanyCost(rune, litany));
             return lines;
         }

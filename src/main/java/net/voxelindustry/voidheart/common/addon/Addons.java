@@ -14,6 +14,7 @@ import net.voxelindustry.voidheart.api.essence.EssenceAccess;
 import net.voxelindustry.voidheart.api.essence.EssenceDefinition;
 import net.voxelindustry.voidheart.api.rune.CarrierDefinition;
 import net.voxelindustry.voidheart.api.rune.GlyphDefinition;
+import net.voxelindustry.voidheart.api.rune.LitanyCast;
 import net.voxelindustry.voidheart.api.rune.RuneAccess;
 import net.voxelindustry.voidheart.api.rune.RuneEffectHandler;
 import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
@@ -96,6 +97,14 @@ public final class Addons
         }
 
         @Override
+        public Identifier litanyCast(String path, LitanyCast cast)
+        {
+            var id = Identifier.fromNamespaceAndPath(addonId, path);
+            AddonLitanies.register(id, cast);
+            return id;
+        }
+
+        @Override
         public Identifier runeCarrier(String path, CarrierDefinition definition)
         {
             var id = Identifier.fromNamespaceAndPath(addonId, path);
@@ -129,6 +138,12 @@ public final class Addons
             if (carrier == null || rune == null || RuneEffects.resolve(rune, carrier) == null)
                 return Optional.empty();
             return Optional.ofNullable(RuneTriggers.triggerOf(rune, carrier)).map(Glyph::id);
+        }
+
+        @Override
+        public boolean knowsLitany(net.minecraft.world.entity.player.Player player, Identifier litany)
+        {
+            return net.voxelindustry.voidheart.common.content.rune.Litanies.knows(player, litany);
         }
 
         @Override
