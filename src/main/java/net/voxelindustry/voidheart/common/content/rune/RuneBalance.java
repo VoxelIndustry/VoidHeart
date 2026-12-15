@@ -282,7 +282,7 @@ public final class RuneBalance
     {
         int cost = CAST_BASE + CAST_PER_WEIGHT * rune.weight();
         // An Offering Beam's tether mends pulse by pulse for its whole course, all paid by the cast
-        if (rune.has(Glyph.OFFERING) && rune.has(Glyph.BEAM))
+        if (rune.has(Glyph.OFFERING) && rune.of(GlyphRole.FORM).stream().anyMatch(form -> form.glyph().delivery() == FormDelivery.BEAM))
             cost += TETHER_COST;
         return cost;
     }
@@ -339,7 +339,7 @@ public final class RuneBalance
     {
     }
 
-    public static int weight(Glyph glyph)
+    public static int weight(BuiltInGlyph glyph)
     {
         return switch (glyph)
         {

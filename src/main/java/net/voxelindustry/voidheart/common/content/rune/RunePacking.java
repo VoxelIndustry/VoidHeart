@@ -139,6 +139,6 @@ public final class RunePacking
 
     private static boolean reads(Rune rune, RuneCarrier carrier)
     {
-        return (carrier == RuneCarrier.FACE || carrier == RuneCarrier.COMPLEX_NODE ? RuneEffects.resolveLaid(rune, carrier) : RuneEffects.resolve(rune, carrier)) != null;
+        return (carrier.laid() ? RuneEffects.resolveLaid(rune, carrier) : RuneEffects.resolve(rune, carrier)) != null;
     }
 }

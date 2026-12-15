@@ -333,7 +333,12 @@ public class VoidHeartItems
 
     public static <T extends Item> T registerItem(String name, Function<Properties, T> factory)
     {
-        var identifier = Identifier.fromNamespaceAndPath(VoidHeart.MODID, name);
+        return registerItem(Identifier.fromNamespaceAndPath(VoidHeart.MODID, name), factory);
+    }
+
+    /** Registers an item the mod makes under another namespace, an addon's frame of its own form. */
+    public static <T extends Item> T registerItem(Identifier identifier, Function<Properties, T> factory)
+    {
         var item = Registry.register(BuiltInRegistries.ITEM, identifier, factory.apply(new Properties().setId(ResourceKey.create(Registries.ITEM, identifier))));
         CREATIVE_TAB_ITEMS.add(item);
         return item;

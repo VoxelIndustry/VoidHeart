@@ -35,7 +35,7 @@ public final class RuneWaits
     /** Whether a rune cast this way waits before it acts. */
     public static boolean waits(RuneEffects.Cast cast)
     {
-        return cast.tempers().contains(Glyph.STILL) && cast.form() != Glyph.BOLT;
+        return cast.tempers().contains(Glyph.STILL) && cast.form().delivery() != FormDelivery.BOLT;
     }
 
     public static void hold(RuneAct act, RuneCasting.Aim aim)
@@ -50,7 +50,7 @@ public final class RuneWaits
     {
         // A Burst, Gullet or Ward goes off where it was aimed even if the creature moves on, so the ring stays there with it
         var form = act.cast().form();
-        if (aim.target() != null && form != Glyph.BURST && form != Glyph.GULLET && form != Glyph.WARD)
+        if (aim.target() != null && form.delivery() != FormDelivery.BURST && form.delivery() != FormDelivery.GULLET && form.delivery() != FormDelivery.WARD)
             return aim.target().position();
         return aim.point();
     }

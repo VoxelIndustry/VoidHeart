@@ -137,7 +137,7 @@ class ResearchTreeDataTest
     @Test
     void tree_everyConstellationHasResearch()
     {
-        assertThat(TREE.values().stream().map(Research::constellation).distinct()).containsExactlyInAnyOrder(Constellation.values());
+        assertThat(TREE.values().stream().map(Research::constellation).distinct()).containsExactlyInAnyOrderElementsOf(Constellation.BUILT_IN);
     }
 
     @Test
@@ -207,7 +207,7 @@ class ResearchTreeDataTest
         {
             var item = Identifier.fromNamespaceAndPath("voidheart", reagent.group(1));
             var part = net.voxelindustry.voidheart.common.content.abomination.AbominationPart.valueOf(reagent.group(2));
-            assertThat(granted.get(item)).as("research granting %s", item).isEqualTo(Identifier.fromNamespaceAndPath("voidheart", part.research()));
+            assertThat(granted.get(item)).as("research granting %s", item).isEqualTo(part.research());
             reagents++;
         }
         assertThat(reagents).isEqualTo(net.voxelindustry.voidheart.common.content.abomination.AbominationPart.values().length);

@@ -9,6 +9,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.Glyphs;
 
 import java.util.HashMap;
 import java.util.List;
@@ -269,7 +270,7 @@ public class KnowledgePayloads
     {
         public static final Type<LearnedGlyphs> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "learned_glyphs"));
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, LearnedGlyphs> STREAM_CODEC = ByteBufCodecs.idMapper(index -> Glyph.values()[index], Glyph::ordinal)
+        public static final StreamCodec<RegistryFriendlyByteBuf, LearnedGlyphs> STREAM_CODEC = Glyphs.STREAM_CODEC
                 .apply(ByteBufCodecs.list()).map(LearnedGlyphs::new, LearnedGlyphs::glyphs).cast();
 
         @Override
@@ -346,7 +347,7 @@ public class KnowledgePayloads
         }
     }
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, List<Glyph>> GLYPHS = ByteBufCodecs.idMapper(index -> Glyph.values()[index], Glyph::ordinal)
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<Glyph>> GLYPHS = Glyphs.STREAM_CODEC
             .apply(ByteBufCodecs.list()).cast();
 
     /**

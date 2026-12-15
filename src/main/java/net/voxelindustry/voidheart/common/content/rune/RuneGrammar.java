@@ -69,7 +69,7 @@ public final class RuneGrammar
         if (rune.of(GlyphRole.TARGET).size() > 1)
             flaws.add(Flaw.SECOND_TARGET);
 
-        var seen = EnumSet.noneOf(Glyph.class);
+        var seen = new java.util.TreeSet<Glyph>();
         var tempered = new HashSet<Placement>(elements);
         tempered.addAll(forms);
         for (var temper : rune.of(GlyphRole.TEMPER))

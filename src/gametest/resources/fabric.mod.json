@@ -9,6 +9,13 @@
   ],
   "entrypoints": {
     "fabric-client-gametest": [
+      "net.voxelindustry.voidheart.gametest.AddonApiClientTest",
+      "net.voxelindustry.voidheart.gametest.AddonEssenceClientTest",
+      "net.voxelindustry.voidheart.gametest.AddonGlyphClientTest",
+      "net.voxelindustry.voidheart.gametest.AddonCarrierClientTest",
+      "net.voxelindustry.voidheart.gametest.AddonLitanyClientTest",
+      "net.voxelindustry.voidheart.gametest.AddonPartClientTest",
+      "net.voxelindustry.voidheart.gametest.AddonFormClientTest",
       "net.voxelindustry.voidheart.gametest.OculusTableClientTest",
       "net.voxelindustry.voidheart.gametest.AdvancementsClientTest",
       "net.voxelindustry.voidheart.gametest.OculusControlsClientTest",

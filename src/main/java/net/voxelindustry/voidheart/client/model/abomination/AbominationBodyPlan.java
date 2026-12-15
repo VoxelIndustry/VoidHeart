@@ -199,6 +199,9 @@ public final class AbominationBodyPlan
             trims(design.form(), random, bones, length, width, height, seat);
         if (design.has(AbominationPart.SPINES))
             spines(design.size(), random, bones, length, width, height, seat);
+        // Addons' form and parts last, from a random of their own, so a body's own parts keep the look they had
+        BodyContributors.build(design.form(), design.parts(), design.size(), design.seed(), length, width, height, head.width(), head.height(), head.depth(), head.top(),
+                head.front(), seat, bones);
         return new Plan(List.copyOf(bones));
     }
 
@@ -635,12 +638,15 @@ public final class AbominationBodyPlan
         }
     }
 
-    /** Swellings for Flesh, boulders for Earth and plates for Metal, along the back, none under the seat. */
+    /** Swellings for Flesh, boulders for Earth and plates for Metal, along the back, none under the seat; an addon's form lays its own, see BodyContributors. */
     private static void trims(FrameForm form, Random random, List<Bone> bones, float length, float width, float height, float @Nullable [] seat)
     {
         var cubes = new ArrayList<Cube>();
-        switch (form)
+        switch (form.kind())
         {
+            case null ->
+            {
+            }
             case FLESH ->
             {
                 int swellings = 2 + random.nextInt(3);

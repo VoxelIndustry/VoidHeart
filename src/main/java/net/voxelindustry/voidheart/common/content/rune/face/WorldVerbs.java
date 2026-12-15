@@ -36,6 +36,7 @@ import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.rune.FormDelivery;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
@@ -174,18 +175,18 @@ public final class WorldVerbs
     {
         var state = level.getBlockState(pos);
         if (scoured(cast))
-            return switch (cast.element())
+            return switch (cast.element().kind())
             {
                 case FIERY -> quenches(state);
                 case CONTRAVOID -> false;
-                default -> acts(level, cast.element(), pos, state);
+                case null, default -> acts(level, cast.element(), pos, state);
             };
         return acts(level, cast.element(), pos, state);
     }
 
     private static boolean acts(ServerLevel level, Glyph element, BlockPos pos, BlockState state)
     {
-        return switch (element)
+        return switch (element.kind())
         {
             case SUFFERING, VOID -> Carrying.movable(level, pos, state) && !holdsBack(level, pos) && !unripe(level, pos, state);
             case FIERY -> melts(state) || !state.isAir() && !state.hasBlockEntity() && smelted(level, state) != null || lights(level, pos, state);
@@ -193,6 +194,7 @@ public final class WorldVerbs
             case CONTRAVOID -> !state.isAir() && state.getFluidState().isEmpty() && state.getDestroySpeed(level, pos) >= 0 && !state.hasBlockEntity()
                                && !holdsBack(level, pos) && !unripe(level, pos, state);
             case OFFERING -> state.getBlock() instanceof BonemealableBlock grows && grows.isValidBonemealTarget(level, pos, state, BonemealSource.INTERACTION);
+            case null -> element.element().actsOn(level, pos, state);
             default -> false;
         };
     }
@@ -243,7 +245,7 @@ public final class WorldVerbs
             quench(level, pos, state);
             return;
         }
-        switch (cast.element())
+        switch (cast.element().kind())
         {
             case FIERY ->
             {
@@ -290,6 +292,7 @@ public final class WorldVerbs
                     grows.performBonemeal(level, level.getRandom(), pos, state, BonemealSource.INTERACTION);
                 level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, pos, 15);
             }
+            case null -> cast.element().element().onBlock(level, pos, state);
             default ->
             {
             }
@@ -423,7 +426,7 @@ public final class WorldVerbs
         var normal = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
         Predicate<ItemEntity> takes = item -> item.isAlive() && RuneKeys.admits(key, item.getItem()) && acts(level, cast, item.getItem());
         List<ItemEntity> items;
-        if (cast.form() == Glyph.BOLT || cast.form() == Glyph.BEAM)
+        if (cast.form().delivery() == FormDelivery.BOLT || cast.form().delivery() == FormDelivery.BEAM)
         {
             // A wide rune's line runs in a lane before each block of its front, and each lane stops at its own first wall
             var found = new LinkedHashSet<ItemEntity>();
@@ -434,10 +437,10 @@ public final class WorldVerbs
         }
         else
         {
-            var reach = cast.form() == Glyph.TOUCH ? front : burstItemReach(front, facing);
+            var reach = cast.form().delivery() == FormDelivery.TOUCH ? front : burstItemReach(front, facing);
             items = level.getEntitiesOfClass(ItemEntity.class, reach, takes);
         }
-        if (cast.form() == Glyph.BOLT && items.size() > 1)
+        if (cast.form().delivery() == FormDelivery.BOLT && items.size() > 1)
             items = List.of(items.stream().min((a, b) -> Double.compare(a.distanceToSqr(out), b.distanceToSqr(out))).orElseThrow());
         return items;
     }
@@ -476,11 +479,12 @@ public final class WorldVerbs
         // A Scoured rune burns and destroys nothing
         if (scoured(cast) && (cast.element() == Glyph.FIERY || cast.element() == Glyph.CONTRAVOID))
             return false;
-        return switch (cast.element())
+        return switch (cast.element().kind())
         {
             case FIERY -> smelt(level, stack) != null;
             case STILLNESS, CONTRAVOID, SUFFERING, VOID -> true;
             case OFFERING -> stack.isDamaged();
+            case null -> cast.element().element().actsOn(level, stack);
             default -> false;
         };
     }
@@ -492,7 +496,7 @@ public final class WorldVerbs
     {
         var stack = item.getItem();
         var laid = new ArrayList<ItemEntity>();
-        switch (element)
+        switch (element.kind())
         {
             case FIERY ->
             {
@@ -525,6 +529,7 @@ public final class WorldVerbs
                 mended.setDamageValue(Math.max(0, stack.getDamageValue() - RuneBalance.OFFERING_REPAIR));
                 item.setItem(mended);
             }
+            case null -> laid.addAll(element.element().onItem(level, item));
             default ->
             {
             }
