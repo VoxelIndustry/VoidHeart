@@ -1412,6 +1412,7 @@
   "config.jade.plugin_voidheart.ravenous_storage": "Ravenous Storage",
   "config.jade.plugin_voidheart.ravenous_storage_matrix": "Ravenous Storage Matrix",
   "config.jade.plugin_voidheart.great_ravenous_storage": "Great Ravenous Storage",
+  "config.jade.plugin_voidheart.rune_pedestal": "Rune Pedestal",
   "block.voidheart.old_anchor": "Old Anchor",
   "block.voidheart.wrought_anchor": "Wrought Anchor",
   "block.voidheart.wrought_anchor.usage": "\ue101 it to open the travel map",

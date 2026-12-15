@@ -66,6 +66,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
     private final BeholderProvider beholderProvider = new BeholderProvider();
     private final AmalgamationOrganProvider amalgamationOrganProvider = new AmalgamationOrganProvider();
     private final WindChimeProvider windChimeProvider = new WindChimeProvider();
+    private final RunePedestalProvider runePedestalProvider = new RunePedestalProvider();
     private final AbominationProvider abominationProvider = new AbominationProvider();
 
     @Override
@@ -89,6 +90,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockDataProvider(beholderProvider, BeholderTile.class);
         registration.registerBlockDataProvider(amalgamationOrganProvider, AmalgamationOrganTile.class);
         registration.registerBlockDataProvider(windChimeProvider, WindChimeTile.class);
+        registration.registerBlockDataProvider(runePedestalProvider, net.voxelindustry.voidheart.common.content.rune.RunePedestalTile.class);
         registration.registerEntityDataProvider(abominationProvider, Abomination.class);
         EnergyJade.register(registration);
     }
@@ -130,6 +132,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new AtelierLockProvider(), AtelierLockBlock.class);
         registration.registerBlockComponent(new KnowledgeRepositoryProvider(), KnowledgeRepositoryBlock.class);
         registration.registerBlockComponent(new OculusTableProvider(), OculusTableBlock.class);
+        registration.registerBlockComponent(new RunePedestalProvider.Client(), net.voxelindustry.voidheart.common.content.rune.RunePedestalBlock.class);
         registration.registerBlockComponent(new MendingAltarProvider(), net.voxelindustry.voidheart.common.content.repair.MendingAltarBlock.class);
         EnergyJade.registerClient(registration);
     }

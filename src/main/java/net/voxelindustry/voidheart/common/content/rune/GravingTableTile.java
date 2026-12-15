@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
@@ -225,18 +228,48 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
         return true;
     }
 
+    /** Fresh tanks holding what was read, keeping only the essences this block takes. */
+    private static MultiEssenceStorage restored(@Nullable MultiEssenceStorage read)
+    {
+        var fresh = new MultiEssenceStorage(RuneBalance.TABLE_TANK, aspects());
+        if (read != null)
+            for (var type : read.types())
+                if (type != null && taken(type))
+                    fresh.fill(type, read.amountOf(type));
+        return fresh;
+    }
+
+    /** Placed from an item that was broken full, it takes its essence back. */
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components)
+    {
+        super.applyImplicitComponents(components);
+        var read = components.get(VoidHeartDataComponents.MULTI_ESSENCE_STORAGE);
+        if (read != null)
+            tanks = restored(read);
+    }
+
+    /** Its essence goes onto the item it drops, which the loot table copies; empty tanks leave a plain item that stacks. */
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components)
+    {
+        super.collectImplicitComponents(components);
+        if (!tanks.isEmpty())
+            components.set(VoidHeartDataComponents.MULTI_ESSENCE_STORAGE, tanks.copy());
+    }
+
+    @Override
+    public void removeComponentsFromTag(ValueOutput output)
+    {
+        super.removeComponentsFromTag(output);
+        output.discard("tanks");
+    }
+
     @Override
     protected void loadAdditional(ValueInput tag)
     {
         super.loadAdditional(tag);
-        var fresh = new MultiEssenceStorage(RuneBalance.TABLE_TANK, aspects());
-        tag.read("tanks", MultiEssenceStorage.CODEC).ifPresent(read ->
-        {
-            for (var type : read.types())
-                if (type != null && taken(type))
-                    fresh.fill(type, read.amountOf(type));
-        });
-        tanks = fresh;
+        tanks = restored(tag.read("tanks", MultiEssenceStorage.CODEC).orElse(null));
         owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
         facing = tag.read("facing", Direction.CODEC).filter(direction -> direction.getAxis().isHorizontal()).orElse(Direction.NORTH);
         // Set straight into the list, so reading it doesn't sync it back

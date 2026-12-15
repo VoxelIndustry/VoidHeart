@@ -127,6 +127,7 @@ public class CrystalCradleClientTest implements FabricClientGameTest
             checkGrowsOnLey(context, server);
             checkCommandAndHarvest(context, server);
             checkPartialHarvest(server);
+            checkLaidBundle(server);
             checkDrops(server);
             checkPlacement(server);
             checkClearArcs(context, server);
@@ -262,6 +263,69 @@ public class CrystalCradleClientTest implements FabricClientGameTest
             stranger.finish(CrystalHabit.CLEAR);
             expect(stranger.preview() == CrystalHabit.PLAIN, "An owner who never studied it should grow plain, shows " + stranger.preview());
         });
+    }
+
+    /**
+     * A bundle laid in whole comes back as it went in, its name and all, until its crystal has regrown; once regrown, only the new bundle comes out.
+     */
+    private static void checkLaidBundle(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var lone = cradle(minecraft, LONE);
+            var named = new ItemStack(VoidHeartBlocks.MEDIUM_AZURIUM_BUNDLE);
+            named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Laid whole"));
+            int medium = BundleSize.MEDIUM.worth();
+
+            // Laid and taken straight back, it is the same bundle
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, named.copy());
+            useOn(player, LONE);
+            expect(lone.growth().worth() == medium && player.getMainHandItem().isEmpty(), "The bundle should sink in by its worth, holds " + lone.growth().worth());
+            useOn(player, LONE);
+            var back = inventoryItems(minecraft);
+            expect(back.size() == 1 && ItemStack.isSameItemSameComponents(back.getFirst(), named),
+                    "An ungrown bundle should come back as it went in, got " + back);
+
+            // With a shard beside it, the bundle and the shard
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, named.copy());
+            useOn(player, LONE);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.AZURIUM_SHARD));
+            useOn(player, LONE);
+            lone.advance(CrystalHabit.PLAIN, 0.5);
+            useOn(player, LONE);
+            back = inventoryItems(minecraft);
+            expect(back.size() == 2 && back.stream().anyMatch(stack -> ItemStack.isSameItemSameComponents(stack, named))
+                            && back.stream().anyMatch(stack -> stack.is(VoidHeartItems.AZURIUM_SHARD) && stack.getCount() == 1),
+                    "A bundle and a shard part grown should give back the bundle and the shard, got " + back);
+
+            // Regrown, the laid bundle is gone into the new one, and a shard seeded after never brings it back
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, named.copy());
+            useOn(player, LONE);
+            lone.finish(CrystalHabit.PLAIN);
+            for (int shard = 0; shard < medium; shard++)
+                lone.seed(CrystalKind.AZURIUM, 1, CrystalHabit.NONE);
+            lone.advance(CrystalHabit.PLAIN, 0.1);
+            useOn(player, LONE);
+            back = inventoryItems(minecraft);
+            expect(back.stream().noneMatch(stack -> stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)),
+                    "A regrown bundle should never come back as the one laid, got " + back);
+            expect(lone.growth().worth() == 0, "The cradle should be empty after the harvest");
+            player.getInventory().clearContent();
+        });
+    }
+
+    private static List<ItemStack> inventoryItems(MinecraftServer minecraft)
+    {
+        var inventory = player(minecraft).getInventory();
+        var items = new java.util.ArrayList<ItemStack>();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++)
+            if (!inventory.getItem(slot).isEmpty())
+                items.add(inventory.getItem(slot));
+        return items;
     }
 
     private static void checkDrops(TestServerContext server)
