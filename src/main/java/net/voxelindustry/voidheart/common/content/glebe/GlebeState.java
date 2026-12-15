@@ -172,6 +172,29 @@ public final class GlebeState extends SavedData
         return true;
     }
 
+    /**
+     * Whether a glebe holds a column against a breach's flesh taking it: the topmost cell in it rolls the flesh's rivalry against its own, and a cell the
+     * flesh takes is forgotten, its block left to the flesh. A column no cell holds is taken.
+     */
+    public boolean holdsAgainstFlesh(ServerLevel level, int x, int bottom, int top, int z)
+    {
+        if (glebe.isEmpty())
+            return false;
+        for (int y = top + 1; y >= bottom; y--)
+        {
+            long position = BlockPos.asLong(x, y, z);
+            if (glebe.cell(position) == null)
+                continue;
+            double odds = glebe.invadeOdds(position, Genome.BREACH_FLESH, new LevelGlebeGround(level, this));
+            if (random.nextDouble() >= odds)
+                return true;
+            glebe.remove(position);
+            setDirty();
+            return false;
+        }
+        return false;
+    }
+
     /** Forgets a cell whose block went, and looks again round it. */
     public void lost(BlockPos pos)
     {
@@ -270,6 +293,7 @@ public final class GlebeState extends SavedData
                 continue;
             enqueue(glebe.step(id, ground, random), now);
             GlebeYields.pour(level, this, planting);
+            GlebeTempers.puff(level, this, planting);
             stepped = true;
         }
         if (stepped)
@@ -293,6 +317,7 @@ public final class GlebeState extends SavedData
                     continue;
                 var changes = glebe.step(planting.id(), ground, random);
                 GlebeYields.pour(level, this, planting);
+                GlebeTempers.puff(level, this, planting);
                 changed += changes.size();
                 enqueue(changes, level.getGameTime());
                 while (!pending.isEmpty())

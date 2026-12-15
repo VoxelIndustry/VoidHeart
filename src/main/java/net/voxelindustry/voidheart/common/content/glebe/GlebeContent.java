@@ -38,11 +38,16 @@ public final class GlebeContent
     /** The research that shows a strain's hidden genes at the bench. */
     public static final Identifier HIDDEN_SEED = Identifier.fromNamespaceAndPath(MODID, "the_hidden_seed");
 
-    /** The research Sap and Essence yields wait on before a scion of them takes. */
-    public static final Identifier LAMMAS = Identifier.fromNamespaceAndPath(MODID, "lammas");
+    /** The researches the border tempers and rivalries wait on. */
+    public static final Identifier ROGATION = GlebeStudies.ROGATION;
+    public static final Identifier TARES = GlebeStudies.TARES;
+    public static final Identifier HUNGRY_GROUND = GlebeStudies.HUNGRY_GROUND;
+
+    /** The research Sap, Essence and Spores yields wait on before a scion of them takes. */
+    public static final Identifier LAMMAS = GlebeStudies.LAMMAS;
 
     /** The research every habit but the carpet's, and spores and rhizomes, wait on before a scion of them takes. */
-    public static final Identifier CLIMBING_THINGS = Identifier.fromNamespaceAndPath(MODID, "climbing_things");
+    public static final Identifier CLIMBING_THINGS = GlebeStudies.CLIMBING_THINGS;
 
     public static DataComponentType<Genome> GENOME;
     public static Block                     GLEBE_CARPET;

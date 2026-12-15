@@ -62,6 +62,7 @@ public class GlebeYieldsClientTest implements FabricClientGameTest
             expect(plantings(server) == 0, "a Sap strain took before Lammas");
 
             server.runCommand("execute as @a run voidheart research grant voidheart:lammas");
+            server.runCommand("execute as @a run voidheart research grant voidheart:hungry_ground");
             context.waitTicks(5);
             plant(server, Allele.GLOW, Allele.LIGHT, GLOW);
             plant(server, Allele.FRUIT, Allele.LIGHT, FRUIT);

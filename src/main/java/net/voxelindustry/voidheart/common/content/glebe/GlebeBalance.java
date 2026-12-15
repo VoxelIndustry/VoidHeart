@@ -64,6 +64,16 @@ public final class GlebeBalance
     public static final int CARRION_REACH = 8;
     public static final int CARRION_TICKS = 2400;
 
+    /** How long a temper's touch lasts on a creature, renewed while it stays. */
+    public static final int TEMPER_TICKS = 60;
+    /** What a Thorned cell does to whoever pushes through it. */
+    public static final float THORN_DAMAGE = 1;
+    /** How long an item lies on a Hungry cell before it is eaten, so a dropped stack can still be picked up. */
+    public static final int HUNGRY_ITEM_AGE = 600;
+    /** The odds a ripe Spores cell puffs on a step, and how far its cloud reaches. */
+    public static final double SPORE_PUFF_ODDS = 0.15;
+    public static final double SPORE_CLOUD     = 2.5;
+
     private GlebeBalance()
     {
     }

@@ -520,6 +520,22 @@ public final class Glebe
         return Math.min(1, Math.max(0, beats) * GlebeBalance.CONTEST_ODDS);
     }
 
+    /**
+     * The odds that something growing from outside every glebe, such as a breach's flesh, takes a cell on one try, by its rivalry against the cell's as
+     * between two lineages: less for a ripe cell, more for a starved one. Ground no cell holds is always taken.
+     */
+    public double invadeOdds(long position, Genome invader, GlebeGround ground)
+    {
+        var cell = cells.get(position);
+        if (cell == null)
+            return 1;
+        var held = plantings.get(cell.planting).genome;
+        boolean starved = !ground.fed(position, held.expressed(Locus.FEED));
+        int beats = invader.expressed(Locus.RIVALRY).attack - held.expressed(Locus.RIVALRY).defence + (starved ? 1 : 0)
+                - (cell.stage() == Stage.RIPE ? 1 : 0);
+        return Math.min(1, Math.max(0, beats) * GlebeBalance.CONTEST_ODDS);
+    }
+
     private void claim(long position, Planting planting, Lineage lineage)
     {
         cells.put(position, new Cell(planting.id));

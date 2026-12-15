@@ -258,4 +258,24 @@ class GlebeTest
             round(glebe, field, random);
         assertThat(glebe.cell(seed).stage()).as("a picked cell ripens again").isEqualTo(Glebe.Stage.RIPE);
     }
+
+    @Test
+    void onlyARipeFedHoldsStrainKeepsItsGroundAgainstBreachFlesh()
+    {
+        var field = new GlebeField(16, 16);
+        var glebe = new Glebe();
+        long holds = glebe.plant(Genome.pure(CARPET, SESSILE, LIGHT, NOTHING, INERT, HOLDS, FIXED), at(4, 4)).cells()[0];
+        long yields = glebe.plant(Genome.pure(CARPET, SESSILE, LIGHT, NOTHING, INERT, YIELDS, FIXED), at(10, 10)).cells()[0];
+        assertThat(glebe.invadeOdds(at(1, 1), FLESH, field)).as("bare ground").isEqualTo(1);
+        assertThat(glebe.invadeOdds(holds, FLESH, field)).as("a sprouting Holds cell").isEqualTo(GlebeBalance.CONTEST_ODDS);
+
+        var random = new SplittableRandom(3);
+        for (int step = 0; step < GlebeBalance.RIPE_STEPS; step++)
+            round(glebe, field, random);
+        assertThat(glebe.invadeOdds(holds, FLESH, field)).as("a ripe, fed Holds cell").isZero();
+        assertThat(glebe.invadeOdds(yields, FLESH, field)).as("a ripe Yields cell").isEqualTo(1);
+
+        field.feed = (position, allele) -> false;
+        assertThat(glebe.invadeOdds(holds, FLESH, field)).as("a ripe Holds cell starved").isEqualTo(GlebeBalance.CONTEST_ODDS);
+    }
 }

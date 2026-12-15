@@ -34,6 +34,15 @@ public class GlebeRootBlock extends GlebeCellBlock
         return Shapes.block();
     }
 
+    /** Whatever walks over a root meets its temper, since nothing stands inside it. */
+    @Override
+    public void stepOn(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity entity)
+    {
+        if (level instanceof ServerLevel server)
+            GlebeTempers.touch(server, pos, entity);
+        super.stepOn(level, pos, state, entity);
+    }
+
     @Override
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos)
     {
