@@ -1,0 +1,53 @@
+{
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "texture": "#t0",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#t0",
+          "tintindex": 0
+        }
+      },
+      "from": [
+        0.8,
+        0.0,
+        0.0
+      ],
+      "to": [
+        0.8,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#t1",
+          "tintindex": 1
+        },
+        "west": {
+          "texture": "#t1",
+          "tintindex": 1
+        }
+      },
+      "from": [
+        0.8,
+        0.0,
+        0.0
+      ],
+      "to": [
+        0.8,
+        16.0,
+        16.0
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/glebe_creeper_2_1",
+    "t0": "voidheart:block/glebe_creeper_2_1",
+    "t1": "voidheart:block/glebe_creeper_2_1_accent"
+  }
+}

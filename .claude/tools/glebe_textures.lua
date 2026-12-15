@@ -17,105 +17,129 @@ local PLUM = { hex("#2A1830"), hex("#3E2446"), hex("#5A3663"), hex("#7A4E82"), h
 local GLINT = hex("#C99AD0")
 local SEED = hex("#E6C27A")
 
--- A carpet stage: tufts clumped by a coarse noise, covering more as it ripens
-local function carpet(stage)
-  local img = Image(16, 16, ColorMode.RGB)
-  local cover = ({ 0.36, 0.7, 0.92 })[stage + 1]
-  for y = 0, 15 do
-    for x = 0, 15 do
-      local coarse = (hash(x // 3, y // 3, 7 + stage) + hash(x, y, 11)) / 2
-      if coarse < cover then
-        local shade = hash(x, y, 23 + stage)
-        local i = 2 + math.floor(shade * 3)
-        if hash(x, y - 1, 7) > cover then i = math.min(5, i + 1) end
-        if shade < 0.12 then i = 1 end
-        img:drawPixel(x, y, PLUM[i])
-        if stage >= 1 and hash(x, y, 41) < 0.05 then img:drawPixel(x, y, GLINT) end
-        if stage == 2 and hash(x, y, 53) < 0.045 then img:drawPixel(x, y, SEED) end
+-- Cells are drawn pale, for their feed's hue to tint, with their glints and seeds on a separate white layer for their yield's; each stage has two variants
+local GREY = { hex("#464646"), hex("#626262"), hex("#808080"), hex("#A2A2A2"), hex("#C6C6C6") }
+local GLINT_W = hex("#D8D8D8")
+local SEED_W = hex("#FFFFFF")
+local VARIANTS = 2
+
+local function save(img, name)
+  img:saveAs(out .. "/block/" .. name .. ".png")
+end
+
+-- Writes a cell's body and, past sprouting, its accents
+local function cell(habit, stage, v, draw)
+  local body = Image(16, 16, ColorMode.RGB)
+  local accent = Image(16, 16, ColorMode.RGB)
+  draw(body, accent, 1000 * v)
+  save(body, "glebe_" .. habit .. "_" .. stage .. "_" .. v)
+  if stage >= 1 then save(accent, "glebe_" .. habit .. "_" .. stage .. "_" .. v .. "_accent") end
+end
+
+-- A carpet: tufts clumped by a coarse noise, covering more as it ripens
+for stage = 0, 2 do
+  for v = 0, VARIANTS - 1 do
+    cell("carpet", stage, v, function(body, accent, salt)
+      local cover = ({ 0.36, 0.7, 0.92 })[stage + 1]
+      for y = 0, 15 do
+        for x = 0, 15 do
+          local coarse = (hash(x // 3, y // 3, 7 + stage + salt) + hash(x, y, 11 + salt)) / 2
+          if coarse < cover then
+            local shade = hash(x, y, 23 + stage + salt)
+            local i = 2 + math.floor(shade * 3)
+            if hash(x, y - 1, 7 + salt) > cover then i = math.min(5, i + 1) end
+            if shade < 0.12 then i = 1 end
+            body:drawPixel(x, y, GREY[i])
+            if stage >= 1 and hash(x, y, 41 + salt) < 0.05 then accent:drawPixel(x, y, GLINT_W) end
+            if stage == 2 and hash(x, y, 53 + salt) < 0.045 then accent:drawPixel(x, y, SEED_W) end
+          end
+        end
       end
-    end
+    end)
   end
-  img:saveAs(out .. "/block/glebe_carpet_" .. stage .. ".png")
 end
-for stage = 0, 2 do carpet(stage) end
 
--- A stalk stage: a jointed stem with leaves at its nodes, more of them as it ripens, seed heads when ripe
-local function stalk(stage)
-  local img = Image(16, 16, ColorMode.RGB)
-  for y = 0, 15 do
-    local x = 7 + ((y // 5) % 2)
-    img:drawPixel(x, y, PLUM[3 + (y % 5 == 0 and 1 or 0)])
-    img:drawPixel(x + 1, y, PLUM[2])
-  end
-  local leaves = ({ 2, 4, 6 })[stage + 1]
-  for n = 0, leaves - 1 do
-    local y0 = 14 - n * 2 - (n % 2)
-    local dir = (n % 2 == 0) and -1 or 1
-    local x0 = dir < 0 and 7 or 8
-    for i = 1, 4 do
-      local x = x0 + dir * i
-      local y = y0 - math.floor(i * 0.6)
-      if x >= 0 and x <= 15 and y >= 0 then img:drawPixel(x, y, PLUM[math.min(5, 3 + i // 2)]) end
-    end
-    if stage >= 1 and hash(n, y0, 61) < 0.5 then img:drawPixel(x0 + dir * 4, y0 - 3, GLINT) end
-  end
-  if stage == 2 then
-    for _, p in ipairs({ { 7, 0 }, { 8, 0 }, { 6, 1 }, { 9, 1 }, { 7, 1 } }) do img:drawPixel(p[1], p[2], SEED) end
-  end
-  img:saveAs(out .. "/block/glebe_stalk_" .. stage .. ".png")
-end
-for stage = 0, 2 do stalk(stage) end
-
--- A creeper stage: a mat of clinging tufts with tendrils hanging from it, thicker as it ripens
-local function creeper(stage)
-  local img = Image(16, 16, ColorMode.RGB)
-  local cover = ({ 0.3, 0.55, 0.78 })[stage + 1]
-  for y = 0, 15 do
-    for x = 0, 15 do
-      local coarse = (hash(x // 4, y // 3, 71 + stage) + hash(x, y, 13)) / 2
-      if coarse < cover then
-        local i = 2 + math.floor(hash(x, y, 29 + stage) * 3)
-        img:drawPixel(x, y, PLUM[i])
-        if stage >= 1 and hash(x, y, 43) < 0.04 then img:drawPixel(x, y, GLINT) end
-        if stage == 2 and hash(x, y, 57) < 0.035 then img:drawPixel(x, y, SEED) end
+-- A stalk: a jointed stem with leaves at its nodes, more of them as it ripens, seed heads when ripe
+for stage = 0, 2 do
+  for v = 0, VARIANTS - 1 do
+    cell("stalk", stage, v, function(body, accent, salt)
+      local sway = v
+      for y = 0, 15 do
+        local x = 7 + ((y // 5 + sway) % 2)
+        body:drawPixel(x, y, GREY[3 + (y % 5 == 0 and 1 or 0)])
+        body:drawPixel(x + 1, y, GREY[2])
       end
-    end
-  end
-  for x = 0, 15 do
-    if hash(x, 0, 83 + stage) < 0.3 then
-      local len = 2 + math.floor(hash(x, 1, 89) * (3 + stage * 2))
-      local top = math.floor(hash(x, 2, 97) * 10)
-      for y = top, math.min(15, top + len) do img:drawPixel(x, y, PLUM[2]) end
-    end
-  end
-  img:saveAs(out .. "/block/glebe_creeper_" .. stage .. ".png")
-end
-for stage = 0, 2 do creeper(stage) end
-
--- A canopy stage: a roof of overlapping leaves with gaps that close as it ripens
-local function canopy(stage)
-  local img = Image(16, 16, ColorMode.RGB)
-  local cover = ({ 0.55, 0.75, 0.9 })[stage + 1]
-  for y = 0, 15 do
-    for x = 0, 15 do
-      local coarse = (hash(x // 2, y // 2, 101 + stage) * 2 + hash(x, y, 17)) / 3
-      if coarse < cover then
-        local shade = hash(x // 2, y // 2, 103)
-        local i = 2 + math.floor(shade * 3)
-        if (x + y) % 4 == 0 then i = math.min(5, i + 1) end
-        img:drawPixel(x, y, PLUM[i])
-        if stage >= 1 and hash(x, y, 47) < 0.035 then img:drawPixel(x, y, GLINT) end
-        if stage == 2 and hash(x, y, 59) < 0.04 then img:drawPixel(x, y, SEED) end
+      local leaves = ({ 2, 4, 6 })[stage + 1]
+      for n = 0, leaves - 1 do
+        local y0 = 14 - n * 2 - ((n + v) % 2)
+        local dir = ((n + v) % 2 == 0) and -1 or 1
+        local x0 = dir < 0 and 7 or 8
+        local reach = 3 + math.floor(hash(n, v, 67) * 2)
+        for i = 1, reach do
+          local x = x0 + dir * i
+          local y = y0 - math.floor(i * 0.6)
+          if x >= 0 and x <= 15 and y >= 0 then body:drawPixel(x, y, GREY[math.min(5, 3 + i // 2)]) end
+        end
+        if stage >= 1 and hash(n, y0, 61 + salt) < 0.5 then accent:drawPixel(x0 + dir * reach, y0 - 3, GLINT_W) end
       end
-    end
+      if stage == 2 then
+        for _, p in ipairs({ { 7, 0 }, { 8, 0 }, { 6, 1 }, { 9, 1 }, { 7, 1 } }) do accent:drawPixel(p[1] + v, p[2], SEED_W) end
+      end
+    end)
   end
-  img:saveAs(out .. "/block/glebe_canopy_" .. stage .. ".png")
 end
-for stage = 0, 2 do canopy(stage) end
 
--- A root stage: dirt threaded with pale violet roots, more as it ripens, and on top a bulb once ripe
+-- A creeper: a mat of clinging tufts with tendrils hanging from it, thicker as it ripens
+for stage = 0, 2 do
+  for v = 0, VARIANTS - 1 do
+    cell("creeper", stage, v, function(body, accent, salt)
+      local cover = ({ 0.3, 0.55, 0.78 })[stage + 1]
+      for y = 0, 15 do
+        for x = 0, 15 do
+          local coarse = (hash(x // 4, y // 3, 71 + stage + salt) + hash(x, y, 13 + salt)) / 2
+          if coarse < cover then
+            local i = 2 + math.floor(hash(x, y, 29 + stage + salt) * 3)
+            body:drawPixel(x, y, GREY[i])
+            if stage >= 1 and hash(x, y, 43 + salt) < 0.04 then accent:drawPixel(x, y, GLINT_W) end
+            if stage == 2 and hash(x, y, 57 + salt) < 0.035 then accent:drawPixel(x, y, SEED_W) end
+          end
+        end
+      end
+      for x = 0, 15 do
+        if hash(x, 0, 83 + stage + salt) < 0.3 then
+          local len = 2 + math.floor(hash(x, 1, 89 + salt) * (3 + stage * 2))
+          local top = math.floor(hash(x, 2, 97 + salt) * 10)
+          for y = top, math.min(15, top + len) do body:drawPixel(x, y, GREY[2]) end
+        end
+      end
+    end)
+  end
+end
+
+-- A canopy: a roof of overlapping leaves with gaps that close as it ripens
+for stage = 0, 2 do
+  for v = 0, VARIANTS - 1 do
+    cell("canopy", stage, v, function(body, accent, salt)
+      local cover = ({ 0.55, 0.75, 0.9 })[stage + 1]
+      for y = 0, 15 do
+        for x = 0, 15 do
+          local coarse = (hash(x // 2, y // 2, 101 + stage + salt) * 2 + hash(x, y, 17 + salt)) / 3
+          if coarse < cover then
+            local shade = hash(x // 2, y // 2, 103 + salt)
+            local i = 2 + math.floor(shade * 3)
+            if (x + y + v) % 4 == 0 then i = math.min(5, i + 1) end
+            body:drawPixel(x, y, GREY[i])
+            if stage >= 1 and hash(x, y, 47 + salt) < 0.035 then accent:drawPixel(x, y, GLINT_W) end
+            if stage == 2 and hash(x, y, 59 + salt) < 0.04 then accent:drawPixel(x, y, SEED_W) end
+          end
+        end
+      end
+    end)
+  end
+end
+
+-- A root: dirt, left untinted, threaded with pale roots, more as it ripens, and on top a bulb once ripe
 local DIRT = { hex("#593D29"), hex("#6C4A32"), hex("#79553A"), hex("#866043"), hex("#966C4A") }
-local ROOT = { hex("#5A3663"), hex("#7A4E82"), hex("#B58ABB") }
 local function dirt(img, salt)
   for y = 0, 15 do
     for x = 0, 15 do
@@ -128,31 +152,46 @@ local function threads(img, count, salt)
     local x = math.floor(hash(n, 0, salt) * 16)
     local y = math.floor(hash(n, 1, salt) * 16)
     for step = 0, 6 do
-      img:drawPixel(x % 16, y % 16, ROOT[1 + (step % 2)])
+      img:drawPixel(x % 16, y % 16, GREY[3 + (step % 2)])
       if hash(n, step, salt + 1) < 0.5 then x = x + 1 else y = y + 1 end
     end
   end
 end
-for stage = 0, 2 do
+for v = 0, VARIANTS - 1 do
   local side = Image(16, 16, ColorMode.RGB)
-  dirt(side, 131)
-  threads(side, 3 + stage * 3, 137 + stage)
-  side:saveAs(out .. "/block/glebe_root_side_" .. stage .. ".png")
+  dirt(side, 131 + v * 1000)
+  save(side, "glebe_root_dirt_side_" .. v)
   local top = Image(16, 16, ColorMode.RGB)
-  dirt(top, 139)
-  threads(top, 2 + stage * 2, 149 + stage)
-  if stage == 2 then
-    for y = 4, 11 do
-      for x = 4, 11 do
-        local dx, dy = x - 7.5, y - 7.5
-        local d = dx * dx + dy * dy
-        if d <= 13 then top:drawPixel(x, y, d < 4 and ROOT[3] or (dx + dy < 0 and PLUM[5] or PLUM[4])) end
+  dirt(top, 139 + v * 1000)
+  save(top, "glebe_root_dirt_top_" .. v)
+end
+for stage = 0, 2 do
+  for v = 0, VARIANTS - 1 do
+    local salt = v * 1000
+    local side = Image(16, 16, ColorMode.RGB)
+    threads(side, 3 + stage * 3, 137 + stage + salt)
+    save(side, "glebe_root_side_" .. stage .. "_" .. v)
+    local top = Image(16, 16, ColorMode.RGB)
+    local accent = Image(16, 16, ColorMode.RGB)
+    threads(top, 2 + stage * 2, 149 + stage + salt)
+    if stage == 2 then
+      local cx, cy = 7.5 + v, 7.5 - v
+      for y = 2, 13 do
+        for x = 2, 13 do
+          local dx, dy = x - cx, y - cy
+          local d = dx * dx + dy * dy
+          if d <= 13 then top:drawPixel(x, y, d < 4 and GREY[5] or (dx + dy < 0 and GREY[5] or GREY[4])) end
+        end
       end
+      accent:drawPixel(math.floor(cx) - 1, math.floor(cy) - 1, GLINT_W)
+      accent:drawPixel(math.floor(cx), math.floor(cy) - 4, SEED_W)
+      accent:drawPixel(math.floor(cx) + 1, math.floor(cy) - 5, SEED_W)
+    elseif stage == 1 then
+      accent:drawPixel(4 + v * 5, 9 - v * 3, GLINT_W)
     end
-    top:drawPixel(6, 6, GLINT)
-    top:drawPixel(7, 3, PLUM[3]); top:drawPixel(8, 2, PLUM[4])
+    save(top, "glebe_root_top_" .. stage .. "_" .. v)
+    if stage >= 1 then save(accent, "glebe_root_top_" .. stage .. "_" .. v .. "_accent") end
   end
-  top:saveAs(out .. "/block/glebe_root_top_" .. stage .. ".png")
 end
 
 -- The weed: a few arching blades with a pale bud at the tallest

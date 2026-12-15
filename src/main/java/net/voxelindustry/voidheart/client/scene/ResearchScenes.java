@@ -103,6 +103,9 @@ public final class ResearchScenes
         scripts("maker_of_life", List.of(AbominationScenes::organ, AbominationScenes::chime), "amalgamation_organ", "organ_pipe", "organ_font", "glass_jar",
                 "wind_chime");
         script("burden_and_hand", AbominationScenes::labourer, "alms_sac", "clutching_hand");
+        script("first_furrow", GlebeScenes::furrow, "scion", "sickle", "trellis", "void_weed");
+        script("grafting", GlebeScenes::graft, "grafting_bench");
+        script("climbing_things", GlebeScenes::habits);
     }
 
     private static final float ITEM_HEIGHT = 1.25F;

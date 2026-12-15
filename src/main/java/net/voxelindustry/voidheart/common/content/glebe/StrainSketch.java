@@ -175,19 +175,25 @@ public final class StrainSketch
         }
     }
 
-    private static void temper(int[][] pixels, Allele temper, SplittableRandom random)
+    /** The colour a temper marks a strain with, in its sketch and in its spore cloud; an Inert strain's spores are pale. */
+    public static int temperColour(Allele temper)
     {
-        int mark = switch (temper)
+        return switch (temper)
         {
             case THORNED -> 0xFFE0D6C8;
             case SNARING -> 0xFF8A6A3A;
             case SOPORIFIC -> 0xFF9AA8E8;
             case NOURISHING -> 0xFFE8A0B0;
             case HUNGRY -> 0xFFD8586A;
-            default -> 0;
+            default -> 0xFFD0C8A8;
         };
-        if (mark == 0)
+    }
+
+    private static void temper(int[][] pixels, Allele temper, SplittableRandom random)
+    {
+        if (temper == Allele.INERT)
             return;
+        int mark = temperColour(temper);
         for (int i = 0; i < 4; i++)
         {
             int x = 2 + random.nextInt(SIZE - 4);

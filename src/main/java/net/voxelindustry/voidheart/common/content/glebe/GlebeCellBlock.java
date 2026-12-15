@@ -38,6 +38,9 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
     public static final IntegerProperty STAGE   = IntegerProperty.create("stage", 0, 2);
     /** Set on a ripe cell of a Glow strain, which lights the ground round it. */
     public static final BooleanProperty GLOWING = BooleanProperty.create("glowing");
+    /** The strain's feed and yield, as their places in {@link Allele#of}, which tint its body and its glints and seeds. */
+    public static final IntegerProperty FEED    = IntegerProperty.create("feed", 0, Allele.of(Locus.FEED).size() - 1);
+    public static final IntegerProperty YIELD   = IntegerProperty.create("yield", 0, Allele.of(Locus.YIELD).size() - 1);
 
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
 
@@ -50,7 +53,7 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(STAGE, GLOWING);
+        builder.add(STAGE, GLOWING, FEED, YIELD);
     }
 
     @Override

@@ -247,7 +247,9 @@ public final class GlebeContent
     public static @org.jspecify.annotations.Nullable BlockState cellState(net.minecraft.world.level.BlockGetter level, BlockPos pos, Genome genome, Glebe.Stage stage)
     {
         var state = blockFor(genome.expressed(Locus.HABIT)).defaultBlockState().setValue(GlebeCellBlock.STAGE, stage.ordinal())
-                .setValue(GlebeCellBlock.GLOWING, stage == Glebe.Stage.RIPE && genome.expressed(Locus.YIELD) == Allele.GLOW);
+                .setValue(GlebeCellBlock.GLOWING, stage == Glebe.Stage.RIPE && genome.expressed(Locus.YIELD) == Allele.GLOW)
+                .setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(genome.expressed(Locus.FEED)))
+                .setValue(GlebeCellBlock.YIELD, Allele.of(Locus.YIELD).indexOf(genome.expressed(Locus.YIELD)));
         return state.getBlock() instanceof GlebeCreeperBlock ? GlebeCreeperBlock.clinging(state, level, pos) : state;
     }
 

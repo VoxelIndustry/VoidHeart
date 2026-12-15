@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -115,7 +116,10 @@ public final class GlebeTempers
             var pos = BlockPos.of(position);
             if (!level.isLoaded(pos))
                 continue;
-            level.sendParticles(ParticleTypes.CRIMSON_SPORE, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 24, 0.9, 0.5, 0.9, 0.01);
+            // The cloud takes its temper's colour, with a few of the spores drifting on
+            level.sendParticles(new DustParticleOptions(StrainSketch.temperColour(temper), 1.6F), pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 30,
+                    GlebeBalance.SPORE_CLOUD * 0.4, 0.5, GlebeBalance.SPORE_CLOUD * 0.4, 0.01);
+            level.sendParticles(ParticleTypes.WHITE_ASH, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 10, 1, 0.6, 1, 0.02);
             level.playSound(null, pos, SoundEvents.PUFFER_FISH_BLOW_OUT, SoundSource.BLOCKS, 0.4F, 1.4F);
             if (temper == Allele.INERT)
                 continue;
