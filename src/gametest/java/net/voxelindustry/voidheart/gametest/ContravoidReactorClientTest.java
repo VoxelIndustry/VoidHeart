@@ -591,6 +591,8 @@ public class ContravoidReactorClientTest implements FabricClientGameTest
 
         waitFor(context, server, ReactorBalance.COLLAPSE + 10, "The collapse should end in a failure", minecraft ->
                 !minecraft.overworld().getBlockState(CORE).is(ContravoidReactorContent.CONTRAVOID_REACTOR_CORE));
+        // The fouling ripples out a block a tick
+        context.waitTicks(Math.round(ReactorBalance.DEAD_ZONE_MAX_RADIUS / ReactorBalance.FOUL_RIPPLE_SPEED) + ReactorBalance.FOUL_RIPPLE_JITTER + 2);
         server.runOnServer(minecraft ->
         {
             var level = minecraft.overworld();

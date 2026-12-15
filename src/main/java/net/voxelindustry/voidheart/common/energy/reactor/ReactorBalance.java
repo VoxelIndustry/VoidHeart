@@ -127,6 +127,13 @@ public final class ReactorBalance
     public static final float PULSE_FOUL_CHANCE = 0.5F;
 
     /**
+     * Ruled look: how fast the fouling runs out from the core, in blocks a tick, and by how many ticks each bundle may foul early or late, so the
+     * ripple's front is ragged.
+     */
+    public static final float FOUL_RIPPLE_SPEED  = 1;
+    public static final int   FOUL_RIPPLE_JITTER = 3;
+
+    /**
      * Ruled: how long the pulse stalls the void-powered gear of a player it catches, in ticks.
      */
     public static final int PULSE_STALL_TICKS = 30 * 20;

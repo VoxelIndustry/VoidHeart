@@ -1,6 +1,12 @@
 package net.voxelindustry.voidheart.common.energy.reactor;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -22,7 +28,9 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /**
  * The pulse a failed reactor sends through its dead zone the moment it fails, like an EMP: every store of void energy in it is emptied, held,
@@ -36,7 +44,7 @@ public final class ReactorPulse
      *
      * @param shutDown blocks it emptied, set back or darkened
      * @param pylons   pylons and lanterns among them, which the dead zone keeps dark
-     * @param fouled   bundles it fouled
+     * @param fouled   bundles it fouls, as the ripple reaches each
      * @param stalled  players whose gear it stalled
      */
     public record Struck(List<BlockPos> shutDown, List<BlockPos> pylons, List<BlockPos> fouled, List<UUID> stalled)
@@ -87,7 +95,7 @@ public final class ReactorPulse
                     if (blockEntity instanceof AzuriumPylonTile)
                         pylons.add(pos.immutable());
                 }
-                foul(level, chunk, scar, fouled);
+                foul(level, chunk, scar, fouled, load);
             }
         }
 
@@ -160,7 +168,61 @@ public final class ReactorPulse
         return true;
     }
 
-    private static void foul(ServerLevel level, LevelChunk chunk, ReactorScar scar, List<BlockPos> fouled)
+    /** Bundles still to foul as the ripple reaches them, per level, by the tick each is due. Never saved: a reload fouls none of them. */
+    private static final Map<ServerLevel, List<Foul>> RIPPLING = new WeakHashMap<>();
+
+    private record Foul(BlockPos pos, long due)
+    {
+    }
+
+    public static void register()
+    {
+        ServerTickEvents.END_LEVEL_TICK.register(ReactorPulse::ripple);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> RIPPLING.clear());
+    }
+
+    /** Fouls the bundles the ripple has reached, each with a puff of its fouled crystal and a low crack. */
+    private static void ripple(ServerLevel level)
+    {
+        var rippling = RIPPLING.get(level);
+        if (rippling == null || rippling.isEmpty())
+            return;
+        var now = level.getGameTime();
+        rippling.removeIf(foul ->
+        {
+            if (foul.due() > now)
+                return false;
+            if (level.isLoaded(foul.pos()))
+                foulNow(level, foul.pos(), true);
+            return true;
+        });
+    }
+
+    private static void foulNow(ServerLevel level, BlockPos pos, boolean show)
+    {
+        var state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof CrystalBundleBlock) || !state.hasProperty(CrystalBundleBlock.HABIT)
+            || state.getValue(CrystalBundleBlock.HABIT) == CrystalHabit.FOULED)
+            return;
+        var fouled = state.setValue(CrystalBundleBlock.HABIT, CrystalHabit.FOULED).setValue(CrystalBundleBlock.SOAKED, 0);
+        level.setBlock(pos, fouled, Block.UPDATE_ALL);
+        if (!show)
+            return;
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, fouled), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                FOUL_SPECKS, 0.25, 0.25, 0.25, 0.05);
+        level.playSound(null, pos, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, FOUL_VOLUME, FOUL_PITCH);
+    }
+
+    /** Ruled look: the specks of fouled crystal each bundle puffs as it fouls, and its crack. */
+    private static final int   FOUL_SPECKS = 8;
+    private static final float FOUL_VOLUME = 0.6F;
+    private static final float FOUL_PITCH  = 0.5F;
+
+    /**
+     * Picks the bundles the pulse fouls, the nearer the likelier, and has each foul as the ripple reaches it; where nobody is, at an exit loaded for
+     * the pulse alone, they foul at once.
+     */
+    private static void foul(ServerLevel level, LevelChunk chunk, ReactorScar scar, List<BlockPos> fouled, boolean atOnce)
     {
         var radius = scar.radius();
         var sections = chunk.getSections();
@@ -191,12 +253,17 @@ public final class ReactorPulse
                         double dx = cursor.getX() - scar.x();
                         double dy = cursor.getY() - scar.y();
                         double dz = cursor.getZ() - scar.z();
-                        var chance = scar.foulChance(Math.sqrt(dx * dx + dy * dy + dz * dz));
+                        var distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                        var chance = scar.foulChance(distance);
                         if (chance <= 0 || level.getRandom().nextFloat() >= chance)
                             continue;
-                        level.setBlock(cursor, state.setValue(CrystalBundleBlock.HABIT, CrystalHabit.FOULED).setValue(CrystalBundleBlock.SOAKED, 0),
-                                Block.UPDATE_ALL);
-                        fouled.add(cursor.immutable());
+                        var pos = cursor.immutable();
+                        fouled.add(pos);
+                        if (atOnce)
+                            foulNow(level, pos, false);
+                        else
+                            RIPPLING.computeIfAbsent(level, key -> new ArrayList<>()).add(new Foul(pos,
+                                    level.getGameTime() + ReactorScar.foulDelay(distance, level.getRandom().nextFloat() * 2 - 1)));
                     }
                 }
             }

@@ -90,6 +90,7 @@ public final class ContravoidReactorContent
         ReactorPulsePayload.register();
         ReactorScars.register();
         ReactorAftermaths.register();
+        ReactorPulse.register();
     }
 
     /**

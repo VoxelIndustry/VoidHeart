@@ -140,4 +140,14 @@ class ReactorScarTest
             assertThat(ReactorScar.STREAM_CODEC.decode(buf)).isEqualTo(sent);
         }
     }
+
+    @Test
+    void foulingRipplesOutABlockATickWithARaggedFront()
+    {
+        assertThat(ReactorScar.foulDelay(0, 0)).isZero();
+        assertThat(ReactorScar.foulDelay(0, -1)).isZero();
+        assertThat(ReactorScar.foulDelay(20, 0)).isEqualTo(Math.round(20 / ReactorBalance.FOUL_RIPPLE_SPEED));
+        assertThat(ReactorScar.foulDelay(20, 1) - ReactorScar.foulDelay(20, -1)).isEqualTo(2 * ReactorBalance.FOUL_RIPPLE_JITTER);
+        assertThat(ReactorScar.foulDelay(32, 1)).isLessThanOrEqualTo(40);
+    }
 }

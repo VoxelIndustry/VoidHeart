@@ -10,6 +10,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.voxelindustry.voidheart.client.render.energy.reactor.PulseArcsRender;
 import net.voxelindustry.voidheart.client.render.energy.reactor.StallSparks;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundleBlock;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceContent;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGridContent;
 import net.voxelindustry.voidheart.common.energy.reactor.ContravoidReactorContent;
@@ -48,8 +50,52 @@ public class ReactorPulseLookClientTest implements FabricClientGameTest
                 freezeTime(server, time);
                 strike(context, server, time);
             }
+            freezeTime(server, "night");
+            ripple(context, server);
             context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
         }
+    }
+
+    /**
+     * A field of plain bundles behind the core, fouling outward a block a tick as the ripple reaches them.
+     */
+    private static void ripple(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(CORE, ContravoidReactorContent.CONTRAVOID_REACTOR_CORE.defaultBlockState());
+            for (int x = -12; x <= 12; x += 2)
+                for (int z = -2; z >= -26; z -= 2)
+                    level.setBlockAndUpdate(new BlockPos(x, F, z), VoidHeartBlocks.SMALL_AZURIUM_BUNDLE.defaultBlockState()
+                            .setValue(BlockStateProperties.FACING, Direction.UP).setValue(CrystalBundleBlock.HABIT, CrystalHabit.PLAIN));
+        });
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        aimFrom(context, server, 0.5, F + 8, 8.5, 0.5, F, -12, 3);
+        context.waitTicks(10);
+        server.runCommand("voidheart energy reactor fail " + CORE.getX() + " " + CORE.getY() + " " + CORE.getZ() + " 100 50 stillness");
+        int last = 0;
+        for (var moment : List.of(4, 10, 16, 24, 40))
+        {
+            context.waitTicks(moment - last);
+            last = moment;
+            context.takeScreenshot("reactor-pulse-ripple-" + moment);
+        }
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            int fouled = 0;
+            int total = 0;
+            for (int x = -12; x <= 12; x += 2)
+                for (int z = -2; z >= -26; z -= 2)
+                {
+                    total++;
+                    if (level.getBlockState(new BlockPos(x, F, z)).getValue(CrystalBundleBlock.HABIT) == CrystalHabit.FOULED)
+                        fouled++;
+                }
+            expect(fouled > 0 && fouled < total, "Some of the " + total + " bundles should foul once the ripple has passed, " + fouled + " did");
+        });
     }
 
     private static void strike(ClientGameTestContext context, TestServerContext server, String time)

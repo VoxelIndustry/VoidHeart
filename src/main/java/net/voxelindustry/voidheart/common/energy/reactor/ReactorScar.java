@@ -174,6 +174,16 @@ public record ReactorScar(int id, int x, int y, int z, long start, float radius,
         return ReactorBalance.PULSE_FOUL_CHANCE * (float) (1 - Math.max(0, distance) / radius);
     }
 
+    /**
+     * How many ticks after the pulse a bundle this far from the centre fouls, as the fouling ripples outward: one block a tick, give or take the
+     * jitter, which runs from -1 to 1.
+     */
+    public static int foulDelay(double distance, float jitter)
+    {
+        var delay = distance / ReactorBalance.FOUL_RIPPLE_SPEED + jitter * ReactorBalance.FOUL_RIPPLE_JITTER;
+        return (int) Math.max(0, Math.round(delay));
+    }
+
     public boolean aftermathAt(long tick)
     {
         return tick - start < aftermathTicks();
