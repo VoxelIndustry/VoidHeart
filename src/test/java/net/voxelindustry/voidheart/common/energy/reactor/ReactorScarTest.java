@@ -87,6 +87,18 @@ class ReactorScarTest
     }
 
     @Test
+    void aRadiusCoveringABoxReachesItsFarthestCorner()
+    {
+        assertThat(ReactorScar.radiusCovering(0, 0, 0, -8, -8, -8, 8, 8, 8)).isEqualTo((float) Math.ceil(Math.sqrt(3 * 64)));
+        var radius = ReactorScar.radiusCovering(-5, 0, -5, -8, -8, -8, 8, 8, 8);
+        var scar = ReactorScar.left(1, -5, 0, -5, 0, 0, 0, null).withRadius(radius);
+        for (int x = -8; x <= 8; x += 16)
+            for (int y = -8; y <= 8; y += 16)
+                for (int z = -8; z <= 8; z += 16)
+                    assertThat(scar.deadCovers(x, y, z, 0)).isTrue();
+    }
+
+    @Test
     void itIsOverOnceTheLongerOfItsTwoParts()
     {
         var longDead = scar(1, 0, ReactorEssence.FIERY);

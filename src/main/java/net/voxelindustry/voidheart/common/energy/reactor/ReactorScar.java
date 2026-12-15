@@ -102,6 +102,17 @@ public record ReactorScar(int id, int x, int y, int z, long start, float radius,
         return new ReactorScar(id, x, y, z, start, radius, contravoidFill, essenceFill, aftermath, exit);
     }
 
+    /**
+     * The least radius from x, y, z whose dead zone covers every block of the box from min to max.
+     */
+    public static float radiusCovering(int x, int y, int z, int minX, int minY, int minZ, int maxX, int maxY, int maxZ)
+    {
+        long dx = Math.max(Math.abs((long) x - minX), Math.abs((long) x - maxX));
+        long dy = Math.max(Math.abs((long) y - minY), Math.abs((long) y - maxY));
+        long dz = Math.max(Math.abs((long) z - minZ), Math.abs((long) z - maxZ));
+        return (float) Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz));
+    }
+
     public static float deadRadius(float contravoidFill)
     {
         return lerp(ReactorBalance.DEAD_ZONE_MIN_RADIUS, ReactorBalance.DEAD_ZONE_MAX_RADIUS, clamp(contravoidFill));

@@ -372,6 +372,7 @@
       "net.voxelindustry.voidheart.gametest.LeySpikeClientTest",
       "net.voxelindustry.voidheart.gametest.VoidFissureClientTest",
       "net.voxelindustry.voidheart.gametest.ContravoidReactorClientTest",
+      "net.voxelindustry.voidheart.gametest.ReactorExitsClientTest",
       "net.voxelindustry.voidheart.gametest.RubrumPearlsClientTest",
       "net.voxelindustry.voidheart.gametest.SuperfluidAzuriumClientTest",
       "net.voxelindustry.voidheart.gametest.DeepSiphonClientTest",

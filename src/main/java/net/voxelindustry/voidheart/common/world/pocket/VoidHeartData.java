@@ -44,8 +44,8 @@ public final class VoidHeartData
                 return heartData;
             }));
 
-    private static final int POCKET_REACH = 9;
-    private static final int CENTER_ABOVE_HEART = 6;
+    public static final int POCKET_REACH = 9;
+    public static final int CENTER_ABOVE_HEART = 6;
 
     private final BlockPos pocketPos;
     /** Given by command over what the rites allow, may be negative. */

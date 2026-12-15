@@ -48,6 +48,14 @@ public final class ReactorPulse
 
     public static Struck strike(ServerLevel level, ReactorScar scar)
     {
+        return strike(level, scar, false);
+    }
+
+    /**
+     * @param load whether to load the chunks it reaches first, for an exit scar coming out where nobody may be
+     */
+    public static Struck strike(ServerLevel level, ReactorScar scar, boolean load)
+    {
         var shutDown = new ArrayList<BlockPos>();
         var fouled = new ArrayList<BlockPos>();
         var stalled = new ArrayList<UUID>();
@@ -64,7 +72,7 @@ public final class ReactorPulse
         {
             for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++)
             {
-                var chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+                var chunk = load ? level.getChunk(chunkX, chunkZ) : level.getChunkSource().getChunkNow(chunkX, chunkZ);
                 if (chunk == null)
                     continue;
                 for (var blockEntity : List.copyOf(chunk.getBlockEntities().values()))

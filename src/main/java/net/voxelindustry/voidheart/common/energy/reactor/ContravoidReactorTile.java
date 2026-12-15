@@ -323,6 +323,10 @@ public class ContravoidReactorTile extends TileBase
     private void fail(ServerLevel level, Fuel fuel, ReactorScar scar)
     {
         var pos = worldPosition;
+        // In a pocket, the dead zone covers the whole pocket
+        var pocket = ReactorWays.pocketAt(level, pos);
+        if (pocket != null)
+            scar = ReactorWays.coverPocket(scar, pocket);
         VoidHeart.LOGGER.info("A Contravoid reactor failed at " + pos.toShortString() + " in " + level.dimension().identifier()
                               + ", leaving a dead zone of " + Math.round(scar.radius()) + " blocks and " + scar.aftermath() + "'s aftermath");
         ReactorScars.get(level).add(level, scar);
@@ -355,6 +359,17 @@ public class ContravoidReactorTile extends TileBase
         var struck = ReactorPulse.strike(level, scar);
         VoidHeart.LOGGER.info("The pulse shut down " + struck.shutDown().size() + " blocks, fouled " + struck.fouled().size() + " bundles and stalled "
                               + struck.stalled().size() + " players");
+
+        // The blast goes out through every open way in its reach, once: an exit scar never sends it on
+        for (var exit : ReactorWays.from(level, scar, pocket))
+        {
+            var exitScars = ReactorScars.get(exit.level());
+            var exitScar = scar.exitAt(exitScars.nextId(), exit.pos().getX(), exit.pos().getY(), exit.pos().getZ());
+            exitScars.add(exit.level(), exitScar);
+            var exitStruck = ReactorPulse.strike(exit.level(), exitScar, true);
+            VoidHeart.LOGGER.info("The blast came out through a " + exit.through() + " at " + exit.pos().toShortString() + " in "
+                                  + exit.level().dimension().identifier() + ", shutting down " + exitStruck.shutDown().size() + " blocks");
+        }
     }
 
     /**
