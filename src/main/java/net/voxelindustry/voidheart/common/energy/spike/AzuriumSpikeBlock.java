@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -63,6 +64,14 @@ public class AzuriumSpikeBlock extends TwoHighBlock<AzuriumSpikeBlock.Part>
     }
 
     @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack)
+    {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (placer instanceof Player player && level.getBlockEntity(isUpper(state) ? pos.below() : pos) instanceof AzuriumSpikeTile spike)
+            spike.claim(player.getUUID());
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
     {
         var base = isUpper(state) ? pos.below() : pos;
@@ -71,6 +80,7 @@ public class AzuriumSpikeBlock extends TwoHighBlock<AzuriumSpikeBlock.Part>
 
         if (!level.isClientSide())
         {
+            spike.claim(player.getUUID());
             spike.cycleSetting(player.isShiftKeyDown() ? -1 : 1);
             player.sendOverlayMessage(Component.translatable(MODID + ".spike.setting", Math.round(LeySpikeMath.share(spike.setting()) * 100)));
         }

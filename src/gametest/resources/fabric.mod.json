@@ -328,6 +328,7 @@
       "net.voxelindustry.voidheart.gametest.ReverseFieldFoldClientTest",
       "net.voxelindustry.voidheart.gametest.RubrumStorageClientTest",
       "net.voxelindustry.voidheart.gametest.LargeRubrumCellClientTest",
+      "net.voxelindustry.voidheart.gametest.KeepBreachClientTest",
       "net.voxelindustry.voidheart.gametest.LeyFlowClientTest",
       "net.voxelindustry.voidheart.gametest.BreachAtSeaClientTest",
       "net.voxelindustry.voidheart.gametest.BreachFeedersClientTest",

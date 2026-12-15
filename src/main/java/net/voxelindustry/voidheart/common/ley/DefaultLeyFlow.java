@@ -4,8 +4,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.voxelindustry.voidheart.common.energy.FoundationBalance;
 import net.voxelindustry.voidheart.common.ley.taint.LeyTaintState;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * The flow before tides, awakening and taint shape it: a node gives its raw power, a line its upstream node's, and claims never compete.
@@ -41,6 +43,12 @@ public class DefaultLeyFlow implements LeyFlowProvider
     public void addTaint(ServerLevel level, long nodeId, float amount)
     {
         LeyTaintState.get(level).add(nodeId, amount);
+    }
+
+    @Override
+    public void addTaint(ServerLevel level, long nodeId, float amount, @Nullable UUID player)
+    {
+        LeyTaintState.get(level).add(nodeId, amount, player);
     }
 
     @Override

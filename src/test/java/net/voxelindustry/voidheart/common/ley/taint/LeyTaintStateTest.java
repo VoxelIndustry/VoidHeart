@@ -13,6 +13,8 @@ import net.voxelindustry.voidheart.common.ley.TaintStage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -101,6 +103,63 @@ class LeyTaintStateTest
         assertThat(loaded.taint(2)).isZero();
         assertThat(loaded.taint(3)).isEqualTo(40);
         assertThat(loaded.tainted()).containsExactlyInAnyOrder(1L, 3L);
+    }
+
+    @Test
+    void gainsNameTheirPlayerForWhatTheNodeTook()
+    {
+        var state = new LeyTaintState();
+        var ana = new UUID(1, 1);
+        state.add(NODE, 70, ana);
+        state.add(NODE, 50, ana);
+
+        assertThat(state.ledger().shares(NODE).getDouble(ana)).isEqualTo(FoundationBalance.MAX_TAINT);
+    }
+
+    @Test
+    void fallingTaintHealsItsNames()
+    {
+        var state = new LeyTaintState();
+        var ana = new UUID(1, 1);
+        state.add(NODE, 40, ana);
+        state.add(NODE, 40);
+
+        state.set(NODE, 40);
+
+        assertThat(state.ledger().shares(NODE).getDouble(ana)).isCloseTo(20, org.assertj.core.api.Assertions.within(1e-4));
+        state.set(NODE, 0);
+        assertThat(state.ledger().nodes()).isEmpty();
+    }
+
+    @Test
+    void codecKeepsTaintersAndReadsSavesWithoutThem()
+    {
+        var state = new LeyTaintState();
+        var ana = new UUID(1, 1);
+        state.add(NODE, 30, ana);
+
+        var json = LeyTaintState.CODEC.encodeStart(JsonOps.INSTANCE, state).getOrThrow();
+        var loaded = LeyTaintState.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertThat(loaded.ledger().shares(NODE).getDouble(ana)).isEqualTo(30);
+
+        var old = LeyTaintState.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"nodes\":[{\"node\":1,\"taint\":40}]}")).getOrThrow();
+        assertThat(old.taint(1)).isEqualTo(40);
+        assertThat(old.ledger().nodes()).isEmpty();
+    }
+
+    @Test
+    void oldSavesKeepTheirTaintersOnceGainedAndShareNoLedger()
+    {
+        var oldSave = JsonParser.parseString("{\"nodes\":[{\"node\":1,\"taint\":40}]}");
+        var first = LeyTaintState.CODEC.parse(JsonOps.INSTANCE, oldSave).getOrThrow();
+        var second = LeyTaintState.CODEC.parse(JsonOps.INSTANCE, oldSave).getOrThrow();
+        var ana = new UUID(1, 1);
+        first.add(1, 10, ana);
+
+        assertThat(second.ledger().nodes()).isEmpty();
+        var json = LeyTaintState.CODEC.encodeStart(JsonOps.INSTANCE, first).getOrThrow();
+        var reloaded = LeyTaintState.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        assertThat(reloaded.ledger().shares(1).getDouble(ana)).isEqualTo(10);
     }
 
     @Test

@@ -13,6 +13,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.voxelindustry.voidheart.common.energy.FoundationBalance;
+import net.voxelindustry.voidheart.common.invasion.keep.KeepState;
+import net.voxelindustry.voidheart.common.invasion.keep.Keeps;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 import net.voxelindustry.voidheart.common.ley.taint.LeyTaintState;
 import org.jspecify.annotations.Nullable;
@@ -63,12 +65,15 @@ public final class Breaches
     }
 
     /**
-     * Whether a node has broken, so its lines carry nothing.
+     * Whether a node has broken, as flesh or as a keep, so its lines carry nothing.
      */
     public static boolean isBroken(ServerLevel level, long node)
     {
         var state = BreachState.get(level);
-        return !state.isEmpty() && state.isBroken(node);
+        if (!state.isEmpty() && state.isBroken(node))
+            return true;
+        var keeps = KeepState.get(level);
+        return !keeps.isEmpty() && keeps.isBroken(node);
     }
 
     private static void tick(ServerLevel level)
@@ -79,6 +84,7 @@ public final class Breaches
             return;
 
         rollBreaks(level, now);
+        Keeps.tick(level, WINDOW_MINUTES);
         // Every window, so a node that heals under the line between taint updates is forgotten and warns again
         BreachWarnings.warnOfBreakable(level);
         // Before the early return, so the clients hear of the last breach going
@@ -125,12 +131,19 @@ public final class Breaches
         for (long node : taint.tainted())
         {
             float value = taint.taint(node);
-            if (value < FoundationBalance.BREACHED_FROM || breaches.isBroken(node))
+            if (value < FoundationBalance.BREACHED_FROM || isBroken(level, node))
                 continue;
             if (random.nextDouble() < BreachRoll.chance(value, WINDOW_MINUTES))
                 breaking.add(node);
         }
-        breaking.forEach(node -> breakNode(level, node));
+        // Where players who have entered the Underway did enough of the tainting, the node may break as a keep instead
+        for (long node : breaking)
+        {
+            if (Keeps.breaksAsKeep(level, node, random))
+                Keeps.breakNode(level, node);
+            else
+                breakNode(level, node);
+        }
     }
 
     /**
@@ -141,7 +154,7 @@ public final class Breaches
     public static @Nullable Breach breakNode(ServerLevel level, long node)
     {
         var state = BreachState.get(level);
-        if (state.isBroken(node))
+        if (state.isBroken(node) || KeepState.get(level).isBroken(node))
             return null;
         var found = LeyTopology.get(level).flatMap(topology -> topology.node(node));
         if (found.isEmpty())

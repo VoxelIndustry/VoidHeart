@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -24,6 +25,7 @@ import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.VoidWounds;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureBalance;
+import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureTile;
 import net.voxelindustry.voidheart.common.energy.grid.GridLayout;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGrid;
 import net.voxelindustry.voidheart.common.energy.pearl.PearlBalance;
@@ -43,6 +45,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -79,6 +82,8 @@ public class ContravoidReactorTile extends TileBase
     private boolean complete;
     private boolean powered;
     private double  credit;
+    /** Whoever first lit it: the taint and the wound its failure leaves are theirs. */
+    private @Nullable UUID owner;
     /**
      * Pairs cancelled toward the next fractal seed.
      */
@@ -293,10 +298,12 @@ public class ContravoidReactorTile extends TileBase
 
         // The wound takes the core's place inside the shell, which stays standing. Should no wound open, the core still goes.
         VoidWounds.open(level, pos, VoidFissureBalance.WOUND_SIZE);
+        if (owner != null && level.getBlockEntity(pos) instanceof VoidFissureTile wound)
+            wound.claim(owner);
         if (level.getBlockState(pos).is(ContravoidReactorContent.CONTRAVOID_REACTOR_CORE))
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         LeyLattice.get(level).flatMap(lattice -> lattice.nearestNode(pos.getX(), pos.getZ()))
-                .ifPresent(node -> Ley.addTaint(level, node.id(), ReactorBalance.FAILURE_TAINT));
+                .ifPresent(node -> Ley.addTaint(level, node.id(), ReactorBalance.FAILURE_TAINT, owner));
     }
 
     /**
@@ -499,6 +506,11 @@ public class ContravoidReactorTile extends TileBase
             return;
         }
         var refusal = cycle.light(situation);
+        if (refusal == ReactorCycle.Refusal.NONE && owner == null)
+        {
+            owner = player.getUUID();
+            setChanged();
+        }
         player.sendOverlayMessage(switch (refusal)
         {
             case NONE -> Component.translatable("voidheart.reactor.igniting");
@@ -706,6 +718,7 @@ public class ContravoidReactorTile extends TileBase
         shownActivity = Math.clamp(tag.getIntOr("activity", 0), 0, ACTIVITY_STEPS);
         shownCharge = Math.clamp(tag.getIntOr("chargeShown", 0), 0, 100);
         shownDrawing = tag.getBooleanOr("drawing", false);
+        owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
         syncedCountdownAt = cycle.countdown();
         checkRequested = true;
     }
@@ -730,6 +743,7 @@ public class ContravoidReactorTile extends TileBase
         tag.putInt("activity", shownActivity);
         tag.putInt("chargeShown", shownCharge);
         tag.putBoolean("drawing", shownDrawing);
+        tag.storeNullable("owner", UUIDUtil.CODEC, owner);
     }
 
     /**
