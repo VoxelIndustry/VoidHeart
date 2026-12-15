@@ -75,6 +75,11 @@ public final class Glebe
         {
             return Stage.of(age);
         }
+
+        public int age()
+        {
+            return age;
+        }
     }
 
     public static final class Planting
@@ -185,6 +190,87 @@ public final class Glebe
         plantings.put(planting.id, planting);
         claim(position, planting, lineage);
         return planting;
+    }
+
+    public boolean isEmpty()
+    {
+        return plantings.isEmpty();
+    }
+
+    public int nextPlanting()
+    {
+        return nextPlanting;
+    }
+
+    public int nextLineage()
+    {
+        return nextLineage;
+    }
+
+    /**
+     * Rebuilds a saved glebe: its lineages, then its plantings, then their cells. Cells that clash or name a planting not restored are dropped, as are
+     * plantings left without cells, so a stale save can't leave the glebe inconsistent.
+     */
+    public static Glebe restore(int nextPlanting, int nextLineage, List<SavedLineage> lineages, List<SavedPlanting> plantings, List<SavedCell> cells)
+    {
+        var glebe = new Glebe();
+        for (var saved : lineages)
+            glebe.lineages.putIfAbsent(saved.id(), new Lineage(saved.id(), Math.max(1, saved.reach())));
+        for (var saved : plantings)
+        {
+            if (glebe.lineages.containsKey(saved.lineage()))
+                glebe.plantings.putIfAbsent(saved.id(), new Planting(saved.id(), saved.lineage(), saved.genome()));
+        }
+        for (var saved : cells)
+        {
+            var planting = glebe.plantings.get(saved.planting());
+            if (planting == null || glebe.cells.containsKey(saved.position()))
+                continue;
+            var cell = new Cell(planting.id);
+            cell.age = Math.clamp(saved.age(), 0, GlebeBalance.RIPE_STEPS);
+            glebe.cells.put(saved.position(), cell);
+            planting.cells.add(saved.position());
+            planting.active.add(saved.position());
+            glebe.lineages.get(planting.lineage).count++;
+        }
+        for (var planting : List.copyOf(glebe.plantings.values()))
+            glebe.dropIfEmpty(planting);
+        glebe.lineages.values().removeIf(lineage -> lineage.count <= 0);
+        int highestPlanting = glebe.plantings.keySet().intStream().max().orElse(-1);
+        int highestLineage = glebe.lineages.keySet().intStream().max().orElse(-1);
+        glebe.nextPlanting = Math.max(nextPlanting, highestPlanting + 1);
+        glebe.nextLineage = Math.max(nextLineage, highestLineage + 1);
+        return glebe;
+    }
+
+    public record SavedLineage(int id, int reach)
+    {
+    }
+
+    public record SavedPlanting(int id, int lineage, Genome genome)
+    {
+    }
+
+    public record SavedCell(long position, int planting, int age)
+    {
+    }
+
+    public List<SavedLineage> savedLineages()
+    {
+        return lineages.values().stream().map(lineage -> new SavedLineage(lineage.id, lineage.reach)).toList();
+    }
+
+    public List<SavedPlanting> savedPlantings()
+    {
+        return plantings.values().stream().map(planting -> new SavedPlanting(planting.id, planting.lineage, planting.genome)).toList();
+    }
+
+    public List<SavedCell> savedCells()
+    {
+        var saved = new ArrayList<SavedCell>(cells.size());
+        for (var entry : cells.long2ObjectEntrySet())
+            saved.add(new SavedCell(entry.getLongKey(), entry.getValue().planting, entry.getValue().age));
+        return saved;
     }
 
     public @Nullable Cell cell(long position)

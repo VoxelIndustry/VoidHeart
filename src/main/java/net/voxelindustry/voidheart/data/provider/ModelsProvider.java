@@ -390,6 +390,23 @@ public class ModelsProvider extends FabricModelProvider
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(RimeContent.RIME_CRUST,
                 plainVariant(CRUST_TEMPLATE.create(RimeContent.RIME_CRUST, crust, generator.modelOutput))));
         registerRimeHazards();
+        registerGlebe();
+    }
+
+    /**
+     * A glebe's carpet, one model per stage of ripeness; the weed and the Trellis are crosses.
+     */
+    private void registerGlebe()
+    {
+        var carpet = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_CARPET;
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(carpet)
+                .with(PropertyDispatch.initial(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.STAGE)
+                        .generate(stage -> plainVariant(ModelTemplates.CARPET.createWithSuffix(carpet, "_" + stage,
+                                new TextureMapping().put(TextureSlot.WOOL, TextureMapping.getBlockTexture(carpet, "_" + stage)), generator.modelOutput)))));
+        generator.createCrossBlock(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.VOID_WEED, BlockModelGenerators.PlantType.NOT_TINTED);
+        var trellis = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.TRELLIS;
+        generator.createCrossBlock(trellis, BlockModelGenerators.PlantType.NOT_TINTED);
+        generator.registerSimpleFlatItemModel(trellis);
     }
 
     /**
@@ -607,6 +624,8 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.STUDY_LEAF, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.FOLIO, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.BLACK_BLOOD, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SICKLE, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.generateFlatItem(VoidHeartItems.PILGRIM_CLOTH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.COVENANT_BANNER, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.TIDE_LENS, ModelTemplates.FLAT_ITEM);

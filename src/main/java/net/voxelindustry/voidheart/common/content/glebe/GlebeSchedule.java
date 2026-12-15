@@ -25,6 +25,11 @@ public final class GlebeSchedule
         due.remove(planting);
     }
 
+    public boolean contains(int planting)
+    {
+        return due.containsKey(planting);
+    }
+
     public int size()
     {
         return due.size();

@@ -7,7 +7,7 @@ import java.util.Locale;
 
 /**
  * What a research is about: making and gathering, useful devices, the repository itself, going elsewhere, what waits in the void, the ley script runes are
- * graved in, or the creatures made at the organ.
+ * graved in, the creatures made at the organ, or the strains bred and set on the ground.
  */
 public enum Constellation implements StringRepresentable
 {
@@ -17,7 +17,8 @@ public enum Constellation implements StringRepresentable
     TRAVEL,
     DEITIES,
     RUNES,
-    ABOMINATIONS;
+    ABOMINATIONS,
+    GLEBE;
 
     public static final Codec<Constellation> CODEC = StringRepresentable.fromEnum(Constellation::values);
 

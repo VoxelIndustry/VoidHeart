@@ -19,6 +19,7 @@ record ConstellationLook(int rgb, int lightRgb, int sigilU)
     private static final ConstellationLook DEITIES   = new ConstellationLook(0xD8586A, 0x4A0E16, 40);
     private static final ConstellationLook RUNES     = new ConstellationLook(0x6FD6C4, 0x17463F, 50);
     private static final ConstellationLook ABOMINATIONS = new ConstellationLook(0xA6C25A, 0x2E3A12, 60);
+    private static final ConstellationLook GLEBE     = new ConstellationLook(0xB08A5C, 0x3A2814, 70);
 
     static ConstellationLook of(Constellation constellation)
     {
@@ -31,6 +32,7 @@ record ConstellationLook(int rgb, int lightRgb, int sigilU)
             case DEITIES -> DEITIES;
             case RUNES -> RUNES;
             case ABOMINATIONS -> ABOMINATIONS;
+            case GLEBE -> GLEBE;
         };
     }
 }

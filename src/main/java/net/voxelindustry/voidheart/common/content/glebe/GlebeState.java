@@ -1,0 +1,322 @@
+package net.voxelindustry.voidheart.common.content.glebe;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Map;
+import java.util.SplittableRandom;
+import java.util.UUID;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * A level's glebes, who planted each lineage and where Trellises stand, saved with the level. Every tick it steps the plantings the shared budget reaches,
+ * only those whose ground is all ticking, and lays what changed as blocks a few at a time.
+ */
+public final class GlebeState extends SavedData
+{
+    private record Saved(int nextPlanting, int nextLineage, List<Glebe.SavedLineage> lineages, List<Glebe.SavedPlanting> plantings,
+                         List<Glebe.SavedCell> cells, Map<String, UUID> owners, List<Long> trellisAt, List<UUID> trellisOwners)
+    {
+        static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.optionalFieldOf("next_planting", 0).forGetter(Saved::nextPlanting),
+                Codec.INT.optionalFieldOf("next_lineage", 0).forGetter(Saved::nextLineage),
+                GlebeCodecs.LINEAGE.listOf().optionalFieldOf("lineages", List.of()).forGetter(Saved::lineages),
+                GlebeCodecs.PLANTING.listOf().optionalFieldOf("plantings", List.of()).forGetter(Saved::plantings),
+                GlebeCodecs.CELLS.optionalFieldOf("cells", List.of()).forGetter(Saved::cells),
+                Codec.unboundedMap(Codec.STRING, UUIDUtil.CODEC).optionalFieldOf("owners", Map.of()).forGetter(Saved::owners),
+                Codec.LONG.listOf().optionalFieldOf("trellis_at", List.of()).forGetter(Saved::trellisAt),
+                UUIDUtil.CODEC.listOf().optionalFieldOf("trellis_owners", List.of()).forGetter(Saved::trellisOwners)
+        ).apply(instance, Saved::new));
+    }
+
+    public static final Codec<GlebeState> CODEC = Saved.CODEC.xmap(GlebeState::new, GlebeState::save);
+
+    public static final SavedDataType<GlebeState> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(MODID, "glebes"), GlebeState::new, CODEC, null);
+
+    private Glebe                              glebe;
+    private final Int2ObjectOpenHashMap<UUID>  owners    = new Int2ObjectOpenHashMap<>();
+    private final Long2ObjectOpenHashMap<UUID> trellises = new Long2ObjectOpenHashMap<>();
+    private final GlebeSchedule                schedule  = new GlebeSchedule();
+    private final ArrayDeque<Glebe.Change>     pending   = new ArrayDeque<>();
+    private final SplittableRandom             random    = new SplittableRandom();
+    private       boolean                      scheduled;
+
+    public GlebeState()
+    {
+        glebe = new Glebe();
+    }
+
+    private GlebeState(Saved saved)
+    {
+        glebe = Glebe.restore(saved.nextPlanting(), saved.nextLineage(), saved.lineages(), saved.plantings(), saved.cells());
+        saved.owners().forEach((lineage, owner) ->
+        {
+            try
+            {
+                int id = Integer.parseInt(lineage);
+                if (glebe.lineage(id) != null)
+                    owners.put(id, owner);
+            }
+            catch (NumberFormatException ignored)
+            {
+            }
+        });
+        for (int i = 0; i < Math.min(saved.trellisAt().size(), saved.trellisOwners().size()); i++)
+            trellises.put((long) saved.trellisAt().get(i), saved.trellisOwners().get(i));
+    }
+
+    private Saved save()
+    {
+        var savedOwners = new java.util.HashMap<String, UUID>();
+        owners.forEach((lineage, owner) -> savedOwners.put(Integer.toString(lineage), owner));
+        var at = new java.util.ArrayList<Long>(trellises.size());
+        var by = new java.util.ArrayList<UUID>(trellises.size());
+        for (var entry : trellises.long2ObjectEntrySet())
+        {
+            at.add(entry.getLongKey());
+            by.add(entry.getValue());
+        }
+        return new Saved(glebe.nextPlanting(), glebe.nextLineage(), glebe.savedLineages(), glebe.savedPlantings(), glebe.savedCells(), savedOwners, at, by);
+    }
+
+    public static GlebeState get(ServerLevel level)
+    {
+        return level.getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    /** Glebes grow anywhere but the dungeons and the Daedalus, the Underway lying under it. */
+    public static boolean growsIn(ServerLevel level)
+    {
+        return level.dimension() != VoidDungeons.WORLD_KEY && level.dimension() != VoidDaedalus.WORLD_KEY;
+    }
+
+    public Glebe glebe()
+    {
+        return glebe;
+    }
+
+    public @Nullable UUID ownerOf(int lineage)
+    {
+        return owners.get(lineage);
+    }
+
+    /** Founds a planting, its first cell laid at once. */
+    public Glebe.Planting plant(ServerLevel level, Genome genome, BlockPos pos, @Nullable UUID owner)
+    {
+        var planting = glebe.plant(genome, pos.asLong());
+        if (owner != null)
+            owners.put(planting.lineage(), owner);
+        schedule.add(planting.id(), level.getGameTime());
+        level.setBlock(pos, GlebeContent.cellState(genome, Glebe.Stage.SPROUT), Block.UPDATE_ALL);
+        setDirty();
+        return planting;
+    }
+
+    /** Forgets a cell whose block went, and looks again round it. */
+    public void lost(BlockPos pos)
+    {
+        if (glebe.cell(pos.asLong()) == null)
+            return;
+        glebe.remove(pos.asLong());
+        forgetGoneLineages();
+        setDirty();
+    }
+
+    public void wake(BlockPos pos)
+    {
+        glebe.wake(pos.asLong());
+    }
+
+    public void setTrellis(BlockPos pos, UUID owner)
+    {
+        trellises.put(pos.asLong(), owner);
+        wakeAround(pos);
+        setDirty();
+    }
+
+    public void removeTrellis(BlockPos pos)
+    {
+        if (trellises.remove(pos.asLong()) != null)
+            setDirty();
+    }
+
+    /** Whether the owner set a Trellis within its reach of the position. */
+    public boolean trellisNear(ServerLevel level, long position, @Nullable UUID owner)
+    {
+        if (owner == null || trellises.isEmpty())
+            return false;
+        int x = BlockPos.getX(position);
+        int y = BlockPos.getY(position);
+        int z = BlockPos.getZ(position);
+        int reach = GlebeBalance.TRELLIS_REACH;
+        for (var entry : trellises.long2ObjectEntrySet())
+        {
+            long at = entry.getLongKey();
+            if (Math.abs(BlockPos.getX(at) - x) > reach || Math.abs(BlockPos.getY(at) - y) > reach || Math.abs(BlockPos.getZ(at) - z) > reach)
+                continue;
+            if (owner.equals(entry.getValue()) && standsAt(level, at))
+                return true;
+        }
+        return false;
+    }
+
+    private static boolean standsAt(ServerLevel level, long at)
+    {
+        var pos = BlockPos.of(at);
+        return !level.isLoaded(pos) || level.getBlockState(pos).is(GlebeContent.TRELLIS);
+    }
+
+    private void wakeAround(BlockPos pos)
+    {
+        int reach = GlebeBalance.TRELLIS_REACH + 1;
+        for (var planting : glebe.plantings())
+        {
+            for (long cell : planting.cells())
+            {
+                if (Math.abs(BlockPos.getX(cell) - pos.getX()) <= reach && Math.abs(BlockPos.getY(cell) - pos.getY()) <= reach
+                        && Math.abs(BlockPos.getZ(cell) - pos.getZ()) <= reach)
+                    glebe.wake(cell);
+            }
+        }
+    }
+
+    public void tick(ServerLevel level)
+    {
+        if (glebe.isEmpty() && pending.isEmpty())
+            return;
+        long now = level.getGameTime();
+        if (!scheduled)
+        {
+            scheduled = true;
+            for (var planting : glebe.plantings())
+                schedule.add(planting.id(), now - random.nextInt(GlebeBalance.STEP_TICKS));
+        }
+
+        lay(level);
+        if (!pending.isEmpty())
+            return;
+
+        var ground = new LevelGlebeGround(level, this);
+        boolean stepped = false;
+        for (int id : schedule.take(now, glebe::cost))
+        {
+            var planting = glebe.planting(id);
+            if (planting == null)
+            {
+                schedule.remove(id);
+                continue;
+            }
+            if (!ticking(level, planting))
+                continue;
+            enqueue(glebe.step(id, ground, random), now);
+            stepped = true;
+        }
+        if (stepped)
+        {
+            forgetGoneLineages();
+            setDirty();
+        }
+        lay(level);
+    }
+
+    /** Steps every planting at once, ignoring the clock and the budget, for review. */
+    public int grow(ServerLevel level, int steps)
+    {
+        var ground = new LevelGlebeGround(level, this);
+        int changed = 0;
+        for (int step = 0; step < steps; step++)
+        {
+            for (var planting : glebe.plantings())
+            {
+                if (glebe.planting(planting.id()) == null || !ticking(level, planting))
+                    continue;
+                var changes = glebe.step(planting.id(), ground, random);
+                changed += changes.size();
+                enqueue(changes, level.getGameTime());
+                while (!pending.isEmpty())
+                    place(level, pending.poll());
+            }
+        }
+        forgetGoneLineages();
+        setDirty();
+        return changed;
+    }
+
+    private static boolean ticking(ServerLevel level, Glebe.Planting planting)
+    {
+        var chunks = new LongOpenHashSet();
+        for (long cell : planting.cells())
+        {
+            long chunk = ChunkPos.pack(BlockPos.getX(cell) >> 4, BlockPos.getZ(cell) >> 4);
+            if (chunks.add(chunk) && !level.shouldTickBlocksAt(chunk))
+                return false;
+        }
+        return true;
+    }
+
+    private void lay(ServerLevel level)
+    {
+        for (int laid = 0; laid < GlebeBalance.CHANGES_PER_TICK && !pending.isEmpty(); laid++)
+            place(level, pending.poll());
+    }
+
+    private void place(ServerLevel level, Glebe.Change change)
+    {
+        var pos = BlockPos.of(change.position());
+        if (!level.isLoaded(pos))
+            return;
+        var current = level.getBlockState(pos);
+        boolean isCell = GlebeContent.isCell(current);
+        var cell = glebe.cell(change.position());
+        if (cell == null || change.planting() == Glebe.NONE)
+        {
+            if (isCell && cell == null)
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            return;
+        }
+        var planting = glebe.planting(cell.planting());
+        if (planting == null)
+            return;
+        if (!isCell && !current.canBeReplaced())
+        {
+            // Something was set here since the glebe looked, so it gives the cell up
+            glebe.remove(change.position());
+            return;
+        }
+        level.setBlock(pos, GlebeContent.cellState(planting.genome(), cell.stage()), Block.UPDATE_ALL);
+    }
+
+    /** Queues a step's changes, counting in any sport it budded off. */
+    private void enqueue(List<Glebe.Change> changes, long now)
+    {
+        for (var change : changes)
+        {
+            if (change.planting() != Glebe.NONE && !schedule.contains(change.planting()) && glebe.planting(change.planting()) != null)
+                schedule.add(change.planting(), now);
+        }
+        pending.addAll(changes);
+    }
+
+    private void forgetGoneLineages()
+    {
+        owners.keySet().removeIf(lineage -> glebe.lineage(lineage) == null);
+    }
+}

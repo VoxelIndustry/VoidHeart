@@ -44,7 +44,11 @@ public final class GlebeBalance
     /** Block changes all glebes may make in one server tick. */
     public static final int CHANGES_PER_TICK = 16;
 
+    /** How far round a Trellis its setter's glebes may grow over built materials, in blocks each way. */
+    public static final int TRELLIS_REACH = 8;
+
     private GlebeBalance()
     {
     }
+
 }

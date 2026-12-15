@@ -251,6 +251,7 @@ public class VoidHeart implements ModInitializer
         AtelierContent.register();
         net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.register();
         net.voxelindustry.voidheart.common.content.creation.CreationContent.register();
+        net.voxelindustry.voidheart.common.content.glebe.GlebeContent.register();
         WorksContent.register();
         net.voxelindustry.voidheart.common.invasion.InvasionContent.register();
 
