@@ -449,6 +449,12 @@ public class VoidHeartClient implements ClientModInitializer
         MenuScreens.register(HoardContent.HOARD_MENU, HoardScreen::new);
         MenuScreens.register(net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceContent.VOID_FURNACE_MENU,
                 net.voxelindustry.voidheart.client.screen.VoidFurnaceScreen::new);
+        MenuScreens.register(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GRAFTING_BENCH_MENU,
+                net.voxelindustry.voidheart.client.screen.GraftingBenchScreen::new);
+        net.voxelindustry.voidheart.common.content.glebe.GraftingBenchMenu.clientKnows = net.voxelindustry.voidheart.client.ResearchUnlocks::knows;
+        net.voxelindustry.voidheart.client.glebe.GlebeTints.register();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_LOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkLoaded);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents.CHUNK_UNLOAD.register(net.voxelindustry.voidheart.common.content.glebe.GlebeShade::chunkUnloaded);
         net.voxelindustry.voidheart.client.render.AnchorDepthProperty.register();
         MenuScreens.register(net.voxelindustry.voidheart.common.content.trawler.TrawlerContent.TRAWLER_MENU,
                 net.voxelindustry.voidheart.client.screen.TrawlerScreen::new);

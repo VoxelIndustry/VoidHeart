@@ -14,13 +14,16 @@ import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeYields;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * What a labourer reaps and how it plants back: a ripe crop, nether wart or cocoa pod is reaped and set again from what it gave; a ripe berry bush is
- * picked; a melon or pumpkin is taken from its stem; sugar cane, cactus and bamboo are cut above their lowest block.
+ * picked; a melon or pumpkin is taken from its stem; sugar cane, cactus and bamboo are cut above their lowest block; a glebe's ripe Fruit cell is picked and
+ * ripens again.
  */
 public final class Harvests
 {
@@ -33,6 +36,8 @@ public final class Harvests
     public static boolean ripe(ServerLevel level, BlockPos pos, BlockState state)
     {
         var block = state.getBlock();
+        if (block instanceof GlebeCellBlock)
+            return GlebeYields.ripeFruit(level, pos, state);
         if (block instanceof CropBlock crop)
             return crop.isMaxAge(state);
         if (block instanceof NetherWartBlock)
@@ -68,6 +73,8 @@ public final class Harvests
     public static List<ItemStack> reap(ServerLevel level, BlockPos pos, BlockState state, Entity reaper)
     {
         var block = state.getBlock();
+        if (block instanceof GlebeCellBlock)
+            return new ArrayList<>(GlebeYields.reapFruit(level, pos));
         if (block instanceof SweetBerryBushBlock)
         {
             var drops = new ArrayList<ItemStack>();

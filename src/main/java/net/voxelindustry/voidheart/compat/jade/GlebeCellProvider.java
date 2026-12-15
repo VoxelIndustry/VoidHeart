@@ -1,0 +1,51 @@
+package net.voxelindustry.voidheart.compat.jade;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
+import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.config.IPluginConfig;
+
+import java.util.Locale;
+
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
+/**
+ * What a glebe cell shows of its strain, read from its block state: how ripe it is, what feeds it and, once grown, what it gives. Its other genes only
+ * show in what it does, or on a scion cut from it.
+ */
+public class GlebeCellProvider implements IBlockComponentProvider
+{
+    private static final Identifier UID = Identifier.fromNamespaceAndPath(MODID, "glebe_cell");
+
+    @Override
+    public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config)
+    {
+        var state = accessor.getBlockState();
+        if (!(state.getBlock() instanceof GlebeCellBlock))
+            return;
+        int stage = state.getValue(GlebeCellBlock.STAGE);
+        tooltip.add(Component.translatable("voidheart.jade.glebe.stage." + stage).withStyle(stage == 2 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+        var feed = Allele.of(Locus.FEED).get(state.getValue(GlebeCellBlock.FEED));
+        tooltip.add(Component.translatable("voidheart.jade.glebe.feed", allele(feed)).withStyle(ChatFormatting.GRAY));
+        var yield = Allele.of(Locus.YIELD).get(state.getValue(GlebeCellBlock.YIELD));
+        if (stage > 0 && yield != Allele.NOTHING)
+            tooltip.add(Component.translatable("voidheart.jade.glebe.yield", allele(yield)).withStyle(ChatFormatting.GRAY));
+    }
+
+    private static Component allele(Allele allele)
+    {
+        return Component.translatable("voidheart.glebe.allele." + allele.name().toLowerCase(Locale.ROOT));
+    }
+
+    @Override
+    public Identifier getUid()
+    {
+        return UID;
+    }
+}

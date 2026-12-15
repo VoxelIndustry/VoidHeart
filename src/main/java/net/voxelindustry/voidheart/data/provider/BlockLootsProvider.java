@@ -202,6 +202,10 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         this.dropSelf(VoidHeartBlocks.STILL_KELP);
         this.dropSelf(VoidHeartBlocks.DRIFT_ALGAE);
         this.dropSelf(VoidHeartBlocks.GLOW_ALGAE);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.TRELLIS);
+        this.dropSelf(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GRAFTING_BENCH);
+        // A root cell is soil the glebe grew through, and gives the dirt back
+        this.dropOther(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_ROOT, net.minecraft.world.level.block.Blocks.DIRT);
         this.dropSelf(VoidHeartBlocks.STILL_ANEMONE);
         this.dropSelf(VoidHeartBlocks.BARNACLE_CRUST);
         add(VoidHeartBlocks.GIANT_TUBE_WORMS, block -> createSinglePropConditionTable(block, DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));

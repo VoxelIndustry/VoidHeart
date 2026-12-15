@@ -1,7 +1,10 @@
 package net.voxelindustry.voidheart.common.content.abomination;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -16,6 +19,8 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeYields;
 import net.voxelindustry.voidheart.common.content.rune.RuneAllies;
 import org.jspecify.annotations.Nullable;
 
@@ -217,6 +222,85 @@ final class AbominationGoals
         {
             if (body.level() instanceof ServerLevel level)
                 body.labour().stop(level);
+        }
+    }
+
+    /** A wounded Flesh creature's: walks to the nearest ripe Nourishing glebe cell of its maker's covenant and grazes it to mend. */
+    static final class Graze extends Goal
+    {
+        private final Abomination body;
+        private @Nullable BlockPos pasture;
+        private int lookIn;
+
+        Graze(Abomination body)
+        {
+            this.body = body;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private boolean hungry()
+        {
+            return body.design().form() == FrameForm.FLESH && body.getHealth() < body.getMaxHealth() * GlebeBalance.GRAZE_BELOW && body.getTarget() == null
+                   && !body.isPassenger() && body.getControllingPassenger() == null && body.movement() != MovementStance.STAY;
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            if (lookIn-- > 0 || !hungry() || !(body.level() instanceof ServerLevel level))
+                return false;
+            lookIn = reducedTickDelay(GlebeBalance.GRAZE_LOOK_TICKS);
+            pasture = GlebeYields.pasture(level, body.blockPosition(), GlebeBalance.GRAZE_REACH, body.makerId());
+            return pasture != null;
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            // Its maker may have parted from the planter while it walked there
+            return pasture != null && hungry() && body.level() instanceof ServerLevel level && GlebeYields.mayGraze(level, pasture, body.makerId());
+        }
+
+        @Override
+        public void start()
+        {
+            if (pasture != null)
+                body.getNavigation().moveTo(pasture.getX() + 0.5, pasture.getY(), pasture.getZ() + 0.5, 1);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick()
+        {
+            return true;
+        }
+
+        @Override
+        public void tick()
+        {
+            if (pasture == null || !(body.level() instanceof ServerLevel level))
+                return;
+            body.getLookControl().setLookAt(pasture.getX() + 0.5, pasture.getY() + 0.5, pasture.getZ() + 0.5);
+            double reach = body.getBbWidth() / 2 + GlebeBalance.GRAZE_MOUTH;
+            if (body.position().distanceToSqr(Vec3.atBottomCenterOf(pasture)) > reach * reach + 1)
+            {
+                if (body.getNavigation().isDone())
+                    pasture = null;
+                return;
+            }
+            body.getNavigation().stop();
+            if (GlebeYields.graze(level, pasture, body.makerId()))
+            {
+                body.heal(body.getMaxHealth() * GlebeBalance.GRAZE_MEND);
+                body.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
+            }
+            pasture = null;
+        }
+
+        @Override
+        public void stop()
+        {
+            pasture = null;
+            body.getNavigation().stop();
         }
     }
 

@@ -1,0 +1,20 @@
+package net.voxelindustry.voidheart.common.content.glebe;
+
+/**
+ * What {@link Glebe} asks of the place it grows in, so its rules stay pure: the level answers it in play, a made-up field in tests and the preview. Positions
+ * are packed as {@code BlockPos.asLong} packs them.
+ */
+public interface GlebeGround
+{
+    /**
+     * Whether a cell of this habit by this lineage's planter could stand at the position: on ground it may grow on, never across salt, and over built
+     * materials only near the planter's own Trellis.
+     */
+    boolean holds(long position, Allele habit, int lineage);
+
+    /** Whether salt lies on the straight way between two positions, so a spore or rhizome can't jump it. */
+    boolean barred(long from, long to);
+
+    /** Whether what this feed allele needs is present at the position. */
+    boolean fed(long position, Allele feed);
+}

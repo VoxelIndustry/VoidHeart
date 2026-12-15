@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_glebe_sap": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:glebe_sap"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:athanor/sour_sap"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_glebe_sap"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:athanor/sour_sap"
+    ]
+  }
+}

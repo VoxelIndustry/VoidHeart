@@ -595,6 +595,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         goalSelector.addGoal(1, new AbominationGoals.Ram(this));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true));
         goalSelector.addGoal(3, new AbominationGoals.Labour(this));
+        goalSelector.addGoal(3, new AbominationGoals.Graze(this));
         goalSelector.addGoal(4, new AbominationGoals.FollowMaker(this));
         goalSelector.addGoal(4, new AbominationGoals.KeepToChime(this));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8));

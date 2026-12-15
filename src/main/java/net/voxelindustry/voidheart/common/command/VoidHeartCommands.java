@@ -38,6 +38,7 @@ public class VoidHeartCommands
         EnergyCommands.register(builder);
         SinCommands.register(builder);
         BlueprintCommands.register(builder);
+        net.voxelindustry.voidheart.common.content.glebe.GlebeCommands.register(builder);
         RuneCommands.register(builder);
         RuneComplexCommands.register(builder);
         SecondHeartCommands.register(builder);
