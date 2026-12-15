@@ -2315,7 +2315,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void refine()
     {
-        if (mayAct() && canRefine())
+        // Shift pours up to ten at a time; the server refuses each one the repository can't pay
+        int times = minecraft.hasShiftDown() ? 10 : 1;
+        for (int i = 0; i < times && mayAct() && canRefine(); i++)
             send(Action.Kind.BUY_INSIGHT, null);
     }
 
