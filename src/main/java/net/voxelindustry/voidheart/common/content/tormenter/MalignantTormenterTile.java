@@ -27,7 +27,7 @@ import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import org.jetbrains.annotations.Nullable;
 
-public class MalignantTormenterTile extends TileBase
+public class MalignantTormenterTile extends TileBase implements net.voxelindustry.voidheart.common.energy.PulseStruck
 {
     public static final int LOOT_INTERVAL_TICKS = TormenterBalance.TORMENT_INTERVAL;
 
@@ -252,5 +252,15 @@ public class MalignantTormenterTile extends TileBase
         }
         if (credit > 0)
             nbt.putLong("voidCredit", credit);
+    }
+
+    /**
+     * A failed reactor's pulse loses what it had drawn toward its next harvest.
+     */
+    @Override
+    public void struckByPulse()
+    {
+        credit = 0;
+        setChanged();
     }
 }

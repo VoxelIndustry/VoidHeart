@@ -460,6 +460,8 @@
     "voidheart:stasis_field",
     "voidheart:grafting_bench",
     "voidheart:officiant",
+    "voidheart:keep_masonry",
+    "voidheart:keep_paving",
     "voidheart:boundless_vessel",
     "voidheart:small_azurium_bundle",
     "voidheart:medium_azurium_bundle",
@@ -505,6 +507,7 @@
     "voidheart:salt_chandelier",
     "voidheart:breach_gristle",
     "voidheart:breach_bone",
-    "voidheart:rib_bone"
+    "voidheart:rib_bone",
+    "voidheart:outpost_beacon"
   ]
 }

@@ -2,7 +2,9 @@ package net.voxelindustry.voidheart.common.energy.fissure;
 
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScars;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -26,6 +28,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
@@ -51,6 +54,8 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
 
     // Saved and synced
     private float width        = 1;
+    /** Whoever tore it open, or for a wound the one who lit the reactor that failed: the taint it seeps into the line is theirs. */
+    private @Nullable UUID owner;
     private float seepFrom;
     private long  seepSince    = -1;
     // How fast the seep spreads, slowed by the Seep-fed glebe drawing on it
@@ -158,6 +163,23 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
     /**
      * One step wider: more output, a larger seep spreading on from where it stood, and a dearer closing. Contravoid already paid is kept.
      */
+    /**
+     * Makes the player its owner, unless it has one: the taint it causes is theirs.
+     */
+    public void claim(UUID player)
+    {
+        if (owner == null)
+        {
+            owner = player;
+            setChanged();
+        }
+    }
+
+    public @Nullable UUID owner()
+    {
+        return owner;
+    }
+
     void widen(ServerLevel level)
     {
         long now = level.getGameTime();
@@ -247,7 +269,7 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         if (perMinute > 0 && VoidGrid.inScouredField(level, nearestOnLine(line.get())))
             perMinute *= VoidFissureBalance.SCOURED_SEEP;
         if (perMinute > 0)
-            Ley.addTaint(level, line.get().from(), perMinute * TAINT_TICKS / SeepMath.TICKS_PER_MINUTE);
+            Ley.addTaint(level, line.get().from(), perMinute * TAINT_TICKS / SeepMath.TICKS_PER_MINUTE, owner);
     }
 
     /**
@@ -397,7 +419,7 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
      */
     public int pay(int amount)
     {
-        if (isClosing() || amount <= 0 || !(level instanceof ServerLevel server))
+        if (isClosing() || amount <= 0 || !(level instanceof ServerLevel server) || waitsOnDeadZone())
             return 0;
         var taken = Math.min(amount, cost() - paid);
         if (taken <= 0)
@@ -422,7 +444,15 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
     @Override
     public int spaceFor(EssenceType type)
     {
-        return type == EssenceRegistry.CONTRAVOID && !isClosing() ? Math.max(0, cost() - paid) : 0;
+        return type == EssenceRegistry.CONTRAVOID && !isClosing() && !waitsOnDeadZone() ? Math.max(0, cost() - paid) : 0;
+    }
+
+    /**
+     * A wound left by a failed reactor takes nothing while the dead zone around it stands.
+     */
+    public boolean waitsOnDeadZone()
+    {
+        return isWound() && level instanceof ServerLevel server && ReactorScars.inDeadZone(server, worldPosition);
     }
 
     @Override
@@ -503,6 +533,7 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         outputTarget = nbt.read("outputTarget", BlockPos.CODEC).orElse(null);
         activity = Math.clamp(nbt.getIntOr("activity", 0), 0, ACTIVITY_STEPS);
         confined = nbt.getBooleanOr("confined", false);
+        owner = nbt.read("owner", UUIDUtil.CODEC).orElse(null);
     }
 
     @Override
@@ -523,6 +554,7 @@ public class VoidFissureTile extends TileBase implements IEssenceReceiver
         nbt.putInt("activity", activity);
         if (confined)
             nbt.putBoolean("confined", true);
+        nbt.storeNullable("owner", UUIDUtil.CODEC, owner);
     }
 
     /**

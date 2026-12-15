@@ -65,12 +65,18 @@ public record RuneTempering(float strength, float duration, float range, float r
         }
         for (var temper : tempers)
             corruption += RuneBalance.corruption(temper);
-        return new RuneTempering(strength, duration, range, rest, speed, harms, spares, wrung, bites, corruption);
+        var tempering = new RuneTempering(strength, duration, range, rest, speed, harms, spares, wrung, bites, corruption);
+        // An addon's tempers stretch it after the mod's own
+        for (var temper : tempers)
+            if (temper.temper() != null)
+                tempering = temper.temper().temper(tempering, inVoid);
+        return tempering;
     }
 
+    /** As {@link #of(Set, boolean)}, then stretched by an addon's form as by one more temper. */
     public static RuneTempering of(RuneEffects.Cast cast, boolean inVoid)
     {
-        return of(cast.tempers(), inVoid);
+        return cast.form().form().temper(of(cast.tempers(), inVoid));
     }
 
     public int ticks(int base)

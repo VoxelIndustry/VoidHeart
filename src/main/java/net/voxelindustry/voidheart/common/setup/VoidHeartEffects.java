@@ -94,6 +94,15 @@ public final class VoidHeartEffects
             Identifier.fromNamespaceAndPath(MODID, "deafened"),
             new DisplayEffect(MobEffectCategory.HARMFUL, DEAFENED_COLOR));
 
+    private static final int VOID_STALL_COLOR = 0xC8323A;
+
+    /**
+     * Void Stall, from a failed reactor's pulse: its bearer's void-powered gear draws nothing and runs nothing until it wears off.
+     */
+    public static final Holder<MobEffect> VOID_STALL = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
+            Identifier.fromNamespaceAndPath(MODID, "void_stall"),
+            new DisplayEffect(MobEffectCategory.HARMFUL, VOID_STALL_COLOR));
+
     private static final int CORRODED_COLOR = 0xB4C23C;
 
     public static final Holder<MobEffect> CORRODED = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,

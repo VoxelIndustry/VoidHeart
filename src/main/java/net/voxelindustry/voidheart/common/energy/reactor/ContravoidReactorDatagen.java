@@ -2,7 +2,12 @@ package net.voxelindustry.voidheart.common.energy.reactor;
 
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.model.ModelLocationUtils;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
@@ -18,6 +23,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.data.energy.EnergyRecipes;
 import net.voxelindustry.voidheart.data.energy.EnergyTags;
 
+import static net.minecraft.client.data.models.BlockModelGenerators.plainModel;
 import static net.minecraft.client.data.models.BlockModelGenerators.plainVariant;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -51,6 +57,45 @@ public final class ContravoidReactorDatagen
                 .put(TextureSlot.TOP, top)
                 .put(TextureSlot.BOTTOM, top), generators.modelOutput);
         generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(ContravoidReactorContent.REACTOR_INTAKE, plainVariant(intake)));
+
+        woundFire(generators);
+    }
+
+    /**
+     * The wildfire is laid out as vanilla fire is, on the floor or clinging to what it burns, in the wisps' green flames.
+     */
+    private static void woundFire(BlockModelGenerators generators)
+    {
+        var block = ContravoidReactorContent.WOUND_FIRE;
+        var fire0 = new TextureMapping().put(TextureSlot.FIRE, texture("funerary_fire_0"));
+        var fire1 = new TextureMapping().put(TextureSlot.FIRE, texture("funerary_fire_1"));
+        var output = generators.modelOutput;
+        var floor = BlockModelGenerators.variants(
+                plainModel(ModelTemplates.FIRE_FLOOR.create(ModelLocationUtils.getModelLocation(block, "_floor0"), fire0, output)),
+                plainModel(ModelTemplates.FIRE_FLOOR.create(ModelLocationUtils.getModelLocation(block, "_floor1"), fire1, output)));
+        var side = BlockModelGenerators.variants(
+                plainModel(ModelTemplates.FIRE_SIDE.create(ModelLocationUtils.getModelLocation(block, "_side0"), fire0, output)),
+                plainModel(ModelTemplates.FIRE_SIDE.create(ModelLocationUtils.getModelLocation(block, "_side1"), fire1, output)),
+                plainModel(ModelTemplates.FIRE_SIDE_ALT.create(ModelLocationUtils.getModelLocation(block, "_side_alt0"), fire0, output)),
+                plainModel(ModelTemplates.FIRE_SIDE_ALT.create(ModelLocationUtils.getModelLocation(block, "_side_alt1"), fire1, output)));
+        var up = BlockModelGenerators.variants(
+                plainModel(ModelTemplates.FIRE_UP.create(ModelLocationUtils.getModelLocation(block, "_up0"), fire0, output)),
+                plainModel(ModelTemplates.FIRE_UP.create(ModelLocationUtils.getModelLocation(block, "_up1"), fire1, output)),
+                plainModel(ModelTemplates.FIRE_UP_ALT.create(ModelLocationUtils.getModelLocation(block, "_up_alt0"), fire0, output)),
+                plainModel(ModelTemplates.FIRE_UP_ALT.create(ModelLocationUtils.getModelLocation(block, "_up_alt1"), fire1, output)));
+        var noSides = BlockModelGenerators.condition()
+                .term(BlockStateProperties.NORTH, false)
+                .term(BlockStateProperties.EAST, false)
+                .term(BlockStateProperties.SOUTH, false)
+                .term(BlockStateProperties.WEST, false)
+                .term(BlockStateProperties.UP, false);
+        generators.blockStateOutput.accept(MultiPartGenerator.multiPart(block)
+                .with(noSides, floor)
+                .with(BlockModelGenerators.or(BlockModelGenerators.condition().term(BlockStateProperties.NORTH, true), noSides), side)
+                .with(BlockModelGenerators.or(BlockModelGenerators.condition().term(BlockStateProperties.EAST, true), noSides), side.with(BlockModelGenerators.Y_ROT_90))
+                .with(BlockModelGenerators.or(BlockModelGenerators.condition().term(BlockStateProperties.SOUTH, true), noSides), side.with(BlockModelGenerators.Y_ROT_180))
+                .with(BlockModelGenerators.or(BlockModelGenerators.condition().term(BlockStateProperties.WEST, true), noSides), side.with(BlockModelGenerators.Y_ROT_270))
+                .with(BlockModelGenerators.condition().term(BlockStateProperties.UP, true), up));
     }
 
     public static void itemModels(ItemModelGenerators generators)
@@ -58,6 +103,9 @@ public final class ContravoidReactorDatagen
         generators.itemModelOutput.accept(ContravoidReactorContent.CONTRAVOID_REACTOR_CORE.asItem(), ItemModelUtils.plainModel(model("block/contravoid_reactor_core")));
         generators.itemModelOutput.accept(ContravoidReactorContent.REACTOR_CONTAINMENT.asItem(), ItemModelUtils.plainModel(model("block/reactor_containment")));
         generators.itemModelOutput.accept(ContravoidReactorContent.REACTOR_INTAKE.asItem(), ItemModelUtils.plainModel(model("block/reactor_intake")));
+        generators.itemModelOutput.accept(ContravoidReactorContent.WOUND_FIRE.asItem(),
+                ItemModelUtils.plainModel(ModelTemplates.FLAT_ITEM.create(ContravoidReactorContent.WOUND_FIRE.asItem(),
+                        TextureMapping.layer0(texture("funerary_fire_0")), generators.modelOutput)));
     }
 
     /**
@@ -99,10 +147,13 @@ public final class ContravoidReactorDatagen
         loot.dropSelf(ContravoidReactorContent.REACTOR_CONTAINMENT);
         // The intake's getDrops keeps its fuel on the item, this table stands for the plain drop
         loot.dropSelf(ContravoidReactorContent.REACTOR_INTAKE);
+        loot.add(ContravoidReactorContent.WOUND_FIRE, LootTable.lootTable());
     }
 
     public static void tags(EnergyTags tags)
     {
+        // Fire to the game: punched out, drowned and walked through as fire is
+        tags.builder(BlockTags.FIRE).add(ContravoidReactorContent.WOUND_FIRE.builtInRegistryHolder().key());
     }
 
     private static Material texture(String name)

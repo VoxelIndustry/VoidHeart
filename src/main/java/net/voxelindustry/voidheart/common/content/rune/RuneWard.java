@@ -36,7 +36,7 @@ import java.util.Set;
 public class RuneWard extends Entity
 {
     /** How high above its ground a field reaches. */
-    static final double         HEIGHT       = 2.5;
+    public static final double  HEIGHT       = 2.5;
     /** The widest a field can be, Deep included, so searches for the fields around a point reach them all. */
     private static final double WIDEST       = RuneBalance.WARD_WIDEST;
 
@@ -60,7 +60,7 @@ public class RuneWard extends Entity
     {
         this(RuneContent.RUNE_WARD, act.level());
         this.act = act;
-        entityData.set(ELEMENT, act.element().ordinal());
+        entityData.set(ELEMENT, Glyphs.rawId(act.element()));
         entityData.set(HOLE, hole);
         entityData.set(RADIUS, (float) Math.min(WIDEST, act.tempering().reach(hole ? BlightBalance.HOLE_PULL_RANGE : RuneBalance.WARD_RADIUS)));
         entityData.set(LIFETIME, act.tempering().ticks(hole ? RuneBalance.HOLE_TICKS : RuneBalance.WARD_TICKS));
@@ -201,8 +201,7 @@ public class RuneWard extends Entity
 
     public Glyph element()
     {
-        var glyphs = Glyph.values();
-        return glyphs[Math.floorMod(entityData.get(ELEMENT), glyphs.length)];
+        return Glyphs.byRawId(entityData.get(ELEMENT));
     }
 
     public double radius()
@@ -218,7 +217,7 @@ public class RuneWard extends Entity
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
-        builder.define(ELEMENT, Glyph.FIERY.ordinal());
+        builder.define(ELEMENT, Glyphs.rawId(Glyph.FIERY));
         builder.define(RADIUS, (float) RuneBalance.WARD_RADIUS);
         builder.define(HOLE, false);
         builder.define(LIFETIME, RuneBalance.WARD_TICKS);

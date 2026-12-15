@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
+import static net.voxelindustry.voidheart.VoidHeart.LOGGER;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
@@ -98,6 +99,33 @@ public final class Litanies
         var found = new HashMap<Identifier, Litany>();
         registries.lookup(REGISTRY).ifPresent(lookup -> lookup.listElements().forEach(entry -> found.put(entry.key().identifier(), entry.value())));
         arrangements = Map.copyOf(found);
+        for (var clash : clashes(found))
+            LOGGER.warning("Litanies " + clash + " are one arrangement; only the first answers");
+    }
+
+    /**
+     * Litanies sharing one arrangement, each group in the order they are matched, for warning of all but the first never answering.
+     */
+    static List<List<Identifier>> clashes(Map<Identifier, Litany> litanies)
+    {
+        var byArrangement = new java.util.LinkedHashMap<Litany, List<Identifier>>();
+        litanies.keySet().stream().sorted(Litanies::byId).forEach(id -> byArrangement.computeIfAbsent(litanies.get(id), any -> new java.util.ArrayList<>()).add(id));
+        return byArrangement.values().stream().filter(ids -> ids.size() > 1).toList();
+    }
+
+    private static int byId(net.minecraft.core.Holder.Reference<Litany> one, net.minecraft.core.Holder.Reference<Litany> other)
+    {
+        return byId(one.key().identifier(), other.key().identifier());
+    }
+
+    /** The mod's own first, then by id. */
+    static int byId(Identifier one, Identifier other)
+    {
+        boolean ownOne = one.getNamespace().equals(MODID);
+        boolean ownOther = other.getNamespace().equals(MODID);
+        if (ownOne != ownOther)
+            return ownOne ? -1 : 1;
+        return one.toString().compareTo(other.toString());
     }
 
     /**
@@ -146,7 +174,8 @@ public final class Litanies
         var lookup = registries.lookup(REGISTRY);
         if (lookup.isEmpty())
             return null;
-        for (var entry : lookup.get().listElements().toList())
+        // In a fixed order, the mod's own first, so two addons' litanies of one arrangement always settle the same way
+        for (var entry : lookup.get().listElements().sorted(Litanies::byId).toList())
         {
             var id = entry.key().identifier();
             var cast = CASTS.get(id);
@@ -174,6 +203,18 @@ public final class Litanies
     public static Component name(Identifier litany)
     {
         return Component.translatable("litany." + litany.getNamespace() + "." + litany.getPath());
+    }
+
+    /** The key of what its research page says it does: {@code <namespace>.page.litany.<path>}. */
+    public static String pageKey(Identifier litany)
+    {
+        return litany.getNamespace() + ".page.litany." + litany.getPath();
+    }
+
+    /** The key of what the Graving Table foretells it does: {@code <namespace>.foretell.litany.does.<path>}. */
+    public static String doesKey(Identifier litany)
+    {
+        return litany.getNamespace() + ".foretell.litany.does." + litany.getPath();
     }
 
     private static Set<Identifier> known(MinecraftServer server, UUID player)

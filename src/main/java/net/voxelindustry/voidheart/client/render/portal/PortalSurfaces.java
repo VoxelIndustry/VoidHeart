@@ -41,6 +41,9 @@ public final class PortalSurfaces
     /** Ink and sparks thrown from a torn surface, per block of its opening. */
     private static final float  TEAR_INK     = 0.35F;
     private static final float  TEAR_SPARKS  = 1.2F;
+    /** A shudder: how far an open surface tears and how long it takes to tear and mend, when a reactor's blast goes through it. */
+    private static final float  SHUDDER_TEAR  = 0.35F;
+    private static final float  SHUDDER_TICKS = 20;
 
     static final Map<BlockPos, Surface> SURFACES = new HashMap<>();
     private static final RandomSource RANDOM = RandomSource.create();
@@ -60,6 +63,8 @@ public final class PortalSurfaces
         /** How it looked when it began closing, which closing never goes past, so an opening cut short doesn't jump open first. */
         PortalSurfaceTimeline.@Nullable Look closingFrom;
         long humAt;
+        /** When a shudder started, or never. */
+        long shudderStart = Long.MIN_VALUE / 2;
 
         Surface(BlockPos core, PortalFormerState shape, Phase phase)
         {
@@ -80,6 +85,9 @@ public final class PortalSurfaces
         PortalSurfaceTimeline.Look look(float partialTicks)
         {
             var look = PortalSurfaceTimeline.at(phase, age(partialTicks));
+            var shudder = (ticks - shudderStart + partialTicks) / SHUDDER_TICKS;
+            if (phase == Phase.OPEN && shudder >= 0 && shudder < 1)
+                look = new PortalSurfaceTimeline.Look(look.rim(), look.spread(), look.sight(), SHUDDER_TEAR * (1 - Math.abs(2 * shudder - 1)));
             if (closingFrom == null)
                 return look;
             return new PortalSurfaceTimeline.Look(Math.min(look.rim(), closingFrom.rim()), Math.min(look.spread(), closingFrom.spread()),
@@ -271,6 +279,16 @@ public final class PortalSurfaces
     /**
      * Whether the portal whose core is here shows its far side yet, for tests.
      */
+    /**
+     * Tears an open surface part way and mends it, as a reactor's blast goes through it. Does nothing to a core with no open surface.
+     */
+    public static void shudder(BlockPos core)
+    {
+        var surface = SURFACES.get(core);
+        if (surface != null && surface.phase == Phase.OPEN)
+            surface.shudderStart = ticks;
+    }
+
     public static boolean seesThrough(BlockPos core)
     {
         var surface = SURFACES.get(core);

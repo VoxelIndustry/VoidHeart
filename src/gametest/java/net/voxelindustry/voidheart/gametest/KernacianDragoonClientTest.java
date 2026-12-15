@@ -94,6 +94,7 @@ public class KernacianDragoonClientTest implements FabricClientGameTest
             checkClimbPile(context, server);
             checkClimbLip(context, server);
             checkClimbLedge(context, server);
+            checkTerrainFire(context, server);
             checkDrops(context, server);
 
             context.getInput().pressKey(InputConstants.KEY_F1);
@@ -721,6 +722,43 @@ public class KernacianDragoonClientTest implements FabricClientGameTest
     // ---------------------------------------------------------------------------------------------
     // Drops and saved state
     // ---------------------------------------------------------------------------------------------
+
+    /** Lava, a fire block and magma are only a floor to a boss, and neither burns nor ignites it, while an ordinary blow still hurts it. */
+    private static void checkTerrainFire(ClientGameTestContext context, TestServerContext server)
+    {
+        double x = BEAM_X + 160;
+        arrive(context, server, x);
+        server.runCommand("gamemode creative @a");
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var bosses = List.<net.minecraft.world.entity.EntityType<? extends LivingEntity>>of(VoidHeartEntities.KERNACIAN_DRAGOON, VoidHeartEntities.DULLAHAN,
+                    VoidHeartEntities.VILE_FLESH_MASS, VoidHeartEntities.STOKER, VoidHeartEntities.MARSHAL, VoidHeartEntities.GUNLAYER, VoidHeartEntities.INGROWN);
+            for (var type : bosses)
+            {
+                var boss = type.create(level, EntitySpawnReason.COMMAND);
+                boss.snapTo(x + 0.5, FEET, 30.5, 0, 0);
+                ((net.minecraft.world.entity.Mob) boss).setNoAi(true);
+                level.addFreshEntity(boss);
+                var start = boss.getHealth();
+                for (var damage : List.of(DamageTypes.LAVA, DamageTypes.IN_FIRE, DamageTypes.HOT_FLOOR))
+                {
+                    var source = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(damage));
+                    expect(!boss.hurtServer(level, source, 20), type + " should take no " + damage.identifier());
+                }
+                boss.lavaHurt();
+                boss.lavaIgnite();
+                net.minecraft.world.level.block.BaseFireBlock.fireIgnite(boss);
+                expect(!boss.isOnFire(), "Lava should not set " + type + " alight");
+                expect(boss.getHealth() == start, "Terrain fire should leave " + type + " 's health alone");
+                var blow = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.MOB_ATTACK));
+                // The posted security heads sleep and take no blows, so only the dragoon shows that blows still land
+                if (type == VoidHeartEntities.KERNACIAN_DRAGOON)
+                    expect(boss.hurtServer(level, blow, 5), "An ordinary blow should still hurt " + type);
+                boss.discard();
+            }
+        });
+    }
 
     private static void checkDrops(ClientGameTestContext context, TestServerContext server)
     {

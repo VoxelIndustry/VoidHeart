@@ -278,7 +278,11 @@ public class VoidHeartClient implements ClientModInitializer
         // Leaving a world stops its sounds without a last tick, so the hums it played are forgotten with it
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> net.voxelindustry.voidheart.client.sound.MachineHum.clear());
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.BREACH_CORE_TILE, net.voxelindustry.voidheart.client.render.invasion.BreachTearRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.KEEP_TEAR_TILE, net.voxelindustry.voidheart.client.render.invasion.KeepTearRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.OUTPOST_BEACON_TILE, net.voxelindustry.voidheart.client.render.invasion.OutpostBeamRender::new);
         net.voxelindustry.voidheart.client.render.invasion.InvasionClient.register();
+        net.voxelindustry.voidheart.client.render.keep.RisingPieceRender.register();
+        net.voxelindustry.voidheart.client.render.keep.HallFoldRender.register();
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.TUBE_LATTICE_TILE,
                 net.voxelindustry.voidheart.client.render.atelier.TubeLatticeRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.atelier.AtelierContent.ATELIER_LOCK_TILE,
@@ -578,7 +582,11 @@ public class VoidHeartClient implements ClientModInitializer
                 screen.setTerrain(payload);
         });
         ClientPlayNetworking.registerGlobalReceiver(Litanies.Known.TYPE, (payload, context) -> Litanies.accept(payload));
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> Litanies.remember(handler.registryAccess()));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+        {
+            Litanies.remember(handler.registryAccess());
+            net.voxelindustry.voidheart.common.content.research.Constellations.remember(handler.registryAccess(), null);
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
         {
             net.voxelindustry.voidheart.client.ResearchUnlocks.clear();
@@ -801,5 +809,8 @@ public class VoidHeartClient implements ClientModInitializer
                 new AsphodelMoteParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(VoidHeart.FUNERARY_FLAME_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new FuneraryFlameParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+
+        // Last, so addons find every look of the mod set up
+        net.voxelindustry.voidheart.client.ClientAddons.register();
     }
 }

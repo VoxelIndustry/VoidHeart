@@ -54,7 +54,7 @@ import java.util.UUID;
  * A batch an Officiant lays carries a ticket. Anything else touching the slots tears it up, so a hand or a hopper's items are never taken for the
  * batch's result. What the Officiant smelts gives no experience; only what a player smelts does, taken from the output like a furnace's.
  */
-public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEssenceReceiver
+public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEssenceReceiver, net.voxelindustry.voidheart.common.energy.PulseStruck
 {
     public static final int INPUT  = 0;
     public static final int OUTPUT = 1;
@@ -680,5 +680,16 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
         }
         tag.store("recipes_used", RECIPES_USED_CODEC, recipesUsed);
         tag.putInt("power", power.ordinal());
+    }
+
+    /**
+     * A failed reactor's pulse undoes the item cooking, whose Fiery comes back, and lets the heat out.
+     */
+    @Override
+    public void struckByPulse()
+    {
+        resetCook();
+        heat = 0;
+        setChanged();
     }
 }

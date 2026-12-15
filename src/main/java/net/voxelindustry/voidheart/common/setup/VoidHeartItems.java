@@ -273,6 +273,12 @@ public class VoidHeartItems
         registerSpawnEgg("fallen_novice", VoidHeartEntities.FALLEN_NOVICE);
         registerSpawnEgg("fallen_adept", VoidHeartEntities.FALLEN_ADEPT);
         registerSpawnEgg("fallen_elder", VoidHeartEntities.FALLEN_ELDER);
+        registerSpawnEgg("fallen_guard", VoidHeartEntities.FALLEN_GUARD);
+        registerSpawnEgg("fallen_hallebardier", VoidHeartEntities.FALLEN_HALLEBARDIER);
+        registerSpawnEgg("fallen_knight", VoidHeartEntities.FALLEN_KNIGHT);
+        registerSpawnEgg("apostle", VoidHeartEntities.APOSTLE);
+        registerSpawnEgg("wyvern", VoidHeartEntities.WYVERN);
+        registerSpawnEgg("keep_sapper", VoidHeartEntities.KEEP_SAPPER);
         registerSpawnEgg("eye_maw", VoidHeartEntities.EYE_MAW);
         registerSpawnEgg("large_eye_maw", VoidHeartEntities.LARGE_EYE_MAW);
         registerSpawnEgg("arcane_eye", VoidHeartEntities.ARCANE_EYE);
@@ -335,7 +341,12 @@ public class VoidHeartItems
 
     public static <T extends Item> T registerItem(String name, Function<Properties, T> factory)
     {
-        var identifier = Identifier.fromNamespaceAndPath(VoidHeart.MODID, name);
+        return registerItem(Identifier.fromNamespaceAndPath(VoidHeart.MODID, name), factory);
+    }
+
+    /** Registers an item the mod makes under another namespace, an addon's frame of its own form. */
+    public static <T extends Item> T registerItem(Identifier identifier, Function<Properties, T> factory)
+    {
         var item = Registry.register(BuiltInRegistries.ITEM, identifier, factory.apply(new Properties().setId(ResourceKey.create(Registries.ITEM, identifier))));
         CREATIVE_TAB_ITEMS.add(item);
         return item;

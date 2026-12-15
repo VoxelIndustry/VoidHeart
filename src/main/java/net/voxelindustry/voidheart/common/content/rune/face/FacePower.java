@@ -29,7 +29,7 @@ public final class FacePower
 
     private final int                    complex;
     private final UUID                   owner;
-    private final EnumMap<Glyph, Integer> charge = new EnumMap<>(Glyph.class);
+    private final java.util.TreeMap<Glyph, Integer> charge = new java.util.TreeMap<>();
     private       int                    ink;
 
     public FacePower(int complex, UUID owner, Map<Glyph, Integer> charge)

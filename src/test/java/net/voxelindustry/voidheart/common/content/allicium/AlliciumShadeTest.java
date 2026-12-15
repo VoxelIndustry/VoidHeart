@@ -81,4 +81,24 @@ class AlliciumShadeTest
         assertEquals(15, AlliciumShade.shaded(sources, -5, 70, 40, 15));
         assertNull(sources.remove(-5, 70, 40));
     }
+
+    @Test
+    void onlyASourceThatDarkensTheSkyShadesSkyLight()
+    {
+        var sources = new AlliciumShade.Sources();
+        sources.add(new AlliciumShade.Source(0, 64, 0, BundleSize.LARGE));
+        assertFalse(sources.darkensSky(), "A bundle leaves the sky alone");
+        assertEquals(15, AlliciumShade.shaded(sources, 0, 64, 0, 15, true));
+        assertEquals(0, AlliciumShade.shaded(sources, 0, 64, 0, 15, false));
+
+        var scar = new AlliciumShade.Source(40, 64, 0, 24, 6, true);
+        sources.add(scar);
+        assertTrue(sources.darkensSky());
+        assertEquals(0, AlliciumShade.shaded(sources, 45, 64, 0, 15, true), "Within its core the sky is wholly dark");
+        assertEquals(15, AlliciumShade.shaded(sources, 64, 64, 0, 15, true), "At its reach the sky is whole");
+        assertTrue(AlliciumShade.shaded(sources, 55, 64, 0, 15, true) > 0 && AlliciumShade.shaded(sources, 55, 64, 0, 15, true) < 15);
+
+        sources.remove(scar);
+        assertFalse(sources.darkensSky(), "Taken out, it leaves the sky alone again");
+    }
 }

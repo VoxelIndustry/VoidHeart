@@ -211,6 +211,7 @@ public class LeySpikeClientTest implements FabricClientGameTest
                     "The spike should be driven in at a slight lean, leans " + spike.leanDegrees());
             expect(spike.setting() == LeySpikeBalance.DEFAULT_SETTING, "A new spike should bleed lightly");
             expect(spike.node(level).orElse(-1) == scene.node.id(), "The spike should bleed the node it stands on");
+            expect(player(minecraft).getUUID().equals(spike.owner()), "The spike should belong to whoever placed it, belongs to " + spike.owner());
             player(minecraft).getInventory().setItem(0, ItemStack.EMPTY);
         });
     }
@@ -467,6 +468,11 @@ public class LeySpikeClientTest implements FabricClientGameTest
         expect(full < 6, "Two minutes at the full rate should give about 3.9 taint, the node holds " + full);
         server.runOnServer(minecraft ->
         {
+            // The only converter on the node is the placer's, so the whole of its taint is theirs
+            var state = LeyTaintState.get(minecraft.overworld());
+            double named = state.ledger().shares(scene.node.id()).getDouble(player(minecraft).getUUID());
+            float taint = state.taint(scene.node.id());
+            expect(Math.abs(named - taint) < taint * 0.02, "The spike's taint should name its placer for all " + taint + ", names them for " + named);
             var held = collector(minecraft, scene).storage().amount();
             expect(held > 0, "Once the node is tainted the collector should fill with Contravoid, it holds " + held);
         });

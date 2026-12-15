@@ -23,6 +23,10 @@ import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.Wounds;
+import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
+import net.voxelindustry.voidheart.common.content.abomination.graven.HideRules;
+import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
+import net.voxelindustry.voidheart.common.content.rune.RuneCasting;
 
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -41,32 +45,35 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  */
 public class AbominationRender extends MobRenderer<Abomination, AbominationRenderState, AbominationModel>
 {
-    private static final Map<FrameForm, Map<BloodTier, Identifier>> TEXTURES = new EnumMap<>(FrameForm.class);
+    // A form's skins lie in its own namespace: <path>.png for the maker's blood, <path>_<blood>.png for the others, and wounds/<path>_<stage>.png
+    private static final Map<FrameForm, Map<BloodTier, Identifier>> TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<FrameForm, Identifier[]>               WOUNDS   = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Identifier[]                               PATCHES  = new Identifier[Wounds.DEEPEST + 1];
 
-    static
+    private static Map<BloodTier, Identifier> skins(FrameForm form)
     {
-        for (var form : FrameForm.values())
+        return TEXTURES.computeIfAbsent(form, key ->
         {
             var byBlood = new EnumMap<BloodTier, Identifier>(BloodTier.class);
             for (var blood : BloodTier.values())
-                byBlood.put(blood, Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/" + form.getSerializedName()
-                        + (blood == BloodTier.MAKER ? "" : "_" + blood.getSerializedName()) + ".png"));
-            TEXTURES.put(form, byBlood);
-        }
+                byBlood.put(blood, key.texture(key.id().getPath() + (blood == BloodTier.MAKER ? "" : "_" + blood.getSerializedName()) + ".png"));
+            return byBlood;
+        });
     }
 
-    private static final Map<FrameForm, Identifier[]> WOUNDS  = new EnumMap<>(FrameForm.class);
-    private static final Identifier[]                 PATCHES = new Identifier[Wounds.DEEPEST + 1];
-
-    static
+    private static Identifier[] wounds(FrameForm form)
     {
-        for (var form : FrameForm.values())
+        return WOUNDS.computeIfAbsent(form, key ->
         {
             var stages = new Identifier[Wounds.DEEPEST + 1];
             for (int stage = 1; stage <= Wounds.DEEPEST; stage++)
-                stages[stage] = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/wounds/" + form.getSerializedName() + "_" + stage + ".png");
-            WOUNDS.put(form, stages);
-        }
+                stages[stage] = key.texture("wounds/" + key.id().getPath() + "_" + stage + ".png");
+            return stages;
+        });
+    }
+
+    static
+    {
         for (int stage = 1; stage <= Wounds.DEEPEST; stage++)
             PATCHES[stage] = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/wounds/metal_patched_" + stage + ".png");
     }
@@ -77,10 +84,29 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
     private static final float PULSE_TICKS = 70;
     private static final float PULSE_FLOOR = 0.35F;
 
+    /**
+     * A Graven Mark's cuts in the hide, one sheet per mark so marks never share a cut, and their glow, white so each takes its element's colour. The glow is
+     * an {@code eyes} pass like Ichor's, so its unlit texels are clear and it breathes through its alpha, slower and fainter than Ichor's veins.
+     */
+    private static final Identifier[] GRAVEN      = new Identifier[HideRules.room(FrameSize.LARGE)];
+    private static final RenderType[] GRAVEN_GLOW = new RenderType[GRAVEN.length];
+    private static final float        GRAVEN_BREATH_TICKS = 110;
+    private static final float        GRAVEN_FLOOR        = 0.45F;
+    private static final float        GRAVEN_PEAK         = 0.9F;
+
+    static
+    {
+        for (int mark = 0; mark < GRAVEN.length; mark++)
+        {
+            GRAVEN[mark] = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/graven/graven_" + (mark + 1) + ".png");
+            GRAVEN_GLOW[mark] = RenderTypes.eyes(Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/graven/graven_glow_" + (mark + 1) + ".png"));
+        }
+    }
+
     /** Bodies baked so far, by packed design and seed. */
     private static final Map<Key, AbominationModel> MODELS = new HashMap<>();
 
-    private record Key(int design, long seed)
+    private record Key(int design, long parts, long seed)
     {
     }
 
@@ -115,10 +141,23 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
                 if (state.design == null)
                     return;
                 if (state.wounds > 0)
-                    coloredCutoutModelCopyLayerRender(getParentModel(), WOUNDS.get(state.design.form())[state.wounds], poseStack, collector, lightCoords,
+                    coloredCutoutModelCopyLayerRender(getParentModel(), wounds(state.design.form())[state.wounds], poseStack, collector, lightCoords,
                             state, -1, 1);
                 if (state.patched > 0 && state.design.form() == FrameForm.METAL)
                     coloredCutoutModelCopyLayerRender(getParentModel(), PATCHES[state.patched], poseStack, collector, lightCoords, state, -1, 2);
+            }
+        });
+        addLayer(new RenderLayer<>(this)
+        {
+            @Override
+            public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, AbominationRenderState state, float yRot, float xRot)
+            {
+                if (state.design == null || state.isInvisible)
+                    return;
+                // The cuts over the wounds, then their glow over the cuts
+                for (int mark = 0; mark < state.graven.length && mark < GRAVEN.length; mark++)
+                    coloredCutoutModelCopyLayerRender(getParentModel(), GRAVEN[mark], poseStack, collector, lightCoords, state, -1, 3);
+                submitGravenGlow(getParentModel(), state, poseStack, collector, lightCoords, state.outlineColor);
             }
         });
     }
@@ -134,9 +173,34 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
                 ARGB.color(Math.round(alpha * 255), ICHOR_COLOR), null, outlineColor);
     }
 
+    /** Lights the grooves of each Graven Mark cut into a body already posed, in its element's colour. */
+    public static void submitGravenGlow(AbominationModel model, AbominationRenderState state, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords,
+                                    int outlineColor)
+    {
+        float phase = state.design == null ? 0 : ((state.design.seed() >> 8) & 0xFF) / 255F;
+        for (int mark = 0; mark < state.graven.length && mark < GRAVEN.length; mark++)
+        {
+            // Each mark breathes a third of a beat after the one before
+            float beat = 0.5F + 0.5F * Mth.sin((state.ageInTicks / GRAVEN_BREATH_TICKS + phase + mark / 3F) * Mth.TWO_PI);
+            float alpha = GRAVEN_FLOOR + (GRAVEN_PEAK - GRAVEN_FLOOR) * beat;
+            collector.order(4).submitModel(model, state, poseStack, GRAVEN_GLOW[mark], lightCoords, OverlayTexture.NO_OVERLAY,
+                    ARGB.color(Math.round(alpha * 255), state.graven[mark]), null, outlineColor);
+        }
+    }
+
+    /** The colour of each mark cut into the creature's hide, by its element. */
+    public static int[] gravenColours(Abomination abomination)
+    {
+        var marks = GravenHide.shown(abomination);
+        var colours = new int[marks.size()];
+        for (int i = 0; i < colours.length; i++)
+            colours[i] = marks.get(i).single(GlyphRole.ELEMENT).map(RuneCasting::rgb).orElse(0xFFFFFF);
+        return colours;
+    }
+
     public static AbominationModel model(AbominationDesign design)
     {
-        return MODELS.computeIfAbsent(new Key(design.pack(), design.seed()), key -> AbominationModel.of(design));
+        return MODELS.computeIfAbsent(new Key(design.pack(), design.partBits(), design.seed()), key -> AbominationModel.of(design));
     }
 
     @Override
@@ -155,6 +219,7 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
         state.ramming = abomination.isRamming();
         state.wounds = Wounds.stage(abomination.getHealth(), abomination.getMaxHealth());
         state.patched = abomination.patched();
+        state.graven = gravenColours(abomination);
         state.bristle = abomination.hurtTime <= 0 || abomination.hurtDuration <= 0 ? 0
                 : Math.clamp((abomination.hurtTime - partialTicks) / abomination.hurtDuration, 0, 1);
     }
@@ -176,6 +241,6 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
 
     public static Identifier texture(FrameForm form, BloodTier blood)
     {
-        return TEXTURES.get(form).get(blood);
+        return skins(form).get(blood);
     }
 }

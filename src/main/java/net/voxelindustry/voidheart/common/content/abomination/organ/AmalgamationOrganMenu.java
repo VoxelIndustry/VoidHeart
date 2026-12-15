@@ -203,7 +203,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     {
         var clean = AbominationRoster.cleanName(name);
         kept.replaceAll(line -> line.size() == size && line.seen().isPresent()
-                                ? new AbominationRoster.Kept(size, line.seen().map(seen -> seen.named(clean)), line.borrower()) : line);
+                                ? new AbominationRoster.Kept(size, line.seen().map(seen -> seen.named(clean)), line.borrower(), line.graven()) : line);
     }
 
     /** Drops a dismissed creature's line from the roster shown, as the server frees its place. */
@@ -330,9 +330,10 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
             var stack = organ.getItem(slot);
             if (stack.isEmpty())
                 continue;
-            if (!(stack.getItem() instanceof ReagentItem reagent))
+            var part = AbominationPart.ofReagent(stack);
+            if (part == null)
                 return null;
-            parts.add(reagent.part());
+            parts.add(part);
         }
         var stops = EnumSet.noneOf(OrganStop.class);
         for (var stop : OrganStop.values())
@@ -395,7 +396,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
             if (!moveItemStackTo(stack, FRAME, FRAME + 1, false))
                 return ItemStack.EMPTY;
         }
-        else if (stack.getItem() instanceof ReagentItem)
+        else if (AbominationPart.ofReagent(stack) != null)
         {
             if (!moveOne(stack))
                 return ItemStack.EMPTY;

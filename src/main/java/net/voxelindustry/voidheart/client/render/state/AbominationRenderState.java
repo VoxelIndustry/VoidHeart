@@ -15,4 +15,6 @@ public class AbominationRenderState extends LivingEntityRenderState
     public float                       bristle;
     public int                         wounds;
     public int                         patched;
+    /** The colour of each Graven Mark cut into its hide, oldest first, by its element. */
+    public int[]                       graven = new int[0];
 }

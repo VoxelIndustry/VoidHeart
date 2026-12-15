@@ -33,6 +33,11 @@ public final class ContravoidReactorRei
                         Math.round(fullest * ReactorBalance.SUFFERING_FACTOR)),
                 line("contravoid_reactor_core.light", amount(ReactorBalance.IGNITION), Math.round(ReactorBalance.MIN_BURN * 100)),
                 line("contravoid_reactor_core.fail", ReactorBalance.COUNTDOWN / 20),
+                line("contravoid_reactor_core.dead", Math.round(ReactorBalance.DEAD_ZONE_MIN_RADIUS), Math.round(ReactorBalance.DEAD_ZONE_MAX_RADIUS),
+                        ReactorBalance.DEAD_ZONE_MIN_TICKS / 1200, ReactorBalance.DEAD_ZONE_MAX_TICKS / 1200, ReactorBalance.PULSE_STALL_TICKS / 20),
+                line("contravoid_reactor_core.aftermath", ReactorBalance.AFTERMATH_MIN_TICKS / 1200, ReactorBalance.AFTERMATH_MAX_TICKS / 1200,
+                        Math.round(ReactorBalance.AFTERMATH_RADIUS), ReactorBalance.SCAR_WAVES),
+                line("contravoid_reactor_core.ways"),
                 line("contravoid_reactor_core.shutdown"),
                 line("contravoid_reactor_core.wound", amount(woundCost)));
         page(ContravoidReactorContent.REACTOR_CONTAINMENT, "contravoid_reactor",

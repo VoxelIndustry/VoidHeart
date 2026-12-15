@@ -50,7 +50,7 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
                 REGISTRAR, PENDULUM);
         tag(VoidHeartTags.MOBS_SANCTUM, LESSER_SHOGGOTH, VILE_FLESH_MASS);
 
-        tag(VoidHeartTags.MOBS_FALLEN, FALLEN_NOVICE, FALLEN_ADEPT, FALLEN_ELDER, FALLEN_BISHOP);
+        tag(VoidHeartTags.MOBS_FALLEN, FALLEN_NOVICE, FALLEN_ADEPT, FALLEN_ELDER, FALLEN_BISHOP, FALLEN_GUARD, FALLEN_HALLEBARDIER, FALLEN_KNIGHT, APOSTLE, KEEP_SAPPER);
         tag(VoidHeartTags.MOBS_WRAITHS, WRAITH, STALKING_WRAITH, WRAITH_SCARAB, WRAITH_BEAST);
         tag(VoidHeartTags.MOBS_CRABS, CORRUPTED_CRAB_SMALL, CORRUPTED_CRAB_MEDIUM, CORRUPTED_CRAB_LARGE);
         tag(VoidHeartTags.MOBS_PESTS, CORRUPTED_BARNACLE)
@@ -62,10 +62,10 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
         tag(VoidHeartTags.MOBS_UNDEAD, VOID_SKELETON, VOID_GHOUL, DULLAHAN, TAKEN)
                 .addTag(VoidHeartTags.MOBS_WRAITHS)
                 .addTag(VoidHeartTags.MOBS_FALLEN);
-        tag(VoidHeartTags.MOBS_BOSSES, KERNACIAN_DRAGOON, VILE_FLESH_MASS, WormContent.JORMUNGANDR, WormContent.HEART);
+        tag(VoidHeartTags.MOBS_BOSSES, APOSTLE, KERNACIAN_DRAGOON, VILE_FLESH_MASS, WormContent.JORMUNGANDR, WormContent.HEART);
         // The Dragoon is left out: its own hardening against each kind of blow already holds creatures off
         tag(VoidHeartTags.SHRUGS_OFF_CREATURES, INGROWN, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM, DULLAHAN, KERNACIAN_MESS, VILE_FLESH_MASS,
-                WormContent.JORMUNGANDR, WormContent.HEART);
+                WormContent.JORMUNGANDR, WormContent.HEART, APOSTLE);
         // Every boss, the mod's own, vanilla's and other mods', takes a rune's pin as a brief slow
         tag(VoidHeartTags.RUNE_BOSSES, DULLAHAN, KERNACIAN_MESS)
                 .addTag(VoidHeartTags.MOBS_BOSSES)

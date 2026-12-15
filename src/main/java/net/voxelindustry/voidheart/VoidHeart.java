@@ -276,6 +276,7 @@ public class VoidHeart implements ModInitializer
         ServerTickEvents.END_SERVER_TICK.register(MilestoneCatchUp::tick);
 
         Knowledge.register();
+        net.voxelindustry.voidheart.common.content.research.Constellations.register();
         BoundlessContent.register();
         RecollectionContent.register();
         CoalescenceContent.register();
@@ -512,7 +513,14 @@ public class VoidHeart implements ModInitializer
         SECOND_HEART_INFALL_PARTICLE = registerSimpleParticle("second_heart_infall", true);
         SKIN_GLINT_PARTICLE = registerSimpleParticle("skin_glint", false);
 
-        EssenceRegistry.bootstrap();
+        EssenceRegistry.register();
+        net.voxelindustry.voidheart.common.content.rune.Glyphs.register();
+        net.voxelindustry.voidheart.common.content.rune.RuneCarriers.register();
+        net.voxelindustry.voidheart.common.content.abomination.AbominationParts.register();
+        net.voxelindustry.voidheart.common.content.abomination.FrameForms.register();
+
+        // Last, so addons find every built-in registered
+        net.voxelindustry.voidheart.common.addon.Addons.register();
     }
 
     private static SimpleParticleType registerSimpleParticle(String name, boolean alwaysVisible)

@@ -62,11 +62,18 @@ public final class InvasionDatagen
         weighted(generator, InvasionContent.RIB_BONE, "rib_bone", 2, 2);
         // Keep the weights matching .claude/tools/harvested_ground.lua
         weighted(generator, InvasionContent.HARVESTED_GROUND, "harvested_ground", 3, 3, 2, 1);
+        // Keep the weights matching .claude/tools/keep_textures.lua; the first of each is plain voidstone, so stairs and walls of it sit beside them
+        weighted(generator, InvasionContent.KEEP_MASONRY, "keep/masonry", 10, 8, 4, 3, 3, 2, 1);
+        weighted(generator, InvasionContent.KEEP_PAVING, "keep/paving", 10, 7, 4, 3, 2, 1);
         generator.createRotatedPillarWithHorizontalVariant(InvasionContent.BREACH_TENTACLE, TexturedModel.COLUMN, TexturedModel.COLUMN_HORIZONTAL);
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.BREACH_ACID,
                 plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/breach_acid"))));
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.BREACH_CORE,
                 plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/breach_core"))));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.KEEP_TEAR,
+                plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/keep_tear"))));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(InvasionContent.OUTPOST_BEACON,
+                plainVariant(Identifier.fromNamespaceAndPath(MODID, "block/outpost_beacon"))));
         veins(generator);
         pustules(generator);
         arteries(generator);
@@ -86,6 +93,8 @@ public final class InvasionDatagen
         loot.dropSelf(InvasionContent.RIB_BONE);
         loot.dropSelf(InvasionContent.BREACH_TENTACLE);
         loot.dropSelf(InvasionContent.HARVESTED_GROUND);
+        loot.dropSelf(InvasionContent.KEEP_MASONRY);
+        loot.dropSelf(InvasionContent.KEEP_PAVING);
         loot.add(InvasionContent.BREACH_VEIN, loot.createMultifaceBlockDrops(InvasionContent.BREACH_VEIN, loot.hasShears()));
         // A cut cord is spilled, not gathered
         loot.add(InvasionContent.BREACH_ARTERY, BlockLootSubProvider.noDrop());

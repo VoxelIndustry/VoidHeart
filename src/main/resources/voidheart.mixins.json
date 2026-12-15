@@ -4,7 +4,9 @@
   "package": "net.voxelindustry.voidheart.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "FireBlockOddsAccessor",
     "MixinLevelAlliciumShade",
+    "MixinServerLevelStillAir",
     "MixinLightEngineAllicium",
     "MixinLevelChunkKnittingWalls",
     "MixinLevelChunkGlebeShade",
@@ -42,6 +44,9 @@
     "MixinLivingEntityBarrierDisguise",
     "MixinLivingEntitySecondHeart",
     "MixinLivingEntityCovenantWard",
+    "MixinLivingEntityTerrainFire",
+    "MixinEntityTerrainFire",
+    "MixinBaseFireBlockTerrainFire",
     "MixinLivingEntityElites",
     "LivingEntityLastHurtAccessor",
     "MixinLivingEntitySins",
@@ -75,6 +80,8 @@
     "MixinThrownTridentSin"
   ],
   "client": [
+    "client.MixinParticleGroupStillAir",
+    "client.ParticleStillAirAccessor",
     "client.MixinAtmosphericFogClarity",
     "client.MixinFogRendererConvoy",
     "client.MixinGuiGraphicsAppetiteSparks",

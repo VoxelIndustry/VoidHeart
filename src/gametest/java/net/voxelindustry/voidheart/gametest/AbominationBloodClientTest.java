@@ -401,7 +401,7 @@ public class AbominationBloodClientTest implements FabricClientGameTest
         context.runOnClient(minecraft ->
         {
             var ids = new ArrayList<net.minecraft.resources.Identifier>();
-            for (var form : FrameForm.values())
+            for (var form : ownForms())
                 for (var blood : BloodTier.values())
                     ids.add(AbominationRender.texture(form, blood));
             ids.add(net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart", "textures/entity/abomination/ichor_glow.png"));

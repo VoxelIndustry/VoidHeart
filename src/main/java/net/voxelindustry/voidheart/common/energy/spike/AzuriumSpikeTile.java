@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.energy.spike;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.server.level.ServerLevel;
@@ -21,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.OptionalLong;
+import java.util.UUID;
 
 /**
  * The base of an Azurium Spike. Each tick it reaches for its share of the ley where it stands, offers the void energy that ley would give through
@@ -49,6 +51,8 @@ public class AzuriumSpikeTile extends TileBase
     private CrystalHabit habit = CrystalHabit.NONE;
     private double credit;
     private double contravoid;
+    /** Whoever placed it, or for a spike placed before owners were kept, whoever first set it: the taint it causes is theirs. */
+    private @Nullable UUID owner;
 
     // Server only
     private int    ticksSinceOutput = IDLE_GRACE_TICKS;
@@ -105,7 +109,7 @@ public class AzuriumSpikeTile extends TileBase
         var granted = target > 0 ? Ley.claim(level, worldPosition, target) : 0;
         var step = LeySpikeMath.step(granted, credit, amount -> VoidEnergy.offer(level, worldPosition, amount));
         if (step.ley() > 0)
-            LeyConversion.convert(level, worldPosition, step.ley(), isFouled() ? LeySpikeBalance.FOULED_TAINT_FACTOR : 1);
+            LeyConversion.convert(level, worldPosition, step.ley(), isFouled() ? LeySpikeBalance.FOULED_TAINT_FACTOR : 1, owner);
         else if (granted > 0)
             // Converting nothing, so the probe above is given back rather than held for others to wait on
             Ley.release(level, worldPosition);
@@ -182,6 +186,23 @@ public class AzuriumSpikeTile extends TileBase
         outputTarget = newTarget;
         setChanged();
         sync();
+    }
+
+    /**
+     * Makes the player its owner, unless it has one.
+     */
+    public void claim(UUID player)
+    {
+        if (owner == null)
+        {
+            owner = player;
+            setChanged();
+        }
+    }
+
+    public @Nullable UUID owner()
+    {
+        return owner;
     }
 
     public void cycleSetting(int by)
@@ -284,6 +305,7 @@ public class AzuriumSpikeTile extends TileBase
         activity = Math.clamp(nbt.getIntOr("activity", 0), 0, ACTIVITY_STEPS);
         outputTarget = nbt.read("outputTarget", BlockPos.CODEC).orElse(null);
         habit = nbt.read("habit", CrystalHabit.CODEC).filter(read -> read == CrystalHabit.FOULED).orElse(CrystalHabit.NONE);
+        owner = nbt.read("owner", UUIDUtil.CODEC).orElse(null);
     }
 
     /**
@@ -325,5 +347,6 @@ public class AzuriumSpikeTile extends TileBase
             nbt.store("outputTarget", BlockPos.CODEC, outputTarget);
         if (isFouled())
             nbt.store("habit", CrystalHabit.CODEC, habit);
+        nbt.storeNullable("owner", UUIDUtil.CODEC, owner);
     }
 }

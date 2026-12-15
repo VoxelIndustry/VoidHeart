@@ -1,5 +1,10 @@
 package net.voxelindustry.voidheart.gametest;
 
+import net.voxelindustry.voidheart.common.energy.storage.RubrumCellItem;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalBundleBlock;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
+import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -40,6 +45,9 @@ import net.voxelindustry.voidheart.common.energy.reactor.ReactorEssence;
 import net.voxelindustry.voidheart.common.energy.reactor.ReactorIntakeTile;
 import net.voxelindustry.voidheart.common.energy.reactor.ReactorLayout;
 import net.voxelindustry.voidheart.common.energy.reactor.ReactorLayout.Slit;
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScar;
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScars;
+import net.voxelindustry.voidheart.client.render.energy.reactor.ShownReactorScars;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructContents;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructLayout;
 import net.voxelindustry.voidheart.common.energy.storage.ConstructLayout.Size;
@@ -87,6 +95,11 @@ public class ContravoidReactorClientTest implements FabricClientGameTest
     private static final int  FAR        = 3_000;
 
     private static final List<String> WOUNDS = new CopyOnWriteArrayList<>();
+
+    private static final BlockPos CHEST = new BlockPos(3, F, -3);
+
+    private static final List<BlockPos> BURIED_BUNDLES = java.util.stream.IntStream.rangeClosed(-6, 5)
+            .boxed().flatMap(x -> java.util.stream.Stream.of(new BlockPos(x, F - 2, -3), new BlockPos(x, F - 2, 3))).toList();
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -411,6 +424,11 @@ public class ContravoidReactorClientTest implements FabricClientGameTest
         expect(counted[0] - counted[1] >= MEASURED - 2 && counted[0] - counted[1] <= MEASURED + 2, "The countdown should run a tick at a time, it went from "
                 + counted[0] + " to " + counted[1] + " in " + MEASURED + " ticks");
         server.runOnServer(minecraft -> expect(core(minecraft).lastOutput() == 0, "A dry reactor should give nothing"));
+        String status = server.computeOnServer(minecraft -> core(minecraft).statusLine().getString());
+        expect(status.contains("a dead zone and green wildfire"), "The countdown should name what a Fiery failure leaves, it reads: " + status);
+        aimFrom(context, server, 0.5, F, 3.2, 0.5, F + 1.5, 1.4, 3);
+        context.waitTicks(10);
+        context.takeScreenshot("reactor-jade-failing");
 
         context.getInput().pressKey(InputConstants.KEY_F1);
         aimFrom(context, server, 6, F + 3, -5, 0.5, F + 1, 0.5, 3);
@@ -543,6 +561,26 @@ public class ContravoidReactorClientTest implements FabricClientGameTest
         var node = server.computeOnServer(minecraft -> LeyLattice.get(minecraft.overworld()).flatMap(lattice -> lattice.nearestNode(CORE.getX(), CORE.getZ()))
                 .orElseThrow(() -> new AssertionError("Expected a ley node near the reactor")));
         float taintBefore = server.computeOnServer(minecraft -> Ley.taint(minecraft.overworld(), node.id()));
+        server.runOnServer(minecraft -> expect(ReactorScars.get(minecraft.overworld()).all().isEmpty(),
+                "No scar should stand before the reactor fails, found " + ReactorScars.get(minecraft.overworld()).all()));
+        int contravoidHeld = server.computeOnServer(minecraft -> intake(minecraft, WEST_INTAKE).amount());
+        // A row of plain bundles buried each side of the core, for the pulse to foul some of
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            for (var bundle : BURIED_BUNDLES)
+            {
+                level.setBlock(bundle.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(bundle, VoidHeartBlocks.SMALL_AZURIUM_BUNDLE.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP)
+                        .setValue(CrystalBundleBlock.HABIT, CrystalHabit.PLAIN), Block.UPDATE_CLIENTS);
+            }
+            // Charged cells, one in a chest and one carried
+            level.setBlockAndUpdate(CHEST, Blocks.CHEST.defaultBlockState());
+            var cell = new ItemStack(RubrumContent.RUBRUM_CELL);
+            RubrumCellItem.setCharge(cell, 10_000);
+            ((Container) level.getBlockEntity(CHEST)).setItem(0, cell.copy());
+            player(minecraft).getInventory().setItem(20, cell.copy());
+        });
 
         starveEssence(context, server);
         waitFor(context, server, ReactorBalance.COUNTDOWN + 10, "The countdown should run out", minecraft -> core(minecraft).phase() == Phase.COLLAPSING);
@@ -553,6 +591,8 @@ public class ContravoidReactorClientTest implements FabricClientGameTest
 
         waitFor(context, server, ReactorBalance.COLLAPSE + 10, "The collapse should end in a failure", minecraft ->
                 !minecraft.overworld().getBlockState(CORE).is(ContravoidReactorContent.CONTRAVOID_REACTOR_CORE));
+        // The fouling ripples out a block a tick
+        context.waitTicks(Math.round(ReactorBalance.DEAD_ZONE_MAX_RADIUS / ReactorBalance.FOUL_RIPPLE_SPEED) + ReactorBalance.FOUL_RIPPLE_JITTER + 2);
         server.runOnServer(minecraft ->
         {
             var level = minecraft.overworld();
@@ -573,7 +613,32 @@ public class ContravoidReactorClientTest implements FabricClientGameTest
                 if (state.is(ContravoidReactorContent.REACTOR_CONTAINMENT))
                     expect(state.getValue(ReactorContainmentBlock.SLIT) == Slit.NONE, "The slits should close once the core is gone");
             }
+
+            // Its scar: a dead zone sized by the Contravoid left in the west intake, and Fiery's aftermath though the essence ran dry
+            var scars = List.copyOf(ReactorScars.get(level).all());
+            expect(scars.size() == 1, "One scar should be left, found " + scars);
+            var scar = scars.getFirst();
+            expect(scar.x() == CORE.getX() && scar.y() == CORE.getY() && scar.z() == CORE.getZ() && !scar.exit(),
+                    "The scar should centre on the core, found " + scar);
+            expect(scar.aftermath() == ReactorEssence.FIERY && scar.essenceFill() == 0,
+                    "A reactor starved of Fiery should leave Fiery's shortest aftermath, found " + scar);
+            expect(scar.radius() >= ReactorScar.deadRadius((float) contravoidHeld / ReactorBalance.INTAKE_TANK) - 0.01F,
+                    "The dead zone should be sized by the " + contravoidHeld + " Contravoid held at most, found " + scar);
+            expect(scar.deadCovers(CORE.getX() + 7, CORE.getY(), CORE.getZ(), level.getGameTime()), "The dead zone should reach 7 blocks, " + scar);
+
+            // The pulse: the construct emptied, some buried bundles fouled but not all, and the player's gear stalled
+            expect(construct(minecraft).stored() == 0, "The pulse should empty the construct, it holds " + construct(minecraft).stored());
+            var fouled = BURIED_BUNDLES.stream().filter(bundle -> level.getBlockState(bundle).getValue(CrystalBundleBlock.HABIT) == CrystalHabit.FOULED).count();
+            expect(fouled > 0 && fouled < BURIED_BUNDLES.size(), "The pulse should foul some of the " + BURIED_BUNDLES.size() + " buried bundles, fouled " + fouled);
+            expect(player(minecraft).hasEffect(VoidHeartEffects.VOID_STALL), "The pulse should stall the player's gear");
+            expect(RubrumCellItem.charge(((Container) level.getBlockEntity(CHEST)).getItem(0)) == 0, "The pulse should empty a cell in a chest");
+            expect(RubrumCellItem.charge(player(minecraft).getInventory().getItem(20)) == 0, "The pulse should empty a carried cell");
+            expect(VoidEnergy.available(level, CONSTRUCT) == 0, "Nothing should be drawn in the dead zone");
         });
+        waitFor(context, server, VoidGridBalance.REBUILD_TICKS + 5, "The pylons in the dead zone should go dark", minecraft ->
+                VoidGrid.pylonsCovering(minecraft.overworld(), CORE).isEmpty() && VoidGrid.pylonsCovering(minecraft.overworld(), CONSTRUCT).isEmpty());
+        server.runOnServer(minecraft -> expect(construct(minecraft).stored() == 0, "The construct should stay empty in the dead zone"));
+        waitForClient(context, 40, "The client should be told of the scar", minecraft -> ShownReactorScars.shown().size() == 1);
         context.getInput().pressKey(InputConstants.KEY_F1);
         aimFrom(context, server, 6, F + 3, -5, 0.5, F + 1, 0.5, 10);
         context.takeScreenshot("reactor-failed");
@@ -597,6 +662,8 @@ public class ContravoidReactorClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             expect(wound(minecraft).isConfined(), "A wound inside the whole shell should keep its crack inside the core's spot");
+            expect(wound(minecraft).waitsOnDeadZone() && wound(minecraft).spaceFor(EssenceRegistry.CONTRAVOID) == 0,
+                    "The wound should take nothing while the dead zone stands");
             player(minecraft).gameMode.destroyBlock(opening);
             expect(minecraft.overworld().getBlockState(opening).isAir(), "The player should break the shell open");
         });
@@ -619,6 +686,10 @@ public class ContravoidReactorClientTest implements FabricClientGameTest
         {
             var linked = (RavenousRelayTile) minecraft.overworld().getBlockEntity(relay);
             expect(linked.linkedReceivers().contains(CORE), "A relay in front of the opening should link to the wound, it links to " + linked.linkedReceivers());
+            expect(!wound(minecraft).isClosing(), "No relay should pay the wound while the dead zone stands");
+            // The dead zone gone, the wound may be paid
+            ReactorScars.get(minecraft.overworld()).clear(minecraft.overworld());
+            expect(!wound(minecraft).waitsOnDeadZone(), "With the dead zone gone the wound should take Contravoid again");
         });
         waitFor(context, server, 1_500, "The relay should pay the wound's cost through the opening", minecraft -> wound(minecraft).isClosing());
         waitFor(context, server, 80, "The wound should draw shut", minecraft -> minecraft.overworld().getBlockState(CORE).isAir());

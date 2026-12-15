@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
+import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
 import net.voxelindustry.voidheart.common.content.abomination.indwelling.Indwelling;
 import net.voxelindustry.voidheart.common.content.abomination.indwelling.IndwellingGanglionItem;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
@@ -212,6 +213,7 @@ public final class AbominationContent
         BloodClots.register();
         AbominationTravel.register();
         ImpureReincarnation.register();
+        GravenHide.register();
         Indwelling.register();
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "knows_research"), KnowsResearchCondition.MAP_CODEC);
     }
@@ -221,11 +223,12 @@ public final class AbominationContent
         return Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MODID, name), FabricParticleTypes.simple(false));
     }
 
-    private static void frame(FrameSize size, FrameForm form)
+    /** Registers a frame of that size and form, in the form's own namespace. */
+    static void frame(FrameSize size, FrameForm form)
     {
-        var name = size.getSerializedName() + "_" + form.getSerializedName() + "_frame";
-        var item = VoidHeartItems.registerItem(name, properties -> new FrameItem(properties, size, form));
-        FRAMES.computeIfAbsent(size, key -> new EnumMap<>(FrameForm.class)).put(form, item);
+        var name = size.getSerializedName() + "_" + form.id().getPath() + "_frame";
+        var item = VoidHeartItems.registerItem(Identifier.fromNamespaceAndPath(form.id().getNamespace(), name), properties -> new FrameItem(properties, size, form));
+        FRAMES.computeIfAbsent(size, key -> new java.util.LinkedHashMap<>()).put(form, item);
     }
 
     public static FrameItem frameItem(FrameSize size, FrameForm form)

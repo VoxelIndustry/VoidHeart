@@ -553,7 +553,7 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     {
         if (scourNode != null && pendingTaint > 0)
         {
-            Ley.addTaint(server, scourNode, (float) pendingTaint);
+            Ley.addTaint(server, scourNode, (float) pendingTaint, owner);
             taintPushed += pendingTaint;
             setChanged();
         }

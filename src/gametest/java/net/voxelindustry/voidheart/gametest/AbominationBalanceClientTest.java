@@ -138,12 +138,12 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
         var dragoon = new Foe("dragoon", VoidHeartEntities.KERNACIAN_DRAGOON);
         var automaton = new Foe("automaton", VoidHeartEntities.AUTOMATON);
 
-        for (var form : FrameForm.values())
+        for (var form : ownForms())
             checkKitIsLegal(Build.full(form));
         checkKitIsLegal(QUICKENED_LARGE);
         checkKitIsLegal(QUICKENED_MEDIUM);
         var outcomes = new ArrayList<Outcome>();
-        for (var form : FrameForm.values())
+        for (var form : ownForms())
         {
             var build = Build.full(form);
             var name = build.label();
@@ -191,7 +191,7 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
             if (outcome.fight().equals("plain dragoon") && !outcome.died())
                 misses.add(outcome.line() + " (a creature without Ichor should fall to the Dragoon)");
         }
-        for (var form : FrameForm.values())
+        for (var form : ownForms())
         {
             var name = form.getSerializedName();
             long lost = outcomes.stream().filter(outcome -> outcome.form().equals(name) && outcome.fight().startsWith("gauntlet") && !outcome.won()).count();
@@ -320,7 +320,7 @@ public class AbominationBalanceClientTest implements FabricClientGameTest
         var standing = server.computeOnServer(minecraft -> player(minecraft).position());
 
         var outcomes = new ArrayList<Outcome>();
-        for (var form : FrameForm.values())
+        for (var form : ownForms())
         {
             server.runOnServer(minecraft ->
             {

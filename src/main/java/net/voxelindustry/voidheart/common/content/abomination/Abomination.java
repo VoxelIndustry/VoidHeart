@@ -53,6 +53,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimes;
+import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
 import net.voxelindustry.voidheart.common.content.abomination.indwelling.Indwelling;
 import net.voxelindustry.voidheart.common.content.abomination.indwelling.IndwellingPayloads;
 import net.voxelindustry.voidheart.common.content.abomination.indwelling.IndwellingRules;
@@ -93,6 +94,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 {
     private static final EntityDataAccessor<Integer> DATA_DESIGN  = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long>    DATA_SEED    = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long>    DATA_PARTS   = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
     /** Its chime, synced so the link can be drawn to whoever looks at it or the chime. */
     private static final EntityDataAccessor<Optional<BlockPos>> DATA_CHIME = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Boolean> DATA_STUNNED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
@@ -242,6 +244,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         navigation = this.design.has(AbominationPart.HOOKED_LEGS) ? new WallClimberNavigation(this, level()) : new GroundPathNavigation(this, level());
         navigation.setCanFloat(floats());
         entityData.set(DATA_DESIGN, this.design.pack());
+        entityData.set(DATA_PARTS, this.design.partBits());
         entityData.set(DATA_SEED, this.design.seed());
         applyStats();
         if (level() instanceof ServerLevel level)
@@ -277,6 +280,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         super.defineSynchedData(builder);
         builder.define(DATA_DESIGN, 0);
         builder.define(DATA_SEED, 0L);
+        builder.define(DATA_PARTS, 0L);
         builder.define(DATA_CHIME, Optional.empty());
         builder.define(DATA_STUNNED, false);
         builder.define(DATA_RAMMING, false);
@@ -287,9 +291,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor)
     {
         super.onSyncedDataUpdated(accessor);
-        if (level().isClientSide() && (DATA_DESIGN.equals(accessor) || DATA_SEED.equals(accessor)))
+        if (level().isClientSide() && (DATA_DESIGN.equals(accessor) || DATA_SEED.equals(accessor) || DATA_PARTS.equals(accessor)))
         {
-            design = AbominationDesign.unpack(entityData.get(DATA_DESIGN), entityData.get(DATA_SEED));
+            design = AbominationDesign.unpack(entityData.get(DATA_DESIGN), entityData.get(DATA_PARTS), entityData.get(DATA_SEED));
             stats = AbominationStats.of(design);
         }
     }
@@ -971,6 +975,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         // Open wings break its fall and its riders'
         if (wingsOpen())
             return false;
+        GravenHide.landed(this, fallDistance);
         return super.causeFallDamage(fallDistance, damageModifier, damageSource);
     }
 
@@ -1013,6 +1018,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             if (dieIfDismissed(level))
                 return;
             takeGivenName(level);
+            GravenHide.show(level, this);
         }
         if (!level().isClientSide() && stunTicks > 0 && --stunTicks == 0)
         {
@@ -1023,7 +1029,12 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             stunGrace--;
         super.tick();
         if (level() instanceof ServerLevel level && isAlive())
+        {
             weaponsTick(level);
+            for (var part : design.parts())
+                if (part.behaviour() != null)
+                    part.behaviour().tick(this);
+        }
         if (level().isClientSide() && isStunned() && random.nextInt(2) == 0)
             level().addParticle(ParticleTypes.ELECTRIC_SPARK, getRandomX(0.7), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.7),
                     (random.nextDouble() - 0.5) * 0.2, random.nextDouble() * 0.15, (random.nextDouble() - 0.5) * 0.2);
@@ -1430,7 +1441,10 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount)
     {
         float dealt = (float) (amount * taken(source));
+        float before = getHealth();
         boolean hurt = super.hurtServer(level, source, dealt);
+        if (hurt)
+            GravenHide.hurt(level, this, source, before, getHealth());
         // Its spines prick whatever struck it in reach, never a rider, a mate or their creatures
         if (hurt && stats.spinesShare() > 0 && source.isDirect() && source.getEntity() instanceof LivingEntity striker && striker != this
             && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypeTags.IS_EXPLOSION) && !source.is(DamageTypes.THORNS) && wantsToAttack(striker))
@@ -1466,6 +1480,10 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             playSound(VoidHeartSounds.ABOMINATION_BITE, 1, getVoicePitch());
         if (hurt && stats.biteMend() > 0 && target instanceof LivingEntity living)
             heal((float) (Math.max(0, before - living.getHealth()) * stats.biteMend()));
+        if (hurt && target instanceof LivingEntity living)
+            for (var part : design.parts())
+                if (part.behaviour() != null)
+                    part.behaviour().struck(this, living);
         return hurt;
     }
 
@@ -1490,6 +1508,13 @@ public class Abomination extends PathfinderMob implements OwnableEntity
                 player.startRiding(this);
             }
             return InteractionResult.SUCCESS;
+        }
+        // A Graven Mark is eaten into its hide, and salt scours one out, by its maker or a mate
+        if (GravenHide.handles(stack))
+        {
+            var graven = GravenHide.use(player, this, stack);
+            if (graven != InteractionResult.PASS)
+                return graven;
         }
         if (!answersTo(player))
             return super.mobInteract(player, hand);
@@ -1539,8 +1564,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         super.dropCustomDeathLoot(level, source, killedByPlayer);
         // Part of its frame stays behind
-        var remains = switch (design.form())
+        var remains = switch (design.form().kind())
         {
+            case null -> design.form().behaviour().remains();
             case FLESH -> Items.ROTTEN_FLESH;
             case EARTH -> Items.CLAY_BALL;
             case METAL -> AbominationContent.LISTLESS_LEAD_NUGGET;
@@ -1593,8 +1619,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     private VoidHeartSounds.MobSounds voice()
     {
-        return switch (design.form())
+        return switch (design.form().kind())
         {
+            case null -> design.form().behaviour().voice();
             case FLESH -> VoidHeartSounds.ABOMINATION_FLESH;
             case EARTH -> VoidHeartSounds.ABOMINATION_EARTH;
             case METAL -> VoidHeartSounds.ABOMINATION_METAL;

@@ -39,4 +39,14 @@ public interface IVoidHolder
      * Returns how much was, or with simulate would be, taken out.
      */
     long extract(long amount, boolean simulate);
+
+    /**
+     * Loses everything it holds at once, past any rate, as a failed reactor's pulse takes it. Holders whose rate limits a draw override this.
+     */
+    default void discharge()
+    {
+        for (int tries = 0; tries < 64 && stored() > 0; tries++)
+            if (extract(stored(), false) <= 0)
+                return;
+    }
 }
