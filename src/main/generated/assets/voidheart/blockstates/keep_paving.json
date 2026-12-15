@@ -1,0 +1,29 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "voidheart:block/keep_paving_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/keep_paving_1",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/keep_paving_2",
+        "weight": 4
+      },
+      {
+        "model": "voidheart:block/keep_paving_3",
+        "weight": 3
+      },
+      {
+        "model": "voidheart:block/keep_paving_4",
+        "weight": 2
+      },
+      {
+        "model": "voidheart:block/keep_paving_5"
+      }
+    ]
+  }
+}

@@ -4,7 +4,9 @@
   "package": "net.voxelindustry.voidheart.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "FireBlockOddsAccessor",
     "MixinLevelAlliciumShade",
+    "MixinServerLevelStillAir",
     "MixinLightEngineAllicium",
     "MixinLevelChunkKnittingWalls",
     "MixinBlockStateKnittedDrops",
@@ -77,6 +79,8 @@
     "MixinThrownTridentSin"
   ],
   "client": [
+    "client.MixinParticleGroupStillAir",
+    "client.ParticleStillAirAccessor",
     "client.MixinAtmosphericFogClarity",
     "client.MixinFogRendererConvoy",
     "client.MixinGuiGraphicsAppetiteSparks",

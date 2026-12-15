@@ -41,11 +41,10 @@ public final class BreachWarnings
             return;
 
         var taint = LeyTaintState.get(level);
-        var breaches = BreachState.get(level);
         var breakable = new LongOpenHashSet();
         for (long node : taint.tainted())
         {
-            if (taint.taint(node) >= FoundationBalance.BREACHED_FROM && !breaches.isBroken(node))
+            if (taint.taint(node) >= FoundationBalance.BREACHED_FROM && !Breaches.isBroken(level, node))
                 breakable.add(node);
         }
         WARNED.values().forEach(warned -> warned.retainAll(breakable));

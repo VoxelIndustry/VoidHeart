@@ -10,6 +10,7 @@ import net.voxelindustry.voidheart.common.content.research.DiscoveryPlaces;
 import net.voxelindustry.voidheart.common.content.sanctum.Sanctums;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
 import net.voxelindustry.voidheart.common.invasion.Breaches;
+import net.voxelindustry.voidheart.common.invasion.keep.Keeps;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
@@ -107,7 +108,8 @@ public final class VoidExposure
             return CorruptionBalance.SHORES;
         if (VoidFissures.strengthAt(level, player.getX(), player.getY(), player.getZ()) > 0)
             return CorruptionBalance.SEEP;
-        return InvasionDepth.of(Breaches.fleshUnder(level, player), Breaches.overcastOver(level, player.getX(), player.getZ()));
+        return InvasionDepth.of(Breaches.fleshUnder(level, player), Breaches.overcastOver(level, player.getX(), player.getZ()),
+                Keeps.groundUnder(level, player));
     }
 
     public static void onLeave(ServerPlayer player)

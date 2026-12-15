@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.voxelindustry.voidheart.common.invasion.keep.KeepCommands;
 import net.voxelindustry.voidheart.common.ley.LeyLattice;
 import org.jspecify.annotations.Nullable;
 
@@ -47,6 +48,7 @@ public final class InvasionCommands
     {
         builder.then(literal("invasion")
                 .then(literal("break").executes(InvasionCommands::breakNearest))
+                .then(KeepCommands.keep())
                 .then(literal("where").executes(InvasionCommands::where))
                 .then(literal("tp").executes(InvasionCommands::teleport))
                 .then(literal("mass").then(argument("amount", DoubleArgumentType.doubleArg()).executes(InvasionCommands::mass)))

@@ -65,7 +65,7 @@ import java.util.UUID;
 
 import static java.util.Collections.singletonList;
 
-public class ShatterForgeTile extends TileBase implements PillarLinkedTile, PartialSyncedTile, SingleStackExtractable
+public class ShatterForgeTile extends TileBase implements PillarLinkedTile, PartialSyncedTile, SingleStackExtractable, net.voxelindustry.voidheart.common.energy.PulseStruck
 {
     @Getter
     private ItemStack stack = ItemStack.EMPTY;
@@ -1793,5 +1793,16 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         removeItself();
         Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, getStack());
         super.preRemoveSideEffects(pos, state);
+    }
+
+    /**
+     * A failed reactor's pulse breaks the craft off, keeping what lies on the pillars.
+     */
+    @Override
+    public void struckByPulse()
+    {
+        if (isCrafting)
+            failCrafting();
+        setChanged();
     }
 }

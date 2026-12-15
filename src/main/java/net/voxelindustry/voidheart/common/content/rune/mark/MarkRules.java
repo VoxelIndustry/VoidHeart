@@ -59,11 +59,19 @@ public final class MarkRules
      */
     public static @Nullable Refusal refusal(Rune rune, List<Rune> carried, int attunement)
     {
+        return refusal(rune, carried, 0, attunement);
+    }
+
+    /**
+     * As {@link #refusal(Rune, List, int)}, with {@code held} more weight already graven into the hides of the body's creatures, which its tolerance bears too.
+     */
+    public static @Nullable Refusal refusal(Rune rune, List<Rune> carried, int held, int attunement)
+    {
         if (!reads(rune))
             return Refusal.UNREAD;
         if (carried.size() >= room(attunement))
             return Refusal.NO_ROOM;
-        if (weight(carried) + rune.weight() > Strain.tolerance(attunement))
+        if (weight(carried) + held + rune.weight() > Strain.tolerance(attunement))
             return Refusal.TOO_HEAVY;
         return null;
     }
@@ -86,7 +94,15 @@ public final class MarkRules
      */
     public static boolean borne(List<Rune> marks, int attunement)
     {
-        return weight(marks) <= Strain.tolerance(attunement);
+        return borne(marks, 0, attunement);
+    }
+
+    /**
+     * As {@link #borne(List, int)}, with {@code held} more weight graven into the hides of the body's creatures.
+     */
+    public static boolean borne(List<Rune> marks, int held, int attunement)
+    {
+        return weight(marks) + held <= Strain.tolerance(attunement);
     }
 
     /**

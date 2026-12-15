@@ -44,7 +44,7 @@ import java.util.UUID;
  * band from the field round it, and holds each band's essence: what it takes in and what it made, waiting to go down to the band below or out
  * through the band's taps. It burns catalysts from its one slot, fed by hand or hopper.
  */
-public class PitHeadTile extends TileBase implements WorldlyContainer
+public class PitHeadTile extends TileBase implements WorldlyContainer, net.voxelindustry.voidheart.common.energy.PulseStruck
 {
     private static final int[] SLOTS = {0};
 
@@ -330,7 +330,7 @@ public class PitHeadTile extends TileBase implements WorldlyContainer
             return;
         }
         if (pendingTaint > 0)
-            Ley.addTaint(level, node, (float) pendingTaint);
+            Ley.addTaint(level, node, (float) pendingTaint, owner);
         pendingTaint = 0;
         nodeTaint = Ley.taint(level, node);
     }
@@ -862,5 +862,16 @@ public class PitHeadTile extends TileBase implements WorldlyContainer
         tag.putInt("working", working);
         tag.putInt("centre_dx", centreDx);
         tag.putInt("centre_dz", centreDz);
+    }
+
+    /**
+     * A failed reactor's pulse undoes what every band had half condensed.
+     */
+    @Override
+    public void struckByPulse()
+    {
+        java.util.Arrays.fill(progress, 0);
+        setChanged();
+        sync();
     }
 }

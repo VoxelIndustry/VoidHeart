@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -15,6 +16,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarBlock;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
@@ -30,6 +32,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -65,11 +68,19 @@ public final class GravenMarks
     }
 
     /**
-     * The strain left for every other rune the player inscribes or uses: what they bear, less what their marks weigh. Only the server knows.
+     * The strain left for every other rune the player inscribes or uses: what they bear, less what their marks and those graven in their creatures' hides
+     * weigh. Only the server knows.
      */
     public static int bearable(Player player)
     {
-        return Knowledge.of(player.level().getServer(), player.getUUID()).bearableStrain(Knowledge.rules()) - MarkRules.weight(marks(player));
+        var server = player.level().getServer();
+        return Knowledge.of(server, player.getUUID()).bearableStrain(Knowledge.rules()) - MarkRules.weight(marks(player)) - hideWeight(server, player.getUUID());
+    }
+
+    /** What the marks graven in the hides of every creature this player keeps weigh together. */
+    public static int hideWeight(MinecraftServer server, UUID player)
+    {
+        return AbominationRoster.get(server).hideWeightOf(player);
     }
 
     /**
@@ -79,7 +90,7 @@ public final class GravenMarks
      */
     public static MarkRules.@Nullable Refusal take(ServerPlayer player, Rune rune)
     {
-        var refusal = MarkRules.refusal(rune, marks(player), VoidGrafts.attunementOf(player));
+        var refusal = MarkRules.refusal(rune, marks(player), hideWeight(player.level().getServer(), player.getUUID()), VoidGrafts.attunementOf(player));
         if (refusal == null)
             player.setAttached(MARKS, player.getAttachedOrElse(MARKS, BodyMarks.NONE).with(rune));
         return refusal;
@@ -118,7 +129,7 @@ public final class GravenMarks
      */
     public static boolean pay(ServerPlayer player, Rune rune)
     {
-        if (!MarkRules.borne(marks(player), VoidGrafts.attunementOf(player)))
+        if (!MarkRules.borne(marks(player), hideWeight(player.level().getServer(), player.getUUID()), VoidGrafts.attunementOf(player)))
             return false;
         var element = rune.single(GlyphRole.ELEMENT).orElse(null);
         if (element == Glyph.VOID && !(player.level() instanceof ServerLevel level && RunePayment.voidReaches(level, player.blockPosition())))

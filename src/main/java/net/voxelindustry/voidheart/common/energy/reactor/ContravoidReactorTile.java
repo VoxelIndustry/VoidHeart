@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -24,6 +25,7 @@ import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
 import net.voxelindustry.voidheart.common.energy.VoidWounds;
 import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureBalance;
+import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureTile;
 import net.voxelindustry.voidheart.common.energy.grid.GridLayout;
 import net.voxelindustry.voidheart.common.energy.grid.VoidGrid;
 import net.voxelindustry.voidheart.common.energy.pearl.PearlBalance;
@@ -43,6 +45,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -51,7 +54,8 @@ import java.util.function.Consumer;
  * burns {@link ReactorBalance#FUSION_KINDLING} Contravoid as it lights, then burns the allicium alone.
  * <p>
  * Its mistakes and their countdown are in {@link ReactorCycle}. It only moves on while every chunk of its shell ticks, so an unloaded reactor, or one
- * whose shell is half loaded, freezes where it was. A failure opens a void wound where the core stood, taints the nearest ley node and loses the fuel.
+ * whose shell is half loaded, freezes where it was. A failure opens a void wound where the core stood, taints the nearest ley node, loses the fuel and
+ * leaves a {@link ReactorScar}: a dead zone its {@link ReactorPulse} goes out through at once, and the aftermath of what it burned.
  */
 public class ContravoidReactorTile extends TileBase
 {
@@ -79,6 +83,8 @@ public class ContravoidReactorTile extends TileBase
     private boolean complete;
     private boolean powered;
     private double  credit;
+    /** Whoever first lit it: the taint and the wound its failure leaves are theirs. */
+    private @Nullable UUID owner;
     /**
      * Pairs cancelled toward the next fractal seed.
      */
@@ -271,10 +277,59 @@ public class ContravoidReactorTile extends TileBase
         level.playSound(null, top, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 1F, 0.6F);
     }
 
+    /**
+     * Fails it at once, for review, its scar sized by what its intakes hold, or by the fills and fuel given.
+     */
+    public ReactorScar failNow(ServerLevel level, @Nullable Float contravoidFill, @Nullable Float essenceFill, @Nullable ReactorEssence aftermath)
+    {
+        var fuel = fuel(level);
+        var scar = scarOf(level, fuel);
+        scar = new ReactorScar(scar.id(), scar.x(), scar.y(), scar.z(), scar.start(),
+                contravoidFill != null ? ReactorScar.deadRadius(contravoidFill) : scar.radius(),
+                contravoidFill != null ? contravoidFill : scar.contravoidFill(),
+                essenceFill != null ? essenceFill : scar.essenceFill(),
+                aftermath != null ? aftermath : scar.aftermath(), false);
+        fail(level, fuel, scar);
+        return scar;
+    }
+
+    /**
+     * The scar its failure leaves now, read from its intakes before they lose their fuel.
+     */
+    private ReactorScar scarOf(ServerLevel level, Fuel fuel)
+    {
+        var contravoidFill = fuel.contravoid() == null ? 0F : (float) fuel.contravoid().amount() / ReactorBalance.INTAKE_TANK;
+        float essenceFill = 0;
+        var aftermath = burning;
+        if (fuel.essence() != null)
+        {
+            var held = fuel.essence().burnable();
+            if (held != null)
+                aftermath = held;
+            essenceFill = held == ReactorEssence.ALLICIUM
+                          ? (float) fuel.essence().fuel() / ((long) ReactorBalance.INTAKE_SHARDS * ReactorBalance.SHARD_PAIRS)
+                          : (float) fuel.essence().amount() / ReactorBalance.INTAKE_TANK;
+        }
+        var pos = worldPosition;
+        return ReactorScar.left(ReactorScars.get(level).nextId(), pos.getX(), pos.getY(), pos.getZ(), level.getGameTime(),
+                contravoidFill, essenceFill, aftermath);
+    }
+
     private void fail(ServerLevel level, Fuel fuel)
     {
+        fail(level, fuel, scarOf(level, fuel));
+    }
+
+    private void fail(ServerLevel level, Fuel fuel, ReactorScar scar)
+    {
         var pos = worldPosition;
-        VoidHeart.LOGGER.info("A Contravoid reactor failed at " + pos.toShortString() + " in " + level.dimension().identifier());
+        // In a pocket, the dead zone covers the whole pocket
+        var pocket = ReactorWays.pocketAt(level, pos);
+        if (pocket != null)
+            scar = ReactorWays.coverPocket(scar, pocket);
+        VoidHeart.LOGGER.info("A Contravoid reactor failed at " + pos.toShortString() + " in " + level.dimension().identifier()
+                              + ", leaving a dead zone of " + Math.round(scar.radius()) + " blocks and " + scar.aftermath() + "'s aftermath");
+        ReactorScars.get(level).add(level, scar);
 
         if (fuel.contravoid() != null)
             fuel.contravoid().loseFuel();
@@ -293,10 +348,36 @@ public class ContravoidReactorTile extends TileBase
 
         // The wound takes the core's place inside the shell, which stays standing. Should no wound open, the core still goes.
         VoidWounds.open(level, pos, VoidFissureBalance.WOUND_SIZE);
+        if (owner != null && level.getBlockEntity(pos) instanceof VoidFissureTile wound)
+            wound.claim(owner);
         if (level.getBlockState(pos).is(ContravoidReactorContent.CONTRAVOID_REACTOR_CORE))
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         LeyLattice.get(level).flatMap(lattice -> lattice.nearestNode(pos.getX(), pos.getZ()))
-                .ifPresent(node -> Ley.addTaint(level, node.id(), ReactorBalance.FAILURE_TAINT));
+                .ifPresent(node -> Ley.addTaint(level, node.id(), ReactorBalance.FAILURE_TAINT, owner));
+
+        // The pulse goes out through the dead zone once the core is gone, so it never strikes the reactor itself
+        var struck = ReactorPulse.strike(level, scar);
+        VoidHeart.LOGGER.info("The pulse shut down " + struck.shutDown().size() + " blocks, fouled " + struck.fouled().size() + " bundles and stalled "
+                              + struck.stalled().size() + " players");
+
+        // The blast goes out through every open way in its reach, once: an exit scar never sends it on
+        for (var exit : ReactorWays.from(level, scar, pocket))
+        {
+            var exitScars = ReactorScars.get(exit.level());
+            var exitScar = scar.exitAt(exitScars.nextId(), exit.pos().getX(), exit.pos().getY(), exit.pos().getZ());
+            exitScars.add(exit.level(), exitScar);
+            var exitStruck = ReactorPulse.strike(exit.level(), exitScar, true);
+            // Red arcs tear out of the opening on both sides, and a door slams
+            ReactorPulsePayload.sendWay(level, ReactorWays.rim(level, exit.from()));
+            ReactorPulsePayload.sendWay(exit.level(), ReactorWays.rim(exit.level(), exit.pos()));
+            if (exit.door())
+            {
+                level.playSound(null, exit.from(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1F, 0.6F);
+                exit.level().playSound(null, exit.pos(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1F, 0.6F);
+            }
+            VoidHeart.LOGGER.info("The blast came out through a " + exit.through() + " at " + exit.pos().toShortString() + " in "
+                                  + exit.level().dimension().identifier() + ", shutting down " + exitStruck.shutDown().size() + " blocks");
+        }
     }
 
     /**
@@ -499,6 +580,11 @@ public class ContravoidReactorTile extends TileBase
             return;
         }
         var refusal = cycle.light(situation);
+        if (refusal == ReactorCycle.Refusal.NONE && owner == null)
+        {
+            owner = player.getUUID();
+            setChanged();
+        }
         player.sendOverlayMessage(switch (refusal)
         {
             case NONE -> Component.translatable("voidheart.reactor.igniting");
@@ -516,6 +602,14 @@ public class ContravoidReactorTile extends TileBase
         }
     }
 
+    /**
+     * What a failure burning this would leave, named for the countdown and Jade: a dead zone, and the essence's aftermath when there is one.
+     */
+    public static Component aftermathName(@Nullable ReactorEssence essence)
+    {
+        return Component.translatable("voidheart.reactor.aftermath." + (essence == null ? "none" : essence.name().toLowerCase(java.util.Locale.ROOT)));
+    }
+
     public Component statusLine()
     {
         return switch (cycle.phase())
@@ -523,7 +617,7 @@ public class ContravoidReactorTile extends TileBase
             case COLD -> Component.translatable(complete ? "voidheart.reactor.cold" : "voidheart.reactor.incomplete");
             case IGNITING -> Component.translatable("voidheart.reactor.igniting.progress", Math.round(cycle.charge() * 100F / ReactorBalance.IGNITION));
             case LIT -> Component.translatable("voidheart.reactor.lit", Math.round(averageOutput));
-            case FAILING -> Component.translatable("voidheart.reactor.failing", Math.max(1, (cycle.countdown() + 19) / 20));
+            case FAILING -> Component.translatable("voidheart.reactor.failing", Math.max(1, (cycle.countdown() + 19) / 20), aftermathName(burning));
             case COLLAPSING, FAILED -> Component.translatable("voidheart.reactor.collapsing");
         };
     }
@@ -706,6 +800,7 @@ public class ContravoidReactorTile extends TileBase
         shownActivity = Math.clamp(tag.getIntOr("activity", 0), 0, ACTIVITY_STEPS);
         shownCharge = Math.clamp(tag.getIntOr("chargeShown", 0), 0, 100);
         shownDrawing = tag.getBooleanOr("drawing", false);
+        owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
         syncedCountdownAt = cycle.countdown();
         checkRequested = true;
     }
@@ -730,6 +825,7 @@ public class ContravoidReactorTile extends TileBase
         tag.putInt("activity", shownActivity);
         tag.putInt("chargeShown", shownCharge);
         tag.putBoolean("drawing", shownDrawing);
+        tag.storeNullable("owner", UUIDUtil.CODEC, owner);
     }
 
     /**

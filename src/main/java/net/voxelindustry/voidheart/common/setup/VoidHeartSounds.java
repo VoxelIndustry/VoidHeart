@@ -29,6 +29,25 @@ public final class VoidHeartSounds
     public static final MobSounds FALLEN_NOVICE = mob("fallen_novice");
     public static final MobSounds FALLEN_ADEPT  = mob("fallen_adept");
     public static final MobSounds FALLEN_ELDER  = mob("fallen_elder");
+    public static final MobSounds FALLEN_GUARD        = mob("fallen_guard");
+    public static final MobSounds FALLEN_HALLEBARDIER = mob("fallen_hallebardier");
+    public static final MobSounds FALLEN_KNIGHT       = mob("fallen_knight");
+    public static final MobSounds APOSTLE             = mob("apostle");
+    public static final MobSounds WYVERN              = mob("wyvern");
+    public static final MobSounds KEEP_BALLISTA       = mob("keep_ballista");
+    public static final MobSounds KEEP_TURRET         = mob("keep_turret");
+    public static final SoundEvent BALLISTA_LAY         = register("entity.keep_ballista.lay");
+    public static final SoundEvent BALLISTA_LOOSE       = register("entity.keep_ballista.loose");
+    public static final SoundEvent BALLISTA_BOLT_STRIKE = register("entity.ballista_bolt.strike");
+    public static final SoundEvent BALLISTA_BOLT_THUD   = register("entity.ballista_bolt.thud");
+    public static final MobSounds  KEEP_SIEGE_RAM       = mob("keep_siege_ram");
+    public static final SoundEvent KEEP_RAM_SWING       = register("entity.keep_siege_ram.swing");
+    public static final SoundEvent KEEP_RAM_STRIKE      = register("entity.keep_siege_ram.strike");
+    public static final SoundEvent KEEP_SORTIE_HORN     = register("entity.keep_sortie.horn");
+    public static final SoundEvent SAPPER_CHARGE_PLANT  = register("entity.sapper_charge.plant");
+    public static final SoundEvent SAPPER_CHARGE_FUSE   = register("entity.sapper_charge.fuse");
+    public static final SoundEvent SAPPER_CHARGE_BLAST  = register("entity.sapper_charge.blast");
+    public static final SoundEvent SAPPER_CHARGE_DEFUSE = register("entity.sapper_charge.defuse");
     public static final MobSounds EYE_MAW       = mob("eye_maw");
     public static final MobSounds LARGE_EYE_MAW = mob("large_eye_maw");
     public static final MobSounds ARCANE_EYE    = mob("arcane_eye");
@@ -263,6 +282,9 @@ public final class VoidHeartSounds
     public static final SoundEvent COLONY_LONE           = register("entity.colony_bell.lone");
     public static final MobSounds  LAMMERGEIER           = mob("lammergeier");
     public static final SoundEvent LAMMERGEIER_CRY       = register("entity.lammergeier.cry");
+    public static final SoundEvent WYVERN_FLAP           = register("entity.wyvern.flap");
+    public static final SoundEvent WYVERN_SCREECH        = register("entity.wyvern.screech");
+    public static final SoundEvent WYVERN_CRASH          = register("entity.wyvern.crash");
     public static final SoundEvent LAMMERGEIER_DIVE      = register("entity.lammergeier.dive");
     public static final SoundEvent LAMMERGEIER_SEIZE     = register("entity.lammergeier.seize");
     public static final SoundEvent LAMMERGEIER_PECK      = register("entity.lammergeier.peck");
@@ -426,6 +448,8 @@ public final class VoidHeartSounds
     public static final SoundEvent FORGE_HEARTBEAT       = register("block.shatter_forge.heartbeat");
     public static final SoundEvent FORGE_HUM             = register("block.shatter_forge.hum");
     public static final SoundEvent FORGE_CRACKLE         = register("block.shatter_forge.crackle");
+    // Gear a failed reactor's pulse stalled, shorting out on its wearer
+    public static final SoundEvent VOID_STALL_CRACKLE    = register("entity.player.void_stall.crackle");
     public static final SoundEvent FORGE_SHATTER         = register("block.shatter_forge.shatter");
     public static final SoundEvent FORGE_SHATTER_SHARDS  = register("block.shatter_forge.shatter_shards");
     public static final SoundEvent FORGE_FORGED          = register("block.shatter_forge.forged");

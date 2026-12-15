@@ -26,11 +26,12 @@ import java.util.List;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
- * The twelve litanies a fight teaches. Slaying an Aurochs teaches its blueprint, and its research the litany; then each is cast from a staff by a survival
+ * The thirteen litanies a fight teaches. Slaying an Aurochs teaches its blueprint, and its research the litany; then each is cast from a staff by a survival
  * player at husks, and what it leaves in the world is checked and captured: the glaze sliding what stands on it, the ridge rising and crumbling, the fan's
  * shards leaving the pack, the swing carrying its caster under the chain and striking at the bottom, the lift, the sprouts, the ram, the rooting holding
  * until its caster steps off, the budded bell, the bite devouring a weakened husk and only biting a whole one, the count bringing its stroke down, and the
- * worm's gulp swallowing a pig to spit it out far off and only biting an iron golem.
+ * worm's gulp swallowing a pig to spit it out far off and only biting an iron golem, and the Apostle's Court, taught by slaying an Apostle, throwing out
+ * three doubles that turn a husk hunting their caster, one puffing apart when struck and the rest when their time runs out.
  */
 public class FoughtLitaniesClientTest implements FabricClientGameTest
 {
@@ -67,6 +68,7 @@ public class FoughtLitaniesClientTest implements FabricClientGameTest
             devouringBite(context, server);
             tallymansCount(context, server);
             wormsGulp(context, server);
+            apostlesCourt(context, server);
         }
         finally
         {
@@ -334,6 +336,51 @@ public class FoughtLitaniesClientTest implements FabricClientGameTest
         waitFor(context, server, DevouringMaw.CLOSES + 6, "Expected the iron golem only bitten", minecraft ->
                 minecraft.overworld().getEntity(golem) instanceof net.minecraft.world.entity.LivingEntity bitten && bitten.getHealth() < bitten.getMaxHealth()
                 && !WormsGulpLitany.isHeld(bitten));
+    }
+
+    private static void apostlesCourt(ClientGameTestContext context, TestServerContext server)
+    {
+        reset(context, server);
+        server.runOnServer(minecraft ->
+        {
+            var apostle = spawn(minecraft, VoidHeartEntities.APOSTLE, 0.5, Y, 8.5);
+            apostle.setNoAi(true);
+            var level = minecraft.overworld();
+            apostle.hurtServer(level, level.damageSources().playerAttack(player(minecraft)), 1);
+            apostle.hurtServer(level, level.damageSources().playerAttack(player(minecraft)), 100_000);
+        });
+        waitFor(context, server, 20, "Expected slaying an Apostle to teach the Apostle's Court's blueprint",
+                minecraft -> knowledge(minecraft).knowsBlueprint(FoughtLitanies.APOSTLES_COURT));
+
+        reset(context, server);
+        server.runCommand("effect give @a resistance 30 4 true");
+        // A husk that hunts the caster from where it stands, never reaching anyone
+        var hunter = husk(server, 0.5, Y, 12.5, true);
+        server.runOnServer(minecraft -> ((Husk) minecraft.overworld().getEntity(hunter)).setTarget(player(minecraft)));
+        cast(context, server, ApostlesCourtLitany.ARRANGEMENT, Glyph.OFFERING, 0.5, Y, 6.5);
+        waitFor(context, server, 5, "Expected three doubles thrown out", minecraft -> count(minecraft, VoidHeartEntities.COURT_DOUBLE) == 3);
+        waitForClient(context, 20, "Expected the client to draw the doubles",
+                minecraft -> minecraft.level.getEntities(VoidHeartEntities.COURT_DOUBLE, minecraft.player.getBoundingBox().inflate(20), d -> true).size() == 3);
+        context.waitTicks(30);
+        context.takeScreenshot("fought-litany-apostles-court");
+        waitFor(context, server, CourtDouble.DRAWS_EVERY * 2, "Expected a double to draw the husk's aim from its caster",
+                minecraft -> ((Husk) minecraft.overworld().getEntity(hunter)).getTarget() instanceof CourtDouble);
+
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var middle = level.getEntities(VoidHeartEntities.COURT_DOUBLE, Entity::isAlive).stream()
+                    .min(java.util.Comparator.comparingDouble(d -> Math.abs(d.getX() - 0.5))).orElseThrow();
+            middle.hurtServer(level, level.damageSources().playerAttack(player(minecraft)), 1);
+        });
+        expect(count(server, VoidHeartEntities.COURT_DOUBLE) == 2, "Expected a struck double to puff apart");
+        context.waitTicks(3);
+        context.takeScreenshot("fought-litany-apostles-court-puff");
+        waitFor(context, server, CourtDouble.LASTS, "Expected the rest to fall apart once their time runs out",
+                minecraft -> count(minecraft, VoidHeartEntities.COURT_DOUBLE) == 0);
+        context.waitTicks(CourtDouble.DRAWS_EVERY * 2);
+        expect(server.computeOnServer(minecraft -> !(((Husk) minecraft.overworld().getEntity(hunter)).getTarget() instanceof CourtDouble)),
+                "Expected the husk left hunting no double");
     }
 
     // Helpers

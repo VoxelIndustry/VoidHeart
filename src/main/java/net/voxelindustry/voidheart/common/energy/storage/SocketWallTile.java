@@ -201,6 +201,19 @@ public class SocketWallTile extends TileBase implements HarmDrinker, IVoidHolder
         return count;
     }
 
+    @Override
+    public void discharge()
+    {
+        for (var slot = 0; slot < cells.length; slot++)
+        {
+            if (RubrumCellItem.charge(cells[slot]) <= 0)
+                continue;
+            var emptied = cells[slot].copy();
+            RubrumCellItem.setCharge(emptied, 0);
+            setCell(slot, emptied);
+        }
+    }
+
     public void setCell(int slot, ItemStack cell)
     {
         cells[slot] = cell.copy();

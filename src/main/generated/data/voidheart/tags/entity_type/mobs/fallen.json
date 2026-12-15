@@ -3,6 +3,11 @@
     "voidheart:fallen_novice",
     "voidheart:fallen_adept",
     "voidheart:fallen_elder",
-    "voidheart:fallen_bishop"
+    "voidheart:fallen_bishop",
+    "voidheart:fallen_guard",
+    "voidheart:fallen_hallebardier",
+    "voidheart:fallen_knight",
+    "voidheart:apostle",
+    "voidheart:keep_sapper"
   ]
 }

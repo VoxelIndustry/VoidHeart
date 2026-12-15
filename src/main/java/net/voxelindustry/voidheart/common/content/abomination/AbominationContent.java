@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeBlock;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
+import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
 import net.voxelindustry.voidheart.common.content.abomination.indwelling.Indwelling;
 import net.voxelindustry.voidheart.common.content.abomination.indwelling.IndwellingGanglionItem;
 import net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem;
@@ -212,6 +213,7 @@ public final class AbominationContent
         BloodClots.register();
         AbominationTravel.register();
         ImpureReincarnation.register();
+        GravenHide.register();
         Indwelling.register();
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "knows_research"), KnowsResearchCondition.MAP_CODEC);
     }

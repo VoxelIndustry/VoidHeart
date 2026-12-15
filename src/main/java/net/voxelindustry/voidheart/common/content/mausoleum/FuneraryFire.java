@@ -37,6 +37,13 @@ public final class FuneraryFire
         entity.setAttached(UNTIL, entity.level().getGameTime() + entity.getRemainingFireTicks());
     }
 
+    /** Marks the fire already burning on an entity as green for as long as it burns, as the reactor's wildfire does to what stands in it. */
+    public static void mark(Entity entity)
+    {
+        if (!entity.level().isClientSide() && entity.isOnFire() && !entity.fireImmune())
+            entity.setAttached(UNTIL, entity.level().getGameTime() + entity.getRemainingFireTicks());
+    }
+
     /** @return whether the fire on an entity is the wisp's, so its flames are drawn green */
     public static boolean burnsGreen(Entity entity)
     {
