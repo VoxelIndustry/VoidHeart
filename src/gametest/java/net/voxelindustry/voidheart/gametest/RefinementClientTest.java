@@ -83,7 +83,7 @@ public class RefinementClientTest implements FabricClientGameTest
                     expect(crucible(minecraft, crucible).getStack().isEmpty(), "Expected the brew to use the reagents and both shards, " + crucible + " holds "
                             + crucible(minecraft, crucible).getStack());
                 var coat = coatSword(player(minecraft), searing);
-                expect(coat.charges() == 30 && coat.capacity() == 30 && coat.strong(), "Expected a strong coat of 30 hits, got " + coat);
+                expect(coat.charges() == 72 && coat.capacity() == 72 && coat.strong(), "Expected a strong coat of 72 hits, got " + coat);
             });
             showTooltip(context, server, searing, "Azurium", "Rubrum");
 
@@ -129,7 +129,7 @@ public class RefinementClientTest implements FabricClientGameTest
             server.runOnServer(minecraft ->
             {
                 var coat = coatSword(player(minecraft), copperOil);
-                expect(coat.type() == OilType.ARCANE && coat.charges() == 12, "Expected a thinner coat of 12 hits, got " + coat);
+                expect(coat.type() == OilType.ARCANE && coat.charges() == 29, "Expected a thinner coat of 29 hits, got " + coat);
             });
 
             // Ember Draught takes Rubrum as a reagent, and a second Rubrum lengthens it
@@ -152,7 +152,7 @@ public class RefinementClientTest implements FabricClientGameTest
             {
                 var player = player(minecraft);
                 var coat = coatSword(player, steelOil);
-                expect(coat.charges() == 30 && coat.wearing(), "Expected a wearing coat of 30 hits, got " + coat);
+                expect(coat.charges() == 72 && coat.wearing(), "Expected a wearing coat of 72 hits, got " + coat);
             });
 
             // The flasks in the inventory

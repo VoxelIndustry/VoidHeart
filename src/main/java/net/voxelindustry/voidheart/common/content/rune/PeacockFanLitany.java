@@ -42,7 +42,8 @@ public final class PeacockFanLitany implements LitanyCast
     public static final int   COST     = 80;
     public static final int   COOLDOWN = 60;
     public static final int   SHARDS   = 7;
-    public static final float DAMAGE   = 5;
+    // Halved as the shards stopped swallowing each other: all seven on one creature still land about seven times a single shard
+    public static final float DAMAGE   = 2.5F;
     /** The stings: how long Searing burns, Still slows and Fouled withers, and how much charge Wrung drinks back for each point of harm. */
     public static final float BURNS    = 3;
     public static final int   SLOWS    = 60;
@@ -178,7 +179,10 @@ public final class PeacockFanLitany implements LitanyCast
         @Override
         public boolean struck(ServerLevel level, PeacockGem gem, LivingEntity entity)
         {
-            float lost = act.hurt(entity, gem, DAMAGE);
+            // Each shard is its own wound: one landing just after another on the same creature isn't swallowed by its hurt cooldown
+            float[] dealt = new float[1];
+            RuneAct.followingBlow(entity, () -> dealt[0] = act.hurt(entity, gem, DAMAGE));
+            float lost = dealt[0];
             switch (habit)
             {
                 case SEARING -> act.ignite(entity, BURNS);

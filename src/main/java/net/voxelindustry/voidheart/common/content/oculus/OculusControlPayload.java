@@ -41,7 +41,8 @@ public record OculusControlPayload(BlockPos pos, Action action) implements Custo
         ZOOM_OUT,
         CYCLE_FOLLOW,
         TOGGLE_LEY_LINES,
-        TOGGLE_CAVING
+        TOGGLE_CAVING,
+        TOGGLE_GRID
     }
 
     @Override
@@ -63,6 +64,13 @@ public record OculusControlPayload(BlockPos pos, Action action) implements Custo
             case ZOOM_OUT -> OculusTableStructure.updateView(level, payload.pos(), OculusView::zoomOut);
             case TOGGLE_LEY_LINES -> OculusTableStructure.updateView(level, payload.pos(), OculusView::toggleLeyLines);
             case TOGGLE_CAVING -> OculusTableStructure.updateView(level, payload.pos(), OculusView::toggleCaving);
+            // Turning it off always works, so a table that lost its network never keeps the layer on
+            case TOGGLE_GRID ->
+            {
+                var tile = OculusTableStructure.getTile(level, payload.pos());
+                if (tile.getView().grid() || !OculusGridSight.of(level, payload.pos()).isEmpty())
+                    OculusTableStructure.updateView(level, payload.pos(), OculusView::toggleGrid);
+            }
             case CYCLE_FOLLOW -> OculusTableStructure.footprint(level, payload.pos()).ifPresent(footprint ->
             {
                 var candidates = followCandidates(level, footprint).stream().map(ServerPlayer::getUUID).toList();

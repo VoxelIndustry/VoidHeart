@@ -47,6 +47,8 @@ public class VoidHeartTags
     public static final TagKey<Block> RICOCHETS = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "ricochets"));
     /** Food a Ravenous tool that is a picky eater still lets feed its wielder in full. */
     public static final TagKey<Item> GILDED_FOOD = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "gilded_food"));
+    /** The void's own stone, which an Earth creature mends on as it does on the overworld's. */
+    public static final TagKey<Block> EARTH_GROUND = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "earth_ground"));
     /** The Writhing's living stone, which swallows whatever stays against it in the Daedalus. */
     public static final TagKey<Block> ENGULFING = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(MODID, "engulfing"));
 

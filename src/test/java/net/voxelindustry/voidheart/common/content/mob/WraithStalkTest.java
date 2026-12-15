@@ -76,4 +76,26 @@ class WraithStalkTest
         assertThat(WraithStalk.creeps(399)).isFalse();
         assertThat(WraithStalk.creeps(400)).isTrue();
     }
+
+    @Test
+    void provokedContact_leavesAShortStareBeforeTheRush()
+    {
+        int contact = WraithStalk.provokedContact(0);
+        assertThat(WraithStalk.rushes(contact)).isFalse();
+        for (int tick = 0; tick < WraithStalk.PROVOKED_STARE_TICKS; tick++)
+            contact = WraithStalk.nextContact(contact, true);
+        assertThat(WraithStalk.rushes(contact)).isTrue();
+    }
+
+    @Test
+    void provokedContact_neverWindsTheStareBack()
+    {
+        assertThat(WraithStalk.provokedContact(WraithStalk.CONTACT_TICKS - 1)).isEqualTo(WraithStalk.CONTACT_TICKS - 1);
+    }
+
+    @Test
+    void recovery_outlastsTheShieldItDisabled()
+    {
+        assertThat((float) WraithStalk.RECOVER_TICKS).isGreaterThan(WraithStalk.SHIELD_DISABLE_SECONDS * 20);
+    }
 }

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "voidheart_testmod",
+  "version": "1.0.0",
+  "name": "VoidHeart Test Addon",
+  "description": "An addon built only against VoidHeart's API, loaded by the client game tests.",
+  "environment": "*",
+  "entrypoints": {
+    "voidheart": [
+      "net.voxelindustry.voidheart.testmod.TestAddon"
+    ],
+    "voidheart-client": [
+      "net.voxelindustry.voidheart.testmod.TestClientAddon"
+    ]
+  },
+  "depends": {
+    "voidheart": "*"
+  }
+}

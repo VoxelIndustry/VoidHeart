@@ -5,9 +5,10 @@ import net.minecraft.core.Direction;
 import net.voxelindustry.voidheart.common.content.beam.BeamNodeKind;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolver;
 import net.voxelindustry.voidheart.common.content.beam.BeamWorldView;
+import net.voxelindustry.voidheart.common.content.beam.ForgeFrame;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -19,41 +20,46 @@ class ShatterForgeLayoutTest
     private static final BlockPos FORGE = new BlockPos(0, 64, 0);
 
     private FakeView view;
+    private ForgeFrame frame;
 
-    @BeforeEach
-    void setUp()
+    private void setUp(ForgeFrame frame)
     {
-        view = new FakeView();
+        this.frame = frame;
+        view = new FakeView(frame);
         view.kinds.put(FORGE, BeamNodeKind.FORGE);
     }
 
     private void build(Direction d, int pairs, boolean withPillar)
     {
-        for (var block : ShatterForgeLayout.expected(FORGE, d, pairs))
+        for (var block : ShatterForgeLayout.expected(FORGE, d, pairs, frame))
         {
             if (block.part() != ShatterForgeLayout.Part.PILLAR || withPillar)
-                view.kinds.put(block.pos(), block.part().kind());
+                view.kinds.put(block.pos(), block.kind());
         }
     }
 
-    @Test
-    void expected_givenBuiltLayout_thenResolverAcceptsIt()
+    @ParameterizedTest
+    @EnumSource(ForgeFrame.class)
+    void expected_givenBuiltLayout_thenResolverAcceptsIt(ForgeFrame frame)
     {
+        setUp(frame);
         build(Direction.SOUTH, 3, true);
 
         var resolution = BeamResolver.resolve(view, FORGE);
 
         assertThat(resolution.error()).isEmpty();
         assertThat(resolution.totalPairs()).isEqualTo(3);
-        assertThat(resolution.itemSource()).contains(ShatterForgeLayout.endSlot(FORGE, Direction.SOUTH, 3));
+        assertThat(resolution.itemSources()).containsExactly(ShatterForgeLayout.endSlot(FORGE, Direction.SOUTH, 3, frame));
     }
 
-    @Test
-    void optionalCollectors_givenCollectorOnEachSpot_thenResolverRetunesWithIt()
+    @ParameterizedTest
+    @EnumSource(ForgeFrame.class)
+    void optionalCollectors_givenCollectorOnEachSpot_thenResolverRetunesWithIt(ForgeFrame frame)
     {
+        setUp(frame);
         build(Direction.SOUTH, 3, true);
 
-        for (var collectorPos : ShatterForgeLayout.optionalCollectors(FORGE, Direction.SOUTH, 3))
+        for (var collectorPos : ShatterForgeLayout.optionalCollectors(FORGE, Direction.SOUTH, 3, frame))
         {
             view.kinds.put(collectorPos, BeamNodeKind.COLLECTOR);
 
@@ -65,42 +71,62 @@ class ShatterForgeLayoutTest
         }
     }
 
-    @Test
-    void inferDirection_givenNothingBuilt_thenFront()
+    @ParameterizedTest
+    @EnumSource(ForgeFrame.class)
+    void inferDirection_givenNothingBuilt_thenFront(ForgeFrame frame)
     {
-        assertThat(ShatterForgeLayout.inferDirection(view, FORGE, Direction.Axis.Z)).isEqualTo(Direction.NORTH);
+        setUp(frame);
+        assertThat(ShatterForgeLayout.inferDirection(view, FORGE, Direction.Axis.Z, frame)).isEqualTo(Direction.NORTH);
     }
 
-    @Test
-    void inferDirection_givenPartialTrackBehind_thenBack()
+    @ParameterizedTest
+    @EnumSource(ForgeFrame.class)
+    void inferDirection_givenPartialTrackBehind_thenBack(ForgeFrame frame)
     {
+        setUp(frame);
         view.kinds.put(FORGE.below().south(), BeamNodeKind.CONDUIT);
         view.kinds.put(FORGE.below().south(2), BeamNodeKind.CONDUIT);
 
-        assertThat(ShatterForgeLayout.inferDirection(view, FORGE, Direction.Axis.Z)).isEqualTo(Direction.SOUTH);
+        assertThat(ShatterForgeLayout.inferDirection(view, FORGE, Direction.Axis.Z, frame)).isEqualTo(Direction.SOUTH);
     }
 
-    @Test
-    void completeSegments_givenTwoPairsOpen_thenTwoAndNotClosed()
+    @ParameterizedTest
+    @EnumSource(ForgeFrame.class)
+    void completeSegments_givenTwoPairsOpen_thenTwoAndNotClosed(ForgeFrame frame)
     {
+        setUp(frame);
         build(Direction.NORTH, 2, false);
 
-        assertThat(ShatterForgeLayout.completeSegments(view, FORGE, Direction.NORTH)).isEqualTo(2);
-        assertThat(ShatterForgeLayout.isEmitter(view, ShatterForgeLayout.endSlot(FORGE, Direction.NORTH, 2))).isFalse();
+        assertThat(ShatterForgeLayout.completeSegments(view, FORGE, Direction.NORTH, frame)).isEqualTo(2);
+        assertThat(ShatterForgeLayout.isEmitter(view, ShatterForgeLayout.endSlot(FORGE, Direction.NORTH, 2, frame))).isFalse();
     }
 
-    @Test
-    void isEmitter_givenCollectorAboveSlot_thenClosed()
+    @ParameterizedTest
+    @EnumSource(ForgeFrame.class)
+    void isEmitter_givenCollectorAboveSlot_thenClosed(ForgeFrame frame)
     {
+        setUp(frame);
         build(Direction.NORTH, 1, false);
-        view.kinds.put(ShatterForgeLayout.endSlot(FORGE, Direction.NORTH, 1).above(), BeamNodeKind.COLLECTOR);
+        view.kinds.put(ShatterForgeLayout.endSlot(FORGE, Direction.NORTH, 1, frame).above(), BeamNodeKind.COLLECTOR);
 
-        assertThat(ShatterForgeLayout.isEmitter(view, ShatterForgeLayout.endSlot(FORGE, Direction.NORTH, 1))).isTrue();
+        assertThat(ShatterForgeLayout.isEmitter(view, ShatterForgeLayout.endSlot(FORGE, Direction.NORTH, 1, frame))).isTrue();
     }
 
     private static class FakeView implements BeamWorldView
     {
+        final ForgeFrame frame;
         final Map<BlockPos, BeamNodeKind> kinds = new HashMap<>();
+
+        FakeView(ForgeFrame frame)
+        {
+            this.frame = frame;
+        }
+
+        @Override
+        public ForgeFrame forgeFrame(BlockPos pos)
+        {
+            return frame;
+        }
 
         @Override
         public BeamNodeKind kindAt(BlockPos pos)

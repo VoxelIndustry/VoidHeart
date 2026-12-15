@@ -303,7 +303,7 @@ final class AbominationGoals
             {
                 if (!candidate.isAlive() || candidate.position().distanceToSqr(home) > ring * ring || !body.wantsToAttack(candidate))
                     continue;
-                boolean monster = aggressive && candidate instanceof Enemy && (body.sees(candidate) || body.hears(candidate));
+                boolean monster = aggressive && Abomination.stirring(candidate) && (body.sees(candidate) || body.hears(candidate));
                 boolean struckAlly = makerId != null && struckAlly(level, candidate, makerId);
                 if (!monster && !struckAlly || !canAttack(candidate, TargetingConditions.DEFAULT))
                     continue;
@@ -451,7 +451,7 @@ final class AbominationGoals
         @Override
         boolean threat(@Nullable LivingEntity owner, Vec3 anchor, LivingEntity candidate)
         {
-            return candidate instanceof Enemy && body.sees(candidate) && candidate.position().distanceTo(anchor) <= body.stats().chaseRange();
+            return Abomination.stirring(candidate) && body.sees(candidate) && candidate.position().distanceTo(anchor) <= body.stats().chaseRange();
         }
     }
 

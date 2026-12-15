@@ -96,9 +96,9 @@ public final class OculusControls
             var hoveredButton = hovered != null && hovered.projector() == projector ? hovered.button() : null;
             float seconds = (Util.getNanos() % 3_600_000_000_000L) / 1E9F;
             collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.GLOW, (pose, buffer) ->
-                    drawAuras(new Plane(pose, buffer, panel), hoveredButton));
+                    drawAuras(new Plane(pose, buffer, panel), panel, hoveredButton));
             collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.MARKER, (pose, buffer) ->
-                    drawSigils(new Plane(pose, buffer, panel), projector.view(), hoveredButton, seconds));
+                    drawSigils(new Plane(pose, buffer, panel), panel, projector.view(), hoveredButton, seconds));
             drawLabels(poseStack, collector, panel, projector.view(), hoveredButton);
             poseStack.popPose();
         }
@@ -109,7 +109,9 @@ public final class OculusControls
         var placed = new HashMap<BlockPos, OculusControlPanel>();
         for (var projector : OculusRenderer.projectors())
         {
-            var panel = OculusControlPanel.place(projector.footprint(), PANELS.get(projector.anchor), eye);
+            var sight = projector.sight();
+            var panel = OculusControlPanel.place(projector.footprint(), PANELS.get(projector.anchor), eye,
+                    OculusControlPanel.buttons(sight != null && sight.network() || projector.view().grid()));
             if (panel != null)
                 placed.put(projector.anchor, panel);
         }
@@ -243,18 +245,18 @@ public final class OculusControls
      * Each button is a sigil: a dim aura, a ring of turning rune marks and a carved symbol in the middle.
      * Gazing at one makes its aura flare and its runes turn faster.
      */
-    private static void drawAuras(Plane plane, @Nullable Button hoveredButton)
+    private static void drawAuras(Plane plane, OculusControlPanel panel, @Nullable Button hoveredButton)
     {
-        for (var button : Button.values())
-            plane.disc(button.offset(), 0, OculusControlPanel.BUTTON * 0.62F, 0, violet(button == hoveredButton ? AURA_GAZED_ALPHA : AURA_ALPHA));
+        for (var button : panel.buttons())
+            plane.disc(panel.offset(button), 0, OculusControlPanel.BUTTON * 0.62F, 0, violet(button == hoveredButton ? AURA_GAZED_ALPHA : AURA_ALPHA));
     }
 
-    private static void drawSigils(Plane plane, OculusView view, @Nullable Button hoveredButton, float seconds)
+    private static void drawSigils(Plane plane, OculusControlPanel panel, OculusView view, @Nullable Button hoveredButton, float seconds)
     {
         float radius = OculusControlPanel.BUTTON / 2;
-        for (var button : Button.values())
+        for (var button : panel.buttons())
         {
-            float x = button.offset();
+            float x = panel.offset(button);
             boolean gazed = button == hoveredButton;
             plane.arc(x, 0, radius, 0, Math.PI * 2, CIRCLE_SEGMENTS, 0.002F, violet(gazed ? 255 : RING_ALPHA));
 
@@ -275,6 +277,7 @@ public final class OculusControls
                 case FOLLOW -> view.follow().isPresent();
                 case LEY_LINES -> view.leyLines();
                 case CAVING -> view.caving();
+                case GRID -> view.grid();
             };
             drawSymbol(plane, button, x, active || gazed ? SYMBOL_BRIGHT : ARGB.color(SYMBOL_DIM_ALPHA, ARGB.red(SYMBOL_BRIGHT), ARGB.green(SYMBOL_BRIGHT), ARGB.blue(SYMBOL_BRIGHT)));
         }
@@ -323,6 +326,17 @@ public final class OculusControls
                 plane.arc(x, 0.03F, 0.045F, Math.PI, Math.PI * 2, 7, z, color);
                 plane.disc(x, -0.002F, 0.013F, z, color);
             }
+            // A pylon's bundle with the current leaping from it to two others
+            case GRID ->
+            {
+                plane.line(x - 0.012F, -0.05F, x, 0.02F, z, color);
+                plane.line(x + 0.012F, -0.05F, x, 0.02F, z, color);
+                plane.disc(x, 0.03F, 0.014F, z, color);
+                plane.line(x - 0.012F, 0.034F, x - 0.06F, 0.012F, z, color);
+                plane.line(x + 0.012F, 0.034F, x + 0.06F, 0.012F, z, color);
+                plane.disc(x - 0.064F, 0.01F, 0.009F, z, color);
+                plane.disc(x + 0.064F, 0.01F, 0.009F, z, color);
+            }
         }
     }
 
@@ -365,6 +379,8 @@ public final class OculusControls
                 () -> status.append("  ").append(Component.translatable("voidheart.oculus.centered")));
         if (view.caving())
             status.append("  ").append(Component.translatable("voidheart.oculus.caving"));
+        if (view.grid())
+            status.append("  ").append(Component.translatable("voidheart.oculus.grid"));
         return status;
     }
 
@@ -377,6 +393,7 @@ public final class OculusControls
             case FOLLOW -> Component.translatable("voidheart.oculus.follow");
             case LEY_LINES -> Component.translatable(view.leyLines() ? "voidheart.oculus.ley_lines.hide" : "voidheart.oculus.ley_lines.show");
             case CAVING -> Component.translatable(view.caving() ? "voidheart.oculus.caving.hide" : "voidheart.oculus.caving.show");
+            case GRID -> Component.translatable(view.grid() ? "voidheart.oculus.grid.hide" : "voidheart.oculus.grid.show");
         };
     }
 

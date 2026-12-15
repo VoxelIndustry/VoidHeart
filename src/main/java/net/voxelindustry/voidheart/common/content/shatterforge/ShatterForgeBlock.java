@@ -47,13 +47,16 @@ public class ShatterForgeBlock extends Block implements EntityBlock
             box(2, 12, 4, 14, 16, 12)
     );
 
-    public ShatterForgeBlock(Properties properties)
+    private final ForgeTier tier;
+
+    public ShatterForgeBlock(Properties properties, ForgeTier tier)
     {
         super(properties
                 .mapColor(MapColor.COLOR_BLACK)
                 .strength(3F)
                 .sound(SoundType.STONE)
-                .lightLevel(state -> state.getValue(BlockStateProperties.LIT) ? 11 : 0));
+                .lightLevel(state -> state.getValue(BlockStateProperties.LIT) ? tier == ForgeTier.STELLAR ? 13 : 11 : tier == ForgeTier.STELLAR ? 5 : 0));
+        this.tier = tier;
 
         registerDefaultState(getStateDefinition().any()
                 .setValue(BlockStateProperties.LIT, false)
@@ -76,10 +79,20 @@ public class ShatterForgeBlock extends Block implements EntityBlock
         if (result != InteractionResult.PASS || !(world.getBlockEntity(pos) instanceof ShatterForgeTile forge))
             return result;
 
-        // An empty hand on an idle forge steps the structure preview, sneaking shrinks it
+        // An empty hand on an idle forge steps the structure preview. Sneaking shrinks an old forge's, and steps a new one's overclock
         if (!world.isClientSide())
-            forge.stepPreview(player, player.isShiftKeyDown());
+        {
+            if (player.isShiftKeyDown() && tier.maxOverclock() > 0)
+                forge.stepOverclock(player);
+            else
+                forge.stepPreview(player, player.isShiftKeyDown());
+        }
         return InteractionResult.SUCCESS;
+    }
+
+    public ForgeTier tier()
+    {
+        return tier;
     }
 
     private InteractionResult takeOutput(Level world, BlockPos pos, Player player)

@@ -33,20 +33,19 @@ import java.util.EnumSet;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Keeps five or six blocks behind its prey and never shows itself by choice. Being looked at stops it dead and makes it smile, and a long enough stare sets
- * off a rush that normal armor barely slows. Left unnoticed for too long it creeps in on its own.
+ * Keeps five or six blocks behind its prey and never shows itself by choice. Being looked at from close by stops it dead and makes it smile, and a long
+ * enough stare, or a blow, sets off a rush: it draws back, hangs a moment, then lunges in a straight line that a step aside dodges. Left unnoticed for too
+ * long it creeps in on its own.
  */
 public class StalkingWraith extends Wraith
 {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "wraith_rush"));
-    public static final float RUSH_DAMAGE = 60;
-    public static final float CREEP_DAMAGE = RUSH_DAMAGE / 3;
-    public static final float SHIELD_DISABLE_SECONDS = 5;
 
     public enum Phase
     {
         STALK,
         STARE,
+        WINDUP,
         RUSH,
         RECOVER,
         CREEP
@@ -58,14 +57,14 @@ public class StalkingWraith extends Wraith
 
     private static final int EXPERIENCE = 40;
     private static final double SENSE_RANGE = 40;
-    private static final double GAZE_CONE = 0.06;
+    // Scaled by distance as the Enderman's is: about eleven degrees either side at the five or six blocks it holds
+    private static final double GAZE_CONE = 0.1;
     private static final double FOLLOW_SPEED = 1.15;
     private static final double CREEP_SPEED = 1.1;
-    private static final double RUSH_SPEED = 0.8;
-    private static final double RUSH_HOMING = 0.12;
+    private static final double RUSH_SPEED = 0.55;
     private static final double RUSH_REACH = 0.35;
     private static final int RUSH_MAX_TICKS = 16;
-    private static final int RECOVER_TICKS = 40;
+    private static final double WINDUP_DRAW_BACK = 0.06;
     private static final double CREEP_REACH = 1;
     private static final double UNNOTICED_RANGE = 12;
     private static final double BEHIND_REACH = 10;
@@ -83,6 +82,9 @@ public class StalkingWraith extends Wraith
     private Phase phase = Phase.STALK;
     private int unnoticedTicks;
     private boolean provoked;
+    // One blow sets off one rush: the next can only provoke it once it has recovered
+    private boolean provokeSpent;
+    private boolean forcedStare;
     private int slurpDelay = SLURP_MIN_TICKS;
 
     public float smile;
@@ -98,7 +100,7 @@ public class StalkingWraith extends Wraith
 
     public static AttributeSupplier.Builder createAttributes()
     {
-        return attributes(70, CREEP_DAMAGE, 0.3)
+        return attributes(70, WraithStalk.CREEP_DAMAGE, 0.3)
                 .add(Attributes.FOLLOW_RANGE, SENSE_RANGE)
                 .add(Attributes.ARMOR, 6)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.5);
@@ -205,7 +207,7 @@ public class StalkingWraith extends Wraith
     {
         super.customServerAiStep(level);
         var target = getTarget();
-        boolean attacking = phase == Phase.RUSH || phase == Phase.RECOVER;
+        boolean attacking = phase == Phase.WINDUP || phase == Phase.RUSH || phase == Phase.RECOVER;
         setRevealed(target != null && (attacking || distanceTo(target) <= REVEAL_DISTANCE));
     }
 
@@ -223,7 +225,7 @@ public class StalkingWraith extends Wraith
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
         boolean hurt = super.hurtServer(level, source, damage);
-        if (hurt && source.getEntity() instanceof Player && phase != Phase.RECOVER)
+        if (hurt && source.getEntity() instanceof Player && !provokeSpent && (phase == Phase.STALK || phase == Phase.STARE || phase == Phase.CREEP))
             provoked = true;
         return hurt;
     }
@@ -231,12 +233,15 @@ public class StalkingWraith extends Wraith
     @Override
     public float getSecondsToDisableBlocking()
     {
-        return phase == Phase.RUSH ? SHIELD_DISABLE_SECONDS : super.getSecondsToDisableBlocking();
+        return phase == Phase.RUSH ? WraithStalk.SHIELD_DISABLE_SECONDS : super.getSecondsToDisableBlocking();
     }
 
+    /**
+     * Only a look from close enough to see it clearly counts, so a faint wraith far off can't be set off by glancing its way.
+     */
     private boolean inEyeContact(LivingEntity target)
     {
-        return isLookingAtMe(target, GAZE_CONE, false, false, getEyeY());
+        return distanceTo(target) <= REVEAL_DISTANCE && isLookingAtMe(target, GAZE_CONE, true, false, getEyeY(), getY(0.5));
     }
 
     private void strike(LivingEntity target, float damage)
@@ -250,6 +255,7 @@ public class StalkingWraith extends Wraith
     {
         private Vec3 rushHeading = Vec3.ZERO;
         private int rushTicks;
+        private int windupTicks;
         private int recoverTicks;
         private int repathDelay;
 
@@ -284,6 +290,8 @@ public class StalkingWraith extends Wraith
             getNavigation().stop();
             phase = Phase.STALK;
             provoked = false;
+            provokeSpent = false;
+            forcedStare = false;
             setContact(0);
             entityData.set(DATA_RUSHING, false);
         }
@@ -295,16 +303,22 @@ public class StalkingWraith extends Wraith
             if (target == null)
                 return;
 
-            if (provoked && phase != Phase.RUSH)
+            if (provoked)
             {
                 provoked = false;
-                startRush(target);
+                provokeSpent = true;
+                forcedStare = true;
+                if (phase != Phase.STARE)
+                    playSound(VoidHeartSounds.STALKER_SMILE, 0.8F, 1);
+                phase = Phase.STARE;
+                setContact(WraithStalk.provokedContact(contact()));
             }
 
             switch (phase)
             {
                 case STALK -> stalk(target);
                 case STARE -> stare(target);
+                case WINDUP -> windup(target);
                 case RUSH -> rush(target);
                 case RECOVER -> recover();
                 case CREEP -> creep(target);
@@ -360,30 +374,52 @@ public class StalkingWraith extends Wraith
             getLookControl().setLookAt(target, 90, 90);
             faceDirectly(target.position().subtract(position()));
 
-            boolean contact = inEyeContact(target);
+            boolean contact = forcedStare || inEyeContact(target);
             int next = WraithStalk.nextContact(contact(), contact);
             setContact(next);
             if (WraithStalk.rushes(next))
-                startRush(target);
+                startWindup();
             else if (next == 0)
                 phase = Phase.STALK;
         }
 
-        private void startRush(LivingEntity target)
+        /**
+         * The warning: the rush's cry, a full smile and a slow draw back while it still turns to follow its prey.
+         */
+        private void startWindup()
+        {
+            phase = Phase.WINDUP;
+            forcedStare = false;
+            windupTicks = 0;
+            setContact(WraithStalk.CONTACT_TICKS);
+            getNavigation().stop();
+            playSound(VoidHeartSounds.STALKER_RUSH, 1.4F, 1);
+        }
+
+        private void windup(LivingEntity target)
+        {
+            getNavigation().stop();
+            var heading = flatHeading(target);
+            faceDirectly(heading);
+            move(MoverType.SELF, heading.scale(-WINDUP_DRAW_BACK));
+            if (++windupTicks >= WraithStalk.WINDUP_TICKS)
+                startRush(heading);
+        }
+
+        /**
+         * Its heading is fixed here for the whole rush.
+         */
+        private void startRush(Vec3 heading)
         {
             phase = Phase.RUSH;
             rushTicks = 0;
-            setContact(WraithStalk.CONTACT_TICKS);
             entityData.set(DATA_RUSHING, true);
-            getNavigation().stop();
-            rushHeading = flatHeading(target);
-            playSound(VoidHeartSounds.STALKER_RUSH, 1.4F, 1);
+            rushHeading = heading;
         }
 
         private void rush(LivingEntity target)
         {
             rushTicks++;
-            rushHeading = rushHeading.lerp(flatHeading(target), RUSH_HOMING).normalize();
             faceDirectly(rushHeading);
             move(MoverType.SELF, rushHeading.scale(RUSH_SPEED));
 
@@ -393,7 +429,7 @@ public class StalkingWraith extends Wraith
 
             if (getBoundingBox().inflate(RUSH_REACH).intersects(target.getBoundingBox()))
             {
-                strike(target, RUSH_DAMAGE);
+                strike(target, WraithStalk.RUSH_DAMAGE);
                 endRush();
             }
             else if (rushTicks >= RUSH_MAX_TICKS || horizontalCollision)
@@ -404,7 +440,7 @@ public class StalkingWraith extends Wraith
         {
             entityData.set(DATA_RUSHING, false);
             phase = Phase.RECOVER;
-            recoverTicks = RECOVER_TICKS;
+            recoverTicks = WraithStalk.RECOVER_TICKS;
         }
 
         private void recover()
@@ -415,6 +451,7 @@ public class StalkingWraith extends Wraith
             {
                 phase = Phase.STALK;
                 unnoticedTicks = 0;
+                provokeSpent = false;
                 setContact(0);
                 repathDelay = 0;
             }
@@ -439,9 +476,9 @@ public class StalkingWraith extends Wraith
             }
             if (getBoundingBox().inflate(CREEP_REACH).intersects(target.getBoundingBox()))
             {
-                strike(target, CREEP_DAMAGE);
+                strike(target, WraithStalk.CREEP_DAMAGE);
                 phase = Phase.RECOVER;
-                recoverTicks = RECOVER_TICKS;
+                recoverTicks = WraithStalk.RECOVER_TICKS;
                 getNavigation().stop();
             }
         }
