@@ -188,6 +188,8 @@ public final class KeepHold
             if (paid == 0)
             {
                 waves = 0;
+                // The next attempt's first wave comes its lead after it first pours, as this one's did
+                lastWave = NEVER;
                 attempt++;
                 return Step.UNWOUND;
             }

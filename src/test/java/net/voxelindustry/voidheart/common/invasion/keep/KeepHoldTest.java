@@ -94,6 +94,25 @@ class KeepHoldTest
     }
 
     @Test
+    void anAttemptAfterAnUnwindWaitsItsLeadForItsFirstWave()
+    {
+        var hold = new KeepHold();
+        hold.hold(0);
+        hold.pay(OFFER, 0);
+        hold.hold(KeepBalance.WAVE_LEAD);
+        hold.sendWave(KeepBalance.WAVE_LEAD, 0);
+        long now = KeepBalance.WAVE_LEAD;
+        while (hold.step(++now) != KeepHold.Step.UNWOUND)
+            assertThat(now).isLessThan(KeepBalance.WAVE_LEAD + KeepBalance.EMPTY_GRACE + KeepBalance.UNWIND_TICKS + 2);
+        long resumed = now + 1;
+        hold.hold(resumed);
+        hold.pay(OFFER, resumed);
+        hold.hold(resumed + KeepBalance.WAVE_LEAD - 1);
+        assertThat(hold.waveDue(resumed + KeepBalance.WAVE_LEAD - 1, 0)).isFalse();
+        assertThat(hold.waveDue(resumed + KeepBalance.WAVE_LEAD, 0)).isTrue();
+    }
+
+    @Test
     void wavesGrowAndKnightsLeadTheLaterOnes()
     {
         assertThat(KeepHold.wave(0)).hasSize(KeepBalance.WAVE_FIRST).doesNotContain(KeepGarrison.Troop.KNIGHT);
