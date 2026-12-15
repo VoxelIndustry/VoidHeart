@@ -101,6 +101,9 @@ public final class KeepRising
         long ticks = now - rising.start;
         if (!rising.landed && ticks >= rising.rise.landsAt())
         {
+            // Waits on every chunk under it, so landing never loads one on the tick
+            if (!footprintLoaded(level, keep, rising.piece))
+                return;
             land(level, keep, rising.piece);
             rising.landed = true;
         }
@@ -162,6 +165,24 @@ public final class KeepRising
             ServerPlayNetworking.send(player, payload);
             rising.told.add(player.getUUID());
         }
+    }
+
+    private static boolean footprintLoaded(ServerLevel level, KeepBreach keep, KeepPiece piece)
+    {
+        int west = Integer.MAX_VALUE, east = Integer.MIN_VALUE, north = Integer.MAX_VALUE, south = Integer.MIN_VALUE;
+        for (int at = 0; at < piece.size(); at++)
+        {
+            west = Math.min(west, piece.x(at));
+            east = Math.max(east, piece.x(at));
+            north = Math.min(north, piece.z(at));
+            south = Math.max(south, piece.z(at));
+        }
+        var chunks = level.getChunkSource();
+        for (int cx = keep.x() + west >> 4; cx <= keep.x() + east >> 4; cx++)
+            for (int cz = keep.z() + north >> 4; cz <= keep.z() + south >> 4; cz++)
+                if (!chunks.hasChunk(cx, cz))
+                    return false;
+        return true;
     }
 
     /** Sets a piece's blocks where it stands, leaving block entities be, then lifts whatever stood in its way out of it. */
