@@ -27,8 +27,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
 
 /**
  * Measures how a keep grows on generated land, from the break on, a line a game minute: its clock and stage, the pieces risen of those its stage has
- * reached, its troops, engines and sorties, its outposts planted, risen and quickening its clock, its Wyverns flying and building, and the server's tick
- * time. Only runs with KEEP_PACE=true, as it sprints hours of game time; the lines start with PACE in the log.
+ * reached, its troops, engines and sorties, its outposts planted, risen and quickening its clock, its Wyverns flying and building. Only runs with
+ * KEEP_PACE=true, as it sprints hours of game time; the lines start with PACE in the log.
  * <p>
  * KEEP_PACE_SEED and KEEP_PACE_MINUTES pick the world and how long to run. KEEP_PACE_AWAY=from-to has the player leave the keep's ground unloaded
  * between those minutes and come back after, to see its clock run slow and its fortress catch up on return.
@@ -112,7 +112,7 @@ public class KeepPaceClientTest implements FabricClientGameTest
                 pieces.append(',').append(stage.getSerializedName()).append(',')
                         .append(keep.plan().pieces().stream().filter(piece -> piece.stage() == stage).count());
             System.out.println(pieces);
-            System.out.println("PACE,minute,here,progress,stage,risen,due,base,troops,sortie,engines,outposts,outposts_risen,quickening,wyverns,bays_building,mspt");
+            System.out.println("PACE,minute,here,progress,stage,risen,due,base,troops,sortie,engines,outposts,outposts_risen,quickening,wyverns,bays_building");
 
             sampled = 0;
             start = server.computeOnServer(minecraft -> minecraft.overworld().getGameTime());
@@ -223,9 +223,8 @@ public class KeepPaceClientTest implements FabricClientGameTest
         for (int bay = 0; bay < 4; bay++)
             if (WyvernBays.isBuilding(keep.wyvern(bay)))
                 building++;
-        System.out.printf(Locale.ROOT, "PACE,%d,%b,%.2f,%s,%d,%d,%d,%d,%d,%d,%d,%d,%.1f,%d,%d,%.2f%n", minute, here, keep.progress(), stage.getSerializedName(),
-                keep.raised(), due, keep.base(), troops.size(), sortie, engines, outposts.size(), outpostsRisen, keep.outposts() * 10.0, wyverns, building,
-                minecraft.getAverageTickTimeNanos() / 1e6);
+        System.out.printf(Locale.ROOT, "PACE,%d,%b,%.2f,%s,%d,%d,%d,%d,%d,%d,%d,%d,%.1f,%d,%d%n", minute, here, keep.progress(), stage.getSerializedName(),
+                keep.raised(), due, keep.base(), troops.size(), sortie, engines, outposts.size(), outpostsRisen, keep.outposts() * 10.0, wyverns, building);
         sampled = minute;
     }
 }
