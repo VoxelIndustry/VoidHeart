@@ -71,6 +71,16 @@
       },
       "trigger": "minecraft:inventory_changed"
     },
+    "rooting_oil": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:rooting_oil"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
     "searing_oil": {
       "conditions": {
         "items": [
@@ -109,6 +119,7 @@
       "searing_oil",
       "concussive_oil",
       "arcane_oil",
+      "rooting_oil",
       "kernacian_oil",
       "ember_draught",
       "stillwater",

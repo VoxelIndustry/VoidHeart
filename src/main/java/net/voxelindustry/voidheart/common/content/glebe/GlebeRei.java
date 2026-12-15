@@ -27,7 +27,9 @@ public final class GlebeRei
                 line("glebe.feeds", LevelGlebeGround.LIGHT_FEED, LevelGlebeGround.DARK_FEED, LevelGlebeGround.WATER_REACH, GlebeBalance.CARRION_REACH,
                         GlebeBalance.CARRION_TICKS / 20),
                 line("glebe.spread", GlebeBalance.SPORE_RADIUS, GlebeBalance.RHIZOME_RADIUS, Math.round(GlebeBalance.CONTEST_ODDS * 100)),
-                line("glebe.sports", number(GlebeBalance.DRIFT_SPORT_ODDS * 100), number(GlebeBalance.WILD_SPORT_ODDS * 100), GlebeBalance.SPORT_RIPE_CELLS));
+                line("glebe.sports", number(GlebeBalance.DRIFT_SPORT_ODDS * 100), number(GlebeBalance.WILD_SPORT_ODDS * 100), GlebeBalance.SPORT_RIPE_CELLS),
+                line("glebe.genes", GlebeBalance.SESSILE_CELLS, GlebeBalance.SESSILE_HOLD, Math.round(GlebeBalance.RHIZOME_REGROW_ODDS * 100),
+                        GlebeBalance.SYMBIONT_HOLD, Math.round(GlebeBalance.PARASITE_ODDS * 100)));
 
         var cuts = new ArrayList<Component>();
         cuts.add(line("glebe.weeds"));

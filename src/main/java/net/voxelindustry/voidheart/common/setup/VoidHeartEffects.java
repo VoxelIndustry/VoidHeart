@@ -101,6 +101,21 @@ public final class VoidHeartEffects
             new DisplayEffect(MobEffectCategory.HARMFUL, CORRODED_COLOR).addAttributeModifier(Attributes.ARMOR,
                     Identifier.fromNamespaceAndPath(MODID, "effect.corroded"), -AbominationBalance.CORRODE_SHARE, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+    private static final int ROOTED_COLOR = 0x8FA34A;
+
+    /**
+     * Rooted, by Rooting Oil: held where it stands, neither walking, flying nor jumping, a moment.
+     */
+    public static final Holder<MobEffect> ROOTED = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
+            Identifier.fromNamespaceAndPath(MODID, "rooted"),
+            new DisplayEffect(MobEffectCategory.HARMFUL, ROOTED_COLOR)
+                    .addAttributeModifier(Attributes.MOVEMENT_SPEED, Identifier.fromNamespaceAndPath(MODID, "effect.rooted"), -1,
+                            AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+                    .addAttributeModifier(Attributes.FLYING_SPEED, Identifier.fromNamespaceAndPath(MODID, "effect.rooted"), -1,
+                            AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+                    .addAttributeModifier(Attributes.JUMP_STRENGTH, Identifier.fromNamespaceAndPath(MODID, "effect.rooted"), -1,
+                            AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
     private VoidHeartEffects()
     {
     }

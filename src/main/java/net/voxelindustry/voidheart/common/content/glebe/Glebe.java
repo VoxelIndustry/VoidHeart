@@ -89,6 +89,8 @@ public final class Glebe
         private final Genome          genome;
         private final LongOpenHashSet cells  = new LongOpenHashSet();
         private final LongOpenHashSet active = new LongOpenHashSet();
+        /** A Rhizome's lost cells, which it may send up again. Not saved: a reloaded glebe forgets them. */
+        private final LongOpenHashSet roots  = new LongOpenHashSet();
         private       int             seenLoss;
 
         private Planting(int id, int lineage, Genome genome)
@@ -309,8 +311,14 @@ public final class Glebe
     public void remove(long position)
     {
         var cell = cells.get(position);
-        if (cell != null)
-            release(position, cell);
+        if (cell == null)
+            return;
+        var planting = plantings.get(cell.planting);
+        release(position, cell);
+        // A rhizome lives on under the ground it lost, to come up there again
+        if (plantings.containsKey(planting.id) && planting.genome.expressed(Locus.SPREAD) == Allele.RHIZOME
+            && planting.roots.size() < GlebeBalance.RHIZOME_ROOTS)
+            planting.roots.add(position);
     }
 
     /**
@@ -383,6 +391,9 @@ public final class Glebe
         sport(planting, random, changes);
         if (!plantings.containsKey(id))
             return changes;
+        if (spread == Allele.RHIZOME)
+            regrow(planting, lineage, ground, random, changes);
+        boolean parasitic = genome.expressed(Locus.RIVALRY) == Allele.PARASITIC;
 
         var snapshot = planting.active.toLongArray();
         Arrays.sort(snapshot);
@@ -395,8 +406,10 @@ public final class Glebe
                 planting.active.remove(position);
                 continue;
             }
-            boolean fed = ground.fed(position, feed);
-            if (fed && cell.age < GlebeBalance.RIPE_STEPS)
+            // A parasite feeds on the rivals beside it; a symbiont beside a cell ripens it unfed, but never sends it spreading
+            boolean onHost = parasitic && feedsOnHost(planting, lineage, position, cell, random, changes);
+            boolean fed = onHost || ground.fed(position, feed);
+            if ((fed || symbiontBeside(position, planting)) && cell.age < GlebeBalance.RIPE_STEPS)
             {
                 var before = cell.stage();
                 cell.age++;
@@ -416,11 +429,15 @@ public final class Glebe
             }
             if (open.isEmpty())
             {
-                if (cell.stage() == Stage.RIPE)
+                // A ripe parasite keeps looking while a host stands beside it, to drain it again
+                if (cell.stage() == Stage.RIPE && !onHost)
                     planting.active.remove(position);
                 continue;
             }
-            if (!fed || spread == Allele.SESSILE || spread == Allele.BUD && cell.stage() != Stage.RIPE)
+            if (!fed || spread == Allele.BUD && cell.stage() != Stage.RIPE)
+                continue;
+            // A sessile strain only fills out one small clump round where it was set
+            if (spread == Allele.SESSILE && planting.cells.size() >= GlebeBalance.SESSILE_CELLS)
                 continue;
             if (random.nextDouble() >= GlebeBalance.SPREAD_ODDS * pace * open.size() / sides.length)
                 continue;
@@ -435,6 +452,75 @@ public final class Glebe
                 attempt(planting, lineage, target, ground, random, changes);
         }
         return changes;
+    }
+
+    /** Sends up one of a rhizome's lost cells now and then, where nothing stands, its ground holds and it is fed. */
+    private void regrow(Planting planting, Lineage lineage, GlebeGround ground, RandomGenerator random, List<Change> changes)
+    {
+        if (planting.roots.isEmpty() || lineage.full() || random.nextDouble() >= GlebeBalance.RHIZOME_REGROW_ODDS * planting.genome.pace())
+            return;
+        var roots = planting.roots.toLongArray();
+        Arrays.sort(roots);
+        long root = roots[random.nextInt(roots.length)];
+        var habit = planting.genome.expressed(Locus.HABIT);
+        if (cells.containsKey(root) || !ground.holds(root, habit, planting.lineage))
+        {
+            planting.roots.remove(root);
+            return;
+        }
+        if (!ground.fed(root, planting.genome.expressed(Locus.FEED)))
+            return;
+        planting.roots.remove(root);
+        claim(root, planting, lineage);
+        changes.add(new Change(root, planting.id, Stage.SPROUT));
+    }
+
+    /** Whether a ripe Symbiont of another planting, of the same habit, stands beside the cell. */
+    private boolean symbiontBeside(long position, Planting planting)
+    {
+        var habit = planting.genome.expressed(Locus.HABIT);
+        for (var side : SIDES)
+        {
+            var near = cells.get(BlockPos.offset(position, side[0], side[1], side[2]));
+            if (near == null || near.planting == planting.id || near.stage() != Stage.RIPE)
+                continue;
+            var genome = plantings.get(near.planting).genome;
+            if (genome.expressed(Locus.RIVALRY) == Allele.SYMBIONT && genome.expressed(Locus.HABIT) == habit)
+                return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether a Parasitic cell feeds on a rival beside it, grown or ripe, which feeds it whatever its own feed. Ripe itself, it now and then drains a ripe
+     * rival back to grown, taking its yield.
+     */
+    private boolean feedsOnHost(Planting planting, Lineage lineage, long position, Cell cell, RandomGenerator random, List<Change> changes)
+    {
+        boolean fed = false;
+        for (var side : SIDES)
+        {
+            long at = BlockPos.offset(position, side[0], side[1], side[2]);
+            var host = cells.get(at);
+            if (host == null || host.stage() == Stage.SPROUT || plantings.get(host.planting).lineage == lineage.id)
+                continue;
+            fed = true;
+            if (cell.stage() == Stage.RIPE && host.stage() == Stage.RIPE && random.nextDouble() < GlebeBalance.PARASITE_ODDS)
+            {
+                host.age = GlebeBalance.GROWN_STEPS;
+                plantings.get(host.planting).active.add(at);
+                changes.add(new Change(at, host.planting, host.stage()));
+                wake(at);
+            }
+        }
+        return fed;
+    }
+
+    /** How much harder a cell holds against other strains for being rooted or tended: a Sessile strain's own, or one a Symbiont stands beside. */
+    private int holdBonus(long position, Planting held)
+    {
+        int bonus = held.genome.expressed(Locus.SPREAD) == Allele.SESSILE ? GlebeBalance.SESSILE_HOLD : 0;
+        return symbiontBeside(position, held) ? bonus + GlebeBalance.SYMBIONT_HOLD : bonus;
     }
 
     private void sport(Planting planting, RandomGenerator random, List<Change> changes)
@@ -518,11 +604,18 @@ public final class Glebe
         return takeOdds(planting, lineage, target, defender, ground) > 0;
     }
 
+    /** The chance a step gives the cell at {@code from} to take {@code target}, for tests. */
+    double takeOdds(long from, long target, GlebeGround ground)
+    {
+        var attacker = plantings.get(cells.get(from).planting);
+        return takeOdds(attacker, lineages.get(attacker.lineage), target, cells.get(target), ground);
+    }
+
     private double takeOdds(Planting attacker, Lineage lineage, long target, Cell defender, GlebeGround ground)
     {
         var held = plantings.get(defender.planting);
         var attack = attacker.genome.expressed(Locus.RIVALRY).attack;
-        var defence = held.genome.expressed(Locus.RIVALRY).defence;
+        var defence = held.genome.expressed(Locus.RIVALRY).defence + holdBonus(target, held);
         boolean starved = !ground.fed(target, held.genome.expressed(Locus.FEED));
         int beats = attack - defence + (starved ? 1 : 0);
         if (held.lineage != attacker.lineage)
@@ -540,14 +633,16 @@ public final class Glebe
 
     /**
      * The odds that something growing from outside every glebe, such as a breach's flesh, takes a cell on one try, by its rivalry against the cell's as
-     * between two lineages: less for a ripe cell, more for a starved one. Ground no cell holds is always taken.
+     * between two lineages: less for a ripe cell, more for a starved one. Ground no cell holds is always taken. Rooting and tending hold only against
+     * other strains, so a Holds strain stays the one answer to flesh.
      */
     public double invadeOdds(long position, Genome invader, GlebeGround ground)
     {
         var cell = cells.get(position);
         if (cell == null)
             return 1;
-        var held = plantings.get(cell.planting).genome;
+        var planting = plantings.get(cell.planting);
+        var held = planting.genome;
         boolean starved = !ground.fed(position, held.expressed(Locus.FEED));
         int beats = invader.expressed(Locus.RIVALRY).attack - held.expressed(Locus.RIVALRY).defence + (starved ? 1 : 0)
                 - (cell.stage() == Stage.RIPE ? 1 : 0);

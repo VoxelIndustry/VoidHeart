@@ -71,5 +71,6 @@ public final class GlebeTints
     {
         BlockColorRegistry.register(List.of(new Layer(GlebeCellBlock.FEED, Locus.FEED, true), new Layer(GlebeCellBlock.YIELD, Locus.YIELD, false)),
                 GlebeContent.GLEBE_CARPET, GlebeContent.GLEBE_STALK, GlebeContent.GLEBE_CREEPER, GlebeContent.GLEBE_CANOPY, GlebeContent.GLEBE_ROOT);
+        BlockColorRegistry.register(List.of(new Layer(GlebeCellBlock.FEED, Locus.FEED, true)), GlebeContent.GLEBE_TRUNK);
     }
 }

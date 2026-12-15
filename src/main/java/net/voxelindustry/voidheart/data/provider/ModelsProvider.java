@@ -475,6 +475,40 @@ public class ModelsProvider extends FabricModelProvider
             }
         generator.blockStateOutput.accept(creeperParts);
 
+        // The canopy's trunk: a post of pale bark tinted by its feed, its rings showing at its ends, turned at random so the bark never lines up
+        var trunk = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_TRUNK;
+        var trunkModel = ModelLocationUtils.getModelLocation(trunk);
+        var trunkFaces = new java.util.EnumMap<net.minecraft.core.Direction, String>(net.minecraft.core.Direction.class);
+        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL)
+            trunkFaces.put(side, "voidheart:block/glebe_trunk_side");
+        trunkFaces.put(net.minecraft.core.Direction.UP, "voidheart:block/glebe_trunk_end");
+        trunkFaces.put(net.minecraft.core.Direction.DOWN, "voidheart:block/glebe_trunk_end");
+        // The top segment's post runs on into the canopy's block, up to the underside of its slab
+        var trunkTopModel = ModelLocationUtils.getModelLocation(trunk, "_top");
+        var trunkJson = glebeCellModel("voidheart:block/glebe_trunk_side",
+                List.of(new GlebeLayer(new float[] { 5, 0, 5 }, new float[] { 11, 16, 11 }, trunkFaces, 0, false)));
+        var trunkSides = new java.util.EnumMap<>(trunkFaces);
+        trunkSides.remove(net.minecraft.core.Direction.UP);
+        var trunkUpper = new java.util.EnumMap<>(trunkFaces);
+        trunkUpper.remove(net.minecraft.core.Direction.DOWN);
+        var trunkTopJson = glebeCellModel("voidheart:block/glebe_trunk_side",
+                List.of(new GlebeLayer(new float[] { 5, 0, 5 }, new float[] { 11, 16, 11 }, trunkSides, 0, false),
+                        new GlebeLayer(new float[] { 5, 16, 5 }, new float[] { 11, 29, 11 }, trunkUpper, 0, false)));
+        // Above its own block the bark takes the same columns as below and the texture's upper rows, rather than reading off the sprite
+        for (var face : trunkTopJson.getAsJsonArray("elements").get(1).getAsJsonObject().getAsJsonObject("faces").entrySet())
+        {
+            var uv = new com.google.gson.JsonArray();
+            boolean end = face.getKey().equals("up");
+            for (float value : end ? new float[] { 5, 5, 11, 11 } : new float[] { 5, 3, 11, 16 })
+                uv.add(value);
+            face.getValue().getAsJsonObject().add("uv", uv);
+        }
+        generator.modelOutput.accept(trunkModel, () -> trunkJson);
+        generator.modelOutput.accept(trunkTopModel, () -> trunkTopJson);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(trunk).with(PropertyDispatch.initial(
+                        net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock.TOP)
+                .generate(top -> BlockModelGenerators.variants(GLEBE_TURNS.stream()
+                        .map(turn -> plainModel(top ? trunkTopModel : trunkModel).with(turn)).toArray(Variant[]::new)))));
         generator.createCrossBlock(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.VOID_WEED, BlockModelGenerators.PlantType.NOT_TINTED);
         var trellis = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.TRELLIS;
         generator.createCrossBlock(trellis, BlockModelGenerators.PlantType.NOT_TINTED);
@@ -923,6 +957,7 @@ public class ModelsProvider extends FabricModelProvider
                         crossbowIdle),
                 ItemModelUtils.when(CrossbowItem.ChargeType.ARROW, ItemModelUtils.plainModel(generator.createFlatItemModel(crossbow, "_arrow", ModelTemplates.CROSSBOW)))));
         generateFlask(generator, VoidHeartItems.SEARING_OIL, "oil");
+        generateFlask(generator, VoidHeartItems.ROOTING_OIL, "oil");
         generateFlask(generator, VoidHeartItems.CONCUSSIVE_OIL, "oil");
         generateFlask(generator, VoidHeartItems.ARCANE_OIL, "oil");
         generateFlask(generator, VoidHeartItems.KERNACIAN_OIL, "oil");

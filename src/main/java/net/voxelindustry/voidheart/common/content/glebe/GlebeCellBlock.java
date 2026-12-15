@@ -119,6 +119,8 @@ public class GlebeCellBlock extends Block implements BonemealableBlock
         // A cell swapped for another habit's, as when a rival takes it, is still held
         if (!GlebeContent.isCell(level.getBlockState(pos)))
             GlebeState.get(level).lost(pos);
+        if (state.is(GlebeContent.GLEBE_CANOPY) && !level.getBlockState(pos).is(GlebeContent.GLEBE_CANOPY))
+            GlebeState.fellTrunk(level, pos);
         super.affectNeighborsAfterRemoval(state, level, pos, moved);
     }
 

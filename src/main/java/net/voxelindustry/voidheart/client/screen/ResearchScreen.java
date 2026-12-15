@@ -1028,6 +1028,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "searing_charges" -> wholeNumber(OilType.SEARING.charges());
             case "concussive_charges" -> wholeNumber(OilType.CONCUSSIVE.charges());
             case "arcane_charges" -> wholeNumber(OilType.ARCANE.charges());
+            case "rooting_charges" -> wholeNumber(OilType.ROOTING.charges());
             case "kernacian_charges" -> wholeNumber(OilType.KERNACIAN.charges());
             case "construct_percent" -> wholeNumber(Math.round(OilCoating.CONSTRUCT_BONUS * 100));
             case "arrows_per_flask" -> wholeNumber(OilCoating.ARROWS_PER_FLASK);

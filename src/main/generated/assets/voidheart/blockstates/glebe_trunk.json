@@ -1,0 +1,38 @@
+{
+  "variants": {
+    "top=false": [
+      {
+        "model": "voidheart:block/glebe_trunk"
+      },
+      {
+        "model": "voidheart:block/glebe_trunk",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_trunk",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_trunk",
+        "y": 270
+      }
+    ],
+    "top=true": [
+      {
+        "model": "voidheart:block/glebe_trunk_top"
+      },
+      {
+        "model": "voidheart:block/glebe_trunk_top",
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/glebe_trunk_top",
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/glebe_trunk_top",
+        "y": 270
+      }
+    ]
+  }
+}

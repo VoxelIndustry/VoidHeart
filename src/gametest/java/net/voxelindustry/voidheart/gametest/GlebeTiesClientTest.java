@@ -22,6 +22,7 @@ import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
@@ -33,6 +34,10 @@ import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
 import net.voxelindustry.voidheart.common.content.rune.face.FacePower;
+import net.voxelindustry.voidheart.common.energy.fissure.SeepMath;
+import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureBalance;
+import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureContent;
+import net.voxelindustry.voidheart.common.energy.fissure.VoidFissureTile;
 
 import java.util.List;
 import java.util.Map;
@@ -59,6 +64,8 @@ public class GlebeTiesClientTest implements FabricClientGameTest
     private static final BlockPos FRUIT = new BlockPos(-17, CELL, 8);
 
     private static final BlockPos PASTURE = new BlockPos(44, CELL, 0);
+
+    private static final BlockPos FISSURE = new BlockPos(80, CELL, 0);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -99,6 +106,63 @@ public class GlebeTiesClientTest implements FabricClientGameTest
         runes(context, server);
         labourer(context, server);
         grazing(context, server);
+        seep(context, server);
+    }
+
+    /** A Seep-fed glebe grown ripe inside a fissure's spreading seep draws on it, and the seep spreads slower for it. */
+    private static void seep(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("fill 64 " + GROUND + " -16 96 " + GROUND + " 16 grass_block");
+        server.runCommand("fill 64 " + CELL + " -16 96 " + (CELL + 6) + " 16 air");
+        tp(server, FISSURE.getX() - 6.5, CELL, -6.5);
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidFissureContent.FISSURE_SEED));
+            useOn(player, FISSURE.below());
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        });
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var fissure = fissure(minecraft);
+            fissure.setWidth(level, 3);
+            fissure.setSeepRadius(level, 8);
+            fissure.countDrawingGlebe(level, level.getGameTime());
+            expect(!fissure.isDrawnOn(), "a seep with no glebe in it was drawn on");
+        });
+
+        plant(server, Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.SEEP, Allele.NOTHING, Allele.INERT, Allele.YIELDS, Allele.FIXED), FISSURE.east(2));
+        context.waitTicks(2);
+        server.runCommand("voidheart glebe grow " + GlebeBalance.RIPE_STEPS * 6);
+        context.waitTicks(5);
+        int ripe = server.computeOnServer(minecraft -> GlebeState.ripeCellsFedOn(minecraft.overworld(), Allele.SEEP, FISSURE,
+                fissure(minecraft).seepRadius(minecraft.overworld().getGameTime())));
+        expect(ripe > 0, "no Seep-fed cell ripened inside the seep");
+
+        // The fissure counts the glebe on its own clock
+        waitFor(context, server, 2 * VoidFissureBalance.GLEBE_COUNT_TICKS, "the fissure never noticed the " + ripe + " ripe Seep-fed cells in its seep",
+                minecraft -> fissure(minecraft).isDrawnOn());
+        server.runOnServer(minecraft ->
+        {
+            var fissure = fissure(minecraft);
+            long now = minecraft.overworld().getGameTime();
+            float minute = fissure.seepRadius(now + SeepMath.TICKS_PER_MINUTE) - fissure.seepRadius(now);
+            expect(minute < VoidFissureBalance.SEEP_GROWTH_PER_MINUTE * 0.9F, "the drawn seep still spreads " + minute + " blocks a minute");
+        });
+        hideGui(context, true);
+        aimFrom(context, server, FISSURE.getX() - 7.5, CELL + 4, -7.5, FISSURE.getX() + 0.5, CELL, 0.5);
+        context.takeScreenshot("glebe-ties-seep");
+        hideGui(context, false);
+    }
+
+    private static VoidFissureTile fissure(MinecraftServer minecraft)
+    {
+        if (minecraft.overworld().getBlockEntity(FISSURE) instanceof VoidFissureTile fissure)
+            return fissure;
+        throw new AssertionError("no fissure tore open at " + FISSURE.toShortString() + ", found " + minecraft.overworld().getBlockState(FISSURE));
     }
 
     /** A signalled Offering rune quickens a sprout to grown; a Change rune answers the cell growing and quickens it on to ripe. */
@@ -149,9 +213,10 @@ public class GlebeTiesClientTest implements FabricClientGameTest
         context.waitTicks(5);
         plant(server, Genome.pure(Allele.CARPET, Allele.SESSILE, Allele.LIGHT, Allele.FRUIT, Allele.INERT, Allele.YIELDS, Allele.FIXED), FRUIT);
         context.waitTicks(2);
-        server.runCommand("voidheart glebe grow " + GlebeBalance.RIPE_STEPS);
+        server.runCommand("voidheart glebe grow " + GlebeBalance.RIPE_STEPS * 4);
         context.waitTicks(5);
-        expect(stage(server, FRUIT) == 2, "the Fruit cell never ripened, stage " + stage(server, FRUIT));
+        expect(server.computeOnServer(minecraft -> !reapedNear(minecraft, FRUIT)) && stage(server, FRUIT) == 2,
+                "the Fruit clump never all ripened, stage " + stage(server, FRUIT));
 
         server.runOnServer(minecraft ->
         {
@@ -191,8 +256,9 @@ public class GlebeTiesClientTest implements FabricClientGameTest
             expect(CHIME.equals(labourer.chime()), "expected the labourer to keep to the chime, keeps to " + labourer.chime());
         });
 
-        waitFor(context, server, 1200, () -> "the labourer never reaped the ripe Fruit cell, stage " + stage(server, FRUIT),
-                minecraft -> stage(minecraft, FRUIT) == 1);
+        // A Sessile strain grows a small clump, any of whose ripe cells the labourer may reap first
+        waitFor(context, server, 1200, () -> "the labourer never reaped a ripe Fruit cell, stage " + stage(server, FRUIT),
+                minecraft -> reapedNear(minecraft, FRUIT));
         hideGui(context, true);
         aimFrom(context, server, -18.5, CELL + 2, 2.5, -18, CELL, 7.5, 2);
         context.takeScreenshot("glebe-ties-labourer");
@@ -268,6 +334,20 @@ public class GlebeTiesClientTest implements FabricClientGameTest
     private static int stage(TestServerContext server, BlockPos pos)
     {
         return server.computeOnServer(minecraft -> stage(minecraft, pos));
+    }
+
+    /** Whether a cell of the strain planted at the given block has been reaped back to grown. */
+    private static boolean reapedNear(MinecraftServer minecraft, BlockPos planted)
+    {
+        var glebe = GlebeState.get(minecraft.overworld()).glebe();
+        var cell = glebe.cell(planted.asLong());
+        var planting = cell == null ? null : glebe.planting(cell.planting());
+        if (planting == null)
+            return false;
+        for (long position : planting.cells())
+            if (stage(minecraft, BlockPos.of(position)) == 1)
+                return true;
+        return false;
     }
 
     private static int stage(MinecraftServer minecraft, BlockPos pos)

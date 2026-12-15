@@ -317,8 +317,8 @@ class GlebeTest
     {
         var field = new GlebeField(16, 16);
         var glebe = new Glebe();
-        long holds = glebe.plant(Genome.pure(CARPET, SESSILE, LIGHT, NOTHING, INERT, HOLDS, FIXED), at(4, 4)).cells()[0];
-        long yields = glebe.plant(Genome.pure(CARPET, SESSILE, LIGHT, NOTHING, INERT, YIELDS, FIXED), at(10, 10)).cells()[0];
+        long holds = glebe.plant(Genome.pure(CARPET, BUD, LIGHT, NOTHING, INERT, HOLDS, FIXED), at(4, 4)).cells()[0];
+        long yields = glebe.plant(Genome.pure(CARPET, BUD, LIGHT, NOTHING, INERT, YIELDS, FIXED), at(10, 10)).cells()[0];
         assertThat(glebe.invadeOdds(at(1, 1), FLESH, field)).as("bare ground").isEqualTo(1);
         assertThat(glebe.invadeOdds(holds, FLESH, field)).as("a sprouting Holds cell").isEqualTo(GlebeBalance.CONTEST_ODDS);
 

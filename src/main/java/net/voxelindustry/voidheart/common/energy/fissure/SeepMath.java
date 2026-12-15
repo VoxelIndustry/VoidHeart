@@ -46,10 +46,27 @@ public final class SeepMath
      */
     public static float radiusAt(float from, long since, long now, float target)
     {
+        return radiusAt(from, since, now, target, 1);
+    }
+
+    /**
+     * The seep's radius now, spreading at {@code pace} times its usual speed since {@code since}, as a glebe drawing on it slows it.
+     */
+    public static float radiusAt(float from, long since, long now, float target, float pace)
+    {
         if (from >= target)
             return target;
-        float grown = Math.max(0, now - since) / (float) TICKS_PER_MINUTE * SEEP_GROWTH_PER_MINUTE;
+        float grown = Math.max(0, now - since) / (float) TICKS_PER_MINUTE * SEEP_GROWTH_PER_MINUTE * Mth.clamp(pace, 0, 1);
         return Math.min(target, Math.max(0, from) + grown);
+    }
+
+    /**
+     * How fast a seep spreads with this many ripe cells of Seep-fed glebe drawing on it: halved by {@link VoidFissureBalance#GLEBE_HALVING_CELLS}, a
+     * third by twice as many, never stopped.
+     */
+    public static float spreadPace(int drawingCells)
+    {
+        return 1F / (1 + Math.max(0, drawingCells) / (float) GLEBE_HALVING_CELLS);
     }
 
     /**

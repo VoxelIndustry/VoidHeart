@@ -1,0 +1,47 @@
+{
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#t0",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#t1",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#t1",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#t1",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#t0",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#t1",
+          "tintindex": 0
+        }
+      },
+      "from": [
+        5.0,
+        0.0,
+        5.0
+      ],
+      "to": [
+        11.0,
+        16.0,
+        11.0
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/glebe_trunk_side",
+    "t0": "voidheart:block/glebe_trunk_end",
+    "t1": "voidheart:block/glebe_trunk_side"
+  }
+}

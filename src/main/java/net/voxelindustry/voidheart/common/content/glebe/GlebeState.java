@@ -114,6 +114,36 @@ public final class GlebeState extends SavedData
         return glebe;
     }
 
+    /**
+     * How many ripe cells of strains living on this feed stand within a radius of a point, as a fissure counts the Seep-fed glebe drawing on its seep.
+     * A level glebes never grow in has none, and no saved data is made for it.
+     */
+    public static int ripeCellsFedOn(ServerLevel level, Allele feed, BlockPos centre, float radius)
+    {
+        if (!growsIn(level) || !(radius > 0))
+            return 0;
+        var glebe = get(level).glebe;
+        double reachSq = (double) radius * radius;
+        int count = 0;
+        for (var planting : glebe.plantings())
+        {
+            if (planting.genome().expressed(Locus.FEED) != feed)
+                continue;
+            for (long position : planting.cells())
+            {
+                double dx = BlockPos.getX(position) - centre.getX();
+                double dy = BlockPos.getY(position) - centre.getY();
+                double dz = BlockPos.getZ(position) - centre.getZ();
+                if (dx * dx + dy * dy + dz * dz > reachSq)
+                    continue;
+                var cell = glebe.cell(position);
+                if (cell != null && cell.stage() == Glebe.Stage.RIPE)
+                    count++;
+            }
+        }
+        return count;
+    }
+
     public @Nullable UUID ownerOf(int lineage)
     {
         return owners.get(lineage);
@@ -129,8 +159,36 @@ public final class GlebeState extends SavedData
         var cell = GlebeContent.cellState(level, pos, genome, Glebe.Stage.SPROUT);
         if (cell != null)
             level.setBlock(pos, cell, Block.UPDATE_ALL);
+        if (genome.expressed(Locus.HABIT) == Allele.CANOPY)
+            standTrunk(level, pos, genome);
         setDirty();
         return planting;
+    }
+
+    /** Stands a canopy's trunk in the air under its first cell, down to the ground it hangs over. */
+    private static void standTrunk(ServerLevel level, BlockPos canopy, Genome genome)
+    {
+        var trunk = GlebeContent.GLEBE_TRUNK.defaultBlockState()
+                .setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(genome.expressed(Locus.FEED)));
+        var at = canopy.below();
+        for (int depth = 0; depth < LevelGlebeGround.CANOPY_HEIGHT - 1; depth++, at = at.below())
+        {
+            var here = level.getBlockState(at);
+            if (!here.isAir() && !(here.canBeReplaced() && here.getFluidState().isEmpty()))
+                break;
+            // Grass or a flower under the canopy gives way to the trunk, dropping what it would when broken
+            if (!here.isAir())
+                level.destroyBlock(at, true);
+            level.setBlock(at, trunk.setValue(GlebeTrunkBlock.TOP, depth == 0), Block.UPDATE_ALL);
+        }
+    }
+
+    /** Takes up the trunk under a canopy cell that went, so none stands holding up nothing. */
+    static void fellTrunk(ServerLevel level, BlockPos canopy)
+    {
+        var at = canopy.below();
+        for (int depth = 0; depth < LevelGlebeGround.CANOPY_HEIGHT - 1 && level.getBlockState(at).is(GlebeContent.GLEBE_TRUNK); depth++, at = at.below())
+            level.removeBlock(at, false);
     }
 
     /** Notes a creature's death, which feeds Carrion cells near it a while. */

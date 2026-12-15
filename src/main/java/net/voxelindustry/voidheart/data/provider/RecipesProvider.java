@@ -1001,6 +1001,10 @@ public class RecipesProvider extends FabricRecipeProvider
             offerAthanorRecipe("graving_ink_from_sap", new ItemStack(RuneContent.GRAVING_INK, 4), Items.GLASS_BOTTLE, 200,
                     Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.SUFFERING, 100),
                     net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP, VoidHeartItems.OBSIDIAN_SHARD);
+            // A glebe's sap wed to the oils' sulfur and quicksilver roots what the coated blade strikes
+            offerAthanorRecipe("rooting_oil", new ItemStack(VoidHeartItems.ROOTING_OIL), Items.GLASS_BOTTLE, 200,
+                    Map.of(EssenceRegistry.STILLNESS, 300, EssenceRegistry.OFFERING, 200),
+                    Items.SULFUR, VoidHeartItems.QUICKSILVER, net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP);
             // Sap soured on Suffering, the Grafting Bench's mutagen toward Parasitic; the sap itself is the base, which no other brew starts from
             offerAthanorRecipe("sour_sap", new ItemStack(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SOUR_SAP),
                     net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP, 200,

@@ -43,6 +43,18 @@ class SeepMathTest
     }
 
     @Test
+    void aGlebeDrawingOnTheSeepSlowsItsSpreadButNeverStopsIt()
+    {
+        assertThat(SeepMath.spreadPace(0)).isEqualTo(1);
+        assertThat(SeepMath.spreadPace(VoidFissureBalance.GLEBE_HALVING_CELLS)).isEqualTo(0.5F);
+        assertThat(SeepMath.spreadPace(VoidFissureBalance.GLEBE_HALVING_CELLS * 2)).isCloseTo(1 / 3F, within(1e-6F));
+        assertThat(SeepMath.spreadPace(100_000)).isGreaterThan(0);
+        // Half the pace, half as far in the same time, and the same radius it was going to reach in the end
+        assertThat(SeepMath.radiusAt(2, 0, SeepMath.TICKS_PER_MINUTE * 4, 6, 0.5F)).isEqualTo(4);
+        assertThat(SeepMath.radiusAt(2, 0, SeepMath.TICKS_PER_MINUTE * 100, 6, 0.5F)).isEqualTo(6);
+    }
+
+    @Test
     void strengthFallsLinearlyToTheEdge()
     {
         assertThat(SeepMath.strength(0, 16)).isEqualTo(1);

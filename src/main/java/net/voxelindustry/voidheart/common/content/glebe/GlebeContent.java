@@ -61,6 +61,7 @@ public final class GlebeContent
     public static Block                     GLEBE_CREEPER;
     public static Block                     GLEBE_CANOPY;
     public static Block                     GLEBE_ROOT;
+    public static Block                     GLEBE_TRUNK;
     public static Block                     VOID_WEED;
     public static Block                     TRELLIS;
     public static Item                      SCION;
@@ -126,6 +127,11 @@ public final class GlebeContent
                 .lightLevel(GlebeContent::light)
                 .strength(0.5F)
                 .sound(SoundType.ROOTED_DIRT));
+        GLEBE_TRUNK = registerBare("glebe_trunk", GlebeTrunkBlock::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_PURPLE)
+                .strength(0.8F)
+                .noLootTable()
+                .sound(SoundType.STEM));
         VOID_WEED = registerBare("void_weed", VoidWeedBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_PURPLE)
                 .noCollision()
@@ -161,12 +167,19 @@ public final class GlebeContent
         ROGATION_ASH = VoidHeartItems.registerItem("rogation_ash", Item::new);
         SOUR_SAP = VoidHeartItems.registerItem("sour_sap", properties -> new Item(properties.stacksTo(16)));
 
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> GlebeShade.chunkLoaded(level, chunk));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_UNLOAD.register(GlebeShade::chunkUnloaded);
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
         {
             if (!(entity.level() instanceof net.minecraft.server.level.ServerLevel level))
                 return;
             if (GlebeState.growsIn(level))
+            {
                 GlebeState.get(level).died(level, entity.blockPosition());
+                // Its loot already lies there, dropped before this event; eaten now, before any head seed falls, so the seed is never eaten
+                if (!(entity instanceof net.minecraft.world.entity.player.Player))
+                    GlebeTempers.eatCorpse(level, entity.blockPosition(), entity.getBoundingBox().inflate(1));
+            }
             dropHeadSeed(level, entity);
         });
 

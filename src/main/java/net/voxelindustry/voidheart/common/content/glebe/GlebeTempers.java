@@ -21,8 +21,8 @@ import java.util.UUID;
 /**
  * How a glebe treats what touches it, by its temper, once a cell is past sprouting. Snaring slows, Thorned pricks, Soporific dulls, all sparing the
  * planter's side as runes count allies: the planter, their covenant and the pets and creatures of either. Nourishing mends that side alone. Hungry eats
- * items left lying on it a while, which feeds it as a death would a Carrion strain. A ripe Spores cell now and then puffs its temper over the creatures
- * round it.
+ * items left lying on it a while, which feeds it as a death would a Carrion strain, and the drops of a creature dying on it at once. A ripe Spores
+ * cell now and then puffs its temper over the creatures round it.
  */
 public final class GlebeTempers
 {
@@ -56,6 +56,37 @@ public final class GlebeTempers
         }
         if (entity instanceof LivingEntity living)
             affect(level, owner, temper, living, true);
+    }
+
+    /**
+     * A creature died over a Hungry cell past sprouting, in it or on it, or over a root under it: the cell eats what it dropped at once and comes on a
+     * stage. Players' deaths are never eaten.
+     */
+    static void eatCorpse(ServerLevel level, BlockPos feet, AABB box)
+    {
+        var state = GlebeState.get(level);
+        BlockPos at = null;
+        for (var pos : new BlockPos[] { feet, feet.below() })
+        {
+            var cell = state.glebe().cell(pos.asLong());
+            if (cell == null || cell.stage() == Glebe.Stage.SPROUT)
+                continue;
+            var planting = state.glebe().planting(cell.planting());
+            if (planting != null && planting.genome().expressed(Locus.TEMPER) == Allele.HUNGRY)
+            {
+                at = pos;
+                break;
+            }
+        }
+        if (at == null)
+            return;
+        var drops = level.getEntitiesOfClass(ItemEntity.class, box, item -> !item.isRemoved() && item.getAge() <= GlebeBalance.CORPSE_DROP_AGE);
+        if (drops.isEmpty())
+            return;
+        drops.forEach(Entity::discard);
+        level.playSound(null, at, SoundEvents.GENERIC_EAT.value(), SoundSource.BLOCKS, 0.9F, 0.5F);
+        level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5, 6, 0.4, 0.1, 0.4, 0);
+        state.quicken(level, at);
     }
 
     /** Lays a temper's touch on a creature, sparing or mending the planter's side. */

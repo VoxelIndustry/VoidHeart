@@ -1,0 +1,20 @@
+{
+  "tier": 3,
+  "constellation": "glebe",
+  "icon": "voidheart:rooting_oil",
+  "insight_cost": 27,
+  "knowledge_cost": 3000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:lammas"
+  ],
+  "hidden_until": [
+    "voidheart:sulfur_rite"
+  ],
+  "unlocks": [
+    "voidheart:rooting_oil"
+  ],
+  "recipes": [
+    "voidheart:athanor/rooting_oil"
+  ]
+}

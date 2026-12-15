@@ -31,6 +31,21 @@ public final class GlebeBalance
     /** Ripe cells a planting needs before it throws a sport. */
     public static final int    SPORT_RIPE_CELLS = 8;
 
+    /** How much harder a cell holds while a ripe Symbiont of its habit, of another planting, stands beside it. A Symbiont also ripens it unfed. */
+    public static final int    SYMBIONT_HOLD   = 1;
+    /** Odds per step a ripe Parasitic cell drains a ripe rival beside it back to grown, feeding on it. */
+    public static final double PARASITE_ODDS   = 0.15;
+    /** The most cells a Sessile planting grows to, all in one clump. */
+    public static final int    SESSILE_CELLS   = 9;
+    /** How much harder a Sessile cell holds, rooted where it stands. */
+    public static final int    SESSILE_HOLD    = 1;
+    /** Odds per step a Rhizome planting sends up a cell it lost, where its ground still holds. */
+    public static final double RHIZOME_REGROW_ODDS = 0.25;
+    /** The most lost cells a Rhizome planting remembers to send up again. */
+    public static final int    RHIZOME_ROOTS   = 64;
+    /** How young, in ticks, the drops round a creature dying on a Hungry cell are to count as its corpse. */
+    public static final int    CORPSE_DROP_AGE = 5;
+
     /** Odds of taking a contested cell for each point attack beats defence by. */
     public static final double CONTEST_ODDS = 0.5;
 

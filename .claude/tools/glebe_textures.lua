@@ -236,6 +236,31 @@ for y = 0, 15 do
 end
 trellis:saveAs(out .. "/block/trellis.png")
 
+-- A canopy's trunk, pale for its feed to tint: bark in long vertical ridges, and its rings at the ends
+local bark = Image(16, 16, ColorMode.RGB)
+for x = 0, 15 do
+  local ridge = (x % 3 == 0) and 1 or ((x % 3 == 1) and 3 or 4)
+  for y = 0, 15 do
+    local i = ridge
+    local n = hash(x, y, 41)
+    if n < 0.18 then i = math.max(1, i - 1) elseif n > 0.86 then i = math.min(5, i + 1) end
+    if hash(x, math.floor(y / 5), 43) < 0.12 then i = 2 end
+    bark:drawPixel(x, y, GREY[i])
+  end
+end
+save(bark, "glebe_trunk_side")
+local rings = Image(16, 16, ColorMode.RGB)
+for y = 0, 15 do
+  for x = 0, 15 do
+    local d = math.sqrt((x - 7.5) ^ 2 + (y - 7.5) ^ 2)
+    local i
+    -- Only the middle six pixels show on the post's ends
+    if d > 2.9 then i = 1 elseif d > 2.1 then i = 4 elseif d > 1.3 then i = 3 else i = 5 end
+    rings:drawPixel(x, y, GREY[i])
+  end
+end
+save(rings, "glebe_trunk_end")
+
 -- The scion: a cutting with two leaves, its root ball bound in twine
 local scion = Image(16, 16, ColorMode.RGB)
 for y = 3, 10 do scion:drawPixel(8 - (y < 6 and 1 or 0), y, PLUM[3]) end
