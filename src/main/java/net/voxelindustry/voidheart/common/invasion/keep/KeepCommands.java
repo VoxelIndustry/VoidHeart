@@ -734,7 +734,11 @@ public final class KeepCommands
             return 0;
         }
         int percent = IntegerArgumentType.getInteger(context, "percent");
-        KeepWyverns.buildTo(context.getSource().getLevel(), keep, bay, percent / 100F);
+        if (!KeepWyverns.buildTo(context.getSource().getLevel(), keep, bay, percent / 100F))
+        {
+            context.getSource().sendFailure(Component.literal("Bay " + bay + "'s Wyvern is out; down it first"));
+            return 0;
+        }
         context.getSource().sendSuccess(() -> Component.literal("Bay " + bay + " built to " + percent + "%"), true);
         return 1;
     }

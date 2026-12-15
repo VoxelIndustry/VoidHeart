@@ -476,7 +476,8 @@ public abstract class KeepTroop extends VoidMonster
     @Override
     protected boolean restsUnwatched()
     {
-        return orders == null && climb == null;
+        // Never on the way back: a Knight fighting on toward its bay, or any troop still walking home to its post
+        return orders == null && climb == null && postAfter == null && (post == null || isAtPost());
     }
 
     @Override

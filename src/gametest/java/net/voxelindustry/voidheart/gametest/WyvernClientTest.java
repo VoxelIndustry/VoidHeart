@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 
+import static net.voxelindustry.voidheart.gametest.GameTestKit.ClientSettings;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.FLAT_FEET;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.aimFrom;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
@@ -33,6 +34,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.freezeTime;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.heal;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.hideGui;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
+import static net.voxelindustry.voidheart.gametest.GameTestKit.restoreClient;
 import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
@@ -59,41 +61,49 @@ public class WyvernClientTest implements FabricClientGameTest
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("difficulty normal");
-            server.runCommand("gamerule spawn_mobs false");
-            server.runCommand("voidheart invasion breaking off");
-            server.runOnServer(WyvernClientTest::clearTaint);
-            server.runCommand("effect give @a minecraft:saturation 100000 0 true");
-            server.runCommand("attribute @p minecraft:max_health base set " + HEALTH);
-            hideGui(context, true);
+            var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
+            try
+            {
+                world.getConnection().waitForChunksRender();
+                freezeTime(server, "noon");
+                server.runCommand("difficulty normal");
+                server.runCommand("gamerule spawn_mobs false");
+                server.runCommand("voidheart invasion breaking off");
+                server.runOnServer(WyvernClientTest::clearTaint);
+                server.runCommand("effect give @a minecraft:saturation 100000 0 true");
+                server.runCommand("attribute @p minecraft:max_health base set " + HEALTH);
+                hideGui(context, true);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
-            var node = nearestNode(server);
-            server.runCommand("forceload add " + (node.x() - KEEP_REACH) + " " + (node.z() - KEEP_REACH) + " " + (node.x() + STAND_OUT + STAND_REACH) + " "
-                    + (node.z() + KEEP_REACH));
-            server.runCommand(at(node));
-            server.runCommand(at(node) + " stage hangar");
-            server.runCommand(at(node) + " rise all");
-            server.runCommand("gamemode creative @a");
-            waitFor(context, server, 20 * 120, "The keep should rise whole", minecraft -> live(minecraft, node).raised() >= live(minecraft, node).plan().pieces().size());
-            server.runCommand(at(node) + " sortie recall");
+                var node = nearestNode(server);
+                server.runCommand("forceload add " + (node.x() - KEEP_REACH) + " " + (node.z() - KEEP_REACH) + " " + (node.x() + STAND_OUT + STAND_REACH) + " "
+                        + (node.z() + KEEP_REACH));
+                server.runCommand(at(node));
+                server.runCommand(at(node) + " stage hangar");
+                server.runCommand(at(node) + " rise all");
+                server.runCommand("gamemode creative @a");
+                waitFor(context, server, 20 * 120, "The keep should rise whole", minecraft -> live(minecraft, node).raised() >= live(minecraft, node).plan().pieces().size());
+                server.runCommand(at(node) + " sortie recall");
 
-            assemble(context, server, world, node);
-            launch(context, server, node);
-            var standing = standOut(context, server, node);
-            breath(context, server, node, standing);
-            snatch(context, server, node, standing);
-            lance(context, server, node, standing);
-            downed(context, server, world, node);
-            outpostsMakeMoreDue(context, server, node);
+                assemble(context, server, world, node);
+                launch(context, server, node);
+                var standing = standOut(context, server, node);
+                breath(context, server, node, standing);
+                snatch(context, server, node, standing);
+                lance(context, server, node, standing);
+                downed(context, server, world, node);
+                outpostsMakeMoreDue(context, server, node);
 
-            server.runCommand("gamemode creative @a");
-            server.runCommand("attribute @p minecraft:max_health base set 20");
-            server.runCommand(at(node) + " clear");
-            server.runCommand("forceload remove all");
-            server.runOnServer(WyvernClientTest::clearTaint);
-            hideGui(context, false);
+                server.runCommand("gamemode creative @a");
+                server.runCommand("attribute @p minecraft:max_health base set 20");
+                server.runCommand(at(node) + " clear");
+                server.runCommand("forceload remove all");
+                server.runOnServer(WyvernClientTest::clearTaint);
+            }
+            finally
+            {
+                restoreClient(context, server, saved);
+            }
         }
     }
 
