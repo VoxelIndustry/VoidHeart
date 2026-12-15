@@ -1,8 +1,10 @@
 package net.voxelindustry.voidheart.client.render.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.player.PlayerModel;
@@ -13,7 +15,9 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.PlayerItemInHandLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.Identifier;
@@ -21,6 +25,7 @@ import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.voxelindustry.voidheart.common.content.rune.CourtDouble;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -44,6 +49,22 @@ public class CourtDoubleRender extends LivingEntityRenderer<CourtDouble, AvatarR
                 context.getEquipmentRenderer()));
         addLayer(new PlayerItemInHandLayer<>(this));
         slim = slimArms ? null : new CourtDoubleRender(context, true);
+        // Fabric only offers its layers to the renderer it registered, so hand them to the slim one too
+        if (slim != null)
+            LivingEntityRenderLayerRegistrationCallback.EVENT.invoker().registerLayers(VoidHeartEntities.COURT_DOUBLE, slim, slim.registration(), context);
+    }
+
+    private LivingEntityRenderLayerRegistrationCallback.RegistrationHelper registration()
+    {
+        return new LivingEntityRenderLayerRegistrationCallback.RegistrationHelper()
+        {
+            @Override
+            @SuppressWarnings({ "unchecked", "rawtypes" })
+            public <T extends EntityRenderState> void register(RenderLayer<T, ? extends EntityModel<T>> layer)
+            {
+                addLayer((RenderLayer) layer);
+            }
+        };
     }
 
     @Override
