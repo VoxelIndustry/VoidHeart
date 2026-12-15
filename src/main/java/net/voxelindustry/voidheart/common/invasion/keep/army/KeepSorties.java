@@ -67,6 +67,18 @@ public final class KeepSorties
         return noticedFrom >= 0 && now - noticedFrom >= KeepBalance.SORTIE_NOTICE && now - lastSortie >= KeepBalance.SORTIE_EVERY;
     }
 
+    /** Whether a keep's last sortie is over: none of it is still out, loaded or not, or it has been out so long that its troops are taken back. */
+    public static boolean lastIsOver(long now, long lastSortie, int out)
+    {
+        return out <= 0 || overdue(now, lastSortie);
+    }
+
+    /** Whether troops of a sortie that set out then have been out so long they are taken back. */
+    public static boolean overdue(long now, long setOut)
+    {
+        return now - setOut >= KeepBalance.SORTIE_LASTS;
+    }
+
     /** Whether a place is one a sortie goes for: within the stage's reach of the tear, and outside the fortress, which its garrison holds. */
     public static boolean inReach(int keepX, int keepZ, KeepStage stage, int x, int z)
     {

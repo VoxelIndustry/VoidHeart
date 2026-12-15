@@ -130,7 +130,7 @@ public class KeepTurret extends KeepEngine
             var end = VoidFireBeam.end(level, this, from, beamDirection, range());
             entityData.set(DATA_BEAM_END, new Vector3f((float) end.x, (float) end.y, (float) end.z));
             if (VoidFireBeam.burnsAt(ticks))
-                VoidFireBeam.burn(level, this, from, end, player -> true);
+                VoidFireBeam.burnLiving(level, this, from, end, this::isFoe);
         }
         if (VoidFireBeam.isOver(ticks))
         {
