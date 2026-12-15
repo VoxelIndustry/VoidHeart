@@ -138,7 +138,7 @@ public final class AbominationRoster extends SavedData
         {
             var sighting = lastSeen(body);
             var borrower = sighting.flatMap(Sighting::borrower).map(id -> nameOf(server, id)).orElse("");
-            lines.add(new Kept(size, sighting, borrower));
+            lines.add(new Kept(size, sighting, borrower, marksOf(body)));
         });
         lines.sort((first, second) -> first.size().compareTo(second.size()));
         return lines;
@@ -302,12 +302,19 @@ public final class AbominationRoster extends SavedData
     }
 
     /** A place as the organ's roster shows it to its maker. */
-    public record Kept(FrameSize size, Optional<Sighting> seen, String borrower)
+    /** A place on a maker's roster as the organ shows it, with the Graven Marks in its body's hide, oldest first. */
+    public record Kept(FrameSize size, Optional<Sighting> seen, String borrower, List<Rune> graven)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Kept> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.fromCodec(FrameSize.CODEC), Kept::size,
                 ByteBufCodecs.optional(ByteBufCodecs.fromCodecWithRegistries(Sighting.CODEC)), Kept::seen,
                 ByteBufCodecs.STRING_UTF8, Kept::borrower,
+                BodyMarks.STREAM_CODEC.map(BodyMarks::marks, BodyMarks::new), Kept::graven,
                 Kept::new);
+
+        public Kept
+        {
+            graven = List.copyOf(graven);
+        }
     }
 }

@@ -1017,6 +1017,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             if (dieIfDismissed(level))
                 return;
             takeGivenName(level);
+            GravenHide.show(level, this);
         }
         if (!level().isClientSide() && stunTicks > 0 && --stunTicks == 0)
         {

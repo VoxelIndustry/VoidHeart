@@ -4704,6 +4704,8 @@
   "voidheart.graven_hide.refused.away": "Its maker must be here to bear the mark",
   "voidheart.graven_hide.scoured": "The salt burns a mark out of its hide: %s",
   "voidheart.graven_hide.scour_salt": "Scouring a mark from a hide takes %s salt",
+  "voidheart.jade.abomination.graven": "Graven: %s",
+  "voidheart.organ.roster.graven": "Graven in its hide: %s",
   "item.voidheart.rune_staff": "Rune Staff",
   "item.voidheart.rune_staff.usage": "Hold \ue101 to cast its rune\nA Rune Pedestal recharges it",
   "item.voidheart.graven_tablet": "Graven Tablet",

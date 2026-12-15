@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart.common.content.abomination.graven;
 
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -34,6 +37,7 @@ import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
 import net.voxelindustry.voidheart.common.content.rune.RunePayment;
 import net.voxelindustry.voidheart.common.content.rune.RuneText;
 import net.voxelindustry.voidheart.common.content.rune.RuneWard;
+import net.voxelindustry.voidheart.common.content.rune.mark.BodyMarks;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarkItem;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.content.rune.mark.MarkRules;
@@ -58,11 +62,43 @@ public final class GravenHide
 {
     public static final Identifier RESEARCH = Identifier.fromNamespaceAndPath(MODID, "graven_hide");
 
+    /**
+     * The marks in a creature's hide as every client near it sees them, to cut them into its skin. Not saved: the roster keeps them, and the creature
+     * copies them over as it loads and whenever they change.
+     */
+    public static final AttachmentType<BodyMarks> SHOWN = AttachmentRegistry.create(
+            Identifier.fromNamespaceAndPath(MODID, "graven_hide"),
+            builder -> builder.syncWith(BodyMarks.STREAM_CODEC, AttachmentSyncPredicate.all()));
+
     /** When each mark in a creature's hide may answer again, oldest first. Lost with the creature, as a player's are when they leave. */
     private static final Map<Abomination, long[]> READY_AT = new WeakHashMap<>();
 
     private GravenHide()
     {
+    }
+
+    /** Loads the attachment with the mod, so the client knows it before any creature syncs it. */
+    public static void register()
+    {
+    }
+
+    /** Copies the roster's marks onto the creature for its clients, if they changed. */
+    public static void show(ServerLevel level, Abomination body)
+    {
+        var marks = AbominationRoster.get(level.getServer()).marksOf(body.getUUID());
+        var shown = body.getAttachedOrElse(SHOWN, BodyMarks.NONE).marks();
+        if (shown.equals(marks))
+            return;
+        if (marks.isEmpty())
+            body.removeAttached(SHOWN);
+        else
+            body.setAttached(SHOWN, new BodyMarks(marks));
+    }
+
+    /** The marks a client sees cut into the creature's hide, oldest first. */
+    public static List<Rune> shown(Abomination body)
+    {
+        return body.getAttachedOrElse(SHOWN, BodyMarks.NONE).marks();
     }
 
     public static List<Rune> marks(Abomination body)
@@ -124,6 +160,7 @@ public final class GravenHide
             return InteractionResult.FAIL;
         }
         stack.consume(1, player);
+        show(level, body);
         level.playSound(null, body.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.NEUTRAL, 1, 0.6F);
         level.playSound(null, body.blockPosition(), SoundEvents.GENERIC_EAT.value(), SoundSource.NEUTRAL, 1, 0.7F);
         var center = body.getBoundingBox().getCenter();
@@ -146,6 +183,7 @@ public final class GravenHide
         if (scoured.isEmpty())
             return InteractionResult.FAIL;
         salt.consume(HideRules.SCOUR_SALT, player);
+        show(level, body);
         body.hurtServer(level, level.damageSources().source(SaltWard.DAMAGE), HideRules.SCOUR_BURN);
         level.playSound(null, body.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL, 1, 0.7F);
         player.sendSystemMessage(Component.translatable(MODID + ".graven_hide.scoured", RuneText.describe(scoured.get())));

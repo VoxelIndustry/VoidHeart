@@ -13,6 +13,7 @@ import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.abomination.CombatStance;
+import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
 import net.voxelindustry.voidheart.common.content.abomination.graven.HideRules;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
@@ -40,6 +41,8 @@ public class GravenHideClientTest implements FabricClientGameTest
 
     private static final Rune WOUND      = GearRuneClientTest.rune(RuneCarrier.BODY, Glyph.STILLNESS, Glyph.TOUCH, Glyph.WOUND);
     private static final Rune HEARTBREAK = GearRuneClientTest.rune(RuneCarrier.BODY, Glyph.FIERY, Glyph.BOLT, Glyph.HEARTBREAK);
+    private static final Rune FIERY_WOUND    = GearRuneClientTest.rune(RuneCarrier.BODY, Glyph.FIERY, Glyph.TOUCH, Glyph.WOUND);
+    private static final Rune SUFFERING_FALL = GearRuneClientTest.rune(RuneCarrier.BODY, Glyph.SUFFERING, Glyph.BURST, Glyph.FALL);
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -67,6 +70,7 @@ public class GravenHideClientTest implements FabricClientGameTest
                 feeding(context, server, body);
                 answering(context, server, body);
                 scouring(context, server, body);
+                looks(context, server);
             }
             finally
             {
@@ -105,6 +109,10 @@ public class GravenHideClientTest implements FabricClientGameTest
         int bearsBefore = server.computeOnServer(minecraft -> GravenMarks.bearable(player(minecraft)));
         expect(feed(context, server, body, WOUND), "A creature should eat a Wound mark from its maker's hand");
         expect(hide(server, body) == 1, "Its hide should carry one mark");
+        waitForClient(context, 40, "The client should see the mark in its hide", minecraft -> clientBody(minecraft, body) != null
+                && GravenHide.shown(clientBody(minecraft, body)).equals(java.util.List.of(WOUND)));
+        expect(server.computeOnServer(minecraft -> AbominationRoster.get(minecraft).keptOf(minecraft, player(minecraft).getUUID()).stream()
+                .anyMatch(line -> line.size() == FrameSize.MEDIUM && line.graven().equals(java.util.List.of(WOUND)))), "The organ's Kept list should carry the mark");
         int bearsAfter = server.computeOnServer(minecraft -> GravenMarks.bearable(player(minecraft)));
         expect(bearsAfter == bearsBefore - WOUND.weight(), "The hide's weight should be held back from the maker: " + bearsBefore + " -> " + bearsAfter);
         expect(feed(context, server, body, WOUND), "A Medium hide should take a second mark");
@@ -205,7 +213,75 @@ public class GravenHideClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> player(minecraft).getMainHandItem().getCount()) == 1, "Scouring should take " + HideRules.SCOUR_SALT + " salt");
         expect(server.computeOnServer(minecraft -> abomination(minecraft, body).getHealth()) < before, "The salt should burn the creature");
         expect(server.computeOnServer(minecraft -> GravenMarks.hideWeight(minecraft, player(minecraft).getUUID())) == 0, "The maker should bear the weight again");
+        waitForClient(context, 40, "The client should see the hide bare again", minecraft -> GravenHide.shown(clientBody(minecraft, body)).isEmpty());
         server.runOnServer(minecraft -> player(minecraft).getInventory().clearContent());
+    }
+
+    /**
+     * A Large Flesh body with three marks of three elements, and a Medium Earth body with one, captured close from two sides; then Jade's tooltip on the
+     * Large one listing its marks.
+     */
+    private static void looks(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(Abomination.class, player(minecraft).getBoundingBox().inflate(32)).forEach(Abomination::discard));
+        context.waitTicks(5);
+        var large = spawnAt(context, server, "large flesh", X + 4, Z);
+        var medium = spawnAt(context, server, "medium earth", X + 4, Z + 5);
+        server.runOnServer(minecraft ->
+        {
+            var roster = AbominationRoster.get(minecraft);
+            var maker = player(minecraft).getUUID();
+            roster.engrave(maker, FrameSize.LARGE, large, FIERY_WOUND);
+            roster.engrave(maker, FrameSize.LARGE, large, WOUND);
+            roster.engrave(maker, FrameSize.LARGE, large, SUFFERING_FALL);
+            roster.engrave(maker, FrameSize.MEDIUM, medium, FIERY_WOUND);
+        });
+        waitForClient(context, 60, "The client should see every mark", minecraft -> clientBody(minecraft, large) != null && clientBody(minecraft, medium) != null
+                && GravenHide.shown(clientBody(minecraft, large)).size() == 3 && GravenHide.shown(clientBody(minecraft, medium)).size() == 1);
+
+        var at = server.computeOnServer(minecraft -> abomination(minecraft, large).getBoundingBox().getCenter());
+        aimCamera(server, at.x - 2.6, Y, at.z - 1.2, at.x, at.y, at.z);
+        context.waitTicks(10);
+        context.takeScreenshot("graven-hide-large-left");
+        aimCamera(server, at.x + 2.6, Y, at.z + 1.4, at.x, at.y, at.z);
+        context.waitTicks(10);
+        context.takeScreenshot("graven-hide-large-right");
+        var earth = server.computeOnServer(minecraft -> abomination(minecraft, medium).getBoundingBox().getCenter());
+        aimCamera(server, earth.x - 2.2, Y, earth.z - 0.8, earth.x, earth.y, earth.z);
+        context.waitTicks(10);
+        context.takeScreenshot("graven-hide-medium-earth");
+
+        // Jade reads its marks from the server, so it waits for them
+        hideGui(context, false);
+        aimCamera(server, at.x - 3.2, Y, at.z, at.x, at.y, at.z);
+        context.waitTicks(40);
+        context.takeScreenshot("graven-hide-jade");
+        hideGui(context, true);
+    }
+
+    private static UUID spawnAt(ClientGameTestContext context, TestServerContext server, String what, double x, double z)
+    {
+        server.runCommand("execute as @a at @a run voidheart abomination spawn " + what);
+        context.waitTicks(5);
+        var id = server.computeOnServer(minecraft ->
+        {
+            var body = minecraft.overworld().getEntitiesOfClass(Abomination.class, player(minecraft).getBoundingBox().inflate(16), Abomination::isAlive).getLast();
+            body.setStaying(true);
+            body.setCombat(CombatStance.PASSIVE);
+            body.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            body.snapTo(x, Y, z, 120, 0);
+            return body.getUUID();
+        });
+        context.waitTicks(10);
+        return id;
+    }
+
+    private static Abomination clientBody(net.minecraft.client.Minecraft minecraft, UUID id)
+    {
+        for (var entity : minecraft.level.entitiesForRendering())
+            if (entity.getUUID().equals(id) && entity instanceof Abomination body)
+                return body;
+        return null;
     }
 
     /**
