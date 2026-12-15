@@ -56,6 +56,8 @@ public final class GlebeState extends SavedData
     private final GlebeSchedule                schedule  = new GlebeSchedule();
     private final ArrayDeque<Glebe.Change>     pending   = new ArrayDeque<>();
     private final SplittableRandom             random    = new SplittableRandom();
+    /** Deaths lately, unsaved, for Carrion feeds. */
+    private final java.util.ArrayDeque<Death> deaths = new java.util.ArrayDeque<>();
     private       boolean                      scheduled;
 
     public GlebeState()
@@ -129,6 +131,45 @@ public final class GlebeState extends SavedData
             level.setBlock(pos, cell, Block.UPDATE_ALL);
         setDirty();
         return planting;
+    }
+
+    /** Notes a creature's death, which feeds Carrion cells near it a while. */
+    public void died(ServerLevel level, BlockPos pos)
+    {
+        deaths.addLast(new Death(pos.immutable(), level.getGameTime()));
+        while (deaths.size() > MAX_DEATHS)
+            deaths.removeFirst();
+        for (var cell : BlockPos.betweenClosed(pos.offset(-GlebeBalance.CARRION_REACH, -GlebeBalance.CARRION_REACH, -GlebeBalance.CARRION_REACH),
+                pos.offset(GlebeBalance.CARRION_REACH, GlebeBalance.CARRION_REACH, GlebeBalance.CARRION_REACH)))
+        {
+            if (glebe.cell(cell.asLong()) != null)
+                glebe.wake(cell.asLong());
+        }
+    }
+
+    /** Whether a creature died near the position lately. */
+    boolean carrionNear(BlockPos pos, long now)
+    {
+        long reach = (long) GlebeBalance.CARRION_REACH * GlebeBalance.CARRION_REACH;
+        deaths.removeIf(death -> now - death.time > GlebeBalance.CARRION_TICKS);
+        for (var death : deaths)
+        {
+            if (death.pos.distSqr(pos) <= reach)
+                return true;
+        }
+        return false;
+    }
+
+    /** Takes a ripe cell's yield, setting its block back to grown at once; false when no ripe cell stands there. */
+    public boolean harvest(ServerLevel level, BlockPos pos)
+    {
+        var change = glebe.harvest(pos.asLong());
+        if (change == null)
+            return false;
+        place(level, change);
+        schedule.add(change.planting(), level.getGameTime());
+        setDirty();
+        return true;
     }
 
     /** Forgets a cell whose block went, and looks again round it. */
@@ -228,6 +269,7 @@ public final class GlebeState extends SavedData
             if (!ticking(level, planting))
                 continue;
             enqueue(glebe.step(id, ground, random), now);
+            GlebeYields.pour(level, this, planting);
             stepped = true;
         }
         if (stepped)
@@ -250,6 +292,7 @@ public final class GlebeState extends SavedData
                 if (glebe.planting(planting.id()) == null || !ticking(level, planting))
                     continue;
                 var changes = glebe.step(planting.id(), ground, random);
+                GlebeYields.pour(level, this, planting);
                 changed += changes.size();
                 enqueue(changes, level.getGameTime());
                 while (!pending.isEmpty())
@@ -322,4 +365,10 @@ public final class GlebeState extends SavedData
     {
         owners.keySet().removeIf(lineage -> glebe.lineage(lineage) == null);
     }
+
+    private record Death(BlockPos pos, long time)
+    {
+    }
+
+    private static final int MAX_DEATHS = 256;
 }

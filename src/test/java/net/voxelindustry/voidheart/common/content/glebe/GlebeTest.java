@@ -236,4 +236,26 @@ class GlebeTest
         assertThat(contest(YIELDING, OVERGROWER, 400, 10)).isEqualTo(contest(YIELDING, OVERGROWER, 400, 10));
         assertThat(stepsToFill(LIGHT_STRAIN, 12)).isEqualTo(stepsToFill(LIGHT_STRAIN, 12));
     }
+
+    @Test
+    void aHarvestedCellGoesBackToGrownAndRipensAgain()
+    {
+        var field = new GlebeField(16, 16);
+        var glebe = new Glebe();
+        var planting = glebe.plant(Genome.pure(CARPET, SESSILE, LIGHT, FRUIT, INERT, YIELDS, FIXED), at(8, 8));
+        long seed = planting.cells()[0];
+        assertThat(glebe.harvest(seed)).as("an unripe cell gives nothing").isNull();
+        var random = new SplittableRandom(1);
+        for (int step = 0; step < GlebeBalance.RIPE_STEPS; step++)
+            round(glebe, field, random);
+        assertThat(glebe.cell(seed).stage()).isEqualTo(Glebe.Stage.RIPE);
+
+        var change = glebe.harvest(seed);
+        assertThat(change).isNotNull();
+        assertThat(change.stage()).isEqualTo(Glebe.Stage.GROWN);
+        assertThat(glebe.harvest(seed)).as("a cell just picked has nothing left").isNull();
+        for (int step = 0; step < GlebeBalance.RIPE_STEPS - GlebeBalance.GROWN_STEPS; step++)
+            round(glebe, field, random);
+        assertThat(glebe.cell(seed).stage()).as("a picked cell ripens again").isEqualTo(Glebe.Stage.RIPE);
+    }
 }

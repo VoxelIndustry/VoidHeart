@@ -5,7 +5,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.salt.SaltWard;
+import net.voxelindustry.voidheart.common.energy.fissure.VoidFissures;
+import net.voxelindustry.voidheart.common.energy.grid.VoidGrid;
 import net.voxelindustry.voidheart.common.ley.flow.LeyTopology;
 import org.jspecify.annotations.Nullable;
 
@@ -15,7 +18,8 @@ import java.util.UUID;
  * A level answering what its glebes ask of it, for one tick. A cell holds on to ground: a sturdy face of a block in the {@code glebe_ground} tag, or of
  * any block near its planter's Trellis. A carpet lies on it, a stalk stands on it or on the stalk below, up to {@link #STALK_HEIGHT} high, a creeper
  * clings to it on a wall or ceiling, and a canopy hangs over it with two blocks open between. A root grows through natural soil with open air no more than {@link #ROOT_DEPTH} blocks of soil over it. Salt
- * stands in the way of all but the root. What feeds a cell is looked up once per tick, from the cell or the block over it, so roots see the sky.
+ * stands in the way of all but the root. What feeds a cell is looked up once per tick, from the cell or the block over it, so roots see the sky: Void
+ * in a pylon's field or the pockets, Seep where a fissure or a breach leaks, Carrion where a creature died lately.
  */
 final class LevelGlebeGround implements GlebeGround
 {
@@ -150,7 +154,9 @@ final class LevelGlebeGround implements GlebeGround
             case DARK -> light(pos) <= DARK_FEED;
             case WATER -> nearWater(pos);
             case LEY -> LeyTopology.get(level).map(topology -> !topology.attachment(pos.getX(), pos.getZ()).isNone()).orElse(false);
-            // Void, seep and carrion feeds come with the yields and feeds they belong to
+            case VOID -> level.dimension() == VoidHeart.VOID_WORLD_KEY || !VoidGrid.pylonsCovering(level, pos).isEmpty();
+            case SEEP -> VoidFissures.strengthAt(level, pos) > 0;
+            case CARRION -> state.carrionNear(pos, level.getGameTime());
             default -> false;
         };
     }

@@ -216,6 +216,46 @@ for x = 5, 11 do scion:drawPixel(x, 11, hex("#B59A6A")) end
 scion:drawPixel(4, 12, hex("#B59A6A")); scion:drawPixel(3, 13, hex("#B59A6A"))
 scion:saveAs(out .. "/item/scion.png")
 
+-- The fruit: a cluster of plum berries on a short stem, one catching the light
+local fruit = Image(16, 16, ColorMode.RGB)
+local berries = { { 6, 8, 2.6 }, { 10, 8, 2.4 }, { 8, 11, 2.7 }, { 5, 12, 2.2 }, { 11, 12, 2.2 } }
+for _, b in ipairs(berries) do
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local dx, dy = x - b[1], y - b[2]
+      local d = math.sqrt(dx * dx + dy * dy)
+      if d <= b[3] then
+        local i = 3
+        if dx + dy < -1.2 then i = 4 end
+        if d > b[3] - 0.8 and dx + dy > 0 then i = 2 end
+        fruit:drawPixel(x, y, PLUM[i])
+      end
+    end
+  end
+  fruit:drawPixel(b[1] - 1, b[2] - 1, PLUM[5])
+end
+fruit:drawPixel(7, 7, GLINT)
+for y = 2, 6 do fruit:drawPixel(8 + (y < 4 and 1 or 0), y, WOOD[2]) end
+fruit:drawPixel(10, 2, hex("#6FD6C4")); fruit:drawPixel(11, 2, hex("#6FD6C4")); fruit:drawPixel(11, 1, hex("#6FD6C4"))
+fruit:saveAs(out .. "/item/glebe_fruit.png")
+
+-- The sap: a glass bottle of thick violet sap with a gold glint at its surface
+local GLASS = { hex("#BFD4DE"), hex("#E2EEF2"), hex("#8FA8B4") }
+local SAP = { hex("#3E2446"), hex("#5A3663"), hex("#7A4E82") }
+local sap = Image(16, 16, ColorMode.RGB)
+for y = 1, 3 do for x = 6, 9 do sap:drawPixel(x, y, (y == 1) and hex("#7D5934") or GLASS[3]) end end
+for y = 4, 5 do for x = 5, 10 do sap:drawPixel(x, y, (x == 5 or x == 10) and GLASS[3] or GLASS[1]) end end
+for y = 6, 14 do
+  for x = 3, 12 do
+    local edge = x == 3 or x == 12 or y == 14
+    if edge then sap:drawPixel(x, y, GLASS[3])
+    elseif y >= 7 then sap:drawPixel(x, y, SAP[(y >= 12) and 1 or ((x < 6) and 3 or 2)])
+    else sap:drawPixel(x, y, GLASS[1]) end
+  end
+end
+sap:drawPixel(4, 8, GLASS[2]); sap:drawPixel(4, 9, GLASS[2]); sap:drawPixel(9, 7, SEED)
+sap:saveAs(out .. "/item/glebe_sap.png")
+
 -- The sickle: a hooked iron blade on a short grip
 local IRON = { hex("#3B3A40"), hex("#6E6E78"), hex("#A6A7B0"), hex("#D6D7DE") }
 local sickle = Image(16, 16, ColorMode.RGB)

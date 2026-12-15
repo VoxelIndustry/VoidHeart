@@ -313,6 +313,19 @@ public final class Glebe
             release(position, cell);
     }
 
+    /**
+     * Takes a ripe cell's yield, setting it back to grown so it ripens again, or returns null when nothing ripe stands there. Its planting looks at it again.
+     */
+    public @Nullable Change harvest(long position)
+    {
+        var cell = cells.get(position);
+        if (cell == null || cell.stage() != Stage.RIPE)
+            return null;
+        cell.age = GlebeBalance.GROWN_STEPS;
+        plantings.get(cell.planting).active.add(position);
+        return new Change(position, cell.planting, cell.stage());
+    }
+
     /** Looks again at the cells round a position whose ground, light or feed changed. */
     public void wake(long position)
     {

@@ -22,7 +22,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * A living genome, taken from a weed or a glebe with a sickle. Set on ground, it founds a glebe of its strain where its habit grows: a carpet or stalk
  * on the ground, a canopy over it, a root in it, a creeper on the wall or ceiling clicked. Every habit but the carpet's, and spores and rhizomes, take
- * only for a planter who has studied Climbing Things.
+ * only for a planter who has studied Climbing Things, and Sap and Essence yields for one who has studied Lammas.
  */
 public class ScionItem extends Item
 {
@@ -62,6 +62,11 @@ public class ScionItem extends Item
             player.sendOverlayMessage(Component.translatable(MODID + ".scion.unlearned"));
             return InteractionResult.FAIL;
         }
+        if (player != null && needsLammas(genome) && !Knowledge.of(server.getServer(), player.getUUID()).getCompleted().contains(GlebeContent.LAMMAS))
+        {
+            player.sendOverlayMessage(Component.translatable(MODID + ".scion.unharvested"));
+            return InteractionResult.FAIL;
+        }
         var state = GlebeState.get(server);
         var owner = player == null ? null : player.getUUID();
         if (!GlebeState.growsIn(server) || state.glebe().cell(pos.asLong()) != null || !LevelGlebeGround.holds(server, state, pos.asLong(), habit, owner))
@@ -92,6 +97,13 @@ public class ScionItem extends Item
             return null;
         var ground = inPlace ? clicked : clicked.above();
         return habit == Allele.CANOPY ? ground.above(2) : ground;
+    }
+
+    /** Whether a strain waits on Lammas before it takes. */
+    public static boolean needsLammas(Genome genome)
+    {
+        var yield = genome.expressed(Locus.YIELD);
+        return yield == Allele.SAP || yield == Allele.ESSENCE;
     }
 
     /** Whether a strain waits on Climbing Things before it takes. */

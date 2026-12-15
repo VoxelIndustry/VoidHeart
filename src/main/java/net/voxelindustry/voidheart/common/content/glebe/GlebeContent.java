@@ -38,6 +38,9 @@ public final class GlebeContent
     /** The research that shows a strain's hidden genes at the bench. */
     public static final Identifier HIDDEN_SEED = Identifier.fromNamespaceAndPath(MODID, "the_hidden_seed");
 
+    /** The research Sap and Essence yields wait on before a scion of them takes. */
+    public static final Identifier LAMMAS = Identifier.fromNamespaceAndPath(MODID, "lammas");
+
     /** The research every habit but the carpet's, and spores and rhizomes, wait on before a scion of them takes. */
     public static final Identifier CLIMBING_THINGS = Identifier.fromNamespaceAndPath(MODID, "climbing_things");
 
@@ -51,6 +54,8 @@ public final class GlebeContent
     public static Block                     TRELLIS;
     public static Item                      SCION;
     public static Item                      SICKLE;
+    public static Item                      GLEBE_FRUIT;
+    public static Item                      GLEBE_SAP;
     public static Block                     GRAFTING_BENCH;
     public static BlockEntityType<GraftingBenchTile> GRAFTING_BENCH_TILE;
     public static ExtendedMenuType<GraftingBenchMenu, BlockPos> GRAFTING_BENCH_MENU;
@@ -69,6 +74,7 @@ public final class GlebeContent
 
         GLEBE_CARPET = registerBare("glebe_carpet", GlebeCellBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_PURPLE)
+                .lightLevel(GlebeContent::light)
                 .noCollision()
                 .noOcclusion()
                 .instabreak()
@@ -77,6 +83,7 @@ public final class GlebeContent
                 .sound(SoundType.MOSS_CARPET));
         GLEBE_STALK = registerBare("glebe_stalk", GlebeStalkBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_PURPLE)
+                .lightLevel(GlebeContent::light)
                 .noCollision()
                 .noOcclusion()
                 .instabreak()
@@ -85,6 +92,7 @@ public final class GlebeContent
                 .sound(SoundType.BAMBOO_SAPLING));
         GLEBE_CREEPER = registerBare("glebe_creeper", GlebeCreeperBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_PURPLE)
+                .lightLevel(GlebeContent::light)
                 .noCollision()
                 .noOcclusion()
                 .instabreak()
@@ -93,6 +101,7 @@ public final class GlebeContent
                 .sound(SoundType.VINE));
         GLEBE_CANOPY = registerBare("glebe_canopy", GlebeCanopyBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_PURPLE)
+                .lightLevel(GlebeContent::light)
                 .noCollision()
                 .noOcclusion()
                 .instabreak()
@@ -101,6 +110,7 @@ public final class GlebeContent
                 .sound(SoundType.AZALEA_LEAVES));
         GLEBE_ROOT = registerBare("glebe_root", GlebeRootBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.DIRT)
+                .lightLevel(GlebeContent::light)
                 .strength(0.5F)
                 .sound(SoundType.ROOTED_DIRT));
         VOID_WEED = registerBare("void_weed", VoidWeedBlock::new, BlockBehaviour.Properties.of()
@@ -131,6 +141,16 @@ public final class GlebeContent
 
         SCION = VoidHeartItems.registerItem("scion", properties -> new ScionItem(properties.component(GENOME, WildStock.PLAIN)));
         SICKLE = VoidHeartItems.registerItem("sickle", properties -> new SickleItem(properties.durability(250), MODID + ".sickle.lore"));
+
+        GLEBE_FRUIT = VoidHeartItems.registerItem("glebe_fruit", properties -> new Item(properties
+                .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build())));
+        GLEBE_SAP = VoidHeartItems.registerItem("glebe_sap", properties -> new Item(properties.stacksTo(16)));
+
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
+        {
+            if (entity.level() instanceof net.minecraft.server.level.ServerLevel level && GlebeState.growsIn(level))
+                GlebeState.get(level).died(level, entity.blockPosition());
+        });
 
         ServerTickEvents.END_LEVEL_TICK.register(level ->
         {
@@ -163,8 +183,14 @@ public final class GlebeContent
     /** The cell a strain stands as here, or null when a creeper has nothing left to cling to. */
     public static @org.jspecify.annotations.Nullable BlockState cellState(net.minecraft.world.level.BlockGetter level, BlockPos pos, Genome genome, Glebe.Stage stage)
     {
-        var state = blockFor(genome.expressed(Locus.HABIT)).defaultBlockState().setValue(GlebeCellBlock.STAGE, stage.ordinal());
+        var state = blockFor(genome.expressed(Locus.HABIT)).defaultBlockState().setValue(GlebeCellBlock.STAGE, stage.ordinal())
+                .setValue(GlebeCellBlock.GLOWING, stage == Glebe.Stage.RIPE && genome.expressed(Locus.YIELD) == Allele.GLOW);
         return state.getBlock() instanceof GlebeCreeperBlock ? GlebeCreeperBlock.clinging(state, level, pos) : state;
+    }
+
+    private static int light(BlockState state)
+    {
+        return state.getValue(GlebeCellBlock.GLOWING) ? GlebeBalance.GLOW_LIGHT : 0;
     }
 
     public static boolean isCell(BlockState state)

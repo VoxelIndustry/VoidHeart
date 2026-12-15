@@ -54,8 +54,17 @@ public final class GlebeBalance
     /** Offering the bench holds ahead, enough for two grafts. */
     public static final int GRAFT_TANK     = 2 * GRAFT_OFFERING;
 
+    /** The light a ripe Glow cell gives. */
+    public static final int GLOW_LIGHT = 10;
+
+    /** Essence a ripe Essence cell pours into each receiver beside it, once a step: far below a Distilling Pit's band. */
+    public static final int ESSENCE_PER_STEP = 1;
+
+    /** How near a creature must die to feed a Carrion cell, and how long its death feeds it. */
+    public static final int CARRION_REACH = 8;
+    public static final int CARRION_TICKS = 2400;
+
     private GlebeBalance()
     {
     }
-
 }

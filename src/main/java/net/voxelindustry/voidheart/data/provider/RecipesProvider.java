@@ -998,6 +998,9 @@ public class RecipesProvider extends FabricRecipeProvider
                     Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.SUFFERING, 100), Items.GLOW_INK_SAC, VoidHeartItems.OBSIDIAN_SHARD);
             offerAthanorRecipe("graving_ink_from_wraith_ink", new ItemStack(RuneContent.GRAVING_INK, 4), Items.GLASS_BOTTLE, 200,
                     Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.SUFFERING, 100), VoidHeartItems.WRAITH_INK, VoidHeartItems.OBSIDIAN_SHARD);
+            offerAthanorRecipe("graving_ink_from_sap", new ItemStack(RuneContent.GRAVING_INK, 4), Items.GLASS_BOTTLE, 200,
+                    Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.SUFFERING, 100),
+                    net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP, VoidHeartItems.OBSIDIAN_SHARD);
         }
 
         private void offerAthanorRecipe(String name, ItemStack output, ItemLike base, int time, Map<EssenceType, Integer> aspects, ItemLike... reagents)

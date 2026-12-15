@@ -1,0 +1,95 @@
+package net.voxelindustry.voidheart.common.content.glebe;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.level.block.Block;
+import net.voxelindustry.voidheart.common.content.essence.EssenceReceivers;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.essence.EssenceType;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * What a ripe cell gives. A Fruit cell gives a fruit to an empty hand and a Sap cell its sap to a glass bottle, each going back to grown to ripen again. An
+ * Essence cell pours a little essence into every receiver beside it each step, the essence its feed draws on, far less than a Distilling Pit makes. A Glow
+ * cell's light is its block state's.
+ */
+public final class GlebeYields
+{
+    private GlebeYields()
+    {
+    }
+
+    /** The essence an Essence strain makes from what feeds it. */
+    public static EssenceType essenceOf(Allele feed)
+    {
+        return switch (feed)
+        {
+            case LIGHT -> EssenceRegistry.FIERY;
+            case WATER, DARK -> EssenceRegistry.STILLNESS;
+            case LEY -> EssenceRegistry.OFFERING;
+            case VOID -> EssenceRegistry.VOID;
+            default -> EssenceRegistry.SUFFERING;
+        };
+    }
+
+    static boolean pick(ServerLevel level, BlockPos pos, Player player)
+    {
+        var genome = genomeAt(level, pos);
+        if (genome == null || genome.expressed(Locus.YIELD) != Allele.FRUIT || !GlebeState.get(level).harvest(level, pos))
+            return false;
+        Block.popResource(level, pos, new ItemStack(GlebeContent.GLEBE_FRUIT));
+        level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 1F, 0.8F + level.getRandom().nextFloat() * 0.4F);
+        return true;
+    }
+
+    static boolean tap(ServerLevel level, BlockPos pos, Player player, InteractionHand hand)
+    {
+        var genome = genomeAt(level, pos);
+        if (genome == null || genome.expressed(Locus.YIELD) != Allele.SAP || !GlebeState.get(level).harvest(level, pos))
+            return false;
+        var held = player.getItemInHand(hand);
+        player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, new ItemStack(GlebeContent.GLEBE_SAP)));
+        level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1F, 0.8F);
+        return true;
+    }
+
+    /** Pours each ripe Essence cell of the planting into the receivers beside it. */
+    static void pour(ServerLevel level, GlebeState state, Glebe.@Nullable Planting planting)
+    {
+        if (planting == null || planting.genome().expressed(Locus.YIELD) != Allele.ESSENCE)
+            return;
+        var essence = essenceOf(planting.genome().expressed(Locus.FEED));
+        var glebe = state.glebe();
+        var probe = new BlockPos.MutableBlockPos();
+        for (long position : planting.cells())
+        {
+            var cell = glebe.cell(position);
+            if (cell == null || cell.stage() != Glebe.Stage.RIPE)
+                continue;
+            for (var side : Direction.values())
+            {
+                probe.set(BlockPos.getX(position) + side.getStepX(), BlockPos.getY(position) + side.getStepY(), BlockPos.getZ(position) + side.getStepZ());
+                if (!level.isLoaded(probe))
+                    continue;
+                var receiver = EssenceReceivers.at(level, probe);
+                if (receiver != null && receiver.spaceFor(essence) > 0)
+                    receiver.receive(essence, Math.min(GlebeBalance.ESSENCE_PER_STEP, receiver.spaceFor(essence)));
+            }
+        }
+    }
+
+    private static @Nullable Genome genomeAt(ServerLevel level, BlockPos pos)
+    {
+        var glebe = GlebeState.get(level).glebe();
+        var cell = glebe.cell(pos.asLong());
+        var planting = cell == null ? null : glebe.planting(cell.planting());
+        return planting == null ? null : planting.genome();
+    }
+}
