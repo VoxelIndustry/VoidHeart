@@ -80,19 +80,25 @@ public class KeepTearTile extends TileBase implements IEssenceReceiver
     public int spaceFor(EssenceType type)
     {
         var keep = keep();
-        return type != EssenceRegistry.CONTRAVOID || keep == null ? 0 : keep.hold().room(level.getGameTime());
+        return type != EssenceRegistry.CONTRAVOID || keep == null || !heldNow(keep) ? 0 : keep.hold().room(level.getGameTime());
     }
 
     @Override
     public int receive(EssenceType type, int amount)
     {
         var keep = keep();
-        if (type != EssenceRegistry.CONTRAVOID || keep == null)
+        if (type != EssenceRegistry.CONTRAVOID || keep == null || !heldNow(keep))
             return 0;
         int taken = keep.hold().pay(amount, level.getGameTime());
         if (taken > 0)
             KeepState.get((ServerLevel) level).changed();
         return taken;
+    }
+
+    /** Whether someone stands in the chamber this moment, as its hold's last look may be a little old once they left. */
+    private boolean heldNow(KeepBreach keep)
+    {
+        return !KeepHolding.holders((ServerLevel) level, keep).isEmpty();
     }
 
     /** Nothing paid can be drawn back out. */
@@ -108,11 +114,14 @@ public class KeepTearTile extends TileBase implements IEssenceReceiver
         return 0;
     }
 
-    /** Suturing a keep is a choice: only a relay bound to it by hand pours into it. */
+    /**
+     * Suturing a keep is a choice: only a relay bound to it by hand pours into it. Fallen, it lets go of its relays, so a keep risen again in its place
+     * isn't bound unasked.
+     */
     @Override
     public boolean bindsDeliberately()
     {
-        return true;
+        return !closed;
     }
 
     @Override

@@ -248,7 +248,9 @@ public final class KeepSortieMarch
         keep.setSortieOut(0);
         int reach = KeepSorties.reach(keep.stage()) + STRAY;
         var area = new AABB(keep.x(), level.getMinY(), keep.z(), keep.x(), level.getMaxY(), keep.z()).inflate(reach, 0, reach);
-        level.getEntitiesOfClass(SapperCharge.class, area, charge -> true).forEach(Entity::discard);
+        // Only its own: another keep's sapper may have set one within reach
+        level.getEntitiesOfClass(SapperCharge.class, area, charge -> charge.keep().getX() == keep.x() && charge.keep().getZ() == keep.z())
+                .forEach(Entity::discard);
     }
 
     /** Whom a sortie fighting round a place takes up next: the nearest it hunts, seen or not. */

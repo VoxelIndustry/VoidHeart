@@ -148,7 +148,8 @@ public final class KeepRising
                 heights[at++] = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, keep.x() + dx, keep.z() + dz);
         }
         Arrays.sort(heights);
-        return heights[heights.length / 2];
+        // Low enough that its top, and its tear, stand under the build limit
+        return Math.min(heights[heights.length / 2], level.getMaxY() - keep.plan().span()[1]);
     }
 
     private static void tell(ServerLevel level, KeepBreach keep, Rising rising)
