@@ -154,6 +154,82 @@ public final class GlebeScenes
         return scene.build();
     }
 
+    /** A carpet cell at a stage, fed by the given feed and bearing fruit. */
+    private static BlockState carpet(int stage, Allele feed, Allele yield)
+    {
+        return GlebeContent.GLEBE_CARPET.defaultBlockState().setValue(GlebeCellBlock.STAGE, stage)
+                .setValue(GlebeCellBlock.FEED, Allele.of(Locus.FEED).indexOf(feed))
+                .setValue(GlebeCellBlock.YIELD, Allele.of(Locus.YIELD).indexOf(yield));
+    }
+
+    /**
+     * An ink sac laid beside the parents forcing Dark on the child, the child planted and growing dark beside its Light-fed parent; a Wild strain throwing
+     * a sport that spreads in another colour; and a scion burnt to Rogation Ash in a Void Furnace.
+     */
+    static Scene sport()
+    {
+        var player = ground(0.5, 4.2);
+        var bench = BlockPos.ZERO;
+        var near = new SceneView(205, 30, 5, 0.5F, 0.6F, 0.8F);
+        var field = new SceneView(205, 42, 9, 1, 0.2F, 1.4F);
+        var scene = Scene.builder(id("glebe_sport"))
+                .floor(-4, -2, 6, 5, -1, Blocks.GRASS_BLOCK.defaultBlockState());
+
+        var mother = Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.FRUIT, Allele.INERT, Allele.YIELDS, Allele.FIXED);
+        var father = Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.WATER, Allele.FRUIT, Allele.INERT, Allele.YIELDS, Allele.FIXED);
+        scene.use("mutagen", 70, near, above(bench, 1.1F));
+        scene.place(0, bench, GlebeContent.GRAFTING_BENCH.defaultBlockState());
+        scene.flight(6, 12, scene.at(18), new ItemStack(net.minecraft.world.item.Items.INK_SAC), player.add(HAND), above(bench, 1.1F));
+        scene.click(16, above(bench, 1.02F));
+        scene.highlight(20, scene.next(), bench);
+
+        // The child shows Dark at both genes, whichever parent it took after
+        var child = Genome.cross(mother, father, new java.util.SplittableRandom(5)).with(Locus.FEED, Allele.DARK, true).with(Locus.FEED, Allele.DARK, false);
+        scene.step("graft", 90, near, above(bench, 1.1F));
+        scene.puff(50, SceneFx.glint(above(bench, 1.15F)));
+        scene.flight(54, 14, scene.at(74), ScionItem.of(child), above(bench, 1.15F), player.add(HAND));
+
+        // Planted beside a Light-fed patch of its mother, it spreads in the dark one's colour
+        var plot = new BlockPos(2, 0, 2);
+        scene.step("forced", 130, field, above(new BlockPos(2, 0, 1), 0));
+        List<BlockPos> light = List.of(new BlockPos(-2, 0, 1), new BlockPos(-1, 0, 1), new BlockPos(-2, 0, 2), new BlockPos(-1, 0, 2), new BlockPos(-2, 0, 0),
+                new BlockPos(-1, 0, 0), new BlockPos(0, 0, 2), new BlockPos(0, 0, 1));
+        for (var pos : light)
+            scene.place(0, pos, carpet(2, Allele.LIGHT, Allele.FRUIT));
+        scene.flight(4, 12, scene.at(16), ScionItem.of(child), player.add(HAND), above(plot, 0.1F));
+        scene.click(14, above(plot, 0.05F));
+        List<BlockPos> dark = List.of(plot, new BlockPos(3, 0, 2), new BlockPos(2, 0, 1), new BlockPos(2, 0, 3), new BlockPos(1, 0, 2), new BlockPos(3, 0, 1),
+                new BlockPos(3, 0, 3), new BlockPos(1, 0, 3), new BlockPos(4, 0, 2), new BlockPos(1, 0, 1));
+        for (int index = 0; index < dark.size(); index++)
+            grow(scene, 16 + index * 8, 24, 60, dark.get(index), stage -> carpet(stage, Allele.DARK, Allele.FRUIT));
+
+        // A Wild strain throws a sport: one ripe cell turns, and its kind spreads over its own
+        scene.step("wild", 130, field, above(new BlockPos(2, 0, 1), 0));
+        var turned = new BlockPos(2, 0, 2);
+        scene.puff(20, SceneFx.glint(above(turned, 0.2F)));
+        scene.highlight(20, scene.at(60), turned);
+        scene.place(20, turned, carpet(2, Allele.DARK, Allele.GLOW));
+        List<BlockPos> taken = List.of(new BlockPos(3, 0, 2), new BlockPos(2, 0, 3), new BlockPos(2, 0, 1), new BlockPos(3, 0, 3));
+        for (int index = 0; index < taken.size(); index++)
+            scene.place(40 + index * 16, taken.get(index), carpet(2, Allele.DARK, Allele.GLOW));
+
+        // A scion burnt on void energy leaves Rogation Ash, a mutagen of its own
+        var furnace = new BlockPos(-2, 0, -1);
+        scene.use("ash", 110, near, above(furnace, 0.6F));
+        var cold = net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceContent.VOID_FURNACE.defaultBlockState()
+                .setValue(net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceBlock.FACING, Direction.SOUTH);
+        scene.place(0, furnace, cold);
+        scene.flight(6, 12, scene.at(18), ScionItem.of(mother), player.add(HAND), above(furnace, 0.6F));
+        scene.click(16, above(furnace, 0.5F));
+        scene.place(18, furnace, cold.setValue(net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceBlock.FLAME,
+                net.voxelindustry.voidheart.common.energy.furnace.VoidFurnaceBlock.Flame.VOID));
+        scene.place(80, furnace, cold);
+        scene.flight(84, 14, scene.at(104), new ItemStack(GlebeContent.ROGATION_ASH), above(furnace, 0.6F), player.add(HAND));
+
+        scene.creature(new Scene.Moment(0, 0), EntityTypes.PLAYER, player, List.of(), above(bench, 1), List.of(), Scene.Moment.NEVER);
+        return scene.build();
+    }
+
     /** A creeper climbing a wall, a stalk rising into a column, a canopy spreading over open air from it, and a root surfacing as bulbs. */
     static Scene habits()
     {

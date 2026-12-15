@@ -106,6 +106,7 @@ public final class ResearchScenes
         script("first_furrow", GlebeScenes::furrow, "scion", "sickle", "trellis", "void_weed");
         script("grafting", GlebeScenes::graft, "grafting_bench");
         script("climbing_things", GlebeScenes::habits);
+        script("sport", GlebeScenes::sport, "rogation_ash", "sour_sap");
     }
 
     private static final float ITEM_HEIGHT = 1.25F;

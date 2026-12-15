@@ -54,6 +54,11 @@ public final class GlebeBalance
     /** Offering the bench holds ahead, enough for two grafts. */
     public static final int GRAFT_TANK     = 2 * GRAFT_OFFERING;
 
+    /** Odds a mutagen misses, for each point a child's expressed genes weigh past {@link #LIGHT_WEIGHT}. */
+    public static final double MUTAGEN_MISS_PER_WEIGHT = 0.04;
+    /** The most a mutagen ever misses, on the heaviest strains. */
+    public static final double MUTAGEN_MISS_MOST       = 0.5;
+
     /** The light a ripe Glow cell gives. */
     public static final int GLOW_LIGHT = 10;
 

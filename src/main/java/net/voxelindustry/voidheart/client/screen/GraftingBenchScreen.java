@@ -12,6 +12,8 @@ import net.voxelindustry.voidheart.client.ResearchUnlocks;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeMutagens;
+import net.voxelindustry.voidheart.common.content.glebe.Mutagen;
 import net.voxelindustry.voidheart.common.content.glebe.GraftingBenchMenu;
 import net.voxelindustry.voidheart.common.content.glebe.GraftingBenchTile;
 import net.voxelindustry.voidheart.common.content.glebe.Locus;
@@ -121,6 +123,8 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
         graphics.blit(RenderPipelines.GUI_TEXTURED, PANEL, leftPos, topPos, 0, 0, width, height, width, height);
         for (var slot : menu.slots)
         {
+            if (!slot.isActive())
+                continue;
             int x = leftPos + slot.x - 1;
             int y = topPos + slot.y - 1;
             graphics.fill(x, y, x + 18, y + 18, SLOT_BACK);
@@ -183,21 +187,24 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
 
         boolean knowsHidden = ResearchUnlocks.knows(GlebeContent.HIDDEN_SEED);
         @Nullable Component hovered = null;
-        hovered = traits(graphics, parent(GraftingBenchTile.MOTHER), MOTHER_TRAITS_X, knowsHidden, mouseX, mouseY, hovered);
-        hovered = traits(graphics, parent(GraftingBenchTile.FATHER), FATHER_TRAITS_X, knowsHidden, mouseX, mouseY, hovered);
+        var choice = strandLaid() ? menu.strandChoice() : null;
+        hovered = traits(graphics, parent(GraftingBenchTile.MOTHER), MOTHER_TRAITS_X, knowsHidden, choice, mouseX, mouseY, hovered);
+        hovered = traits(graphics, parent(GraftingBenchTile.FATHER), FATHER_TRAITS_X, knowsHidden, choice, mouseX, mouseY, hovered);
         extractWhisper(graphics);
 
         if (!menu.getCarried().isEmpty())
             return;
         if (hovered != null)
             ResearchScreen.wrappedTooltip(graphics, font, hovered, mouseX, mouseY);
+        else if (hoveredSlot != null && hoveredSlot.index == GraftingBenchTile.MUTAGEN && !hoveredSlot.hasItem() && menu.knowsSport())
+            ResearchScreen.wrappedTooltip(graphics, font, Component.translatable(MODID + ".grafting_bench.mutagen_slot"), mouseX, mouseY);
         else if (mouseX >= leftPos + SEAM_X0 && mouseX < leftPos + SEAM_X1 && mouseY >= topPos + GAUGE_Y - 2 && mouseY < topPos + GAUGE_Y + 5)
             ResearchScreen.wrappedTooltip(graphics, font, Component.translatable(MODID + ".grafting_bench.offering_gauge"), mouseX, mouseY);
     }
 
     /** A parent's genes, one locus a line; returns the hovered line's description, or what was hovered before. */
-    private @Nullable Component traits(GuiGraphicsExtractor graphics, ItemStack stack, int x0, boolean knowsHidden, int mouseX, int mouseY,
-                                       @Nullable Component hovered)
+    private @Nullable Component traits(GuiGraphicsExtractor graphics, ItemStack stack, int x0, boolean knowsHidden, @Nullable Allele choice,
+                                       int mouseX, int mouseY, @Nullable Component hovered)
     {
         if (!stack.is(GlebeContent.SCION))
             return hovered;
@@ -209,7 +216,7 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
             var expressed = genome.expressed(locus);
             var hidden = genome.hidden(locus);
             var name = Component.translatable(alleleKey(expressed)).getString();
-            graphics.text(font, name, x, y, TEXT_COLOR, false);
+            graphics.text(font, name, x, y, choice != null && choice.locus == locus ? ACTIVE_COLOR : TEXT_COLOR, false);
             boolean showsHidden = knowsHidden && hidden != expressed;
             if (showsHidden)
             {
@@ -222,10 +229,75 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
                 lines.add(Component.translatable(ScionItem.traitKey(expressed)));
                 if (showsHidden)
                     lines.add(Component.translatable(MODID + ".grafting_bench.carries", Component.translatable(ScionItem.traitKey(hidden))));
-                hovered = lines.size() == 1 ? lines.getFirst() : Component.empty().append(lines.get(0)).append("\n").append(lines.get(1));
+                if (strandLaid())
+                    lines.add(Component.translatable(MODID + ".grafting_bench.strand_hint"));
+                var joined = Component.empty();
+                for (int i = 0; i < lines.size(); i++)
+                    joined.append(i == 0 ? Component.empty() : Component.literal("\n")).append(lines.get(i));
+                hovered = lines.size() == 1 ? lines.getFirst() : joined;
             }
         }
         return hovered;
+    }
+
+    private boolean strandLaid()
+    {
+        return GlebeMutagens.isStrand(menu.slots.get(GraftingBenchTile.MUTAGEN).getItem());
+    }
+
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick)
+    {
+        // With a strand laid, a click on a parent's gene picks its locus, then steps through what it may force there
+        if (strandLaid() && menu.getCarried().isEmpty())
+        {
+            var locus = traitAt(event.x(), event.y());
+            if (locus != null)
+            {
+                press(GraftingBenchTile.BUTTON_CHOOSE + Mutagen.nextChoice(locus, menu.strandChoice()).ordinal());
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    private @Nullable Locus traitAt(double mouseX, double mouseY)
+    {
+        for (int x0 : new int[] { MOTHER_TRAITS_X, FATHER_TRAITS_X })
+        {
+            int parentSlot = x0 == MOTHER_TRAITS_X ? GraftingBenchTile.MOTHER : GraftingBenchTile.FATHER;
+            if (!parent(parentSlot).is(GlebeContent.SCION))
+                continue;
+            int x = leftPos + x0;
+            for (var locus : Locus.values())
+            {
+                int y = topPos + TRAITS_Y + locus.ordinal() * TRAIT_LINE;
+                if (mouseX >= x && mouseX < x + TRAITS_W && mouseY >= y - 1 && mouseY < y + TRAIT_LINE - 1)
+                    return locus;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack)
+    {
+        var lines = super.getTooltipFromContainerItem(stack);
+        if (hoveredSlot == null || hoveredSlot.index != GraftingBenchTile.MUTAGEN)
+            return lines;
+        lines = new ArrayList<>(lines);
+        var push = GlebeMutagens.push(stack, menu.strandChoice());
+        if (push == null)
+            lines.add(ResearchScreen.marked(Component.translatable(MODID + ".grafting_bench.strand_unchosen"), LACK_COLOR));
+        else
+            lines.add(ResearchScreen.marked(Component.translatable(MODID + ".grafting_bench.forces",
+                    Component.translatable(locusKey(push.locus)), Component.translatable(alleleKey(push))), ACTIVE_COLOR));
+        return lines;
+    }
+
+    static String locusKey(Locus locus)
+    {
+        return MODID + ".glebe.locus." + locus.name().toLowerCase(Locale.ROOT);
     }
 
     static String alleleKey(Allele allele)
@@ -243,6 +315,11 @@ public class GraftingBenchScreen extends AbstractContainerScreen<GraftingBenchMe
             room |= menu.slots.get(slot).getItem().isEmpty();
         if (!parents)
             key = "parents";
+        else if (strandLaid() && menu.strandChoice() == null)
+        {
+            key = "strand";
+            color = LACK_COLOR;
+        }
         else if (!menu.grafting())
             key = "off";
         else if (!room)

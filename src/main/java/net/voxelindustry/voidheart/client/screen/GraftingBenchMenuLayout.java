@@ -17,10 +17,10 @@ final class GraftingBenchMenuLayout
 
     static final int SEAM_X0 = 110;
     static final int SEAM_X1 = 190;
-    static final int SEAM_Y  = 47;
-    static final int GAUGE_Y = 82;
+    static final int SEAM_Y  = 64;
+    static final int GAUGE_Y = 93;
 
-    static final int WHISPER_Y = 98;
+    static final int WHISPER_Y = 101;
 
     static final int SKETCH          = 32;
     static final int SKETCH_Y        = 20;

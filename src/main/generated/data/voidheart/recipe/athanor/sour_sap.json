@@ -1,0 +1,27 @@
+{
+  "type": "voidheart:athanor",
+  "aspects": {
+    "voidheart:suffering": 150
+  },
+  "inputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:glebe_sap"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:fermented_spider_eye"
+      }
+    ]
+  },
+  "outputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:sour_sap"
+      }
+    ]
+  },
+  "time": 200
+}

@@ -21,11 +21,15 @@ import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.IEssenceReceiver;
 
+import net.voxelindustry.voidheart.common.content.creation.CreationStrandItem;
+import org.jspecify.annotations.Nullable;
+
 import java.util.SplittableRandom;
 
 /**
- * Two parent scions and the scions grafted from them. While grafting is on and both parents lie in place, each graft pays its Offering, takes
- * {@link GlebeBalance#GRAFT_TICKS} and lays a child crossed from them in the first free output, the parents staying for the next. It asks relays for
+ * Two parent scions, a mutagen and the scions grafted from them. While grafting is on and both parents lie in place, each graft pays its Offering, takes
+ * {@link GlebeBalance#GRAFT_TICKS} and lays a child crossed from them in the first free output, the parents staying for the next. A mutagen lying there
+ * is spent on each graft and forces its allele on the child, unless it misses ({@link Mutagen}). It asks relays for
  * Offering only while grafting is on.
  */
 public class GraftingBenchTile extends TileBase implements Container, IEssenceReceiver
@@ -34,16 +38,22 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
     public static final int FATHER  = 1;
     public static final int OUTPUT  = 2;
     public static final int OUTPUTS = 3;
-    public static final int SIZE    = OUTPUT + OUTPUTS;
+    /** Kept last, so the slots of a bench from before mutagens keep their places. */
+    public static final int MUTAGEN = OUTPUT + OUTPUTS;
+    public static final int SIZE    = MUTAGEN + 1;
 
-    public static final int BUTTON_GRAFT = 0;
+    public static final int BUTTON_GRAFT  = 0;
+    /** Plus an allele's ordinal: a strand's choice, from the bred alleles. */
+    public static final int BUTTON_CHOOSE = 100;
 
     /** How far the graft has got, in thousandths. */
     public static final int DATA_PROGRESS = 0;
     public static final int DATA_OFFERING = 1;
     /** 0 while off, 1 while grafting, 2 while on but waiting on parents, room or Offering. */
     public static final int DATA_STATE    = 2;
-    public static final int DATA_COUNT    = 3;
+    /** One past the ordinal of the allele a strand forces, or 0 with none chosen. */
+    public static final int DATA_CHOICE   = 3;
+    public static final int DATA_COUNT    = 4;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
 
@@ -54,6 +64,8 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
     /** Not saved: a reloaded bench draws its children from a fresh seed. */
     private SplittableRandom random;
     private boolean waiting;
+    /** The allele a Strand of Creation in the mutagen slot forces, chosen on the screen. */
+    private @Nullable Allele strandChoice;
 
     private final ContainerData data = new ContainerData()
     {
@@ -65,6 +77,7 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
                 case DATA_PROGRESS -> progress * 1000 / GlebeBalance.GRAFT_TICKS;
                 case DATA_OFFERING -> offering;
                 case DATA_STATE -> !grafting ? 0 : waiting ? 2 : 1;
+                case DATA_CHOICE -> strandChoice == null ? 0 : strandChoice.ordinal() + 1;
                 default -> 0;
             };
         }
@@ -131,16 +144,31 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
         if (random == null)
             random = new SplittableRandom(level.getRandom().nextLong());
         var child = Genome.cross(ScionItem.genome(mother), ScionItem.genome(father), random);
+        var mutagen = items.get(MUTAGEN);
+        if (GlebeMutagens.isStrand(mutagen) && CreationStrandItem.isSpent(mutagen, level.getGameTime()))
+            items.set(MUTAGEN, mutagen = CreationStrandItem.settle(mutagen, level.getGameTime()));
+        var push = GlebeMutagens.push(mutagen, strandChoice);
+        boolean took = false;
+        if (push != null)
+        {
+            var forced = Mutagen.force(child, push, random.nextDouble(), GlebeMutagens.isStrand(mutagen));
+            took = forced != child;
+            child = forced;
+            // Spent whether it took or missed
+            mutagen.shrink(1);
+        }
         items.set(free, ScionItem.of(child));
         started = false;
         progress = 0;
         level.playSound(null, worldPosition, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 0.7F, 1.1F);
+        if (took)
+            level.playSound(null, worldPosition, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.6F, 1.3F);
         setChanged();
     }
 
     private int freeOutput()
     {
-        for (int slot = OUTPUT; slot < SIZE; slot++)
+        for (int slot = OUTPUT; slot < OUTPUT + OUTPUTS; slot++)
             if (items.get(slot).isEmpty())
                 return slot;
         return -1;
@@ -160,6 +188,15 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
                 progress = 0;
             }
             setChanged();
+        }
+        else if (id >= BUTTON_CHOOSE && id < BUTTON_CHOOSE + Allele.values().length)
+        {
+            var allele = Allele.values()[id - BUTTON_CHOOSE];
+            if (allele.bred)
+            {
+                strandChoice = allele;
+                setChanged();
+            }
         }
     }
 
@@ -245,6 +282,8 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack)
     {
+        if (slot == MUTAGEN)
+            return GlebeMutagens.isMutagen(stack);
         return slot < OUTPUT && stack.is(GlebeContent.SCION);
     }
 
@@ -297,6 +336,7 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
         started = tag.getBooleanOr("started", false);
         progress = started ? Math.clamp(tag.getIntOr("progress", 0), 0, GlebeBalance.GRAFT_TICKS) : 0;
         offering = Math.clamp(tag.getIntOr("offering", 0), 0, GlebeBalance.GRAFT_TANK);
+        strandChoice = tag.getString("strand_choice").flatMap(GraftingBenchTile::allele).orElse(null);
     }
 
     @Override
@@ -308,5 +348,20 @@ public class GraftingBenchTile extends TileBase implements Container, IEssenceRe
         tag.putBoolean("started", started);
         tag.putInt("progress", progress);
         tag.putInt("offering", offering);
+        if (strandChoice != null)
+            tag.putString("strand_choice", strandChoice.name());
+    }
+
+    private static java.util.Optional<Allele> allele(String name)
+    {
+        try
+        {
+            var allele = Allele.valueOf(name);
+            return allele.bred ? java.util.Optional.of(allele) : java.util.Optional.empty();
+        }
+        catch (IllegalArgumentException unknown)
+        {
+            return java.util.Optional.empty();
+        }
     }
 }

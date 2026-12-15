@@ -18,6 +18,7 @@
       "net.voxelindustry.voidheart.gametest.GlebeTiesClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeLooksClientTest",
       "net.voxelindustry.voidheart.gametest.GraftingBenchClientTest",
+      "net.voxelindustry.voidheart.gametest.GlebeMutagenClientTest",
       "net.voxelindustry.voidheart.gametest.AdvancementsClientTest",
       "net.voxelindustry.voidheart.gametest.OculusControlsClientTest",
       "net.voxelindustry.voidheart.gametest.OculusRemoteChunksClientTest",

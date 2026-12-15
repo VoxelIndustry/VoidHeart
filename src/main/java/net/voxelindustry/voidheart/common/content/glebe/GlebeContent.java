@@ -52,6 +52,9 @@ public final class GlebeContent
     /** The research every habit but the carpet's, and spores and rhizomes, wait on before a scion of them takes. */
     public static final Identifier CLIMBING_THINGS = GlebeStudies.CLIMBING_THINGS;
 
+    /** The research mutagens and the Wild steadiness wait on. */
+    public static final Identifier SPORT = GlebeStudies.SPORT;
+
     public static DataComponentType<Genome> GENOME;
     public static Block                     GLEBE_CARPET;
     public static Block                     GLEBE_STALK;
@@ -64,6 +67,8 @@ public final class GlebeContent
     public static Item                      SICKLE;
     public static Item                      GLEBE_FRUIT;
     public static Item                      GLEBE_SAP;
+    public static Item                      ROGATION_ASH;
+    public static Item                      SOUR_SAP;
     public static Block                     GRAFTING_BENCH;
     public static BlockEntityType<GraftingBenchTile> GRAFTING_BENCH_TILE;
     public static ExtendedMenuType<GraftingBenchMenu, BlockPos> GRAFTING_BENCH_MENU;
@@ -153,6 +158,8 @@ public final class GlebeContent
         GLEBE_FRUIT = VoidHeartItems.registerItem("glebe_fruit", properties -> new Item(properties
                 .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build())));
         GLEBE_SAP = VoidHeartItems.registerItem("glebe_sap", properties -> new Item(properties.stacksTo(16)));
+        ROGATION_ASH = VoidHeartItems.registerItem("rogation_ash", Item::new);
+        SOUR_SAP = VoidHeartItems.registerItem("sour_sap", properties -> new Item(properties.stacksTo(16)));
 
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
         {

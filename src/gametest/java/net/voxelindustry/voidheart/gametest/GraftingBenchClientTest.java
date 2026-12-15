@@ -101,7 +101,7 @@ public class GraftingBenchClientTest implements FabricClientGameTest
             waitFor(context, server, 3 * GlebeBalance.GRAFT_TICKS + 40, "the bench never filled its three outputs", minecraft ->
             {
                 var tile = tile(minecraft, bench);
-                for (int slot = GraftingBenchTile.OUTPUT; slot < GraftingBenchTile.SIZE; slot++)
+                for (int slot = GraftingBenchTile.OUTPUT; slot < GraftingBenchTile.OUTPUT + GraftingBenchTile.OUTPUTS; slot++)
                     if (tile.getItem(slot).isEmpty())
                         return false;
                 return true;

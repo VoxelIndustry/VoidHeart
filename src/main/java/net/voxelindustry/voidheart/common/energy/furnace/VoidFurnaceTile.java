@@ -139,6 +139,25 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
         super(VoidFurnaceContent.VOID_FURNACE_TILE, pos, state);
     }
 
+    /** A scion burnt on void energy leaves Rogation Ash, which no other furnace makes, so it is no recipe of the book's. */
+    private static @Nullable RecipeHolder<SmeltingRecipe> rogationBurn;
+
+    private static @Nullable RecipeHolder<SmeltingRecipe> recipeOf(ServerLevel level, ItemStack stack)
+    {
+        var found = CHECK.getRecipeFor(new SingleRecipeInput(stack), level).orElse(null);
+        if (found != null || !stack.is(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION))
+            return found;
+        if (rogationBurn == null)
+            rogationBurn = new RecipeHolder<>(ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath(net.voxelindustry.voidheart.VoidHeart.MODID, "void_furnace/rogation_ash")),
+                    new SmeltingRecipe(new Recipe.CommonInfo(false),
+                            new net.minecraft.world.item.crafting.AbstractCookingRecipe.CookingBookInfo(net.minecraft.world.item.crafting.CookingBookCategory.MISC, ""),
+                            net.minecraft.world.item.crafting.Ingredient.of(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION),
+                            new net.minecraft.world.item.ItemStackTemplate(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.ROGATION_ASH),
+                            0.1F, 200));
+        return rogationBurn;
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, VoidFurnaceTile furnace)
     {
         if (level instanceof ServerLevel serverLevel)
@@ -150,7 +169,7 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
         var input = items.get(INPUT);
         if (ticket != null && input.getCount() != batchLeft)
             touched();
-        var recipe = input.isEmpty() ? null : CHECK.getRecipeFor(new SingleRecipeInput(input), level).orElse(null);
+        var recipe = input.isEmpty() ? null : recipeOf(level, input);
         var result = recipe == null ? ItemStack.EMPTY : recipe.value().assemble(new SingleRecipeInput(input));
         outputFull = !result.isEmpty() && !fits(result);
         if (recipe == null || result.isEmpty() || outputFull)
@@ -315,7 +334,7 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
 
     public boolean smelts(ServerLevel level, ItemStack stack)
     {
-        return !stack.isEmpty() && CHECK.getRecipeFor(new SingleRecipeInput(stack), level).isPresent();
+        return !stack.isEmpty() && recipeOf(level, stack) != null;
     }
 
     /**
@@ -323,7 +342,8 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
      */
     public @Nullable ResourceKey<Recipe<?>> recipeFor(ServerLevel level, ItemStack stack)
     {
-        return stack.isEmpty() ? null : CHECK.getRecipeFor(new SingleRecipeInput(stack), level).<ResourceKey<Recipe<?>>>map(RecipeHolder::id).orElse(null);
+        var recipe = stack.isEmpty() ? null : recipeOf(level, stack);
+        return recipe == null ? null : recipe.id();
     }
 
     // Officiants

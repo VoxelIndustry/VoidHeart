@@ -50,8 +50,27 @@ public final class GlebeRei
         cuts.add(line("glebe.head_seeds", Math.round(GlebeBalance.HEAD_SEED_ODDS * 100)));
         page(GlebeContent.SICKLE, "first_furrow", cuts.toArray(Component[]::new));
 
-        page(GlebeContent.GRAFTING_BENCH, "grafting", line("glebe.graft", GlebeBalance.GRAFT_TICKS / 20, GlebeBalance.GRAFT_OFFERING, GlebeBalance.GRAFT_TANK));
+        page(GlebeContent.GRAFTING_BENCH, "grafting", line("glebe.graft", GlebeBalance.GRAFT_TICKS / 20, GlebeBalance.GRAFT_OFFERING, GlebeBalance.GRAFT_TANK),
+                line("glebe.graft_mutagen"));
         page(GlebeContent.TRELLIS, "first_furrow", line("glebe.trellis", GlebeBalance.TRELLIS_REACH));
+
+        // Each mutagen's push, and how often it misses on a heavy child
+        var miss = line("glebe.mutagen_miss", number(GlebeBalance.MUTAGEN_MISS_PER_WEIGHT * 100), GlebeBalance.LIGHT_WEIGHT,
+                number(GlebeBalance.MUTAGEN_MISS_MOST * 100));
+        for (var push : GlebeMutagens.pushes().entrySet())
+            page(push.getKey(), "sport", line("glebe.mutagen", Component.translatable(locus(push.getValue().locus)), allele(push.getValue())), miss);
+        page(net.voxelindustry.voidheart.common.content.creation.CreationContent.STRAND_OF_CREATION, "sport", line("glebe.mutagen_strand"));
+        page(GlebeContent.ROGATION_ASH, "sport", line("glebe.rogation_ash"));
+    }
+
+    private static String locus(Locus locus)
+    {
+        return MODID + ".glebe.locus." + locus.name().toLowerCase(Locale.ROOT);
+    }
+
+    private static Component allele(Allele allele)
+    {
+        return Component.translatable(MODID + ".glebe.allele." + allele.name().toLowerCase(Locale.ROOT));
     }
 
     private static String number(double value)

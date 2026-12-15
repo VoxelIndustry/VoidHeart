@@ -1,4 +1,4 @@
--- Draws the Glebe's textures: every habit's cells through their three stages, the weed, the Trellis, the scion, the sickle and the constellation's sigil.
+-- Draws the Glebe's textures: every habit's cells through their three stages, the weed, the Trellis, the scion, its fruit, saps and ash, the sickle and the constellation's sigil.
 local pc = app.pixelColor
 local out = app.params["out"]
 local research = app.params["research"]
@@ -281,19 +281,47 @@ fruit:saveAs(out .. "/item/glebe_fruit.png")
 -- The sap: a glass bottle of thick violet sap with a gold glint at its surface
 local GLASS = { hex("#BFD4DE"), hex("#E2EEF2"), hex("#8FA8B4") }
 local SAP = { hex("#3E2446"), hex("#5A3663"), hex("#7A4E82") }
-local sap = Image(16, 16, ColorMode.RGB)
-for y = 1, 3 do for x = 6, 9 do sap:drawPixel(x, y, (y == 1) and hex("#7D5934") or GLASS[3]) end end
-for y = 4, 5 do for x = 5, 10 do sap:drawPixel(x, y, (x == 5 or x == 10) and GLASS[3] or GLASS[1]) end end
-for y = 6, 14 do
-  for x = 3, 12 do
-    local edge = x == 3 or x == 12 or y == 14
-    if edge then sap:drawPixel(x, y, GLASS[3])
-    elseif y >= 7 then sap:drawPixel(x, y, SAP[(y >= 12) and 1 or ((x < 6) and 3 or 2)])
-    else sap:drawPixel(x, y, GLASS[1]) end
+local function bottle(liquid, glint, name)
+  local img = Image(16, 16, ColorMode.RGB)
+  for y = 1, 3 do for x = 6, 9 do img:drawPixel(x, y, (y == 1) and hex("#7D5934") or GLASS[3]) end end
+  for y = 4, 5 do for x = 5, 10 do img:drawPixel(x, y, (x == 5 or x == 10) and GLASS[3] or GLASS[1]) end end
+  for y = 6, 14 do
+    for x = 3, 12 do
+      local edge = x == 3 or x == 12 or y == 14
+      if edge then img:drawPixel(x, y, GLASS[3])
+      elseif y >= 7 then img:drawPixel(x, y, liquid[(y >= 12) and 1 or ((x < 6) and 3 or 2)])
+      else img:drawPixel(x, y, GLASS[1]) end
+    end
+  end
+  img:drawPixel(4, 8, GLASS[2]); img:drawPixel(4, 9, GLASS[2]); img:drawPixel(9, 7, glint)
+  img:saveAs(out .. "/item/" .. name .. ".png")
+  return img
+end
+bottle(SAP, SEED, "glebe_sap")
+
+-- Sour sap: the same bottle, the sap turned a murky bile green, curdled with a few pale flecks
+local sour = bottle({ hex("#3A3F1A"), hex("#5E6A28"), hex("#8C9A44") }, hex("#D8E27A"), "sour_sap")
+sour:drawPixel(7, 10, hex("#B8C46A")); sour:drawPixel(10, 9, hex("#B8C46A")); sour:drawPixel(6, 12, hex("#8C9A44"))
+sour:saveAs(out .. "/item/sour_sap.png")
+
+-- Rogation ash: a low heap of grey-violet ash, a charred stub of the scion still standing in it and an ember or two
+local ASH = { hex("#2E2A33"), hex("#4A4552"), hex("#6B6574"), hex("#8F8898"), hex("#B4AEBC") }
+local ash = Image(16, 16, ColorMode.RGB)
+for y = 7, 14 do
+  for x = 1, 14 do
+    local dx, dy = (x - 7.5) / 6.6, (y - 14) / 6.2
+    if dx * dx + dy * dy <= 1 then
+      local i = 2 + math.floor(hash(x, y, 31) * 3)
+      if y >= 13 then i = math.max(1, i - 1) end
+      if dx < -0.15 and y < 11 then i = math.min(5, i + 1) end
+      ash:drawPixel(x, y, ASH[i])
+    end
   end
 end
-sap:drawPixel(4, 8, GLASS[2]); sap:drawPixel(4, 9, GLASS[2]); sap:drawPixel(9, 7, SEED)
-sap:saveAs(out .. "/item/glebe_sap.png")
+for y = 4, 9 do ash:drawPixel(8, y, (y < 6) and hex("#1B1417") or hex("#2A1F17")) end
+ash:drawPixel(9, 4, hex("#1B1417")); ash:drawPixel(9, 3, hex("#2A1F17"))
+ash:drawPixel(6, 11, hex("#E07A3A")); ash:drawPixel(11, 12, hex("#C24A2E")); ash:drawPixel(4, 9, ASH[5])
+ash:saveAs(out .. "/item/rogation_ash.png")
 
 -- The sickle: a hooked iron blade on a short grip
 local IRON = { hex("#3B3A40"), hex("#6E6E78"), hex("#A6A7B0"), hex("#D6D7DE") }

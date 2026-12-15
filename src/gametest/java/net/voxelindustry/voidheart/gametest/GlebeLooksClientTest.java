@@ -32,7 +32,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * The Glebe's looks: ripe carpets of every feed and yield side by side, a 10x10 field of one strain to judge its repeats, the other habits ripe, a Spores
- * strain puffing its temper's cloud, Jade on a cell and on the bench, and the three research scenes, each step played through and looked at.
+ * strain puffing its temper's cloud, Jade on a cell and on the bench, and the four research scenes, each step played through and looked at.
  */
 public class GlebeLooksClientTest implements FabricClientGameTest
 {
@@ -46,7 +46,7 @@ public class GlebeLooksClientTest implements FabricClientGameTest
     private static final BlockPos BENCH  = new BlockPos(-14, CELL, 14);
     private static final BlockPos LECTERN = new BlockPos(0, CELL, 3);
 
-    private static final List<Identifier> RESEARCHES = List.of(id("first_furrow"), id("grafting"), id("climbing_things"));
+    private static final List<Identifier> RESEARCHES = List.of(id("first_furrow"), id("grafting"), id("climbing_things"), id("sport"));
 
     @Override
     public void runTest(ClientGameTestContext context)
