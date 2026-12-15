@@ -16,6 +16,9 @@ import net.minecraft.util.StringUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.mark.BodyMarks;
+import net.voxelindustry.voidheart.common.content.rune.mark.MarkRules;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -44,7 +47,8 @@ public final class AbominationRoster extends SavedData
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, PLACES).fieldOf("kept").forGetter(roster -> roster.kept),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Sighting.CODEC).lenientOptionalFieldOf("seen", Map.of()).forGetter(roster -> roster.seen),
             UUIDUtil.STRING_CODEC.listOf().lenientOptionalFieldOf("doomed", List.of()).forGetter(roster -> List.copyOf(roster.doomed)),
-            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.STRING).lenientOptionalFieldOf("named", Map.of()).forGetter(roster -> roster.named)
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.STRING).lenientOptionalFieldOf("named", Map.of()).forGetter(roster -> roster.named),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, BodyMarks.CODEC).lenientOptionalFieldOf("graven", Map.of()).forGetter(roster -> roster.graven)
     ).apply(instance, AbominationRoster::new));
 
     /** The longest name a creature may be given. */
@@ -61,13 +65,16 @@ public final class AbominationRoster extends SavedData
     private final Set<UUID>                       doomed;
     /** Names given from the organ to bodies not loaded then, an empty one taking its name away. */
     private final Map<UUID, String>               named;
+    /** The Graven Marks in each kept body's hide, oldest first, kept here so its maker's tolerance knows them wherever the body is. */
+    private final Map<UUID, BodyMarks>            graven;
 
     public AbominationRoster()
     {
-        this(Map.of(), Map.of(), List.of(), Map.of());
+        this(Map.of(), Map.of(), List.of(), Map.of(), Map.of());
     }
 
-    private AbominationRoster(Map<UUID, Map<FrameSize, UUID>> kept, Map<UUID, Sighting> seen, List<UUID> doomed, Map<UUID, String> named)
+    private AbominationRoster(Map<UUID, Map<FrameSize, UUID>> kept, Map<UUID, Sighting> seen, List<UUID> doomed, Map<UUID, String> named,
+                              Map<UUID, BodyMarks> graven)
     {
         this.kept = new HashMap<>();
         kept.forEach((maker, places) ->
@@ -79,6 +86,7 @@ public final class AbominationRoster extends SavedData
         this.seen = new HashMap<>(seen);
         this.doomed = new HashSet<>(doomed);
         this.named = new HashMap<>(named);
+        this.graven = new HashMap<>(graven);
     }
 
     public static AbominationRoster get(MinecraftServer server)
@@ -103,6 +111,7 @@ public final class AbominationRoster extends SavedData
         {
             seen.remove(previous);
             named.remove(previous);
+            graven.remove(previous);
         }
         setDirty();
     }
@@ -129,7 +138,7 @@ public final class AbominationRoster extends SavedData
         {
             var sighting = lastSeen(body);
             var borrower = sighting.flatMap(Sighting::borrower).map(id -> nameOf(server, id)).orElse("");
-            lines.add(new Kept(size, sighting, borrower));
+            lines.add(new Kept(size, sighting, borrower, marksOf(body)));
         });
         lines.sort((first, second) -> first.size().compareTo(second.size()));
         return lines;
@@ -154,6 +163,7 @@ public final class AbominationRoster extends SavedData
             kept.remove(maker);
         seen.remove(body);
         named.remove(body);
+        graven.remove(body);
         setDirty();
     }
 
@@ -168,6 +178,7 @@ public final class AbominationRoster extends SavedData
             kept.remove(maker);
         seen.remove(body);
         named.remove(body);
+        graven.remove(body);
         setDirty();
         return true;
     }
@@ -226,6 +237,43 @@ public final class AbominationRoster extends SavedData
         return Optional.ofNullable(name);
     }
 
+    /** The Graven Marks in this body's hide, oldest first. */
+    public List<Rune> marksOf(UUID body)
+    {
+        return graven.getOrDefault(body, BodyMarks.NONE).marks();
+    }
+
+    /** Graves a mark into this body's hide, if it still holds its maker's place. */
+    public boolean engrave(UUID maker, FrameSize size, UUID body, Rune mark)
+    {
+        if (!body.equals(kept.getOrDefault(maker, Map.of()).get(size)))
+            return false;
+        graven.put(body, graven.getOrDefault(body, BodyMarks.NONE).with(mark));
+        setDirty();
+        return true;
+    }
+
+    /** Scours the newest mark from this body's hide; the mark scoured, or empty when it carries none. */
+    public Optional<Rune> scourNewest(UUID body)
+    {
+        var marks = graven.get(body);
+        if (marks == null || marks.isEmpty())
+            return Optional.empty();
+        var left = marks.withoutNewest();
+        if (left.isEmpty())
+            graven.remove(body);
+        else
+            graven.put(body, left);
+        setDirty();
+        return Optional.of(marks.marks().getLast());
+    }
+
+    /** What the marks in the hides of every body this maker keeps weigh together, held back from the maker's tolerance. */
+    public int hideWeightOf(UUID maker)
+    {
+        return placesOf(maker).values().stream().mapToInt(body -> MarkRules.weight(marksOf(body))).sum();
+    }
+
     /** Whether its maker dismissed this body. A doomed body stays doomed, so a copy of its jar can't bring it back either. */
     public boolean doomed(UUID body)
     {
@@ -254,12 +302,19 @@ public final class AbominationRoster extends SavedData
     }
 
     /** A place as the organ's roster shows it to its maker. */
-    public record Kept(FrameSize size, Optional<Sighting> seen, String borrower)
+    /** A place on a maker's roster as the organ shows it, with the Graven Marks in its body's hide, oldest first. */
+    public record Kept(FrameSize size, Optional<Sighting> seen, String borrower, List<Rune> graven)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Kept> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.fromCodec(FrameSize.CODEC), Kept::size,
                 ByteBufCodecs.optional(ByteBufCodecs.fromCodecWithRegistries(Sighting.CODEC)), Kept::seen,
                 ByteBufCodecs.STRING_UTF8, Kept::borrower,
+                BodyMarks.STREAM_CODEC.map(BodyMarks::marks, BodyMarks::new), Kept::graven,
                 Kept::new);
+
+        public Kept
+        {
+            graven = List.copyOf(graven);
+        }
     }
 }

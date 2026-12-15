@@ -53,6 +53,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimes;
+import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
 import net.voxelindustry.voidheart.common.content.abomination.indwelling.Indwelling;
 import net.voxelindustry.voidheart.common.content.abomination.indwelling.IndwellingPayloads;
 import net.voxelindustry.voidheart.common.content.abomination.indwelling.IndwellingRules;
@@ -973,6 +974,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         // Open wings break its fall and its riders'
         if (wingsOpen())
             return false;
+        GravenHide.landed(this, fallDistance);
         return super.causeFallDamage(fallDistance, damageModifier, damageSource);
     }
 
@@ -1015,6 +1017,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             if (dieIfDismissed(level))
                 return;
             takeGivenName(level);
+            GravenHide.show(level, this);
         }
         if (!level().isClientSide() && stunTicks > 0 && --stunTicks == 0)
         {
@@ -1437,7 +1440,10 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount)
     {
         float dealt = (float) (amount * taken(source));
+        float before = getHealth();
         boolean hurt = super.hurtServer(level, source, dealt);
+        if (hurt)
+            GravenHide.hurt(level, this, source, before, getHealth());
         // Its spines prick whatever struck it in reach, never a rider, a mate or their creatures
         if (hurt && stats.spinesShare() > 0 && source.isDirect() && source.getEntity() instanceof LivingEntity striker && striker != this
             && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypeTags.IS_EXPLOSION) && !source.is(DamageTypes.THORNS) && wantsToAttack(striker))
@@ -1501,6 +1507,13 @@ public class Abomination extends PathfinderMob implements OwnableEntity
                 player.startRiding(this);
             }
             return InteractionResult.SUCCESS;
+        }
+        // A Graven Mark is eaten into its hide, and salt scours one out, by its maker or a mate
+        if (GravenHide.handles(stack))
+        {
+            var graven = GravenHide.use(player, this, stack);
+            if (graven != InteractionResult.PASS)
+                return graven;
         }
         if (!answersTo(player))
             return super.mobInteract(player, hand);

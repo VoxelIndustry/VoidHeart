@@ -36,7 +36,7 @@ import java.util.Set;
 public class RuneWard extends Entity
 {
     /** How high above its ground a field reaches. */
-    static final double         HEIGHT       = 2.5;
+    public static final double  HEIGHT       = 2.5;
     /** The widest a field can be, Deep included, so searches for the fields around a point reach them all. */
     private static final double WIDEST       = RuneBalance.WARD_WIDEST;
 

@@ -30,6 +30,9 @@ import net.voxelindustry.voidheart.common.content.abomination.BloodTier;
 import net.voxelindustry.voidheart.common.content.abomination.Calling;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameItem;
+import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
+import net.voxelindustry.voidheart.common.content.rune.RuneText;
+import net.voxelindustry.voidheart.common.content.rune.mark.BodyMarks;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules;
 import net.voxelindustry.voidheart.common.content.abomination.MakingRules.Refusal;
@@ -1048,6 +1051,12 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
         var body = keptBody(sighting);
         if (body == null)
             return null;
+        // Its hide shows the marks cut into it, as it would in the world
+        var graven = keptLine(size).map(AbominationRoster.Kept::graven).orElse(List.of());
+        if (graven.isEmpty())
+            body.removeAttached(GravenHide.SHOWN);
+        else
+            body.setAttached(GravenHide.SHOWN, new BodyMarks(graven));
         return new KeptCreatureTooltip(body, sighting.jarred() ? GlassJarItem.picturing(sighting.design()) : ItemStack.EMPTY);
     }
 
@@ -1093,6 +1102,11 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
             lines.add(Component.translatable(MODID + ".blood." + sighting.design().blood().getSerializedName()));
         });
         lines.add(status(line));
+        line.ifPresent(kept ->
+        {
+            for (var mark : kept.graven())
+                lines.add(Component.translatable(MODID + ".organ.roster.graven", RuneText.describe(mark)).withColor(KNOWN_COLOR));
+        });
         return lines;
     }
 
