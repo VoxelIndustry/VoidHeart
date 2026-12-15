@@ -115,6 +115,7 @@ import net.voxelindustry.voidheart.common.content.armillary.ArmillaryBaseBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryCoreBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryHubBlock;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryRiftBlock;
+import net.voxelindustry.voidheart.common.content.shatterforge.ForgeTier;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeBlock;
 import net.voxelindustry.voidheart.common.content.shatterforge.VoidConduitBlock;
 import net.voxelindustry.voidheart.common.content.tormenter.MalignantTormenterBlock;
@@ -272,7 +273,15 @@ public class VoidHeartBlocks
 
     public static Block EYE_BOTTLE;
 
+    /**
+     * The forge on conduit columns, any number of ingredients and an overclock.
+     */
     public static Block SHATTER_FORGE;
+    /**
+     * Forges raised before the rework keep their id and their old frame, and craft into the new one.
+     */
+    public static Block OLD_SHATTER_FORGE;
+    public static Block STELLAR_SHATTER_FORGE;
 
     public static Block ATHANOR;
     public static Block ALEMBIC;
@@ -872,7 +881,11 @@ public class VoidHeartBlocks
         EYE_BOTTLE = registerBlock("eye_bottle", EyeBottleBlock::new, BlockBehaviour.Properties.of(),
                 (block, properties) -> new LoreBlockItem(block, properties, MODID + ".eye_bottle.lore"));
 
-        SHATTER_FORGE = registerBlock("shatter_forge", ShatterForgeBlock::new, BlockBehaviour.Properties.of(), true);
+        OLD_SHATTER_FORGE = registerBlock("shatter_forge", properties -> new ShatterForgeBlock(properties, ForgeTier.OLD), BlockBehaviour.Properties.of(),
+                BlockItem::new, false);
+        SHATTER_FORGE = registerBlock("graven_shatter_forge", properties -> new ShatterForgeBlock(properties, ForgeTier.GRAVEN), BlockBehaviour.Properties.of(), true);
+        STELLAR_SHATTER_FORGE = registerBlock("stellar_shatter_forge", properties -> new ShatterForgeBlock(properties, ForgeTier.STELLAR), BlockBehaviour.Properties.of(),
+                (block, properties) -> new BlockItem(block, properties.rarity(net.minecraft.world.item.Rarity.RARE)), true);
         ARMILLARY_CORE = registerBlock("armillary_core", ArmillaryCoreBlock::new, BlockBehaviour.Properties.of(), true);
         ARMILLARY_HUB = registerArmillaryPart("armillary_hub", ArmillaryHubBlock::new, ArmillaryHubBlock::lightLevel);
         ARMILLARY_RIFT = registerArmillaryPart("armillary_rift", ArmillaryRiftBlock::new, state -> RIFT_LIGHT);

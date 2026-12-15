@@ -41,13 +41,16 @@ public final class RuneScript
     public static int[] characters(Glyph glyph)
     {
         // Each glyph's writing is worked out from every earlier one of its shape, so it is kept rather than redone every frame
-        var written = WRITTEN[glyph.ordinal()];
+        var written = WRITTEN.get(glyph);
         if (written == null)
-            WRITTEN[glyph.ordinal()] = written = write(glyph);
+        {
+            written = write(glyph);
+            WRITTEN.put(glyph, written);
+        }
         return written.clone();
     }
 
-    private static final int[][] WRITTEN = new int[Glyph.values().length][];
+    private static final java.util.Map<Glyph, int[]> WRITTEN = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static int[] write(Glyph glyph)
     {
@@ -60,7 +63,7 @@ public final class RuneScript
         }
         for (int i = 0; i < cells.size(); i++)
         {
-            int character = Math.floorMod(glyph.ordinal() * 7 + i * 5 + glyph.ordinal() * i * 3, CHARACTERS);
+            int character = Math.floorMod(glyph.index() * 7 + i * 5 + glyph.index() * i * 3, CHARACTERS);
             // Neighbouring characters never repeat, so a ligature never reads as a doubled letter
             while (i > 0 && touchesSame(cells, characters, i, character))
                 character = (character + 1) % CHARACTERS;
@@ -77,7 +80,7 @@ public final class RuneScript
     {
         for (var earlier : Glyph.values())
         {
-            if (earlier.ordinal() >= glyph.ordinal())
+            if (earlier.index() >= glyph.index())
                 break;
             if (earlier.shape().equals(glyph.shape()) && Arrays.equals(characters(earlier), characters))
                 return true;
@@ -99,7 +102,7 @@ public final class RuneScript
 
     private static int single(Glyph glyph)
     {
-        return switch (glyph)
+        return switch (glyph.kind())
         {
             case TOUCH -> 0;
             case CAST -> 1;
@@ -108,7 +111,7 @@ public final class RuneScript
             case TREAD -> 4;
             case SIGNAL -> 5;
             case ANSWER -> 6;
-            default -> glyph.ordinal() % CHARACTERS;
+            case null, default -> glyph.index() % CHARACTERS;
         };
     }
 

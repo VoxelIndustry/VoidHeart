@@ -15,7 +15,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 public class VoidHeartConfig
 {
-    private static final int CONFIG_VERSION = 2;
+    private static final int CONFIG_VERSION = 3;
 
     public static final ConfigClassHandler<VoidHeartConfig> HANDLER = ConfigClassHandler.createBuilder(VoidHeartConfig.class)
             .id(Identifier.fromNamespaceAndPath(MODID, "config"))
@@ -107,7 +107,7 @@ public class VoidHeartConfig
     @AutoGen(category = KLEIN_STAR)
     @FloatSlider(min = 0, max = 200, step = 1, format = "%.0f")
     @SerialEntry(value = "klein_star_damage", comment = "Damage a Klein Star deals at the middle of its blast, falling to half at its edge")
-    public float kleinStarDamage = 40;
+    public float kleinStarDamage = 60;
 
     @AutoGen(category = KLEIN_STAR)
     @FloatSlider(min = 2, max = 12, step = 0.5F, format = "%.1f")
@@ -121,7 +121,7 @@ public class VoidHeartConfig
 
     @AutoGen(category = KLEIN_STAR)
     @IntSlider(min = 0, max = 4000, step = 50)
-    @SerialEntry(value = "klein_star_contravoid_cost", comment = "Contravoid each Klein Star burns. A Rune Staff holding the litany keeps eight stars' worth")
+    @SerialEntry(value = "klein_star_contravoid_cost", comment = "Contravoid each Klein Star burns. A Rune Staff holding the litany keeps twelve stars' worth")
     public int kleinStarContravoidCost = 500;
 
     @AutoGen(category = RESEARCH)
@@ -357,6 +357,9 @@ public class VoidHeartConfig
             config.armillaryConnectionMinMinutes = 12;
         if (config.configVersion < 2 && config.armillaryConnectionMaxMinutes == 40)
             config.armillaryConnectionMaxMinutes = 30;
+        // Version 3: the Klein Star passes armour, and strikes hard enough to matter against the Daedalus' garrisons
+        if (config.configVersion < 3 && config.kleinStarDamage == 40)
+            config.kleinStarDamage = 60;
         config.configVersion = CONFIG_VERSION;
         HANDLER.save();
     }

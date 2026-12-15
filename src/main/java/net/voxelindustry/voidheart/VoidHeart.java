@@ -275,6 +275,7 @@ public class VoidHeart implements ModInitializer
         ServerTickEvents.END_SERVER_TICK.register(MilestoneCatchUp::tick);
 
         Knowledge.register();
+        net.voxelindustry.voidheart.common.content.research.Constellations.register();
         BoundlessContent.register();
         RecollectionContent.register();
         CoalescenceContent.register();
@@ -393,6 +394,9 @@ public class VoidHeart implements ModInitializer
         ServerPlayNetworking.registerGlobalReceiver(OculusEntityPayloads.Request.TYPE, OculusEntityPayloads::handle);
         OculusLeyPayloads.register();
         ServerPlayNetworking.registerGlobalReceiver(OculusLeyPayloads.Request.TYPE, OculusLeyPayloads::handle);
+        net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads.register();
+        ServerPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads.Request.TYPE,
+                net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads::handle);
         OculusSightPayloads.register();
         ServerPlayNetworking.registerGlobalReceiver(OculusSightPayloads.Request.TYPE, OculusSightPayloads::handleSight);
         ServerPlayNetworking.registerGlobalReceiver(OculusSightPayloads.ReliefRequest.TYPE, OculusSightPayloads::handleRelief);
@@ -437,6 +441,7 @@ public class VoidHeart implements ModInitializer
             net.voxelindustry.voidheart.common.content.oculus.OculusMemoryPayloads.clear();
             OculusEntityPayloads.clear();
             OculusLeyPayloads.clear();
+            net.voxelindustry.voidheart.common.content.oculus.OculusGridPayloads.clear();
             OculusSightPayloads.clear();
             ShoulderEyes.clear();
             AvengingReach.clear();
@@ -507,7 +512,14 @@ public class VoidHeart implements ModInitializer
         SECOND_HEART_INFALL_PARTICLE = registerSimpleParticle("second_heart_infall", true);
         SKIN_GLINT_PARTICLE = registerSimpleParticle("skin_glint", false);
 
-        EssenceRegistry.bootstrap();
+        EssenceRegistry.register();
+        net.voxelindustry.voidheart.common.content.rune.Glyphs.register();
+        net.voxelindustry.voidheart.common.content.rune.RuneCarriers.register();
+        net.voxelindustry.voidheart.common.content.abomination.AbominationParts.register();
+        net.voxelindustry.voidheart.common.content.abomination.FrameForms.register();
+
+        // Last, so addons find every built-in registered
+        net.voxelindustry.voidheart.common.addon.Addons.register();
     }
 
     private static SimpleParticleType registerSimpleParticle(String name, boolean alwaysVisible)

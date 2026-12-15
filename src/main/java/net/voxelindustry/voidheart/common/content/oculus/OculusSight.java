@@ -10,20 +10,31 @@ import net.voxelindustry.voidheart.common.config.VoidHeartConfig;
 import net.voxelindustry.voidheart.common.content.beholder.BeholderRegistry;
 import net.voxelindustry.voidheart.common.content.beholder.BeholderTile;
 import net.voxelindustry.voidheart.common.content.shores.window.TideWindows;
+import net.voxelindustry.voidheart.common.energy.grid.GridLayout;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a table can make out of the land it shows: around itself dimly, around its owners' beholders, and with a Tide Lens through their panes.
- * Elsewhere it only knows the lay of the land as the world was first shaped.
+ * What a table can make out of the land it shows: around itself dimly, around its owners' beholders, with a Tide Lens through their panes, and
+ * once {@link OculusGridSight#RESEARCH} is known, dimly around every pylon and lantern of the network it stands in. Elsewhere it only knows the lay of
+ * the land as the world was first shaped.
+ *
+ * @param network whether the table sees through a network, which lets it lay the network's current over its land
  */
-public record OculusSight(List<Source> sources)
+public record OculusSight(List<Source> sources, boolean network)
 {
-    public static final int MAX_SOURCES = 128;
+    public static final int MAX_SOURCES = 256;
 
-    public static final StreamCodec<ByteBuf, OculusSight> STREAM_CODEC = Source.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_SOURCES))
-            .map(OculusSight::new, OculusSight::sources);
+    public static final StreamCodec<ByteBuf, OculusSight> STREAM_CODEC = StreamCodec.composite(
+            Source.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_SOURCES)), OculusSight::sources,
+            ByteBufCodecs.BOOL, OculusSight::network,
+            OculusSight::new);
+
+    public OculusSight(List<Source> sources)
+    {
+        this(sources, false);
+    }
 
     public enum Resolution
     {
@@ -137,7 +148,16 @@ public record OculusSight(List<Source> sources)
             if (!mates.isEmpty())
                 addWindows(TideWindows.get(level).windowsOf(mates), true, sources);
         }
-        return new OculusSight(sources);
+
+        // Last, so a vast network never crowds out the beholders and windows
+        var network = OculusGridSight.of(level, table);
+        for (var pylon : network.pylons())
+        {
+            if (sources.size() >= MAX_SOURCES)
+                break;
+            sources.add(new Source(pylon.bundle(), GridLayout.sightRadius(pylon), 0, false, false));
+        }
+        return new OculusSight(sources, !network.isEmpty());
     }
 
     private static void addWindows(List<BlockPos> windows, boolean mate, List<Source> sources)

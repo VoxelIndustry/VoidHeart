@@ -49,6 +49,12 @@ final class OculusSnapshot implements BlockAndTintGetter
     private static final int   MEMORY_DARK  = 0x231E33;
     private static final int   MEMORY_LIGHT = 0xD4CEE3;
     private static final float MEMORY_GAMMA = 0.85F;
+    /**
+     * Kinds of land in a blueprint volume, kept in the red byte of {@link OculusMesher#BLUEPRINT_ALPHA} voxels.
+     */
+    static final int BLUEPRINT_LAND   = 0;
+    static final int BLUEPRINT_WATER  = 1;
+    static final int BLUEPRINT_UNSEEN = 2;
 
     final int chunkX;
     final int chunkZ;
@@ -77,6 +83,10 @@ final class OculusSnapshot implements BlockAndTintGetter
      * Whether this is a recorded place, drawn in the cold monochrome of a memory.
      */
     private final boolean memory;
+    /**
+     * Whether the land is drawn as the grid view's blueprint, its voxels keeping only their kind.
+     */
+    boolean blueprint;
 
     private OculusSnapshot(int chunkX, int chunkZ, int windowBottom, int windowHeight, int minSection,
                            @Nullable LevelChunkSection[][] sections, Holder<Biome> fallbackBiome, int levelMinY, int levelHeight,
@@ -328,7 +338,7 @@ final class OculusSnapshot implements BlockAndTintGetter
                     if (!seen[column])
                     {
                         if (windowBottom + y < relief[column])
-                            volume.set(x, y, z, borderX || borderZ ? 1 : reliefColor(windowBottom + y, seaLevel));
+                            volume.set(x, y, z, blueprint ? blueprintVoxel(BLUEPRINT_UNSEEN) : borderX || borderZ ? 1 : reliefColor(windowBottom + y, seaLevel));
                         continue;
                     }
 
@@ -341,7 +351,10 @@ final class OculusSnapshot implements BlockAndTintGetter
                         continue;
                     }
 
-                    int color = borderX || borderZ ? 1 : entry.colorAt(state, this, pos.set(originX + x, windowBottom + y, originZ + z));
+                    // A blueprint's border voxels keep their kind, so a shore along a chunk's edge still draws
+                    int color = blueprint ? blueprintVoxel(state.getFluidState().isEmpty() ? BLUEPRINT_LAND : BLUEPRINT_WATER)
+                            : borderX || borderZ ? 1
+                            : entry.colorAt(state, this, pos.set(originX + x, windowBottom + y, originZ + z));
                     volume.set(x, y, z, memory && !(borderX || borderZ) ? remembered(color) : color);
                 }
             }
@@ -357,6 +370,14 @@ final class OculusSnapshot implements BlockAndTintGetter
         float lightness = (0.299F * ARGB.red(color) + 0.587F * ARGB.green(color) + 0.114F * ARGB.blue(color)) / 255F;
         float shade = (float) Math.pow(Mth.clamp(lightness, 0, 1), MEMORY_GAMMA);
         return ARGB.color(ARGB.alpha(color), ARGB.srgbLerp(shade, MEMORY_DARK, MEMORY_LIGHT));
+    }
+
+    /**
+     * A voxel of the grid view's blueprint, which keeps only its kind: the shader draws the land as paper and the mesher's edges as lines.
+     */
+    static int blueprintVoxel(int kind)
+    {
+        return ARGB.color(OculusMesher.BLUEPRINT_ALPHA, kind, 0, 0);
     }
 
     /**

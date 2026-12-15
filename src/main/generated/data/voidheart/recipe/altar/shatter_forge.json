@@ -44,7 +44,7 @@
     "minecraft:itemstack": [
       {
         "identifier": "steamlayer:itemstack_ingredient",
-        "item": "voidheart:shatter_forge"
+        "item": "voidheart:graven_shatter_forge"
       }
     ]
   },

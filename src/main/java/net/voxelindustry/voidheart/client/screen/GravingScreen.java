@@ -398,19 +398,20 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             return PROFANE_RGB;
         return switch (glyph.role())
         {
-            case ELEMENT -> switch (glyph)
+            case ELEMENT -> switch (glyph.kind())
             {
                 case FIERY -> FIERY_RGB;
                 case STILLNESS -> STILLNESS_RGB;
                 case SUFFERING -> SUFFERING_RGB;
                 case CONTRAVOID -> CONTRAVOID_RGB;
                 case VOID -> VOID_RGB;
+                case null -> glyph.element().rgb();
                 default -> OFFERING_RGB;
             };
             case FORM -> FORM_RGB;
             case TRIGGER -> TRIGGER_RGB;
             case TARGET -> TARGET_RGB;
-            case TEMPER -> switch (glyph)
+            case TEMPER -> switch (glyph.kind())
             {
                 case SEARING -> SEARING_RGB;
                 case STILL -> STILL_RGB;
@@ -418,6 +419,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                 case DEEP -> DEEP_RGB;
                 case SCOURED -> SCOURED_RGB;
                 case CLEAR -> CLEAR_RGB;
+                case null -> glyph.temper() != null ? glyph.temper().rgb() : FOULED_RGB;
                 default -> FOULED_RGB;
             };
         };
@@ -1259,7 +1261,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         int height = shape.height() * CELL;
         float centerX = (float) shape.cells().stream().mapToDouble(cell -> cell.x() + 0.5).average().orElse(0) * CELL;
         float centerY = (float) shape.cells().stream().mapToDouble(cell -> cell.y() + 0.5).average().orElse(0) * CELL;
-        float phase = ((Util.getMillis() + glyph.ordinal() * 397L + x0 * 31L + y0 * 17L) % RIM_PERIOD) / (float) RIM_PERIOD;
+        float phase = ((Util.getMillis() + glyph.index() * 397L + x0 * 31L + y0 * 17L) % RIM_PERIOD) / (float) RIM_PERIOD;
         var cells = new boolean[shape.width()][shape.height()];
         for (var cell : shape.cells())
             cells[cell.x()][cell.y()] = true;
@@ -1439,7 +1441,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         {
             var refusal = menu.setRefusal();
             boolean remembers = GravingMenu.rememberedBy(menu.carrier());
-            String set = menu.onTablet() ? "set_node" : remembers ? "set_slate_gear" : menu.carrier() == RuneCarrier.VOID_ARMOR || menu.carrier() == RuneCarrier.ASSAULT_STAFF ? "set_slate_mount" : "set_slate";
+            String set = menu.onTablet() ? "set_node" : remembers ? "set_slate_gear" : menu.carrier().kind() == null ? "set_slate_item" : menu.carrier() == RuneCarrier.VOID_ARMOR || menu.carrier() == RuneCarrier.ASSAULT_STAFF ? "set_slate_mount" : "set_slate";
             text = Component.translatable(MODID + ".graving_screen.whisper." + (refusal != null ? "refusal." + refusal : set), menu.largestComplex());
             if (refusal != null)
                 color = LACK_COLOR;
@@ -1448,7 +1450,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         {
             var holder = RuneHolders.carrierOf(menu.workStack());
             String empty = menu.onTablet() ? "tablet_empty" : holder == null ? "lay_slate" : GravingMenu.rememberedBy(holder) ? "gear_empty"
-                    : holder == RuneCarrier.VOID_ARMOR || holder == RuneCarrier.ASSAULT_STAFF ? "mount_empty" : "staff_empty";
+                    : holder.kind() == null ? "item_empty" : holder == RuneCarrier.VOID_ARMOR || holder == RuneCarrier.ASSAULT_STAFF ? "mount_empty" : "staff_empty";
             text = Component.translatable(MODID + ".graving_screen.whisper." + empty);
         }
         else if (minecraft.hasShiftDown() && overGrid(mouseX, mouseY) && rune.at(cellAtX(mouseX), cellAtY(mouseY)) != null)

@@ -1,0 +1,290 @@
+version 1.0.0
+ResearchAccess interface (non-extendable)
+ResearchAccess method abstract boolean exists(net.minecraft.server.MinecraftServer, net.minecraft.resources.Identifier)
+ResearchAccess method abstract boolean isComplete(net.minecraft.server.level.ServerPlayer, net.minecraft.resources.Identifier)
+ResearchAccess method abstract boolean knowsBlueprint(net.minecraft.server.level.ServerPlayer, net.minecraft.resources.Identifier)
+ResearchAccess method abstract boolean teachBlueprint(net.minecraft.server.level.ServerPlayer, net.minecraft.resources.Identifier)
+VoidHeartAddon interface
+VoidHeartAddon method abstract void register(net.voxelindustry.voidheart.api.VoidHeartRegistrar)
+VoidHeartApi field public static final java.lang.String VERSION
+VoidHeartApi final class
+VoidHeartApi method static net.voxelindustry.voidheart.api.ResearchAccess research()
+VoidHeartApi method static net.voxelindustry.voidheart.api.essence.EssenceAccess essences()
+VoidHeartApi method static net.voxelindustry.voidheart.api.rune.RuneAccess runes()
+VoidHeartClientAddon interface
+VoidHeartClientAddon method abstract void registerClient(net.voxelindustry.voidheart.api.VoidHeartClientRegistrar)
+VoidHeartClientRegistrar interface (non-extendable)
+VoidHeartClientRegistrar method abstract java.lang.String addonId()
+VoidHeartRegistrar interface (non-extendable)
+VoidHeartRegistrar method abstract java.lang.String addonId()
+VoidHeartRegistrar method abstract net.minecraft.resources.Identifier glyph(java.lang.String, net.voxelindustry.voidheart.api.rune.GlyphDefinition)
+VoidHeartRegistrar method abstract net.minecraft.resources.Identifier litanyCast(java.lang.String, net.voxelindustry.voidheart.api.rune.LitanyCast)
+VoidHeartRegistrar method abstract net.minecraft.resources.Identifier runeCarrier(java.lang.String, net.voxelindustry.voidheart.api.rune.CarrierDefinition)
+VoidHeartRegistrar method abstract net.minecraft.resources.Identifier runeEffect(java.lang.String, net.voxelindustry.voidheart.api.rune.RuneEffectHandler)
+VoidHeartRegistrar method abstract net.voxelindustry.voidheart.api.essence.Essence essence(java.lang.String, net.voxelindustry.voidheart.api.essence.EssenceDefinition)
+essence.Essence interface (non-extendable)
+essence.Essence method abstract int colour()
+essence.Essence method abstract int textColour()
+essence.Essence method abstract java.lang.String translationKey()
+essence.Essence method abstract net.minecraft.resources.Identifier id()
+essence.Essence method abstract net.voxelindustry.voidheart.api.essence.EssenceIcon icon()
+essence.EssenceAccess interface (non-extendable)
+essence.EssenceAccess method abstract java.util.List<net.voxelindustry.voidheart.api.essence.Essence> all()
+essence.EssenceAccess method abstract java.util.Optional<net.voxelindustry.voidheart.api.essence.Essence> get(net.minecraft.resources.Identifier)
+essence.EssenceDefinition component int colour
+essence.EssenceDefinition component int textColour
+essence.EssenceDefinition component java.lang.String translationKey
+essence.EssenceDefinition component net.minecraft.tags.TagKey<net.minecraft.world.item.Item> catalysts
+essence.EssenceDefinition component net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> consumables
+essence.EssenceDefinition component net.voxelindustry.voidheart.api.essence.EssenceIcon icon
+essence.EssenceDefinition record
+essence.EssenceIcon component java.lang.String glyph
+essence.EssenceIcon component net.minecraft.resources.Identifier font
+essence.EssenceIcon field public static final net.minecraft.resources.Identifier DEFAULT_FONT
+essence.EssenceIcon record
+essence.VoidHeartEssences field public static final net.minecraft.resources.Identifier CONTRAVOID
+essence.VoidHeartEssences field public static final net.minecraft.resources.Identifier FIERY
+essence.VoidHeartEssences field public static final net.minecraft.resources.Identifier OFFERING
+essence.VoidHeartEssences field public static final net.minecraft.resources.Identifier STILLNESS
+essence.VoidHeartEssences field public static final net.minecraft.resources.Identifier SUFFERING
+essence.VoidHeartEssences field public static final net.minecraft.resources.Identifier VOID
+essence.VoidHeartEssences final class
+rune.CarrierDefinition component int charge
+rune.CarrierDefinition component java.util.List<net.minecraft.resources.Identifier> triggers
+rune.CarrierDefinition component net.minecraft.resources.Identifier defaultTrigger
+rune.CarrierDefinition component net.minecraft.tags.TagKey<net.minecraft.world.item.Item> items
+rune.CarrierDefinition component net.voxelindustry.voidheart.api.rune.SlateSize largest
+rune.CarrierDefinition method net.voxelindustry.voidheart.api.rune.CarrierDefinition withDefault(net.minecraft.resources.Identifier)
+rune.CarrierDefinition method static net.voxelindustry.voidheart.api.rune.CarrierDefinition of(net.voxelindustry.voidheart.api.rune.SlateSize, int, net.minecraft.tags.TagKey<net.minecraft.world.item.Item>, net.minecraft.resources.Identifier[])
+rune.CarrierDefinition record
+rune.ElementGlyph interface : net.voxelindustry.voidheart.api.rune.GlyphBehaviour
+rune.ElementGlyph method abstract java.util.List<net.voxelindustry.voidheart.api.rune.RuneEffect> landing(net.voxelindustry.voidheart.api.rune.FormDelivery, net.voxelindustry.voidheart.api.rune.Tempering, int)
+rune.ElementGlyph method abstract net.voxelindustry.voidheart.api.essence.Essence essence()
+rune.ElementGlyph method default boolean actsOn(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState)
+rune.ElementGlyph method default boolean actsOn(net.minecraft.server.level.ServerLevel, net.minecraft.world.item.ItemStack)
+rune.ElementGlyph method default boolean drawsLey()
+rune.ElementGlyph method default boolean undo(net.minecraft.world.entity.LivingEntity)
+rune.ElementGlyph method default int rgb()
+rune.ElementGlyph method default java.util.List<net.minecraft.world.entity.item.ItemEntity> onItem(net.minecraft.server.level.ServerLevel, net.minecraft.world.entity.item.ItemEntity)
+rune.ElementGlyph method default java.util.List<net.voxelindustry.voidheart.api.rune.RuneEffect> pulse(net.voxelindustry.voidheart.api.rune.Tempering)
+rune.ElementGlyph method default java.util.List<net.voxelindustry.voidheart.api.rune.RuneEffect> spread(net.voxelindustry.voidheart.api.rune.Tempering, boolean)
+rune.ElementGlyph method default net.minecraft.resources.Identifier opposed()
+rune.ElementGlyph method default void onBlock(net.minecraft.server.level.ServerLevel, net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState)
+rune.FormDelivery constant BEAM
+rune.FormDelivery constant BOLT
+rune.FormDelivery constant BURST
+rune.FormDelivery constant CHAIN
+rune.FormDelivery constant GULLET
+rune.FormDelivery constant TOUCH
+rune.FormDelivery constant WARD
+rune.FormDelivery enum
+rune.FormGlyph field public static final net.voxelindustry.voidheart.api.rune.FormGlyph PLAIN
+rune.FormGlyph interface : net.voxelindustry.voidheart.api.rune.GlyphBehaviour
+rune.FormGlyph method default java.util.List<net.voxelindustry.voidheart.api.rune.RuneEffect> amend(java.util.List<net.voxelindustry.voidheart.api.rune.RuneEffect>)
+rune.FormGlyph method default net.voxelindustry.voidheart.api.rune.Tempering temper(net.voxelindustry.voidheart.api.rune.Tempering)
+rune.GlyphBehaviour sealed interface
+rune.GlyphDefinition component int weight
+rune.GlyphDefinition component java.util.List<java.lang.String> shape
+rune.GlyphDefinition component net.minecraft.resources.Identifier counterpart
+rune.GlyphDefinition component net.voxelindustry.voidheart.api.rune.FormDelivery delivery
+rune.GlyphDefinition component net.voxelindustry.voidheart.api.rune.GlyphBehaviour behaviour
+rune.GlyphDefinition component net.voxelindustry.voidheart.api.rune.GlyphRole role
+rune.GlyphDefinition component net.voxelindustry.voidheart.api.rune.TemperHabit habit
+rune.GlyphDefinition method net.voxelindustry.voidheart.api.rune.GlyphDefinition doubling(net.minecraft.resources.Identifier)
+rune.GlyphDefinition method static net.voxelindustry.voidheart.api.rune.GlyphDefinition element(int, net.voxelindustry.voidheart.api.rune.ElementGlyph, java.lang.String[])
+rune.GlyphDefinition method static net.voxelindustry.voidheart.api.rune.GlyphDefinition form(int, net.voxelindustry.voidheart.api.rune.FormDelivery, net.voxelindustry.voidheart.api.rune.FormGlyph, java.lang.String[])
+rune.GlyphDefinition method static net.voxelindustry.voidheart.api.rune.GlyphDefinition temper(int, net.voxelindustry.voidheart.api.rune.TemperHabit, net.voxelindustry.voidheart.api.rune.TemperGlyph, java.lang.String[])
+rune.GlyphDefinition method static net.voxelindustry.voidheart.api.rune.GlyphDefinition trigger(int, java.lang.String[])
+rune.GlyphDefinition record
+rune.GlyphRole constant ELEMENT
+rune.GlyphRole constant FORM
+rune.GlyphRole constant TEMPER
+rune.GlyphRole constant TRIGGER
+rune.GlyphRole enum
+rune.LitanyCast interface
+rune.LitanyCast method abstract int cooldown()
+rune.LitanyCast method abstract int cost()
+rune.LitanyCast method abstract void cast(net.minecraft.server.level.ServerLevel, net.minecraft.world.entity.player.Player, net.minecraft.world.InteractionHand)
+rune.LitanyCast method default net.minecraft.network.chat.Component refusal(net.minecraft.server.level.ServerLevel, net.minecraft.world.entity.player.Player)
+rune.RuneAccess interface (non-extendable)
+rune.RuneAccess method abstract boolean fire(net.minecraft.server.level.ServerPlayer, net.minecraft.world.item.ItemStack, net.minecraft.resources.Identifier, net.minecraft.world.entity.LivingEntity)
+rune.RuneAccess method abstract boolean hasRune(net.minecraft.world.item.ItemStack)
+rune.RuneAccess method abstract boolean knowsLitany(net.minecraft.world.entity.player.Player, net.minecraft.resources.Identifier)
+rune.RuneAccess method abstract int capacity(net.minecraft.world.item.ItemStack)
+rune.RuneAccess method abstract int charge(net.minecraft.world.item.ItemStack)
+rune.RuneAccess method abstract java.util.Optional<net.minecraft.resources.Identifier> carrierOf(net.minecraft.world.item.ItemStack)
+rune.RuneAccess method abstract java.util.Optional<net.minecraft.resources.Identifier> triggerOf(net.minecraft.world.item.ItemStack)
+rune.RuneEffect sealed interface
+rune.RuneEffect$Afflict component int amplifier
+rune.RuneEffect$Afflict component int ticks
+rune.RuneEffect$Afflict component net.voxelindustry.voidheart.api.rune.RuneEffect$Status status
+rune.RuneEffect$Afflict component net.voxelindustry.voidheart.api.rune.RuneEffect$Who who
+rune.RuneEffect$Afflict record : net.voxelindustry.voidheart.api.rune.RuneEffect
+rune.RuneEffect$Bless component int amplifier
+rune.RuneEffect$Bless component int ticks
+rune.RuneEffect$Bless component net.voxelindustry.voidheart.api.rune.RuneEffect$Status status
+rune.RuneEffect$Bless record : net.voxelindustry.voidheart.api.rune.RuneEffect
+rune.RuneEffect$Cleanse record : net.voxelindustry.voidheart.api.rune.RuneEffect
+rune.RuneEffect$Custom component net.minecraft.nbt.CompoundTag args
+rune.RuneEffect$Custom component net.minecraft.resources.Identifier id
+rune.RuneEffect$Custom record : net.voxelindustry.voidheart.api.rune.RuneEffect
+rune.RuneEffect$Fold component int ticks
+rune.RuneEffect$Fold record : net.voxelindustry.voidheart.api.rune.RuneEffect
+rune.RuneEffect$Heal component float base
+rune.RuneEffect$Heal record : net.voxelindustry.voidheart.api.rune.RuneEffect
+rune.RuneEffect$Hold component int ticks
+rune.RuneEffect$Hold component net.voxelindustry.voidheart.api.rune.RuneEffect$Status status
+rune.RuneEffect$Hold record : net.voxelindustry.voidheart.api.rune.RuneEffect
+rune.RuneEffect$Hurt component boolean bound
+rune.RuneEffect$Hurt component float base
+rune.RuneEffect$Hurt component float share
+rune.RuneEffect$Hurt component net.voxelindustry.voidheart.api.rune.RuneEffect$Then then
+rune.RuneEffect$Hurt record : net.voxelindustry.voidheart.api.rune.RuneEffect
+rune.RuneEffect$Ignite component float seconds
+rune.RuneEffect$Ignite record : net.voxelindustry.voidheart.api.rune.RuneEffect
+rune.RuneEffect$Push component double strength
+rune.RuneEffect$Push record : net.voxelindustry.voidheart.api.rune.RuneEffect
+rune.RuneEffect$Status constant ABSORPTION
+rune.RuneEffect$Status constant BLEEDING
+rune.RuneEffect$Status constant HASTE
+rune.RuneEffect$Status constant HUNGER
+rune.RuneEffect$Status constant PINNED
+rune.RuneEffect$Status constant RADIANT
+rune.RuneEffect$Status constant REGENERATION
+rune.RuneEffect$Status constant SLOWNESS
+rune.RuneEffect$Status constant SPEED
+rune.RuneEffect$Status constant STILLED
+rune.RuneEffect$Status enum
+rune.RuneEffect$Strip record : net.voxelindustry.voidheart.api.rune.RuneEffect
+rune.RuneEffect$Then constant DEVOUR
+rune.RuneEffect$Then constant DRAIN
+rune.RuneEffect$Then constant FEED
+rune.RuneEffect$Then constant NOTHING
+rune.RuneEffect$Then enum
+rune.RuneEffect$Who constant ANY
+rune.RuneEffect$Who constant PLAYER
+rune.RuneEffect$Who constant VOID_CREATURE
+rune.RuneEffect$Who enum
+rune.RuneEffectHandler interface
+rune.RuneEffectHandler method abstract net.minecraft.network.chat.Component describe(net.minecraft.nbt.CompoundTag)
+rune.RuneEffectHandler method abstract void apply(net.voxelindustry.voidheart.api.rune.RuneEffectHandler$Landing, net.minecraft.nbt.CompoundTag)
+rune.RuneEffectHandler$Landing component net.minecraft.server.level.ServerLevel level
+rune.RuneEffectHandler$Landing component net.minecraft.world.entity.Entity direct
+rune.RuneEffectHandler$Landing component net.minecraft.world.entity.LivingEntity caster
+rune.RuneEffectHandler$Landing component net.minecraft.world.entity.LivingEntity target
+rune.RuneEffectHandler$Landing component net.minecraft.world.phys.Vec3 heading
+rune.RuneEffectHandler$Landing component net.voxelindustry.voidheart.api.rune.Tempering tempering
+rune.RuneEffectHandler$Landing record
+rune.SlateSize constant GREATER
+rune.SlateSize constant LESSER
+rune.SlateSize constant SUPREME
+rune.SlateSize enum
+rune.TemperGlyph interface : net.voxelindustry.voidheart.api.rune.GlyphBehaviour
+rune.TemperGlyph method abstract net.voxelindustry.voidheart.api.rune.Tempering temper(net.voxelindustry.voidheart.api.rune.Tempering, boolean)
+rune.TemperGlyph method default int rgb()
+rune.TemperHabit constant CLEAR
+rune.TemperHabit constant DEEP
+rune.TemperHabit constant FOULED
+rune.TemperHabit constant SCOURED
+rune.TemperHabit constant SEARING
+rune.TemperHabit constant STILL
+rune.TemperHabit constant WRUNG
+rune.TemperHabit enum
+rune.Tempering component boolean bites
+rune.Tempering component boolean harms
+rune.Tempering component boolean spares
+rune.Tempering component float duration
+rune.Tempering component float range
+rune.Tempering component float rest
+rune.Tempering component float speed
+rune.Tempering component float strength
+rune.Tempering component float wrung
+rune.Tempering component int corruption
+rune.Tempering field public static final net.voxelindustry.voidheart.api.rune.Tempering PLAIN
+rune.Tempering method int ticks(int)
+rune.Tempering method net.voxelindustry.voidheart.api.rune.Tempering withDuration(float)
+rune.Tempering method net.voxelindustry.voidheart.api.rune.Tempering withRange(float)
+rune.Tempering method net.voxelindustry.voidheart.api.rune.Tempering withRest(float)
+rune.Tempering method net.voxelindustry.voidheart.api.rune.Tempering withSpeed(float)
+rune.Tempering method net.voxelindustry.voidheart.api.rune.Tempering withStrength(float)
+rune.Tempering record
+rune.VoidHeartCarriers field public static final net.minecraft.resources.Identifier ARMOR
+rune.VoidHeartCarriers field public static final net.minecraft.resources.Identifier STAFF
+rune.VoidHeartCarriers field public static final net.minecraft.resources.Identifier WEAPON
+rune.VoidHeartCarriers field public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> RUNE_ARMOR
+rune.VoidHeartCarriers field public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> RUNE_WEAPONS
+rune.VoidHeartCarriers final class
+~ VoidHeartClientRegistrar method abstract void abominationBody(net.minecraft.resources.Identifier, net.voxelindustry.voidheart.api.abomination.BodyContributor)
+~ VoidHeartClientRegistrar method abstract void abominationForm(net.minecraft.resources.Identifier, net.voxelindustry.voidheart.api.abomination.BodyContributor)
+~ VoidHeartRegistrar method abstract net.minecraft.resources.Identifier abominationPart(java.lang.String, net.voxelindustry.voidheart.api.abomination.PartDefinition)
+~ VoidHeartRegistrar method abstract net.minecraft.resources.Identifier frameForm(java.lang.String, net.voxelindustry.voidheart.api.abomination.FormDefinition)
+~ abomination.BodyBuilder interface (non-extendable)
+~ abomination.BodyBuilder method abstract void onHead(java.lang.String, net.voxelindustry.voidheart.api.abomination.BodyRegion, float, float, float, float, float, float)
+~ abomination.BodyBuilder method abstract void onTorso(java.lang.String, net.voxelindustry.voidheart.api.abomination.BodyRegion, float, float, float, float, float, float)
+~ abomination.BodyContributor interface
+~ abomination.BodyContributor method abstract void build(net.voxelindustry.voidheart.api.abomination.BodyFrame, java.util.Random, net.voxelindustry.voidheart.api.abomination.BodyBuilder)
+~ abomination.BodyFrame component float headDepth
+~ abomination.BodyFrame component float headFront
+~ abomination.BodyFrame component float headHeight
+~ abomination.BodyFrame component float headTop
+~ abomination.BodyFrame component float headWidth
+~ abomination.BodyFrame component float height
+~ abomination.BodyFrame component float length
+~ abomination.BodyFrame component float seatBack
+~ abomination.BodyFrame component float seatFront
+~ abomination.BodyFrame component float width
+~ abomination.BodyFrame component net.voxelindustry.voidheart.api.abomination.BodySize size
+~ abomination.BodyFrame method boolean saddled()
+~ abomination.BodyFrame record
+~ abomination.BodyRegion constant CARAPACE
+~ abomination.BodyRegion constant HIDE
+~ abomination.BodyRegion constant HORN
+~ abomination.BodyRegion constant LIMB
+~ abomination.BodyRegion constant SPINE
+~ abomination.BodyRegion constant TRIM
+~ abomination.BodyRegion enum
+~ abomination.BodySize constant LARGE
+~ abomination.BodySize constant MEDIUM
+~ abomination.BodySize constant SMALL
+~ abomination.BodySize enum
+~ abomination.FormDefinition component java.util.function.Supplier<net.minecraft.world.item.Item> remains
+~ abomination.FormDefinition component java.util.function.Supplier<net.minecraft.world.level.block.state.BlockState> burst
+~ abomination.FormDefinition component net.minecraft.resources.Identifier score
+~ abomination.FormDefinition component net.voxelindustry.voidheart.api.abomination.FormStats stats
+~ abomination.FormDefinition component net.voxelindustry.voidheart.api.abomination.FormVoice voice
+~ abomination.FormDefinition component net.voxelindustry.voidheart.api.essence.Essence essence
+~ abomination.FormDefinition record
+~ abomination.FormStats component double armor
+~ abomination.FormStats component double damage
+~ abomination.FormStats component double fireTaken
+~ abomination.FormStats component double health
+~ abomination.FormStats component double magicTaken
+~ abomination.FormStats component double physicalTaken
+~ abomination.FormStats component double regen
+~ abomination.FormStats component double speed
+~ abomination.FormStats field public static final net.voxelindustry.voidheart.api.abomination.FormStats PLAIN
+~ abomination.FormStats record
+~ abomination.FormVoice component net.minecraft.sounds.SoundEvent ambient
+~ abomination.FormVoice component net.minecraft.sounds.SoundEvent death
+~ abomination.FormVoice component net.minecraft.sounds.SoundEvent hurt
+~ abomination.FormVoice component net.minecraft.sounds.SoundEvent step
+~ abomination.FormVoice record
+~ abomination.PartAbilities field public static final net.voxelindustry.voidheart.api.abomination.PartAbilities NONE
+~ abomination.PartAbilities interface
+~ abomination.PartAbilities method default void struck(net.minecraft.world.entity.PathfinderMob, net.minecraft.world.entity.LivingEntity)
+~ abomination.PartAbilities method default void tick(net.minecraft.world.entity.PathfinderMob)
+~ abomination.PartDefinition component int weight
+~ abomination.PartDefinition component net.minecraft.resources.Identifier research
+~ abomination.PartDefinition component net.minecraft.tags.TagKey<net.minecraft.world.item.Item> reagents
+~ abomination.PartDefinition component net.voxelindustry.voidheart.api.abomination.PartAbilities abilities
+~ abomination.PartDefinition component net.voxelindustry.voidheart.api.abomination.PartStats stats
+~ abomination.PartDefinition method net.voxelindustry.voidheart.api.abomination.PartDefinition withAbilities(net.voxelindustry.voidheart.api.abomination.PartAbilities)
+~ abomination.PartDefinition method static net.voxelindustry.voidheart.api.abomination.PartDefinition of(int, net.minecraft.resources.Identifier, net.minecraft.tags.TagKey<net.minecraft.world.item.Item>, net.voxelindustry.voidheart.api.abomination.PartStats)
+~ abomination.PartDefinition record
+~ abomination.PartStats component double armor
+~ abomination.PartStats component double damage
+~ abomination.PartStats component double health
+~ abomination.PartStats component double knockback
+~ abomination.PartStats component double speed
+~ abomination.PartStats field public static final net.voxelindustry.voidheart.api.abomination.PartStats NONE
+~ abomination.PartStats record

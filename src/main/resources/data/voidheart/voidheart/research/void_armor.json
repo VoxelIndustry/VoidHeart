@@ -9,7 +9,8 @@
     "voidheart:warding_lattice"
   ],
   "hidden_until": [
-    "voidheart:void_energy"
+    "voidheart:void_energy",
+    "voidheart:allicium_fusion"
   ],
   "blueprint": "voidheart:void_armor",
   "unlocks": [

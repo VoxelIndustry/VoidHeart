@@ -28,6 +28,8 @@ final class AltarDraughts
         fiery(3_000, "armor_exoskeleton_power", "armor_arc_conductor");
         // A blaze's fire has to come from somewhere when no blaze gives it
         fiery(1_000, "blaze_rod");
+        // A star bound to burn in a forge is lit with what it will burn
+        fiery(5_000, "stellar_corona");
 
         stillness(2_000, "sin_cleansing", "greater_shielding_apparatus", "armor_spectral_lens", "officiant", "memoriam_lens", "underway_key", "tide_lens");
         stillness(6_000, "supreme_shielding_apparatus");

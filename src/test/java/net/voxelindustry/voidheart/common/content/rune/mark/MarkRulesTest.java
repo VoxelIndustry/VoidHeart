@@ -31,7 +31,7 @@ class MarkRulesTest
 
     // Weighs 40 whatever its layout, as marks already carried are only weighed
     private static final Rune HEAVY = rune(SlateSize.SUPREME,
-            new Placement(BURST, 0, 0, 0), new Placement(WARD, 3, 0, 0), new Placement(DEEP, 0, 4, 0));
+            new Placement(BURST, 0, 0, 0), new Placement(WARD, 3, 0, 0), new Placement(WRUNG, 0, 4, 0));
 
     @Test
     void oneMarkForEachGraftPastTheHeart()

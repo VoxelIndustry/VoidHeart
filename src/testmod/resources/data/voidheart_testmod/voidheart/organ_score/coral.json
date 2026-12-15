@@ -1,0 +1,58 @@
+{
+  "about": "The test addon's Coral frames' hymn: eight bars in D minor written for the test, a melody over a pedal, the tenor joining with a second rank.",
+  "bar": 32,
+  "length": 256,
+  "ticks_a_quarter": 12.5,
+  "parts": [
+    {
+      "voice": "flute",
+      "from_ranks": 1,
+      "shift": 0,
+      "notes": [
+        "d''4 f''4 e''4 d''4 |",
+        "c''4 d''4 a'2 |",
+        "bes'4 a'4 g'4 f'4 |",
+        "e'2 a'2 |",
+        "d''4 e''4 f''4 g''4 |",
+        "a''4 g''4 f''4 e''4 |",
+        "d''4 cis''4 d''4 e''4 |",
+        "d''1"
+      ]
+    },
+    {
+      "voice": "bass",
+      "from_ranks": 2,
+      "shift": 0,
+      "notes": [
+        "f'2 g'2 |",
+        "a'2 f'2 |",
+        "d'2 bes2 |",
+        "cis'2 e'2 |",
+        "f'2 bes'2 |",
+        "a'2 a'2 |",
+        "f'2 g'4 cis'4 |",
+        "a1"
+      ]
+    },
+    {
+      "voice": "pedal",
+      "from_ranks": 1,
+      "shift": 0,
+      "notes": [
+        "d,1 |",
+        "f,1 |",
+        "g,2 a,2 |",
+        "a,1 |",
+        "bes,1 |",
+        "f,1 |",
+        "g,2 a,2 |",
+        "d,1"
+      ]
+    }
+  ],
+  "ways": [
+    [[0, 256, 16]],
+    [[0, 256], [0, 256, 16]],
+    [[0, 256], [0, 256], [0, 256, 16]]
+  ]
+}

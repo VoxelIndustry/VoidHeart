@@ -550,4 +550,25 @@ class VoidGridLedgerTest
         assertThat(joined.get(1)).isTrue();
         assertThat(joined.get(2)).isFalse();
     }
+
+    @Test
+    void aSourceShowsWhatTheGridTookFromItPerTick()
+    {
+        var ledger = ledger(chain(3), Map.of());
+        var source = near(0);
+        var machine = near(2);
+        ledger.takeSupplied();
+
+        for (int tick = 1; tick <= 10; tick++)
+        {
+            ledger.startTick(tick);
+            ledger.offer(source, 30);
+            ledger.draw(machine, 30);
+        }
+
+        var supplied = ledger.takeSupplied();
+        assertThat(supplied).containsOnlyKeys(source);
+        assertThat(supplied.get(source)).isEqualTo(30);
+        assertThat(ledger.takeSupplied()).isEmpty();
+    }
 }

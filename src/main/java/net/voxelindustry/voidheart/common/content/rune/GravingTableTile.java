@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
@@ -33,12 +36,10 @@ import java.util.UUID;
  */
 public class GravingTableTile extends TileBase implements IEssenceReceiver
 {
-    private static final int ASPECTS = 6;
-
     private @Nullable UUID owner;
     /** Which way the slate's top edge points, away from whoever placed the table, so they read it upright. */
     private Direction facing = Direction.NORTH;
-    private MultiEssenceStorage tanks = new MultiEssenceStorage(RuneBalance.TABLE_TANK, ASPECTS);
+    private MultiEssenceStorage tanks = new MultiEssenceStorage(RuneBalance.TABLE_TANK, aspects());
     private final SimpleContainer work = new SimpleContainer(1)
     {
         @Override
@@ -124,7 +125,7 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
      */
     public static @Nullable EssenceType essenceOf(Glyph element)
     {
-        return switch (element)
+        return switch (element.kind())
         {
             case FIERY -> EssenceRegistry.FIERY;
             case STILLNESS -> EssenceRegistry.STILLNESS;
@@ -132,6 +133,7 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
             case CONTRAVOID -> EssenceRegistry.CONTRAVOID;
             case VOID -> EssenceRegistry.VOID;
             case OFFERING -> EssenceRegistry.OFFERING;
+            case null -> element.element().essence();
             default -> null;
         };
     }
@@ -141,17 +143,41 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
      */
     public static boolean drawsLey(Glyph element)
     {
-        return switch (element)
+        return switch (element.kind())
         {
             case FIERY, STILLNESS, SUFFERING, HUNGER, CONTRAVOID -> true;
+            case null -> element.element().drawsLey();
             default -> false;
         };
     }
 
+    /** The essences elements are paid in, an addon's included, each of which it keeps a tank of. */
+    private static java.util.@Nullable Set<EssenceType> essences;
+
+    private static java.util.Set<EssenceType> essences()
+    {
+        if (GravingTableTile.essences != null)
+            return GravingTableTile.essences;
+        var essences = new java.util.HashSet<EssenceType>();
+        for (var element : Glyph.of(GlyphRole.ELEMENT))
+        {
+            var essence = essenceOf(element);
+            if (essence != null)
+                essences.add(essence);
+        }
+        // Elements are all registered before the first table is made
+        GravingTableTile.essences = java.util.Set.copyOf(essences);
+        return GravingTableTile.essences;
+    }
+
+    private static int aspects()
+    {
+        return essences().size();
+    }
+
     private static boolean taken(EssenceType type)
     {
-        return type == EssenceRegistry.FIERY || type == EssenceRegistry.STILLNESS || type == EssenceRegistry.SUFFERING || type == EssenceRegistry.CONTRAVOID
-                || type == EssenceRegistry.VOID || type == EssenceRegistry.OFFERING;
+        return essences().contains(type);
     }
 
     @Override
@@ -202,18 +228,48 @@ public class GravingTableTile extends TileBase implements IEssenceReceiver
         return true;
     }
 
+    /** Fresh tanks holding what was read, keeping only the essences this block takes. */
+    private static MultiEssenceStorage restored(@Nullable MultiEssenceStorage read)
+    {
+        var fresh = new MultiEssenceStorage(RuneBalance.TABLE_TANK, aspects());
+        if (read != null)
+            for (var type : read.types())
+                if (type != null && taken(type))
+                    fresh.fill(type, read.amountOf(type));
+        return fresh;
+    }
+
+    /** Placed from an item that was broken full, it takes its essence back. */
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components)
+    {
+        super.applyImplicitComponents(components);
+        var read = components.get(VoidHeartDataComponents.MULTI_ESSENCE_STORAGE);
+        if (read != null)
+            tanks = restored(read);
+    }
+
+    /** Its essence goes onto the item it drops, which the loot table copies; empty tanks leave a plain item that stacks. */
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components)
+    {
+        super.collectImplicitComponents(components);
+        if (!tanks.isEmpty())
+            components.set(VoidHeartDataComponents.MULTI_ESSENCE_STORAGE, tanks.copy());
+    }
+
+    @Override
+    public void removeComponentsFromTag(ValueOutput output)
+    {
+        super.removeComponentsFromTag(output);
+        output.discard("tanks");
+    }
+
     @Override
     protected void loadAdditional(ValueInput tag)
     {
         super.loadAdditional(tag);
-        var fresh = new MultiEssenceStorage(RuneBalance.TABLE_TANK, ASPECTS);
-        tag.read("tanks", MultiEssenceStorage.CODEC).ifPresent(read ->
-        {
-            for (var type : read.types())
-                if (type != null && taken(type))
-                    fresh.fill(type, read.amountOf(type));
-        });
-        tanks = fresh;
+        tanks = restored(tag.read("tanks", MultiEssenceStorage.CODEC).orElse(null));
         owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
         facing = tag.read("facing", Direction.CODEC).filter(direction -> direction.getAxis().isHorizontal()).orElse(Direction.NORTH);
         // Set straight into the list, so reading it doesn't sync it back

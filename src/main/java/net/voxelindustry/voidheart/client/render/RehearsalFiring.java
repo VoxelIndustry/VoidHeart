@@ -15,6 +15,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.common.content.rune.FormDelivery;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.RuneScript;
 import net.voxelindustry.voidheart.common.content.rune.face.RuneRehearsals;
@@ -73,7 +74,7 @@ final class RehearsalFiring
     {
         double distance = fire.from().distanceTo(Vec3.atCenterOf(pos));
         float acts = fire.delay() + fire.waits();
-        return switch (fire.shape())
+        return switch (fire.shape().delivery())
         {
             case BOLT -> acts + (float) Math.ceil(distance / RuneRehearsals.BOLT_SPEED);
             case BEAM -> acts + RuneRehearsals.BEAM_GROW * (float) Math.min(1, distance / Math.max(0.1, fire.reach()));
@@ -145,7 +146,7 @@ final class RehearsalFiring
         float acts = tick - fire.delay() - fire.waits();
         if (acts < 0 || acts >= RuneRehearsals.lasts(fire.shape(), fire.reach()))
             return;
-        switch (fire.shape())
+        switch (fire.shape().delivery())
         {
             case BOLT ->
             {
@@ -172,7 +173,7 @@ final class RehearsalFiring
                 }
             }
             case BURST, GULLET, WARD -> ring(pose, buffer, centre(fire), null, ringRadius(fire, acts), camera, ARGB.color((int) (LINE_ALPHA * ringFade(fire, acts)), rgb),
-                    fire.shape() == Glyph.WARD);
+                    fire.shape().delivery() == FormDelivery.WARD);
             default ->
             {
             }
@@ -191,7 +192,7 @@ final class RehearsalFiring
     {
         float opening = Math.min(1, acts / RuneRehearsals.RING_OPEN);
         float open = 1 - (1 - opening) * (1 - opening);
-        if (fire.shape() == Glyph.GULLET && acts > RuneRehearsals.RING_OPEN)
+        if (fire.shape().delivery() == FormDelivery.GULLET && acts > RuneRehearsals.RING_OPEN)
             open = Math.max(0, 1 - (acts - RuneRehearsals.RING_OPEN) / RuneRehearsals.RING_OPEN);
         return fire.reach() * open;
     }
@@ -282,7 +283,7 @@ final class RehearsalFiring
         float acts = tick - fire.delay() - fire.waits();
         if (acts < 0 || acts >= RuneRehearsals.lasts(fire.shape(), fire.reach()))
             return;
-        switch (fire.shape())
+        switch (fire.shape().delivery())
         {
             case BOLT ->
             {
