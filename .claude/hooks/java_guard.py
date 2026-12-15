@@ -4,9 +4,9 @@ import re
 import sys
 
 KNOWN_BUGS = [
-    (re.compile(r"switch \((?:[\w.]+\.)?(?:element|form|trigger|temper|glyph|opposed|shape)(?:\(\))?\.kind\(\)\)(?![^\n]*java_guard: ok)"
+    (re.compile(r"switch \((?:[\w.]+\.)?(?:element|form|trigger|temper|glyph|opposed|shape|carrier|holder)(?:\(\))?\.kind\(\)\)(?![^\n]*java_guard: ok)"
                 r"(?![\s\S]{0,1500}?case null)"),
-     "switch over a glyph's kind with no case null. An addon's glyph has no kind, so this throws on it: ask its "
+     "switch over a glyph's or carrier's kind with no case null. An addon's glyph or carrier has no kind, so this throws on it: ask its "
      "behaviour (glyph.element(), glyph.temper()) in a case null, or let case null, default take it. Tell forms apart "
      "by glyph.delivery(), which every form has, not by kind. If the glyph can only be the mod's own, end the line "
      "with // java_guard: ok."),

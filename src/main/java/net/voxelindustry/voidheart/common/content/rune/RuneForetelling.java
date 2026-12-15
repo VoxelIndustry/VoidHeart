@@ -173,8 +173,10 @@ public final class RuneForetelling
      */
     static float castScale(Rune rune, RuneCarrier carrier)
     {
-        return switch (carrier)
+        return switch (carrier.kind())
         {
+            // An addon's carrier answers at the base, as gear does, see RuneAct
+            case null -> 1;
             case WEAPON, ARMOR, BODY -> 1;
             case VOID_ARMOR -> rune.single(GlyphRole.TRIGGER).orElse(null) == Glyph.WOUND ? 1 : RuneBalance.CAST_DAMAGE_SCALE;
             default -> RuneBalance.CAST_DAMAGE_SCALE;
@@ -298,8 +300,10 @@ public final class RuneForetelling
         int litanyDemand = Litanies.demand(rune);
         var trigger = rune.single(GlyphRole.TRIGGER).orElse(carrier.defaultTrigger());
         boolean searing = rune.has(Glyph.SEARING);
-        var text = switch (carrier)
+        var text = switch (carrier.kind())
         {
+            case null -> carrier.charge() > 0 ? Component.translatable(KEY + "cost.carrier", cost, carrier.charge() / Math.max(1, cost))
+                                              : Component.translatable(KEY + "cost.carrier.free", cost);
             // A litany it is laid as sizes the staff, but here it answers as its glyphs and draws their cost
             case STAFF -> Component.translatable(KEY + "cost.staff", cost, RuneBalance.staffCapacity(Math.max(cost, litanyDemand)) / Math.max(1, cost),
                     seconds(RuneBalance.cooldown(rune)));

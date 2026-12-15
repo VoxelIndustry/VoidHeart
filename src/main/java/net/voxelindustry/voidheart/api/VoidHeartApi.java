@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.api;
 
 import net.voxelindustry.voidheart.api.essence.EssenceAccess;
+import net.voxelindustry.voidheart.api.rune.RuneAccess;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.Objects;
@@ -14,10 +15,11 @@ public final class VoidHeartApi
     /**
      * The version of this API, kept apart from the mod's own and following semver: a minor version adds, a major one breaks.
      */
-    public static final String VERSION = "0.3.0";
+    public static final String VERSION = "0.4.0";
 
     private static ResearchAccess research;
     private static EssenceAccess  essences;
+    private static RuneAccess     runes;
 
     private VoidHeartApi()
     {
@@ -40,12 +42,21 @@ public final class VoidHeartApi
     }
 
     /**
+     * Runes on items, and setting off an addon's carriers. Ready once VoidHeart has initialized.
+     */
+    public static RuneAccess runes()
+    {
+        return Objects.requireNonNull(runes, "VoidHeart has not initialized yet");
+    }
+
+    /**
      * Called by VoidHeart once on initializing.
      */
     @ApiStatus.Internal
-    public static void install(ResearchAccess research, EssenceAccess essences)
+    public static void install(ResearchAccess research, EssenceAccess essences, RuneAccess runes)
     {
         VoidHeartApi.research = research;
         VoidHeartApi.essences = essences;
+        VoidHeartApi.runes = runes;
     }
 }

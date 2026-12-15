@@ -8,18 +8,30 @@ import net.voxelindustry.voidheart.api.VoidHeartRegistrar;
 import net.voxelindustry.voidheart.api.essence.Essence;
 import net.voxelindustry.voidheart.api.essence.EssenceDefinition;
 import net.voxelindustry.voidheart.api.essence.EssenceIcon;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.api.VoidHeartApi;
+import net.voxelindustry.voidheart.api.rune.CarrierDefinition;
 import net.voxelindustry.voidheart.api.rune.ElementGlyph;
 import net.voxelindustry.voidheart.api.rune.FormDelivery;
 import net.voxelindustry.voidheart.api.rune.FormGlyph;
 import net.voxelindustry.voidheart.api.rune.GlyphDefinition;
 import net.voxelindustry.voidheart.api.rune.RuneEffect;
 import net.voxelindustry.voidheart.api.rune.RuneEffectHandler;
+import net.voxelindustry.voidheart.api.rune.SlateSize;
 import net.voxelindustry.voidheart.api.rune.Tempering;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -30,7 +42,10 @@ import java.util.List;
  * a prismarine shard eats wet sponges for it, both named by tags, since an addon's own blocks and items may not be registered yet when this runs.
  * <p>
  * Its glyphs, taught by Deep Husk: Brine, an element graved with Brine that soaks what it reaches, an effect of its own, and slows it; and Harpoon, a form
- * carried as a Bolt that reaches twice as far and drags what it strikes back toward its caster.
+ * carried as a Bolt that reaches twice as far and drags what it strikes back toward its caster; and Sound, a trigger.
+ * <p>
+ * Its rune carrier, the Conch, is any item of the conches tag, a nautilus shell: a slate set into it answers on Sound, which this addon sets off when its
+ * holder blows it, at the nearest monster around them.
  */
 public class TestAddon implements VoidHeartAddon
 {
@@ -46,6 +61,12 @@ public class TestAddon implements VoidHeartAddon
     public static Identifier brineGlyph;
     public static Identifier harpoonGlyph;
     public static Identifier soak;
+    public static Identifier soundGlyph;
+    public static Identifier conch;
+
+    /** How far a conch is heard, and the rest between blowing it. */
+    public static final double CONCH_REACH = 12;
+    public static final int    CONCH_REST  = 20;
 
     @Override
     public void register(VoidHeartRegistrar registrar)
@@ -74,6 +95,35 @@ public class TestAddon implements VoidHeartAddon
         });
         brineGlyph = registrar.glyph("brine", GlyphDefinition.element(5, new Brine(), ".#.", "###"));
         harpoonGlyph = registrar.glyph("harpoon", GlyphDefinition.form(5, FormDelivery.BOLT, new Harpoon(), "#..", ".##"));
+        soundGlyph = registrar.glyph("sound", GlyphDefinition.trigger(2, "#.#", "###"));
+
+        conch = registrar.runeCarrier("conch", CarrierDefinition.of(SlateSize.LESSER, 60,
+                TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "conches")), soundGlyph));
+        UseItemCallback.EVENT.register((player, level, hand) ->
+        {
+            var stack = player.getItemInHand(hand);
+            if (!(player instanceof ServerPlayer holder) || !conch.equals(VoidHeartApi.runes().carrierOf(stack).orElse(null)))
+                return InteractionResult.PASS;
+            if (player.getCooldowns().isOnCooldown(stack))
+                return InteractionResult.FAIL;
+            blow(holder, stack);
+            return InteractionResult.SUCCESS;
+        });
+    }
+
+    /**
+     * Blows a conch: its rune answers on Sound at the nearest monster around them.
+     *
+     * @return whether its rune answered
+     */
+    public static boolean blow(ServerPlayer holder, ItemStack stack)
+    {
+        var foe = holder.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(holder.blockPosition()).inflate(CONCH_REACH),
+                        entity -> entity instanceof Enemy && entity.isAlive())
+                .stream().min(Comparator.comparingDouble(entity -> entity.distanceToSqr(holder))).orElse(null);
+        holder.level().playSound(null, holder.blockPosition(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.getFirst().value(), SoundSource.PLAYERS, 1, 1.4F);
+        holder.getCooldowns().addCooldown(stack, CONCH_REST);
+        return VoidHeartApi.runes().fire(holder, stack, soundGlyph, foe);
     }
 
     private static final class Brine implements ElementGlyph

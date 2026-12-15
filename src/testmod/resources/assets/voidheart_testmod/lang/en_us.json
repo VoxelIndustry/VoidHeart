@@ -10,5 +10,7 @@
   "voidheart_testmod.glyph.brine.does": "Soaks: puts fire out and slows",
   "voidheart_testmod.glyph.harpoon": "Harpoon",
   "voidheart_testmod.glyph.harpoon.phrase": "as a harpoon",
+  "voidheart_testmod.glyph.sound": "Sound",
+  "voidheart_testmod.glyph.sound.phrase": "when the conch sounds",
   "voidheart_testmod.rune.effect.soak": "soaks it through"
 }

@@ -131,6 +131,8 @@ public class VoidHeartDataComponents
     public static DataComponentType<Integer>         CONTRAVOID_CHARGE;
     /** The game time a Rune Staff answers again after its last cast, kept on the staff itself so no other staff waits with it. */
     public static DataComponentType<Long>            RUNE_REST;
+    /** Which carrier an item is, by id, a bare name being the mod's own; read before the carriers' own items and tags, see {@code RuneHolders.carrierOf}. */
+    public static DataComponentType<Identifier>      RUNE_CARRIER;
     /** A creature kept in a glass jar. */
     public static DataComponentType<net.voxelindustry.voidheart.common.content.abomination.jar.JarredAbomination> JARRED;
     public static DataComponentType<net.voxelindustry.voidheart.common.content.abomination.bell.BellNote> BELL_NOTE;
@@ -174,6 +176,7 @@ public class VoidHeartDataComponents
         RUNE_CHARGE = register("rune_charge", RuneCharge.CODEC);
         RUNE_COMPLEX = register("rune_complex", ComplexDesign.CODEC);
         RUNE_REST = register("rune_rest", Codec.LONG);
+        RUNE_CARRIER = register("rune_carrier", net.voxelindustry.voidheart.common.content.rune.RuneHolders.CARRIER_ID_CODEC);
         CONTRAVOID_CHARGE = register("contravoid_charge", Codec.INT);
         JARRED = register("jarred", net.voxelindustry.voidheart.common.content.abomination.jar.JarredAbomination.CODEC);
         BELL_NOTE = register("bell_note", net.voxelindustry.voidheart.common.content.abomination.bell.BellNote.CODEC);

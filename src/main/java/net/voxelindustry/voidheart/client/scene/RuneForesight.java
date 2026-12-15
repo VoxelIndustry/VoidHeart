@@ -207,7 +207,7 @@ public final class RuneForesight
                 .floor(0, 0, 9, 5, -1, Blocks.POLISHED_DEEPSLATE.defaultBlockState())
                 .step("foresee", FILM_TICKS, VIEW, new Vec3(4.5, 1, 2.5));
 
-        boolean laid = carrier == RuneCarrier.FACE || carrier == RuneCarrier.COMPLEX_NODE;
+        boolean laid = carrier.laid();
         // Only a rune laid in the world may name a target; on anything else a target leaves it silent, as the foretelling has it
         var cast = laid ? RuneEffects.resolveLaid(rune, carrier) : RuneEffects.resolve(rune, carrier);
         var element = rune.single(GlyphRole.ELEMENT).orElse(null);
@@ -373,7 +373,7 @@ public final class RuneForesight
     private static void dress(Figure user, RuneCarrier carrier, ItemStack stack)
     {
         boolean bare = RuneHolders.carrierOf(stack) == null;
-        switch (carrier)
+        switch (carrier.kind())
         {
             // The staff is registered with the game's content, which a film worked out apart from it does without: the hand is then empty
             case STAFF -> user.gear.put(EquipmentSlot.MAINHAND, !bare ? stack.copy() : RuneContent.RUNE_STAFF == null ? ItemStack.EMPTY
@@ -386,6 +386,12 @@ public final class RuneForesight
                     user.gear.put(equippable.slot(), stack.copy());
                 else
                     user.gear.put(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            }
+            // An addon's carrier is held, as far as the film can tell
+            case null ->
+            {
+                if (!bare)
+                    user.gear.put(EquipmentSlot.MAINHAND, stack.copy());
             }
             default ->
             {
@@ -401,12 +407,12 @@ public final class RuneForesight
     {
         var places = switch (cast.form().delivery())
         {
-            case TOUCH -> List.of(carrier == RuneCarrier.FACE || carrier == RuneCarrier.COMPLEX_NODE ? new Vec3(5.6, 0, 2.5) : NEAR);
+            case TOUCH -> List.of(carrier.laid() ? new Vec3(5.6, 0, 2.5) : NEAR);
             case BEAM -> List.of(new Vec3(4.6, 0, 2.5), new Vec3(6.8, 0, 2.5), new Vec3(6.6, 0, 4.4));
             case CHAIN -> List.of(new Vec3(4.6, 0, 2.5), new Vec3(6.4, 0, 1.0), new Vec3(8.2, 0, 2.6), new Vec3(6.6, 0, 4.4));
             case BURST, GULLET, WARD ->
             {
-                var center = spreadCenter(carrier == RuneCarrier.FACE || carrier == RuneCarrier.COMPLEX_NODE);
+                var center = spreadCenter(carrier.laid());
                 double radius = shownRadius(reach);
                 yield List.of(center.add(-radius * 0.4, 0, -radius * 0.45), center.add(radius * 0.5, 0, 0.1), center.add(-radius * 0.1, 0, radius * 0.55),
                         new Vec3(8.8, 0, 0.6));

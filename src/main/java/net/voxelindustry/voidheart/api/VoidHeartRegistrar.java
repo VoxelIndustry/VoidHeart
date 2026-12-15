@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.api;
 
 import net.voxelindustry.voidheart.api.essence.Essence;
 import net.voxelindustry.voidheart.api.essence.EssenceDefinition;
+import net.voxelindustry.voidheart.api.rune.CarrierDefinition;
 import net.voxelindustry.voidheart.api.rune.GlyphDefinition;
 import net.voxelindustry.voidheart.api.rune.RuneEffectHandler;
 import net.minecraft.resources.Identifier;
@@ -45,4 +46,13 @@ public interface VoidHeartRegistrar
      * @return the id those effects name
      */
     Identifier runeEffect(String path, RuneEffectHandler handler);
+
+    /**
+     * Registers a new kind of rune carrier under the addon's own namespace. Its triggers may be registered after it, by this addon or another: they are
+     * looked up once every addon has registered.
+     *
+     * @return its id
+     * @throws IllegalArgumentException when the addon already registered a carrier of that path
+     */
+    Identifier runeCarrier(String path, CarrierDefinition definition);
 }

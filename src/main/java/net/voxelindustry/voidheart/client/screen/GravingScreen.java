@@ -1441,7 +1441,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         {
             var refusal = menu.setRefusal();
             boolean remembers = GravingMenu.rememberedBy(menu.carrier());
-            String set = menu.onTablet() ? "set_node" : remembers ? "set_slate_gear" : menu.carrier() == RuneCarrier.VOID_ARMOR || menu.carrier() == RuneCarrier.ASSAULT_STAFF ? "set_slate_mount" : "set_slate";
+            String set = menu.onTablet() ? "set_node" : remembers ? "set_slate_gear" : menu.carrier().kind() == null ? "set_slate_item" : menu.carrier() == RuneCarrier.VOID_ARMOR || menu.carrier() == RuneCarrier.ASSAULT_STAFF ? "set_slate_mount" : "set_slate";
             text = Component.translatable(MODID + ".graving_screen.whisper." + (refusal != null ? "refusal." + refusal : set), menu.largestComplex());
             if (refusal != null)
                 color = LACK_COLOR;
@@ -1450,7 +1450,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         {
             var holder = RuneHolders.carrierOf(menu.workStack());
             String empty = menu.onTablet() ? "tablet_empty" : holder == null ? "lay_slate" : GravingMenu.rememberedBy(holder) ? "gear_empty"
-                    : holder == RuneCarrier.VOID_ARMOR || holder == RuneCarrier.ASSAULT_STAFF ? "mount_empty" : "staff_empty";
+                    : holder.kind() == null ? "item_empty" : holder == RuneCarrier.VOID_ARMOR || holder == RuneCarrier.ASSAULT_STAFF ? "mount_empty" : "staff_empty";
             text = Component.translatable(MODID + ".graving_screen.whisper." + empty);
         }
         else if (minecraft.hasShiftDown() && overGrid(mouseX, mouseY) && rune.at(cellAtX(mouseX), cellAtY(mouseY)) != null)

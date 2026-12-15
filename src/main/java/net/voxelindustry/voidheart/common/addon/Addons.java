@@ -12,11 +12,22 @@ import net.voxelindustry.voidheart.api.VoidHeartRegistrar;
 import net.voxelindustry.voidheart.api.essence.Essence;
 import net.voxelindustry.voidheart.api.essence.EssenceAccess;
 import net.voxelindustry.voidheart.api.essence.EssenceDefinition;
+import net.voxelindustry.voidheart.api.rune.CarrierDefinition;
 import net.voxelindustry.voidheart.api.rune.GlyphDefinition;
+import net.voxelindustry.voidheart.api.rune.RuneAccess;
 import net.voxelindustry.voidheart.api.rune.RuneEffectHandler;
 import net.voxelindustry.voidheart.common.content.blight.BlessedContraptionItem;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.RuneCarriers;
+import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
+import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
+import net.voxelindustry.voidheart.common.content.rune.RuneTriggers;
+import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -38,8 +49,10 @@ public final class Addons
 
     public static void register()
     {
-        VoidHeartApi.install(new Research(), new Essences());
+        VoidHeartApi.install(new Research(), new Essences(), new Runes());
         callEach(ENTRYPOINT, VoidHeartAddon.class, (addon, id) -> addon.register(new Registrar(id)));
+        // Carriers name their triggers by id, which may be any addon's, so they are found once all have registered
+        RuneCarriers.seal();
     }
 
     /**
@@ -80,6 +93,63 @@ public final class Addons
         public Identifier runeEffect(String path, RuneEffectHandler handler)
         {
             return AddonGlyphs.registerEffect(Identifier.fromNamespaceAndPath(addonId, path), handler);
+        }
+
+        @Override
+        public Identifier runeCarrier(String path, CarrierDefinition definition)
+        {
+            var id = Identifier.fromNamespaceAndPath(addonId, path);
+            RuneCarriers.registerAddon(id, SlateSize.valueOf(definition.largest().name()), definition.triggers(), definition.defaultTrigger(),
+                    definition.charge(), definition.items());
+            return id;
+        }
+    }
+
+    private static final class Runes implements RuneAccess
+    {
+        @Override
+        public Optional<Identifier> carrierOf(ItemStack stack)
+        {
+            return Optional.ofNullable(RuneHolders.carrierOf(stack)).map(carrier -> carrier.id());
+        }
+
+        @Override
+        public boolean hasRune(ItemStack stack)
+        {
+            var carrier = RuneHolders.carrierOf(stack);
+            var rune = RuneHolders.rune(stack);
+            return carrier != null && rune != null && RuneEffects.resolve(rune, carrier) != null;
+        }
+
+        @Override
+        public Optional<Identifier> triggerOf(ItemStack stack)
+        {
+            var carrier = RuneHolders.carrierOf(stack);
+            var rune = RuneHolders.rune(stack);
+            if (carrier == null || rune == null || RuneEffects.resolve(rune, carrier) == null)
+                return Optional.empty();
+            return Optional.ofNullable(RuneTriggers.triggerOf(rune, carrier)).map(Glyph::id);
+        }
+
+        @Override
+        public int charge(ItemStack stack)
+        {
+            return RuneHolders.charge(stack);
+        }
+
+        @Override
+        public int capacity(ItemStack stack)
+        {
+            return RuneHolders.capacity(stack);
+        }
+
+        @Override
+        public boolean fire(ServerPlayer holder, ItemStack stack, Identifier trigger, @Nullable LivingEntity foe)
+        {
+            var glyph = Glyph.byId(trigger);
+            if (glyph == null)
+                return false;
+            return RuneTriggers.fire(holder, stack, glyph, foe) == RuneTriggers.Refusal.NONE;
         }
     }
 
