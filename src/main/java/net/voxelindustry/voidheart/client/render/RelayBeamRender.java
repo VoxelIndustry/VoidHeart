@@ -47,6 +47,13 @@ public final class RelayBeamRender
     private static final float THREAD_SPREAD_JITTER = 25;
     /** How far out of the body each thread turns to come straight in. */
     private static final float THREAD_APPROACH  = 0.14F;
+    /** How far off a face a thread turns to come straight down onto it. */
+    private static final float FACE_APPROACH    = 0.16F;
+    /** How far a thread sinks under a face it lands on, so its tip ends hidden. */
+    private static final float FACE_SINK        = 0.03F;
+    /** Where on a face threads land, as a share of the way from its middle to its edge, give or take the jitter. */
+    private static final float FACE_RING        = 0.6F;
+    private static final float FACE_RING_JITTER = 0.25F;
     /** How deep into the body a thread runs, as a share of its reach, so it ends hidden inside. */
     private static final float THREAD_SINK      = 0.3F;
     /** Pieces each thread is drawn in, enough that its sharp turn just past the split stays a curve. */
@@ -82,8 +89,29 @@ public final class RelayBeamRender
      * @param reach   how far from its centre the body reaches
      * @param threads how many threads the beam splits into
      * @param seed    picks where around the body the threads come in
+     * @param face    when not null, the threads land spread over this face, the beam's target being its middle, rather than sinking into a round body
      */
-    public record Intake(float reach, int threads, long seed)
+    public record Intake(float reach, int threads, long seed, @Nullable Face face)
+    {
+        public Intake(float reach, int threads, long seed)
+        {
+            this(reach, threads, seed, null);
+        }
+
+        public static Intake onFace(Face face, int threads, long seed)
+        {
+            return new Intake(0, threads, seed, face);
+        }
+    }
+
+    /**
+     * A flat face of a block threads land on.
+     *
+     * @param normal outward, toward the sender
+     * @param halfU  from the face's middle to its edge along one side, already kept in from the edge
+     * @param halfV  the same along the other side
+     */
+    public record Face(Vec3 normal, Vec3 halfU, Vec3 halfV)
     {
     }
 
@@ -113,11 +141,36 @@ public final class RelayBeamRender
         if (distance < 1.0E-3F)
             return;
         var direction = toBody.scale(1 / distance);
-        var trunkLength = Math.max(Math.min(SHORTEST_TRUNK, distance), distance - intake.reach() - SPLIT_AWAY);
-        var split = beam.source().add(direction.scale(trunkLength));
+        float trunkLength, threadLength;
+        Vec3 split;
+        var face = intake.face();
+        if (face != null)
+        {
+            // Over a face the beam stops out in front of it, whatever its slant, so the threads come down onto the face rather than through what rims it
+            split = beam.target().add(face.normal().scale(SPLIT_AWAY));
+            var toSplit = split.subtract(beam.source());
+            trunkLength = (float) toSplit.length();
+            if (trunkLength >= SHORTEST_TRUNK && toSplit.dot(toBody) > 0)
+            {
+                direction = toSplit.scale(1 / trunkLength);
+                threadLength = SPLIT_AWAY;
+            }
+            else
+            {
+                // A sender standing right against the face splits halfway there, rather than behind itself
+                trunkLength = distance / 2;
+                split = beam.source().add(direction.scale(trunkLength));
+                threadLength = distance - trunkLength;
+            }
+        }
+        else
+        {
+            trunkLength = Math.max(Math.min(SHORTEST_TRUNK, distance), distance - intake.reach() - SPLIT_AWAY);
+            split = beam.source().add(direction.scale(trunkLength));
+            threadLength = distance - trunkLength;
+        }
 
         // Growth runs over the beam and then its threads, by their lengths, so the threads grow on once the beam reaches the split
-        var threadLength = distance - trunkLength;
         var trunkShare = trunkLength / (trunkLength + threadLength);
         float trunkFrom, trunkTo, threadFrom, threadTo;
         if (beam.active())
@@ -219,8 +272,22 @@ public final class RelayBeamRender
 
         var p0 = split;
         var p1 = split.add(direction.scale(THREAD_CARRY));
-        var p2 = center.add(inward.scale(intake.reach() + THREAD_APPROACH)).add(sway);
-        var p3 = center.add(inward.scale(intake.reach() * THREAD_SINK));
+        Vec3 p2, p3;
+        var face = intake.face();
+        if (face != null)
+        {
+            p1 = split.add(direction.scale(THREAD_CARRY * 0.5)).add(face.normal().scale(-THREAD_CARRY * 0.5));
+            // Spread round the face's middle, each thread coming straight down onto it
+            var radius = FACE_RING + FACE_RING_JITTER * (RavenousCollectorRender.PlasmaLoopLayer.noise(intake.seed(), index, 0, 2) * 2 - 1);
+            var landing = center.add(face.halfU().scale(radius * Mth.cos(around))).add(face.halfV().scale(radius * Mth.sin(around)));
+            p2 = landing.add(face.normal().scale(FACE_APPROACH)).add(sway);
+            p3 = landing.subtract(face.normal().scale(FACE_SINK));
+        }
+        else
+        {
+            p2 = center.add(inward.scale(intake.reach() + THREAD_APPROACH)).add(sway);
+            p3 = center.add(inward.scale(intake.reach() * THREAD_SINK));
+        }
 
         var length = (float) (p1.subtract(p0).length() + p2.subtract(p1).length() + p3.subtract(p2).length());
         var steps = Math.max(2, Mth.ceil(THREAD_STEPS * (to - from)));

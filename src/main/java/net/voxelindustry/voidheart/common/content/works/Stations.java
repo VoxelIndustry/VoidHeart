@@ -268,8 +268,27 @@ final class Stations
         }
     }
 
+    /**
+     * @param pillar the source pillar the Officiant stands under, one of those ending the forge's tracks, all of which it lays the ingredients on
+     */
     private record Forge(ShatterForgeTile forge, VoidPillarTile pillar) implements OfficiantStation
     {
+        /**
+         * @return every source pillar of the forge, the Officiant's own among them
+         */
+        private List<VoidPillarTile> sources()
+        {
+            var sources = new java.util.ArrayList<VoidPillarTile>();
+            for (var pos : forge.getSourcePillars())
+            {
+                if (forge.getLevel().getBlockEntity(pos) instanceof VoidPillarTile source)
+                    sources.add(source);
+            }
+            if (!sources.contains(pillar))
+                sources.add(pillar);
+            return sources;
+        }
+
         @Override
         public StationKind kind()
         {
@@ -309,7 +328,7 @@ final class Stations
         @Override
         public boolean isFree()
         {
-            return !forge.isCrafting() && forge.getStack().isEmpty() && pillar.getStack().isEmpty();
+            return !forge.isCrafting() && forge.getStack().isEmpty() && sources().stream().allMatch(source -> source.getStack().isEmpty());
         }
 
         @Override
@@ -333,16 +352,14 @@ final class Stations
         @Override
         public Laid lay(int step, UUID owner, String recipeId, Object source, List<ItemStack> ingredients, @Nullable UUID ticket)
         {
-            var found = pillar.getStack();
-            if (!found.isEmpty())
-                pillar.setStack(ItemStack.EMPTY);
+            var found = forge.takeLaid(owner);
             forge.pin(net.minecraft.resources.Identifier.parse(recipeId));
-            var placed = forge.placeInput(ingredients.getFirst(), owner);
+            var placed = forge.placeInputs(ingredients, owner);
             if (placed)
-                forge.setTicket(ticket);
+                forge.setTicket(ticket, owner);
             else
                 forge.pin(null);
-            return new Laid(placed, found.isEmpty() ? List.of() : List.of(found));
+            return new Laid(placed, found);
         }
 
         @Override
@@ -377,11 +394,10 @@ final class Stations
             }
             if (forge.isCrafting() || waited < START_TIMEOUT_TICKS)
                 return Outcome.RUNNING;
-            var input = pillar.getStack();
-            pillar.setStack(ItemStack.EMPTY);
-            forge.setTicket(null);
+            var inputs = forge.takeLaid(forge.getTicketOwner());
+            forge.setTicket(null, null);
             forge.pin(null);
-            return Outcome.failed(input.isEmpty() ? List.of() : List.of(input));
+            return Outcome.failed(inputs);
         }
     }
 

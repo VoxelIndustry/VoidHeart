@@ -52,7 +52,7 @@ public class StationFoundationsClientTest implements FabricClientGameTest
     private static final BlockPos FORGE = new BlockPos(0, FEET, 0);
     private static final Direction TRACK = Direction.NORTH;
     private static final int TRACK_PAIRS = 2;
-    private static final BlockPos SOURCE = ShatterForgeLayout.endSlot(FORGE, TRACK, TRACK_PAIRS);
+    private static final BlockPos SOURCE = ShatterForgeLayout.endSlot(FORGE, TRACK, TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN);
     private static final BlockPos INSERTER = FORGE.south();
     private static final BlockPos CHEST = FORGE.south(2);
 
@@ -300,17 +300,17 @@ public class StationFoundationsClientTest implements FabricClientGameTest
     private static void buildForge(ServerLevel level)
     {
         level.setBlockAndUpdate(FORGE, VoidHeartBlocks.SHATTER_FORGE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z));
-        for (var expected : ShatterForgeLayout.expected(FORGE, TRACK, TRACK_PAIRS))
+        for (var expected : ShatterForgeLayout.expected(FORGE, TRACK, TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
         {
             var block = switch (expected.part())
             {
                 case CONDUIT -> VoidHeartBlocks.VOID_CONDUIT;
                 case PILLAR -> VoidHeartBlocks.VOID_PILLAR;
-                default -> VoidHeartBlocks.VOID_MONOLITH;
+                default -> VoidHeartBlocks.VOID_CONDUIT;
             };
             level.setBlockAndUpdate(expected.pos(), block.defaultBlockState());
         }
-        for (var spot : ShatterForgeLayout.optionalCollectors(FORGE, TRACK, TRACK_PAIRS))
+        for (var spot : ShatterForgeLayout.optionalCollectors(FORGE, TRACK, TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
         {
             level.setBlockAndUpdate(spot, VoidHeartBlocks.RAVENOUS_COLLECTOR.defaultBlockState());
             ((RavenousCollectorTile) level.getBlockEntity(spot)).storage().attune(EssenceRegistry.FIERY);
@@ -319,7 +319,7 @@ public class StationFoundationsClientTest implements FabricClientGameTest
 
     private static void fillCollectors(ServerLevel level)
     {
-        for (var spot : ShatterForgeLayout.optionalCollectors(FORGE, TRACK, TRACK_PAIRS))
+        for (var spot : ShatterForgeLayout.optionalCollectors(FORGE, TRACK, TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
         {
             var collector = (RavenousCollectorTile) level.getBlockEntity(spot);
             collector.storage().fill(EssenceRegistry.FIERY, RavenousCollectorTile.CAPACITY);

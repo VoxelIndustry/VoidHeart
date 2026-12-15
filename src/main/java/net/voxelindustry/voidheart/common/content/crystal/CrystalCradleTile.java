@@ -65,6 +65,12 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     private final CradleGrowth  growth  = new CradleGrowth();
     private final CradleEssence essence = new CradleEssence(CradleBalance.ESSENCE_TANK);
 
+    /**
+     * Bundles laid in whole, given back as they went in while the crystal they hold is still ungrown, so taking one out before it regrew loses none of what
+     * it carried. Forgotten, newest first, once growth or a pour takes their worth.
+     */
+    private final List<ItemStack> laid = new ArrayList<>();
+
     // What a finished Deep memoriam recorded, handed to the bundle when it is taken out
     private CrystalRecordings.@Nullable Ref recording;
 
@@ -612,11 +618,46 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     {
         if (!(level instanceof ServerLevel server))
             return;
+        forgetGrownLaid();
         preview = growth.habit(CradleResearch.settles(server.getServer(), owner));
         syncedSize = growth.grownSize();
         lastSync = level.getGameTime();
         setChanged();
         sync();
+    }
+
+    /**
+     * Remembers a bundle just seeded whole, to give it back as it is if it comes out before regrowing.
+     */
+    public void lay(ItemStack bundle)
+    {
+        laid.add(bundle.copyWithCount(1));
+        setChanged();
+    }
+
+    /** Shards' worth not yet grown into the bundle, which is what comes back as shards. */
+    private int ungrown()
+    {
+        var grown = growth.grownSize();
+        return growth.worth() - (grown == null ? 0 : grown.worth());
+    }
+
+    private static int worthOf(ItemStack bundle)
+    {
+        var block = CrystalBundles.bundleOf(bundle);
+        var size = block == null ? null : CrystalBundles.sizeOf(block);
+        return size == null ? 0 : size.worth();
+    }
+
+    /** Forgets the newest laid bundles until those left fit in the worth still ungrown. */
+    private void forgetGrownLaid()
+    {
+        int left = ungrown();
+        int held = 0;
+        for (var bundle : laid)
+            held += worthOf(bundle);
+        while (!laid.isEmpty() && held > left)
+            held -= worthOf(laid.removeLast());
     }
 
     public void claim(UUID player)
@@ -688,6 +729,9 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
             growth.drain(growth.worth() - SuperfluidPour.kept(growth.worth(), pourCredit));
         pourCredit = 0;
         pourTarget = null;
+        forgetGrownLaid();
+        var whole = new ArrayList<>(laid);
+        laid.clear();
         var harvest = growth.harvest(CradleResearch.settles(server.getServer(), owner));
         var recorded = recording;
         recording = null;
@@ -714,8 +758,19 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
                 bundle.set(VoidHeartDataComponents.CRYSTAL_PLACE, new CrystalPlace(server.dimension(), worldPosition.immutable()));
             items.add(bundle);
         }
-        if (harvest.shards() > 0)
-            items.add(CrystalBundles.shards(harvest.kind(), harvest.shards(), harvest.shardHabit()));
+        // Bundles laid in whole and not yet regrown come back as they went in, the rest of the ungrown worth as shards
+        int shards = harvest.shards();
+        for (var bundle : whole)
+        {
+            int worth = worthOf(bundle);
+            if (worth > 0 && worth <= shards)
+            {
+                items.add(bundle);
+                shards -= worth;
+            }
+        }
+        if (shards > 0)
+            items.add(CrystalBundles.shards(harvest.kind(), shards, harvest.shardHabit()));
         return items;
     }
 
@@ -759,6 +814,15 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         super.preRemoveSideEffects(pos, state);
     }
 
+    /** The laid bundles only matter to the server's harvest, so they stay out of every sync. */
+    @Override
+    public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries)
+    {
+        var tag = super.getUpdateTag(registries);
+        tag.remove("laid");
+        return tag;
+    }
+
     @Override
     protected void saveAdditional(ValueOutput output)
     {
@@ -781,6 +845,8 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         output.store("essence", CradleEssence.Saved.CODEC, essence.save());
         if (recording != null)
             output.store("recording", CrystalRecordings.Ref.CODEC, recording);
+        if (!laid.isEmpty())
+            output.store("laid", ItemStack.CODEC.listOf(), laid);
         if (pourTarget != null)
             output.store("pourTarget", BlockPos.CODEC, pourTarget);
         output.putInt("pourCredit", pourCredit);
@@ -810,6 +876,8 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         taintPushed = Double.isFinite(pushed) ? Math.max(0, pushed) : 0;
         essence.load(input.read("essence", CradleEssence.Saved.CODEC).orElse(new CradleEssence.Saved(java.util.List.of(), java.util.List.of())));
         recording = input.read("recording", CrystalRecordings.Ref.CODEC).orElse(null);
+        laid.clear();
+        input.read("laid", ItemStack.CODEC.listOf()).ifPresent(laid::addAll);
         pourTarget = input.read("pourTarget", BlockPos.CODEC).orElse(null);
         pourCredit = growth.worth() > 0 ? Math.clamp(input.getIntOr("pourCredit", 0), 0, SuperfluidBalance.SHARD_UNITS - 1) : 0;
         thought = growth.worth() > 0 && input.getBooleanOr("thought", false);

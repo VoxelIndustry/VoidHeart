@@ -160,7 +160,7 @@ public class PlayerKnowledge
     /** The mod's items the player has held at some point, which bring research waiting on them into reach and mark ingredients as found. */
     private final Set<Identifier>          noticed    = new HashSet<>();
     /** Glyphs the player can lay on a slate, learned through research or from carved surfaces. */
-    private final Set<Glyph>               glyphs     = EnumSet.noneOf(Glyph.class);
+    private final Set<Glyph>               glyphs     = new java.util.TreeSet<Glyph>();
     @Getter
     private final Set<Identifier>          litanies   = new HashSet<>();
     /** The carvings this player has read whole, by kind, each opening the way to its place. */
@@ -629,7 +629,7 @@ public class PlayerKnowledge
     /** Every glyph the player can lay: those learned, and those their finished research teaches. */
     public Set<Glyph> knownGlyphs(Map<Identifier, Research> tree)
     {
-        var known = EnumSet.noneOf(Glyph.class);
+        var known = new java.util.TreeSet<Glyph>();
         known.addAll(glyphs);
         completedOf(tree).forEach(research -> known.addAll(research.glyphs()));
         return known;

@@ -2,8 +2,10 @@ package net.voxelindustry.voidheart.common.content.oil;
 
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
@@ -18,8 +20,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 
 /**
- * Oils coat melee weapons and arrows. A coated hit counts as the oil's kind of damage and carries the oil's effect. Each hit landed on a living thing
- * uses a charge of a weapon's coat, and an arrow's coat lasts one hit.
+ * Oils coat melee weapons and arrows. A coated hit counts as the oil's kind of damage and carries the oil's effect. Each swing that lands on a living
+ * thing uses a charge of a weapon's coat, however many foes it catches, and an arrow's coat lasts one hit. Only the weapon's own blows carry the coat:
+ * a relic or rite striking in its carrier's name leaves it be.
  */
 public final class OilCoating
 {
@@ -50,7 +53,10 @@ public final class OilCoating
     /**
      * Arrows one flask coats.
      */
-    public static final int   ARROWS_PER_FLASK     = 16;
+    public static final int   ARROWS_PER_FLASK     = 32;
+
+    private static final OilSwings SWINGS = new OilSwings();
+    private static int bladeless;
 
     private OilCoating()
     {
@@ -101,23 +107,58 @@ public final class OilCoating
         return stack.get(VoidHeartDataComponents.WEAPON_OIL);
     }
 
+    /** A coated item and the coat it struck with. */
+    private record Coat(ItemStack stack, WeaponOil coating)
+    {
+    }
+
     /**
      * The coated item a hit was dealt with: the weapon in hand for a hit struck by hand, or the arrow or thrown trident itself. Null for anything else.
      */
     @Nullable
-    public static ItemStack coatedStackOf(DamageSource source)
+    private static Coat coatOf(DamageSource source)
     {
         if (!(source.getEntity() instanceof LivingEntity attacker))
             return null;
 
-        ItemStack stack;
         if (source.getDirectEntity() instanceof AbstractArrow projectile)
-            stack = projectile.getPickupItemStackOrigin();
-        else if (source.getDirectEntity() == attacker)
-            stack = attacker.getMainHandItem();
-        else
+        {
+            var stack = projectile.getPickupItemStackOrigin();
+            return coatingOf(stack) == null ? null : new Coat(stack, coatingOf(stack));
+        }
+        if (source.getDirectEntity() != attacker || !isBlow(source))
             return null;
-        return coatingOf(stack) == null ? null : stack;
+        var stack = attacker.getMainHandItem();
+        var coating = coatingOf(stack);
+        // The swing that paid a coat's last charge still carries it to the other foes it catches
+        if (coating == null)
+            coating = SWINGS.lingering(attacker.getUUID(), attacker.level().getGameTime(), stack);
+        return coating == null ? null : new Coat(stack, coating);
+    }
+
+    /**
+     * A blow struck with the weapon in hand, not one dealt in its wielder's name by something else.
+     */
+    private static boolean isBlow(DamageSource source)
+    {
+        return bladeless == 0 && (source.is(DamageTypeTags.IS_PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK));
+    }
+
+    /**
+     * Runs strikes dealt in a player's name by something other than their weapon, such as a relic's, so that the coat in their hand neither marks
+     * nor pays for them.
+     */
+    public static void bladeless(Runnable strikes)
+    {
+        bladeless++;
+        try
+        {
+            strikes.run();
+        }
+        finally
+        {
+            bladeless--;
+        }
     }
 
     /**
@@ -126,29 +167,37 @@ public final class OilCoating
     @Nullable
     public static DragoonAdaptation.Kind kindOf(DamageSource source)
     {
-        var stack = coatedStackOf(source);
-        return stack == null ? null : coatingOf(stack).type().kind();
+        var coat = coatOf(source);
+        return coat == null ? null : coat.coating().type().kind();
     }
 
     /**
-     * A coated hit landed: the target takes the oil's effect and the coating loses a charge.
+     * A coated hit landed: the target takes the oil's effect, and the coating loses a charge unless this swing already paid one.
      */
     public static void onHitLanded(LivingEntity target, DamageSource source)
     {
-        var stack = coatedStackOf(source);
-        if (stack == null)
+        var coat = coatOf(source);
+        if (coat == null)
             return;
 
-        var coating = coatingOf(stack);
+        var stack = coat.stack();
+        var coating = coat.coating();
         // The Dragoon answers oils only by what kind they count as. Burn ticks would also teach it fire again, using up what the coating is for
         if (!(target instanceof KernacianDragoon))
             applyEffect(coating, target, source);
-        if (coating.wearing() && source.getDirectEntity() == source.getEntity() && source.getEntity() instanceof LivingEntity attacker)
-            stack.hurtAndBreak(SEETHING_WEAR, attacker, EquipmentSlot.MAINHAND);
+        boolean byHand = source.getDirectEntity() == source.getEntity() && source.getEntity() instanceof LivingEntity;
+        if (byHand && !SWINGS.spends(source.getEntity().getUUID(), target.level().getGameTime()))
+            return;
+        if (coating.wearing() && byHand)
+            stack.hurtAndBreak(SEETHING_WEAR, (LivingEntity) source.getEntity(), EquipmentSlot.MAINHAND);
 
         var spent = coating.spend();
         if (spent == null)
+        {
             stack.remove(VoidHeartDataComponents.WEAPON_OIL);
+            if (byHand)
+                SWINGS.spentLast(source.getEntity().getUUID(), target.level().getGameTime(), stack, coating);
+        }
         else
             stack.set(VoidHeartDataComponents.WEAPON_OIL, spent);
     }
@@ -173,10 +222,10 @@ public final class OilCoating
      */
     public static float againstConstruct(DamageSource source, float damage)
     {
-        var stack = coatedStackOf(source);
-        if (stack == null)
+        var coat = coatOf(source);
+        if (coat == null)
             return damage;
-        var coating = coatingOf(stack);
+        var coating = coat.coating();
         if (coating.type() != OilType.KERNACIAN)
             return damage;
         return damage * (1 + (coating.strong() ? STRONG_CONSTRUCT_BONUS : CONSTRUCT_BONUS));

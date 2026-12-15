@@ -213,7 +213,8 @@ public class VoidHeartTiles
                         FabricBlockEntityTypeBuilder.create(EyeBottleTile::new, VoidHeartBlocks.EYE_BOTTLE).build(),
                 "eye_bottle");
 
-        registerTile(SHATTER_FORGE = FabricBlockEntityTypeBuilder.create(ShatterForgeTile::new, VoidHeartBlocks.SHATTER_FORGE).build(),
+        registerTile(SHATTER_FORGE = FabricBlockEntityTypeBuilder.create(ShatterForgeTile::new,
+                VoidHeartBlocks.OLD_SHATTER_FORGE, VoidHeartBlocks.SHATTER_FORGE, VoidHeartBlocks.STELLAR_SHATTER_FORGE).build(),
                 "shatter_forge");
 
         registerTile(RAVENOUS_COLLECTOR = FabricBlockEntityTypeBuilder.create(RavenousCollectorTile::new, VoidHeartBlocks.RAVENOUS_COLLECTOR).build(),

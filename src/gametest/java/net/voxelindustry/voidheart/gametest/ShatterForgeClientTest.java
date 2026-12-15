@@ -38,7 +38,7 @@ public class ShatterForgeClientTest implements FabricClientGameTest
     private static final BlockPos FORGE = new BlockPos(0, FORGE_Y, 0);
     private static final Direction TRACK = Direction.NORTH;
     private static final int TRACK_PAIRS = 2;
-    private static final BlockPos PILLAR = ShatterForgeLayout.endSlot(FORGE, TRACK, TRACK_PAIRS);
+    private static final BlockPos PILLAR = ShatterForgeLayout.endSlot(FORGE, TRACK, TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN);
     private static final double BEAM_Y = FORGE_Y + ShatterForgeTile.BEAM_HEIGHT;
     private static final double TRACK_MIDDLE_Z = (FORGE.getZ() + PILLAR.getZ()) / 2D + 0.5;
     // The crackle comes by chance, so it is only checked to resolve
@@ -145,8 +145,8 @@ public class ShatterForgeClientTest implements FabricClientGameTest
             if (!forge(minecraft).isCrafting())
                 throw new AssertionError("Expected taking the output to start the next craft");
             // Breaking the track fails the craft at its next check
-            minecraft.overworld().removeBlock(ShatterForgeLayout.expected(FORGE, TRACK, TRACK_PAIRS).stream()
-                    .filter(expected -> expected.part() != ShatterForgeLayout.Part.CONDUIT && expected.part() != ShatterForgeLayout.Part.PILLAR)
+            minecraft.overworld().removeBlock(ShatterForgeLayout.expected(FORGE, TRACK, TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN).stream()
+                    .filter(expected -> expected.part().isColumn())
                     .findFirst().orElseThrow().pos(), false);
         });
         sounds.waitFor(VoidHeartSounds.FORGE_FAIL, 40, "a craft whose track broke was never heard failing");
@@ -159,20 +159,20 @@ public class ShatterForgeClientTest implements FabricClientGameTest
     private static void slotHints(ClientGameTestContext context, TestServerContext server)
     {
         var forge = new BlockPos(-30, FORGE_Y, 30);
-        var tops = ShatterForgeLayout.optionalCollectors(forge, TRACK, TRACK_PAIRS);
+        var tops = ShatterForgeLayout.optionalCollectors(forge, TRACK, TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN);
         server.runOnServer(minecraft ->
         {
             var level = minecraft.overworld();
             // The crafting forge stands within reach of the hints, so it goes first, or its spots would be offered too
             level.removeBlock(FORGE, false);
             level.setBlockAndUpdate(forge, VoidHeartBlocks.SHATTER_FORGE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z));
-            for (var expected : ShatterForgeLayout.expected(forge, TRACK, TRACK_PAIRS))
+            for (var expected : ShatterForgeLayout.expected(forge, TRACK, TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
             {
                 var block = switch (expected.part())
                 {
                     case CONDUIT -> VoidHeartBlocks.VOID_CONDUIT;
                     case PILLAR -> VoidHeartBlocks.VOID_PILLAR;
-                    default -> VoidHeartBlocks.VOID_MONOLITH;
+                    default -> VoidHeartBlocks.VOID_CONDUIT;
                 };
                 level.setBlockAndUpdate(expected.pos(), block.defaultBlockState());
             }
@@ -221,7 +221,7 @@ public class ShatterForgeClientTest implements FabricClientGameTest
             ((ShatterForgeTile) level.getBlockEntity(lone)).stepPreview(player(minecraft), false);
         });
         context.waitTicks(5);
-        var spot = ShatterForgeLayout.optionalCollectors(lone, TRACK, ShatterForgeTile.STARTING_TRACK_PAIRS).getFirst();
+        var spot = ShatterForgeLayout.optionalCollectors(lone, TRACK, ShatterForgeTile.STARTING_TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN).getFirst();
         // The preview's own overlay message and the hotbar would sit over the captures
         context.getInput().pressKey(InputConstants.KEY_F1);
         aimFrom(context, server, spot.getX() + 5.5, FORGE_Y, spot.getZ() + 3.5, spot.getX() + 0.5, spot.getY() + 1, spot.getZ() + 0.5, 10);
@@ -262,13 +262,13 @@ public class ShatterForgeClientTest implements FabricClientGameTest
         var level = minecraft.overworld();
         level.setBlockAndUpdate(FORGE, VoidHeartBlocks.SHATTER_FORGE.defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.Z));
-        for (var expected : ShatterForgeLayout.expected(FORGE, TRACK, TRACK_PAIRS))
+        for (var expected : ShatterForgeLayout.expected(FORGE, TRACK, TRACK_PAIRS, net.voxelindustry.voidheart.common.content.beam.ForgeFrame.GRAVEN))
         {
             var block = switch (expected.part())
             {
                 case CONDUIT -> VoidHeartBlocks.VOID_CONDUIT;
                 case PILLAR -> VoidHeartBlocks.VOID_PILLAR;
-                default -> VoidHeartBlocks.VOID_MONOLITH;
+                default -> VoidHeartBlocks.VOID_CONDUIT;
             };
             level.setBlockAndUpdate(expected.pos(), block.defaultBlockState());
         }

@@ -39,7 +39,7 @@ public final class RuneRei
         page(RuneContent.RUNE_STAFF, "ley_glyphs",
                 line("rune.staff_charge", amount(RuneBalance.STAFF_CHARGE), RuneBalance.STAFF_CASTS),
                 line("rune.staff_cast", RuneBalance.CAST_BASE, RuneBalance.CAST_PER_WEIGHT, RuneBalance.CAST_WINDUP),
-                line("rune.staff_rest", RuneBalance.COOLDOWN_BASE, RuneBalance.COOLDOWN_PER_WEIGHT, number(RuneBalance.SEARING_REST)),
+                line("rune.staff_rest", RuneBalance.COOLDOWN_BASE, RuneBalance.COOLDOWN_PER_WEIGHT),
                 line("rune.fouled", RuneBalance.FOULED_CORRUPTION, RuneBalance.PROFANE_CORRUPTION, RuneBalance.PROFANE_LAYING));
 
         page(RuneContent.RUNE_PEDESTAL, "ley_glyphs",
@@ -90,7 +90,7 @@ public final class RuneRei
                 continue;
             if (!first)
                 list.append(", ");
-            list.append(Component.translatable(MODID + ".glyph." + glyph.getSerializedName())).append(" " + glyph.weight());
+            list.append(Component.translatable(glyph.translationKey())).append(" " + glyph.weight());
             first = false;
         }
         return line("rune.weights", Component.translatable(MODID + ".rei.rune.role." + role.name().toLowerCase(Locale.ROOT)), list);

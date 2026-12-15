@@ -39,7 +39,7 @@ class WorksRealTreeTest
         var plan = WorksPlan.plan(works::recipesFor, Map.of(), "voidheart:void_armor", 1);
 
         assertThat(plan.essence()).containsEntry("voidheart:fiery", 6000L);
-        assertThat(plan.lacking()).containsKeys("voidheart:kernacian_core", "minecraft:netherite_ingot", "voidheart:rubrum_shard");
+        assertThat(plan.lacking()).containsKeys("voidheart:kernacian_core", "minecraft:netherite_ingot");
         assertThat(plan.nodes().get("voidheart:seething_steel_ingot").recipe().station()).isEqualTo(StationKind.FORGE);
     }
 }

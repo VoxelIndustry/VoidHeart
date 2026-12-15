@@ -226,7 +226,7 @@ public class AltarEssenceClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             lay(minecraft.overworld(), Items.NETHERITE_INGOT, Items.NETHERITE_INGOT, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
-                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD);
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE);
             altar(minecraft).layCatalyst(SECOND_OWNER, new ItemStack(VoidHeartItems.KERNACIAN_CORE), id("altar/void_armor"));
             expect(altar(minecraft).isCrafting(), "the second owner's frame did not start");
         });
@@ -250,7 +250,7 @@ public class AltarEssenceClientTest implements FabricClientGameTest
     private static void startFrame(MinecraftServer minecraft)
     {
         lay(minecraft.overworld(), Items.NETHERITE_INGOT, Items.NETHERITE_INGOT, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
-                VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD);
+                VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE);
         altar(minecraft).setStack(player(minecraft), new ItemStack(VoidHeartItems.KERNACIAN_CORE));
         expect(altar(minecraft).isCrafting(), "the frame did not start");
     }

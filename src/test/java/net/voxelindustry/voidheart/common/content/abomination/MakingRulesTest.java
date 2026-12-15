@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class MakingRulesTest
 {
-    private static final Set<AbominationPart> ALL_KNOWN = EnumSet.allOf(AbominationPart.class);
+    private static final Set<AbominationPart> ALL_KNOWN = Set.of(AbominationPart.values());
 
     private static AbominationDesign design(FrameSize size, BloodTier blood, List<AbominationPart> parts, Set<OrganStop> stops, Calling calling)
     {

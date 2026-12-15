@@ -15,7 +15,6 @@ import net.voxelindustry.voidheart.common.content.research.GoldenPath;
 import net.voxelindustry.voidheart.common.content.research.Research;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -217,8 +216,8 @@ final class ResearchMapView
         this.mapWidth = right - left;
         this.eyeScale = EYE_SCALE;
 
-        var nameWidths = new EnumMap<Constellation, Integer>(Constellation.class);
-        for (var constellation : Constellation.values())
+        var nameWidths = new HashMap<Constellation, Integer>();
+        for (var constellation : constellations(tree))
             nameWidths.put(constellation, SIGIL_SIZE + SIGIL_GAP + font.width(Component.translatable(constellation.nameKey())));
         this.plan = cachedPlan(tree,new ResearchMapPlan.Frame(eyeHalfWidth(eyeScale), eyeHalfHeight(eyeScale), NODE_SIZE, nameWidths, NAME_HEIGHT));
         this.paths = plan.links();
@@ -1164,10 +1163,19 @@ final class ResearchMapView
         sigil(graphics, research.constellation(), x + NODE_SIZE - SIGIL_SIZE + 1, y + NODE_SIZE - SIGIL_SIZE + 1, (int) (presence * 255));
     }
 
+    /** Every constellation a research of the tree is in, the mod's own and any an addon brought. */
+    static List<Constellation> constellations(Map<Identifier, Research> tree)
+    {
+        return tree.values().stream().map(Research::constellation).distinct().sorted().toList();
+    }
+
     static void sigil(GuiGraphicsExtractor graphics, Constellation constellation, int x, int y, int alpha)
     {
         var look = ConstellationLook.of(constellation);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, x, y, look.sigilU(), SIGIL_V, SIGIL_SIZE, SIGIL_SIZE, ATLAS, ATLAS, ARGB.color(alpha, look.rgb()));
+        if (look.sigil() != null)
+            graphics.blit(RenderPipelines.GUI_TEXTURED, look.sigil(), x, y, 0, 0, SIGIL_SIZE, SIGIL_SIZE, SIGIL_SIZE, SIGIL_SIZE, ARGB.color(alpha, look.rgb()));
+        else
+            graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, x, y, look.sigilU(), SIGIL_V, SIGIL_SIZE, SIGIL_SIZE, ATLAS, ATLAS, ARGB.color(alpha, look.rgb()));
     }
 
     /**
@@ -1175,7 +1183,7 @@ final class ResearchMapView
      */
     private void extractNames(GuiGraphicsExtractor graphics, Identifier selected, Identifier hovered)
     {
-        for (var constellation : Constellation.values())
+        for (var constellation : constellations(tree))
         {
             boolean shown = tree.entrySet().stream().anyMatch(entry -> entry.getValue().constellation() == constellation && ResearchScreen.stateOf(entry.getKey(), entry.getValue()) != NodeState.HIDDEN);
             if (!shown)

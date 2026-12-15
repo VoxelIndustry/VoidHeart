@@ -1,5 +1,9 @@
 package net.voxelindustry.voidheart.common.content.rune;
 
+import org.jspecify.annotations.Nullable;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentGetter;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -189,6 +193,12 @@ public class RunePedestalTile extends TileBase implements IEssenceReceiver
         return 0;
     }
 
+    /** What its tanks hold, read only. */
+    public MultiEssenceStorage tanks()
+    {
+        return tanks;
+    }
+
     public int stored(EssenceType type)
     {
         return tanks.amountOf(type);
@@ -209,20 +219,50 @@ public class RunePedestalTile extends TileBase implements IEssenceReceiver
         sync();
     }
 
+    /** Fresh tanks holding what was read, keeping only the essences this block takes. */
+    private static MultiEssenceStorage restored(@Nullable MultiEssenceStorage read)
+    {
+        var fresh = new MultiEssenceStorage(RuneBalance.PEDESTAL_TANK, ASPECTS);
+        if (read != null)
+            for (var type : read.types())
+                if (type != null && taken(type))
+                    fresh.fill(type, read.amountOf(type));
+        return fresh;
+    }
+
+    /** Placed from an item that was broken full, it takes its essence back. */
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components)
+    {
+        super.applyImplicitComponents(components);
+        var read = components.get(VoidHeartDataComponents.MULTI_ESSENCE_STORAGE);
+        if (read != null)
+            tanks = restored(read);
+    }
+
+    /** Its essence goes onto the item it drops, which the loot table copies; empty tanks leave a plain item that stacks. */
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components)
+    {
+        super.collectImplicitComponents(components);
+        if (!tanks.isEmpty())
+            components.set(VoidHeartDataComponents.MULTI_ESSENCE_STORAGE, tanks.copy());
+    }
+
+    @Override
+    public void removeComponentsFromTag(ValueOutput output)
+    {
+        super.removeComponentsFromTag(output);
+        output.discard("tanks");
+    }
+
     @Override
     protected void loadAdditional(ValueInput input)
     {
         super.loadAdditional(input);
         held = input.read("held", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
         pouring = input.getBooleanOr("pouring", false);
-        var fresh = new MultiEssenceStorage(RuneBalance.PEDESTAL_TANK, ASPECTS);
-        input.read("tanks", MultiEssenceStorage.CODEC).ifPresent(read ->
-        {
-            for (var type : read.types())
-                if (type != null && taken(type))
-                    fresh.fill(type, read.amountOf(type));
-        });
-        tanks = fresh;
+        tanks = restored(input.read("tanks", MultiEssenceStorage.CODEC).orElse(null));
     }
 
     @Override

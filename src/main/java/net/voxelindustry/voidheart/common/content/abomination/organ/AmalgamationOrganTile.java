@@ -632,9 +632,10 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             var stack = items.get(slot);
             if (stack.isEmpty())
                 continue;
-            if (!(stack.getItem() instanceof ReagentItem reagent))
+            var part = AbominationPart.ofReagent(stack);
+            if (part == null)
                 return null;
-            parts.add(reagent.part());
+            parts.add(part);
         }
         return new AbominationDesign(frame.size(), frame.form(), fontBlood.tier(), parts, stops, calling, seed);
     }
@@ -663,9 +664,9 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         if (!isEmptyJar(items.get(JAR)))
             bits |= REFUSE_NO_JAR;
 
-        var known = EnumSet.noneOf(AbominationPart.class);
+        var known = new java.util.HashSet<AbominationPart>();
         for (var part : AbominationPart.values())
-            if (Knowledge.hasCompleted(server, player.getUUID(), Identifier.fromNamespaceAndPath(MODID, part.research())))
+            if (Knowledge.hasCompleted(server, player.getUUID(), part.research()))
                 known.add(part);
         boolean taken = AbominationRoster.get(server).keptBy(player.getUUID(), design.size()).isPresent();
         for (var refusal : MakingRules.check(design, ranks, known, taken, FontBlood.heldFor(design.blood(), fontBlood, fontDraughts)))
@@ -726,8 +727,9 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
 
     public static EssenceType essenceOf(FrameForm form)
     {
-        return switch (form)
+        return switch (form.kind())
         {
+            case null -> form.behaviour().essence();
             case FLESH -> EssenceRegistry.SUFFERING;
             case EARTH -> EssenceRegistry.STILLNESS;
             case METAL -> EssenceRegistry.FIERY;

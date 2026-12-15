@@ -62,7 +62,7 @@ public class SeveredTissueBlock extends Block
         super.playerDestroy(level, player, pos, state, blockEntity, destroyedWith);
         // Like every reagent, it only comes away for a cutter who knows its part
         if (state.getValue(ROT) >= ROTTED && destroyedWith.is(ItemTags.HOES) && Knowledge.hasCompleted(level.getServer(), player.getUUID(),
-                Identifier.fromNamespaceAndPath(MODID, AbominationPart.FEEDING_MOUTH.research())))
+                AbominationPart.FEEDING_MOUTH.research()))
             popResource(level, pos, new ItemStack(AbominationContent.TENTACLE_TISSUE, 1 + level.getRandom().nextInt(2)));
     }
 }

@@ -296,9 +296,9 @@ public class GlassJarItem extends Item
             return;
         var design = jarred.design();
         tooltip.accept(Component.translatable("voidheart.jar.body",
-                Component.translatable("voidheart.abomination.form." + design.form().getSerializedName()),
+                Component.translatable(design.form().translationKey()),
                 Component.translatable("voidheart.abomination.calling." + design.calling().getSerializedName())).withStyle(ChatFormatting.GRAY));
         for (var part : design.parts())
-            tooltip.accept(Component.translatable("voidheart.abomination.part." + part.name().toLowerCase(Locale.ROOT)).withStyle(ChatFormatting.DARK_GRAY));
+            tooltip.accept(Component.translatable(part.translationKey()).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

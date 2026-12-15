@@ -30,7 +30,7 @@ class OrganPipesPreview
         Files.createDirectories(OUT);
         for (var form : FrameForm.values())
             for (var size : FrameSize.values())
-                write(form.name().toLowerCase() + "_" + size.name().toLowerCase(), form, AbominationBalance.hymnTicks(size), 3);
+                write(form.id().getPath() + "_" + size.name().toLowerCase(), form, AbominationBalance.hymnTicks(size), 3);
         write("flesh_medium_one_rank", FrameForm.FLESH, AbominationBalance.hymnTicks(FrameSize.MEDIUM), 1);
         write("seeded_small", null, AbominationBalance.hymnTicks(FrameSize.SMALL), 1);
     }

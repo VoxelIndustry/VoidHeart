@@ -223,4 +223,66 @@ class OculusMesherTest
                 assertThat(corner(mesh, quad, 0).y).isEqualTo(2);
         }
     }
+
+    private static final int LAND  = OculusSnapshot.blueprintVoxel(OculusSnapshot.BLUEPRINT_LAND);
+    private static final int WATER = OculusSnapshot.blueprintVoxel(OculusSnapshot.BLUEPRINT_WATER);
+    private static final int UP    = 1;
+
+    /**
+     * The edges marked on the blueprint face of that direction whose quad starts at the corner.
+     */
+    private static int edgesAt(int[] mesh, int face, int x, int y, int z)
+    {
+        for (int quad = 0; quad < quads(mesh); quad++)
+        {
+            if (face(mesh, quad) == face && corner(mesh, quad, 0).equals(new Vector3f(x, y, z)))
+                return mesh[quad * INTS_PER_QUAD + 1] >> 8 & 0xFF;
+        }
+        throw new AssertionError("No face " + face + " at " + x + " " + y + " " + z);
+    }
+
+    @Test
+    void aBlueprintDrawsTheRimOfAStepAndWhereAWallRisesButNotAcrossAPlain()
+    {
+        var volume = Volume.empty(4);
+        for (int x = -1; x <= 16; x++)
+            for (int z = -1; z <= 16; z++)
+                volume.set(x, 0, z, x < 0 || x > 15 || z < 0 || z > 15 ? 1 : LAND);
+        volume.set(5, 1, 5, LAND);
+
+        var mesh = OculusMesher.mesh(volume, true);
+
+        assertThat(edgesAt(mesh, UP, 5, 2, 5)).as("the step's top is ringed by its rim").isEqualTo(0x0F);
+        // Up faces run z along u and x along v, so the floor east of the step meets its wall on its -v side
+        assertThat(edgesAt(mesh, UP, 6, 1, 5)).as("where the wall rises, a concave edge").isEqualTo(0x44);
+        assertThat(edgesAt(mesh, UP, 0, 1, 0)).as("the plain, running on into the next chunks, has none").isZero();
+    }
+
+    @Test
+    void aBlueprintDrawsTheShoreBetweenLandAndWaterLevelWithIt()
+    {
+        var volume = Volume.empty(4);
+        for (int x = -1; x <= 16; x++)
+            for (int z = -1; z <= 16; z++)
+                volume.set(x, 0, z, x < 0 || x > 15 || z < 0 || z > 15 ? 1 : x < 8 ? LAND : WATER);
+
+        var mesh = OculusMesher.mesh(volume, true);
+
+        assertThat(edgesAt(mesh, UP, 7, 1, 0)).as("the land's last row meets the water on its +v side").isEqualTo(0x08);
+        assertThat(edgesAt(mesh, UP, 8, 1, 0)).as("the water's first row meets the land on its -v side").isEqualTo(0x04);
+    }
+
+    @Test
+    void aBlueprintDrawsAShoreAlongTheChunksEdge()
+    {
+        var volume = Volume.empty(4);
+        for (int x = -1; x <= 16; x++)
+            for (int z = -1; z <= 16; z++)
+                if (!((x < 0 || x > 15) && (z < 0 || z > 15)))
+                    volume.set(x, 0, z, x > 15 ? WATER : LAND);
+
+        var mesh = OculusMesher.mesh(volume, true);
+
+        assertThat(edgesAt(mesh, UP, 15, 1, 0)).as("the land's last row meets the next chunk's water on its +v side").isEqualTo(0x08);
+    }
 }

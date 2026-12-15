@@ -38,7 +38,6 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
-import java.util.EnumSet;
 import java.util.List;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -96,7 +95,7 @@ public class RuneResearchClientTest implements FabricClientGameTest
         });
 
         readCarving(context, server);
-        expect(server.computeOnServer(minecraft -> knowledge(minecraft).getGlyphs()).equals(EnumSet.of(Glyph.FALL, Glyph.APPROACH)),
+        expect(server.computeOnServer(minecraft -> knowledge(minecraft).getGlyphs()).equals(java.util.Set.of(Glyph.FALL, Glyph.APPROACH)),
                 "Expected a broken monolith to teach Fall and Approach, got " + server.computeOnServer(minecraft -> knowledge(minecraft).getGlyphs()));
         expect(overlay(context).contains(context.computeOnClient(minecraft -> Component.translatable(MODID + ".glyph.fall").getString())),
                 "Expected the reading named, said " + overlay(context));
@@ -109,7 +108,7 @@ public class RuneResearchClientTest implements FabricClientGameTest
 
         place(server, VoidHeartBlocks.UNDERWAY_MOSAIC.defaultBlockState());
         readCarving(context, server);
-        expect(server.computeOnServer(minecraft -> knowledge(minecraft).getGlyphs()).containsAll(EnumSet.of(Glyph.GAZE, Glyph.FOULED)),
+        expect(server.computeOnServer(minecraft -> knowledge(minecraft).getGlyphs()).containsAll(java.util.Set.of(Glyph.GAZE, Glyph.FOULED)),
                 "Expected the temple mosaic to teach Gaze and Fouled");
 
         // Voidstone glyphs anyone can cut are no mausoleum wall
