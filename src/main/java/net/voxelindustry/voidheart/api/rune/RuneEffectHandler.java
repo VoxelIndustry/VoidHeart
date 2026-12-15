@@ -6,13 +6,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Does an addon's {@link RuneEffect.Custom} effect, registered through {@link net.voxelindustry.voidheart.api.VoidHeartRegistrar#runeEffect}.
  */
-@ApiStatus.Experimental
 public interface RuneEffectHandler
 {
     /**

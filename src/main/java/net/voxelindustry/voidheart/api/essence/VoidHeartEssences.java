@@ -1,12 +1,10 @@
 package net.voxelindustry.voidheart.api.essence;
 
 import net.minecraft.resources.Identifier;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The ids of VoidHeart's own essences, for {@link EssenceAccess#get}.
  */
-@ApiStatus.Experimental
 public final class VoidHeartEssences
 {
     public static final Identifier STILLNESS  = id("stillness");

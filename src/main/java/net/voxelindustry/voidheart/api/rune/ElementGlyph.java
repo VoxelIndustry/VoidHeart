@@ -8,7 +8,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.api.essence.Essence;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -17,7 +16,6 @@ import java.util.List;
  * An addon's element: what its runes do to the creatures, blocks and items they reach. It must answer every form, an addon's included, which it tells apart
  * by {@link FormDelivery}. A Scoured rune never asks it, and only cleanses.
  */
-@ApiStatus.Experimental
 public non-sealed interface ElementGlyph extends GlyphBehaviour
 {
     /** The essence it is graved with and its charge paid in, VoidHeart's or one the addon registered. */

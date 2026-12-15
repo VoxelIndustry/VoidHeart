@@ -1,7 +1,6 @@
 package net.voxelindustry.voidheart.api.rune;
 
 import net.minecraft.resources.Identifier;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -22,7 +21,6 @@ import java.util.List;
  *                    of the ley script
  * @param behaviour   what it does; null for a trigger
  */
-@ApiStatus.Experimental
 public record GlyphDefinition(GlyphRole role, List<String> shape, int weight, @Nullable TemperHabit habit, @Nullable FormDelivery delivery,
                               @Nullable Identifier counterpart, @Nullable GlyphBehaviour behaviour)
 {

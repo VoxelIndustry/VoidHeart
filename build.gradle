@@ -212,6 +212,39 @@ tasks.register('apiSourcesJar', Jar) {
     from "LICENSE"
 }
 
+// Checks the API's two jars before they are published: the sources jar holds every API source as it stands, every top-level class has its source, and
+// neither holds anything from outside the API
+tasks.register('verifyApiJars') {
+    dependsOn tasks.apiJar, tasks.apiSourcesJar
+    def classesJar = tasks.apiJar.archiveFile
+    def sourcesJar = tasks.apiSourcesJar.archiveFile
+    def sourceRoot = file('src/main/java')
+    doLast {
+        def entries = { zip -> new java.util.zip.ZipFile(zip.get().asFile).withCloseable { it.entries().toList().findAll { !it.directory }*.name } }
+        def sources = entries(sourcesJar)
+        def classes = entries(classesJar)
+        def tree = fileTree(dir: sourceRoot, include: apiClasses).files.collect { sourceRoot.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
+        def outside = (sources + classes).findAll { !it.startsWith('net/voxelindustry/voidheart/api/') && !it.startsWith('META-INF/') && it != 'LICENSE' }
+        def javaSources = sources.findAll { it.endsWith('.java') }
+        def missing = tree - javaSources
+        def extra = javaSources - tree
+        def changed = new java.util.zip.ZipFile(sourcesJar.get().asFile).withCloseable { zip ->
+            javaSources.findAll { it in tree && zip.getInputStream(zip.getEntry(it)).bytes != new File(sourceRoot, it).bytes }
+        }
+        def unsourced = classes.findAll { it.endsWith('.class') && !it.contains('$') }.collect { it - ~/\.class$/ + '.java' } - javaSources
+        def problems = []
+        if (outside) problems << "outside the API: ${outside}"
+        if (missing) problems << "sources missing from the sources jar: ${missing}"
+        if (extra) problems << "sources in the jar that aren't in the tree: ${extra}"
+        if (changed) problems << "sources that differ from the tree: ${changed}"
+        if (unsourced) problems << "classes with no source: ${unsourced}"
+        if (problems) throw new GradleException("The API's jars are wrong:\n  " + problems.join('\n  '))
+        logger.lifecycle("API jars hold ${javaSources.size()} sources and ${classes.count { it.endsWith('.class') }} classes")
+    }
+}
+
+tasks.matching { it.name.startsWith('publishApiPublication') }.configureEach { dependsOn tasks.verifyApiJars }
+
 publishing {
     publications {
         mavenJava(MavenPublication) {
@@ -233,6 +266,19 @@ publishing {
 
     repositories {
         mavenLocal()
+        // The API is published to this repository's GitHub Packages, by publish-api.yml on master: GITHUB_TOKEN in Actions, gpr.user and gpr.key locally
+        def publishUser = findProperty("gpr.user") ?: System.getenv("GITHUB_ACTOR")
+        def publishKey = findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")
+        if (publishKey != null) {
+            maven {
+                name = "GitHubPackages"
+                url = uri("https://maven.pkg.github.com/VoxelIndustry/VoidHeart")
+                credentials {
+                    username = publishUser
+                    password = publishKey
+                }
+            }
+        }
     }
 }
 

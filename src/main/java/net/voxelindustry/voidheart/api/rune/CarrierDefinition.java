@@ -3,7 +3,6 @@ package net.voxelindustry.voidheart.api.rune;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -22,7 +21,6 @@ import java.util.List;
  * @param charge         how much of its element it holds, refilled as a weapon's is; 0 for a carrier whose addon pays each answer another way
  * @param items          the items it is
  */
-@ApiStatus.Experimental
 public record CarrierDefinition(SlateSize largest, List<Identifier> triggers, @Nullable Identifier defaultTrigger, int charge, TagKey<Item> items)
 {
     public CarrierDefinition

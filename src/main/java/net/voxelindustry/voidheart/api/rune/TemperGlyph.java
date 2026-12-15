@@ -1,11 +1,9 @@
 package net.voxelindustry.voidheart.api.rune;
 
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * An addon's temper, stretching the rune after VoidHeart's own tempers.
  */
-@ApiStatus.Experimental
 public non-sealed interface TemperGlyph extends GlyphBehaviour
 {
     /**

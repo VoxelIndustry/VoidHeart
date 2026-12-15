@@ -4,7 +4,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * VoidHeart's own rune carriers an item may be, and the tags that make an item one.
@@ -12,7 +11,6 @@ import org.jetbrains.annotations.ApiStatus;
  * An item may also name its carrier in the {@code voidheart:rune_carrier} component, by id, as {@code "weapon"} or {@code "example:conch"}; it is read
  * before the tags. Only the ids below and addons' carriers may be named so.
  */
-@ApiStatus.Experimental
 public final class VoidHeartCarriers
 {
     /** The Rune Staff, cast by hand. Only a Rune Staff casts, so naming it on another item only sets the slate it takes. */

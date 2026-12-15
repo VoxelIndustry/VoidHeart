@@ -3,7 +3,6 @@ package net.voxelindustry.voidheart.api.essence;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -18,7 +17,6 @@ import org.jetbrains.annotations.Nullable;
  * @param catalysts      items a collector is attuned to it with; null when none attunes one, so it is gathered some other way or not at all
  * @param icon           the glyph drawn before its name, or null for none
  */
-@ApiStatus.Experimental
 public record EssenceDefinition(String translationKey, int colour, int textColour, @Nullable TagKey<Block> consumables, @Nullable TagKey<Item> catalysts,
                                 @Nullable EssenceIcon icon)
 {

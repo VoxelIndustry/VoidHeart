@@ -1,11 +1,12 @@
 package net.voxelindustry.voidheart.api;
 
+import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.api.abomination.BodyContributor;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What an addon registers its looks through, handed to {@link VoidHeartClientAddon#registerClient}. It is only good during that call.
  */
-@ApiStatus.Experimental
 @ApiStatus.NonExtendable
 public interface VoidHeartClientRegistrar
 {
@@ -20,7 +21,8 @@ public interface VoidHeartClientRegistrar
      * @param part a part registered through {@link VoidHeartRegistrar#abominationPart}, by this addon or another
      * @throws IllegalArgumentException when no addon registered that part, or it already has a look
      */
-    void abominationBody(net.minecraft.resources.Identifier part, net.voxelindustry.voidheart.api.abomination.BodyContributor contributor);
+    @ApiStatus.Experimental
+    void abominationBody(Identifier part, BodyContributor contributor);
 
     /**
      * Gives an addon's frame form the trims along its bodies' backs, as VoidHeart's Flesh swells, its Earth bears boulders and its Metal plates. Without
@@ -29,5 +31,6 @@ public interface VoidHeartClientRegistrar
      * @param form a form registered through {@link VoidHeartRegistrar#frameForm}, by this addon or another
      * @throws IllegalArgumentException when no addon registered that form, or it already has trims
      */
-    void abominationForm(net.minecraft.resources.Identifier form, net.voxelindustry.voidheart.api.abomination.BodyContributor contributor);
+    @ApiStatus.Experimental
+    void abominationForm(Identifier form, BodyContributor contributor);
 }

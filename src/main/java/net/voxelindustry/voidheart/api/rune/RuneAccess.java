@@ -13,7 +13,6 @@ import java.util.Optional;
 /**
  * Runes on items, from {@link net.voxelindustry.voidheart.api.VoidHeartApi#runes()}.
  */
-@ApiStatus.Experimental
 @ApiStatus.NonExtendable
 public interface RuneAccess
 {

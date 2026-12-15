@@ -4,7 +4,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -17,7 +16,6 @@ import org.jetbrains.annotations.Nullable;
  * the Graving Table foretells {@code <namespace>.foretell.litany.does.<path>}. If two litanies share an arrangement, VoidHeart's own answer first, then by
  * id, and a warning is logged.
  */
-@ApiStatus.Experimental
 public interface LitanyCast
 {
     /** Charge of the rune's element one cast draws from the staff; the staff holds more to fit it. */

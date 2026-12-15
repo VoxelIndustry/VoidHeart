@@ -8,7 +8,6 @@ import org.jetbrains.annotations.Nullable;
  * An essence, VoidHeart's own or an addon's. Collectors gather it, relays carry it, Ravenous Storages and the Hoard's reserve keep it, all with no code of
  * the addon's own; what it does is up to the machines that ask for it.
  */
-@ApiStatus.Experimental
 @ApiStatus.NonExtendable
 public interface Essence
 {

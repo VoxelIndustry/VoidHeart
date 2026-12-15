@@ -1,7 +1,6 @@
 package net.voxelindustry.voidheart.api.essence;
 
 import net.minecraft.resources.Identifier;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A glyph drawn before an essence's name, from a font: an addon ships its own font, such as {@code assets/<namespace>/font/essences.json}, holding a bitmap
@@ -10,7 +9,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param glyph the glyph's text, usually one private-use character
  * @param font  the font it is in
  */
-@ApiStatus.Experimental
 public record EssenceIcon(String glyph, Identifier font)
 {
     /** The font VoidHeart's own essences' glyphs are in. */

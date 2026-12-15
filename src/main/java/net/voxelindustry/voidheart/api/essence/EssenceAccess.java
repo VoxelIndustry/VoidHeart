@@ -9,7 +9,6 @@ import java.util.Optional;
 /**
  * The essences there are, VoidHeart's and every addon's. They are fixed once the game has started, and the same on a server and its clients.
  */
-@ApiStatus.Experimental
 @ApiStatus.NonExtendable
 public interface EssenceAccess
 {

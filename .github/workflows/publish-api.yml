@@ -1,0 +1,64 @@
+name: Publish API
+
+# Publishes voidheart-api to this repository's GitHub Packages whenever master holds an api_version not published yet. A version once published is never
+# replaced: change the API, then bump VoidHeartApi.VERSION and api_version together, which ApiSurfaceTest checks.
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - gradle.properties
+      - src/main/java/net/voxelindustry/voidheart/api/**
+  workflow_dispatch:
+
+concurrency:
+  group: publish-api
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      # steamlayer is pulled from the private Gitea maven
+      ORG_GRADLE_PROJECT_gitea_token: ${{ secrets.GITEA_TOKEN }}
+      # steamlayer 2.1 onward is on GitHub Packages, and the API is published there
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read the API version
+        id: version
+        run: echo "api=$(grep '^api_version=' gradle.properties | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether it is published
+        id: published
+        env:
+          VERSION: ${{ steps.version.outputs.api }}
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' -u "$GITHUB_ACTOR:$GITHUB_TOKEN" \
+            "https://maven.pkg.github.com/${{ github.repository }}/net/voxelindustry/voidheart-api/$VERSION/voidheart-api-$VERSION.pom")
+          echo "API $VERSION answers $status"
+          if [ "$status" = "200" ]; then echo "done=true" >> "$GITHUB_OUTPUT"; else echo "done=false" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-java@v5
+        if: steps.published.outputs.done == 'false'
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v5
+        if: steps.published.outputs.done == 'false'
+        with:
+          cache-read-only: true
+
+      - name: Check the API's surface and boundary
+        if: steps.published.outputs.done == 'false'
+        run: ./gradlew test --tests '*ApiSurfaceTest' --tests '*ApiBoundaryTest' verifyApiJars --stacktrace
+
+      - name: Publish
+        if: steps.published.outputs.done == 'false'
+        run: ./gradlew publishApiPublicationToGitHubPackagesRepository --stacktrace

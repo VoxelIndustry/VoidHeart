@@ -1,11 +1,13 @@
 package net.voxelindustry.voidheart.api;
 
+import net.voxelindustry.voidheart.api.abomination.FormDefinition;
 import net.voxelindustry.voidheart.api.abomination.PartDefinition;
 import net.voxelindustry.voidheart.api.essence.Essence;
 import net.voxelindustry.voidheart.api.essence.EssenceDefinition;
 import net.voxelindustry.voidheart.api.rune.CarrierDefinition;
 import net.voxelindustry.voidheart.api.rune.GlyphDefinition;
 import net.voxelindustry.voidheart.api.rune.LitanyCast;
+import net.voxelindustry.voidheart.api.rune.RuneEffect;
 import net.voxelindustry.voidheart.api.rune.RuneEffectHandler;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.ApiStatus;
@@ -16,7 +18,6 @@ import org.jetbrains.annotations.ApiStatus;
  * Research, discoveries and litanies' arrangements need no registrar: they are read from an addon's data, under {@code data/<namespace>/voidheart/research},
  * {@code discovery} and {@code litany}, as VoidHeart's own are.
  */
-@ApiStatus.Experimental
 @ApiStatus.NonExtendable
 public interface VoidHeartRegistrar
 {
@@ -43,7 +44,7 @@ public interface VoidHeartRegistrar
     Identifier glyph(String path, GlyphDefinition definition);
 
     /**
-     * Registers the handler of an addon's own rune effect, which its glyphs return as a {@link net.voxelindustry.voidheart.api.rune.RuneEffect.Custom}.
+     * Registers the handler of an addon's own rune effect, which its glyphs return as a {@link RuneEffect.Custom}.
      *
      * @return the id those effects name
      */
@@ -75,6 +76,7 @@ public interface VoidHeartRegistrar
      * @throws IllegalArgumentException when the addon already registered a part of that path
      * @throws IllegalStateException    when there is no room for another part
      */
+    @ApiStatus.Experimental
     Identifier abominationPart(String path, PartDefinition definition);
 
     /**
@@ -85,5 +87,6 @@ public interface VoidHeartRegistrar
      * @throws IllegalArgumentException when the addon already registered a form of that path
      * @throws IllegalStateException    when there is no room for another form
      */
-    Identifier frameForm(String path, net.voxelindustry.voidheart.api.abomination.FormDefinition definition);
+    @ApiStatus.Experimental
+    Identifier frameForm(String path, FormDefinition definition);
 }

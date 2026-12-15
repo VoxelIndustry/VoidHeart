@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.api.rune;
 
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * How a rune's tempers stretch it, each a factor of 1 when plain.
@@ -16,7 +15,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param bites      whether it bites as Teeth does
  * @param corruption corruption its user takes each time it answers
  */
-@ApiStatus.Experimental
 public record Tempering(float strength, float duration, float range, float rest, float speed, boolean harms, boolean spares, float wrung, boolean bites,
                         int corruption)
 {

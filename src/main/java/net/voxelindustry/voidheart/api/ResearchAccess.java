@@ -8,7 +8,6 @@ import org.jetbrains.annotations.ApiStatus;
 /**
  * A player's research, on the server. Research is per player: a covenant mate's finished research only makes another's cheaper, and never counts here.
  */
-@ApiStatus.Experimental
 @ApiStatus.NonExtendable
 public interface ResearchAccess
 {

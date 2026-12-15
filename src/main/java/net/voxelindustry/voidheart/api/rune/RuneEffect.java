@@ -2,13 +2,11 @@ package net.voxelindustry.voidheart.api.rune;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * One thing a rune does to a creature it reaches. Amounts are before the rune's sin and tempers stretch them, which VoidHeart does as it lands them; a
  * duration in ticks already stretched by {@link Tempering#ticks} is kept as it is.
  */
-@ApiStatus.Experimental
 public sealed interface RuneEffect
 {
     /** The lasting effects a rune leaves. */
