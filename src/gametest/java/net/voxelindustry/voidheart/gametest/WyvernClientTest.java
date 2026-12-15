@@ -1,7 +1,9 @@
 package net.voxelindustry.voidheart.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.client.CameraType;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -54,6 +56,9 @@ public class WyvernClientTest implements FabricClientGameTest
     /** The player's health, so the passes can be felt and none of them kills. */
     private static final int HEALTH      = 400;
     private static final int PASS_TICKS  = 20 * 60;
+    /** How many swings a carried player takes at most to make it let go, and how far apart. */
+    private static final int ESCAPE_SWINGS = 5;
+    private static final int SWING_TICKS   = 12;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -245,19 +250,33 @@ public class WyvernClientTest implements FabricClientGameTest
         thirdPerson(context, true);
         context.takeScreenshot("wyvern-snatch");
         thirdPerson(context, false);
-        server.runOnServer(minecraft ->
+        // Struck as a player strikes, looking up at it and swinging, so a carried player's own attack is what frees them
+        for (int swing = 0; swing < ESCAPE_SWINGS && !released(server, node); swing++)
         {
-            var player = player(minecraft);
-            var wyvern = nearest(minecraft, node);
-            player.attack(wyvern);
-        });
-        waitFor(context, server, 40, "Struck, the Wyvern should let the player go", minecraft ->
-        {
-            var wyvern = nearest(minecraft, node);
-            return !player(minecraft).isPassenger() && (wyvern == null || wyvern.carried() == null);
-        });
+            context.runOnClient(minecraft ->
+            {
+                var carrier = minecraft.player.getVehicle();
+                if (carrier != null)
+                    minecraft.player.lookAt(EntityAnchorArgument.Anchor.EYES, carrier.getBoundingBox().getCenter());
+            });
+            context.waitTicks(1);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            context.waitTicks(SWING_TICKS);
+        }
+        waitFor(context, server, 40, "Struck, the Wyvern should let the player go", minecraft -> released(minecraft, node));
         waitFor(context, server, 20 * 20, "The player should fall back to the ground", minecraft -> player(minecraft).onGround());
         settle(context, server, node, standing);
+    }
+
+    private static boolean released(TestServerContext server, LeyNode node)
+    {
+        return server.computeOnServer(minecraft -> released(minecraft, node));
+    }
+
+    private static boolean released(MinecraftServer minecraft, LeyNode node)
+    {
+        var wyvern = nearest(minecraft, node);
+        return !player(minecraft).isPassenger() && (wyvern == null || wyvern.carried() == null);
     }
 
     /** Its Knight's lance runs through the player on a low pass. */
