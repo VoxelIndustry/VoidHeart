@@ -74,6 +74,9 @@ public final class GlebeBalance
     public static final double SPORE_PUFF_ODDS = 0.15;
     public static final double SPORE_CLOUD     = 2.5;
 
+    /** The odds a head mob slain by a planter leaves a seed. */
+    public static final double HEAD_SEED_ODDS = 1D / 3;
+
     private GlebeBalance()
     {
     }

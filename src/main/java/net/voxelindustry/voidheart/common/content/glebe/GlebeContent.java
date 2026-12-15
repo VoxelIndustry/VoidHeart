@@ -38,6 +38,9 @@ public final class GlebeContent
     /** The research that shows a strain's hidden genes at the bench. */
     public static final Identifier HIDDEN_SEED = Identifier.fromNamespaceAndPath(MODID, "the_hidden_seed");
 
+    /** The research a head mob's seed waits on before it falls. */
+    public static final Identifier FIRST_FURROW = Identifier.fromNamespaceAndPath(MODID, "first_furrow");
+
     /** The researches the border tempers and rivalries wait on. */
     public static final Identifier ROGATION = GlebeStudies.ROGATION;
     public static final Identifier TARES = GlebeStudies.TARES;
@@ -153,8 +156,11 @@ public final class GlebeContent
 
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
         {
-            if (entity.level() instanceof net.minecraft.server.level.ServerLevel level && GlebeState.growsIn(level))
+            if (!(entity.level() instanceof net.minecraft.server.level.ServerLevel level))
+                return;
+            if (GlebeState.growsIn(level))
                 GlebeState.get(level).died(level, entity.blockPosition());
+            dropHeadSeed(level, entity);
         });
 
         ServerTickEvents.END_LEVEL_TICK.register(level ->
@@ -163,6 +169,58 @@ public final class GlebeContent
                 GlebeState.get(level).tick(level);
             WeedSprouting.tick(level);
         });
+    }
+
+    /** The wild growth a sickle cuts a scion from, or null for anything else. */
+    public static WildStock.@org.jspecify.annotations.Nullable Source wildSource(BlockState state)
+    {
+        if (state.is(VOID_WEED))
+            return WildStock.Source.WEED;
+        if (state.is(net.voxelindustry.voidheart.common.content.forest.ForestContent.SNARE_ROOT))
+            return WildStock.Source.SNARE_ROOT;
+        if (state.is(net.voxelindustry.voidheart.common.content.mycosis.MycosisContent.EMBER_MYCELIUM))
+            return WildStock.Source.EMBER_MYCELIUM;
+        if (state.is(net.voxelindustry.voidheart.common.content.mycosis.MycosisContent.SPORE_PUFFBALL))
+            return WildStock.Source.SPORE_PUFFBALL;
+        if (state.is(VoidHeartBlocks.STILL_KELP))
+            return WildStock.Source.STILL_KELP;
+        if (state.is(VoidHeartBlocks.DRIFT_ALGAE))
+            return WildStock.Source.DRIFT_ALGAE;
+        if (state.is(VoidHeartBlocks.STILL_ANEMONE))
+            return WildStock.Source.STILL_ANEMONE;
+        if (state.is(VoidHeartBlocks.GIANT_TUBE_WORMS))
+            return WildStock.Source.TUBE_WORMS;
+        if (state.is(VoidHeartBlocks.GLOW_ALGAE))
+            return WildStock.Source.GLOW_ALGAE;
+        if (state.is(VoidHeartBlocks.LUMEN_CORAL))
+            return WildStock.Source.LUMEN_CORAL;
+        if (state.is(VoidHeartBlocks.daedalusProp(net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp.GROWTH)))
+            return WildStock.Source.WRITHING_GROWTH;
+        return null;
+    }
+
+    /** The rare gene each head mob's seed carries pure. */
+    private static @org.jspecify.annotations.Nullable Allele headSeedGene(net.minecraft.world.entity.EntityType<?> type)
+    {
+        if (type == net.voxelindustry.voidheart.common.setup.VoidHeartEntities.TREANT)
+            return Allele.CANOPY;
+        if (type == net.voxelindustry.voidheart.common.setup.VoidHeartEntities.CAP_MOTHER)
+            return Allele.PARASITIC;
+        return null;
+    }
+
+    /** Now and then a head mob slain by a player who knows First Furrow leaves a seed of a strain carrying its rare gene. */
+    private static void dropHeadSeed(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.LivingEntity entity)
+    {
+        var gene = headSeedGene(entity.getType());
+        if (gene == null || !(entity.getLastHurtByPlayer() instanceof net.minecraft.server.level.ServerPlayer player))
+            return;
+        if (!net.voxelindustry.voidheart.common.content.research.Knowledge.of(level.getServer(), player.getUUID()).getCompleted().contains(FIRST_FURROW))
+            return;
+        if (level.getRandom().nextDouble() >= GlebeBalance.HEAD_SEED_ODDS)
+            return;
+        var genome = WildStock.seed(gene, new java.util.SplittableRandom(level.getRandom().nextLong()));
+        entity.spawnAtLocation(level, ScionItem.of(genome));
     }
 
     /** A block set only by the world, with no item. */

@@ -7,12 +7,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
+import net.voxelindustry.voidheart.common.content.mycosis.EmberMyceliumBlock;
 import net.voxelindustry.voidheart.common.item.LoreItem;
 
 import java.util.SplittableRandom;
 
-/** Cuts a scion from a void-touched weed, or from a glebe's cell, taking the cell with it. */
+/** Cuts a scion from wild growth, a void-touched weed or a dungeon's flora, or from a glebe's cell, taking what it cut with it. */
 public class SickleItem extends LoreItem
 {
     public SickleItem(Properties properties, String... loreKeys)
@@ -26,7 +26,11 @@ public class SickleItem extends LoreItem
         var level = context.getLevel();
         var pos = context.getClickedPos();
         var state = level.getBlockState(pos);
-        boolean weed = state.is(GlebeContent.VOID_WEED);
+        var wild = GlebeContent.wildSource(state);
+        // Ember mycelium is a floor, cut from its live growth only and left as ash to grow back
+        if (wild == WildStock.Source.EMBER_MYCELIUM && state.getValue(EmberMyceliumBlock.PHASE) != EmberMyceliumBlock.Phase.DORMANT)
+            return InteractionResult.PASS;
+        boolean weed = wild != null;
         if (!weed && !GlebeContent.isCell(state))
             return InteractionResult.PASS;
         if (!(level instanceof ServerLevel server))
@@ -34,7 +38,7 @@ public class SickleItem extends LoreItem
 
         Genome genome;
         if (weed)
-            genome = WildStock.cut(new SplittableRandom(server.getRandom().nextLong()));
+            genome = WildStock.cut(wild, new SplittableRandom(server.getRandom().nextLong()));
         else
         {
             var glebe = GlebeState.get(server).glebe();
@@ -44,7 +48,13 @@ public class SickleItem extends LoreItem
                 return InteractionResult.FAIL;
             genome = planting.genome();
         }
-        server.setBlock(pos, weed ? Blocks.AIR.defaultBlockState() : GlebeContent.emptyState(state), Block.UPDATE_ALL);
+        // Wild growth goes with its cutting, leaving the water a sea plant stood in
+        if (wild == WildStock.Source.EMBER_MYCELIUM)
+            server.setBlock(pos, state.setValue(EmberMyceliumBlock.PHASE, EmberMyceliumBlock.Phase.ASH), Block.UPDATE_ALL);
+        else if (weed)
+            server.removeBlock(pos, false);
+        else
+            server.setBlock(pos, GlebeContent.emptyState(state), Block.UPDATE_ALL);
         Block.popResource(server, pos, ScionItem.of(genome));
         server.playSound(null, pos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.8F, 1.2F);
         if (context.getPlayer() != null)
