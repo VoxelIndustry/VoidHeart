@@ -30,6 +30,9 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import net.voxelindustry.voidheart.common.world.pocket.VoidHeartData;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import net.voxelindustry.voidheart.client.render.energy.reactor.PulseArcsRender;
+
 import java.util.List;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -90,9 +93,18 @@ public class ReactorExitsClientTest implements FabricClientGameTest
 
             minecraft.overworld().setBlockAndUpdate(OVERWORLD_CORE, ContravoidReactorContent.CONTRAVOID_REACTOR_CORE.defaultBlockState());
         });
+        aimFrom(context, server, OVERWORLD_PORTAL.getX() + 1, F, 6.5, OVERWORLD_PORTAL.getX() + 1, F + 1.5, 0.5, 3);
+        context.getInput().pressKey(InputConstants.KEY_F1);
         context.waitTicks(5);
         server.runCommand("voidheart energy reactor fail " + OVERWORLD_CORE.getX() + " " + OVERWORLD_CORE.getY() + " " + OVERWORLD_CORE.getZ() + " 50 50 fiery");
-        context.waitTicks(2);
+        waitForClient(context, 20, "The portal's frame should arc as the blast goes through it",
+                minecraft -> PulseArcsRender.arcing(false) > 0 && minecraft.level.getGameTime() > 0);
+        for (var moment : List.of(1, 15, 30, 55))
+        {
+            context.waitTicks(moment == 1 ? 1 : 14);
+            context.takeScreenshot("reactor-exit-portal-" + moment);
+        }
+        context.getInput().pressKey(InputConstants.KEY_F1);
 
         server.runOnServer(minecraft ->
         {
@@ -148,6 +160,10 @@ public class ReactorExitsClientTest implements FabricClientGameTest
             expect(exit.exit() && exit.x() == OPEN_OAK.getX() && exit.z() == OPEN_OAK.getZ(), "The exit scar should stand at the open door's partner, found " + exit);
             expect(exit.radius() == ReactorScar.deadRadius(0), "The exit scar should keep the reactor's own size, not the pocket's, found " + exit);
         });
+        aimFrom(context, server, OPEN_OAK.getX() + 0.5, F, OPEN_OAK.getZ() + 5.5, OPEN_OAK.getX() + 0.5, F + 1, OPEN_OAK.getZ() + 0.5, 3);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.takeScreenshot("reactor-exit-door");
+        context.getInput().pressKey(InputConstants.KEY_F1);
     }
 
     private static VoidHeartData pocket(MinecraftServer minecraft)

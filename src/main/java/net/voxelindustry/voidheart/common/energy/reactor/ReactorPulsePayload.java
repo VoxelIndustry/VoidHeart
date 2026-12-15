@@ -51,6 +51,16 @@ public record ReactorPulsePayload(List<BlockPos> shutDown, List<BlockPos> pylons
             ServerPlayNetworking.send(player, payload);
     }
 
+    /**
+     * Tells every player in the level of the blocks round an open way the blast went through, which arc as the pulse's do.
+     */
+    static void sendWay(ServerLevel level, List<BlockPos> rim)
+    {
+        var payload = new ReactorPulsePayload(rim, List.of(), List.of());
+        for (var player : level.players())
+            ServerPlayNetworking.send(player, payload);
+    }
+
     private static List<BlockPos> nearest(ReactorScar scar, List<BlockPos> blocks)
     {
         if (blocks.size() <= MAX_BLOCKS)

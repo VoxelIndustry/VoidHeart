@@ -36,10 +36,45 @@ public final class ReactorWays
     /**
      * A far side the blast comes out at.
      *
+     * @param from    the opening it went in at, in the level that failed
      * @param through what it came through, for the log and review
      */
-    public record Exit(ServerLevel level, BlockPos pos, String through)
+    public record Exit(ServerLevel level, BlockPos pos, BlockPos from, String through)
     {
+        /** Whether it went through a door rather than a portal, so it slams. */
+        public boolean door()
+        {
+            return through.contains("door") || through.startsWith("rift");
+        }
+    }
+
+    /** The most blocks round an opening that arc as the blast goes through it, nearest first. */
+    private static final int RIM_BLOCKS = 24;
+    private static final int RIM_REACH  = 2;
+
+    /**
+     * The solid blocks framing an opening, nearest first: those within {@value #RIM_REACH} of it with a face open to the air or the opening, and the
+     * opening's own block, so a portal frame's core is told of.
+     */
+    public static List<BlockPos> rim(ServerLevel level, BlockPos opening)
+    {
+        var rim = new ArrayList<BlockPos>();
+        rim.add(opening.immutable());
+        for (var pos : BlockPos.betweenClosed(opening.offset(-RIM_REACH, -RIM_REACH, -RIM_REACH), opening.offset(RIM_REACH, RIM_REACH, RIM_REACH)))
+        {
+            if (pos.equals(opening) || !level.isLoaded(pos) || level.getBlockState(pos).isAir() || !level.getBlockState(pos).isSolidRender())
+                continue;
+            for (var direction : net.minecraft.core.Direction.values())
+            {
+                if (!level.getBlockState(pos.relative(direction)).isSolidRender())
+                {
+                    rim.add(pos.immutable());
+                    break;
+                }
+            }
+        }
+        rim.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(opening)));
+        return rim.size() > RIM_BLOCKS ? List.copyOf(rim.subList(0, RIM_BLOCKS)) : rim;
     }
 
     private static final Predicate<Holder<PoiType>> NETHER_PORTAL = holder -> holder.is(PoiTypes.NETHER_PORTAL);
@@ -95,7 +130,7 @@ public final class ReactorWays
                         || !within.test(core.getBlockPos()))
                         continue;
                     var link = core.getLink();
-                    add(exits, server.getLevel(link.world()), link.pos(), "portal frame at " + core.getBlockPos().toShortString());
+                    add(exits, server.getLevel(link.world()), link.pos(), core.getBlockPos(), "portal frame at " + core.getBlockPos().toShortString());
                 }
             }
         }
@@ -107,9 +142,9 @@ public final class ReactorWays
             var source = link.getKey();
             var voidDoor = link.getValue();
             if (level == voidLevel && within.test(voidDoor) && isOpen(level, voidDoor))
-                add(exits, server.getLevel(source.dimension()), source.pos(), "void door at " + voidDoor.toShortString());
+                add(exits, server.getLevel(source.dimension()), source.pos(), voidDoor, "void door at " + voidDoor.toShortString());
             else if (source.dimension() == level.dimension() && within.test(source.pos()) && isOpen(level, source.pos()))
-                add(exits, voidLevel, voidDoor, "door at " + source.pos().toShortString());
+                add(exits, voidLevel, voidDoor, source.pos(), "door at " + source.pos().toShortString());
         }
 
         // Rifts held open by a key: the pocket's door to its entry, or the entry back to the pocket
@@ -119,9 +154,9 @@ public final class ReactorWays
             if (voidLevel == null || entryLevel == null || !isOpen(voidLevel, pair.door()) || !RiftKeys.isEntry(entryLevel, pair.entry().pos()))
                 continue;
             if (level == voidLevel && within.test(pair.door()))
-                add(exits, entryLevel, pair.entry().pos(), "rift at " + pair.door().toShortString());
+                add(exits, entryLevel, pair.entry().pos(), pair.door(), "rift at " + pair.door().toShortString());
             else if (entryLevel == level && within.test(pair.entry().pos()))
-                add(exits, voidLevel, pair.door(), "rift entry at " + pair.entry().pos().toShortString());
+                add(exits, voidLevel, pair.door(), pair.entry().pos(), "rift entry at " + pair.entry().pos().toShortString());
         }
 
         netherPortals(level, scar, within, exits);
@@ -159,17 +194,17 @@ public final class ReactorWays
             if (!searched.add(new BlockPos(exitPos.getX() >> 2, exitPos.getY() >> 2, exitPos.getZ() >> 2)))
                 continue;
             destination.getPortalForcer().findClosestPortalPosition(exitPos, destination.dimension() == Level.NETHER, border)
-                    .ifPresent(found -> add(exits, destination, found, "Nether portal at " + block.toShortString()));
+                    .ifPresent(found -> add(exits, destination, found, block, "Nether portal at " + block.toShortString()));
         }
     }
 
-    private static void add(LinkedHashMap<GlobalPos, Exit> exits, @Nullable ServerLevel level, BlockPos pos, String through)
+    private static void add(LinkedHashMap<GlobalPos, Exit> exits, @Nullable ServerLevel level, BlockPos pos, BlockPos from, String through)
     {
         if (level == null)
             return;
         // The blocks of one portal lead within a few blocks of each other, so exits closer than that are one
         var key = GlobalPos.of(level.dimension(), new BlockPos(pos.getX() >> 3, pos.getY() >> 3, pos.getZ() >> 3));
-        exits.putIfAbsent(key, new Exit(level, pos.immutable(), through));
+        exits.putIfAbsent(key, new Exit(level, pos.immutable(), from.immutable(), through));
     }
 
     /**

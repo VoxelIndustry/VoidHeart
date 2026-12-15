@@ -367,6 +367,14 @@ public class ContravoidReactorTile extends TileBase
             var exitScar = scar.exitAt(exitScars.nextId(), exit.pos().getX(), exit.pos().getY(), exit.pos().getZ());
             exitScars.add(exit.level(), exitScar);
             var exitStruck = ReactorPulse.strike(exit.level(), exitScar, true);
+            // Red arcs tear out of the opening on both sides, and a door slams
+            ReactorPulsePayload.sendWay(level, ReactorWays.rim(level, exit.from()));
+            ReactorPulsePayload.sendWay(exit.level(), ReactorWays.rim(exit.level(), exit.pos()));
+            if (exit.door())
+            {
+                level.playSound(null, exit.from(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1F, 0.6F);
+                exit.level().playSound(null, exit.pos(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1F, 0.6F);
+            }
             VoidHeart.LOGGER.info("The blast came out through a " + exit.through() + " at " + exit.pos().toShortString() + " in "
                                   + exit.level().dimension().identifier() + ", shutting down " + exitStruck.shutDown().size() + " blocks");
         }

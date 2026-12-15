@@ -114,6 +114,7 @@ public final class PulseArcsRender
         var all = List.copyOf(struck);
         for (var pos : all)
         {
+            net.voxelindustry.voidheart.client.render.portal.PortalSurfaces.shudder(pos);
             var seed = random.nextLong();
             STRUCK.add(new Struck(pos, now, pylons.contains(pos), plan(RandomSource.create(seed)), neighbourOf(pos, all), seed));
         }
