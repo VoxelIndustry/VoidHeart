@@ -95,6 +95,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     private static final EntityDataAccessor<Integer> DATA_DESIGN  = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long>    DATA_SEED    = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long>    DATA_PARTS   = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
+    /** Its graft's expressed genes, {@link AbominationDesign#graftBits}. */
+    private static final EntityDataAccessor<Long>    DATA_GRAFT   = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
     /** Its chime, synced so the link can be drawn to whoever looks at it or the chime. */
     private static final EntityDataAccessor<Optional<BlockPos>> DATA_CHIME = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Boolean> DATA_STUNNED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
@@ -245,6 +247,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         navigation.setCanFloat(floats());
         entityData.set(DATA_DESIGN, this.design.pack());
         entityData.set(DATA_PARTS, this.design.partBits());
+        entityData.set(DATA_GRAFT, this.design.graftBits());
         entityData.set(DATA_SEED, this.design.seed());
         applyStats();
         if (level() instanceof ServerLevel level)
@@ -281,6 +284,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         builder.define(DATA_DESIGN, 0);
         builder.define(DATA_SEED, 0L);
         builder.define(DATA_PARTS, 0L);
+        builder.define(DATA_GRAFT, 0L);
         builder.define(DATA_CHIME, Optional.empty());
         builder.define(DATA_STUNNED, false);
         builder.define(DATA_RAMMING, false);
@@ -291,9 +295,10 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor)
     {
         super.onSyncedDataUpdated(accessor);
-        if (level().isClientSide() && (DATA_DESIGN.equals(accessor) || DATA_SEED.equals(accessor) || DATA_PARTS.equals(accessor)))
+        if (level().isClientSide() && (DATA_DESIGN.equals(accessor) || DATA_SEED.equals(accessor) || DATA_PARTS.equals(accessor)
+                                         || DATA_GRAFT.equals(accessor)))
         {
-            design = AbominationDesign.unpack(entityData.get(DATA_DESIGN), entityData.get(DATA_PARTS), entityData.get(DATA_SEED));
+            design = AbominationDesign.unpack(entityData.get(DATA_DESIGN), entityData.get(DATA_PARTS), entityData.get(DATA_SEED), entityData.get(DATA_GRAFT));
             stats = AbominationStats.of(design);
         }
     }

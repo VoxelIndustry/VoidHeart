@@ -90,7 +90,7 @@ public final class AbominationCommands
     /**
      * Forms a creature for the caller, its parts and stops written joined by '+', such as {@code legs+maw}. A calling's name among the stops gives it that
      * calling, a blood's name, {@code quickened} or {@code ichor}, makes it with that blood, and {@code jar} hands it over in a glass jar instead of setting
-     * it down.
+     * it down. A {@code graft} grows the strain of the scion held in the off hand.
      */
     private static int spawn(CommandContext<CommandSourceStack> context, String parts, String stops) throws CommandSyntaxException
     {
@@ -129,7 +129,11 @@ public final class AbominationCommands
         }
 
         var level = context.getSource().getLevel();
-        var design = new AbominationDesign(size, form, blood, partList, stopSet, calling, level.getRandom().nextInt(1 << 30));
+        // A graft grows the strain of the scion in the off hand, the plain one without
+        var offhand = player.getOffhandItem();
+        var graft = offhand.is(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION)
+                    ? net.voxelindustry.voidheart.common.content.glebe.ScionItem.genome(offhand) : null;
+        var design = new AbominationDesign(size, form, blood, partList, stopSet, calling, level.getRandom().nextInt(1 << 30), graft);
         var body = Abomination.typeOf(size).create(level, EntitySpawnReason.COMMAND);
         if (body == null)
             return 0;

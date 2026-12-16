@@ -99,13 +99,13 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
     public static final int DATA_REFUSALS_HIGH   = 15;
     public static final int DATA_COUNT           = 16;
 
-    // Past the rules' eleven refusals; the menu sends them in two shorts, DATA_REFUSALS and DATA_REFUSALS_HIGH
-    public static final int REFUSE_NO_FRAME       = 1 << 11;
-    public static final int REFUSE_NO_FONT        = 1 << 12;
-    public static final int REFUSE_STRAY_REAGENT  = 1 << 13;
-    public static final int REFUSE_NOT_RESEARCHED = 1 << 14;
-    public static final int REFUSE_PLAYING        = 1 << 15;
-    public static final int REFUSE_NO_JAR         = 1 << 16;
+    // Past the rules' twelve refusals; the menu sends them in two shorts, DATA_REFUSALS and DATA_REFUSALS_HIGH
+    public static final int REFUSE_NO_FRAME       = 1 << 12;
+    public static final int REFUSE_NO_FONT        = 1 << 13;
+    public static final int REFUSE_STRAY_REAGENT  = 1 << 14;
+    public static final int REFUSE_NOT_RESEARCHED = 1 << 15;
+    public static final int REFUSE_PLAYING        = 1 << 16;
+    public static final int REFUSE_NO_JAR         = 1 << 17;
 
     public static final int BUTTON_STOP   = 0;
     public static final int BUTTON_RECAST = 10;
@@ -627,6 +627,7 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
         if (!(items.get(FRAME).getItem() instanceof FrameItem frame))
             return null;
         var parts = new ArrayList<AbominationPart>();
+        net.voxelindustry.voidheart.common.content.glebe.Genome graft = null;
         for (int slot = REAGENT; slot < JAR; slot++)
         {
             var stack = items.get(slot);
@@ -635,9 +636,16 @@ public class AmalgamationOrganTile extends TileBase implements WorldlyContainer,
             var part = AbominationPart.ofReagent(stack);
             if (part == null)
                 return null;
+            // A scion's strain is the graft's; a second scion is a second graft, which the rules refuse
+            if (part == AbominationPart.GRAFT)
+            {
+                if (graft != null)
+                    return null;
+                graft = net.voxelindustry.voidheart.common.content.glebe.ScionItem.genome(stack);
+            }
             parts.add(part);
         }
-        return new AbominationDesign(frame.size(), frame.form(), fontBlood.tier(), parts, stops, calling, seed);
+        return new AbominationDesign(frame.size(), frame.form(), fontBlood.tier(), parts, stops, calling, seed, graft);
     }
 
     /** Why this player can't play what is laid, as {@link #DATA_REFUSALS} bits, none when they can. */

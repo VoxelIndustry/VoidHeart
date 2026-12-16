@@ -28,6 +28,7 @@
       "net.voxelindustry.voidheart.gametest.GlebeTempersClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeWildStockClientTest",
       "net.voxelindustry.voidheart.gametest.GlebePlaceStockClientTest",
+      "net.voxelindustry.voidheart.gametest.AbominationGraftClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeTiesClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeLooksClientTest",
       "net.voxelindustry.voidheart.gametest.GlebePerformanceClientTest",

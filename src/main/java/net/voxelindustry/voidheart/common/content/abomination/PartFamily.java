@@ -8,7 +8,9 @@ public enum PartFamily
     LIMBS("sinew_and_joint"),
     WEAPONS("tooth_and_talon"),
     CARRIAGE("burden_and_hand"),
-    SENSES("watchful_flesh");
+    SENSES("watchful_flesh"),
+    /** A strain of the Glebe grafted into the body. */
+    GROWTH("living_sod");
 
     private final String research;
 
