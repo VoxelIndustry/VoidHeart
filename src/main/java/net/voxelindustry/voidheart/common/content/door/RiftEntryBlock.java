@@ -18,10 +18,12 @@ import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
+import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The diaphane door a Rift Key raises out of thin air, always open onto a void door of its owner's pocket. It hangs where it was raised without support, can't be shut or broken, and collapses when its rift closes.
+ * The diaphane door a Rift Key raises out of thin air, always open onto a void door of its owner's pocket. It hangs where it was raised without support and can't be broken; its owner shuts it by using it, which collapses it and closes its rift, as it does when the rift closes otherwise.
  * Its lower half checks now and then that its rift still stands for it, so an entry left in an unloaded chunk when the rift closed collapses once it loads.
  */
 public class RiftEntryBlock extends DoorBlock
@@ -70,7 +72,22 @@ public class RiftEntryBlock extends DoorBlock
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult)
     {
-        return InteractionResult.PASS;
+        if (!(level instanceof ServerLevel serverLevel))
+            return InteractionResult.SUCCESS;
+
+        // Only the owner of the pocket it opens onto shuts it, closing the rift and its pocket door
+        var lower = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
+        var server = serverLevel.getServer();
+        var door = RiftPairs.get(server).doorOf(GlobalPos.of(level.dimension(), lower));
+        if (door.isEmpty())
+            return InteractionResult.PASS;
+
+        var owner = VoidPocketState.getVoidPocketState(server.getLevel(VoidHeart.VOID_WORLD_KEY)).ownerAt(door.get());
+        if (owner.isEmpty() || !owner.get().equals(player.getUUID()))
+            return InteractionResult.PASS;
+
+        RiftKeys.close(server, door.get(), true);
+        return InteractionResult.SUCCESS_SERVER;
     }
 
     @Override

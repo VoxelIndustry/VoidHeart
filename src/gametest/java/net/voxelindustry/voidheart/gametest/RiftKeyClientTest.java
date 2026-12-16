@@ -11,6 +11,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -31,7 +32,7 @@ import net.voxelindustry.voidheart.common.world.pocket.VoidHeartData;
 
 /**
  * A Rift Key binds to a void door of its owner's pocket with real clicks, holding one flexion, raises a diaphane door out of thin air that leads both ways,
- * moves it on a later use, and collapses it when the pocket door is shut or broken.
+ * moves it on a later use, keeps villagers from pathing through it, and collapses it when the pocket door is shut or broken or its owner uses it.
  */
 public class RiftKeyClientTest implements FabricClientGameTest
 {
@@ -101,6 +102,7 @@ public class RiftKeyClientTest implements FabricClientGameTest
             checkTravel(context, server);
             checkReuse(context, server);
             checkShutDoor(context, server);
+            checkClosedByHand(context, server);
             checkBrokenDoor(context, server);
             checkInPocket(context, server);
         }
@@ -427,6 +429,66 @@ public class RiftKeyClientTest implements FabricClientGameTest
                 throw new AssertionError("Shutting the pocket door should collapse the entry, got " + minecraft.overworld().getBlockState(entry));
             if (heartData(minecraft).currentFlexionCount() != 1)
                 throw new AssertionError("A closed rift should keep its door's flexion");
+        });
+    }
+
+    /**
+     * A villager walking past an open entry paths round it rather than through its panel, and its owner shuts it by using it, which closes the rift and shuts the pocket door.
+     */
+    private void checkClosedByHand(ClientGameTestContext context, TestServerContext server)
+    {
+        var feet = PLATFORM.offset(0, 0, -2);
+        var entry = entryAt(feet);
+        server.runCommand("execute in minecraft:overworld run tp @a " + (feet.getX() + 0.5) + " " + feet.getY() + " " + (feet.getZ() + 0.5) + " 180 0");
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getCooldowns().removeCooldown(player.getCooldowns().getCooldownGroup(player.getMainHandItem()));
+        });
+        context.waitTicks(2);
+        use(context);
+        if (!server.computeOnServer(minecraft -> minecraft.overworld().getBlockState(entry).getBlock() instanceof RiftEntryBlock))
+            throw new AssertionError("The key should open a rift again once its door was shut");
+
+        var villager = server.computeOnServer(minecraft -> GameTestKit.spawn(minecraft, EntityTypes.VILLAGER, entry.getX() - 2.5, entry.getY(), entry.getZ() + 0.5));
+        GameTestKit.waitFor(context, server, 40, "The villager should land", minecraft -> villager.onGround());
+        server.runOnServer(minecraft ->
+        {
+            try
+            {
+                var path = villager.getNavigation().createPath(entry.east(2), 0);
+                if (path == null || !path.canReach())
+                    throw new AssertionError("A villager should find its way past the entry, got " + path);
+                for (int i = 0; i < path.getNodeCount(); i++)
+                {
+                    var node = path.getNodePos(i);
+                    if (node.equals(entry) || node.equals(entry.above()))
+                        throw new AssertionError("A villager's path should go round the entry, not through it, got " + node);
+                }
+            }
+            finally
+            {
+                villager.discard();
+            }
+        });
+
+        // The open panel stands along one side of the block, so aim at it rather than through the doorway. Facing aims from the feet, so the eyes look at its lower half
+        var panel = server.computeOnServer(minecraft ->
+                minecraft.overworld().getBlockState(entry).getShape(minecraft.overworld(), entry).bounds().getCenter().add(Vec3.atLowerCornerOf(entry)));
+        server.runCommand("execute in minecraft:overworld run tp @a " + (feet.getX() + 0.5) + " " + feet.getY() + " " + (feet.getZ() + 0.5)
+                + " facing " + panel.x + " " + (entry.getY() - 0.9) + " " + panel.z);
+        context.waitTicks(5);
+        use(context);
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            if (!minecraft.overworld().getBlockState(entry).isAir() || !minecraft.overworld().getBlockState(entry.above()).isAir())
+                throw new AssertionError("Using the entry should collapse it, got " + minecraft.overworld().getBlockState(entry));
+            if (!RiftPairs.get(minecraft).isEmpty())
+                throw new AssertionError("Using the entry should close the rift");
+            if (voidLevel(minecraft).getBlockState(door).getValue(DoorBlock.OPEN))
+                throw new AssertionError("Using the entry should shut the pocket door");
         });
     }
 
