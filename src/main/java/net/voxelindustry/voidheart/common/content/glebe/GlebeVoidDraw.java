@@ -33,21 +33,27 @@ final class GlebeVoidDraw
     {
         final BlockPos             at;
         final @Nullable UUID       pocket;
+        /** Under a creative well when grouped: draws nothing, and is fed only while a well still covers it. */
+        final boolean              well;
         final VoidDrawAccount      account = new VoidDrawAccount();
         final LongArrayList        cells   = new LongArrayList();
         int                        growing;
         int                        pouring;
 
-        Group(BlockPos at, @Nullable UUID pocket)
+        Group(BlockPos at, @Nullable UUID pocket, boolean well)
         {
             this.at = at;
             this.pocket = pocket;
+            this.well = well;
         }
     }
 
     private final Int2ObjectOpenHashMap<List<Group>> byPlanting = new Int2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<Group>      byCell     = new Long2ObjectOpenHashMap<>();
     private final Int2LongOpenHashMap                refreshed  = new Int2LongOpenHashMap();
+    /** The key grouping every cell under a creative well, kept apart from the fields and reserves the rest draw on. */
+    private static final Object WELL = new Object();
+
     /** Growth each pocket owner's reserve is owed in cell-ticks, short of a whole essence. */
     private final Object2LongOpenHashMap<UUID>       owed       = new Object2LongOpenHashMap<>();
 
@@ -83,10 +89,13 @@ final class GlebeVoidDraw
             var pos = BlockPos.of(position);
             Object key;
             UUID owner = null;
-            var pools = VoidEnergy.drawsFrom(level, pos);
-            if (!pools.isEmpty())
+            // A creative well feeds what it covers alone, whatever fields reach there too
+            var pools = CreativeSources.wells(level).covers(pos) ? null : VoidEnergy.drawsFrom(level, pos);
+            if (pools == null)
+                key = WELL;
+            else if (!pools.isEmpty())
                 key = pools;
-            else if (pockets != null && !pouring && !CreativeSources.wells(level).covers(pos))
+            else if (pockets != null && !pouring)
             {
                 // A pocket no field covers pays its growth from the owner's reserve
                 owner = pockets.ownerAt(pos).orElse(null);
@@ -95,10 +104,10 @@ final class GlebeVoidDraw
                 key = owner;
             }
             else
-                // Outside every field, or under a creative well that takes from no one: nothing to draw, so the place alone decides
+                // Outside every field: nothing to draw, so the place alone decides
                 continue;
             var found = owner;
-            var group = groups.computeIfAbsent(key, any -> new Group(pos, found));
+            var group = groups.computeIfAbsent(key, any -> new Group(pos, found, any == WELL));
             if (growing)
                 group.growing++;
             else
@@ -137,6 +146,8 @@ final class GlebeVoidDraw
 
     private void draw(ServerLevel level, Group group)
     {
+        if (group.well)
+            return;
         if (group.pocket != null)
         {
             long owing = owed.getLong(group.pocket) + group.growing;
@@ -155,6 +166,9 @@ final class GlebeVoidDraw
     boolean met(ServerLevel level, long position)
     {
         var group = probing ? null : byCell.get(position);
+        // A well taken away since the cell was grouped no longer feeds it, and nothing else was drawn for it meanwhile
+        if (group != null && group.well)
+            return CreativeSources.wells(level).covers(BlockPos.of(position));
         if (group != null && group.account.asked() > 0)
             return group.account.met(true);
         return couldGive(level, BlockPos.of(position));
