@@ -121,6 +121,7 @@
       "net.voxelindustry.voidheart.gametest.FightPartyClientTest",
       "net.voxelindustry.voidheart.gametest.BoundlessMemoriamClientTest",
       "net.voxelindustry.voidheart.gametest.CoalescenceClientTest",
+      "net.voxelindustry.voidheart.gametest.CoalescingPlinthClientTest",
       "net.voxelindustry.voidheart.gametest.SyntheticKernacianCoreClientTest",
       "net.voxelindustry.voidheart.gametest.SkinOfTheVoidClientTest",
       "net.voxelindustry.voidheart.gametest.VoidArmorLateModulesClientTest",

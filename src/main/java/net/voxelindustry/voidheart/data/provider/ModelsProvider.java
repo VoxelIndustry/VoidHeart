@@ -85,7 +85,7 @@ public class ModelsProvider extends FabricModelProvider
             "obsidian_shard", "pocket_wall", "portal_core", "portal_frame", "portal_frame_core", "portal_interior",
             "shatter_forge", "graven_shatter_forge", "stellar_shatter_forge", "void_altar", "void_amalgam", "void_conduit", "void_heart", "void_heart_block",
             "void_monolith", "void_monolith_cap", "void_pearl", "void_pillar", "voidstone_writhing",
-            "voidstone_writhing_blossom", "voidstone_writhing_maw", "void_key", "permeable_barrier_item", "knowledge_tablet", "knowledge_repository", "knowledge_column", "boundless_knowledge_column", "boundless_vessel", "coalesced_stillness", "coalesced_fiery", "coalesced_suffering", "coalesced_contravoid", "coalesced_void", "shoulder_eye", "permeable_barrier", "beam_focus",
+            "voidstone_writhing_blossom", "voidstone_writhing_maw", "void_key", "permeable_barrier_item", "knowledge_tablet", "knowledge_repository", "knowledge_column", "boundless_knowledge_column", "boundless_vessel", "coalesced_stillness", "coalesced_fiery", "coalesced_suffering", "coalesced_contravoid", "coalesced_void", "coalesced_offering", "shoulder_eye", "permeable_barrier", "beam_focus",
             "ravenous_relay", "ravenous_storage", "ravenous_storage_matrix", "cogitant", "meat_proxy", "void_loom",
             "athanor", "alembic", "crucible", "mending_altar", "dormant_treant", "blessed_cradle", "rune_pedestal"
     );
@@ -351,6 +351,14 @@ public class ModelsProvider extends FabricModelProvider
                 .put(TextureSlot.TOP, TextureMapping.getBlockTexture(VoidHeartBlocks.ASPECT_INTAKE, "_top"));
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(VoidHeartBlocks.ASPECT_INTAKE,
                 plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(VoidHeartBlocks.ASPECT_INTAKE, intakeTextures, generator.modelOutput))));
+
+        var plinth = net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent.COALESCING_PLINTH;
+        var plinthTextures = new TextureMapping()
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(plinth, "_side"))
+                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(VoidHeartBlocks.VOIDSTONE_POLISHED))
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(plinth, "_top"));
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(plinth,
+                plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(plinth, plinthTextures, generator.modelOutput))));
 
         var gravingTextures = new TextureMapping()
                 .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(RuneContent.GRAVING_TABLE, "_side"))

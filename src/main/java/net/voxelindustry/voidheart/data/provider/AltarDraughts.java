@@ -37,7 +37,8 @@ final class AltarDraughts
         stillness(6_000, "supreme_shielding_apparatus");
         stillness(1_000, "apparatus_ember_ward", "apparatus_arrow_ward", "apparatus_blast_ward", "apparatus_arcane_ward", "apparatus_grudge_ward",
                 "armor_night_vision", "void_key");
-        stillness(1_500, "apparatus_pulse_core", "apparatus_blink_core", "apparatus_stasis_core", "apparatus_mending_core", "hoard_coffer", "fold", "aspect_fold", "hoard_bag", "void_door");
+        stillness(1_500, "apparatus_pulse_core", "apparatus_blink_core", "apparatus_stasis_core", "apparatus_mending_core", "hoard_coffer", "fold", "aspect_fold", "hoard_bag", "void_door",
+                "coalescing_plinth");
         stillness(3_000, "azurium_spike", "fouled_azurium_spike", "armor_levitation",
                 "wrought_anchor", "armor_rune_mount", "armor_assault_staff");
         stillness(4_000, "deep_siphon", "rift_key", "boundless_vessel", "armor_inertial_anchor", "armor_walking_pylon", "reverse_field_fold");

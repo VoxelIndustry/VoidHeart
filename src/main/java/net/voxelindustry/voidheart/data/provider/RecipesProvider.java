@@ -508,6 +508,11 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
 
+            // A plinth raised round a vessel, to keep one standing under a pearl, raising empty ones and taking full ones down
+            offerAltarRecipe("coalescing_plinth", new ItemStack(CoalescenceContent.COALESCING_PLINTH), CoalescenceContent.BOUNDLESS_VESSEL,
+                    VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
+                    VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.MEMORIAM_SHARD);
+
             // The void blights, drawn from a contraption's design onto a blade the wielder already trusts, around a collapsing pearl's pull
             offerAltarRecipe("void_blight_rapier", VoidHeartItems.VOID_BLIGHT_RAPIER, Items.NETHERITE_SWORD,
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,

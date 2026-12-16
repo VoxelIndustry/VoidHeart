@@ -75,6 +75,9 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     private CrystalRecordings.@Nullable Ref recording;
 
     private @Nullable UUID owner;
+    private final CradleIntakeStorage intake = new CradleIntakeStorage(this);
+    private long    intakeCheckedAt = Long.MIN_VALUE;
+    private boolean intakeOpen;
     /** Whoever seeded the crystal growing now: a memoriam grows on their thought rather than the owner's. */
     private @Nullable UUID grower;
 
@@ -658,6 +661,44 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
             held += worthOf(bundle);
         while (!laid.isEmpty() && held > left)
             held -= worthOf(laid.removeLast());
+    }
+
+    /** What hoppers, pipes and inserters see: azurium in, while it pours into a pearl, and nothing out. */
+    public net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant> intake()
+    {
+        return intake;
+    }
+
+    /**
+     * Whether it takes azurium from a pipe now: its owner knows superfluid azurium and a mature pearl with room hangs in reach. Looked at once a tick at
+     * most, since hoppers ask often.
+     */
+    boolean takesPoured()
+    {
+        if (!(level instanceof ServerLevel server) || owner == null)
+            return false;
+        long now = server.getGameTime();
+        if (intakeCheckedAt != now)
+        {
+            intakeCheckedAt = now;
+            intakeOpen = Knowledge.hasCompleted(server.getServer(), owner, SuperfluidContent.RESEARCH)
+                         && SuperfluidPearls.nearestWithRoom(server, worldPosition) != null;
+        }
+        return intakeOpen;
+    }
+
+    /** Seeds what a pipe brought, as a hand would: the owner seeds it, and a whole bundle is remembered to give back as it is. */
+    void seedFromPipe(CradleIntake.Offer offer, ItemStack stack)
+    {
+        if (seed(offer.kind(), offer.worth(), offer.habit()) != CradleGrowth.Refusal.NONE)
+        {
+            // Something else seeded it first within the same tick: nothing is lost
+            if (level != null)
+                Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, stack);
+            return;
+        }
+        if (CrystalBundles.bundleOf(stack) != null)
+            lay(stack);
     }
 
     public void claim(UUID player)

@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
@@ -57,6 +58,8 @@ public final class CrystalContent
                 .sound(SoundType.STONE), (block, properties) -> new LoreBlockItem(block, properties, MODID + ".crystal_cradle.lore"));
 
         VoidHeartTiles.registerTile(CRYSTAL_CRADLE_TILE = FabricBlockEntityTypeBuilder.create(CrystalCradleTile::new, CRYSTAL_CRADLE).build(), "crystal_cradle");
+        // Hoppers and pipes seed a cradle pouring into a pearl, from any side
+        ItemStorage.SIDED.registerForBlockEntity((cradle, side) -> cradle.intake(), CRYSTAL_CRADLE_TILE);
 
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, Identifier.fromNamespaceAndPath(MODID, "copy_crystal_habit"), CopyCrystalHabitFunction.MAP_CODEC);
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(MODID, "habit_shaped"), HabitShapedRecipe.SERIALIZER);

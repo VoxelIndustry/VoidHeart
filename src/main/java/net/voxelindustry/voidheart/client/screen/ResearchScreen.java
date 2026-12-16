@@ -1025,6 +1025,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "column_total" -> wholeNumber(columns.total());
             case "recording_side" -> wholeNumber(net.voxelindustry.voidheart.common.content.recollection.BuildRecording.MAX_SIDE);
             case "press_amount" -> wholeNumber(net.voxelindustry.voidheart.common.energy.pearl.CoalescingPress.AMOUNT);
+            case "plinth_held" -> wholeNumber(net.voxelindustry.voidheart.common.content.coalescence.CoalescingPlinthTile.HELD);
             case "boundless_limit" -> wholeNumber(columns.boundlessLimit());
             case "searing_charges" -> wholeNumber(OilType.SEARING.charges());
             case "concussive_charges" -> wholeNumber(OilType.CONCUSSIVE.charges());

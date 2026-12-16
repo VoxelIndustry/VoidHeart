@@ -17,6 +17,9 @@
     },
     "fill=void": {
       "model": "voidheart:block/boundless_vessel_void"
+    },
+    "fill=offering": {
+      "model": "voidheart:block/boundless_vessel_offering"
     }
   }
 }
