@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/ascended_orichalcum_ingot"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_vicious_orichalcum_ingot": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:vicious_orichalcum_ingot"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_vicious_orichalcum_ingot"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/ascended_orichalcum_ingot"
+    ]
+  }
+}

@@ -35,7 +35,7 @@ import java.util.stream.Stream;
 public class HabitShapedRecipe extends ShapedRecipe
 {
     /** The habits a result made this way carries: those that change a Rubrum Cell. */
-    public static final Set<CrystalHabit> CARRIED = Set.of(CrystalHabit.SEARING, CrystalHabit.STILL, CrystalHabit.WRUNG);
+    public static final Set<CrystalHabit> CARRIED = Set.of(CrystalHabit.SEARING, CrystalHabit.STILL, CrystalHabit.WRUNG, CrystalHabit.VERDANT);
 
     public static final MapCodec<HabitShapedRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Recipe.CommonInfo.MAP_CODEC.forGetter(recipe -> recipe.commonInfo),

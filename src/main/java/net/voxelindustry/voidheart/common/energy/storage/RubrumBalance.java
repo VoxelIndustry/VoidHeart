@@ -57,6 +57,12 @@ public final class RubrumBalance
     /** The most harm a Wrung cell banks ahead of taking it in, about 10 seconds' worth. */
     public static final long   WRUNG_BANK       = WRUNG_RATE * 200;
 
+    /** What a Verdant cell in a socket takes in a tick while a ripe, fed glebe cell stands within {@link #VERDANT_REACH}, far below what a socket moves. */
+    public static final long   VERDANT_TRICKLE  = 4;
+    public static final float  VERDANT_REACH    = 8;
+    /** How often a socket holding a Verdant cell looks for a glebe near it. */
+    public static final int    VERDANT_TICKS    = 40;
+
     private RubrumBalance()
     {
     }

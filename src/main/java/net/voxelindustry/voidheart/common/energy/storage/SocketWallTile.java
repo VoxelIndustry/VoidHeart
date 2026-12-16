@@ -34,6 +34,8 @@ public class SocketWallTile extends TileBase implements HarmDrinker, IVoidHolder
     private final Activity[]  activities = new Activity[SocketWallGeometry.SLOTS];
     /** Harm each Wrung cell has banked and not yet taken in. */
     private final long[]      wrungBanks = new long[SocketWallGeometry.SLOTS];
+    /** Whether a glebe grows near enough to feed a Verdant cell, looked for every {@link RubrumBalance#VERDANT_TICKS}. Not saved. */
+    private boolean           glebeNear;
     /** Each cell's charge as last sent to clients: cells can charge and discharge at once and leave the total unchanged. */
     private final long[]      syncedCharges = new long[SocketWallGeometry.SLOTS];
 
@@ -73,8 +75,21 @@ public class SocketWallTile extends TileBase implements HarmDrinker, IVoidHolder
         poweredKnown = true;
         var changedActivity = false;
         var wrung = false;
+        if (Math.floorMod(level.getGameTime() + worldPosition.hashCode(), RubrumBalance.VERDANT_TICKS) == 0)
+            glebeNear = java.util.Arrays.stream(cells).anyMatch(stack -> !stack.isEmpty() && CrystalBundles.habitOf(stack) == CrystalHabit.VERDANT)
+                        && CellHabits.glebeNear(level, worldPosition);
         for (var slot = 0; slot < cells.length; slot++)
         {
+            if (!cells[slot].isEmpty())
+            {
+                var charge = RubrumCellItem.charge(cells[slot]);
+                var trickled = CellHabits.trickle(CrystalBundles.habitOf(cells[slot]), glebeNear, charge);
+                if (trickled > 0)
+                {
+                    RubrumCellItem.setCharge(cells[slot], charge + trickled);
+                    setChanged();
+                }
+            }
             if (isWrung(slot))
             {
                 wrung = true;

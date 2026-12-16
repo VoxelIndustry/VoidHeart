@@ -79,7 +79,7 @@ public final class AbominationScenes
         return AbominationContent.WIND_CHIME.defaultBlockState().setValue(WindChimeBlock.FACING, FACING).setValue(WindChimeBlock.HALF, half);
     }
 
-    private static void placeChime(Scene.Builder scene, int offset)
+    static void placeChime(Scene.Builder scene, int offset)
     {
         scene.place(offset, ORIGIN, chime(DoubleBlockHalf.LOWER));
         scene.place(offset, ORIGIN.above(), chime(DoubleBlockHalf.UPPER));
@@ -91,7 +91,7 @@ public final class AbominationScenes
     }
 
     /** The maker throwing a filled jar down and the creature in it standing up where it lands. */
-    private static void letOut(Scene.Builder scene, int offset, AbominationDesign design, Vec3 maker, Vec3 spot)
+    static void letOut(Scene.Builder scene, int offset, AbominationDesign design, Vec3 maker, Vec3 spot)
     {
         scene.flight(offset, 12, scene.at(offset + 12), GlassJarItem.picturing(design), maker.add(HAND), spot.add(0, 0.3, 0));
         scene.click(offset + 10, spot.add(0, 0.1, 0));

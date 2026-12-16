@@ -9,15 +9,18 @@
     "voidheart:boundless_archive"
   ],
   "unlocks": [
-    "voidheart:boundless_vessel"
+    "voidheart:boundless_vessel",
+    "voidheart:coalescing_plinth"
   ],
   "recipes": [
-    "voidheart:altar/boundless_vessel"
+    "voidheart:altar/boundless_vessel",
+    "voidheart:altar/coalescing_plinth"
   ],
   "pages": [
     "voidheart:coalesced_stillness",
     "voidheart:coalesced_fiery",
-    "voidheart:coalesced_suffering"
+    "voidheart:coalesced_suffering",
+    "voidheart:coalesced_offering"
   ],
   "clues": [
     "voidheart:memoriam_shard"

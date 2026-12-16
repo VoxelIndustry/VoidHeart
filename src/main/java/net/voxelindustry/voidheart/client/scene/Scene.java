@@ -605,6 +605,15 @@ public record Scene(Identifier id, List<Step> steps, List<Cue> cues, List<Place>
             return this;
         }
 
+        /** A made creature that falls at a moment, as a slain one does. */
+        public Builder abomination(Moment from, AbominationDesign body, Vec3 start, List<Leg> legs, Vec3 faces, List<Moment> blows, List<Bout> bouts,
+                                   Moment falls)
+        {
+            cues.add(new Creature(from, Abomination.typeOf(body.size()), start, List.copyOf(legs), faces, List.copyOf(blows), falls, Map.of(),
+                    List.copyOf(bouts), body));
+            return this;
+        }
+
         public Builder spell(int offset, Moment to, Shape shape, Vec3 start, Vec3 end, float size, int rgb, int glyph)
         {
             cues.add(new Spell(at(offset), to, shape, start, end, size, rgb, glyph));

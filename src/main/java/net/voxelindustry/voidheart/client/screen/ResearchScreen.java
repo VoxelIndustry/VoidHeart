@@ -319,6 +319,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private @org.jspecify.annotations.Nullable Identifier openingPage;
     /** The research a screen read away from any repository opens on, once its tree is known. */
     private @org.jspecify.annotations.Nullable Identifier openingResearch;
+    private @org.jspecify.annotations.Nullable Identifier openingLitany;
     private long                       openingSince;
     /** How long a screen read from afar waits for the snapshot to show what it was opened on. */
     private static final long          OPENING_WAIT_MILLIS = 2000;
@@ -347,6 +348,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public static boolean readResearch(Identifier research)
     {
         return openReading(screen -> screen.openingResearch = research);
+    }
+
+    /**
+     * Opens the research away from any repository on a litany's page, as the read key does for the litany pinned to the screen.
+     */
+    public static boolean readLitany(Identifier litany)
+    {
+        return openReading(screen -> screen.openingLitany = litany);
     }
 
     /** Opens a screen read away from any repository, told before it is shown what to open on. */
@@ -463,8 +472,19 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
      */
     private void open()
     {
-        if (openingResearch == null && openingPage == null)
+        if (openingResearch == null && openingPage == null && openingLitany == null)
             return;
+        // Its page opens once the research teaching it is in sight
+        if (openingLitany != null)
+        {
+            var litany = openingLitany;
+            var owner = tree.entrySet().stream().filter(entry -> entry.getValue().litanies().contains(litany)).map(Map.Entry::getKey).sorted().findFirst();
+            if (owner.isPresent() && stateOf(owner.get(), tree.get(owner.get())) != NodeState.HIDDEN)
+            {
+                openLitanyPage(litany);
+                openingLitany = null;
+            }
+        }
         if (openingResearch != null && tree.containsKey(openingResearch) && stateOf(openingResearch, tree.get(openingResearch)) != NodeState.HIDDEN)
         {
             showOnMap(openingResearch);
@@ -493,6 +513,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             openingResearch = null;
             openingPage = null;
+            openingLitany = null;
         }
     }
 
@@ -1025,6 +1046,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "column_total" -> wholeNumber(columns.total());
             case "recording_side" -> wholeNumber(net.voxelindustry.voidheart.common.content.recollection.BuildRecording.MAX_SIDE);
             case "press_amount" -> wholeNumber(net.voxelindustry.voidheart.common.energy.pearl.CoalescingPress.AMOUNT);
+            case "plinth_held" -> wholeNumber(net.voxelindustry.voidheart.common.content.coalescence.CoalescingPlinthTile.HELD);
             case "boundless_limit" -> wholeNumber(columns.boundlessLimit());
             case "searing_charges" -> wholeNumber(OilType.SEARING.charges());
             case "concussive_charges" -> wholeNumber(OilType.CONCUSSIVE.charges());
@@ -1153,6 +1175,16 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 constellation -> true, ResearchScreen::notYetFound);
     }
 
+    /** Whether a research teaching the litany is in the reader's own sight, so a pinned litany shows nothing of one still hidden from them. */
+    static boolean litanyInSight(Identifier litany)
+    {
+        var level = Minecraft.getInstance().level;
+        if (level == null)
+            return false;
+        var tree = Knowledge.tree(level.registryAccess());
+        return tree.entrySet().stream().anyMatch(entry -> entry.getValue().litanies().contains(litany) && ownState(entry.getKey(), entry.getValue()) != NodeState.HIDDEN);
+    }
+
     private void openPage(Identifier item)
     {
         itemPage(item).ifPresent(page ->
@@ -1228,8 +1260,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (owner.isEmpty() || shape.isEmpty())
             return;
         var cast = Litanies.castOf(litany);
-        pages.push(ResearchItemPage.litany(font, litany, Litanies.name(litany), tree.get(owner.get()).constellation(), shape.get().value(),
-                cast == null ? null : cast.example(), () -> litanyText(litany)));
+        var page = ResearchItemPage.litany(font, litany, Litanies.name(litany), tree.get(owner.get()).constellation(), shape.get().value(),
+                cast == null ? null : cast.example(), () -> litanyText(litany));
+        page.pinnable(!visiting() || visit.reach().contains(owner.get()));
+        pages.push(page);
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
     }
 
@@ -1767,7 +1801,20 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     /** Whether the pinned page shows on its glyph, over a mate's tree as over the reader's own, since the pin is the reader's either way. */
     private boolean pinnedShown()
     {
-        return PinnedPage.pinned() != null;
+        return PinnedPage.anyPinned();
+    }
+
+    /** What stands for the pinned page on its glyph: the item, or a staff for a litany. */
+    private static ItemStack pinnedIcon()
+    {
+        var item = PinnedPage.pinned();
+        return item == null ? new ItemStack(RuneContent.RUNE_STAFF) : new ItemStack(BuiltInRegistries.ITEM.getValue(item));
+    }
+
+    private static Component pinnedName()
+    {
+        var litany = PinnedPage.pinnedLitany();
+        return litany != null ? Litanies.name(litany) : pinnedIcon().getHoverName();
     }
 
     private void extractPinnedGlyph(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
@@ -1775,7 +1822,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         if (!pinnedShown())
             return;
         var glyph = pinnedGlyph();
-        graphics.item(new ItemStack(BuiltInRegistries.ITEM.getValue(PinnedPage.pinned())), glyph.x(), glyph.y());
+        graphics.item(pinnedIcon(), glyph.x(), glyph.y());
         if (!glyph.contains(mouseX, mouseY))
             graphics.fill(glyph.x(), glyph.y(), glyph.x() + GLYPH_SIZE, glyph.y() + GLYPH_SIZE, GLYPH_DIM);
         // The pin's teal mark, as on the page that pinned it
@@ -2390,7 +2437,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         else if (!visiting() && !discoveriesOpen && discoveryGlyph().contains(mouseX, mouseY))
             wrappedTooltip(graphics, font, List.of(Component.translatable("voidheart.research.discoveries")), mouseX, mouseY);
         else if (pinnedShown() && pinnedGlyph().contains(mouseX, mouseY))
-            wrappedTooltip(graphics, font, List.of(new ItemStack(BuiltInRegistries.ITEM.getValue(PinnedPage.pinned())).getHoverName(),
+            wrappedTooltip(graphics, font, List.of(pinnedName(),
                     Component.translatable("voidheart.page.unpin").withColor(MUTED_COLOR)), mouseX, mouseY);
         else if (!reading && !covenantOpen && covenantGlyph().contains(mouseX, mouseY))
         {
@@ -2523,8 +2570,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 pages.pop();
             else if (pages.peek().overPin(event.x(), event.y()))
             {
-                PinnedPage.toggle(pages.peek().item());
-                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, PinnedPage.isPinned(pages.peek().item()) ? 1.4F : 0.8F));
+                pages.peek().togglePin();
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, pages.peek().pinnedNow() ? 1.4F : 0.8F));
             }
             else
                 pages.peek().linkAt(event.x(), event.y()).ifPresent(this::openPage);
@@ -2577,7 +2624,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
         if (pinnedShown() && pinnedGlyph().contains(event.x(), event.y()))
         {
-            PinnedPage.toggle(PinnedPage.pinned());
+            PinnedPage.unpin();
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.8F));
             lastClicked = null;
             return true;
@@ -3052,6 +3099,12 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public int[] pagePinPosition()
     {
         return pages.peek().pinPosition();
+    }
+
+    /** The middle of the first temper shard on the litany's page open, if it shows any. */
+    public Optional<int[]> pageCrystalPosition()
+    {
+        return pages.peek().crystalPosition();
     }
 
     public int[] pageSlotPosition(Identifier item)

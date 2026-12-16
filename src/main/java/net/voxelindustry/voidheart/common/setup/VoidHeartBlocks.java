@@ -799,6 +799,8 @@ public class VoidHeartBlocks
                 .lightLevel(state -> 5)
                 .pushReaction(PushReaction.IMMOVEABLE)
                 .sound(SoundType.AMETHYST_CLUSTER), false);
+        // Always open, so walkers would take it for a doorway and stick on its panel, which stands free of any wall
+        LandPathTypeRegistry.register(RIFT_ENTRY, PathType.BLOCKED, null);
 
         OLD_ANCHOR = registerBlock("old_anchor", OldAnchorBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)

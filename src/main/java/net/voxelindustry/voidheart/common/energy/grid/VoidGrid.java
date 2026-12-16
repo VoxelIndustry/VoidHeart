@@ -71,6 +71,8 @@ public final class VoidGrid
 
     private final Map<BlockPos, AzuriumPylonTile> pylons = new HashMap<>();
     private final VoidGridLedger                  ledger = new VoidGridLedger();
+    /** The pylons of the last layout whose bundle grew Verdant. */
+    private List<GridLayout.Pylon>                verdant = List.of();
 
     private boolean dirty = true;
     private long    lastRebuild;
@@ -205,6 +207,22 @@ public final class VoidGrid
         return false;
     }
 
+    /**
+     * Whether a Verdant bundle's field covers the position, where glebes feed as if on a ley line. Reads the last layout, so it never waits on a rebuild.
+     */
+    public static boolean inVerdantField(ServerLevel level, BlockPos pos)
+    {
+        var grid = GRIDS.get(level);
+        if (grid == null)
+            return false;
+        for (var pylon : grid.verdant)
+        {
+            if (pylon.covers(pos))
+                return true;
+        }
+        return false;
+    }
+
     public VoidGridLedger ledger()
     {
         return ledger;
@@ -252,6 +270,7 @@ public final class VoidGrid
             found.add(new GridLayout.Pylon(pos, bundlePos, bundle.radius(), bundle.cap(), clear, PylonBundle.isScoured(level, bundlePos)));
         }
         var layout = GridLayout.link(found, (a, b) -> inSight(level, a, b));
+        verdant = found.stream().filter(pylon -> !pylon.lantern() && PylonBundle.isVerdant(level, pylon.bundle())).toList();
 
         // Deep fields reach on through the open portals they hold
         var reaches = new ArrayList<DeepReach.Reach>();

@@ -13,8 +13,8 @@ local RAMPS = {
   memoriam = { 0xA63C1C, 0xCC5A18, 0xF28313, 0xFFB433, 0xFFE173, 0xFFFAC2, 0xFFFFEB },
 }
 local TAKEN = {
-  azurium  = { "clear", "deep", "fouled", "scoured", "searing", "still" },
-  rubrum   = { "fouled", "scoured", "searing", "still", "wrung" },
+  azurium  = { "clear", "deep", "fouled", "scoured", "searing", "still", "verdant" },
+  rubrum   = { "fouled", "scoured", "searing", "still", "wrung", "verdant" },
   memoriam = { "deep", "fouled", "scoured", "wrung" },
 }
 
@@ -53,6 +53,9 @@ local STILL_FRAMES = 8
 -- Wrung: twisted shading and rust stains
 local WRUNG_DARK, WRUNG_RED = rgb(0x3A0E10), rgb(0x9A1E1E)
 local RUSTS = { rgb(0x4E2010), rgb(0x7E3818), rgb(0xA8582A) }
+-- Verdant: greened toward moss, a tangle of fine dark roots rising through it from its foot, flecks of leaf on its tops
+local MOSS, ROOT, LEAF, LEAF_LIGHT = rgb(0x3E6B2E), rgb(0x2A1C10), rgb(0x6FAE3C), rgb(0xB8E07A)
+local VEIN_GREEN = rgb(0x24461A)
 
 local function analyse(path)
   local sprite = app.open(path)
@@ -120,10 +123,39 @@ local function above(px, w, x, y)
   return n
 end
 
+-- Verdant's roots: fine walks rising from the crystal's foot and branching as they climb, kept inside its body, never along its rim
+local function rootTangle(px, dist, w, h)
+  local roots = {}
+  local function walk(x, y, steps, salt, depth)
+    for i = 0, steps - 1 do
+      local k = y * w + x
+      if not px[k] or dist[k] < 2 then return end
+      roots[k] = true
+      if depth < 2 and hash(x, y, salt + 7) < 0.14 then walk(x + (hash(x, y, salt + 9) < 0.5 and -1 or 1), y, steps - i - 1, salt + 13, depth + 1) end
+      local turn = hash(x, y, salt)
+      local nx = x + (turn < 0.3 and -1 or (turn > 0.7 and 1 or 0))
+      local ny = y - (hash(x, y, salt + 3) < 0.8 and 1 or 0)
+      if ny == y and nx == x then ny = y - 1 end
+      if ny < 0 or nx < 0 or nx >= w then return end
+      x, y = nx, ny
+    end
+  end
+  -- From every few columns' lowest inner pixel
+  for x = 1, w - 2 do
+    if hash(x, 0, 87) < 0.34 then
+      local y = h - 1
+      while y > 0 and not (px[y * w + x] and dist[y * w + x] >= 2) do y = y - 1 end
+      if px[y * w + x] then walk(x, y, math.floor(h * 0.8), 90 + x, 0) end
+    end
+  end
+  return roots
+end
+
 local function paint(habit, kind, px, w, h, frame)
   local ramp = RAMPS[kind]
   local dist = distances(px, w, h)
   local out = {}
+  local roots = habit == "verdant" and rootTangle(px, dist, w, h) or nil
   for y = 0, h - 1 do
     for x = 0, w - 1 do
       local k = y * w + x
@@ -184,6 +216,18 @@ local function paint(habit, kind, px, w, h, frame)
           c = mix(mix(rgb(ramp[twisted + 1]), WRUNG_DARK, 0.3), WRUNG_RED, 0.15)
           local n = (hash(x // 3, y // 3, 51) + hash((x + 1) // 3, (y + 2) // 3, 52)) / 2
           if n < 0.32 then c = mix(c, RUSTS[1 + math.floor(t * 2.99)], 0.8) end
+        elseif habit == "verdant" then
+          -- Rubrum keeps its red under green veins, since moss over red reads as mud; azurium greens through
+          local red = kind == "rubrum"
+          c = mix(base, MOSS, red and 0.12 or 0.3 + 0.2 * (1 - t))
+          -- A tangle of fine roots through the body, each lit on its right as a root standing in the crystal
+          if roots[k] then
+            c = mix(c, red and VEIN_GREEN or ROOT, 0.8)
+          elseif roots[k - 1] and d >= 2 then
+            c = mix(c, red and LEAF or MOSS, 0.35)
+          end
+          local a = above(px, w, x, y)
+          if a == 0 and hash(x, y, 83) < 0.45 then c = LEAF_LIGHT elseif a == 1 and hash(x, y, 84) < 0.3 then c = LEAF end
         end
         if c then out[k] = c end
       end
@@ -247,13 +291,14 @@ end
 
 -- Rubrum Cells carry the habit of the bundle sealed in them. Only the shard column is redrawn: its lit part in the habit's look, with the habit's
 -- brightest colour at the fill line, and its unlit part tinted so even an empty cell shows its habit
-local CELL_HABITS = { "searing", "still", "wrung" }
+local CELL_HABITS = { "searing", "still", "wrung", "verdant" }
 local CELL_LEVELS = { "empty", "third", "two_thirds", "full" }
 local CELL_UNLIT = { [0x5A1230] = 0, [0x7A1637] = 1 }
 local CELL_DARK = {
   searing = { rgb(0x2E1712), rgb(0x4A2416) },
   still   = { rgb(0x16323A), rgb(0x24505A) },
   wrung   = { rgb(0x2C0B0D), rgb(0x4A1414) },
+  verdant = { rgb(0x1A2A14), rgb(0x2A4220) },
 }
 
 local function cellPixel(habit, x, y, base, t, top)
@@ -262,6 +307,12 @@ local function cellPixel(habit, x, y, base, t, top)
     if top then return EMBERS[1] end
     local c = mix(base, EMBERS[2 + (y % 2)], 0.55)
     if hash(x, y, 71) < 0.3 then c = EMBERS[2] end
+    return c
+  elseif habit == "verdant" then
+    -- Green rising up the column, rooted dark at the bottom, a leaf at the fill line
+    if top then return LEAF_LIGHT end
+    local c = mix(base, LEAF, 0.6)
+    if hash(x, y, 75) < 0.25 then c = mix(c, ROOT, 0.5) end
     return c
   elseif habit == "still" then
     if top then return RIME end

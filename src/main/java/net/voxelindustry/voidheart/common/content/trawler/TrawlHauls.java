@@ -43,11 +43,14 @@ import org.jspecify.annotations.Nullable;
 
 import net.voxelindustry.voidheart.common.content.creation.CreationContent;
 import net.voxelindustry.voidheart.common.content.creation.CreationStrandItem;
+import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
+import net.voxelindustry.voidheart.common.content.glebe.WildStock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.SplittableRandom;
 import java.util.TreeMap;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -585,6 +588,11 @@ public final class TrawlHauls extends SavedData
             int strands = HarvestYield.strands(harvest.address().difficulty(), level.getRandom().nextDouble());
             if (strands > 0)
                 gives.add(CreationStrandItem.fresh(new ItemStack(CreationContent.STRAND_OF_CREATION, strands), level.getGameTime()));
+            // Rolled only where the theme grows flora, so a harvest without leaves the level's random as it was
+            var theme = harvest.address().theme();
+            var flora = HarvestYield.flora(theme).isEmpty() ? null : HarvestYield.scion(theme, level.getRandom().nextDouble());
+            if (flora != null)
+                gives.add(ScionItem.of(WildStock.cut(flora, new SplittableRandom(level.getRandom().nextLong()))));
             gives.addAll(harvest.spoils());
             harvest = new Harvest(harvest.trawler(), harvest.address(), harvest.done(), List.of(), true, gives);
             state.replace(state.harvestAt(trawler), harvest);

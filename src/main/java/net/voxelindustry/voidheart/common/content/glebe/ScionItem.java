@@ -103,6 +103,10 @@ public class ScionItem extends Item
         var genome = genome(stack);
         for (var locus : Locus.values())
             tooltip.accept(Component.translatable(traitKey(genome.expressed(locus))).withStyle(ChatFormatting.GRAY));
+        // Laid at the organ, which frames take it as a graft: flesh only a strain that suits meat
+        boolean meat = net.voxelindustry.voidheart.common.content.abomination.GraftRules.fits(
+                net.voxelindustry.voidheart.common.content.abomination.BuiltInForm.FLESH, genome);
+        tooltip.accept(Component.translatable(MODID + ".scion.graft." + (meat ? "flesh" : "earth")).withStyle(ChatFormatting.DARK_GREEN));
     }
 
     public static String traitKey(Allele allele)

@@ -180,7 +180,7 @@ Identifier soak = registrar.runeEffect("soak", new RuneEffectHandler() { ... });
 ```
 
 **Limits and text:**
-- VoidHeart holds at most 64 glyphs, its own forty included, so register only those you need.
+- VoidHeart holds at most 64 glyphs, its own forty-four included, so register only those you need.
 - A glyph is only known once a research lists it in `glyphs`.
 - Its text keys are:
   - `<modid>.glyph.<path>` for its name;
@@ -252,7 +252,7 @@ registrar.abominationPart("barnacle_crust", PartDefinition.of(1, Identifier.from
 - **`PartStats`:** health, damage and speed factors, plus added armour and knockback resistance. These are applied after everything else.
 - **`PartAbilities` (optional):** acts each tick, and after each of the body's blows lands.
 
-**Limits and text:** VoidHeart holds at most 64 parts, its own sixteen included. A part is named by `<modid>.abomination.part.<path>`.
+**Limits and text:** VoidHeart holds at most 64 parts, its own seventeen included. A part is named by `<modid>.abomination.part.<path>`.
 
 **Its look** is registered on the client, as boxes laid on the torso or head:
 

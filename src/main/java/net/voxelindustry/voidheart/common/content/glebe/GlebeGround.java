@@ -17,4 +17,10 @@ public interface GlebeGround
 
     /** Whether what this feed allele needs is present at the position. */
     boolean fed(long position, Allele feed);
+
+    /** Whether a fed cell here ripens faster than its feed alone would have it, as a Void-fed cell whose draw is met does. */
+    default boolean quickened(long position, Allele feed)
+    {
+        return false;
+    }
 }

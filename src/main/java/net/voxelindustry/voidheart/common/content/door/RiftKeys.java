@@ -28,7 +28,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Binding Rift Keys to their owner's pocket doors, opening rifts out of thin air and closing them.
- * A rift closes when its pocket door is shut or broken, when its entry is gone, or when its key opens a new one.
+ * A rift closes when its pocket door is shut or broken, when its owner shuts its entry or the entry is gone, or when its key opens a new one.
  */
 public final class RiftKeys
 {

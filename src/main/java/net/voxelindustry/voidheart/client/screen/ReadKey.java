@@ -55,9 +55,16 @@ public final class ReadKey
     private static boolean              buttonHeld;
     private static @Nullable Target     target;
 
-    /** What the key is held over: an item, or a research a toast just announced. */
-    private record Target(Identifier id, boolean research)
+    /** What the key is held over: an item, a research a toast just announced, or the pinned litany. */
+    private record Target(Identifier id, Kind kind)
     {
+    }
+
+    private enum Kind
+    {
+        ITEM,
+        RESEARCH,
+        LITANY
     }
 
     private ReadKey()
@@ -126,7 +133,13 @@ public final class ReadKey
             spent = true;
             var reading = target;
             reset();
-            if (reading.research() ? ResearchScreen.readResearch(reading.id()) : ResearchScreen.read(reading.id()))
+            boolean opened = switch (reading.kind())
+            {
+                case ITEM -> ResearchScreen.read(reading.id());
+                case RESEARCH -> ResearchScreen.readResearch(reading.id());
+                case LITANY -> ResearchScreen.readLitany(reading.id());
+            };
+            if (opened)
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1));
         }
     }
@@ -167,22 +180,44 @@ public final class ReadKey
             // A research just finished, its toast naming the key, is what the player was told the key reads
             var announced = ResearchToast.showingResearch();
             if (announced != null)
-                return new Target(announced, true);
+                return new Target(announced, Kind.RESEARCH);
             var fromBlock = readable(blockInSight(minecraft));
             var item = fromBlock != null ? fromBlock : readable(minecraft.player.getItemInHand(InteractionHand.MAIN_HAND));
             // Over nothing it reads, the key opens the page pinned to the screen
             if (item == null)
-                item = PinnedPage.readable();
-            return item == null ? null : new Target(item, false);
+                return pinned();
+            return new Target(item, Kind.ITEM);
         }
         // The creative search and the recipe book's take the keyboard without being the screen's focused widget
         if (screen instanceof ResearchScreen || screen.getFocused() instanceof EditBox || screen.isInputCaptured() || ReiFocus.typing())
             return null;
         var item = readable(hoveredIn(minecraft, screen));
         // Over nothing it reads, the page pinned beside the inventory
-        if (item == null && pinnedBeside(screen))
-            item = PinnedPage.readable();
-        return item == null ? null : new Target(item, false);
+        if (item != null)
+            return new Target(item, Kind.ITEM);
+        // Over nothing it reads, the litany pinned beside the inventory or the Graving Table
+        if (PinnedPage.pinnedLitany() != null)
+            return litanyBeside(screen) ? pinned() : null;
+        return pinnedBeside(screen) ? pinned() : null;
+    }
+
+    /** The page pinned to the screen, an item's or a litany's, if the research still has something to say of it. */
+    private static @Nullable Target pinned()
+    {
+        var litany = PinnedPage.readableLitany();
+        if (litany != null)
+            return new Target(litany, Kind.LITANY);
+        var item = PinnedPage.readable();
+        return item == null ? null : new Target(item, Kind.ITEM);
+    }
+
+    /** Whether the pinned litany's card is drawn with this screen: beside the Graving Table, or left of a container's panel with room for it. */
+    private static boolean litanyBeside(Screen screen)
+    {
+        if (screen instanceof GravingScreen)
+            return true;
+        return screen instanceof AbstractContainerScreen<?> container && !(screen instanceof HoardScreen hoard && hoard.getMenu().isWorks())
+               && ((ContainerScreenHoveredSlotAccessor) container).voidheart$leftPos() >= LitanyCard.WIDTH + 8;
     }
 
     /** Whether the pinned card is drawn beside this screen, as PinnedPage draws it: left of a container's panel with room for it. */

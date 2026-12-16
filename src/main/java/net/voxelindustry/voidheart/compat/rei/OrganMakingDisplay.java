@@ -84,6 +84,8 @@ public class OrganMakingDisplay extends BasicDisplay
                 continue;
             displays.add(partPage(EntryIngredients.of(reagent), reagent.part()));
         }
+        // A graft is paid with a scion of the strain it grows
+        displays.add(partPage(EntryIngredients.of(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION), AbominationPart.GRAFT));
         // An addon's part is paid for by a tag of its own
         for (var part : AbominationPart.all())
             if (part.kind() == null && part.reagents() != null)
@@ -100,7 +102,8 @@ public class OrganMakingDisplay extends BasicDisplay
     private static OrganMakingDisplay partPage(EntryIngredient reagent, AbominationPart part)
     {
         var size = part == AbominationPart.SADDLE_BACK ? FrameSize.MEDIUM : FrameSize.SMALL;
-        var wearing = new AbominationDesign(size, FrameForm.FLESH, size == FrameSize.SMALL ? BloodTier.MAKER : BloodTier.QUICKENED,
+        // Only an earth body takes any graft
+        var wearing = new AbominationDesign(size, part == AbominationPart.GRAFT ? FrameForm.EARTH : FrameForm.FLESH, size == FrameSize.SMALL ? BloodTier.MAKER : BloodTier.QUICKENED,
                 part == AbominationPart.LEGS ? List.of(part) : List.of(AbominationPart.LEGS, part), Set.of(),
                 part == AbominationPart.SADDLE_BACK ? Calling.MOUNT : Calling.COMPANION, PICTURE_SEED + 16 + part.index());
         return new OrganMakingDisplay(List.of(reagent), List.of(EntryIngredients.of(GlassJarItem.picturing(wearing))), "part/" + part.id());

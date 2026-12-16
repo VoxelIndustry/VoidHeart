@@ -13,14 +13,16 @@ public enum StationKind
     /** An athanor, its Officiant standing under the aspect intake. */
     ATHANOR,
     /** A stonecutter, cutting a batch of one stone at once. */
-    STONECUTTER;
+    STONECUTTER,
+    /** A Trellis, its Officiant gathering fruit and sap from the ripe glebe cells within its reach. */
+    GLEBE;
 
     /**
      * @return whether a craft is over once laid out, its result going straight back, as at a crafting table or a stonecutter
      */
     public boolean isInstant()
     {
-        return this == TABLE || this == STONECUTTER;
+        return this == TABLE || this == STONECUTTER || this == GLEBE;
     }
 
     /**

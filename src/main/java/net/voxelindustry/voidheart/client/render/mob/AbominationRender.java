@@ -106,14 +106,35 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
     /** Bodies baked so far, by packed design and seed. */
     private static final Map<Key, AbominationModel> MODELS = new HashMap<>();
 
-    private record Key(int design, long parts, long seed)
+    private record Key(int design, long parts, long seed, long graft)
     {
     }
 
+    /** Graft growths baked so far, by the same keys; empty for a body growing none. */
+    private static final Map<Key, java.util.Optional<AbominationModel>> GROWTHS = new HashMap<>();
+    /** The graft sheet, its growth region painted pale so a strain's feed tints it, and the veins a root graft shows under the hide. */
+    public static final Identifier GRAFT_SHEET = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/graft/growth.png");
+    public static final Identifier ROOT_VEINS  = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/graft/root_veins.png");
+    /** In flesh the growth is sinew and knotted meat of its own colours, and the veins stand dark and raised against the red hide. */
+    public static final Identifier GRAFT_SHEET_FLESH = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/graft/growth_flesh.png");
+    public static final Identifier ROOT_VEINS_FLESH  = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/graft/root_veins_flesh.png");
+    /** How much of its strain's colour a flesh graft keeps, washed toward white so the meat's own colour leads. */
+    private static final float FLESH_TINT_WASH = 0.7F;
+    /** How far a root graft's veins are washed toward white from their strain's colour. */
+    private static final float VEIN_WASH = 0.55F;
+
     public static void register()
     {
-        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> MODELS.clear());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(MODELS::clear));
+        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) ->
+        {
+            MODELS.clear();
+            GROWTHS.clear();
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
+        {
+            MODELS.clear();
+            GROWTHS.clear();
+        }));
     }
 
     public AbominationRender(EntityRendererProvider.Context context, FrameSize size)
@@ -145,6 +166,15 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
                             state, -1, 1);
                 if (state.patched > 0 && state.design.form() == FrameForm.METAL)
                     coloredCutoutModelCopyLayerRender(getParentModel(), PATCHES[state.patched], poseStack, collector, lightCoords, state, -1, 2);
+            }
+        });
+        addLayer(new RenderLayer<>(this)
+        {
+            @Override
+            public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, AbominationRenderState state, float yRot, float xRot)
+            {
+                if (!state.isInvisible)
+                    submitGraft(getParentModel(), state, poseStack, collector, lightCoords);
             }
         });
         addLayer(new RenderLayer<>(this)
@@ -200,7 +230,50 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
 
     public static AbominationModel model(AbominationDesign design)
     {
-        return MODELS.computeIfAbsent(new Key(design.pack(), design.partBits(), design.seed()), key -> AbominationModel.of(design));
+        return MODELS.computeIfAbsent(key(design), key -> AbominationModel.of(design));
+    }
+
+    /** The growth of the design's graft, or null for a body growing none. */
+    public static @org.jspecify.annotations.Nullable AbominationModel growth(AbominationDesign design)
+    {
+        if (design.graft() == null)
+            return null;
+        return GROWTHS.computeIfAbsent(key(design), key -> java.util.Optional.ofNullable(AbominationModel.growthOf(design))).orElse(null);
+    }
+
+    private static Key key(AbominationDesign design)
+    {
+        return new Key(design.pack(), design.partBits(), design.seed(), design.graftBits());
+    }
+
+    /** Draws a graft's growth over a body already posed, tinted by its strain's feed, and a root graft's veins under its hide. */
+    public static void submitGraft(AbominationModel body, AbominationRenderState state, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords)
+    {
+        submitGraft(body, state, poseStack, collector, lightCoords, net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(state, 0),
+                0xFFFFFFFF, state.outlineColor);
+    }
+
+    /**
+     * Draws a graft's growth and veins over a body posed outside a living thing's renderer, as in a jar, a cabbage or the organ's knitting: with the
+     * overlay given, every tint darkened by the shade, as the body is.
+     */
+    public static void submitGraft(AbominationModel body, AbominationRenderState state, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords,
+                                   int overlayCoords, int shade, int outlineColor)
+    {
+        var graft = state.design == null ? null : state.design.graft();
+        if (graft == null)
+            return;
+        boolean flesh = state.design.form().kind() == net.voxelindustry.voidheart.common.content.abomination.BuiltInForm.FLESH;
+        int fed = net.voxelindustry.voidheart.client.glebe.GlebeTints.feed(graft.expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.FEED));
+        int tint = ARGB.multiply(flesh ? ARGB.srgbLerp(FLESH_TINT_WASH, fed, 0xFFFFFFFF) : fed, shade);
+        // Veins show pale through the hide, their strain's colour washed toward white so they read on any skin
+        if (graft.expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.HABIT) == net.voxelindustry.voidheart.common.content.glebe.Allele.ROOT)
+            collector.order(5).submitModel(body, state, poseStack, RenderTypes.entityCutout(flesh ? ROOT_VEINS_FLESH : ROOT_VEINS), lightCoords,
+                    overlayCoords, flesh ? shade : ARGB.multiply(ARGB.srgbLerp(VEIN_WASH, tint, 0xFFFFFFFF), shade), null, outlineColor);
+        var growth = growth(state.design);
+        if (growth != null)
+            collector.order(5).submitModel(growth, state, poseStack, RenderTypes.entityCutout(flesh ? GRAFT_SHEET_FLESH : GRAFT_SHEET), lightCoords,
+                    overlayCoords, tint, null, outlineColor);
     }
 
     @Override

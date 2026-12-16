@@ -146,6 +146,22 @@ public final class ReserveVessels
         return new PocketReserve.SlotId(pos.asLong(), index);
     }
 
+    /**
+     * @return how much of an aspect a vessel's emptying slots still hold together, which it gives out through the relays
+     */
+    public static int giving(PocketHoard.Hoard hoard, BlockPos pos, int slots, net.voxelindustry.voidheart.common.content.essence.EssenceType aspect)
+    {
+        long giving = 0;
+        for (var index = 0; index < slots; index++)
+        {
+            var id = slot(pos, index);
+            var slot = hoard.reserve().slots().get(id);
+            if (slot != null && slot.aspect() == aspect)
+                giving += hoard.reserve().emptyingShare(id);
+        }
+        return (int) Math.min(Integer.MAX_VALUE, giving);
+    }
+
     private static void tick(MinecraftServer server)
     {
         if (server.getTickCount() % REFRESH_TICKS != 0 || LOADED.isEmpty())

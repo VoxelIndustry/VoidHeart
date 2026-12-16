@@ -95,6 +95,7 @@ public final class WorksCatalogue
         catalogue.addFurnace(server, owner);
         catalogue.addStonecutter(server, owner);
         catalogue.addAthanor(server, owner);
+        catalogue.addGlebe(server, owner);
         return catalogue;
     }
 
@@ -400,6 +401,19 @@ public final class WorksCatalogue
                 continue;
             add(new WorksRecipe<>(id.toString(), StationKind.STONECUTTER, List.of(new WorksRecipe.Stack<>(ItemVariant.of(result), result.getCount())),
                     List.of(new WorksRecipe.Ingredient<>(options, 1)), List.of(), Map.of()), holder);
+        }
+    }
+
+    /**
+     * What an Officiant under a Trellis gathers from the owner's glebes: fruit of each taste from nothing, sap from a glass bottle.
+     */
+    private void addGlebe(MinecraftServer server, UUID owner)
+    {
+        for (var gathered : net.voxelindustry.voidheart.common.content.glebe.GlebeGathering.gatherings(server, owner))
+        {
+            var inputs = net.voxelindustry.voidheart.common.content.glebe.GlebeGathering.takes(gathered).stream().map(WorksCatalogue::exactly).toList();
+            add(new WorksRecipe<>(gathered.id(), StationKind.GLEBE, List.of(new WorksRecipe.Stack<>(ItemVariant.of(gathered.result()), 1)), inputs, List.of(),
+                    Map.of()), gathered);
         }
     }
 

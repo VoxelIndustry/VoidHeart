@@ -2,6 +2,9 @@ package net.voxelindustry.voidheart.common.content.trawler;
 
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
 import org.junit.jupiter.api.Test;
+import java.util.HashSet;
+import net.voxelindustry.voidheart.common.content.glebe.WildStock;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -69,5 +72,19 @@ class HarvestYieldTest
         assertThat(HarvestYield.strands(1, 0.99)).isZero();
         assertThat(HarvestYield.strands(1, 0)).isEqualTo(1);
         assertThat(HarvestYield.strands(5, TrawlBalance.strandChance(5) - 0.01)).isEqualTo(1);
+    }
+
+    @Test
+    void aBubbleWithFloraNowAndThenGivesAScionOfEachOfIt()
+    {
+        var picked = new HashSet<WildStock.Source>();
+        for (int step = 0; step < 1000; step++)
+            picked.add(HarvestYield.scion(DungeonTheme.DEPTHS, step / 1000D));
+        assertThat(picked).containsAll(HarvestYield.flora(DungeonTheme.DEPTHS));
+        assertThat(picked.contains(null)).isTrue();
+        assertThat(HarvestYield.scion(DungeonTheme.FOREST, TrawlBalance.FLORA_SCION_CHANCE))
+                .isNull();
+        assertThat(HarvestYield.scion(DungeonTheme.FOREST, 0))
+                .isEqualTo(WildStock.Source.SNARE_ROOT);
     }
 }

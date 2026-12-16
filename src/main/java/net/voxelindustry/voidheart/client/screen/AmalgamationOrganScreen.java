@@ -172,7 +172,7 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
 
     private static final int FRAME_REFUSALS   = AmalgamationOrganTile.REFUSE_NOT_RESEARCHED | bit(Refusal.TOO_FEW_RANKS) | bit(Refusal.PLACE_TAKEN);
     private static final int PARTS_REFUSALS   = AmalgamationOrganTile.REFUSE_STRAY_REAGENT | bit(Refusal.TOO_MANY_PARTS) | bit(Refusal.OVER_BUDGET)
-                                                | bit(Refusal.UNKNOWN_PART) | bit(Refusal.ONE_MOUTH);
+                                                | bit(Refusal.UNKNOWN_PART) | bit(Refusal.ONE_MOUTH) | bit(Refusal.UNFIT_GRAFT);
     private static final int BLOOD_REFUSALS   = bit(Refusal.MAKER_BLOOD_SMALL_ONLY) | bit(Refusal.SHORT_OF_BLOOD);
     private static final int CALLING_REFUSALS = bit(Refusal.NO_SADDLE) | bit(Refusal.TOO_SMALL_TO_RIDE) | bit(Refusal.SADDLE_UNRIDDEN);
 
@@ -553,8 +553,14 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     {
         int weight = 0;
         for (int slot = AmalgamationOrganTile.REAGENT; slot < AmalgamationOrganTile.JAR; slot++)
-            if (AbominationPart.ofReagent(menu.slots.get(slot).getItem()) instanceof AbominationPart part)
-                weight += part.weight();
+        {
+            var stack = menu.slots.get(slot).getItem();
+            if (AbominationPart.ofReagent(stack) instanceof AbominationPart part)
+                // A scion weighs as its strain does, a heavy one more than a light
+                weight += part == AbominationPart.GRAFT
+                          ? net.voxelindustry.voidheart.common.content.abomination.GraftRules.weight(net.voxelindustry.voidheart.common.content.glebe.ScionItem.genome(stack))
+                          : part.weight();
+        }
         return weight;
     }
 
@@ -1135,6 +1141,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     {
         if (line.isEmpty())
             return Component.translatable(MODID + ".organ.roster.empty");
+        if (line.get().fallow())
+            return Component.translatable(MODID + ".organ.roster.fallow");
         var seen = line.get().seen();
         if (seen.isEmpty())
             return Component.translatable(MODID + ".organ.roster.unseen");
@@ -1153,6 +1161,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     /** Lilac at rest in a jar, teal loose and its maker's to call, gold with a mate, muted when nothing is known. */
     private static int statusColor(Optional<AbominationRoster.Kept> line)
     {
+        if (line.map(AbominationRoster.Kept::fallow).orElse(false))
+            return KNOWN_COLOR;
         var seen = line.flatMap(AbominationRoster.Kept::seen);
         if (seen.isEmpty())
             return MUTED_COLOR;

@@ -75,6 +75,9 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     private CrystalRecordings.@Nullable Ref recording;
 
     private @Nullable UUID owner;
+    private final CradleIntakeStorage intake = new CradleIntakeStorage(this);
+    private long    intakeCheckedAt = Long.MIN_VALUE;
+    private boolean intakeOpen;
     /** Whoever seeded the crystal growing now: a memoriam grows on their thought rather than the owner's. */
     private @Nullable UUID grower;
 
@@ -101,6 +104,10 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     private CrystalHabit preview = CrystalHabit.PLAIN;
     private Source       source  = Source.IDLE;
     private float        seep;
+    /** Whether a ripe, fed glebe cell stands near, looked for every {@link CradleBalance#VERDANT_TICKS}. Not saved. */
+    private boolean      verdantNear;
+    /** Whether a ripe, fed Seep-fed glebe cell stands near, looked for with {@link #verdantNear}; it fouls the crystal. Not saved. */
+    private boolean      fouledNear;
 
     private @Nullable BlockPos scourStone;
     private @Nullable Long     scourNode;
@@ -175,6 +182,13 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         long now = level.getGameTime();
         if (Math.floorMod(now + pos.hashCode(), CradleBalance.SEEP_TICKS) == 0)
             cradle.seep = VoidSeep.strengthAt(server, pos);
+        if (Math.floorMod(now + pos.hashCode(), CradleBalance.VERDANT_TICKS) == 0)
+        {
+            cradle.verdantNear = cradle.growth.isGrowing()
+                                 && net.voxelindustry.voidheart.common.content.glebe.GlebeState.ripeAndFedNear(server, pos, CradleBalance.VERDANT_RADIUS);
+            cradle.fouledNear = cradle.growth.isGrowing()
+                                && net.voxelindustry.voidheart.common.content.glebe.GlebeState.seepRipeNear(server, pos, CradleBalance.VERDANT_RADIUS);
+        }
 
         boolean wasGrowing = cradle.growth.isGrowing();
         var wasTarget = cradle.pourTarget;
@@ -339,6 +353,14 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         voidShare = drawVoid(server, pos);
         supply = Math.min(1, leyShare + voidShare);
         source = supply <= 0 ? Source.IDLE : voidShare > leyShare ? Source.VOID : Source.LEY;
+        // A ripe Seep-fed glebe round the bed is corruption grown: it fouls the crystal, before any essence could teach it
+        if (supply > 0 && fouledNear)
+        {
+            source = Source.SEEP;
+            feed = CrystalHabit.FOULED;
+            growth.grow(feed, supply / (double) CradleBalance.TICKS_PER_WORTH);
+            return;
+        }
         // Essence teaches the crystal over whatever powers it, but only grows it as far as that power does
         var fed = supply > 0 ? essence.pay(CradleBalance.ESSENCE_PER_TICK * supply, habit -> takesEssence(server, habit)) : null;
         if (fed != null)
@@ -346,6 +368,14 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
             source = Source.FED;
             feed = fed;
             setChanged();
+            growth.grow(feed, supply / (double) CradleBalance.TICKS_PER_WORTH);
+            return;
+        }
+        // A ripe glebe round the bed teaches Verdant as a relay's essence would, after essence and over whatever powers the growth
+        if (supply > 0 && verdantNear && takesEssence(server, CrystalHabit.VERDANT))
+        {
+            source = Source.FED;
+            feed = CrystalHabit.VERDANT;
             growth.grow(feed, supply / (double) CradleBalance.TICKS_PER_WORTH);
             return;
         }
@@ -658,6 +688,44 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
             held += worthOf(bundle);
         while (!laid.isEmpty() && held > left)
             held -= worthOf(laid.removeLast());
+    }
+
+    /** What hoppers, pipes and inserters see: azurium in, while it pours into a pearl, and nothing out. */
+    public net.fabricmc.fabric.api.transfer.v1.storage.Storage<net.fabricmc.fabric.api.transfer.v1.item.ItemVariant> intake()
+    {
+        return intake;
+    }
+
+    /**
+     * Whether it takes azurium from a pipe now: its owner knows superfluid azurium and a mature pearl with room hangs in reach. Looked at once a tick at
+     * most, since hoppers ask often.
+     */
+    boolean takesPoured()
+    {
+        if (!(level instanceof ServerLevel server) || owner == null)
+            return false;
+        long now = server.getGameTime();
+        if (intakeCheckedAt != now)
+        {
+            intakeCheckedAt = now;
+            intakeOpen = Knowledge.hasCompleted(server.getServer(), owner, SuperfluidContent.RESEARCH)
+                         && SuperfluidPearls.nearestWithRoom(server, worldPosition) != null;
+        }
+        return intakeOpen;
+    }
+
+    /** Seeds what a pipe brought, as a hand would: the owner seeds it, and a whole bundle is remembered to give back as it is. */
+    void seedFromPipe(CradleIntake.Offer offer, ItemStack stack)
+    {
+        if (seed(offer.kind(), offer.worth(), offer.habit()) != CradleGrowth.Refusal.NONE)
+        {
+            // Something else seeded it first within the same tick: nothing is lost
+            if (level != null)
+                Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, stack);
+            return;
+        }
+        if (CrystalBundles.bundleOf(stack) != null)
+            lay(stack);
     }
 
     public void claim(UUID player)

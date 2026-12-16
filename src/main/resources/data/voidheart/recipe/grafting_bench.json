@@ -4,12 +4,11 @@
   "pattern": [
     " K ",
     "PPP",
-    "V V"
+    "P P"
   ],
   "key": {
     "K": "voidheart:sickle",
-    "P": "voidheart:voidstone_polished",
-    "V": "voidheart:voidstone"
+    "P": "voidheart:voidstone_polished"
   },
   "result": {
     "id": "voidheart:grafting_bench"

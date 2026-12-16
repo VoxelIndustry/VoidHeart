@@ -1,0 +1,7 @@
+{
+  "parent": "voidheart:block/template_place_growth",
+  "textures": {
+    "fringe": "voidheart:block/clinker_moss_fringe",
+    "patch": "voidheart:block/clinker_moss"
+  }
+}

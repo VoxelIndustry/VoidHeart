@@ -73,6 +73,7 @@ public class TwinVentricleClientTest implements FabricClientGameTest
                 build(server);
                 chamberIsChecked(context, server);
                 withdrawnOfferingGoesBack(context, server);
+                syntheticCoreGoesBackAsItCame(server);
                 offeringIsTaken(context, server);
                 basinsKindle(context, server);
                 beatCallsWaves(context, server);
@@ -164,6 +165,24 @@ public class TwinVentricleClientTest implements FabricClientGameTest
                     "Expected the offering's items back in the inventory");
             inventory.clearContent();
             setStored(minecraft, VentricleBalance.RITE_OFFERING + 100);
+        });
+    }
+
+    /**
+     * A synthetic core stands in for the Dragoon's, and taken back it comes back as itself, never as a real one.
+     */
+    private static void syntheticCoreGoesBackAsItCame(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            cradle(minecraft).offer(player, new ItemStack(VoidHeartItems.SYNTHETIC_KERNACIAN_CORE));
+            expect(cradle(minecraft).ceremony().offered(VentricleCeremony.Ingredient.KERNACIAN_CORE) == 1, "Expected the synthetic core taken as the offering's core");
+            cradle(minecraft).withdraw(player);
+            var inventory = player.getInventory();
+            expect(inventory.countItem(VoidHeartItems.SYNTHETIC_KERNACIAN_CORE) == 1 && inventory.countItem(VoidHeartItems.KERNACIAN_CORE) == 0,
+                    "Expected the synthetic core back as itself");
+            inventory.clearContent();
         });
     }
 

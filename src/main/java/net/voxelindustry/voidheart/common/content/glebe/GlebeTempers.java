@@ -120,7 +120,7 @@ public final class GlebeTempers
     }
 
     /** Lays a temper's touch on a creature, sparing or mending the planter's side. */
-    static void affect(ServerLevel level, @Nullable UUID owner, Allele temper, LivingEntity living, boolean pricks)
+    public static void affect(ServerLevel level, @Nullable UUID owner, Allele temper, LivingEntity living, boolean pricks)
     {
         if (living instanceof Player player && (player.isCreative() || player.isSpectator()))
             return;

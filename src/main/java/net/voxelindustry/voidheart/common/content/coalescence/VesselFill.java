@@ -18,7 +18,9 @@ public enum VesselFill implements StringRepresentable
     STILLNESS("stillness", 0x7FB8FF),
     FIERY("fiery", 0xFF8A3D),
     SUFFERING("suffering", 0xC0182F),
-    CONTRAVOID("contravoid", 0xE9DDFF);
+    CONTRAVOID("contravoid", 0xE9DDFF),
+    VOID("void", 0x7A4FE0),
+    OFFERING("offering", 0xE8C46A);
 
     private final String name;
     private final int    color;

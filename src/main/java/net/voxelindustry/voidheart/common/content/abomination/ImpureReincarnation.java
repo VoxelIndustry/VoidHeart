@@ -74,6 +74,8 @@ public final class ImpureReincarnation
         player.stopRiding();
         body.ejectPassengers();
         burst(level, body, at, height);
+        // Spent to save its player, it never grows back
+        AbominationRoster.get(level.getServer()).witherSeed(body.getUUID());
         body.kill(level);
 
         player.setDeltaMovement(Vec3.ZERO);

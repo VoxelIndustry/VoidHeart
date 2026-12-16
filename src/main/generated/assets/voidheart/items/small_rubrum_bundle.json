@@ -36,6 +36,13 @@
           "model": "voidheart:item/small_rubrum_bundle_wrung"
         },
         "when": "wrung"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/small_rubrum_bundle_verdant"
+        },
+        "when": "verdant"
       }
     ],
     "component": "voidheart:crystal_habit",

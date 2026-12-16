@@ -82,6 +82,27 @@ public final class GlebeBalance
     /** Essence a ripe Essence cell pours into each receiver beside it, once a step: far below a Distilling Pit's band. */
     public static final int ESSENCE_PER_STEP = 1;
 
+    /** Void energy per tick a Void-fed cell draws from the grid while it is still growing or ripening. Ripe cells draw nothing, so a settled glebe costs nothing. */
+    public static final long   VOID_DRAW_PER_CELL  = 2;
+    /** Void energy per tick a ripe Void-fed Essence cell draws while it pours. */
+    public static final long   VOID_DRAW_POURING   = 1;
+    /** The share of a step's draw that must be met for the cells asking it to count as fed. */
+    public static final double VOID_DRAW_MET_SHARE = 0.9;
+    /** In a pocket, which has no grid, ticks of one growing cell's growth that one Void essence from the pocket's reserve pays for. */
+    public static final int    POCKET_VOID_TICKS   = 200;
+    /** Odds a Void-fed cell whose draw is met ripens one step further on a step, for 1.5 times the pace. */
+    public static final double VOID_QUICKENING     = 0.5;
+
+    /** How long a Nourishing strain's fruit steadies whoever eats it, and how much more slowly their corruption climbs meanwhile. Eating again renews it. */
+    public static final int   FRUIT_STEADY_TICKS = 6000;
+    public static final float FRUIT_STEADY_SLOW  = 0.5F;
+    /** Points of corruption a Nourishing strain's fruit grown on seep takes away at once. It never lowers a depth's ceiling. */
+    public static final int   FRUIT_DRAWS_OFF    = 5;
+
+    /** How long what befell a lineage waits for a Tilth rune to answer it, and the most kept for one lineage. */
+    public static final int TILLAGE_TICKS = 200;
+    public static final int TILLAGES_KEPT = 32;
+
     /** How near a creature must die to feed a Carrion cell, and how long its death feeds it. */
     public static final int CARRION_REACH = 8;
     public static final int CARRION_TICKS = 2400;
@@ -98,6 +119,8 @@ public final class GlebeBalance
 
     /** The odds a head mob slain by a planter leaves a seed. */
     public static final double HEAD_SEED_ODDS = 1D / 3;
+    /** How often a far place's growth carries its rare gene hidden when cut. */
+    public static final double PLACE_CARRY_ODDS = 1D / 8;
 
     /** A Flesh creature grazes a Nourishing cell below this share of its health, finding one this far off and mending this share of it per cell. */
     public static final double GRAZE_BELOW      = 0.75;

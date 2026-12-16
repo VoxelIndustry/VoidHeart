@@ -95,6 +95,12 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     private static final EntityDataAccessor<Integer> DATA_DESIGN  = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long>    DATA_SEED    = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long>    DATA_PARTS   = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
+    /** Its graft's expressed genes, {@link AbominationDesign#graftBits}. */
+    private static final EntityDataAccessor<Long>    DATA_GRAFT   = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
+    /** Whether its graft's feed was met when last looked at, see {@link Grafts}. */
+    private static final EntityDataAccessor<Boolean> DATA_GRAFT_FED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
+    /** Whether its Fruit or Sap graft has ripened on its back, see {@link Grafts}. */
+    private static final EntityDataAccessor<Boolean> DATA_GRAFT_RIPE = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
     /** Its chime, synced so the link can be drawn to whoever looks at it or the chime. */
     private static final EntityDataAccessor<Optional<BlockPos>> DATA_CHIME = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Boolean> DATA_STUNNED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
@@ -209,6 +215,53 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     // Design ----------------------------------------------------------------------------------------------------------
 
+    /** The planting its graft sows into, kept so every cell it sows is one lineage; -1 before it first sows. */
+    private int graftPlanting = -1;
+
+    int graftPlanting()
+    {
+        return graftPlanting;
+    }
+
+    void setGraftPlanting(int planting)
+    {
+        graftPlanting = planting;
+    }
+
+    /** Fed ticks its graft has ripened for, unsaved, as ripening only takes minutes. */
+    private int graftRipening;
+
+    /** Whether its graft's feed is met where it stands, as last looked at. */
+    public boolean graftFed()
+    {
+        return entityData.get(DATA_GRAFT_FED);
+    }
+
+    void setGraftFed(boolean fed)
+    {
+        if (fed != graftFed())
+            entityData.set(DATA_GRAFT_FED, fed);
+    }
+
+    /** Whether its Fruit or Sap graft has ripened, ready to take. */
+    public boolean graftRipe()
+    {
+        return entityData.get(DATA_GRAFT_RIPE);
+    }
+
+    void setGraftRipe(boolean ripe)
+    {
+        entityData.set(DATA_GRAFT_RIPE, ripe);
+        if (!ripe)
+            graftRipening = 0;
+    }
+
+    /** Counts a fed tick toward its graft's ripening; how many it has counted. */
+    int ripenGraft()
+    {
+        return ++graftRipening;
+    }
+
     public AbominationDesign design()
     {
         return design;
@@ -239,12 +292,13 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         // The size comes from the entity type; a design saved under another size keeps the body's own
         this.design = design.size() == sizeOf(getType()) ? design : new AbominationDesign(sizeOf(getType()), design.form(), design.blood(), design.parts(),
-                design.stops(), design.calling(), design.seed());
+                design.stops(), design.calling(), design.seed(), design.graft());
         stats = AbominationStats.of(this.design);
         navigation = this.design.has(AbominationPart.HOOKED_LEGS) ? new WallClimberNavigation(this, level()) : new GroundPathNavigation(this, level());
         navigation.setCanFloat(floats());
         entityData.set(DATA_DESIGN, this.design.pack());
         entityData.set(DATA_PARTS, this.design.partBits());
+        entityData.set(DATA_GRAFT, this.design.graftBits());
         entityData.set(DATA_SEED, this.design.seed());
         applyStats();
         if (level() instanceof ServerLevel level)
@@ -281,6 +335,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         builder.define(DATA_DESIGN, 0);
         builder.define(DATA_SEED, 0L);
         builder.define(DATA_PARTS, 0L);
+        builder.define(DATA_GRAFT, 0L);
+        builder.define(DATA_GRAFT_FED, false);
+        builder.define(DATA_GRAFT_RIPE, false);
         builder.define(DATA_CHIME, Optional.empty());
         builder.define(DATA_STUNNED, false);
         builder.define(DATA_RAMMING, false);
@@ -291,9 +348,10 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor)
     {
         super.onSyncedDataUpdated(accessor);
-        if (level().isClientSide() && (DATA_DESIGN.equals(accessor) || DATA_SEED.equals(accessor) || DATA_PARTS.equals(accessor)))
+        if (level().isClientSide() && (DATA_DESIGN.equals(accessor) || DATA_SEED.equals(accessor) || DATA_PARTS.equals(accessor)
+                                         || DATA_GRAFT.equals(accessor)))
         {
-            design = AbominationDesign.unpack(entityData.get(DATA_DESIGN), entityData.get(DATA_PARTS), entityData.get(DATA_SEED));
+            design = AbominationDesign.unpack(entityData.get(DATA_DESIGN), entityData.get(DATA_PARTS), entityData.get(DATA_SEED), entityData.get(DATA_GRAFT));
             stats = AbominationStats.of(design);
         }
     }
@@ -483,6 +541,12 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         this.chime = chime;
         entityData.set(DATA_CHIME, Optional.ofNullable(chime));
+    }
+
+    /** Unbinds it from its chime, as a body grown back is. */
+    public void forgetChime()
+    {
+        setChime(null);
     }
 
     /** Binds it to this chime, rung there on a Tending Bell: it keeps to its ring from now on. */
@@ -1020,6 +1084,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             takeGivenName(level);
             GravenHide.show(level, this);
         }
+        // Its graft works whether it thinks or not, a body held still included
+        if (level() instanceof ServerLevel level && isAlive())
+            Grafts.tick(level, this);
         if (!level().isClientSide() && stunTicks > 0 && --stunTicks == 0)
         {
             entityData.set(DATA_STUNNED, false);
@@ -1035,6 +1102,12 @@ public class Abomination extends PathfinderMob implements OwnableEntity
                 if (part.behaviour() != null)
                     part.behaviour().tick(this);
         }
+        // A fed Glow graft sheds light off its back as motes
+        if (level().isClientSide() && graftFed() && design.graft() != null
+            && design.graft().expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.YIELD) == net.voxelindustry.voidheart.common.content.glebe.Allele.GLOW
+            && random.nextInt(4) == 0)
+            level().addParticle(ParticleTypes.GLOW, getRandomX(0.6), getY() + getBbHeight() * (0.6 + random.nextDouble() * 0.4), getRandomZ(0.6),
+                    0, 0.02, 0);
         if (level().isClientSide() && isStunned() && random.nextInt(2) == 0)
             level().addParticle(ParticleTypes.ELECTRIC_SPARK, getRandomX(0.7), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.7),
                     (random.nextDouble() - 0.5) * 0.2, random.nextDouble() * 0.15, (random.nextDouble() - 0.5) * 0.2);
@@ -1445,6 +1518,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         boolean hurt = super.hurtServer(level, source, dealt);
         if (hurt)
             GravenHide.hurt(level, this, source, before, getHealth());
+        if (hurt)
+            Grafts.struckBy(level, this);
         // Its spines prick whatever struck it in reach, never a rider, a mate or their creatures
         if (hurt && stats.spinesShare() > 0 && source.isDirect() && source.getEntity() instanceof LivingEntity striker && striker != this
             && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypeTags.IS_EXPLOSION) && !source.is(DamageTypes.THORNS) && wantsToAttack(striker))
@@ -1481,6 +1556,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (hurt && stats.biteMend() > 0 && target instanceof LivingEntity living)
             heal((float) (Math.max(0, before - living.getHealth()) * stats.biteMend()));
         if (hurt && target instanceof LivingEntity living)
+            Grafts.struck(level, this, living);
+        if (hurt && target instanceof LivingEntity living)
             for (var part : design.parts())
                 if (part.behaviour() != null)
                     part.behaviour().struck(this, living);
@@ -1492,6 +1569,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         if (stats.killMend() > 0)
             heal((float) (getMaxHealth() * stats.killMend()));
+        Grafts.killed(this);
         return super.killedEntity(level, entity, source);
     }
 
@@ -1499,6 +1577,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     protected InteractionResult mobInteract(Player player, InteractionHand hand)
     {
         var stack = player.getItemInHand(hand);
+        // A ripe graft's fruit is taken by hand, its sap with a bottle, by its maker or a mate, before a mount is mounted
+        if ((answersTo(player) || (makerId() != null && mayRide(player))) && Grafts.take(this, player, stack))
+            return InteractionResult.SUCCESS;
         // A mount takes its maker or a mate on an empty hand, while it has a seat free
         if (stack.isEmpty() && !player.isSecondaryUseActive() && seats() > 0 && canAddPassenger(player) && !isPassenger())
         {
@@ -1601,7 +1682,14 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         // Killed or discarded for good frees its maker's place; unloaded, carried elsewhere or put in a jar does not
         if (reason.shouldDestroy() && !jarred && level() instanceof ServerLevel level && maker != null)
-            AbominationRoster.get(level.getServer()).release(maker.getUUID(), design.size(), getUUID());
+        {
+            // Killed with a living Perennial Seed cut of it, an earth or flesh body lies fallow, its place held to be grown back
+            var roster = AbominationRoster.get(level.getServer());
+            boolean fallow = reason == RemovalReason.KILLED && Perennials.regrows(design)
+                             && roster.layFallow(maker.getUUID(), design.size(), getUUID(), net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem.wholeOf(this));
+            if (!fallow)
+                roster.release(maker.getUUID(), design.size(), getUUID());
+        }
         else if (jarred || reason == RemovalReason.UNLOADED_TO_CHUNK || reason == RemovalReason.UNLOADED_WITH_PLAYER)
             sight(jarred);
         if (sensedFor != null && !sensed.isEmpty())
@@ -1676,6 +1764,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         super.addAdditionalSaveData(output);
         output.store("Design", AbominationDesign.CODEC, design);
+        if (graftPlanting >= 0)
+            output.putInt("GraftPlanting", graftPlanting);
         EntityReference.store(maker, output, "Maker");
         output.store("Movement", MovementStance.CODEC, movement);
         output.storeNullable("WanderCenter", BlockPos.CODEC, wanderCenter);
@@ -1692,6 +1782,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         super.readAdditionalSaveData(input);
         input.read("Design", AbominationDesign.CODEC).ifPresent(this::setDesign);
+        graftPlanting = input.getIntOr("GraftPlanting", -1);
         maker = EntityReference.read(input, "Maker");
         // Bodies saved before the bell kept only whether they stayed
         movement = input.read("Movement", MovementStance.CODEC).orElse(input.getBooleanOr("Staying", false) ? MovementStance.STAY : MovementStance.FOLLOW);

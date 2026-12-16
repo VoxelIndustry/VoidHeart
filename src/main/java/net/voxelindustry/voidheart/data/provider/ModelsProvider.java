@@ -85,7 +85,7 @@ public class ModelsProvider extends FabricModelProvider
             "obsidian_shard", "pocket_wall", "portal_core", "portal_frame", "portal_frame_core", "portal_interior",
             "shatter_forge", "graven_shatter_forge", "stellar_shatter_forge", "void_altar", "void_amalgam", "void_conduit", "void_heart", "void_heart_block",
             "void_monolith", "void_monolith_cap", "void_pearl", "void_pillar", "voidstone_writhing",
-            "voidstone_writhing_blossom", "voidstone_writhing_maw", "void_key", "permeable_barrier_item", "knowledge_tablet", "knowledge_repository", "knowledge_column", "boundless_knowledge_column", "boundless_vessel", "coalesced_stillness", "coalesced_fiery", "coalesced_suffering", "coalesced_contravoid", "shoulder_eye", "permeable_barrier", "beam_focus",
+            "voidstone_writhing_blossom", "voidstone_writhing_maw", "void_key", "permeable_barrier_item", "knowledge_tablet", "knowledge_repository", "knowledge_column", "boundless_knowledge_column", "boundless_vessel", "coalesced_stillness", "coalesced_fiery", "coalesced_suffering", "coalesced_contravoid", "coalesced_void", "coalesced_offering", "shoulder_eye", "permeable_barrier", "beam_focus",
             "ravenous_relay", "ravenous_storage", "ravenous_storage_matrix", "cogitant", "meat_proxy", "void_loom",
             "athanor", "alembic", "crucible", "mending_altar", "dormant_treant", "blessed_cradle", "rune_pedestal"
     );
@@ -105,6 +105,12 @@ public class ModelsProvider extends FabricModelProvider
     private static final ModelTemplate OCULUS_TABLE_ITEM_TEMPLATE = new ModelTemplate(
             Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_oculus_table_inventory")), Optional.of("_inventory"),
             TextureSlot.TOP, TextureSlot.SIDE, TextureSlot.BOTTOM);
+
+    private static final TextureSlot GROWTH_PATCH  = TextureSlot.create("patch");
+    private static final TextureSlot GROWTH_FRINGE = TextureSlot.create("fringe");
+    /** A far place's growth: a sheet against the face it clings to, with two rows of fronds leaning out of it. */
+    private static final ModelTemplate PLACE_GROWTH_TEMPLATE = new ModelTemplate(
+            Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_place_growth")), Optional.empty(), GROWTH_PATCH, GROWTH_FRINGE);
 
     private static final ModelTemplate SURFACE_GROWTH_TEMPLATE = new ModelTemplate(
             Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_surface_growth")), Optional.empty(), TextureSlot.CROSS);
@@ -352,6 +358,14 @@ public class ModelsProvider extends FabricModelProvider
         generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(VoidHeartBlocks.ASPECT_INTAKE,
                 plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(VoidHeartBlocks.ASPECT_INTAKE, intakeTextures, generator.modelOutput))));
 
+        var plinth = net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent.COALESCING_PLINTH;
+        var plinthTextures = new TextureMapping()
+                .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(plinth, "_side"))
+                .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(VoidHeartBlocks.VOIDSTONE_POLISHED))
+                .put(TextureSlot.TOP, TextureMapping.getBlockTexture(plinth, "_top"));
+        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(plinth,
+                plainVariant(ModelTemplates.CUBE_BOTTOM_TOP.create(plinth, plinthTextures, generator.modelOutput))));
+
         var gravingTextures = new TextureMapping()
                 .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(RuneContent.GRAVING_TABLE, "_side"))
                 .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(VoidHeartBlocks.VOIDSTONE_BRICKS))
@@ -537,6 +551,12 @@ public class ModelsProvider extends FabricModelProvider
                 .with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock.TOP, true), plainVariant(trunkTopModel))
                 .with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.UNDERGROWN, true), undergrowth()));
         generator.createCrossBlock(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.VOID_WEED, BlockModelGenerators.PlantType.NOT_TINTED);
+        for (var growth : net.voxelindustry.voidheart.common.content.glebe.GlebeContent.PLACE_GROWTHS.values())
+        {
+            PLACE_GROWTH_TEMPLATE.create(growth, new TextureMapping().put(GROWTH_PATCH, TextureMapping.getBlockTexture(growth))
+                    .put(GROWTH_FRINGE, TextureMapping.getBlockTexture(growth, "_fringe")), generator.modelOutput);
+            generator.createMultifaceBlockStates(growth);
+        }
         var trellis = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.TRELLIS;
         generator.createCrossBlock(trellis, BlockModelGenerators.PlantType.NOT_TINTED);
         generator.registerSimpleFlatItemModel(trellis);
@@ -788,6 +808,40 @@ public class ModelsProvider extends FabricModelProvider
     }
 
     /**
+     * A Perennial Cabbage by form and stage, from hand-written templates of its heart and four leaning leaves. A flesh heart pulses and the last stage
+     * shows its creature curled inside, both drawn by its renderer, so their models are hollow; peeling back, it is drawn by its renderer alone.
+     */
+    private void perennialCabbage()
+    {
+        var cabbage = AbominationContent.PERENNIAL_CABBAGE;
+        var leaf = TextureSlot.create("leaf");
+        var heart = TextureSlot.create("heart");
+        var dispatch = net.minecraft.client.data.models.blockstates.PropertyDispatch.initial(
+                net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock.FLESH,
+                net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock.STAGE,
+                net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock.PEELING);
+        for (boolean flesh : new boolean[] { false, true })
+        {
+            var form = flesh ? "flesh" : "earth";
+            var textures = new TextureMapping()
+                    .put(leaf, new net.minecraft.client.resources.model.sprite.Material(Identifier.fromNamespaceAndPath(MODID, "block/perennial_leaf_" + form)))
+                    .put(heart, new net.minecraft.client.resources.model.sprite.Material(Identifier.fromNamespaceAndPath(MODID, "block/perennial_heart_" + form)));
+            var peeling = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_perennial_cabbage_peeling")), Optional.empty(), leaf)
+                    .create(Identifier.fromNamespaceAndPath(MODID, "block/perennial_cabbage_" + form + "_peeling"), textures, this.generator.modelOutput);
+            for (int stage = 0; stage <= net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageTile.LAST_STAGE; stage++)
+            {
+                boolean hollow = flesh || stage == net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageTile.LAST_STAGE;
+                var template = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_perennial_cabbage_" + stage + (hollow ? "_hollow" : ""))),
+                        Optional.empty(), hollow ? new TextureSlot[] { leaf } : new TextureSlot[] { leaf, heart });
+                var model = template.create(Identifier.fromNamespaceAndPath(MODID, "block/perennial_cabbage_" + form + "_" + stage), textures, this.generator.modelOutput);
+                dispatch.select(flesh, stage, false, plainVariant(model));
+                dispatch.select(flesh, stage, true, plainVariant(peeling));
+            }
+        }
+        this.generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(cabbage).with(dispatch));
+    }
+
+    /**
      * Lying flat against the face it grows from, turned the same way a cross is by {@link #registerBundle}.
      */
     private void registerSurfaceGrowth(Block growth)
@@ -936,6 +990,7 @@ public class ModelsProvider extends FabricModelProvider
         CrystalDatagen.shardModels(generator);
         net.voxelindustry.voidheart.common.content.allicium.AlliciumDatagen.itemModels(generator);
         generator.generateFlatItem(VoidHeartItems.KERNACIAN_CORE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.SYNTHETIC_KERNACIAN_CORE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.PORTOLAN, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.WEEPERS_VEIL, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.FERRYMANS_OAR, ModelTemplates.FLAT_ITEM);
@@ -960,6 +1015,8 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.SHORES_MOSAIC_FRAGMENT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.SEETHING_STEEL_INGOT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.VOID_HARDENED_PLATE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.VICIOUS_ORICHALCUM_INGOT, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.ASCENDED_ORICHALCUM_INGOT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.COVETOUS_COPPER_INGOT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent.COVETOUS_COPPER_NUGGET, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.LISTLESS_LEAD_INGOT, ModelTemplates.FLAT_ITEM);
@@ -1060,6 +1117,8 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(AbominationContent.KNEADED_EARTH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.VOID_CLOT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.GILDED_CLOT, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.PERENNIAL_SEED, ModelTemplates.FLAT_ITEM);
+        perennialCabbage();
         generator.generateFlatItem(AbominationContent.QUICKENED_BLOOD, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.ICHOR, ModelTemplates.FLAT_ITEM);
         AbominationContent.FRAMES.values().forEach(forms -> forms.values().forEach(frame -> generator.generateFlatItem(frame, ModelTemplates.FLAT_ITEM)));

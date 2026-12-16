@@ -37,7 +37,7 @@ public final class SuperfluidDatagen
         var plate = VoidHeartItems.VOID_HARDENED_PLATE;
         recipes.altar("tesseract", SuperfluidContent.TESSERACT, VoidHeartItems.VOID_PEARL,
                 plate, plate,
-                VoidHeartBlocks.VOIDSTONE, VoidHeartBlocks.VOIDSTONE,
+                VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
                 VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
     }
 }

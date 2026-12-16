@@ -63,10 +63,14 @@ public final class GlebeContent
     public static Block                     GLEBE_ROOT;
     public static Block                     GLEBE_TRUNK;
     public static Block                     VOID_WEED;
+    /** Each far place's wild growth. */
+    public static final java.util.Map<PlaceGrowth, Block> PLACE_GROWTHS = new java.util.EnumMap<>(PlaceGrowth.class);
     public static Block                     TRELLIS;
     public static Item                      SCION;
     public static Item                      SICKLE;
     public static Item                      GLEBE_FRUIT;
+    /** What a Glebe Fruit keeps of a Nourishing strain it was picked from. */
+    public static DataComponentType<FruitTaste> FRUIT_TASTE;
     public static Item                      GLEBE_SAP;
     public static Item                      ROGATION_ASH;
     public static Item                      SOUR_SAP;
@@ -144,6 +148,16 @@ public final class GlebeContent
                 .offsetType(BlockBehaviour.OffsetType.XZ)
                 .pushReaction(PushReaction.POPPED)
                 .sound(SoundType.GRASS));
+        for (var growth : PlaceGrowth.values())
+            PLACE_GROWTHS.put(growth, registerBare(growth.id, properties -> new PlaceGrowthBlock(growth, properties), BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GREEN)
+                    .noCollision()
+                    .noOcclusion()
+                    .instabreak()
+                    .replaceable()
+                    .noLootTable()
+                    .pushReaction(PushReaction.POPPED)
+                    .sound(SoundType.GLOW_LICHEN)));
         TRELLIS = VoidHeartBlocks.registerBlock("trellis", TrellisBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD)
                 .strength(0.5F)
@@ -165,8 +179,14 @@ public final class GlebeContent
         SCION = VoidHeartItems.registerItem("scion", properties -> new ScionItem(properties.component(GENOME, WildStock.PLAIN)));
         SICKLE = VoidHeartItems.registerItem("sickle", properties -> new SickleItem(properties.durability(250), MODID + ".sickle.lore"));
 
-        GLEBE_FRUIT = VoidHeartItems.registerItem("glebe_fruit", properties -> new Item(properties
+        FRUIT_TASTE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "fruit_taste"),
+                DataComponentType.<FruitTaste>builder()
+                        .persistent(FruitTaste.CODEC)
+                        .networkSynchronized(ByteBufCodecs.fromCodec(FruitTaste.CODEC))
+                        .build());
+        GLEBE_FRUIT = VoidHeartItems.registerItem("glebe_fruit", properties -> new GlebeFruitItem(properties
                 .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build())));
+        GlebeFruitItem.register();
         GLEBE_SAP = VoidHeartItems.registerItem("glebe_sap", properties -> new Item(properties.stacksTo(16)));
         ROGATION_ASH = VoidHeartItems.registerItem("rogation_ash", Item::new);
         SOUR_SAP = VoidHeartItems.registerItem("sour_sap", properties -> new Item(properties.stacksTo(16)));
@@ -183,6 +203,8 @@ public final class GlebeContent
         {
             if (!(entity.level() instanceof net.minecraft.server.level.ServerLevel level))
                 return;
+            // A carried strain feeds on carrion in any level
+            GlebeFeeds.died(level, entity.blockPosition());
             if (GlebeState.growsIn(level))
             {
                 GlebeState.get(level).died(level, entity.blockPosition());
@@ -206,6 +228,8 @@ public final class GlebeContent
     {
         if (state.is(VOID_WEED))
             return WildStock.Source.WEED;
+        if (state.getBlock() instanceof PlaceGrowthBlock growth)
+            return growth.growth.source;
         if (state.is(net.voxelindustry.voidheart.common.content.forest.ForestContent.SNARE_ROOT))
             return WildStock.Source.SNARE_ROOT;
         if (state.is(net.voxelindustry.voidheart.common.content.mycosis.MycosisContent.EMBER_MYCELIUM))

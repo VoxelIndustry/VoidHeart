@@ -162,6 +162,8 @@ public final class RuneBalance
     // Suffering takes from one and gives to another
     /** Ticks an open wound bleeds, and the harm it does each second the wounded moves. */
     public static final int    BLEED_TICKS           = 100;
+    /** How long a Verdant rune's harm roots its target, as Rooting Oil's does. */
+    public static final int    VERDANT_ROOT_TICKS    = 30;
     public static final float  BLEED_DAMAGE          = 1;
     public static final float  SUFFERING_DAMAGE      = 3;
     public static final float  SUFFERING_LINE_DAMAGE = 2;
@@ -351,10 +353,10 @@ public final class RuneBalance
             case BURST, WARD, GULLET -> 15;
 
             case CAST, STRIKE, WOUND, TREAD, SIGNAL, ANSWER -> 0;
-            case KILL, GLUT, FALL, APPROACH, HARM, TIDE, REST, CHANGE -> 2;
+            case KILL, GLUT, FALL, APPROACH, HARM, TIDE, REST, CHANGE, TILTH -> 2;
             case BRINK, HEARTBREAK, GAZE, CONCORD -> 5;
 
-            case SEARING, STILL, SCOURED -> 5;
+            case SEARING, STILL, SCOURED, VERDANT -> 5;
             case DEEP -> 5;
             case WRUNG -> 10;
             case CLEAR -> 15;

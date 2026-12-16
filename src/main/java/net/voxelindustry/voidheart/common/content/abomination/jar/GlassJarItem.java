@@ -70,6 +70,17 @@ public class GlassJarItem extends Item
         return stack;
     }
 
+    /** The whole of a creature as it stands, saved as a jar keeps it, to bring it back as it was. */
+    public static CustomData wholeOf(Abomination body)
+    {
+        try (var reporter = new ProblemReporter.ScopedCollector(body.problemPath(), LOGGER))
+        {
+            var output = TagValueOutput.createWithContext(reporter, body.registryAccess());
+            body.saveWithoutId(output);
+            return CustomData.of(output.buildResult());
+        }
+    }
+
     /** A jar holding this creature, as it stands; the creature itself is left in the world. */
     public static ItemStack holding(Abomination body)
     {

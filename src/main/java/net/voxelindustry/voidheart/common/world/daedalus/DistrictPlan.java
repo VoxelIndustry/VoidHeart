@@ -43,6 +43,7 @@ public final class DistrictPlan
     private volatile List<DaedalusFlights.Flight> flights;
     private volatile List<DaedalusDrawers.Drawer> drawers;
     private volatile List<DaedalusAllicium.Bundle> allicium;
+    private volatile List<DaedalusWeeds.Patch> weeds;
     private volatile Optional<Room> pendulumAtrium;
     private final ShroudGate shroudGate;
 
@@ -308,6 +309,22 @@ public final class DistrictPlan
             if (allicium == null)
                 allicium = DaedalusAllicium.of(this);
             return allicium;
+        }
+    }
+
+    /**
+     * The wild growth sprouted round its theme's fixtures, picked on first use.
+     */
+    public List<DaedalusWeeds.Patch> weeds()
+    {
+        var picked = weeds;
+        if (picked != null)
+            return picked;
+        synchronized (this)
+        {
+            if (weeds == null)
+                weeds = DaedalusWeeds.of(this);
+            return weeds;
         }
     }
 

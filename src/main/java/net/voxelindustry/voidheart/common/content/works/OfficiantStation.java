@@ -34,10 +34,15 @@ interface OfficiantStation
     }
 
     /**
-     * Where a fold opens for a step: the block it lies on, and the height above that block the item floats at.
+     * Where a fold opens for a step: the block it lies on, the height above that block the item floats at, and the height its opening lies at, the
+     * block's top unless it opens lower.
      */
-    record Fold(BlockPos pos, float rest)
+    record Fold(BlockPos pos, float rest, float plane)
     {
+        Fold(BlockPos pos, float rest)
+        {
+            this(pos, rest, 1);
+        }
     }
 
     /**
@@ -45,11 +50,20 @@ interface OfficiantStation
      * @param back   what comes back to the hoard: a table's result, or a player's item found where the step was laid
      * @param grid   for a table, what each of its nine slots held, row by row, for the fold to show; empty otherwise
      */
-    record Laid(boolean placed, List<ItemStack> back, List<ItemStack> grid)
+    /**
+     * @param at where the fold opened for a laying that takes from somewhere of its own, as a Trellis takes from the cell it picked, its result sinking
+     *           into it; null for the station's own fold
+     */
+    record Laid(boolean placed, List<ItemStack> back, List<ItemStack> grid, @org.jspecify.annotations.Nullable Fold at)
     {
         Laid(boolean placed, List<ItemStack> back)
         {
-            this(placed, back, List.of());
+            this(placed, back, List.of(), null);
+        }
+
+        Laid(boolean placed, List<ItemStack> back, List<ItemStack> grid)
+        {
+            this(placed, back, grid, null);
         }
     }
 

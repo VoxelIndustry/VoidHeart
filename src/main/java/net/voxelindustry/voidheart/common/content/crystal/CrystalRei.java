@@ -31,7 +31,7 @@ public final class CrystalRei
         // Each habit made so far on the bundles that carry it, saying where it comes from and what it does
         for (var kind : CrystalKind.values())
         {
-            for (var habit : new CrystalHabit[] { CrystalHabit.FOULED, CrystalHabit.SCOURED, CrystalHabit.SEARING, CrystalHabit.STILL, CrystalHabit.WRUNG, CrystalHabit.DEEP })
+            for (var habit : new CrystalHabit[] { CrystalHabit.FOULED, CrystalHabit.SCOURED, CrystalHabit.SEARING, CrystalHabit.STILL, CrystalHabit.WRUNG, CrystalHabit.DEEP, CrystalHabit.VERDANT })
             {
                 if (!habit.takenBy(kind))
                     continue;

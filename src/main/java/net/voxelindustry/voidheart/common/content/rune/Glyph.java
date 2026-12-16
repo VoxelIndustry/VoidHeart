@@ -75,6 +75,8 @@ public final class Glyph implements StringRepresentable, Comparable<Glyph>
     public static final Glyph GULLET     = builtIn(BuiltInGlyph.GULLET);
     public static final Glyph GLUT       = builtIn(BuiltInGlyph.GLUT);
     public static final Glyph TEETH      = builtIn(BuiltInGlyph.TEETH);
+    public static final Glyph TILTH      = builtIn(BuiltInGlyph.TILTH);
+    public static final Glyph VERDANT    = builtIn(BuiltInGlyph.VERDANT);
 
     /** An id, where one without a namespace is the mod's own, as saves and data name them. */
     public static final Codec<Glyph> CODEC = Codec.STRING.comapFlatMap(Glyph::read, Glyph::getSerializedName);

@@ -80,6 +80,9 @@ public final class AbominationContent
     public static Item KNEADED_EARTH;
     public static Item VOID_CLOT;
     public static Item GILDED_CLOT;
+    public static Item PERENNIAL_SEED;
+    public static Block PERENNIAL_CABBAGE;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageTile> PERENNIAL_CABBAGE_TILE;
     public static Item TENTACLE_TISSUE;
     public static Item QUICKENED_BLOOD;
     public static Item ICHOR;
@@ -156,6 +159,19 @@ public final class AbominationContent
                 .ignitedByLava(), true);
 
         VoidHeartTiles.registerTile(WIND_CHIME_TILE = FabricBlockEntityTypeBuilder.create(WindChimeTile::new, WIND_CHIME).build(), "wind_chime");
+        // No item: a cabbage is only ever grown from a seed
+        var cabbageId = net.minecraft.resources.Identifier.fromNamespaceAndPath(net.voxelindustry.voidheart.VoidHeart.MODID, "perennial_cabbage");
+        PERENNIAL_CABBAGE = net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.BLOCK, cabbageId,
+                new net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock(BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.PLANT)
+                        .strength(0.8F, 1200F)
+                        .noOcclusion()
+                        .noLootTable()
+                        .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE)
+                        .sound(SoundType.WET_GRASS)
+                        .setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, cabbageId))));
+        VoidHeartTiles.registerTile(PERENNIAL_CABBAGE_TILE = FabricBlockEntityTypeBuilder.create(
+                net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageTile::new, PERENNIAL_CABBAGE).build(), "perennial_cabbage");
         VoidHeartTiles.registerTile(AMALGAMATION_ORGAN_TILE = FabricBlockEntityTypeBuilder.create(AmalgamationOrganTile::new, AMALGAMATION_ORGAN).build(),
                 "amalgamation_organ");
         AMALGAMATION_ORGAN_MENU = Registry.register(BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(MODID, "amalgamation_organ"),
@@ -182,6 +198,7 @@ public final class AbominationContent
         KNEADED_EARTH = VoidHeartItems.registerItem("kneaded_earth", Item::new);
         VOID_CLOT = VoidHeartItems.registerItem("void_clot", Item::new);
         GILDED_CLOT = VoidHeartItems.registerItem("gilded_clot", properties -> new Item(properties.fireResistant()));
+        PERENNIAL_SEED = VoidHeartItems.registerItem("perennial_seed", net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialSeedItem::new);
         QUICKENED_BLOOD = VoidHeartItems.registerItem("quickened_blood", properties -> new BloodBottleItem(properties.stacksTo(16), BloodTier.QUICKENED));
         ICHOR = VoidHeartItems.registerItem("ichor", properties -> new BloodBottleItem(properties.stacksTo(16), BloodTier.ICHOR));
         GLASS_JAR = VoidHeartItems.registerItem("glass_jar", GlassJarItem::new);
@@ -215,6 +232,7 @@ public final class AbominationContent
         ImpureReincarnation.register();
         GravenHide.register();
         Indwelling.register();
+        Grafts.register();
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "knows_research"), KnowsResearchCondition.MAP_CODEC);
     }
 

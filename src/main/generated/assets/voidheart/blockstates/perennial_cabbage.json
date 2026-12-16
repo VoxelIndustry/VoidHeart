@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "flesh=false,peeling=false,stage=0": {
+      "model": "voidheart:block/perennial_cabbage_earth_0"
+    },
+    "flesh=false,peeling=false,stage=1": {
+      "model": "voidheart:block/perennial_cabbage_earth_1"
+    },
+    "flesh=false,peeling=false,stage=2": {
+      "model": "voidheart:block/perennial_cabbage_earth_2"
+    },
+    "flesh=false,peeling=false,stage=3": {
+      "model": "voidheart:block/perennial_cabbage_earth_3"
+    },
+    "flesh=false,peeling=true,stage=0": {
+      "model": "voidheart:block/perennial_cabbage_earth_peeling"
+    },
+    "flesh=false,peeling=true,stage=1": {
+      "model": "voidheart:block/perennial_cabbage_earth_peeling"
+    },
+    "flesh=false,peeling=true,stage=2": {
+      "model": "voidheart:block/perennial_cabbage_earth_peeling"
+    },
+    "flesh=false,peeling=true,stage=3": {
+      "model": "voidheart:block/perennial_cabbage_earth_peeling"
+    },
+    "flesh=true,peeling=false,stage=0": {
+      "model": "voidheart:block/perennial_cabbage_flesh_0"
+    },
+    "flesh=true,peeling=false,stage=1": {
+      "model": "voidheart:block/perennial_cabbage_flesh_1"
+    },
+    "flesh=true,peeling=false,stage=2": {
+      "model": "voidheart:block/perennial_cabbage_flesh_2"
+    },
+    "flesh=true,peeling=false,stage=3": {
+      "model": "voidheart:block/perennial_cabbage_flesh_3"
+    },
+    "flesh=true,peeling=true,stage=0": {
+      "model": "voidheart:block/perennial_cabbage_flesh_peeling"
+    },
+    "flesh=true,peeling=true,stage=1": {
+      "model": "voidheart:block/perennial_cabbage_flesh_peeling"
+    },
+    "flesh=true,peeling=true,stage=2": {
+      "model": "voidheart:block/perennial_cabbage_flesh_peeling"
+    },
+    "flesh=true,peeling=true,stage=3": {
+      "model": "voidheart:block/perennial_cabbage_flesh_peeling"
+    }
+  }
+}

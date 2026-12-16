@@ -104,7 +104,7 @@ public final class OfficiantFoldRender
      * @param turn  how far its diamond is turned from square to the block
      * @param glint the corner its glint starts from
      */
-    private record Fold(BlockPos pos, float rest, ItemStack item, int kind, long start, float turn, int glint, List<ItemStack> grid)
+    private record Fold(BlockPos pos, float rest, float plane, ItemStack item, int kind, long start, float turn, int glint, List<ItemStack> grid)
     {
         boolean isCraft()
         {
@@ -174,12 +174,27 @@ public final class OfficiantFoldRender
     {
         long start = Util.getMillis() + RANDOM.nextInt((int) JITTER_MILLIS + 1);
         float turn = (RANDOM.nextFloat() * 2 - 1) * TURN_JITTER;
-        FOLDS.add(new Fold(payload.pos(), payload.rest(), payload.item(), payload.kind(), start, turn, RANDOM.nextInt(4), payload.grid()));
+        FOLDS.add(new Fold(payload.pos(), payload.rest(), payload.plane(), payload.item(), payload.kind(), start, turn, RANDOM.nextInt(4), payload.grid()));
+        RECENT.addLast(payload.pos());
+        while (RECENT.size() > RECENT_KEPT)
+            RECENT.removeFirst();
     }
 
+    /** Where the last few folds opened, for tests. */
+    private static final java.util.Deque<net.minecraft.core.BlockPos> RECENT = new java.util.ArrayDeque<>();
+    private static final int RECENT_KEPT = 16;
+
+    /** @return where the last few folds opened, oldest first, for tests */
+    public static List<net.minecraft.core.BlockPos> recent()
+    {
+        return List.copyOf(RECENT);
+    }
+
+    /** Forgets every fold, open and past, as the client leaves a world. */
     public static void clear()
     {
         FOLDS.clear();
+        RECENT.clear();
     }
 
     /**
@@ -243,7 +258,7 @@ public final class OfficiantFoldRender
             if (open <= 0)
                 continue;
             var corners = corners(fold, open, camera);
-            float y = (float) (fold.pos().getY() + 1 - camera.y);
+            float y = (float) (fold.pos().getY() + fold.plane() - camera.y);
             diamond(body, corners, y + BODY_LIFT, BODY_RGB, BODY_ALPHA * open);
             diamond(rim, corners, y + RIM_LIFT, RIM_RGB, RIM_ALPHA * open);
 

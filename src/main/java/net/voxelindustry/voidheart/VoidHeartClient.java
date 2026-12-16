@@ -301,6 +301,8 @@ public class VoidHeartClient implements ClientModInitializer
         BlockEntityRenderers.register(VoidHeartTiles.DORMANT_TREANT, DormantTreantRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.WIND_CHIME_TILE,
                 net.voxelindustry.voidheart.client.render.abomination.WindChimeRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.PERENNIAL_CABBAGE_TILE,
+                net.voxelindustry.voidheart.client.render.abomination.PerennialCabbageRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.AMALGAMATION_ORGAN_TILE,
                 net.voxelindustry.voidheart.client.render.abomination.KnittingRender::new);
         net.voxelindustry.voidheart.client.abomination.SensedFoes.register();
@@ -553,6 +555,7 @@ public class VoidHeartClient implements ClientModInitializer
         RunawayCart.clientStart = net.voxelindustry.voidheart.client.render.saltpits.RunawayCartSound::start;
         BlockEntityRenderers.register(TheatreContent.LIMELIGHT_TILE, net.voxelindustry.voidheart.client.render.theatre.LimelightRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.DROP_PRESS_TILE, net.voxelindustry.voidheart.client.render.foundry.DropPressRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent.COALESCING_PLINTH_TILE, net.voxelindustry.voidheart.client.render.coalescence.CoalescingPlinthRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.CENSER_TILE, net.voxelindustry.voidheart.client.render.cathedral.CenserRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.LIGHT_SHAFT_TILE, net.voxelindustry.voidheart.client.render.cathedral.LightShaftRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARC_COLLAR, net.voxelindustry.voidheart.client.render.daedalus.ArcCollarRender::new);

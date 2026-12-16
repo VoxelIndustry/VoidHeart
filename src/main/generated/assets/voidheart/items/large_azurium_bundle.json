@@ -43,6 +43,13 @@
           "model": "voidheart:item/large_azurium_bundle_still"
         },
         "when": "still"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/large_azurium_bundle_verdant"
+        },
+        "when": "verdant"
       }
     ],
     "component": "voidheart:crystal_habit",

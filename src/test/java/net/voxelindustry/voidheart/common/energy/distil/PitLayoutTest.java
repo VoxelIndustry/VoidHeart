@@ -75,6 +75,21 @@ class PitLayoutTest
     }
 
     @Test
+    void findsTheBandWhoseShaftHoldsAPosition()
+    {
+        // Centre two blocks off the Head, three bands deep
+        var pit = PitLayout.scan(Ground.pit(0, 2, 6)).orElseThrow();
+        assertThat(PitLayout.bandAt(pit, 0, -1, 2)).isZero();
+        assertThat(PitLayout.bandAt(pit, 1, -2, 3)).isZero();
+        assertThat(PitLayout.bandAt(pit, -1, -3, 1)).isEqualTo(1);
+        assertThat(PitLayout.bandAt(pit, 0, -6, 2)).isEqualTo(2);
+        // Below the deepest band, in the curb's layer, or in a wall
+        assertThat(PitLayout.bandAt(pit, 0, -7, 2)).isEqualTo(-1);
+        assertThat(PitLayout.bandAt(pit, 0, 0, 2)).isEqualTo(-1);
+        assertThat(PitLayout.bandAt(pit, 2, -3, 2)).isEqualTo(-1);
+    }
+
+    @Test
     void aHalfBandAboveTheFloorDoesntCount()
     {
         assertThat(PitLayout.scan(Ground.pit(0, 2, 5)).orElseThrow().depth()).isEqualTo(2);

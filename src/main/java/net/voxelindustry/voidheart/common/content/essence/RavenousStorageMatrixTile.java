@@ -35,7 +35,7 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
     @Nullable
     private UUID widenedTo;
     /**
-     * Whether it is set to empty itself into the other stores its relays reach, outside a pocket.
+     * Whether it is set to empty itself into the other stores its relays reach, or in a pocket what the reserve has no room for without it.
      */
     private boolean emptying;
 
@@ -67,16 +67,24 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
         return received;
     }
 
+    /**
+     * A vessel emptying gives out of the reserve only what the other slots have no room for.
+     */
     @Override
     public int amountOf(EssenceType type)
     {
-        return vessel ? 0 : storage.amountOf(type);
+        if (vessel)
+            return emptying ? joinedHoard().map(hoard -> ReserveVessels.giving(hoard, worldPosition, storage.storageCount(), type)).orElse(0) : 0;
+        return storage.amountOf(type);
     }
 
+    /**
+     * A vessel leaves the relays, but for emptying through them.
+     */
     @Override
     public boolean linkable()
     {
-        return !vessel;
+        return !vessel || emptying;
     }
 
     @Override
@@ -88,18 +96,44 @@ public class RavenousStorageMatrixTile extends TileBase implements IEssenceRecei
     @Override
     public boolean empties()
     {
-        return emptying && !vessel;
+        return emptying;
     }
 
     @Override
     public int extract(EssenceType type, int amount)
     {
         if (vessel)
-            return 0;
+        {
+            var giving = amountOf(type);
+            return giving <= 0 ? 0 : joinedHoard().map(hoard -> (int) hoard.extractEssence(type, Math.min(amount, giving))).orElse(0);
+        }
         var extracted = storage.drain(type, amount);
         if (extracted > 0)
             changed();
         return extracted;
+    }
+
+    @Override
+    public void restore(EssenceType type, int amount)
+    {
+        if (!vessel)
+            receive(type, amount);
+        else if (amount > 0)
+            joinedHoard().ifPresent(hoard -> hoard.restoreEssence(type, amount));
+    }
+
+    /**
+     * A vessel draws on its reserve, so it never empties into a store opening onto that reserve.
+     */
+    @Override
+    public Object essencePool()
+    {
+        return joinedHoard().<Object>map(hoard -> hoard).orElse(this);
+    }
+
+    private java.util.Optional<PocketHoard.Hoard> joinedHoard()
+    {
+        return vessel && serverLevel() != null ? ReserveVessels.joinedHoard(serverLevel(), worldPosition, joinedKey) : java.util.Optional.empty();
     }
 
     @Override

@@ -47,6 +47,20 @@ public final class Glebe
 
     public static final int NONE = -1;
 
+    /** What befell a lineage, for runes watching it: a cell ripened, was reaped or drained, was lost to a rival or cut away, or a sport budded. */
+    public enum Tilling
+    {
+        RIPENED,
+        REAPED,
+        LOST,
+        SPORTED
+    }
+
+    /** Something that befell a lineage at a position. */
+    public record Tilled(int lineage, long position, Tilling tilling)
+    {
+    }
+
     private static final long NOWHERE = Long.MAX_VALUE;
 
     private static final int[][] FLAT  = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
@@ -172,6 +186,8 @@ public final class Glebe
     private final Long2ObjectOpenHashMap<Cell>    cells     = new Long2ObjectOpenHashMap<>();
     private final Int2ObjectMap<Planting>         plantings = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<Lineage>          lineages  = new Int2ObjectLinkedOpenHashMap<>();
+    /** What befell lineages since {@link #tilled()} was last drained. Not saved. */
+    private final List<Tilled>                    tilled    = new ArrayList<>();
     private       int                             nextPlanting;
     private       int                             nextLineage;
 
@@ -190,6 +206,22 @@ public final class Glebe
         lineages.put(lineage.id, lineage);
         var planting = new Planting(nextPlanting++, lineage.id, genome);
         plantings.put(planting.id, planting);
+        claim(position, planting, lineage);
+        return planting;
+    }
+
+    /**
+     * Sows another cell of a planting at a free position, sharing its lineage's reach, as a grafted creature does; null if the planting is gone, the
+     * position is taken, or its lineage already holds its reach.
+     */
+    public @Nullable Planting sow(int plantingId, long position)
+    {
+        var planting = plantings.get(plantingId);
+        if (planting == null || cells.containsKey(position))
+            return null;
+        var lineage = lineages.get(planting.lineage);
+        if (lineage == null || lineage.full())
+            return null;
         claim(position, planting, lineage);
         return planting;
     }
@@ -314,6 +346,7 @@ public final class Glebe
         if (cell == null)
             return;
         var planting = plantings.get(cell.planting);
+        till(cell.planting, position, Tilling.LOST);
         release(position, cell);
         // A rhizome lives on under the ground it lost, to come up there again
         if (plantings.containsKey(planting.id) && planting.genome.expressed(Locus.SPREAD) == Allele.RHIZOME
@@ -330,6 +363,7 @@ public final class Glebe
         if (cell == null || cell.stage() != Stage.RIPE)
             return null;
         cell.age = GlebeBalance.GROWN_STEPS;
+        till(cell.planting, position, Tilling.REAPED);
         // Grown again it may be taken, so rivals that rested beside it look again too
         wake(position);
         return new Change(position, cell.planting, cell.stage());
@@ -345,6 +379,8 @@ public final class Glebe
         if (cell == null || cell.stage() == Stage.RIPE)
             return null;
         cell.age = cell.stage() == Stage.SPROUT ? GlebeBalance.GROWN_STEPS : GlebeBalance.RIPE_STEPS;
+        if (cell.stage() == Stage.RIPE)
+            till(cell.planting, position, Tilling.RIPENED);
         plantings.get(cell.planting).active.add(position);
         wake(position);
         return new Change(position, cell.planting, cell.stage());
@@ -414,8 +450,13 @@ public final class Glebe
             {
                 var before = cell.stage();
                 cell.age++;
+                // The ground is asked first, so a glebe nothing quickens draws the same numbers it always did
+                if (fed && cell.age < GlebeBalance.RIPE_STEPS && ground.quickened(position, feed) && random.nextDouble() < GlebeBalance.VOID_QUICKENING)
+                    cell.age++;
                 if (cell.stage() != before)
                 {
+                    if (cell.stage() == Stage.RIPE)
+                        till(id, position, Tilling.RIPENED);
                     changes.add(new Change(position, id, cell.stage()));
                     wake(position);
                 }
@@ -499,6 +540,22 @@ public final class Glebe
      * Whether a Parasitic cell feeds on a rival beside it, grown or ripe, which feeds it whatever its own feed. Ripe itself, it now and then drains a ripe
      * rival back to grown, taking its yield.
      */
+    /** Whether a Parasitic cell at the position stands beside a grown or ripe host of another lineage, as its step would feed on; it changes nothing. */
+    public boolean hasHost(long position)
+    {
+        var cell = cells.get(position);
+        var planting = cell == null ? null : plantings.get(cell.planting);
+        if (planting == null || planting.genome.expressed(Locus.RIVALRY) != Allele.PARASITIC)
+            return false;
+        for (var side : SIDES)
+        {
+            var host = cells.get(BlockPos.offset(position, side[0], side[1], side[2]));
+            if (host != null && host.stage() != Stage.SPROUT && plantings.get(host.planting).lineage != planting.lineage)
+                return true;
+        }
+        return false;
+    }
+
     private boolean feedsOnHost(Planting planting, Lineage lineage, long position, Cell cell, RandomGenerator random, List<Change> changes)
     {
         boolean fed = false;
@@ -512,6 +569,7 @@ public final class Glebe
             if (cell.stage() == Stage.RIPE && host.stage() == Stage.RIPE && random.nextDouble() < GlebeBalance.PARASITE_ODDS)
             {
                 host.age = GlebeBalance.GROWN_STEPS;
+                till(host.planting, at, Tilling.REAPED);
                 plantings.get(host.planting).active.add(at);
                 changes.add(new Change(at, host.planting, host.stage()));
                 wake(at);
@@ -548,6 +606,7 @@ public final class Glebe
             return;
         long position = ripe.getLong(random.nextInt(ripe.size()));
         var sport = new Planting(nextPlanting++, planting.lineage, planting.genome.sport(random));
+        tilled.add(new Tilled(planting.lineage, position, Tilling.SPORTED));
         plantings.put(sport.id, sport);
         var cell = cells.get(position);
         planting.cells.remove(position);
@@ -591,6 +650,7 @@ public final class Glebe
         }
         else
         {
+            till(defender.planting, target, Tilling.LOST);
             release(target, defender);
             claim(target, planting, lineage);
         }
@@ -651,6 +711,37 @@ public final class Glebe
         int beats = invader.expressed(Locus.RIVALRY).attack - held.expressed(Locus.RIVALRY).defence + (starved ? 1 : 0)
                 - (cell.stage() == Stage.RIPE ? 1 : 0);
         return Math.min(1, Math.max(0, beats) * GlebeBalance.CONTEST_ODDS);
+    }
+
+    private void till(int planting, long position, Tilling tilling)
+    {
+        var found = plantings.get(planting);
+        if (found != null)
+            tilled.add(new Tilled(found.lineage, position, tilling));
+    }
+
+    /** Hands over what befell lineages since the last call, oldest first, and forgets it. */
+    /** How many things befell lineages since {@link #tilled()} was last drained. */
+    public int tilledPending()
+    {
+        return tilled.size();
+    }
+
+    public List<Tilled> tilled()
+    {
+        if (tilled.isEmpty())
+            return List.of();
+        var taken = List.copyOf(tilled);
+        tilled.clear();
+        return taken;
+    }
+
+    /** The lineage of the cell at the position, or {@link #NONE}. */
+    public int lineageAt(long position)
+    {
+        var cell = cells.get(position);
+        var planting = cell == null ? null : plantings.get(cell.planting);
+        return planting == null ? NONE : planting.lineage;
     }
 
     private void claim(long position, Planting planting, Lineage lineage)

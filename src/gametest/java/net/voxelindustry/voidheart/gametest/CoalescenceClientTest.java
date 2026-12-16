@@ -36,7 +36,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.waitForClient;
  * Coalescence. A ripe, ringed pearl takes no essence until an empty Boundless Vessel stands one to three blocks under it with only air between; one
  * right under it, or behind a block, doesn't count. It then takes one coalescing essence at a time, and none that doesn't coalesce. Full, it binds the
  * essence onto the vessel with one ring of superfluid, and waits while no ring is left; taken away midway, the vessel leaves the pearl what it pressed.
- * The full vessel breaks into its coalesced essence, which places back as the full vessel. Captures show the lens by day at three moments, a camera sweep
+ * Void coalesces as the aspects do. The full vessel breaks into its coalesced essence, which places back as the full vessel. Captures show the lens by day at three moments, a camera sweep
  * close to it with the game frozen, midnight, a Fiery lens, every fill side by side, and the items in hand and in the inventory.
  */
 public class CoalescenceClientTest implements FabricClientGameTest
@@ -72,6 +72,7 @@ public class CoalescenceClientTest implements FabricClientGameTest
             waitsForARing(context, server);
             keepsWhatItPressed(context, server);
             breaksAndPlacesBack(context, server);
+            bindsVoid(context, server);
             showFillsAndItems(context, server);
             clearScene(server);
         }
@@ -267,11 +268,39 @@ public class CoalescenceClientTest implements FabricClientGameTest
         server.runCommand("kill @e[type=item]");
     }
 
+    /**
+     * Void coalesces too: once the Fiery left in the press is bound, a full press of Void binds onto the next vessel, which breaks into Coalesced Void.
+     */
+    private static void bindsVoid(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft -> pearl(minecraft).setSuperfluid(2 * RING));
+        setVessel(server, VESSEL, "empty");
+        waitFor(context, server, 40, "The Fiery left in the press should bind first", minecraft -> fill(minecraft, VESSEL) == VesselFill.FIERY);
+        server.runCommand("setblock 0 " + FLAT_FEET + " 0 air");
+        setVessel(server, VESSEL, "empty");
+        waitFor(context, server, 30, "The pearl should find an empty vessel again", minecraft -> pearl(minecraft).vesselBelow() == 3);
+        server.runOnServer(minecraft ->
+        {
+            var taken = pearl(minecraft).receive(EssenceRegistry.VOID, 1000);
+            expect(taken == 1000, "The pearl should press Void, took " + taken);
+            pearl(minecraft).fillPress(EssenceRegistry.VOID.identifier());
+        });
+        waitFor(context, server, 20, "A full press of Void should bind onto the vessel", minecraft -> fill(minecraft, VESSEL) == VesselFill.VOID);
+
+        server.runCommand("kill @e[type=item]");
+        server.runCommand("setblock 0 " + FLAT_FEET + " 0 air destroy");
+        context.waitTicks(5);
+        var dropped = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(VESSEL).inflate(2)).stream()
+                .filter(item -> item.getItem().is(CoalescenceContent.coalesced(VesselFill.VOID))).mapToInt(item -> item.getItem().getCount()).sum());
+        expect(dropped == 1, "A vessel full of Void should break into one Coalesced Void, dropped " + dropped);
+        server.runCommand("kill @e[type=item]");
+    }
+
     private static void showFillsAndItems(ClientGameTestContext context, TestServerContext server)
     {
         var fills = VesselFill.values();
         for (int i = 0; i < fills.length; i++)
-            setVessel(server, new BlockPos(-4 + i * 2, FLAT_FEET, -2), fills[i].getSerializedName());
+            setVessel(server, new BlockPos(-5 + i * 2, FLAT_FEET, -2), fills[i].getSerializedName());
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
@@ -285,13 +314,13 @@ public class CoalescenceClientTest implements FabricClientGameTest
         });
         context.runOnClient(minecraft -> minecraft.player.getInventory().setSelectedSlot(0));
         hideGui(context, true);
-        aimFrom(context, server, 0.5, FLAT_FEET + 1.2, -6, 0.5, FLAT_FEET + 0.4, -2, 5);
+        aimFrom(context, server, 0.5, FLAT_FEET + 1.2, -7, 0.5, FLAT_FEET + 0.4, -2, 5);
         context.takeScreenshot("coalescence-fills-day");
-        aimFrom(context, server, -1.2, FLAT_FEET + 0.2, -3.4, -1.5, FLAT_FEET + 0.4, -2, 3);
+        aimFrom(context, server, -2.2, FLAT_FEET + 0.2, -3.4, -2.5, FLAT_FEET + 0.4, -2, 3);
         context.takeScreenshot("coalescence-fills-close");
         freezeTime(server, "midnight");
         context.waitTicks(3);
-        aimFrom(context, server, 0.5, FLAT_FEET + 1.2, -6, 0.5, FLAT_FEET + 0.4, -2, 3);
+        aimFrom(context, server, 0.5, FLAT_FEET + 1.2, -7, 0.5, FLAT_FEET + 0.4, -2, 3);
         context.takeScreenshot("coalescence-fills-midnight");
         freezeTime(server, "noon");
         hideGui(context, false);

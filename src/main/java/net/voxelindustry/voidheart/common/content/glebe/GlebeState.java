@@ -55,6 +55,20 @@ public final class GlebeState extends SavedData
     private final Int2ObjectOpenHashMap<UUID>  owners    = new Int2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<UUID> trellises = new Long2ObjectOpenHashMap<>();
     private final GlebeSchedule                schedule  = new GlebeSchedule();
+    private final GlebeVoidDraw                voidDraw  = new GlebeVoidDraw();
+    /** What befell each lineage lately, for Tilth runes watching it. Not saved. */
+    private final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<ArrayDeque<Tillage>> tillages = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+
+    /** Something that befell a lineage, and when. */
+    /**
+     * @param number its place among every tillage of the level, counted up as they are gathered, so two of one tick still come one after the other
+     */
+    public record Tillage(Glebe.Tilled tilled, long time, long number)
+    {
+    }
+
+    /** The number the last gathered tillage was given; not saved, as tillages last seconds. */
+    private long lastTillage;
     private final ArrayDeque<Glebe.Change>     pending   = new ArrayDeque<>();
     /** Changes whose chunk was unloaded when they came to be laid, by chunk, laid once it loads again. */
     private final Long2ObjectOpenHashMap<LongOpenHashSet> parked = new Long2ObjectOpenHashMap<>();
@@ -121,6 +135,23 @@ public final class GlebeState extends SavedData
         return level.dimension() != VoidDungeons.WORLD_KEY && level.dimension() != VoidDaedalus.WORLD_KEY;
     }
 
+    /** What this level's Void-fed glebes draw to grow. */
+    GlebeVoidDraw voidDraw()
+    {
+        return voidDraw;
+    }
+
+    /** Whether the cell at the position is fed as its next step would find it, or null when no cell stands there. */
+    public @Nullable Boolean fedAt(ServerLevel level, BlockPos pos)
+    {
+        var cell = glebe.cell(pos.asLong());
+        var planting = cell == null ? null : glebe.planting(cell.planting());
+        if (planting == null)
+            return null;
+        // A parasite beside a host feeds on it, as its step would
+        return glebe.hasHost(pos.asLong()) || new LevelGlebeGround(level, this).fed(pos.asLong(), planting.genome().expressed(Locus.FEED));
+    }
+
     public Glebe glebe()
     {
         return glebe;
@@ -156,6 +187,48 @@ public final class GlebeState extends SavedData
         return count;
     }
 
+    /**
+     * Whether a ripe cell stands within a radius of a point, fed where it grows, of a strain that doesn't live on seep, as a Crystal Cradle among a
+     * glebe looks for one to teach its crystal Verdant. A level glebes never grow in has none.
+     */
+    public static boolean ripeAndFedNear(ServerLevel level, BlockPos centre, float radius)
+    {
+        return ripeNear(level, centre, radius, feed -> feed != Allele.SEEP);
+    }
+
+    /** Whether a ripe, fed cell of a Seep-fed strain stands within the radius, which fouls a cradle's crystal. */
+    public static boolean seepRipeNear(ServerLevel level, BlockPos centre, float radius)
+    {
+        return ripeNear(level, centre, radius, feed -> feed == Allele.SEEP);
+    }
+
+    private static boolean ripeNear(ServerLevel level, BlockPos centre, float radius, java.util.function.Predicate<Allele> feeds)
+    {
+        if (!growsIn(level) || !(radius > 0))
+            return false;
+        var state = get(level);
+        var ground = new LevelGlebeGround(level, state);
+        double reachSq = (double) radius * radius;
+        for (var planting : state.glebe.plantings())
+        {
+            var feed = planting.genome().expressed(Locus.FEED);
+            if (!feeds.test(feed))
+                continue;
+            for (long position : planting.cells())
+            {
+                double dx = BlockPos.getX(position) - centre.getX();
+                double dy = BlockPos.getY(position) - centre.getY();
+                double dz = BlockPos.getZ(position) - centre.getZ();
+                if (dx * dx + dy * dy + dz * dz > reachSq)
+                    continue;
+                var cell = state.glebe.cell(position);
+                if (cell != null && cell.stage() == Glebe.Stage.RIPE && (state.glebe.hasHost(position) || ground.fed(position, feed)))
+                    return true;
+            }
+        }
+        return false;
+    }
+
     public @Nullable UUID ownerOf(int lineage)
     {
         return owners.get(lineage);
@@ -175,6 +248,40 @@ public final class GlebeState extends SavedData
             standTrunk(level, pos, genome);
         setDirty();
         return planting;
+    }
+
+    /** Sows another cell of a planting, its block laid at once; null if the glebe refused it, see {@link Glebe#sow}. */
+    public Glebe.@Nullable Planting sow(ServerLevel level, int planting, BlockPos pos)
+    {
+        var sown = glebe.sow(planting, pos.asLong());
+        if (sown == null)
+            return null;
+        var cell = GlebeContent.cellState(level, pos, sown.genome(), Glebe.Stage.SPROUT);
+        if (cell != null)
+            level.setBlock(pos, cell, Block.UPDATE_ALL);
+        if (sown.genome().expressed(Locus.HABIT) == Allele.CANOPY)
+            standTrunk(level, pos, sown.genome());
+        setDirty();
+        return sown;
+    }
+
+    /** Whether a strain could take the position as its own planter's: a place a glebe of its habit holds. */
+    public boolean mayHold(ServerLevel level, BlockPos pos, Genome genome, @Nullable UUID owner)
+    {
+        return LevelGlebeGround.holds(level, this, pos.asLong(), genome.expressed(Locus.HABIT), owner)
+               && new LevelGlebeGround(level, this).fed(pos.asLong(), genome.expressed(Locus.FEED));
+    }
+
+    /** Whether the glebe's ground at the position meets the feed, by its own measures. */
+    public boolean groundFed(ServerLevel level, BlockPos pos, Allele feed)
+    {
+        return new LevelGlebeGround(level, this).fed(pos.asLong(), feed);
+    }
+
+    /** Whether a glebe of the habit could hold the position for its planter. */
+    public boolean holds(ServerLevel level, BlockPos pos, Allele habit, @Nullable UUID owner)
+    {
+        return LevelGlebeGround.holds(level, this, pos.asLong(), habit, owner);
     }
 
     /** Stands a canopy's trunk in the air under its first cell, down to the ground it hangs over. */
@@ -310,6 +417,12 @@ public final class GlebeState extends SavedData
             setDirty();
     }
 
+    /** Who set the Trellis at the position, or null when none stands there. */
+    public @Nullable UUID trellisOwner(BlockPos pos)
+    {
+        return trellises.get(pos.asLong());
+    }
+
     /** Whether the owner set a Trellis within its reach of the position. */
     public boolean trellisNear(ServerLevel level, long position, @Nullable UUID owner)
     {
@@ -352,9 +465,10 @@ public final class GlebeState extends SavedData
 
     public void tick(ServerLevel level)
     {
+        long now = level.getGameTime();
+        gatherTillages(now);
         if (glebe.isEmpty() && pending.isEmpty() && parked.isEmpty())
             return;
-        long now = level.getGameTime();
         if (!parked.isEmpty() && now % 20 == 0)
             unpark(level);
         if (!scheduled)
@@ -364,6 +478,7 @@ public final class GlebeState extends SavedData
                 schedule.add(planting.id(), now - random.nextInt(GlebeBalance.STEP_TICKS));
         }
 
+        voidDraw.tick(level, glebe);
         int budget = lay(level, GlebeBalance.CHANGES_PER_TICK);
         if (!pending.isEmpty())
             return;
@@ -381,22 +496,76 @@ public final class GlebeState extends SavedData
             if (!ticking(level, planting))
                 continue;
             enqueue(glebe.step(id, ground, random), now);
-            GlebeYields.pour(level, this, planting);
+            voidDraw.refresh(level, glebe, planting, GlebeYields.pour(level, this, planting, ground).wanting());
             GlebeTempers.puff(level, this, planting);
             stepped = true;
         }
         if (stepped)
         {
+            gatherTillages(now);
             forgetGoneLineages();
             setDirty();
         }
         lay(level, budget);
     }
 
+    private void gatherTillages(long now)
+    {
+        for (var tilled : glebe.tilled())
+        {
+            var kept = tillages.computeIfAbsent(tilled.lineage(), any -> new ArrayDeque<>());
+            kept.addLast(new Tillage(tilled, now, ++lastTillage));
+            while (kept.size() > GlebeBalance.TILLAGES_KEPT || kept.peekFirst().time() < now - GlebeBalance.TILLAGE_TICKS)
+                kept.removeFirst();
+        }
+        if (now % GlebeBalance.STEP_TICKS == 0)
+            tillages.values().removeIf(kept -> kept.isEmpty() || kept.peekLast().time() < now - GlebeBalance.TILLAGE_TICKS);
+    }
+
+    /** The first thing that befell a lineage after the tillage of that number, within the last {@link GlebeBalance#TILLAGE_TICKS}, or null. */
+    public @Nullable Tillage tillageAfter(int lineage, long after, long now)
+    {
+        var kept = tillages.get(lineage);
+        if (kept == null)
+            return null;
+        for (var tillage : kept)
+        {
+            if (tillage.number() > after && tillage.time() >= now - GlebeBalance.TILLAGE_TICKS)
+                return tillage;
+        }
+        return null;
+    }
+
+    /**
+     * The number the last thing to befall a lineage has or will be given, those still waiting to be gathered included, so a watcher starting now answers
+     * only what comes after.
+     */
+    public long lastTillage()
+    {
+        return lastTillage + glebe.tilledPending();
+    }
+
     /** Steps every planting at once, ignoring the clock and the budget, for review. */
     public int grow(ServerLevel level, int steps)
     {
         var ground = new LevelGlebeGround(level, this);
+        int changed;
+        voidDraw.probing(true);
+        try
+        {
+            changed = growAtOnce(level, ground, steps);
+        }
+        finally
+        {
+            voidDraw.probing(false);
+        }
+        forgetGoneLineages();
+        setDirty();
+        return changed;
+    }
+
+    private int growAtOnce(ServerLevel level, LevelGlebeGround ground, int steps)
+    {
         int changed = 0;
         for (int step = 0; step < steps; step++)
         {
@@ -405,7 +574,7 @@ public final class GlebeState extends SavedData
                 if (glebe.planting(planting.id()) == null || !ticking(level, planting))
                     continue;
                 var changes = glebe.step(planting.id(), ground, random);
-                GlebeYields.pour(level, this, planting);
+                GlebeYields.pour(level, this, planting, ground);
                 GlebeTempers.puff(level, this, planting);
                 changed += changes.size();
                 enqueue(changes, level.getGameTime());
@@ -413,8 +582,6 @@ public final class GlebeState extends SavedData
                     place(level, pending.poll());
             }
         }
-        forgetGoneLineages();
-        setDirty();
         return changed;
     }
 

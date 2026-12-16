@@ -32,6 +32,10 @@
       "model": "voidheart:block/large_rubrum_bundle_still",
       "x": 180
     },
+    "facing=down,habit=verdant": {
+      "model": "voidheart:block/large_rubrum_bundle_verdant",
+      "x": 180
+    },
     "facing=down,habit=wrung": {
       "model": "voidheart:block/large_rubrum_bundle_wrung",
       "x": 180
@@ -76,6 +80,11 @@
       "x": 90,
       "y": 90
     },
+    "facing=east,habit=verdant": {
+      "model": "voidheart:block/large_rubrum_bundle_verdant",
+      "x": 90,
+      "y": 90
+    },
     "facing=east,habit=wrung": {
       "model": "voidheart:block/large_rubrum_bundle_wrung",
       "x": 90,
@@ -111,6 +120,10 @@
     },
     "facing=north,habit=still": {
       "model": "voidheart:block/large_rubrum_bundle_still",
+      "x": 90
+    },
+    "facing=north,habit=verdant": {
+      "model": "voidheart:block/large_rubrum_bundle_verdant",
       "x": 90
     },
     "facing=north,habit=wrung": {
@@ -157,6 +170,11 @@
       "x": 90,
       "y": 180
     },
+    "facing=south,habit=verdant": {
+      "model": "voidheart:block/large_rubrum_bundle_verdant",
+      "x": 90,
+      "y": 180
+    },
     "facing=south,habit=wrung": {
       "model": "voidheart:block/large_rubrum_bundle_wrung",
       "x": 90,
@@ -185,6 +203,9 @@
     },
     "facing=up,habit=still": {
       "model": "voidheart:block/large_rubrum_bundle_still"
+    },
+    "facing=up,habit=verdant": {
+      "model": "voidheart:block/large_rubrum_bundle_verdant"
     },
     "facing=up,habit=wrung": {
       "model": "voidheart:block/large_rubrum_bundle_wrung"
@@ -226,6 +247,11 @@
     },
     "facing=west,habit=still": {
       "model": "voidheart:block/large_rubrum_bundle_still",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,habit=verdant": {
+      "model": "voidheart:block/large_rubrum_bundle_verdant",
       "x": 90,
       "y": 270
     },

@@ -1,0 +1,29 @@
+{
+  "tier": 4,
+  "constellation": "archive",
+  "icon": "voidheart:ascended_orichalcum_ingot",
+  "insight_cost": 80,
+  "knowledge_cost": 42000,
+  "knowledge_per_second": 5,
+  "strain": 96,
+  "requires": [
+    "voidheart:coalescence"
+  ],
+  "hidden_until": [
+    "voidheart:the_shores"
+  ],
+  "unlocks": [
+    "voidheart:vicious_orichalcum_ingot",
+    "voidheart:ascended_orichalcum_ingot"
+  ],
+  "recipes": [
+    "voidheart:shatterforge/vicious_orichalcum_ingot",
+    "voidheart:altar/ascended_orichalcum_ingot"
+  ],
+  "offerings": [
+    {
+      "item": "voidheart:tide_glass",
+      "count": 2
+    }
+  ]
+}

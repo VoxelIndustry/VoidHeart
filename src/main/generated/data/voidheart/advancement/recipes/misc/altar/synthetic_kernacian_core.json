@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_coalesced_void": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:coalesced_void"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/synthetic_kernacian_core"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_coalesced_void"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/synthetic_kernacian_core"
+    ]
+  }
+}

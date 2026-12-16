@@ -100,6 +100,8 @@ public class VoidHeartItems
     public static Item RAVENOUS_GOLD_NUGGET;
     public static Item SEETHING_STEEL_INGOT;
     public static Item VOID_HARDENED_PLATE;
+    public static Item VICIOUS_ORICHALCUM_INGOT;
+    public static Item ASCENDED_ORICHALCUM_INGOT;
     public static Item STELLAR_CORONA;
     public static Item COVETOUS_COPPER_INGOT;
     public static Item LISTLESS_LEAD_INGOT;
@@ -107,6 +109,8 @@ public class VoidHeartItems
     public static Item RUBRUM_SHARD;
     public static Item MEMORIAM_SHARD;
     public static Item KERNACIAN_CORE;
+    /** A Kernacian Core made at the altar: it does a Core's work, but remembers nothing to teach. */
+    public static Item SYNTHETIC_KERNACIAN_CORE;
     public static Item PORTOLAN;
     public static Item WEEPERS_VEIL;
     public static Item FERRYMANS_OAR;
@@ -191,6 +195,11 @@ public class VoidHeartItems
                 properties.stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE)));
         COVETOUS_COPPER_INGOT = registerItem("covetous_copper_ingot", Item::new);
         LISTLESS_LEAD_INGOT = registerItem("listless_lead_ingot", Item::new);
+        // Every sin fused into one metal at the forge, then raised at the altar through every essence pressed into matter
+        VICIOUS_ORICHALCUM_INGOT = registerItem("vicious_orichalcum_ingot", properties -> new LoreItem(properties.rarity(net.minecraft.world.item.Rarity.RARE),
+                "voidheart.vicious_orichalcum_ingot.lore"));
+        ASCENDED_ORICHALCUM_INGOT = registerItem("ascended_orichalcum_ingot", properties -> new LoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC),
+                "voidheart.ascended_orichalcum_ingot.lore"));
         WRIGGLING_BRAIN = registerItem("wriggling_brain", Item::new);
         HEARTWOOD_KNOT = registerItem("heartwood_knot", Item::new);
         BANKED_EMBER = registerItem("banked_ember", Item::new);
@@ -211,6 +220,8 @@ public class VoidHeartItems
         RUBRUM_SHARD = registerItem("rubrum_shard", properties -> new LoreItem(properties, "voidheart.rubrum_shard.lore"));
         MEMORIAM_SHARD = registerItem("memoriam_shard", properties -> new LoreItem(properties, "voidheart.memoriam_shard.lore"));
         KERNACIAN_CORE = registerItem("kernacian_core", properties -> new KernacianCoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC)));
+        SYNTHETIC_KERNACIAN_CORE = registerItem("synthetic_kernacian_core", properties -> new LoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC),
+                "voidheart.synthetic_kernacian_core.lore"));
         PORTOLAN = registerItem("portolan", properties -> new net.voxelindustry.voidheart.common.content.trawler.PortolanItem(properties.stacksTo(1)
                 .rarity(net.minecraft.world.item.Rarity.EPIC)));
         WEEPERS_VEIL = registerItem("weepers_veil", net.voxelindustry.voidheart.common.content.shores.pilgrim.WeepersVeilItem::new);
