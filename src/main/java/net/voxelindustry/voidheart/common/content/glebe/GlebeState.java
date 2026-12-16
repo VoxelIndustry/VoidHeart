@@ -335,6 +335,12 @@ public final class GlebeState extends SavedData
     }
 
     /** Whether the owner set a Trellis within its reach of the position. */
+    /** Who set the Trellis at the position, or null when none stands there. */
+    public @Nullable UUID trellisOwner(BlockPos pos)
+    {
+        return trellises.get(pos.asLong());
+    }
+
     public boolean trellisNear(ServerLevel level, long position, @Nullable UUID owner)
     {
         if (owner == null || trellises.isEmpty())

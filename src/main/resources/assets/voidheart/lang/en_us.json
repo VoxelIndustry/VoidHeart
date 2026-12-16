@@ -871,6 +871,7 @@
   "voidheart.works.station.furnace": "furnace",
   "voidheart.works.station.athanor": "athanor",
   "voidheart.works.station.stonecutter": "stonecutter",
+  "voidheart.works.station.glebe": "trellis",
   "voidheart.works.whisper.job": "%s %s, crafts to go: %s",
   "voidheart.works.whisper.lacking": "Missing ingredients",
   "voidheart.works.whisper.drinks": "Drinks %s %s through relays",
