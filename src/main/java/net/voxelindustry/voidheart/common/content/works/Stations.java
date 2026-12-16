@@ -444,6 +444,15 @@ final class Stations
             return VoidEnergy.available(level, furnace.getBlockPos()) > 0;
         }
 
+        /**
+         * The batch's Fiery, should the furnace's own tank run short, comes out of the hoard's essence reserve.
+         */
+        @Override
+        public void supplyFrom(net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+        {
+            furnace.supplyFrom(scope);
+        }
+
         @Override
         public List<ItemStack> clear()
         {
@@ -465,7 +474,7 @@ final class Stations
             if (ticket == null || ingredients.isEmpty() || !(source instanceof RecipeHolder<?> holder)
                     || !holder.id().equals(furnace.recipeFor(level, ingredients.getFirst())))
                 return new Laid(false, List.of());
-            return new Laid(furnace.lay(ingredients.getFirst(), ticket), List.of());
+            return new Laid(furnace.lay(ingredients.getFirst(), ticket, owner), List.of());
         }
 
         @Override
@@ -535,6 +544,21 @@ final class Stations
         public boolean canSupply(Object source)
         {
             return source instanceof AthanorRecipe recipe && athanor.canSupply(recipe);
+        }
+
+        @Override
+        public boolean canSupply(Object source, net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+        {
+            return source instanceof AthanorRecipe recipe && athanor.canSupply(recipe, scope);
+        }
+
+        /**
+         * The brew's aspects come out of the hoard's essence reserve as far as it holds them, the relays making up the rest.
+         */
+        @Override
+        public void supplyFrom(net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+        {
+            athanor.supplyFrom(scope);
         }
 
         /**

@@ -83,6 +83,10 @@ public class AthanorTile extends TileBase implements net.voxelindustry.voidheart
     /** Marks a brew an Officiant laid out, so its result is told from a base a player set since; null for a player's own. */
     @Getter
     private @Nullable UUID ticket;
+    /** The hoard whose essence reserve an Officiant's brew gathers its aspects from first; null for a player's own. */
+    private @Nullable net.voxelindustry.voidheart.common.content.hoard.HoardKey reserveKey;
+    /** The part of what is gathered that came out of the hoard's reserve, which goes back there should the Officiant's brew be taken back unbrewed. */
+    private final Map<EssenceType, Integer> reserveDrawn = new LinkedHashMap<>();
     /** Whether the base is the product of the brew just finished, still waiting to be taken. */
     @Getter
     private boolean brewed;
@@ -171,6 +175,16 @@ public class AthanorTile extends TileBase implements net.voxelindustry.voidheart
                 gathered.put(EssenceRegistry.ESSENCE_REGISTRY.getValue(id), amount);
         });
 
+        // Kept before the brew's ticket too, so a reload while an Officiant lays the crucibles keeps it
+        reserveKey = tag.read("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC).orElse(null);
+        reserveDrawn.clear();
+        if (ticket != null)
+            tag.read("reserve_drawn", GATHERED_CODEC).orElse(Map.of()).forEach((id, amount) ->
+            {
+                if (EssenceRegistry.ESSENCE_REGISTRY != null && EssenceRegistry.ESSENCE_REGISTRY.containsKey(id) && amount > 0)
+                    reserveDrawn.put(EssenceRegistry.ESSENCE_REGISTRY.getValue(id), amount);
+            });
+
         currentRecipe = null;
         brew = null;
     }
@@ -193,6 +207,14 @@ public class AthanorTile extends TileBase implements net.voxelindustry.voidheart
         var gatheredIds = new LinkedHashMap<Identifier, Integer>();
         gathered.forEach((type, amount) -> gatheredIds.put(type.identifier(), amount));
         tag.store("gathered", GATHERED_CODEC, gatheredIds);
+        if (reserveKey != null)
+            tag.store("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC, reserveKey);
+        if (ticket != null && !reserveDrawn.isEmpty())
+        {
+            var drawnIds = new LinkedHashMap<Identifier, Integer>();
+            reserveDrawn.forEach((type, amount) -> drawnIds.put(type.identifier(), amount));
+            tag.store("reserve_drawn", GATHERED_CODEC, drawnIds);
+        }
 
         super.saveAdditional(tag);
     }
@@ -212,6 +234,8 @@ public class AthanorTile extends TileBase implements net.voxelindustry.voidheart
      */
     public void setStack(@Nullable ServerPlayer player, ItemStack stack)
     {
+        // An Officiant's brew taken over by hand gives back what it drew from the hoard
+        returnReserve();
         this.stack = stack;
         if (player != null)
             owner = player.getUUID();
@@ -266,6 +290,7 @@ public class AthanorTile extends TileBase implements net.voxelindustry.voidheart
      */
     public ItemStack takeBase()
     {
+        returnReserve();
         var taken = stack;
         stack = ItemStack.EMPTY;
         ticket = null;
@@ -302,10 +327,88 @@ public class AthanorTile extends TileBase implements net.voxelindustry.voidheart
     }
 
     /**
+     * Sets the hoard whose essence reserve the brew an Officiant is about to lay gathers its aspects from first.
+     */
+    public void supplyFrom(net.voxelindustry.voidheart.common.content.hoard.HoardKey key)
+    {
+        if (ticket != null)
+            return;
+        reserveKey = key;
+        reserveDrawn.clear();
+        setChanged();
+    }
+
+    private net.voxelindustry.voidheart.common.content.hoard.PocketHoard.@Nullable Hoard reserveHoard()
+    {
+        if (ticket == null || reserveKey == null || !(level instanceof ServerLevel server) || net.voxelindustry.voidheart.common.content.hoard.HoardReach.forbidden(server))
+            return null;
+        return net.voxelindustry.voidheart.common.content.hoard.PocketHoard.get(server.getServer()).of(reserveKey);
+    }
+
+    /**
+     * Gathers what the brew still lacks out of the hoard's reserve, as far as it holds it.
+     */
+    private void drawFromReserve()
+    {
+        var hoard = reserveHoard();
+        if (hoard == null || !(level instanceof ServerLevel server))
+            return;
+        for (var need : AthanorMath.missing(currentRecipe.getAspects(), gathered).entrySet())
+        {
+            int taken = (int) Math.min(need.getValue(), hoard.extractEssence(need.getKey(), need.getValue()));
+            if (taken <= 0)
+                continue;
+            gathered.merge(need.getKey(), taken, Integer::sum);
+            reserveDrawn.merge(need.getKey(), taken, Integer::sum);
+            net.voxelindustry.voidheart.common.content.hoard.HoardLogs.essence(server.getServer(), reserveKey, owner, net.voxelindustry.voidheart.common.content.hoard.HoardLedger.Kind.TOOK, need.getKey(), taken);
+            gatheredAloud();
+            setChanged();
+        }
+    }
+
+    /**
+     * An Officiant's brew taken back unbrewed gives what it drew from the hoard's reserve back there, as far as it is still gathered, and lets go of it.
+     */
+    private void returnReserve()
+    {
+        var hoard = brewed ? null : reserveHoard();
+        if (hoard != null && level instanceof ServerLevel server)
+        {
+            reserveDrawn.forEach((aspect, amount) ->
+            {
+                int back = Math.min(amount, gathered.getOrDefault(aspect, 0));
+                if (back <= 0)
+                    return;
+                hoard.restoreEssence(aspect, back);
+                net.voxelindustry.voidheart.common.content.hoard.HoardLogs.essence(server.getServer(), reserveKey, owner, net.voxelindustry.voidheart.common.content.hoard.HoardLedger.Kind.PUT, aspect, back);
+                gathered.merge(aspect, -back, Integer::sum);
+            });
+            gathered.values().removeIf(amount -> amount <= 0);
+        }
+        reserveDrawn.clear();
+        reserveKey = null;
+    }
+
+    /**
+     * @return whether a brew of the recipe could run now with the reserve of the hoard an Officiant would draw on as well
+     */
+    public boolean canSupply(AthanorRecipe recipe, net.voxelindustry.voidheart.common.content.hoard.HoardKey scope)
+    {
+        var hoard = level instanceof ServerLevel server && !net.voxelindustry.voidheart.common.content.hoard.HoardReach.forbidden(server)
+                ? net.voxelindustry.voidheart.common.content.hoard.PocketHoard.get(server.getServer()).of(scope) : null;
+        return canSupply(recipe, hoard);
+    }
+
+    /**
      * Whether a brew of the recipe could run now: void energy reaches the core, and the storages and collectors the intake's and the alembic's relays
      * reach hold the aspects still lacking.
      */
     public boolean canSupply(AthanorRecipe recipe)
+    {
+        return canSupply(recipe, (net.voxelindustry.voidheart.common.content.hoard.PocketHoard.Hoard) null);
+    }
+
+    private boolean canSupply(AthanorRecipe recipe, net.voxelindustry.voidheart.common.content.hoard.PocketHoard.@Nullable Hoard hoard)
     {
         if (!(level instanceof ServerLevel serverLevel) || VoidEnergy.available(serverLevel, worldPosition) <= 0)
             return false;
@@ -324,6 +427,8 @@ public class AthanorTile extends TileBase implements net.voxelindustry.voidheart
                 RelayNetwork.collectorsOfReceiver(level, receiver, need.getKey()).forEach((pos, collector) -> collectors.putIfAbsent(pos, (long) collector.storage().amount()));
             }
             long held = RelayNetwork.heldBy(storages.values(), need.getKey()) + collectors.values().stream().mapToLong(Long::longValue).sum();
+            if (hoard != null)
+                held += hoard.reserve().amountOf(need.getKey());
             if (held < need.getValue())
                 return false;
         }
@@ -596,6 +701,8 @@ public class AthanorTile extends TileBase implements net.voxelindustry.voidheart
         brew = match.brew();
 
         if (!AthanorMath.missing(match.recipe().getAspects(), gathered).isEmpty())
+            drawFromReserve();
+        if (!AthanorMath.missing(match.recipe().getAspects(), gathered).isEmpty())
             drawFromStorages();
 
         if (AthanorMath.missing(match.recipe().getAspects(), gathered).isEmpty())
@@ -774,6 +881,9 @@ public class AthanorTile extends TileBase implements net.voxelindustry.voidheart
         var left = AthanorMath.consume(gathered, recipe.getAspects());
         gathered.clear();
         gathered.putAll(left);
+        // Drunk by the brew, so none of it goes back
+        reserveDrawn.clear();
+        reserveKey = null;
 
         stack = Brews.apply(recipe.getOutput().copy(), getBrew());
         brewed = true;
@@ -818,6 +928,8 @@ public class AthanorTile extends TileBase implements net.voxelindustry.voidheart
         // The finished brew of an Officiant's order goes back to it rather than to the ground, so the brew isn't made again
         if (brewed && net.voxelindustry.voidheart.common.content.works.OfficiantTile.handOver(level, pos.below(2), ticket, stack))
             stack = ItemStack.EMPTY;
+        else if (level instanceof ServerLevel)
+            returnReserve();
         Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
         super.preRemoveSideEffects(pos, state);
     }
