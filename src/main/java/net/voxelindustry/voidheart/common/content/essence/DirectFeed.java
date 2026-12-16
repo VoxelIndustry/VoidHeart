@@ -240,7 +240,7 @@ public final class DirectFeed
                 continue;
             }
 
-            // A store off the relays, such as a pocket vessel pouring into the reserve, gives nothing straight either
+            // A store off the relays, such as a pocket vessel pouring into the reserve and not emptying, gives nothing straight either
             if (!(tile instanceof IEssenceReceiver store) || !store.isStore() || !store.linkable())
                 continue;
             for (var aspect : (Iterable<EssenceType>) EssenceRegistry.ESSENCE_REGISTRY.stream()::iterator)
@@ -248,7 +248,7 @@ public final class DirectFeed
                 var amount = store.amountOf(aspect);
                 if (aspect == EssenceRegistry.EMPTY || amount <= 0)
                     continue;
-                var pool = List.of(store.essencePool(), aspect);
+                var pool = List.of(store.essencePool(), aspect, store.empties());
                 if (pools.get(pool) instanceof Source shared)
                 {
                     shared.positions().add(pos);

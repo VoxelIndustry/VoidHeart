@@ -83,13 +83,14 @@ public class GreatRavenousStorageBlock extends Block implements EntityBlock
 
         registerDefaultState(getStateDefinition().any()
                 .setValue(PART, Part.LOOSE)
-                .setValue(FILL, 0));
+                .setValue(FILL, 0)
+                .setValue(net.voxelindustry.voidheart.common.content.hoard.CovenantLook.COVENANT, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(PART, FILL);
+        builder.add(PART, FILL, net.voxelindustry.voidheart.common.content.hoard.CovenantLook.COVENANT);
     }
 
     /**
@@ -195,7 +196,8 @@ public class GreatRavenousStorageBlock extends Block implements EntityBlock
             var member = origin.offset(other.dx(), other.dy(), other.dz());
             var memberState = level.getBlockState(member);
             if (memberState.is(this) && memberState.getValue(PART) == other)
-                level.setBlock(member, memberState.setValue(PART, Part.LOOSE).setValue(FILL, 0), Block.UPDATE_ALL);
+                level.setBlock(member, memberState.setValue(PART, Part.LOOSE).setValue(FILL, 0)
+                        .setValue(net.voxelindustry.voidheart.common.content.hoard.CovenantLook.COVENANT, false), Block.UPDATE_ALL);
         }
     }
 

@@ -20,6 +20,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.essence.RavenousStorageTile;
+import net.voxelindustry.voidheart.common.content.essence.GreatRavenousStorageTile;
+import net.voxelindustry.voidheart.common.content.essence.GreatStorageLayout;
 import net.voxelindustry.voidheart.common.content.hoard.AspectFoldTile;
 import net.voxelindustry.voidheart.common.content.hoard.HoardKey;
 import net.voxelindustry.voidheart.common.content.works.OfficiantTile;
@@ -1217,9 +1219,132 @@ public class HoardClientTest implements FabricClientGameTest
             voidLevel.removeBlock(swapPos, false);
             expect(covenantHoard(minecraft).reserve().slots().isEmpty(), "a broken widened storage stayed a vessel of the covenant's reserve");
         });
+        checkEmptiesIntoGreatStorage(context, server, storagePos, swapPos);
         server.runCommand("execute in minecraft:overworld run tp @a " + (FOLD.getX() + 0.5) + " " + FLAT_FEET + " " + (FOLD.getZ() - 2.5));
         context.waitTicks(20);
     }
+
+    /**
+     * A Great Ravenous Storage whole in the pocket joins the reserve as one vessel. A full storage set emptying hands it its whole share and is broken
+     * away with nothing, nothing lost, so it is swapped for the larger one. Widened, the cube carries its share into the covenant's reserve and shows
+     * the sigil on all eight blocks; a block broken out carries its eighth away and leaves the other seven theirs.
+     */
+    private static void checkEmptiesIntoGreatStorage(ClientGameTestContext context, TestServerContext server, BlockPos cubePos, BlockPos storagePos)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            voidLevel.setBlockAndUpdate(storagePos, VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState());
+            var held = new EssenceStorage(EssenceRegistry.FIERY, RavenousStorageTile.CAPACITY);
+            held.fill(EssenceRegistry.FIERY, GREAT_ESSENCE);
+            ((RavenousStorageTile) voidLevel.getBlockEntity(storagePos)).restoreStorage(held);
+            // Clears the pocket's growth round the cube, so its band shows in the screenshot
+            for (var x = -1; x <= 4; x++)
+            {
+                for (var z = -1; z <= 4; z++)
+                {
+                    for (var y = 0; y <= 2; y++)
+                    {
+                        var around = cubePos.offset(x, y, z);
+                        if (!around.equals(storagePos) && !voidLevel.getBlockState(around).isAir() && !voidLevel.getBlockState(around).isCollisionShapeFullBlock(voidLevel, around))
+                            voidLevel.removeBlock(around, false);
+                    }
+                }
+            }
+            var block = VoidHeartBlocks.GREAT_RAVENOUS_STORAGE;
+            for (var part : GreatStorageLayout.Part.CORNERS)
+            {
+                var pos = cubePos.offset(part.dx(), part.dy(), part.dz());
+                voidLevel.setBlockAndUpdate(pos, block.defaultBlockState());
+                block.setPlacedBy(voidLevel, pos, block.defaultBlockState(), null, new ItemStack(block));
+            }
+            expect(voidLevel.getBlockEntity(cubePos) instanceof GreatRavenousStorageTile cube && cube.isStore(),
+                    "the eight Great Ravenous Storage blocks did not join into a cube");
+        });
+        waitFor(context, server, 100, "the storage and the cube did not both join the player's reserve",
+                minecraft -> hoard(minecraft).reserve().slots().size() == 2 && hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == GREAT_ESSENCE
+                        && greatCube(minecraft, cubePos).isVessel());
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            var cube = greatCube(minecraft, cubePos);
+            expect(!cube.linkable() && cube.spaceFor(EssenceRegistry.FIERY) == 0, "a cube in the reserve still takes essence from relays");
+            sneakClick(player(minecraft), voidLevel, storagePos);
+            var storage = (RavenousStorageTile) voidLevel.getBlockEntity(storagePos);
+            expect(storage.emptying() && storage.widenedTo() == null, "a sneak-click did not set the storage emptying, kept for the player");
+        });
+        waitFor(context, server, 60, "an emptying storage did not hand its share to the cube in the reserve",
+                minecraft -> ((RavenousStorageTile) minecraft.getLevel(VoidHeart.VOID_WORLD_KEY).getBlockEntity(storagePos)).storage().amount() == 0
+                        && greatCube(minecraft, cubePos).held().amount() == GREAT_ESSENCE);
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            voidLevel.removeBlock(storagePos, false);
+            var reserve = hoard(minecraft).reserve();
+            expect(reserve.amountOf(EssenceRegistry.FIERY) == GREAT_ESSENCE && reserve.slots().size() == 1,
+                    "breaking the emptied storage took " + (GREAT_ESSENCE - reserve.amountOf(EssenceRegistry.FIERY)) + " essence with it");
+
+            // Two sneak-clicks on any block step the cube on to emptying, then widened, its share going to the covenant's reserve
+            sneakClick(player(minecraft), voidLevel, cubePos.offset(1, 1, 0));
+            expect(greatCube(minecraft, cubePos).cubeEmpties(), "a sneak-click did not set the cube emptying");
+            sneakClick(player(minecraft), voidLevel, cubePos.offset(1, 1, 0));
+            expect(!greatCube(minecraft, cubePos).cubeEmpties() && greatCube(minecraft, cubePos).widenedTo() != null, "a second sneak-click did not widen the cube");
+        });
+        waitFor(context, server, 100, "the widened cube did not carry its share into the covenant's reserve",
+                minecraft -> covenantHoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == GREAT_ESSENCE
+                        && hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY) == 0);
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            for (var part : GreatStorageLayout.Part.CORNERS)
+            {
+                var pos = cubePos.offset(part.dx(), part.dy(), part.dz());
+                expect(voidLevel.getBlockState(pos).getValue(CovenantLook.COVENANT), "the widened cube's " + part + " block does not show the sigil");
+            }
+        });
+        // From the south-east, inside the pocket, the sigil turned onto the cube's east and south sides
+        server.runCommand("execute in " + VoidHeart.VOID_WORLD_KEY.identifier() + " run tp @a "
+                + aimedPose(cubePos.getX() + 3.6, cubePos.getY() - 0.4, cubePos.getZ() + 3.6, cubePos.getX() + 2, cubePos.getY() + 0.1, cubePos.getZ() + 2));
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).getAbilities().flying = true;
+            player(minecraft).onUpdateAbilities();
+        });
+        context.waitTicks(10);
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        context.takeScreenshot("great-storage-covenant-sigil");
+        context.getInput().pressKey(InputConstants.KEY_F1);
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(VoidHeart.VOID_WORLD_KEY);
+            var reserve = covenantHoard(minecraft).reserve();
+
+            // A block broken out carries its eighth, the other seven keep theirs loose, and the reserve lets the cube go
+            var upper = cubePos.offset(1, 1, 1);
+            var broken = (GreatRavenousStorageTile) voidLevel.getBlockEntity(upper);
+            voidLevel.removeBlock(upper, false);
+            expect(broken.share().amount() == GREAT_ESSENCE / 8, "the broken block carries " + broken.share().amount() + ", expected an eighth");
+            long left = 0;
+            for (var part : GreatStorageLayout.Part.CORNERS)
+            {
+                if (voidLevel.getBlockEntity(cubePos.offset(part.dx(), part.dy(), part.dz())) instanceof GreatRavenousStorageTile tile)
+                    left += tile.share().amount();
+            }
+            expect(left == GREAT_ESSENCE - GREAT_ESSENCE / 8, "the seven blocks left keep " + left + " essence");
+            expect(reserve.slots().isEmpty() && reserve.amountOf(EssenceRegistry.FIERY) == 0, "the broken cube stayed in the covenant's reserve");
+            expect(!voidLevel.getBlockState(cubePos).getValue(CovenantLook.COVENANT), "a block left loose by the broken cube still shows the sigil");
+            for (var part : GreatStorageLayout.Part.CORNERS)
+                voidLevel.removeBlock(cubePos.offset(part.dx(), part.dy(), part.dz()), false);
+        });
+    }
+
+    private static GreatRavenousStorageTile greatCube(MinecraftServer minecraft, BlockPos cubePos)
+    {
+        return (GreatRavenousStorageTile) minecraft.getLevel(VoidHeart.VOID_WORLD_KEY).getBlockEntity(cubePos);
+    }
+
+    /** Fiery the storage swapped for a Great Ravenous Storage holds, an even number of eighths. */
+    private static final int GREAT_ESSENCE = 24_000;
 
     /** Periods of a mate's moves laid in the covenant's log, more than a page. */
     private static final int LOG_PERIODS = 40;
