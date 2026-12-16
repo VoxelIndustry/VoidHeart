@@ -174,6 +174,9 @@ public final class GlebeYields
                     poured.add(position);
                 }
             }
+            // Lining a Distilling Pit's shaft, it feeds the band that distils from its essence
+            if (net.voxelindustry.voidheart.common.energy.distil.PitHeadTile.lineWith(level, BlockPos.of(position), essence, GlebeBalance.ESSENCE_PER_STEP) > 0)
+                poured.add(position);
         }
         return poured;
     }

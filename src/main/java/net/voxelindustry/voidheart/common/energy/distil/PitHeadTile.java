@@ -120,6 +120,9 @@ public class PitHeadTile extends TileBase implements WorldlyContainer, net.voxel
     /** Whether the Contravoid band drew this tick, so its haze sickens. */
     private boolean hazeWorking;
 
+    /** Pit Heads loaded on the server, which glebe cells lining a shaft look for. */
+    private static final java.util.Set<PitHeadTile> LOADED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
     public PitHeadTile(BlockPos pos, BlockState state)
     {
         super(DistilContent.PIT_HEAD_TILE, pos, state);
@@ -134,6 +137,7 @@ public class PitHeadTile extends TileBase implements WorldlyContainer, net.voxel
 
     private void serverTick(ServerLevel level)
     {
+        LOADED.add(this);
         if (level.getGameTime() - lastScan >= DistillBalance.SCAN_TICKS)
             scan(level);
         if (pit == null)
@@ -505,6 +509,31 @@ public class PitHeadTile extends TileBase implements WorldlyContainer, net.voxel
     }
 
     /**
+     * Pours essence a glebe cell standing in a band's shaft makes into that band's input, when it is what the band distils from. The essence is a
+     * glebe's, so the pit saves the climb through the bands above but never makes the band's own.
+     *
+     * @return how much the band took
+     */
+    public static int lineWith(ServerLevel level, BlockPos cell, net.voxelindustry.voidheart.common.content.essence.EssenceType essence, int amount)
+    {
+        int reach = DistillBalance.RING_RADIUS + DistillBalance.MAX_BANDS * DistillBalance.BAND_HEIGHT + 1;
+        for (var head : LOADED)
+        {
+            if (head.isRemoved() || head.level != level || head.pit == null || Math.abs(head.worldPosition.getY() - cell.getY()) > reach
+                || Math.abs(head.worldPosition.getX() - cell.getX()) > reach || Math.abs(head.worldPosition.getZ() - cell.getZ()) > reach)
+                continue;
+            int band = PitLayout.bandAt(head.pit, cell.getX() - head.worldPosition.getX(), cell.getY() - head.worldPosition.getY(),
+                    cell.getZ() - head.worldPosition.getZ());
+            if (band < 0 || !head.pit.bands().get(band).whole())
+                continue;
+            var above = head.rung(band).above();
+            if (above != null && DistilKinds.essence(above) == essence)
+                return head.addInput(band, amount);
+        }
+        return 0;
+    }
+
+    /**
      * @return the band a tap at this position serves, or -1 when it stands in none of this pit's walls
      */
     public int bandOfTap(BlockPos tap)
@@ -801,6 +830,7 @@ public class PitHeadTile extends TileBase implements WorldlyContainer, net.voxel
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state)
     {
+        LOADED.remove(this);
         if (level != null && !slot.isEmpty())
             Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, slot);
         super.preRemoveSideEffects(pos, state);
