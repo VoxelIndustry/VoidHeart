@@ -180,7 +180,7 @@ Identifier soak = registrar.runeEffect("soak", new RuneEffectHandler() { ... });
 ```
 
 **Limits and text:**
-- VoidHeart holds at most 64 glyphs, its own forty-three included, so register only those you need.
+- VoidHeart holds at most 64 glyphs, its own forty-four included, so register only those you need.
 - A glyph is only known once a research lists it in `glyphs`.
 - Its text keys are:
   - `<modid>.glyph.<path>` for its name;
