@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * Whether a strain's feed is met where something carrying it stands, by the glebe's own measures: Light and Dark by the light there, Water in rain or
- * water, Ley on a line or in a Verdant field, Void by drawing from the fields round it, Seep where a fissure leaks and Carrion where a creature died
+ * water, Ley on a line or in a Verdant field, Void by drawing from the fields round it or, in a pocket, its owner's reserve, Seep where a fissure leaks and Carrion where a creature died
  * lately. Unlike a glebe's ground it answers in any level, so the deaths it counts are kept here for every level, unsaved, as they last minutes.
  */
 public final class GlebeFeeds
@@ -47,11 +47,39 @@ public final class GlebeFeeds
             case WATER -> carrier.isInWaterOrRain();
             case LEY -> LeyTopology.get(level).map(topology -> !topology.attachment(pos.getX(), pos.getZ()).isNone()).orElse(false)
                         || net.voxelindustry.voidheart.common.energy.grid.VoidGrid.inVerdantField(level, pos);
-            case VOID -> VoidEnergy.draw(level, pos, VOID_DRAW) >= VOID_DRAW * VOID_MET;
+            case VOID -> level.dimension() == net.voxelindustry.voidheart.VoidHeart.VOID_WORLD_KEY ? fromReserve(level, carrier)
+                    : VoidEnergy.draw(level, pos, VOID_DRAW) >= VOID_DRAW * VOID_MET;
             case SEEP -> VoidFissures.strengthAt(level, pos) > 0;
             case CARRION -> diedNear(level, pos);
             default -> false;
         };
+    }
+
+    /** How long each carrier has gone fed on its pocket's reserve since it last paid, in ticks of feeding. Not saved: a little is forgiven on a reload. */
+    private static final java.util.Map<Entity, int[]> OWED = new java.util.WeakHashMap<>();
+    /** How often a carrier's feed is looked at, so each look owes that many ticks of feeding. */
+    private static final int LOOK_TICKS = 20;
+
+    /**
+     * In a pocket, which has no grid, a Void feed is met from the pocket owner's essence reserve, at a glebe cell's rate: one Void for every
+     * {@link GlebeBalance#POCKET_VOID_TICKS} ticks fed. Met while the reserve holds Void.
+     */
+    private static synchronized boolean fromReserve(ServerLevel level, Entity carrier)
+    {
+        var owner = net.voxelindustry.voidheart.common.world.VoidPocketState.getVoidPocketState(level).ownerAt(carrier.blockPosition()).orElse(null);
+        if (owner == null)
+            return false;
+        var hoard = net.voxelindustry.voidheart.common.content.hoard.PocketHoard.get(level.getServer()).of(owner);
+        if (hoard.reserve().amountOf(net.voxelindustry.voidheart.common.content.essence.EssenceRegistry.VOID) <= 0)
+            return false;
+        var owed = OWED.computeIfAbsent(carrier, key -> new int[1]);
+        owed[0] += LOOK_TICKS;
+        if (owed[0] >= GlebeBalance.POCKET_VOID_TICKS)
+        {
+            owed[0] -= GlebeBalance.POCKET_VOID_TICKS;
+            hoard.extractEssence(net.voxelindustry.voidheart.common.content.essence.EssenceRegistry.VOID, 1);
+        }
+        return true;
     }
 
     /** Counts a death for the Carrion feed. */

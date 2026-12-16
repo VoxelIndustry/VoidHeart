@@ -65,6 +65,8 @@ public class AbominationGraftClientTest implements FabricClientGameTest
             looks(context, server);
             sowing(context, server);
             jade(context, server);
+            scionLine(context);
+            pocketReserve(context, server);
         }
     }
 
@@ -398,6 +400,66 @@ public class AbominationGraftClientTest implements FabricClientGameTest
         aimFrom(context, server, 20.5, FLAT_FEET, 19.5, 20.5, FLAT_FEET + 0.8, 16.5, 40);
         context.takeScreenshot("graft-jade");
         server.runCommand("execute as @a run voidheart abomination release medium");
+    }
+
+    /** A scion's tooltip says which frames take it as a graft. */
+    private static void scionLine(ClientGameTestContext context)
+    {
+        var meaty = Genome.pure(Allele.ROOT, Allele.RUNNER, Allele.CARRION, Allele.NOTHING, Allele.HUNGRY, Allele.YIELDS, Allele.FIXED);
+        context.runOnClient(minecraft ->
+        {
+            var earthOnly = String.join("|", ScionItem.of(STRAIN).getTooltipLines(net.minecraft.world.item.Item.TooltipContext.EMPTY, minecraft.player,
+                    net.minecraft.world.item.TooltipFlag.NORMAL).stream().map(net.minecraft.network.chat.Component::getString).toList());
+            var both = String.join("|", ScionItem.of(meaty).getTooltipLines(net.minecraft.world.item.Item.TooltipContext.EMPTY, minecraft.player,
+                    net.minecraft.world.item.TooltipFlag.NORMAL).stream().map(net.minecraft.network.chat.Component::getString).toList());
+            expect(earthOnly.contains("flesh refuses it"), "Expected the light-fed carpet's scion to say flesh refuses it: " + earthOnly);
+            expect(both.contains("an earth or a flesh body takes it"), "Expected the meaty scion to say flesh takes it: " + both);
+        });
+    }
+
+    /** In a pocket, a Void-fed graft waits while its reserve holds no Void, and is fed once Void is poured in, the reserve paying for it. */
+    private static void pocketReserve(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("voidheart pocket create @a");
+        context.waitTicks(10);
+        var heart = server.computeOnServer(minecraft -> net.voxelindustry.voidheart.common.world.VoidPocketState.getVoidPocketState(voidLevel(minecraft))
+                .getHeartData(player(minecraft).getUUID()).pocketPos());
+        server.runCommand("execute in voidheart:void run tp @a " + (heart.getX() + 0.5) + " " + (heart.getY() + 2) + " " + (heart.getZ() + 0.5));
+        context.waitTicks(20);
+        server.runOnServer(minecraft -> voidLevel(minecraft).setBlockAndUpdate(heart.offset(-3, 2, -3),
+                net.voxelindustry.voidheart.common.setup.VoidHeartBlocks.RAVENOUS_STORAGE.defaultBlockState()));
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.OFF_HAND, ScionItem.of(strain(Allele.VOID, Allele.SNARING))));
+        server.runCommand("execute as @a at @a run voidheart abomination spawn medium earth graft");
+        context.waitTicks(5);
+        var id = server.computeOnServer(minecraft ->
+        {
+            var body = voidLevel(minecraft).getEntitiesOfClass(Abomination.class, player(minecraft).getBoundingBox().inflate(6)).getFirst();
+            body.setNoAi(true);
+            return body.getUUID();
+        });
+        context.waitTicks(40);
+        expect(!server.computeOnServer(minecraft -> ((Abomination) voidLevel(minecraft).getEntity(id)).graftFed()),
+                "Expected a Void-fed graft unfed in a pocket whose reserve holds no Void");
+        server.runCommand("execute as @a run voidheart hoard reserve voidheart:void 50");
+        long poured = server.computeOnServer(AbominationGraftClientTest::reserveVoid);
+        expect(poured > 0, "Expected the reserve to take the Void");
+        waitFor(context, server, 60, "Expected the Void-fed graft fed on its pocket's reserve", minecraft -> ((Abomination) voidLevel(minecraft).getEntity(id)).graftFed());
+        context.waitTicks(net.voxelindustry.voidheart.common.content.glebe.GlebeBalance.POCKET_VOID_TICKS + 40);
+        long left = server.computeOnServer(AbominationGraftClientTest::reserveVoid);
+        expect(left < poured, "Expected the reserve to pay for the graft's feed: " + poured + " before, " + left + " after");
+        server.runCommand("execute as @a run voidheart abomination release medium");
+    }
+
+    private static net.minecraft.server.level.ServerLevel voidLevel(MinecraftServer minecraft)
+    {
+        return minecraft.getLevel(net.voxelindustry.voidheart.VoidHeart.VOID_WORLD_KEY);
+    }
+
+    private static long reserveVoid(MinecraftServer minecraft)
+    {
+        return net.voxelindustry.voidheart.common.content.hoard.PocketHoard.get(minecraft).of(player(minecraft).getUUID()).reserve()
+                .amountOf(net.voxelindustry.voidheart.common.content.essence.EssenceRegistry.VOID);
     }
 
     /** Brings the graft to the edge of ripening and waits for it to ripen. */

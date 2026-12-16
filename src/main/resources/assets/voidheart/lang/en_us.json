@@ -6218,6 +6218,8 @@
   "item.voidheart.sour_sap": "Sour Sap",
   "voidheart.trellis.lore": "Where it stands, what you plant may take your build too.",
   "voidheart.sickle.lore": "Cuts a scion from a weed or a glebe.",
+  "voidheart.scion.graft.earth": "As a graft, an earth body takes it; flesh refuses it",
+  "voidheart.scion.graft.flesh": "As a graft, an earth or a flesh body takes it",
   "voidheart.scion.refused": "The ground here won't take it",
   "voidheart.scion.unstudied": "This strain won't take for you until you have studied %s",
   "research.voidheart.first_furrow": "First Furrow",
