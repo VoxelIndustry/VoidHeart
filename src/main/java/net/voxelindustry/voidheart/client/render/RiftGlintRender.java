@@ -13,6 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.util.MathUtil;
 import net.voxelindustry.voidheart.common.content.armillary.RiftGlints;
@@ -41,6 +42,9 @@ public final class RiftGlintRender
     private static final float  MIN_HALF_SIZE     = 0.4F;
     private static final double PIN_SHARE = 0.8;
     private static final double MIN_PIN   = 32;
+    /** The glint is pinned inside this share of the place's own fog, so a rift far off across a Daedalus district isn't fogged out. */
+    private static final double FOG_PIN_SHARE = 0.6;
+    private static final double MIN_FOG_PIN   = 12;
 
     /** Within this distance the glint is gone, the rift being in plain view; it grows back over the next stretch. */
     private static final double HIDE_NEAR = 6;
@@ -99,6 +103,8 @@ public final class RiftGlintRender
             return;
 
         double pin = Math.max(MIN_PIN, minecraft.options.getEffectiveRenderDistance() * 16 * PIN_SHARE);
+        float fogEnd = minecraft.gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.FOG_END_DISTANCE, levelState.worldPartialTicks);
+        pin = Math.min(pin, Math.max(MIN_FOG_PIN, fogEnd * FOG_PIN_SHARE));
         double shown = Math.min(distance, pin);
         if (distance > pin)
             offset = offset.scale(pin / distance);
