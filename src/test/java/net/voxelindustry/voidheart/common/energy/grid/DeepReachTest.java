@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.energy.grid;
 
+import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -62,6 +63,59 @@ class DeepReachTest
         cores.add(core(Set.of("a", "b"), 0, 4));
 
         assertThat(DeepReach.combine(cores)).isEqualTo(15);
+    }
+
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> HOME   = key("home");
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> POCKET = key("pocket");
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> BASE   = key("base");
+
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key(String path)
+    {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart_test", path));
+    }
+
+    private static DeepReach.Reach intoPocket(double radius)
+    {
+        return new DeepReach.Reach(HOME, new BlockPos(0, 64, 0), new BlockPos(4, 64, 0), net.minecraft.world.phys.Vec3.ZERO, POCKET,
+                new BlockPos(1000, 64, 1000), radius, 7);
+    }
+
+    @Test
+    void onward_givenAnotherPortalWithinWhatIsLeft_thenCarriesOnOutCenteredOnItsPartner()
+    {
+        var onward = DeepReach.onward(intoPocket(10), new BlockPos(1004, 64, 1000), BASE, new BlockPos(-50, 70, 20));
+
+        assertThat(onward).isNotNull();
+        assertThat(onward.farLevel()).isEqualTo(BASE);
+        assertThat(onward.farCore()).isEqualTo(new BlockPos(-50, 70, 20));
+        assertThat(onward.radius()).isEqualTo(6);
+        assertThat(onward.covers(new BlockPos(-45, 70, 20))).isTrue();
+        assertThat(onward.covers(new BlockPos(-43, 70, 20))).isFalse();
+    }
+
+    @Test
+    void onward_givenAnotherPortal_thenStillDrawsAtTheFirstNearCore()
+    {
+        var onward = DeepReach.onward(intoPocket(10), new BlockPos(1004, 64, 1000), BASE, new BlockPos(-50, 70, 20));
+
+        assertThat(onward).isNotNull();
+        assertThat(onward.nearLevel()).isEqualTo(HOME);
+        assertThat(onward.nearCore()).isEqualTo(new BlockPos(4, 64, 0));
+        assertThat(onward.builtAt()).isEqualTo(7);
+    }
+
+    @Test
+    void onward_givenAPortalPastWhatIsLeft_thenReachesNothing()
+    {
+        assertThat(DeepReach.onward(intoPocket(10), new BlockPos(1010, 64, 1000), BASE, BlockPos.ZERO)).isNull();
+        assertThat(DeepReach.onward(intoPocket(10), new BlockPos(1020, 64, 1000), BASE, BlockPos.ZERO)).isNull();
+    }
+
+    @Test
+    void onward_givenThePortalItCameInBy_thenReachesNothing()
+    {
+        assertThat(DeepReach.onward(intoPocket(10), new BlockPos(1000, 64, 1000), HOME, new BlockPos(4, 64, 0))).isNull();
     }
 
     @Test
