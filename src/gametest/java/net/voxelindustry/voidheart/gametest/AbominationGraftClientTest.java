@@ -63,6 +63,7 @@ public class AbominationGraftClientTest implements FabricClientGameTest
             tempers(context, server);
             yields(context, server);
             looks(context, server);
+            sowing(context, server);
         }
     }
 
@@ -334,6 +335,49 @@ public class AbominationGraftClientTest implements FabricClientGameTest
         for (var size : sizes)
             server.runCommand("execute as @a run voidheart abomination release " + size);
         context.waitTicks(5);
+    }
+
+    /**
+     * A labourer bound to a chime whose graft spreads by runner sows its light-fed carpet where it stands, a second cell joins the same planting, and
+     * outside the chime's ring it sows nothing.
+     */
+    private static void sowing(ClientGameTestContext context, TestServerContext server)
+    {
+        var chime = new BlockPos(-10, FLAT_FEET, 14);
+        server.runCommand("setblock " + chime.getX() + " " + chime.getY() + " " + chime.getZ() + " voidheart:wind_chime");
+        server.runCommand("tp @a -10.5 " + FLAT_FEET + " 18.5 180 0");
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.OFF_HAND,
+                ScionItem.of(Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.NOTHING, Allele.INERT, Allele.YIELDS, Allele.FIXED))));
+        server.runCommand("execute as @a at @a run voidheart abomination spawn medium earth graft labourer");
+        context.waitTicks(5);
+        var id = server.computeOnServer(minecraft ->
+        {
+            var body = minecraft.overworld().getEntitiesOfClass(Abomination.class, player(minecraft).getBoundingBox().inflate(6)).getFirst();
+            body.setNoAi(true);
+            body.bindChime((net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile) minecraft.overworld().getBlockEntity(chime));
+            body.snapTo(-6.5, FLAT_FEET, 14.5, 0, 0);
+            return body.getUUID();
+        });
+        var first = new BlockPos(-7, FLAT_FEET, 14);
+        waitFor(context, server, AbominationBalance.GRAFT_RUNNER_TICKS + 40, "Expected the runner labourer to sow where it stands", minecraft ->
+                net.voxelindustry.voidheart.common.content.glebe.GlebeState.get(minecraft.overworld()).glebe().cell(first.asLong()) != null);
+        server.runOnServer(minecraft -> body(minecraft, id).snapTo(-12.5, FLAT_FEET, 16.5, 0, 0));
+        var second = new BlockPos(-13, FLAT_FEET, 16);
+        waitFor(context, server, AbominationBalance.GRAFT_RUNNER_TICKS + 40, "Expected the labourer to sow again where it moved", minecraft ->
+                net.voxelindustry.voidheart.common.content.glebe.GlebeState.get(minecraft.overworld()).glebe().cell(second.asLong()) != null);
+        server.runOnServer(minecraft ->
+        {
+            var glebe = net.voxelindustry.voidheart.common.content.glebe.GlebeState.get(minecraft.overworld()).glebe();
+            expect(glebe.cell(first.asLong()).planting() == glebe.cell(second.asLong()).planting(), "Expected both sowings one planting");
+            body(minecraft, id).snapTo(-10.5 + AbominationBalance.RING + 4, FLAT_FEET, 14.5, 0, 0);
+        });
+        var outside = new BlockPos((int) Math.floor(-10.5 + AbominationBalance.RING + 4), FLAT_FEET, 14);
+        context.waitTicks(AbominationBalance.GRAFT_RUNNER_TICKS + 40);
+        expect(server.computeOnServer(minecraft ->
+                        net.voxelindustry.voidheart.common.content.glebe.GlebeState.get(minecraft.overworld()).glebe().cell(outside.asLong()) == null),
+                "Expected nothing sown outside the chime's ring");
+        context.takeScreenshot("graft-sown");
+        server.runCommand("execute as @a run voidheart abomination release medium");
     }
 
     /** Brings the graft to the edge of ripening and waits for it to ripen. */

@@ -210,6 +210,22 @@ public final class Glebe
         return planting;
     }
 
+    /**
+     * Sows another cell of a planting at a free position, sharing its lineage's reach, as a grafted creature does; null if the planting is gone, the
+     * position is taken, or its lineage already holds its reach.
+     */
+    public @Nullable Planting sow(int plantingId, long position)
+    {
+        var planting = plantings.get(plantingId);
+        if (planting == null || cells.containsKey(position))
+            return null;
+        var lineage = lineages.get(planting.lineage);
+        if (lineage == null || lineage.full())
+            return null;
+        claim(position, planting, lineage);
+        return planting;
+    }
+
     public boolean isEmpty()
     {
         return plantings.isEmpty();

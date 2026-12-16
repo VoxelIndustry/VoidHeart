@@ -216,6 +216,19 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     // Design ----------------------------------------------------------------------------------------------------------
 
     /** Whether its graft's feed is met where it stands, as last looked at. */
+    /** The planting its graft sows into, kept so every cell it sows is one lineage; -1 before it first sows. */
+    private int graftPlanting = -1;
+
+    int graftPlanting()
+    {
+        return graftPlanting;
+    }
+
+    void setGraftPlanting(int planting)
+    {
+        graftPlanting = planting;
+    }
+
     /** Fed ticks its graft has ripened for, unsaved, as ripening only takes minutes. */
     private int graftRipening;
 
@@ -1738,6 +1751,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         super.addAdditionalSaveData(output);
         output.store("Design", AbominationDesign.CODEC, design);
+        if (graftPlanting >= 0)
+            output.putInt("GraftPlanting", graftPlanting);
         EntityReference.store(maker, output, "Maker");
         output.store("Movement", MovementStance.CODEC, movement);
         output.storeNullable("WanderCenter", BlockPos.CODEC, wanderCenter);
@@ -1754,6 +1769,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         super.readAdditionalSaveData(input);
         input.read("Design", AbominationDesign.CODEC).ifPresent(this::setDesign);
+        graftPlanting = input.getIntOr("GraftPlanting", -1);
         maker = EntityReference.read(input, "Maker");
         // Bodies saved before the bell kept only whether they stayed
         movement = input.read("Movement", MovementStance.CODEC).orElse(input.getBooleanOr("Staying", false) ? MovementStance.STAY : MovementStance.FOLLOW);

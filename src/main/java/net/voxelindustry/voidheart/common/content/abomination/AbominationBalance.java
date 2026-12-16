@@ -410,4 +410,9 @@ public final class AbominationBalance
     public static final int    GRAFT_ESSENCE        = 1;
     /** How far a Spores graft's puff reaches when it is struck. */
     public static final double GRAFT_SPORE_REACH    = 3;
+    /** How often a Runner graft's labourer sows where it walks, and a Spore graft's sows a few blocks off, and how far off. */
+    public static final int    GRAFT_RUNNER_TICKS   = 600;
+    public static final int    GRAFT_SPORE_TICKS    = 1200;
+    public static final double GRAFT_SPORE_LEAST    = 3;
+    public static final double GRAFT_SPORE_MOST     = 5;
 }

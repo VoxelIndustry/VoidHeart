@@ -232,6 +232,34 @@ public final class GlebeState extends SavedData
         return planting;
     }
 
+    /** Sows another cell of a planting, its block laid at once; null if the glebe refused it, see {@link Glebe#sow}. */
+    public Glebe.@Nullable Planting sow(ServerLevel level, int planting, BlockPos pos)
+    {
+        var sown = glebe.sow(planting, pos.asLong());
+        if (sown == null)
+            return null;
+        var cell = GlebeContent.cellState(level, pos, sown.genome(), Glebe.Stage.SPROUT);
+        if (cell != null)
+            level.setBlock(pos, cell, Block.UPDATE_ALL);
+        if (sown.genome().expressed(Locus.HABIT) == Allele.CANOPY)
+            standTrunk(level, pos, sown.genome());
+        setDirty();
+        return sown;
+    }
+
+    /** Whether a strain could take the position as its own planter's: a place a glebe of its habit holds. */
+    public boolean mayHold(ServerLevel level, BlockPos pos, Genome genome, @Nullable UUID owner)
+    {
+        return LevelGlebeGround.holds(level, this, pos.asLong(), genome.expressed(Locus.HABIT), owner)
+               && new LevelGlebeGround(level, this).fed(pos.asLong(), genome.expressed(Locus.FEED));
+    }
+
+    /** Whether a planting still stands. */
+    public boolean stands(int planting)
+    {
+        return glebe.planting(planting) != null;
+    }
+
     /** Stands a canopy's trunk in the air under its first cell, down to the ground it hangs over. */
     private static void standTrunk(ServerLevel level, BlockPos canopy, Genome genome)
     {
