@@ -16,15 +16,13 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.advancement.Milestone;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationRoster;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.content.research.VoidGrafts;
-import net.voxelindustry.voidheart.common.content.rune.FormDelivery;
+import net.voxelindustry.voidheart.common.content.rune.CreatureRunes;
 import net.voxelindustry.voidheart.common.content.rune.GearRunes;
 import net.voxelindustry.voidheart.common.content.rune.GearTriggers;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
@@ -33,11 +31,9 @@ import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneAct;
 import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
-import net.voxelindustry.voidheart.common.content.rune.RuneCasting;
 import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
 import net.voxelindustry.voidheart.common.content.rune.RunePayment;
 import net.voxelindustry.voidheart.common.content.rune.RuneText;
-import net.voxelindustry.voidheart.common.content.rune.RuneWard;
 import net.voxelindustry.voidheart.common.content.rune.mark.BodyMarks;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarkItem;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
@@ -46,7 +42,6 @@ import net.voxelindustry.voidheart.common.content.salt.SaltWard;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -247,84 +242,10 @@ public final class GravenHide
     /** @return the ticks the mark rests now that it answered, or 0 when it didn't */
     private static int answer(ServerLevel level, Abomination body, UUID maker, Rune mark, @Nullable LivingEntity attacker, boolean landing, boolean brink)
     {
-        var trigger = mark.single(GlyphRole.TRIGGER).orElse(null);
         var cast = RuneEffects.resolve(mark, RuneCarrier.BODY);
-        if (cast == null || trigger == null)
+        if (cast == null)
             return 0;
-        var act = RuneAct.graven(level, cast, body, maker);
-        var center = body.getBoundingBox().getCenter();
-        boolean answered = switch (trigger.kind())
-        {
-            case WOUND -> !landing && attacker != null && !act.allied(attacker) && answerFoe(level, body, act, mark, attacker);
-            case BRINK -> brink && answerFoe(level, body, act, mark,
-                    attacker != null && !act.allied(attacker) ? attacker : nearestFoe(level, act, body, center, RuneBalance.LEAP_REACH));
-            case FALL -> landing && answerFall(level, body, act, mark);
-            case null, default -> false;
-        };
-        if (!answered)
-            return 0;
-        return mark.has(Glyph.SEARING) ? Math.round(GearTriggers.rest(trigger) * RuneBalance.SEARING_REST) : GearTriggers.rest(trigger);
-    }
-
-    private static boolean answerFoe(ServerLevel level, Abomination body, RuneAct act, Rune mark, @Nullable LivingEntity foe)
-    {
-        var cast = act.cast();
-        var self = body.getBoundingBox().getCenter();
-        var target = cast.gives() ? offeringAlly(level, act, body, self, body.position()) : foe;
-        if (cast.spreads())
-        {
-            if (target == null)
-                return false;
-        }
-        else
-        {
-            if (target == null)
-                return false;
-            double reach = cast.form().delivery() == FormDelivery.TOUCH && !cast.gives()
-                           ? RuneBalance.TOUCH_REACH + body.getBbWidth() / 2 + target.getBbWidth() / 2 : RuneBalance.BOLT_RANGE;
-            if (target.distanceTo(body) > reach)
-                return false;
-        }
-        if (!pay(level, body, mark))
-            return false;
-        var heading = target.getBoundingBox().getCenter().subtract(self);
-        release(act, new RuneCasting.Aim(self, body, target, cast.form().delivery() == FormDelivery.WARD ? body.position() : self, heading));
-        return true;
-    }
-
-    private static boolean answerFall(ServerLevel level, Abomination body, RuneAct act, Rune mark)
-    {
-        var cast = act.cast();
-        var center = body.position();
-        var self = body.getBoundingBox().getCenter();
-        if (cast.form().delivery() == FormDelivery.TOUCH && !cast.gives())
-        {
-            var around = foes(level, act, body, center, RuneBalance.FALL_RADIUS + body.getBbWidth() / 2);
-            if (around.isEmpty() || !pay(level, body, mark))
-                return false;
-            for (var foe : around)
-                release(act, new RuneCasting.Aim(center, body, foe, foe.position(), foe.position().subtract(center)));
-            return true;
-        }
-        if (cast.spreads())
-        {
-            boolean anyone = cast.gives() ? offeringAlly(level, act, body, self, center) != null
-                             : nearestFoe(level, act, body, center, RuneBalance.LEAP_REACH) != null;
-            if (!anyone || !pay(level, body, mark))
-                return false;
-            release(act, new RuneCasting.Aim(self, body, null, cast.form().delivery() == FormDelivery.WARD ? center : self, body.getLookAngle()));
-            return true;
-        }
-        var target = cast.gives() ? offeringAlly(level, act, body, self, center) : nearestFoe(level, act, body, center, RuneBalance.LEAP_REACH);
-        if (target == null || !pay(level, body, mark))
-            return false;
-        release(act, new RuneCasting.Aim(self, body, target, self, target.getBoundingBox().getCenter().subtract(self)));
-        return true;
-    }
-
-    private static void release(RuneAct act, RuneCasting.Aim aim)
-    {
-        GearRunes.quietly(() -> RuneCasting.release(act, aim));
+        return CreatureRunes.answer(level, body, RuneAct.graven(level, cast, body, maker), mark, attacker, landing, brink, () -> pay(level, body, mark));
     }
 
     /**
@@ -348,34 +269,5 @@ public final class GravenHide
         if (maker != null && maker.level() == level && maker.distanceToSqr(body) <= RuneBalance.BOLT_RANGE * RuneBalance.BOLT_RANGE)
             RunePayment.foul(maker, mark);
         return true;
-    }
-
-    // Who it reaches --------------------------------------------------------------------------------------------------
-
-    private static List<LivingEntity> foes(ServerLevel level, RuneAct act, Abomination body, Vec3 center, double radius)
-    {
-        return level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
-                entity -> entity != body && act.foe(entity) && entity.getBoundingBox().getCenter().distanceToSqr(center) <= radius * radius);
-    }
-
-    private static @Nullable LivingEntity nearestFoe(ServerLevel level, RuneAct act, Abomination body, Vec3 center, double radius)
-    {
-        return foes(level, act, body, center, radius).stream()
-                .min(Comparator.comparingDouble(entity -> entity.getBoundingBox().getCenter().distanceToSqr(center)))
-                .orElse(null);
-    }
-
-    /** The ally most in need of what an Offering gives, never the creature itself: within a Ward's footprint for a Ward, else within reach. */
-    private static @Nullable LivingEntity offeringAlly(ServerLevel level, RuneAct act, Abomination body, Vec3 center, Vec3 wardAt)
-    {
-        double reach = GearRunes.offeringReach(level, act.cast());
-        var around = act.cast().form().delivery() == FormDelivery.WARD
-                     ? RuneCasting.inside(level, wardAt, reach, RuneWard.HEIGHT)
-                     : level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(reach),
-                             entity -> entity.getBoundingBox().getCenter().distanceToSqr(center) <= reach * reach);
-        return around.stream()
-                .filter(entity -> entity != body && entity.isAlive() && !entity.isSpectator() && act.allied(entity))
-                .min(Comparator.comparingDouble(entity -> entity.getHealth() / entity.getMaxHealth()))
-                .orElse(null);
     }
 }

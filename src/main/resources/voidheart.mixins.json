@@ -26,6 +26,7 @@
     "MixinBlockBehaviourPathfinding",
     "MixinServerExplosionFiredamp",
     "MixinPlayerRuneFall",
+    "MixinLivingEntityPetRuneFall",
     "MixinPlayerSweepStrings",
     "MixinAbstractArrowRuneStrike",
     "MixinFallingBlockRuneHold",
