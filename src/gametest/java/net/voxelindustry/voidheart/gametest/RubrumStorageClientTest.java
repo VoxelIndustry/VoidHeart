@@ -59,6 +59,18 @@ public class RubrumStorageClientTest implements FabricClientGameTest
     {
         EnergyTestKit.expectRegistered("rubrum_construct_core", "rubrum_construct_frame", "rubrum_cell", "cell_socket", "socket_wall");
 
+        var emptyA = new ItemStack(RubrumContent.RUBRUM_CELL);
+        var emptyB = new ItemStack(RubrumContent.RUBRUM_CELL);
+        expect(ItemStack.isSameItemSameComponents(emptyA, emptyB), "Empty cells should stack");
+        expect(ItemStack.isSameItemSameComponents(RubrumCellItem.full(), RubrumCellItem.full()), "Full cells should stack");
+        var half = new ItemStack(RubrumContent.RUBRUM_CELL);
+        RubrumCellItem.setCharge(half, 1_000);
+        var otherHalf = half.copy();
+        expect(ItemStack.isSameItemSameComponents(half, otherHalf), "Cells of the same charge should stack");
+        RubrumCellItem.setCharge(otherHalf, 2_000);
+        expect(!ItemStack.isSameItemSameComponents(half, otherHalf), "Cells of different charge should not stack");
+        expect(emptyA.getMaxStackSize() > 1, "Cells should have a stack size above one");
+
         TestWorldSave save;
         long largeStored;
         try (var world = context.worldBuilder().create())
@@ -559,9 +571,11 @@ public class RubrumStorageClientTest implements FabricClientGameTest
 
         server.runCommand("setblock " + WALL_2.getX() + " " + WALL_2.getY() + " " + WALL_2.getZ() + " air destroy");
         context.waitTicks(5);
-        var drops = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(WALL_2).inflate(2)).stream()
-                .map(item -> item.getItem().getItem()).toList());
-        expect(drops.stream().filter(item -> item == RubrumContent.RUBRUM_CELL).count() == 4 && drops.contains(RubrumContent.SOCKET_WALL.asItem()),
+        // Cells stack now, so identical ones may have merged into one entity: count what they hold, not the entities
+        var dropStacks = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(WALL_2).inflate(2)).stream()
+                .map(item -> item.getItem().copy()).toList());
+        var drops = dropStacks.stream().map(ItemStack::getItem).toList();
+        expect(dropStacks.stream().filter(stack -> stack.is(RubrumContent.RUBRUM_CELL)).mapToInt(ItemStack::getCount).sum() == 4 && drops.contains(RubrumContent.SOCKET_WALL.asItem()),
                 "A broken wall should drop itself and its four cells, dropped " + drops);
         server.runCommand("kill @e[type=item]");
     }
