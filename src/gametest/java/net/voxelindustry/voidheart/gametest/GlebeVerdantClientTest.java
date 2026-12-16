@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.crystal.CradleResearch;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
+import net.voxelindustry.voidheart.common.content.crystal.CradleBalance;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
@@ -67,6 +68,7 @@ public class GlebeVerdantClientTest implements FabricClientGameTest
                     knowledge.grant(id("verdant_growth"));
                 });
                 cradleTeaches(context, server);
+                seepFouls(context, server);
                 pylonFeedsLey(context, server);
                 cellFills(context, server);
                 bundles(context, server);
@@ -103,6 +105,55 @@ public class GlebeVerdantClientTest implements FabricClientGameTest
         aimFrom(context, server, CRADLE.getX() + 0.5, CELL + 2.5, CRADLE.getZ() - 3.5, CRADLE.getX() + 0.5, CELL + 0.5, CRADLE.getZ() + 0.5);
         context.takeScreenshot("glebe-verdant-cradle");
         hideGui(context, false);
+    }
+
+    /**
+     * A ripe Seep-fed glebe beside a growing cradle fouls its crystal instead of teaching Verdant, though the seep round the cradle is too weak to foul it
+     * by itself: a faint leak over the ground feeds the strain and nothing more.
+     */
+    private static void seepFouls(ClientGameTestContext context, TestServerContext server)
+    {
+        var stone = new BlockPos(-40, CELL, 0);
+        var cradle = stone.east(2);
+        var beside = cradle.south();
+        var leak = new net.voxelindustry.voidheart.common.energy.VoidSeep.Leak()
+        {
+            @Override
+            public float leakAt(double x, double y, double z)
+            {
+                return Math.abs(x - cradle.getX()) < 6 && Math.abs(z - cradle.getZ()) < 6 ? 0.1F : 0;
+            }
+
+            @Override
+            public boolean isRemoved()
+            {
+                return false;
+            }
+        };
+        server.runCommand("setblock " + at(stone) + " voidheart:creative_ley_stone");
+        server.runCommand("setblock " + at(cradle) + " voidheart:crystal_cradle");
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            net.voxelindustry.voidheart.common.energy.VoidSeep.addLeak(level, leak);
+            GlebeState.get(level).plant(level, Genome.pure(Allele.CARPET, Allele.SESSILE, Allele.SEEP, Allele.NOTHING, Allele.INERT, Allele.YIELDS,
+                    Allele.FIXED), beside, player(minecraft).getUUID());
+        });
+        server.runCommand("voidheart glebe grow " + (GlebeBalance.RIPE_STEPS + 2));
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            expect(net.voxelindustry.voidheart.common.energy.VoidSeep.strengthAt(minecraft.overworld(), cradle) < CradleBalance.FOUL_SEEP,
+                    "the leak alone is strong enough to foul the cradle");
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VoidHeartItems.AZURIUM_SHARD, 4));
+            useOn(player, cradle);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        });
+        waitFor(context, server, 200, () -> "a cradle beside a ripe Seep-fed glebe wasn't fouled, feed "
+                                            + server.computeOnServer(minecraft -> ((CrystalCradleTile) minecraft.overworld().getBlockEntity(cradle)).feed()),
+                minecraft -> ((CrystalCradleTile) minecraft.overworld().getBlockEntity(cradle)).feed() == CrystalHabit.FOULED);
+        server.runOnServer(minecraft -> net.voxelindustry.voidheart.common.energy.VoidSeep.removeLeak(minecraft.overworld(), leak));
     }
 
     private static void pylonFeedsLey(ClientGameTestContext context, TestServerContext server)

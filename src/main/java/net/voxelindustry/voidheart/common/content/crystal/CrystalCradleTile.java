@@ -103,6 +103,8 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     private float        seep;
     /** Whether a ripe, fed glebe cell stands near, looked for every {@link CradleBalance#VERDANT_TICKS}. Not saved. */
     private boolean      verdantNear;
+    /** Whether a ripe, fed Seep-fed glebe cell stands near, looked for with {@link #verdantNear}; it fouls the crystal. Not saved. */
+    private boolean      fouledNear;
 
     private @Nullable BlockPos scourStone;
     private @Nullable Long     scourNode;
@@ -178,8 +180,12 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         if (Math.floorMod(now + pos.hashCode(), CradleBalance.SEEP_TICKS) == 0)
             cradle.seep = VoidSeep.strengthAt(server, pos);
         if (Math.floorMod(now + pos.hashCode(), CradleBalance.VERDANT_TICKS) == 0)
+        {
             cradle.verdantNear = cradle.growth.isGrowing()
                                  && net.voxelindustry.voidheart.common.content.glebe.GlebeState.ripeAndFedNear(server, pos, CradleBalance.VERDANT_RADIUS);
+            cradle.fouledNear = cradle.growth.isGrowing()
+                                && net.voxelindustry.voidheart.common.content.glebe.GlebeState.seepRipeNear(server, pos, CradleBalance.VERDANT_RADIUS);
+        }
 
         boolean wasGrowing = cradle.growth.isGrowing();
         var wasTarget = cradle.pourTarget;
@@ -344,6 +350,14 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         voidShare = drawVoid(server, pos);
         supply = Math.min(1, leyShare + voidShare);
         source = supply <= 0 ? Source.IDLE : voidShare > leyShare ? Source.VOID : Source.LEY;
+        // A ripe Seep-fed glebe round the bed is corruption grown: it fouls the crystal, before any essence could teach it
+        if (supply > 0 && fouledNear)
+        {
+            source = Source.SEEP;
+            feed = CrystalHabit.FOULED;
+            growth.grow(feed, supply / (double) CradleBalance.TICKS_PER_WORTH);
+            return;
+        }
         // Essence teaches the crystal over whatever powers it, but only grows it as far as that power does
         var fed = supply > 0 ? essence.pay(CradleBalance.ESSENCE_PER_TICK * supply, habit -> takesEssence(server, habit)) : null;
         if (fed != null)

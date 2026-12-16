@@ -186,6 +186,17 @@ public final class GlebeState extends SavedData
      */
     public static boolean ripeAndFedNear(ServerLevel level, BlockPos centre, float radius)
     {
+        return ripeNear(level, centre, radius, feed -> feed != Allele.SEEP);
+    }
+
+    /** Whether a ripe, fed cell of a Seep-fed strain stands within the radius, which fouls a cradle's crystal. */
+    public static boolean seepRipeNear(ServerLevel level, BlockPos centre, float radius)
+    {
+        return ripeNear(level, centre, radius, feed -> feed == Allele.SEEP);
+    }
+
+    private static boolean ripeNear(ServerLevel level, BlockPos centre, float radius, java.util.function.Predicate<Allele> feeds)
+    {
         if (!growsIn(level) || !(radius > 0))
             return false;
         var state = get(level);
@@ -194,7 +205,7 @@ public final class GlebeState extends SavedData
         for (var planting : state.glebe.plantings())
         {
             var feed = planting.genome().expressed(Locus.FEED);
-            if (feed == Allele.SEEP)
+            if (!feeds.test(feed))
                 continue;
             for (long position : planting.cells())
             {
