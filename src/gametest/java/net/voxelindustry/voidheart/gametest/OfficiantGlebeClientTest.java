@@ -1,6 +1,5 @@
 package net.voxelindustry.voidheart.gametest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -54,66 +53,75 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
     @Override
     public void runTest(ClientGameTestContext context)
     {
+        var saved = saveClient(context);
         try (var world = context.worldBuilder().create())
         {
             var server = world.getServer();
-            world.getConnection().waitForChunksRender();
-            freezeTime(server, "noon");
-            server.runCommand("gamemode creative @a");
-            server.runCommand("gamerule random_tick_speed 0");
-            tpFlying(server, 0.5, CELL + 6, -6.5);
-            server.runCommand("fill -12 " + FLAT_GROUND + " -12 16 " + FLAT_GROUND + " 12 grass_block");
-            server.runCommand("fill -12 " + CELL + " -12 16 " + (CELL + 4) + " 12 air");
-            server.runOnServer(minecraft ->
+            try
             {
-                var knowledge = knowledge(minecraft);
-                knowledge.grant(GlebeContent.FIRST_FURROW);
-                knowledge.grant(id("grafting"));
-                knowledge.grant(id("lammas"));
-            });
-            server.runOnServer(OfficiantGlebeClientTest::build);
-            server.runOnServer(minecraft ->
-            {
-                var level = minecraft.overworld();
-                var owner = player(minecraft).getUUID();
-                for (var at : new BlockPos[] { FRUIT, FRUIT_2, SAP, FAR })
-                    GlebeState.get(level).plant(level, at == SAP ? SAP_STRAIN : FRUIT_STRAIN, at, owner);
-            });
-            server.runCommand("voidheart glebe grow " + (GlebeBalance.RIPE_STEPS + 2));
-            context.waitTicks(20);
-            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+                world.getConnection().waitForChunksRender();
+                freezeTime(server, "noon");
+                server.runCommand("gamemode creative @a");
+                server.runCommand("gamerule random_tick_speed 0");
+                tpFlying(server, 0.5, CELL + 6, -6.5);
+                server.runCommand("fill -12 " + FLAT_GROUND + " -12 16 " + FLAT_GROUND + " 12 grass_block");
+                server.runCommand("fill -12 " + CELL + " -12 16 " + (CELL + 4) + " 12 air");
+                server.runOnServer(minecraft ->
+                {
+                    var knowledge = knowledge(minecraft);
+                    knowledge.grant(GlebeContent.FIRST_FURROW);
+                    knowledge.grant(id("grafting"));
+                    knowledge.grant(id("lammas"));
+                });
+                server.runOnServer(OfficiantGlebeClientTest::build);
+                server.runOnServer(minecraft ->
+                {
+                    var level = minecraft.overworld();
+                    var owner = player(minecraft).getUUID();
+                    for (var at : new BlockPos[] { FRUIT, FRUIT_2, SAP, FAR })
+                        GlebeState.get(level).plant(level, at == SAP ? SAP_STRAIN : FRUIT_STRAIN, at, owner);
+                });
+                server.runCommand("voidheart glebe grow " + (GlebeBalance.RIPE_STEPS + 2));
+                context.waitTicks(20);
+                context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
 
-            int ripe = server.computeOnServer(minecraft -> ripeCells(minecraft, FRUIT) + ripeCells(minecraft, FRUIT_2) + ripeCells(minecraft, SAP));
-            expect(ripe >= 3, "too few cells ripened round the Trellis: " + ripe);
-            server.runOnServer(minecraft ->
-            {
-                var tile = (OfficiantTile) minecraft.overworld().getBlockEntity(HAND);
-                expect(tile.stationKind() == StationKind.GLEBE, "An Officiant under a Trellis should serve it, serves " + tile.stationKind());
-                hoard(minecraft).insert(ItemVariant.of(Items.GLASS_BOTTLE), 4);
-                var fruit = WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(GlebeContent.GLEBE_FRUIT), 2).plan();
-                expect(fruit.isComplete(), "Glebe Fruit planned " + fruit.tasks() + ", lacking " + fruit.lacking());
-                var sap = WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(GlebeContent.GLEBE_SAP), 1).plan();
-                expect(sap.isComplete(), "Glebe Sap planned " + sap.tasks() + ", lacking " + sap.lacking());
-            });
-            long farBefore = server.computeOnServer(minecraft -> (long) ripeCells(minecraft, FAR));
+                int ripe = server.computeOnServer(minecraft -> ripeCells(minecraft, FRUIT) + ripeCells(minecraft, FRUIT_2) + ripeCells(minecraft, SAP));
+                expect(ripe >= 3, "too few cells ripened round the Trellis: " + ripe);
+                server.runOnServer(minecraft ->
+                {
+                    var tile = (OfficiantTile) minecraft.overworld().getBlockEntity(HAND);
+                    expect(tile.stationKind() == StationKind.GLEBE, "An Officiant under a Trellis should serve it, serves " + tile.stationKind());
+                    hoard(minecraft).insert(ItemVariant.of(Items.GLASS_BOTTLE), 4);
+                    var fruit = WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(GlebeContent.GLEBE_FRUIT), 2).plan();
+                    expect(fruit.isComplete(), "Glebe Fruit planned " + fruit.tasks() + ", lacking " + fruit.lacking());
+                    var sap = WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(GlebeContent.GLEBE_SAP), 1).plan();
+                    expect(sap.isComplete(), "Glebe Sap planned " + sap.tasks() + ", lacking " + sap.lacking());
+                });
+                long farBefore = server.computeOnServer(minecraft -> (long) ripeCells(minecraft, FAR));
 
-            context.getInput().pressKey(InputConstants.KEY_F1);
-            aimFrom(context, server, 0.5, CELL + 4, -5.5, 0.5, CELL + 0.5, 2.5, 4);
-            waitFor(context, server, 600, "The Officiant never gathered a fruit", minecraft -> held(minecraft, GlebeContent.GLEBE_FRUIT) > 0);
-            context.takeScreenshot("officiant-glebe-gathering");
-            waitFor(context, server, 2000, () -> "The Officiant gathered " + held(server, GlebeContent.GLEBE_FRUIT) + " fruit and "
-                                                 + held(server, GlebeContent.GLEBE_SAP) + " sap", minecraft ->
-                    held(minecraft, GlebeContent.GLEBE_FRUIT) >= 2 && held(minecraft, GlebeContent.GLEBE_SAP) >= 1);
-            waitFor(context, server, 200, "The orders are still queued", minecraft -> WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs().isEmpty());
-            context.getInput().pressKey(InputConstants.KEY_F1);
+                hideGui(context, true);
+                aimFrom(context, server, 0.5, CELL + 4, -5.5, 0.5, CELL + 0.5, 2.5, 4);
+                waitFor(context, server, 600, "The Officiant never gathered a fruit", minecraft -> held(minecraft, GlebeContent.GLEBE_FRUIT) > 0);
+                context.takeScreenshot("officiant-glebe-gathering");
+                waitFor(context, server, 2000, () -> "The Officiant gathered " + held(server, GlebeContent.GLEBE_FRUIT) + " fruit and "
+                                                     + held(server, GlebeContent.GLEBE_SAP) + " sap", minecraft ->
+                        held(minecraft, GlebeContent.GLEBE_FRUIT) >= 2 && held(minecraft, GlebeContent.GLEBE_SAP) >= 1);
+                waitFor(context, server, 200, "The orders are still queued", minecraft -> WorksState.get(minecraft).of(player(minecraft).getUUID()).jobs().isEmpty());
+                hideGui(context, false);
 
-            server.runOnServer(minecraft ->
+                server.runOnServer(minecraft ->
+                {
+                    expect(held(minecraft, GlebeContent.GLEBE_FRUIT) == 2 && held(minecraft, GlebeContent.GLEBE_SAP) == 1,
+                            "Expected 2 fruit and 1 sap, the hoard holds " + held(minecraft, GlebeContent.GLEBE_FRUIT) + " and " + held(minecraft, GlebeContent.GLEBE_SAP));
+                    expect(held(minecraft, Items.GLASS_BOTTLE) == 3, "The sap should take one bottle, " + held(minecraft, Items.GLASS_BOTTLE) + " are left");
+                    // Cells past the reach go on ripening by themselves; a pick would leave fewer ripe than before
+                    expect(ripeCells(minecraft, FAR) >= farBefore, "The Officiant picked a cell past the Trellis's reach");
+                });
+            }
+            finally
             {
-                expect(held(minecraft, GlebeContent.GLEBE_FRUIT) == 2 && held(minecraft, GlebeContent.GLEBE_SAP) == 1,
-                        "Expected 2 fruit and 1 sap, the hoard holds " + held(minecraft, GlebeContent.GLEBE_FRUIT) + " and " + held(minecraft, GlebeContent.GLEBE_SAP));
-                expect(held(minecraft, Items.GLASS_BOTTLE) == 3, "The sap should take one bottle, " + held(minecraft, Items.GLASS_BOTTLE) + " are left");
-                expect(ripeCells(minecraft, FAR) == farBefore, "The Officiant picked a cell past the Trellis's reach");
-            });
+                restoreClient(context, server, saved);
+            }
         }
     }
 

@@ -210,7 +210,8 @@ public class GlebeTiesClientTest implements FabricClientGameTest
     }
 
     /**
-     * A Tilth rune watching a ripe Fruit glebe answers only what befalls it after it is laid: nothing while the cell stands ripe, then, once the cell is reaped
+     * A Tilth rune watching a Fruit glebe answers only what befalls it after it is laid: not a reaping from before, which would have it quicken the grown
+     * cell, nor a cell standing ripe; then, once the cell ripens again and is reaped
      * back to grown, its Offering on blocks quickens that cell to ripe again, spending bone meal.
      */
     private static void tilth(ClientGameTestContext context, TestServerContext server)
@@ -224,10 +225,18 @@ public class GlebeTiesClientTest implements FabricClientGameTest
         context.waitTicks(5);
         expect(stage(server, TILTH_CELL) == 2, "the cell before the Tilth rune didn't ripen, stage " + stage(server, TILTH_CELL));
 
+        // Reaped before the rune is laid and left grown: were that replayed, the Offering would quicken it and spend bone meal
+        expect(!server.computeOnServer(minecraft -> GlebeYields.reapFruit(minecraft.overworld(), TILTH_CELL)).isEmpty(), "the ripe cell gave no fruit");
+        expect(stage(server, TILTH_CELL) == 1, "the reaped cell isn't grown, stage " + stage(server, TILTH_CELL));
         var tilth = GearRuneClientTest.rune(SlateSize.GREATER, RuneCarrier.COMPLEX_NODE, Glyph.OFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.TILTH);
         lay(server, tilth, TILTH_BARREL);
         context.waitTicks(40);
+        expect(stage(server, TILTH_CELL) == 1, "the Tilth rune answered a reaping from before it was laid, stage " + stage(server, TILTH_CELL));
         expect(boneMeal(server, TILTH_BARREL) == 3, "the Tilth rune answered what befell its glebe before it was laid");
+
+        server.runCommand("voidheart glebe grow " + (GlebeBalance.RIPE_STEPS + 2));
+        context.waitTicks(40);
+        expect(stage(server, TILTH_CELL) == 2, "the cell before the Tilth rune didn't ripen again, stage " + stage(server, TILTH_CELL));
 
         var reaped = server.computeOnServer(minecraft -> GlebeYields.reapFruit(minecraft.overworld(), TILTH_CELL));
         expect(!reaped.isEmpty(), "the ripe cell before the Tilth rune gave no fruit");

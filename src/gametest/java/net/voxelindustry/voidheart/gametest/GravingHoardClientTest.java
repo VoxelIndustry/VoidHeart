@@ -97,6 +97,11 @@ public class GravingHoardClientTest implements FabricClientGameTest
                     minecraft -> ((GravingScreen) minecraft.gui.screen()).getMenu().rune().placements().size() == 3);
             context.takeScreenshot("graving-hoard");
 
+            // With room, the hoard's slab stands beside the table: its ink, a plate for each crystal-backed temper, three to a row of four, and the reserve
+            resize(context, 1600, 900, 2);
+            context.takeScreenshot("graving-hoard-slab");
+            resize(context, 854, 480, 2);
+
             // Without room for the hoard's slab, its label lists what the hoard holds
             expect(context.computeOnClient(minecraft -> !((GravingScreen) minecraft.gui.screen()).hoardShown()), "This window should leave no room for the hoard's slab");
             double guiScale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());

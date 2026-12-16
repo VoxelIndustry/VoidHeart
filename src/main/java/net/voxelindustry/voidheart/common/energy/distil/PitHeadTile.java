@@ -516,6 +516,13 @@ public class PitHeadTile extends TileBase implements WorldlyContainer, net.voxel
      */
     public static int lineWith(ServerLevel level, BlockPos cell, net.voxelindustry.voidheart.common.content.essence.EssenceType essence, int amount)
     {
+        return lineWith(level, cell, essence, amount, false);
+    }
+
+    /** As {@link #lineWith}, only telling how much the band would take when simulating, adding nothing. */
+    public static int lineWith(ServerLevel level, BlockPos cell, net.voxelindustry.voidheart.common.content.essence.EssenceType essence, int amount,
+                               boolean simulate)
+    {
         int reach = DistillBalance.RING_RADIUS + DistillBalance.MAX_BANDS * DistillBalance.BAND_HEIGHT + 1;
         for (var head : LOADED)
         {
@@ -528,7 +535,7 @@ public class PitHeadTile extends TileBase implements WorldlyContainer, net.voxel
                 continue;
             var above = head.rung(band).above();
             if (above != null && DistilKinds.essence(above) == essence)
-                return head.addInput(band, amount);
+                return simulate ? Math.clamp(amount, 0, DistillBalance.BAND_TANK - head.inputs[band]) : head.addInput(band, amount);
         }
         return 0;
     }
