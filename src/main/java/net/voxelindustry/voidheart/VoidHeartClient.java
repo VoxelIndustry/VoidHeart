@@ -555,6 +555,7 @@ public class VoidHeartClient implements ClientModInitializer
         RunawayCart.clientStart = net.voxelindustry.voidheart.client.render.saltpits.RunawayCartSound::start;
         BlockEntityRenderers.register(TheatreContent.LIMELIGHT_TILE, net.voxelindustry.voidheart.client.render.theatre.LimelightRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.foundry.FoundryContent.DROP_PRESS_TILE, net.voxelindustry.voidheart.client.render.foundry.DropPressRender::new);
+        BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent.COALESCING_PLINTH_TILE, net.voxelindustry.voidheart.client.render.coalescence.CoalescingPlinthRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.CENSER_TILE, net.voxelindustry.voidheart.client.render.cathedral.CenserRender::new);
         BlockEntityRenderers.register(net.voxelindustry.voidheart.common.content.cathedral.CathedralContent.LIGHT_SHAFT_TILE, net.voxelindustry.voidheart.client.render.cathedral.LightShaftRender::new);
         BlockEntityRenderers.register(VoidHeartTiles.ARC_COLLAR, net.voxelindustry.voidheart.client.render.daedalus.ArcCollarRender::new);

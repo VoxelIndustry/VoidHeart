@@ -100,6 +100,8 @@ public class VoidHeartItems
     public static Item RAVENOUS_GOLD_NUGGET;
     public static Item SEETHING_STEEL_INGOT;
     public static Item VOID_HARDENED_PLATE;
+    public static Item VICIOUS_ORICHALCUM_INGOT;
+    public static Item ASCENDED_ORICHALCUM_INGOT;
     public static Item STELLAR_CORONA;
     public static Item COVETOUS_COPPER_INGOT;
     public static Item LISTLESS_LEAD_INGOT;
@@ -193,6 +195,11 @@ public class VoidHeartItems
                 properties.stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE)));
         COVETOUS_COPPER_INGOT = registerItem("covetous_copper_ingot", Item::new);
         LISTLESS_LEAD_INGOT = registerItem("listless_lead_ingot", Item::new);
+        // Every sin fused into one metal at the forge, then raised at the altar through every essence pressed into matter
+        VICIOUS_ORICHALCUM_INGOT = registerItem("vicious_orichalcum_ingot", properties -> new LoreItem(properties.rarity(net.minecraft.world.item.Rarity.RARE),
+                "voidheart.vicious_orichalcum_ingot.lore"));
+        ASCENDED_ORICHALCUM_INGOT = registerItem("ascended_orichalcum_ingot", properties -> new LoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC),
+                "voidheart.ascended_orichalcum_ingot.lore"));
         WRIGGLING_BRAIN = registerItem("wriggling_brain", Item::new);
         HEARTWOOD_KNOT = registerItem("heartwood_knot", Item::new);
         BANKED_EMBER = registerItem("banked_ember", Item::new);
