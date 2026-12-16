@@ -17,6 +17,7 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
 import net.voxelindustry.voidheart.common.content.glebe.Allele;
 import net.voxelindustry.voidheart.common.content.glebe.Genome;
+import net.voxelindustry.voidheart.common.content.glebe.Glebe;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeBalance;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
@@ -98,6 +99,13 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
                     expect(sap.isComplete(), "Glebe Sap planned " + sap.tasks() + ", lacking " + sap.lacking());
                 });
                 var farBefore = server.computeOnServer(minecraft -> ripePositions(minecraft, FAR));
+                var nearBefore = server.computeOnServer(minecraft ->
+                {
+                    var near = ripePositions(minecraft, FRUIT);
+                    near.addAll(ripePositions(minecraft, FRUIT_2));
+                    near.addAll(ripePositions(minecraft, SAP));
+                    return near;
+                });
                 expect(!farBefore.isEmpty(), "No cell ripened past the Trellis's reach, so nothing shows the Officiant leaves them be");
 
                 hideGui(context, true);
@@ -118,6 +126,12 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
                     // Cells past the reach go on ripening by themselves, but a pick would take one that was ripe back to an earlier stage
                     var farAfter = ripePositions(minecraft, FAR);
                     expect(farAfter.containsAll(farBefore), "The Officiant picked a cell past the Trellis's reach");
+                    // Each pick takes its cell back to grown, and none ripens again before the test ends
+                    var glebe = GlebeState.get(minecraft.overworld()).glebe();
+                    long picked = nearBefore.stream().filter(position -> glebe.cell(position).stage() != Glebe.Stage.RIPE).count();
+                    expect(picked == 3, "Two fruit and a sap should pick three cells, picked " + picked);
+                    expect(nearBefore.stream().allMatch(position -> glebe.cell(position).stage() != Glebe.Stage.SPROUT),
+                            "A picked cell should go back to grown, not to a sprout");
                 });
             }
             finally
@@ -154,7 +168,7 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
         var ripe = new java.util.HashSet<Long>();
         if (planting != null)
             for (long position : planting.cells())
-                if (glebe.cell(position).stage() == net.voxelindustry.voidheart.common.content.glebe.Glebe.Stage.RIPE)
+                if (glebe.cell(position).stage() == Glebe.Stage.RIPE)
                     ripe.add(position);
         return ripe;
     }
@@ -169,7 +183,7 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
             return 0;
         int ripe = 0;
         for (long position : planting.cells())
-            if (glebe.cell(position).stage() == net.voxelindustry.voidheart.common.content.glebe.Glebe.Stage.RIPE)
+            if (glebe.cell(position).stage() == Glebe.Stage.RIPE)
                 ripe++;
         return ripe;
     }
