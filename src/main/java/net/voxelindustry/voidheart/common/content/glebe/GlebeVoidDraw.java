@@ -12,6 +12,7 @@ import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.energy.creative.CreativeSources;
 import net.voxelindustry.voidheart.common.world.VoidPocketState;
 import org.jspecify.annotations.Nullable;
 
@@ -85,7 +86,7 @@ final class GlebeVoidDraw
             var pools = VoidEnergy.drawsFrom(level, pos);
             if (!pools.isEmpty())
                 key = pools;
-            else if (pockets != null && !pouring)
+            else if (pockets != null && !pouring && !CreativeSources.wells(level).covers(pos))
             {
                 // A pocket no field covers pays its growth from the owner's reserve
                 owner = pockets.ownerAt(pos).orElse(null);
