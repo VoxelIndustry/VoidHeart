@@ -105,6 +105,14 @@ public class GlebeVoidDrawClientTest implements FabricClientGameTest
         expect(after == before, "the cell kept growing with its pylon unsupplied, from age " + before + " to " + after);
         System.out.println("[GlebeVoidDraw] fed cell stopped at age " + after + ", starved cell at " + age(server, STARVED));
 
+        // Jade says why the starved cell waits, with the HUD shown
+        JadeSeen.cellData = null;
+        aimFrom(context, server, STARVED.getX() + 0.5, CELL + 2, STARVED.getZ() - 1.5, STARVED.getX() + 0.5, CELL + 0.05, STARVED.getZ() + 0.5);
+        context.waitFor(minecraft -> JadeSeen.cellData != null && JadeSeen.cellData.contains("fed"), 400);
+        expect(!JadeSeen.cellData.getBooleanOr("fed", true), "Jade was told the starved cell is fed: " + JadeSeen.cellData);
+        context.waitTicks(10);
+        context.takeScreenshot("glebe-void-draw-jade-starved");
+
         hideGui(context, true);
         aimFrom(context, server, FED.getX() + 0.5, CELL + 3, FED.getZ() - 3.5, FED.getX() + 0.5, CELL, FED.getZ() + 0.5);
         context.takeScreenshot("glebe-void-draw-fed");

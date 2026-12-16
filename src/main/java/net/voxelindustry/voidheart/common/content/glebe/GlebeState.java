@@ -128,6 +128,16 @@ public final class GlebeState extends SavedData
         return voidDraw;
     }
 
+    /** Whether the cell at the position is fed as its next step would find it, or null when no cell stands there. */
+    public @Nullable Boolean fedAt(ServerLevel level, BlockPos pos)
+    {
+        var cell = glebe.cell(pos.asLong());
+        var planting = cell == null ? null : glebe.planting(cell.planting());
+        if (planting == null)
+            return null;
+        return new LevelGlebeGround(level, this).fed(pos.asLong(), planting.genome().expressed(Locus.FEED));
+    }
+
     public Glebe glebe()
     {
         return glebe;

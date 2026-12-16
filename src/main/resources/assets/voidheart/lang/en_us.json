@@ -6080,6 +6080,8 @@
   "voidheart.jade.glebe.stage.2": "Ripe",
   "voidheart.jade.glebe.feed": "Feeds on %s",
   "voidheart.jade.glebe.yield": "Gives %s",
+  "voidheart.jade.glebe.unfed": "Unfed: waits for what it feeds on",
+  "voidheart.jade.glebe.unfed.void": "Unfed: the void energy round it falls short",
   "voidheart.jade.grafting_bench.grafting": "Grafting",
   "voidheart.jade.grafting_bench.waiting": "Waiting on parents, room or Offering",
   "voidheart.jade.grafting_bench.off": "Not grafting",

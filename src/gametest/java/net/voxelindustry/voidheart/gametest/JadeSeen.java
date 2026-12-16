@@ -9,6 +9,8 @@ import org.jspecify.annotations.Nullable;
 public final class JadeSeen
 {
     public static volatile @Nullable BlockPos shown;
+    /** The server data a glebe cell's tooltip was last drawn with. */
+    public static volatile net.minecraft.nbt.@Nullable CompoundTag cellData;
 
     private JadeSeen()
     {

@@ -67,6 +67,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
     private final AmalgamationOrganProvider amalgamationOrganProvider = new AmalgamationOrganProvider();
     private final WindChimeProvider windChimeProvider = new WindChimeProvider();
     private final GraftingBenchProvider graftingBenchProvider = new GraftingBenchProvider();
+    private final GlebeCellProvider.Data glebeCellData = new GlebeCellProvider.Data();
     private final RunePedestalProvider runePedestalProvider = new RunePedestalProvider();
     private final AbominationProvider abominationProvider = new AbominationProvider();
 
@@ -92,6 +93,8 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockDataProvider(amalgamationOrganProvider, AmalgamationOrganTile.class);
         registration.registerBlockDataProvider(windChimeProvider, WindChimeTile.class);
         registration.registerBlockDataProvider(graftingBenchProvider, net.voxelindustry.voidheart.common.content.glebe.GraftingBenchTile.class);
+        // A cell has no block entity: Jade finds its server data by its block
+        registration.registerBlockDataProvider(glebeCellData, net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.class);
         registration.registerBlockDataProvider(runePedestalProvider, net.voxelindustry.voidheart.common.content.rune.RunePedestalTile.class);
         registration.registerEntityDataProvider(abominationProvider, Abomination.class);
         EnergyJade.register(registration);
