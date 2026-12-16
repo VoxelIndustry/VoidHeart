@@ -53,7 +53,7 @@ local STILL_FRAMES = 8
 -- Wrung: twisted shading and rust stains
 local WRUNG_DARK, WRUNG_RED = rgb(0x3A0E10), rgb(0x9A1E1E)
 local RUSTS = { rgb(0x4E2010), rgb(0x7E3818), rgb(0xA8582A) }
--- Verdant: greened toward moss, threaded with fine dark roots inside, flecks of leaf on its tops
+-- Verdant: greened toward moss, a tangle of fine dark roots rising through it from its foot, flecks of leaf on its tops
 local MOSS, ROOT, LEAF, LEAF_LIGHT = rgb(0x3E6B2E), rgb(0x2A1C10), rgb(0x6FAE3C), rgb(0xB8E07A)
 local VEIN_GREEN = rgb(0x24461A)
 
@@ -123,10 +123,39 @@ local function above(px, w, x, y)
   return n
 end
 
+-- Verdant's roots: fine walks rising from the crystal's foot and branching as they climb, kept inside its body, never along its rim
+local function rootTangle(px, dist, w, h)
+  local roots = {}
+  local function walk(x, y, steps, salt, depth)
+    for i = 0, steps - 1 do
+      local k = y * w + x
+      if not px[k] or dist[k] < 2 then return end
+      roots[k] = true
+      if depth < 2 and hash(x, y, salt + 7) < 0.14 then walk(x + (hash(x, y, salt + 9) < 0.5 and -1 or 1), y, steps - i - 1, salt + 13, depth + 1) end
+      local turn = hash(x, y, salt)
+      local nx = x + (turn < 0.3 and -1 or (turn > 0.7 and 1 or 0))
+      local ny = y - (hash(x, y, salt + 3) < 0.8 and 1 or 0)
+      if ny == y and nx == x then ny = y - 1 end
+      if ny < 0 or nx < 0 or nx >= w then return end
+      x, y = nx, ny
+    end
+  end
+  -- From every few columns' lowest inner pixel
+  for x = 1, w - 2 do
+    if hash(x, 0, 87) < 0.34 then
+      local y = h - 1
+      while y > 0 and not (px[y * w + x] and dist[y * w + x] >= 2) do y = y - 1 end
+      if px[y * w + x] then walk(x, y, math.floor(h * 0.8), 90 + x, 0) end
+    end
+  end
+  return roots
+end
+
 local function paint(habit, kind, px, w, h, frame)
   local ramp = RAMPS[kind]
   local dist = distances(px, w, h)
   local out = {}
+  local roots = habit == "verdant" and rootTangle(px, dist, w, h) or nil
   for y = 0, h - 1 do
     for x = 0, w - 1 do
       local k = y * w + x
@@ -191,9 +220,12 @@ local function paint(habit, kind, px, w, h, frame)
           -- Rubrum keeps its red under green veins, since moss over red reads as mud; azurium greens through
           local red = kind == "rubrum"
           c = mix(base, MOSS, red and 0.12 or 0.3 + 0.2 * (1 - t))
-          -- Roots wander down through the body, never along its rim
-          local wander = math.floor(hash(x // 2, 0, 81) * 3)
-          if d >= 2 and (y + wander + x // 3) % 5 == 0 and hash(x, y, 82) < 0.7 then c = mix(c, red and VEIN_GREEN or ROOT, 0.75) end
+          -- A tangle of fine roots through the body, each lit on its right as a root standing in the crystal
+          if roots[k] then
+            c = mix(c, red and VEIN_GREEN or ROOT, 0.8)
+          elseif roots[k - 1] and d >= 2 then
+            c = mix(c, red and LEAF or MOSS, 0.35)
+          end
           local a = above(px, w, x, y)
           if a == 0 and hash(x, y, 83) < 0.45 then c = LEAF_LIGHT elseif a == 1 and hash(x, y, 84) < 0.3 then c = LEAF end
         end
