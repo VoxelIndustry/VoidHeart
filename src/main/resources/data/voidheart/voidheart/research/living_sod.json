@@ -7,7 +7,9 @@
   "knowledge_per_second": 2,
   "strain": 20,
   "requires": [
-    "voidheart:maker_of_life",
+    "voidheart:maker_of_life"
+  ],
+  "hidden_until": [
     "voidheart:climbing_things"
   ]
 }
