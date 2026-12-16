@@ -125,6 +125,7 @@
       "net.voxelindustry.voidheart.gametest.PinnedPageClientTest",
       "net.voxelindustry.voidheart.gametest.AthanorPageClientTest",
       "net.voxelindustry.voidheart.gametest.PinnedCardClientTest",
+      "net.voxelindustry.voidheart.gametest.PinnedLitanyClientTest",
       "net.voxelindustry.voidheart.gametest.JadeReasonsClientTest",
       "net.voxelindustry.voidheart.gametest.BarrierCovenantClientTest",
       "net.voxelindustry.voidheart.gametest.FightPartyClientTest",

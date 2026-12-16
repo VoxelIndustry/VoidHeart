@@ -60,6 +60,15 @@ public final class PinnedPage
     private static boolean            pressTaken;
 
     private static @Nullable ResearchItemPage card;
+    private static final LitanyCard           litanyCard = new LitanyCard();
+    /** Whether the litany card was drawn beside the open screen this frame, so its pin's mark takes a click. */
+    private static boolean                    litanyBeside;
+    /** Where the card beside the open screen was last drawn, so a click on it is never taken for one outside the screen's panel. */
+    private static ResearchItemPage.@Nullable Rect besideBounds;
+    private static LitanyCard.@Nullable Model litanyModel;
+    private static @Nullable Identifier       litanyModelId;
+    private static @Nullable Object           litanyModelLevel;
+    private static @Nullable Object           litanyModelSnapshot;
     // What the card was built from, so it is built again only once one of them changes
     private static @Nullable Identifier       cardItem;
     private static @Nullable Object           cardSnapshot;
@@ -81,6 +90,7 @@ public final class PinnedPage
             {
                 shownActions.clear();
                 shownBeside = null;
+                besideBounds = null;
                 ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, partialTick) -> extractBeside(container, graphics, mouseX, mouseY, partialTick));
                 ScreenMouseEvents.allowMouseClick(screen).register((shown, event) ->
                 {
@@ -98,9 +108,17 @@ public final class PinnedPage
         ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> forget());
     }
 
+    /** The item whose page is pinned, or null when none is, or a litany is. */
     public static @Nullable Identifier pinned()
     {
         var saved = VoidHeartConfig.HANDLER.instance().researchPinnedPage;
+        return saved.isEmpty() ? null : Identifier.tryParse(saved);
+    }
+
+    /** The litany whose page is pinned, or null when none is, or an item's is. */
+    public static @Nullable Identifier pinnedLitany()
+    {
+        var saved = VoidHeartConfig.HANDLER.instance().researchPinnedLitany;
         return saved.isEmpty() ? null : Identifier.tryParse(saved);
     }
 
@@ -109,10 +127,43 @@ public final class PinnedPage
         return item.equals(pinned());
     }
 
-    /** Pins the page, or unpins it if it was the one pinned. */
+    public static boolean isLitanyPinned(Identifier litany)
+    {
+        return litany.equals(pinnedLitany());
+    }
+
+    /** Whether anything is pinned, an item's page or a litany's. */
+    public static boolean anyPinned()
+    {
+        return pinned() != null || pinnedLitany() != null;
+    }
+
+    /** Pins the page, or unpins it if it was the one pinned. Only one page is pinned at once, so pinning it unpins a litany. */
     public static void toggle(Identifier item)
     {
-        VoidHeartConfig.HANDLER.instance().researchPinnedPage = isPinned(item) ? "" : item.toString();
+        var config = VoidHeartConfig.HANDLER.instance();
+        config.researchPinnedPage = isPinned(item) ? "" : item.toString();
+        config.researchPinnedLitany = "";
+        VoidHeartConfig.HANDLER.save();
+        forget();
+    }
+
+    /** Pins a litany's page, or unpins it if it was the one pinned, unpinning any item's page. */
+    public static void toggleLitany(Identifier litany)
+    {
+        var config = VoidHeartConfig.HANDLER.instance();
+        config.researchPinnedLitany = isLitanyPinned(litany) ? "" : litany.toString();
+        config.researchPinnedPage = "";
+        VoidHeartConfig.HANDLER.save();
+        forget();
+    }
+
+    /** Unpins whatever is pinned. */
+    public static void unpin()
+    {
+        var config = VoidHeartConfig.HANDLER.instance();
+        config.researchPinnedPage = "";
+        config.researchPinnedLitany = "";
         VoidHeartConfig.HANDLER.save();
         forget();
     }
@@ -124,8 +175,19 @@ public final class PinnedPage
         return item != null && ResearchScreen.destinationOf(item).leadsAnywhere() ? item : null;
     }
 
+    /** The pinned litany, if a research teaching it is in the player's sight. */
+    static @Nullable Identifier readableLitany()
+    {
+        var litany = pinnedLitany();
+        return litany != null && ResearchScreen.litanyInSight(litany) ? litany : null;
+    }
+
     private static void forget()
     {
+        litanyModel = null;
+        litanyModelId = null;
+        litanyModelLevel = null;
+        litanyModelSnapshot = null;
         card = null;
         cardItem = null;
         cardSnapshot = null;
@@ -149,10 +211,55 @@ public final class PinnedPage
         return card;
     }
 
+    /**
+     * The pinned litany as its card shows it, or null while no research in the player's sight teaches it, as a pin carried into another world may be. Built
+     * again only once the litany, the level or what the player knows changes.
+     */
+    static LitanyCard.@Nullable Model litany(Minecraft minecraft)
+    {
+        var id = pinnedLitany();
+        if (id == null || minecraft.level == null)
+            return null;
+        if (!id.equals(litanyModelId) || litanyModelLevel != minecraft.level || litanyModelSnapshot != ResearchScreen.snapshot)
+        {
+            litanyModelId = id;
+            litanyModelLevel = minecraft.level;
+            litanyModelSnapshot = ResearchScreen.snapshot;
+            litanyModel = ResearchScreen.litanyInSight(id) ? LitanyCard.of(id) : null;
+        }
+        return litanyModel;
+    }
+
     /** Whether a card is drawn now, for tests: in the world or beside the open screen. */
     public static boolean showing()
     {
-        return card(Minecraft.getInstance()) != null;
+        return card(Minecraft.getInstance()) != null || litany(Minecraft.getInstance()) != null;
+    }
+
+    /** What the player carries of each temper's shards. */
+    static LitanyCard.Stock carriedShards(Minecraft minecraft)
+    {
+        return new LitanyCard.Stock()
+        {
+            @Override
+            public int carried(net.voxelindustry.voidheart.common.content.rune.Glyph temper)
+            {
+                if (minecraft.player == null)
+                    return 0;
+                var inventory = minecraft.player.getInventory();
+                int count = 0;
+                for (int slot = 0; slot < inventory.getContainerSize(); slot++)
+                    if (net.voxelindustry.voidheart.common.content.rune.GravingMenu.isShardOf(inventory.getItem(slot), temper.habit()))
+                        count += inventory.getItem(slot).getCount();
+                return count;
+            }
+
+            @Override
+            public int reachable(net.voxelindustry.voidheart.common.content.rune.Glyph temper)
+            {
+                return carried(temper);
+            }
+        };
     }
 
     private static void extractHud(GuiGraphicsExtractor graphics, DeltaTracker delta)
@@ -160,6 +267,13 @@ public final class PinnedPage
         var minecraft = Minecraft.getInstance();
         if (minecraft.gui.screen() != null || minecraft.getDebugOverlay().showDebugScreen())
             return;
+        var litany = litany(minecraft);
+        if (litany != null)
+        {
+            var footer = ReadKey.READ.isUnbound() ? List.<Component>of() : List.<Component>of(Component.translatable(MODID + ".research.pin.read", ReadKey.READ.getTranslatedKeyMessage()));
+            litanyCard.extract(graphics, minecraft.font, MARGIN, MARGIN, graphics.guiHeight() / 2, litany, carriedShards(minecraft), footer, null, -1, -1, 0);
+            return;
+        }
         var shown = card(minecraft);
         if (shown == null)
             return;
@@ -172,8 +286,29 @@ public final class PinnedPage
     {
         shownActions.clear();
         shownBeside = null;
+        litanyBeside = false;
+        besideBounds = null;
         var minecraft = Minecraft.getInstance();
         int left = ((ContainerScreenHoveredSlotAccessor) container).voidheart$leftPos();
+        var litany = litany(minecraft);
+        if (litany != null)
+        {
+            if (left < LitanyCard.WIDTH + MARGIN * 2)
+                return;
+            graphics.nextStratum();
+            int litanyX = Math.max(MARGIN, (left - LitanyCard.WIDTH) / 2);
+            int drawn = litanyCard.extract(graphics, minecraft.font, litanyX, MARGIN, graphics.guiHeight() - MARGIN * 2, litany, carriedShards(minecraft), List.of(),
+                    null, mouseX, mouseY, partialTick);
+            litanyBeside = true;
+            besideBounds = new ResearchItemPage.Rect(litanyX, MARGIN, LitanyCard.WIDTH, drawn);
+            var tooltip = litanyCard.tooltip(mouseX, mouseY);
+            if (!tooltip.isEmpty())
+            {
+                ResearchScreen.wrappedTooltip(graphics, minecraft.font, tooltip, mouseX, mouseY);
+                graphics.extractDeferredElements(mouseX, mouseY, partialTick);
+            }
+            return;
+        }
         if (left < ResearchItemPage.CARD_WIDTH + MARGIN * 2)
             return;
         var shown = card(minecraft);
@@ -190,6 +325,7 @@ public final class PinnedPage
         graphics.nextStratum();
         shown.extractCard(graphics, x, MARGIN, maxHeight, stock, null, mouseX, mouseY);
         shownBeside = shown;
+        besideBounds = new ResearchItemPage.Rect(x, MARGIN, ResearchItemPage.CARD_WIDTH, shown.cardHeight(maxHeight, null));
 
         int y = MARGIN + shown.cardHeight(maxHeight, null) + CTA_GAP;
         for (var action : actions)
@@ -270,7 +406,14 @@ public final class PinnedPage
     private static boolean pressAction(double mouseX, double mouseY, int button)
     {
         if (button != InputConstants.MOUSE_BUTTON_LEFT)
-            return false;
+            return besideBounds != null && besideBounds.contains(mouseX, mouseY);
+        if (litanyBeside && litanyCard.overPin(mouseX, mouseY))
+        {
+            unpin();
+            litanyBeside = false;
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.8F));
+            return true;
+        }
         if (shownBeside != null && shownBeside.overCardPin(mouseX, mouseY))
         {
             var minecraft = Minecraft.getInstance();
@@ -291,7 +434,8 @@ public final class PinnedPage
                 return true;
             }
         }
-        return false;
+        // The card itself takes the click, or the screen would count it as outside its panel and throw what the cursor carries
+        return besideBounds != null && besideBounds.contains(mouseX, mouseY);
     }
 
     /** The middle of the first item on the card as last drawn, for tests that hover it. */
@@ -303,6 +447,8 @@ public final class PinnedPage
     /** The middle of the pin's mark on the card beside the open screen, for tests that unpin it there. */
     public static int @Nullable [] cardPinPosition()
     {
+        if (litanyBeside)
+            return litanyCard.pinPosition();
         return shownBeside == null ? null : shownBeside.cardPinPosition();
     }
 

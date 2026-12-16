@@ -42,9 +42,9 @@ final class ResearchItemPage
     private static final int PAD         = 8;
     private static final int LINE        = 10;
     private static final int ICON        = 9;
-    private static final int ICON_V      = 141;
+    static final int ICON_V      = 141;
     private static final int CLOSE_U     = 50;
-    private static final int PIN_U       = 96;
+    static final int PIN_U       = 96;
     private static final int CLOSE_SIZE  = 16;
     private static final int SLOT        = 18;
     private static final int LABEL       = 12;
@@ -308,6 +308,13 @@ final class ResearchItemPage
     private final boolean           rites;
     private final @Nullable Rune    example;
     private final List<Component>   shapeNotes;
+    /** A litany's temper shards, a slot each under its touches. */
+    private final List<LitanyCard.Crystal> crystals;
+    private final List<CrystalSlot>        crystalSlots = new ArrayList<>();
+
+    private record CrystalSlot(LitanyCard.Crystal crystal, Rect bounds)
+    {
+    }
 
     private Rect tablet = new Rect(0, 0, 0, 0);
     private Rect close  = new Rect(0, 0, 0, 0);
@@ -341,6 +348,7 @@ final class ResearchItemPage
         rites = false;
         example = null;
         shapeNotes = List.of();
+        crystals = List.of();
 
         addMaking(RecipeSheet.making(sheets, item, completed));
         making = sections.size();
@@ -370,6 +378,7 @@ final class ResearchItemPage
         rites = false;
         lockedNote = null;
         shapeNotes = shapeNotes(shape);
+        crystals = LitanyCard.crystalsOf(shape);
     }
 
     private ResearchItemPage(Font font, Identifier research, Component title, ItemStack icon, Constellation constellation, List<RecipeSheet> rites, boolean known,
@@ -390,6 +399,7 @@ final class ResearchItemPage
         this.rites = true;
         example = null;
         shapeNotes = List.of();
+        crystals = List.of();
         if (known)
         {
             // Rites that all drink the same say so once, under the last, so a page of several still fits a small window
@@ -558,6 +568,11 @@ final class ResearchItemPage
             total += font.split(note, width).size() * LINE;
         if (!shapeNotes.isEmpty())
             total += SECTION_GAP;
+        if (!crystals.isEmpty())
+        {
+            int perRow = Math.max(1, width / SLOT);
+            total += LABEL + (crystals.size() + perRow - 1) / perRow * SLOT + SECTION_GAP;
+        }
         for (var section : sections)
         {
             total += LABEL + section.rows(width) * SLOT + SECTION_GAP;
@@ -584,7 +599,7 @@ final class ResearchItemPage
     Rect extract(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int screenWidth, int left, int right, int windowBottom, boolean hasButton)
     {
         int width = Math.min(Math.min((int) (screenWidth * 0.86F), right - left), MAX_WIDTH);
-        boolean twoColumns = !sections.isEmpty() || lockedNote != null || !shapeNotes.isEmpty();
+        boolean twoColumns = !sections.isEmpty() || lockedNote != null || !shapeNotes.isEmpty() || !crystals.isEmpty();
         int sideWidth = twoColumns ? (width - PAD * 2 - COLUMN_GAP) * 9 / 20 : 0;
         // A litany's side holds only its slate and touches, so its text takes the rest
         if (litany)
@@ -608,7 +623,7 @@ final class ResearchItemPage
         pin = pinnable ? new Rect(close.x() - CLOSE_SIZE, close.y(), CLOSE_SIZE, CLOSE_SIZE) : new Rect(0, 0, 0, 0);
         if (pinnable)
         {
-            int pinTint = PinnedPage.isPinned(item) ? ResearchScreen.FRONTIER_COLOR : pin.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
+            int pinTint = pinnedNow() ? ResearchScreen.FRONTIER_COLOR : pin.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
             graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, pin.x() + (CLOSE_SIZE - ICON) / 2, pin.y() + (CLOSE_SIZE - ICON) / 2, PIN_U, ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, pinTint);
         }
         graphics.fill(tablet.x() + 1, tablet.y() + HEADER - 1, tablet.x() + tablet.width() - 1, tablet.y() + HEADER, RULE_COLOR);
@@ -633,6 +648,7 @@ final class ResearchItemPage
 
         slots.clear();
         riteIcons.clear();
+        crystalSlots.clear();
         side = null;
         sideCut = false;
         if (twoColumns)
@@ -679,6 +695,20 @@ final class ResearchItemPage
         }
         if (!shapeNotes.isEmpty())
             y += SECTION_GAP;
+        if (!crystals.isEmpty())
+        {
+            graphics.text(font, fitted(Component.translatable("voidheart.page.litany.crystals"), width), x, y, MUTED_COLOR, true);
+            y += LABEL;
+            int perRow = Math.max(1, width / SLOT);
+            for (int index = 0; index < crystals.size(); index++)
+            {
+                var bounds = new Rect(x + index % perRow * SLOT, y + index / perRow * SLOT, SLOT - 1, SLOT - 1);
+                graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), SLOT_PLATE);
+                graphics.item(crystals.get(index).icon(), bounds.x(), bounds.y());
+                crystalSlots.add(new CrystalSlot(crystals.get(index), bounds));
+            }
+            y += (crystals.size() + perRow - 1) / perRow * SLOT + SECTION_GAP;
+        }
 
         firstSection = Math.min(firstSection, Math.max(0, sections.size() - 1));
         if (firstSection > 0)
@@ -820,6 +850,21 @@ final class ResearchItemPage
         this.pinnable = pinnable;
     }
 
+    /** Whether this very page is the one pinned: a litany's as a litany, so an item of the same name is never taken for it. */
+    boolean pinnedNow()
+    {
+        return litany ? PinnedPage.isLitanyPinned(item) : PinnedPage.isPinned(item);
+    }
+
+    /** Pins this page, or unpins it if it was pinned. */
+    void togglePin()
+    {
+        if (litany)
+            PinnedPage.toggleLitany(item);
+        else
+            PinnedPage.toggle(item);
+    }
+
     boolean overPin(double mouseX, double mouseY)
     {
         return pinnable && pin.contains(mouseX, mouseY);
@@ -834,6 +879,12 @@ final class ResearchItemPage
     int[] cardPinPosition()
     {
         return new int[] { cardPin.x() + cardPin.width() / 2, cardPin.y() + cardPin.height() / 2 };
+    }
+
+    /** The middle of the first temper shard on a litany's page, for tests. */
+    Optional<int[]> crystalPosition()
+    {
+        return crystalSlots.stream().findFirst().map(slot -> new int[] { slot.bounds().x() + 8, slot.bounds().y() + 8 });
     }
 
     int[] pinPosition()
@@ -1032,7 +1083,7 @@ final class ResearchItemPage
         if (close.contains(mouseX, mouseY))
             return List.of(Component.translatable("voidheart.page.back"));
         if (overPin(mouseX, mouseY))
-            return List.of(Component.translatable(PinnedPage.isPinned(item) ? "voidheart.page.unpin" : "voidheart.page.pin"));
+            return List.of(Component.translatable(pinnedNow() ? "voidheart.page.unpin" : "voidheart.page.pin"));
         var mention = mentionAt(mouseX, mouseY);
         if (mention.isPresent())
             return List.of(mention.get().tooltip().copy().withColor(MUTED_COLOR));
@@ -1041,6 +1092,11 @@ final class ResearchItemPage
         {
             if (icon.bounds().contains(mouseX, mouseY))
                 return List.of(icon.tooltip());
+        }
+        for (var slot : crystalSlots)
+        {
+            if (slot.bounds().contains(mouseX, mouseY))
+                return LitanyCard.crystalTooltip(slot.crystal());
         }
 
         for (var slot : slots)
