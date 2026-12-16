@@ -93,6 +93,12 @@ public final class GlebeBalance
     /** Odds a Void-fed cell whose draw is met ripens one step further on a step, for 1.5 times the pace. */
     public static final double VOID_QUICKENING     = 0.5;
 
+    /** How long a Nourishing strain's fruit steadies whoever eats it, and how much more slowly their corruption climbs meanwhile. Eating again renews it. */
+    public static final int   FRUIT_STEADY_TICKS = 6000;
+    public static final float FRUIT_STEADY_SLOW  = 0.5F;
+    /** Points of corruption a Nourishing strain's fruit grown on seep takes away at once. It never lowers a depth's ceiling. */
+    public static final int   FRUIT_DRAWS_OFF    = 5;
+
     /** How near a creature must die to feed a Carrion cell, and how long its death feeds it. */
     public static final int CARRION_REACH = 8;
     public static final int CARRION_TICKS = 2400;

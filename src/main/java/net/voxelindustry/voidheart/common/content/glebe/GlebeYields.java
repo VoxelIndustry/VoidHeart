@@ -53,7 +53,7 @@ public final class GlebeYields
         var genome = genomeAt(level, pos);
         if (genome == null || genome.expressed(Locus.YIELD) != Allele.FRUIT || !GlebeState.get(level).harvest(level, pos))
             return false;
-        Block.popResource(level, pos, new ItemStack(GlebeContent.GLEBE_FRUIT));
+        Block.popResource(level, pos, GlebeFruitItem.of(genome));
         level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 1F, 0.8F + level.getRandom().nextFloat() * 0.4F);
         return true;
     }
@@ -81,10 +81,11 @@ public final class GlebeYields
     /** Reaps a ripe Fruit cell for a labourer, returning its fruit, or nothing when it was no longer ripe. */
     public static List<ItemStack> reapFruit(ServerLevel level, BlockPos pos)
     {
-        if (!ripeFruit(level, pos, level.getBlockState(pos)) || !GlebeState.get(level).harvest(level, pos))
+        var genome = genomeAt(level, pos);
+        if (genome == null || !ripeFruit(level, pos, level.getBlockState(pos)) || !GlebeState.get(level).harvest(level, pos))
             return List.of();
         level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 1F, 0.8F + level.getRandom().nextFloat() * 0.4F);
-        return List.of(new ItemStack(GlebeContent.GLEBE_FRUIT));
+        return List.of(GlebeFruitItem.of(genome));
     }
 
     /** The nearest ripe Nourishing cell within reach of a point that a creature of this maker may graze, those of the maker's covenant. */
