@@ -5,8 +5,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameCoreTile;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScars;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,8 +17,8 @@ import java.util.Map;
 
 /**
  * Where Deep azurium's fields reach through open portal-frame pairs. A Deep pylon's field holding a portal's core continues out of its partner, with
- * what is left of its radius past that core, so machines on the far side draw from the grid at home. Only portal frames carry it, never the armillary's
- * rifts.
+ * what is left of its radius past that core, so machines on the far side draw from the grid at home. Coming into a pocket, it carries on out of the
+ * pocket's other portals within what is left, once. Only portal frames carry it, never the armillary's rifts.
  * <p>
  * Each grid lists the reaches its Deep pylons make when it rebuilds, and a far-side draw is taken at the near core, which lies inside the Deep field.
  */
@@ -49,32 +51,87 @@ public final class DeepReach
     }
 
     /**
-     * The reaches a Deep pylon's field makes through the portal cores it holds, open ones only.
+     * The reaches a Deep pylon's field makes through the portal cores it holds, open ones only. A reach coming into a pocket from outside carries on
+     * out through the other open portals it holds there, once: every portal pair has one end in a pocket, so this is the only way a Deep field links
+     * two places outside. The onward reach is still drawn on at the first near core, so it never goes through the pocket's own grid.
      */
     static List<Reach> through(ServerLevel level, BlockPos bundle, int radius)
     {
         var reaches = new ArrayList<Reach>();
-        for (int chunkX = (bundle.getX() - radius) >> 4; chunkX <= (bundle.getX() + radius) >> 4; chunkX++)
+        long now = level.getServer().getTickCount();
+        var held = openCoresAround(level, bundle, radius);
+        var heldPositions = new java.util.HashSet<BlockPos>();
+        held.forEach(core -> heldPositions.add(core.getBlockPos()));
+        for (var core : held)
         {
-            for (int chunkZ = (bundle.getZ() - radius) >> 4; chunkZ <= (bundle.getZ() + radius) >> 4; chunkZ++)
+            double left = radius - Math.sqrt(bundle.distSqr(core.getBlockPos()));
+            if (left <= 0)
+                continue;
+            var link = core.getLink();
+            var reach = new Reach(level.dimension(), bundle.immutable(), core.getBlockPos().immutable(), core.getPortalMiddlePos(true),
+                    link.world(), link.pos().immutable(), left, now);
+            reaches.add(reach);
+
+            if (level.dimension().equals(VoidHeart.VOID_WORLD_KEY) || !reach.farLevel().equals(VoidHeart.VOID_WORLD_KEY))
+                continue;
+            var pocket = level.getServer().getLevel(VoidHeart.VOID_WORLD_KEY);
+            // A failed reactor's dead zone cuts the field where it comes into the pocket, as it cuts every draw there
+            if (pocket == null || ReactorScars.inDeadZone(pocket, reach.farCore()))
+                continue;
+            for (var exit : openCoresAround(pocket, reach.farCore(), (int) Math.ceil(reach.radius())))
+            {
+                // A pocket portal leading back to a core this field already holds only loops home
+                if (exit.getLink().world().equals(level.dimension()) && heldPositions.contains(exit.getLink().pos()))
+                    continue;
+                if (ReactorScars.inDeadZone(pocket, exit.getBlockPos()))
+                    continue;
+                var onward = onward(reach, exit.getBlockPos(), exit.getLink().world(), exit.getLink().pos());
+                if (onward != null)
+                    reaches.add(onward);
+            }
+        }
+        return reaches;
+    }
+
+    /**
+     * The reach carrying on out of a pocket through another portal there, or null when that portal lies past what is left of it or is the one it came
+     * in by. It keeps the first near core, where its draws are taken.
+     *
+     * @param exit     the pocket's core it leaves by
+     * @param outLevel where that core's partner stands
+     * @param out      that partner, which the onward reach is centered on
+     */
+    static @org.jspecify.annotations.Nullable Reach onward(Reach into, BlockPos exit, ResourceKey<Level> outLevel, BlockPos out)
+    {
+        if (exit.equals(into.farCore()))
+            return null;
+        double left = into.radius() - Math.sqrt(into.farCore().distSqr(exit));
+        if (left <= 0)
+            return null;
+        return new Reach(into.nearLevel(), into.bundle(), into.nearCore(), into.nearMiddle(), outLevel, out.immutable(), left, into.builtAt());
+    }
+
+    /**
+     * Linked, open portal cores in the loaded chunks within radius of center.
+     */
+    private static List<PortalFrameCoreTile> openCoresAround(ServerLevel level, BlockPos center, int radius)
+    {
+        var cores = new ArrayList<PortalFrameCoreTile>();
+        for (int chunkX = (center.getX() - radius) >> 4; chunkX <= (center.getX() + radius) >> 4; chunkX++)
+        {
+            for (int chunkZ = (center.getZ() - radius) >> 4; chunkZ <= (center.getZ() + radius) >> 4; chunkZ++)
             {
                 var chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
                 if (chunk == null)
                     continue;
                 for (var entity : chunk.getBlockEntities().values())
                 {
-                    if (!(entity instanceof PortalFrameCoreTile core) || core.getLink() == null || core.isBroken() || core.isDark())
-                        continue;
-                    double left = radius - Math.sqrt(bundle.distSqr(core.getBlockPos()));
-                    if (left <= 0)
-                        continue;
-                    var link = core.getLink();
-                    reaches.add(new Reach(level.dimension(), bundle.immutable(), core.getBlockPos().immutable(), core.getPortalMiddlePos(true),
-                            link.world(), link.pos().immutable(), left, level.getServer().getTickCount()));
+                    if (entity instanceof PortalFrameCoreTile core && core.getLink() != null && !core.isBroken() && !core.isDark())
+                        cores.add(core);
                 }
             }
         }
-        return reaches;
+        return cores;
     }
 
     /**
@@ -272,6 +329,7 @@ public final class DeepReach
         // Reaches out of one core share that core's pool, so it counts once
         var counted = new java.util.HashSet<java.util.Map.Entry<ResourceKey<Level>, BlockPos>>();
         var cores = new ArrayList<CoreSupply>();
+        java.util.Set<Object> here = null;
         for (var reach : into(level))
         {
             if (!reach.covers(pos) || !counted.add(java.util.Map.entry(reach.nearLevel(), reach.nearCore())))
@@ -279,8 +337,16 @@ public final class DeepReach
             var near = level.getServer().getLevel(reach.nearLevel());
             if (near == null)
                 continue;
-            cores.add(new CoreSupply(VoidEnergy.drawsFromHere(near, reach.nearCore()), VoidEnergy.exclusive(near, reach.nearCore()),
-                    VoidEnergy.availableHere(near, reach.nearCore())));
+            var names = VoidEnergy.drawsFromHere(near, reach.nearCore());
+            // A reach carried out of a pocket back into its own level may land where that same grid already covers, which is counted here already
+            if (near == level)
+            {
+                if (here == null)
+                    here = VoidEnergy.drawsFromHere(level, pos);
+                if (!java.util.Collections.disjoint(here, names))
+                    continue;
+            }
+            cores.add(new CoreSupply(names, VoidEnergy.exclusive(near, reach.nearCore()), VoidEnergy.availableHere(near, reach.nearCore())));
         }
         return combine(cores);
     }

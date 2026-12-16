@@ -280,7 +280,8 @@ public final class VoidGrid
             reaches.addAll(through);
             var tile = pylons.get(pylon.pos());
             if (tile != null)
-                tile.setDeepReaches(through.stream().map(DeepReach.Reach::nearMiddle).toList());
+                // A reach carrying on out of a pocket runs from the same near portal, so it draws no thread of its own
+                tile.setDeepReaches(through.stream().map(DeepReach.Reach::nearMiddle).distinct().toList());
         }
         DeepReach.set(level, reaches);
 
