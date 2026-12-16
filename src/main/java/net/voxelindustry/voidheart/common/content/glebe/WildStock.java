@@ -58,7 +58,8 @@ public final class WildStock
         DUST_MOSS(Allele.SHADE, Allele.DARK, Allele.SESSILE),
         VERDIGRIS(Allele.ESSENCE, Allele.CREEPER, Allele.LEY),
         HORN_LICHEN(Allele.SOPORIFIC, Allele.DARK, Allele.SPORE),
-        WELL_FERN(Allele.SAP, Allele.STALK, Allele.LIGHT);
+        WELL_FERN(Allele.SAP, Allele.STALK, Allele.LIGHT),
+        CONDENSATE_MOSS(Allele.NOURISHING, Allele.WATER, Allele.FIXED);
 
         /** Whether its carried slot may hold any allele breeding gives, not only what weeds carry. */
         public final boolean rare;

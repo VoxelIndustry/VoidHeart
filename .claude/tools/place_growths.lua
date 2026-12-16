@@ -52,6 +52,8 @@ local growths = {
     ramp = { "#2E2419", "#4A3A26", "#6B5534", "#927548", "#BC9C68" }, accent = "#E0C690", frond = "cup" },
   { id = "well_fern", seed = 53, cover = 0.5, cell = 5,
     ramp = { "#1A2E16", "#28461F", "#3A662B", "#558E3A", "#7FBA52" }, accent = "#A8D876", frond = "fern" },
+  { id = "condensate_moss", seed = 67, cover = 0.6, cell = 3,
+    ramp = { "#1B2C28", "#2A4238", "#3D5E4C", "#567E62", "#7AA184" }, accent = "#B4DCE6", frond = "capsule" },
 }
 
 local function shade(ramp, v)

@@ -10,7 +10,8 @@ public enum PlaceGrowth
     DUST_MOSS("dust_moss", WildStock.Source.DUST_MOSS),
     VERDIGRIS("collar_verdigris", WildStock.Source.VERDIGRIS),
     HORN_LICHEN("horn_lichen", WildStock.Source.HORN_LICHEN),
-    WELL_FERN("well_fern", WildStock.Source.WELL_FERN);
+    WELL_FERN("well_fern", WildStock.Source.WELL_FERN),
+    CONDENSATE_MOSS("condensate_moss", WildStock.Source.CONDENSATE_MOSS);
 
     public final String           id;
     public final WildStock.Source source;

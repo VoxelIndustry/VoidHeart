@@ -8,7 +8,9 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.PlaceGrowth;
 import net.voxelindustry.voidheart.common.content.glebe.PlaceGrowthBlock;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusWeeds;
@@ -22,7 +24,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * The far places sprout their own wild growth as they are written: in each Daedalus theme but the writhing, a patch stands where the district's plan
- * says, clinging to its stone, and the sickle cuts it for a scion bearing that place's signature genes.
+ * says, clinging to its stone, and moss sweats down the walls under the Underway's steam mains. The sickle cuts each for a scion bearing that place's
+ * signature genes.
  */
 public class GlebePlaceStockClientTest implements FabricClientGameTest
 {
@@ -101,6 +104,67 @@ public class GlebePlaceStockClientTest implements FabricClientGameTest
                         "the cut " + growth.id + " stayed");
                 server.runCommand("kill @e[type=item]");
             }
+
+            // The Underway's mains sweat condensate moss down their walls
+            server.runCommand("execute as @a run voidheart underway enter");
+            context.waitTicks(20);
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            var moss = GlebeContent.PLACE_GROWTHS.get(PlaceGrowth.CONDENSATE_MOSS);
+            var found = server.computeOnServer(minecraft ->
+            {
+                var level = VoidDaedalus.level(minecraft);
+                var from = player(minecraft).blockPosition();
+                BlockPos nearest = null;
+                for (var pos : BlockPos.betweenClosed(from.getX() - 48, UnderwayLevels.LIVING_FLOOR, from.getZ() - 48, from.getX() + 48,
+                        UnderwayLevels.LIVING_FLOOR + 8, from.getZ() + 48))
+                {
+                    if (level.isLoaded(pos) && level.getBlockState(pos).is(moss) && (nearest == null || pos.distSqr(from) < nearest.distSqr(from)))
+                        nearest = pos.immutable();
+                }
+                return nearest;
+            });
+            expect(found != null, "no condensate moss grew under the mains near the fort's hatch");
+            var wall = server.computeOnServer(minecraft ->
+            {
+                var state = VoidDaedalus.level(minecraft).getBlockState(found);
+                for (var direction : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                {
+                    if (net.minecraft.world.level.block.MultifaceBlock.hasFace(state, direction))
+                        return direction;
+                }
+                return net.minecraft.core.Direction.NORTH;
+            });
+            var dimension = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).dimension().identifier().toString());
+            server.runCommand("execute in " + dimension + " run tp @a " + aimedPose(found.getX() + 0.5 - wall.getStepX() * 2.5, found.getY() - 1.2,
+                    found.getZ() + 0.5 - wall.getStepZ() * 2.5, found.getX() + 0.5, found.getY() + 0.5, found.getZ() + 0.5));
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+            });
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            context.waitTicks(60);
+            context.takeScreenshot("glebe-place-condensate_moss");
+            cut(context, server, found, PlaceGrowth.CONDENSATE_MOSS);
         }
+    }
+
+    private static void cut(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, BlockPos pos, PlaceGrowth growth)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(GlebeContent.SICKLE));
+            useOn(player, pos);
+        });
+        context.waitTicks(3);
+        var cut = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2),
+                item -> item.getItem().is(GlebeContent.SCION)).stream().map(item -> ScionItem.genome(item.getItem())).toList());
+        expect(cut.size() == 1, "the sickle gave " + cut.size() + " scions from the " + growth.id);
+        for (var signed : growth.source.signature().entrySet())
+            expect(cut.getFirst().expressed(signed.getKey()) == signed.getValue(), "the " + growth.id + "'s scion doesn't show " + signed.getValue()
+                    + ": " + cut.getFirst());
+        server.runCommand("kill @e[type=item]");
     }
 }
