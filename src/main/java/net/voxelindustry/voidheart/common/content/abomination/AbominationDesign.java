@@ -13,8 +13,10 @@ import java.util.Set;
  * that no two look alike. Fixed once made.
  *
  * @param parts each part at most once, in the order they were set
+ * @param graft the strain its graft grows, null without one
  */
-public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood, List<AbominationPart> parts, Set<OrganStop> stops, Calling calling, long seed)
+public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood, List<AbominationPart> parts, Set<OrganStop> stops, Calling calling, long seed,
+                                net.voxelindustry.voidheart.common.content.glebe.@org.jspecify.annotations.Nullable Genome graft)
 {
     public static final Codec<AbominationDesign> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             FrameSize.CODEC.fieldOf("size").forGetter(AbominationDesign::size),
@@ -23,8 +25,16 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
             AbominationPart.CODEC.listOf().optionalFieldOf("parts", List.of()).forGetter(AbominationDesign::parts),
             OrganStop.CODEC.listOf().optionalFieldOf("stops", List.of()).forGetter(design -> List.copyOf(design.stops())),
             Calling.CODEC.optionalFieldOf("calling", Calling.COMPANION).forGetter(AbominationDesign::calling),
-            Codec.LONG.optionalFieldOf("seed", 0L).forGetter(AbominationDesign::seed)
-    ).apply(instance, (size, form, blood, parts, stops, calling, seed) -> new AbominationDesign(size, form, blood, parts, stopsOf(stops), calling, seed)));
+            Codec.LONG.optionalFieldOf("seed", 0L).forGetter(AbominationDesign::seed),
+            net.voxelindustry.voidheart.common.content.glebe.GlebeCodecs.GENOME.optionalFieldOf("graft").forGetter(design -> java.util.Optional.ofNullable(design.graft()))
+    ).apply(instance, (size, form, blood, parts, stops, calling, seed, graft) -> new AbominationDesign(size, form, blood, parts, stopsOf(stops), calling, seed,
+            graft.orElse(null))));
+
+    /** A design with no graft. */
+    public AbominationDesign(FrameSize size, FrameForm form, BloodTier blood, List<AbominationPart> parts, Set<OrganStop> stops, Calling calling, long seed)
+    {
+        this(size, form, blood, parts, stops, calling, seed, null);
+    }
 
     public AbominationDesign
     {
@@ -35,6 +45,11 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
                 distinct.add(part);
         parts = List.copyOf(distinct);
         stops = stops.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(stops));
+        // A graft part with no strain grows the plain one; a strain with no graft part is dropped
+        if (!parts.contains(AbominationPart.GRAFT))
+            graft = null;
+        else if (graft == null)
+            graft = net.voxelindustry.voidheart.common.content.glebe.WildStock.PLAIN;
     }
 
     public boolean has(AbominationPart part)
@@ -56,15 +71,44 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
         return false;
     }
 
-    /** The parts' whole weight on the blood's budget. */
+    /** The parts' whole weight on the blood's budget, a heavy graft weighing one more. */
     public int weight()
     {
-        return parts.stream().mapToInt(AbominationPart::weight).sum();
+        return parts.stream().mapToInt(AbominationPart::weight).sum() + (graft == null ? 0 : GraftRules.weight(graft) - AbominationPart.GRAFT.weight());
     }
 
     public AbominationDesign withSeed(long seed)
     {
-        return new AbominationDesign(size, form, blood, parts, stops, calling, seed);
+        return new AbominationDesign(size, form, blood, parts, stops, calling, seed, graft);
+    }
+
+    /** Its graft's expressed genes, six bits per locus, or 0 without one: all the client needs to draw it and say what it does. */
+    public long graftBits()
+    {
+        if (graft == null)
+            return 0;
+        long bits = 0;
+        for (var locus : net.voxelindustry.voidheart.common.content.glebe.Locus.values())
+            bits |= (long) (graft.expressed(locus).ordinal() + 1) << locus.ordinal() * 6;
+        return bits;
+    }
+
+    /** The strain sent as {@link #graftBits}, every gene shown and carried alike, or null for none. */
+    public static net.voxelindustry.voidheart.common.content.glebe.@org.jspecify.annotations.Nullable Genome graftOf(long bits)
+    {
+        if (bits == 0)
+            return null;
+        var loci = net.voxelindustry.voidheart.common.content.glebe.Locus.values();
+        var alleles = net.voxelindustry.voidheart.common.content.glebe.Allele.values();
+        var expressed = new net.voxelindustry.voidheart.common.content.glebe.Allele[loci.length];
+        for (var locus : loci)
+        {
+            int index = (int) (bits >>> locus.ordinal() * 6 & 63) - 1;
+            if (index < 0 || index >= alleles.length)
+                return null;
+            expressed[locus.ordinal()] = alleles[index];
+        }
+        return net.voxelindustry.voidheart.common.content.glebe.Genome.pure(expressed);
     }
 
     /**
@@ -87,13 +131,18 @@ public record AbominationDesign(FrameSize size, FrameForm form, BloodTier blood,
 
     public static AbominationDesign unpack(int bits, long partBits, long seed)
     {
+        return unpack(bits, partBits, seed, 0);
+    }
+
+    public static AbominationDesign unpack(int bits, long partBits, long seed, long graftBits)
+    {
         var parts = AbominationParts.ofBits(partBits);
         var stops = EnumSet.noneOf(OrganStop.class);
         for (var stop : OrganStop.values())
             if ((bits & 1 << 8 + stop.ordinal()) != 0)
                 stops.add(stop);
         return new AbominationDesign(pick(FrameSize.values(), bits), FrameForms.byRawId(bits >> 16 & 0xFF), pick(BloodTier.values(), bits >> 4),
-                parts, stops, pick(Calling.values(), bits >> 6), seed);
+                parts, stops, pick(Calling.values(), bits >> 6), seed, graftOf(graftBits));
     }
 
     private static <T> T pick(T[] values, int bits)

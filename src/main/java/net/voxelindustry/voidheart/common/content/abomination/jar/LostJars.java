@@ -54,12 +54,19 @@ public final class LostJars
         return reason == Entity.RemovalReason.DISCARDED && item.getY() < level.getMinY() - BELOW_WORLD;
     }
 
-    /** The jar's creature dies with it: its maker's place frees, if it still held it. */
+    /**
+     * The jar's creature dies with it: with a living Perennial Seed cut of it, it lies fallow as it was jarred, its place held to be grown back, as it
+     * would dying out of the jar; otherwise its maker's place frees, if it still held it.
+     */
     public static void lose(ServerLevel level, ItemStack stack)
     {
         var jarred = GlassJarItem.jarred(stack);
         if (jarred == null)
             return;
-        AbominationRoster.get(level.getServer()).release(jarred.maker(), jarred.design().size(), jarred.body());
+        var roster = AbominationRoster.get(level.getServer());
+        boolean fallow = !jarred.saved().isEmpty() && net.voxelindustry.voidheart.common.content.abomination.Perennials.regrows(jarred.design())
+                         && roster.layFallow(jarred.maker(), jarred.design().size(), jarred.body(), jarred.saved());
+        if (!fallow)
+            roster.release(jarred.maker(), jarred.design().size(), jarred.body());
     }
 }

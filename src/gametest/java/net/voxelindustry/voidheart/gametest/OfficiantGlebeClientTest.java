@@ -88,6 +88,8 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
 
                 int ripe = server.computeOnServer(minecraft -> ripeCells(minecraft, FRUIT) + ripeCells(minecraft, FRUIT_2) + ripeCells(minecraft, SAP));
                 expect(ripe >= 3, "too few cells ripened round the Trellis: " + ripe);
+                // Only folds this gathering opens may answer the check below
+                context.runOnClient(minecraft -> net.voxelindustry.voidheart.client.render.OfficiantFoldRender.clear());
                 server.runOnServer(minecraft ->
                 {
                     var tile = (OfficiantTile) minecraft.overworld().getBlockEntity(HAND);
@@ -111,6 +113,10 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
                 hideGui(context, true);
                 aimFrom(context, server, 0.5, CELL + 4, -5.5, 0.5, CELL + 0.5, 2.5, 4);
                 waitFor(context, server, 600, "The Officiant never gathered a fruit", minecraft -> held(minecraft, GlebeContent.GLEBE_FRUIT) > 0);
+                // The fold knelt to the cell it took from, not the Trellis
+                waitForClient(context, 40, "The gathering's fold never opened over a cell, folds at " + "the recent positions",
+                        minecraft -> net.voxelindustry.voidheart.client.render.OfficiantFoldRender.recent().stream()
+                                .anyMatch(pos -> pos.getY() == CELL && Math.max(Math.abs(pos.getX()), Math.abs(pos.getZ())) >= 2));
                 context.takeScreenshot("officiant-glebe-gathering");
                 waitFor(context, server, 2000, () -> "The Officiant gathered " + held(server, GlebeContent.GLEBE_FRUIT) + " fruit and "
                                                      + held(server, GlebeContent.GLEBE_SAP) + " sap", minecraft ->

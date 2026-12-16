@@ -193,6 +193,17 @@ public final class GlebeState extends SavedData
      */
     public static boolean ripeAndFedNear(ServerLevel level, BlockPos centre, float radius)
     {
+        return ripeNear(level, centre, radius, feed -> feed != Allele.SEEP);
+    }
+
+    /** Whether a ripe, fed cell of a Seep-fed strain stands within the radius, which fouls a cradle's crystal. */
+    public static boolean seepRipeNear(ServerLevel level, BlockPos centre, float radius)
+    {
+        return ripeNear(level, centre, radius, feed -> feed == Allele.SEEP);
+    }
+
+    private static boolean ripeNear(ServerLevel level, BlockPos centre, float radius, java.util.function.Predicate<Allele> feeds)
+    {
         if (!growsIn(level) || !(radius > 0))
             return false;
         var state = get(level);
@@ -201,7 +212,7 @@ public final class GlebeState extends SavedData
         for (var planting : state.glebe.plantings())
         {
             var feed = planting.genome().expressed(Locus.FEED);
-            if (feed == Allele.SEEP)
+            if (!feeds.test(feed))
                 continue;
             for (long position : planting.cells())
             {
@@ -237,6 +248,40 @@ public final class GlebeState extends SavedData
             standTrunk(level, pos, genome);
         setDirty();
         return planting;
+    }
+
+    /** Sows another cell of a planting, its block laid at once; null if the glebe refused it, see {@link Glebe#sow}. */
+    public Glebe.@Nullable Planting sow(ServerLevel level, int planting, BlockPos pos)
+    {
+        var sown = glebe.sow(planting, pos.asLong());
+        if (sown == null)
+            return null;
+        var cell = GlebeContent.cellState(level, pos, sown.genome(), Glebe.Stage.SPROUT);
+        if (cell != null)
+            level.setBlock(pos, cell, Block.UPDATE_ALL);
+        if (sown.genome().expressed(Locus.HABIT) == Allele.CANOPY)
+            standTrunk(level, pos, sown.genome());
+        setDirty();
+        return sown;
+    }
+
+    /** Whether a strain could take the position as its own planter's: a place a glebe of its habit holds. */
+    public boolean mayHold(ServerLevel level, BlockPos pos, Genome genome, @Nullable UUID owner)
+    {
+        return LevelGlebeGround.holds(level, this, pos.asLong(), genome.expressed(Locus.HABIT), owner)
+               && new LevelGlebeGround(level, this).fed(pos.asLong(), genome.expressed(Locus.FEED));
+    }
+
+    /** Whether the glebe's ground at the position meets the feed, by its own measures. */
+    public boolean groundFed(ServerLevel level, BlockPos pos, Allele feed)
+    {
+        return new LevelGlebeGround(level, this).fed(pos.asLong(), feed);
+    }
+
+    /** Whether a glebe of the habit could hold the position for its planter. */
+    public boolean holds(ServerLevel level, BlockPos pos, Allele habit, @Nullable UUID owner)
+    {
+        return LevelGlebeGround.holds(level, this, pos.asLong(), habit, owner);
     }
 
     /** Stands a canopy's trunk in the air under its first cell, down to the ground it hangs over. */
@@ -372,13 +417,13 @@ public final class GlebeState extends SavedData
             setDirty();
     }
 
-    /** Whether the owner set a Trellis within its reach of the position. */
     /** Who set the Trellis at the position, or null when none stands there. */
     public @Nullable UUID trellisOwner(BlockPos pos)
     {
         return trellises.get(pos.asLong());
     }
 
+    /** Whether the owner set a Trellis within its reach of the position. */
     public boolean trellisNear(ServerLevel level, long position, @Nullable UUID owner)
     {
         if (owner == null || trellises.isEmpty())

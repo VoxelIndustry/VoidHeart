@@ -82,6 +82,7 @@ public class JarredAbominationItemRender implements SpecialModelRenderer<Abomina
         poseStack.translate(0, -1.501F, 0);
         collector.submitModel(model, state, poseStack, model.renderType(AbominationRender.texture(design.form(), design.blood())), lightCoords, overlayCoords,
                 -1, null, outlineColor);
+        AbominationRender.submitGraft(model, state, poseStack, collector, lightCoords, overlayCoords, 0xFFFFFFFF, outlineColor);
         if (design.blood() == BloodTier.ICHOR)
             AbominationRender.submitGlow(model, state, poseStack, collector, lightCoords, outlineColor);
         poseStack.popPose();

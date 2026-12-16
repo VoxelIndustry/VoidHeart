@@ -210,7 +210,8 @@ class ResearchTreeDataTest
             assertThat(granted.get(item)).as("research granting %s", item).isEqualTo(part.research());
             reagents++;
         }
-        assertThat(reagents).isEqualTo(net.voxelindustry.voidheart.common.content.abomination.AbominationPart.values().length);
+        // Every part but the graft, which is paid with a scion of the strain it grows
+        assertThat(reagents).isEqualTo(net.voxelindustry.voidheart.common.content.abomination.AbominationPart.values().length - 1);
     }
 
     /**

@@ -89,14 +89,37 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
         }
     }
 
-    /** Bakes the body a design lays out. */
+    /** Bakes the body a design lays out, in its skin. */
     public static AbominationModel of(AbominationDesign design)
     {
         var plan = AbominationBodyPlan.of(design);
         return new AbominationModel(layer(plan).bakeRoot(), plan);
     }
 
+    /** Bakes the growth of a design's graft alone, on the same bones so it moves with the body, or null for a body growing none. */
+    public static @org.jspecify.annotations.Nullable AbominationModel growthOf(AbominationDesign design)
+    {
+        var plan = AbominationBodyPlan.of(design);
+        if (plan.bones().stream().flatMap(bone -> bone.cubes().stream()).noneMatch(cube -> cube.region() == AbominationBodyPlan.Region.GROWTH))
+            return null;
+        return new AbominationModel(layer(plan, Which.GROWTH).bakeRoot(), plan);
+    }
+
+    /** Which of a plan's boxes a layer holds. */
+    public enum Which
+    {
+        SKIN,
+        GROWTH,
+        ALL
+    }
+
+    /** The body's boxes in its skin, a graft's growth left to its own model. */
     public static LayerDefinition layer(AbominationBodyPlan.Plan plan)
+    {
+        return layer(plan, Which.SKIN);
+    }
+
+    public static LayerDefinition layer(AbominationBodyPlan.Plan plan, Which which)
     {
         var mesh = new MeshDefinition();
         var parts = new HashMap<String, PartDefinition>();
@@ -105,7 +128,8 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
             var parent = bone.parent() == null ? mesh.getRoot() : parts.get(bone.parent());
             var cubes = CubeListBuilder.create();
             for (var cube : bone.cubes())
-                cubes.texOffs(cube.region().u, cube.region().v).addBox(cube.x(), cube.y(), cube.z(), cube.width(), cube.height(), cube.depth());
+                if (which == Which.ALL || (cube.region() == AbominationBodyPlan.Region.GROWTH) == (which == Which.GROWTH))
+                    cubes.texOffs(cube.region().u, cube.region().v).addBox(cube.x(), cube.y(), cube.z(), cube.width(), cube.height(), cube.depth());
             parts.put(bone.name(), parent.addOrReplaceChild(bone.name(), cubes,
                     PartPose.offsetAndRotation(bone.pivotX(), bone.pivotY(), bone.pivotZ(), bone.pitch(), 0, bone.roll())));
         }

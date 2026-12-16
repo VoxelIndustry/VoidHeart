@@ -66,6 +66,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
     private final BeholderProvider beholderProvider = new BeholderProvider();
     private final AmalgamationOrganProvider amalgamationOrganProvider = new AmalgamationOrganProvider();
     private final WindChimeProvider windChimeProvider = new WindChimeProvider();
+    private final PerennialCabbageProvider perennialCabbageProvider = new PerennialCabbageProvider();
     private final GraftingBenchProvider graftingBenchProvider = new GraftingBenchProvider();
     private final GlebeCellProvider.Data glebeCellData = new GlebeCellProvider.Data();
     private final RunePedestalProvider runePedestalProvider = new RunePedestalProvider();
@@ -92,6 +93,7 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockDataProvider(beholderProvider, BeholderTile.class);
         registration.registerBlockDataProvider(amalgamationOrganProvider, AmalgamationOrganTile.class);
         registration.registerBlockDataProvider(windChimeProvider, WindChimeTile.class);
+        registration.registerBlockDataProvider(perennialCabbageProvider, net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageTile.class);
         registration.registerBlockDataProvider(graftingBenchProvider, net.voxelindustry.voidheart.common.content.glebe.GraftingBenchTile.class);
         // A cell has no block entity: Jade finds its server data by its block
         registration.registerBlockDataProvider(glebeCellData, net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.class);
@@ -119,6 +121,8 @@ public class VoidHeartJadePlugin implements IWailaPlugin
         registration.registerBlockComponent(new PortalCoreProvider.Client(), PortalFrameBlock.class);
         registration.registerBlockComponent(new BeholderProvider.Client(), BeholderBlock.class);
         registration.registerBlockComponent(new AmalgamationOrganProvider.Client(amalgamationOrganProvider), AmalgamationOrganBlock.class);
+        registration.registerBlockComponent(new PerennialCabbageProvider.Client(perennialCabbageProvider),
+                net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock.class);
         registration.registerBlockComponent(new WindChimeProvider.Client(windChimeProvider), WindChimeBlock.class);
         registration.registerBlockComponent(new GraftingBenchProvider.Client(graftingBenchProvider),
                 net.voxelindustry.voidheart.common.content.glebe.GraftingBenchBlock.class);

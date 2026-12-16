@@ -45,6 +45,7 @@ public final class AbominationPart implements Comparable<AbominationPart>
     public static final AbominationPart EYES          = builtIn(BuiltInPart.EYES);
     public static final AbominationPart EARS          = builtIn(BuiltInPart.EARS);
     public static final AbominationPart CARAPACE      = builtIn(BuiltInPart.CARAPACE);
+    public static final AbominationPart GRAFT         = builtIn(BuiltInPart.GRAFT);
 
     /** An id, where one without a namespace is the mod's own, as saves name them. */
     public static final Codec<AbominationPart> CODEC = Codec.STRING.comapFlatMap(AbominationPart::read, AbominationPart::getSerializedName);
@@ -148,6 +149,9 @@ public final class AbominationPart implements Comparable<AbominationPart>
             return null;
         if (stack.getItem() instanceof ReagentItem reagent)
             return reagent.part();
+        // A graft is paid with a scion of the strain it grows
+        if (stack.is(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION))
+            return GRAFT;
         for (var part : ALL)
             if (part.reagents != null && stack.is(part.reagents))
                 return part;

@@ -35,7 +35,12 @@ public enum BuiltInPart implements StringRepresentable
     FEEDING_MOUTH(PartFamily.WEAPONS, 2),
     EYES(PartFamily.SENSES, 1),
     EARS(PartFamily.SENSES, 1),
-    CARAPACE(PartFamily.SENSES, 2);
+    CARAPACE(PartFamily.SENSES, 2),
+    /**
+     * A strain of the Glebe rooted in the body, paid with its scion: its temper is the creature's trait while its feed is met where it stands, its yield
+     * a side gift and its habit its look. One more weight for a heavy strain, see {@link GraftRules#weight}.
+     */
+    GRAFT(PartFamily.GROWTH, 1);
 
     private final PartFamily family;
     private final int        weight;

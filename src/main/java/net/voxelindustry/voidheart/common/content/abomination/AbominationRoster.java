@@ -48,7 +48,11 @@ public final class AbominationRoster extends SavedData
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Sighting.CODEC).lenientOptionalFieldOf("seen", Map.of()).forGetter(roster -> roster.seen),
             UUIDUtil.STRING_CODEC.listOf().lenientOptionalFieldOf("doomed", List.of()).forGetter(roster -> List.copyOf(roster.doomed)),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.STRING).lenientOptionalFieldOf("named", Map.of()).forGetter(roster -> roster.named),
-            Codec.unboundedMap(UUIDUtil.STRING_CODEC, BodyMarks.CODEC).lenientOptionalFieldOf("graven", Map.of()).forGetter(roster -> roster.graven)
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, BodyMarks.CODEC).lenientOptionalFieldOf("graven", Map.of()).forGetter(roster -> roster.graven),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).lenientOptionalFieldOf("seeds", Map.of()).forGetter(roster -> roster.seeds),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, net.minecraft.world.item.component.CustomData.CODEC).lenientOptionalFieldOf("fallow", Map.of())
+                    .forGetter(roster -> roster.fallow),
+            Codec.INT.lenientOptionalFieldOf("last_seed", 0).forGetter(roster -> roster.lastSeed)
     ).apply(instance, AbominationRoster::new));
 
     /** The longest name a creature may be given. */
@@ -67,15 +71,26 @@ public final class AbominationRoster extends SavedData
     private final Map<UUID, String>               named;
     /** The Graven Marks in each kept body's hide, oldest first, kept here so its maker's tolerance knows them wherever the body is. */
     private final Map<UUID, BodyMarks>            graven;
+    /** The number of each kept body's living Perennial Seed; a seed bearing another number has withered. */
+    private final Map<UUID, Integer>              seeds;
+    /** Each body lying fallow, dead with a seed cut of it: the whole of it as it died, to be grown back from. Its place stays held meanwhile. */
+    private final Map<UUID, net.minecraft.world.item.component.CustomData> fallow;
+    /** The last seed number given, so no two seeds of a body ever share one. */
+    private int lastSeed;
 
     public AbominationRoster()
     {
-        this(Map.of(), Map.of(), List.of(), Map.of(), Map.of());
+        this(Map.of(), Map.of(), List.of(), Map.of(), Map.of(), Map.of(), Map.of(), 0);
     }
 
     private AbominationRoster(Map<UUID, Map<FrameSize, UUID>> kept, Map<UUID, Sighting> seen, List<UUID> doomed, Map<UUID, String> named,
-                              Map<UUID, BodyMarks> graven)
+                              Map<UUID, BodyMarks> graven, Map<UUID, Integer> seeds, Map<UUID, net.minecraft.world.item.component.CustomData> fallow,
+                              int lastSeed)
     {
+        this.seeds = new HashMap<>(seeds);
+        this.fallow = new HashMap<>(fallow);
+        // Saved, as a seed spent or withered leaves no trace in the living ones, and a number given again would bring its old seed back
+        this.lastSeed = Math.max(lastSeed, seeds.values().stream().mapToInt(Integer::intValue).max().orElse(0));
         this.kept = new HashMap<>();
         kept.forEach((maker, places) ->
         {
@@ -112,6 +127,8 @@ public final class AbominationRoster extends SavedData
             seen.remove(previous);
             named.remove(previous);
             graven.remove(previous);
+            seeds.remove(previous);
+            fallow.remove(previous);
         }
         setDirty();
     }
@@ -138,7 +155,7 @@ public final class AbominationRoster extends SavedData
         {
             var sighting = lastSeen(body);
             var borrower = sighting.flatMap(Sighting::borrower).map(id -> nameOf(server, id)).orElse("");
-            lines.add(new Kept(size, sighting, borrower, marksOf(body)));
+            lines.add(new Kept(size, sighting, borrower, marksOf(body), isFallow(body)));
         });
         lines.sort((first, second) -> first.size().compareTo(second.size()));
         return lines;
@@ -164,6 +181,8 @@ public final class AbominationRoster extends SavedData
         seen.remove(body);
         named.remove(body);
         graven.remove(body);
+        seeds.remove(body);
+        fallow.remove(body);
         setDirty();
     }
 
@@ -179,6 +198,8 @@ public final class AbominationRoster extends SavedData
         seen.remove(body);
         named.remove(body);
         graven.remove(body);
+        seeds.remove(body);
+        fallow.remove(body);
         setDirty();
         return true;
     }
@@ -194,6 +215,68 @@ public final class AbominationRoster extends SavedData
             setDirty();
         });
         return body;
+    }
+
+    // Perennial seeds ---------------------------------------------------------------------------------------------------
+
+    /** Cuts a new seed of a kept body, withering any before it; its number, which the seed item bears. */
+    public int cutSeed(UUID body)
+    {
+        int number = ++lastSeed;
+        seeds.put(body, number);
+        setDirty();
+        return number;
+    }
+
+    /** Whether a seed of this number is the body's living one. */
+    public boolean seedLives(UUID body, int number)
+    {
+        return Integer.valueOf(number).equals(seeds.get(body));
+    }
+
+    public boolean hasSeed(UUID body)
+    {
+        return seeds.containsKey(body);
+    }
+
+    /** Withers the body's seed, as a burst for its player does. */
+    public void witherSeed(UUID body)
+    {
+        if (seeds.remove(body) != null)
+            setDirty();
+    }
+
+    /**
+     * Lays a dead body fallow if a living seed of it was cut, holding its place and keeping the whole of it as it died; whether it did. The body's marks are
+     * forgotten, as its hide will grow new.
+     */
+    public boolean layFallow(UUID maker, FrameSize size, UUID body, net.minecraft.world.item.component.CustomData whole)
+    {
+        if (!seeds.containsKey(body) || !body.equals(kept.getOrDefault(maker, Map.of()).get(size)))
+            return false;
+        fallow.put(body, whole);
+        graven.remove(body);
+        setDirty();
+        return true;
+    }
+
+    public boolean isFallow(UUID body)
+    {
+        return fallow.containsKey(body);
+    }
+
+    /** The whole of a fallow body, or empty if it lies fallow no longer. */
+    public Optional<net.minecraft.world.item.component.CustomData> fallowBody(UUID body)
+    {
+        return Optional.ofNullable(fallow.get(body));
+    }
+
+    /** A fallow body has grown back: it lies fallow no longer and its seed is spent. */
+    public void regrown(UUID body)
+    {
+        fallow.remove(body);
+        seeds.remove(body);
+        setDirty();
     }
 
     /** A name as a creature may bear it: printable, trimmed and at most {@link #NAME_LENGTH} long, empty for none. */
@@ -301,15 +384,15 @@ public final class AbominationRoster extends SavedData
         }
     }
 
-    /** A place as the organ's roster shows it to its maker. */
-    /** A place on a maker's roster as the organ shows it, with the Graven Marks in its body's hide, oldest first. */
-    public record Kept(FrameSize size, Optional<Sighting> seen, String borrower, List<Rune> graven)
+    /** A place on a maker's roster as the organ shows it, with the Graven Marks in its body's hide, oldest first, and whether it lies fallow. */
+    public record Kept(FrameSize size, Optional<Sighting> seen, String borrower, List<Rune> graven, boolean fallow)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Kept> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.fromCodec(FrameSize.CODEC), Kept::size,
                 ByteBufCodecs.optional(ByteBufCodecs.fromCodecWithRegistries(Sighting.CODEC)), Kept::seen,
                 ByteBufCodecs.STRING_UTF8, Kept::borrower,
                 BodyMarks.STREAM_CODEC.map(BodyMarks::marks, BodyMarks::new), Kept::graven,
+                ByteBufCodecs.BOOL, Kept::fallow,
                 Kept::new);
 
         public Kept

@@ -68,6 +68,12 @@ public final class GlebeRei
             page(push.getKey(), "sport", line("glebe.mutagen", Component.translatable(locus(push.getValue().locus)), allele(push.getValue())), miss);
         page(net.voxelindustry.voidheart.common.content.creation.CreationContent.STRAND_OF_CREATION, "sport", line("glebe.mutagen_strand"));
         page(GlebeContent.ROGATION_ASH, "sport", line("glebe.rogation_ash"));
+        page(net.voxelindustry.voidheart.common.content.abomination.AbominationContent.PERENNIAL_SEED, "perennial", line("glebe.perennial_cut"),
+                line("glebe.perennial_grow",
+                        net.voxelindustry.voidheart.common.content.abomination.AbominationBalance.perennialTicks(net.voxelindustry.voidheart.common.content.abomination.FrameSize.SMALL) / 1200,
+                        net.voxelindustry.voidheart.common.content.abomination.AbominationBalance.perennialTicks(net.voxelindustry.voidheart.common.content.abomination.FrameSize.MEDIUM) / 1200,
+                        net.voxelindustry.voidheart.common.content.abomination.AbominationBalance.perennialTicks(net.voxelindustry.voidheart.common.content.abomination.FrameSize.LARGE) / 1200),
+                line("glebe.perennial_feed"), line("glebe.perennial_open"));
     }
 
     private static String locus(Locus locus)

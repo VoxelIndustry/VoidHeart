@@ -107,6 +107,9 @@ public final class ResearchScenes
         script("grafting", GlebeScenes::graft, "grafting_bench");
         script("climbing_things", GlebeScenes::habits);
         script("sport", GlebeScenes::sport, "rogation_ash", "sour_sap");
+        script("verdant_growth", GlebeTieScenes::verdant);
+        script("living_sod", GlebeTieScenes::livingSod);
+        script("perennial", GlebeTieScenes::perennial, "perennial_seed");
     }
 
     private static final float ITEM_HEIGHT = 1.25F;

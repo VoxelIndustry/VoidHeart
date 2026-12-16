@@ -54,7 +54,9 @@ public final class AbominationBodyPlan
         GLAND(88, 144, 24, 16),
         /** One eye of two pixels square, its front face the four texels a pixel in from the region's corner. */
         EYE(112, 144, 8, 4),
-        SEAM(0, 160, 64, 16);
+        SEAM(0, 160, 64, 16),
+        /** A graft's growth, drawn by a model of its own over the body from the graft sheet rather than the form's skin. */
+        GROWTH(64, 160, 64, 32);
 
         public final int u, v, width, height;
 
@@ -92,7 +94,9 @@ public final class AbominationBodyPlan
         SPINE,
         GLAND,
         EAR,
-        CARAPACE
+        CARAPACE,
+        /** A graft's growth: a mantle, a trail, a frond or a crown, held still. */
+        GROWTH
     }
 
     /** One box, in its bone's frame. */
@@ -199,6 +203,10 @@ public final class AbominationBodyPlan
             trims(design.form(), random, bones, length, width, height, seat);
         if (design.has(AbominationPart.SPINES))
             spines(design.size(), random, bones, length, width, height, seat);
+        // A graft's growth from a random of its own, so the body under it keeps the look it had
+        if (design.graft() != null)
+            growth(design.graft().expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.HABIT), design.size(), new Random(design.seed() ^ GROWTH_SALT),
+                    bones, length, width, height, head, seat, design.form().kind() == net.voxelindustry.voidheart.common.content.abomination.BuiltInForm.FLESH);
         // Addons' form and parts last, from a random of their own, so a body's own parts keep the look they had
         BodyContributors.build(design.form(), design.parts(), design.size(), design.seed(), length, width, height, head.width(), head.height(), head.depth(), head.top(),
                 head.front(), seat, bones);
@@ -421,6 +429,123 @@ public final class AbominationBodyPlan
         float bottom = head.top() + head.height();
         bones.add(new Bone("gland", "head", Role.GLAND, 0.07F, bottom - 0.7F, 1 - head.depth() * 0.45F, 0,
                 List.of(new Cube(Region.GLAND, -across / 2, 0, -along / 2, across, hang, along)), 0, 0));
+    }
+
+    private static final long GROWTH_SALT = 0x5EED_6A4FL;
+
+    /**
+     * A graft's growth by its habit: a carpet lies as a mantle of moss along the back, in overlapping lengths; a creeper trails down both flanks below
+     * the belly; a stalk stands as fronds either side of the spine; a canopy crowns the head, a tuft on a small one. A root shows only as veins under the
+     * hide, laid by the renderer. In flesh the growth is knotted into the meat: a creeper's trails swell into knots along their length, and a root raises
+     * lumps along the back and flanks over its veins. Each box sits at its own odd offset off the body's faces, so none shares their planes or another's.
+     */
+    private static void growth(net.voxelindustry.voidheart.common.content.glebe.Allele habit, FrameSize size, Random random, List<Bone> bones, float length,
+                               float width, float height, Head head, float @Nullable [] seat, boolean flesh)
+    {
+        var cubes = new ArrayList<Cube>();
+        switch (habit)
+        {
+            case CARPET ->
+            {
+                // Lengths of mantle from nose to rump, each overlapping the next, stepping off the back and flanks by turns
+                int pieces = Math.max(2, Math.round(length / 7));
+                float from = -length / 2 + 0.7F, to = length / 2 - 0.9F;
+                float piece = (to - from) / pieces;
+                for (int i = 0; i < pieces; i++)
+                {
+                    float z0 = from + i * piece - (i > 0 ? 0.45F : 0);
+                    float z1 = from + (i + 1) * piece;
+                    if (seat != null && z1 > seat[0] && z0 < seat[1])
+                        continue;
+                    float proud = 0.33F + 0.07F * (i % 2);
+                    float lift = 0.61F + 0.09F * (i % 2);
+                    cubes.add(new Cube(Region.GROWTH, -width / 2 - proud, -height / 2 - lift, z0, width + 2 * proud, 1, z1 - z0));
+                    // A fringe hanging off each flank under it
+                    float hang = Math.max(1, Math.round(height * vary(random, 0.25F, 0.45F)));
+                    for (int side = -1; side <= 1; side += 2)
+                        cubes.add(new Cube(Region.GROWTH, side < 0 ? -width / 2 - proud - 0.13F : width / 2 + proud - 0.42F, -height / 2 - lift + 0.5F,
+                                z0 + 0.27F, 0.55F, hang, Math.max(0.6F, z1 - z0 - 0.54F)));
+                }
+            }
+            case CREEPER ->
+            {
+                int strands = Math.max(2, Math.round(length / 5));
+                for (int side = -1; side <= 1; side += 2)
+                    for (int i = 0; i < strands; i++)
+                    {
+                        float z = -length / 2 + 1.2F + (length - 2.4F) * (i + (side < 0 ? 0.3F : 0.7F)) / strands;
+                        float trail = height * vary(random, 0.7F, 1) + vary(random, 1, 3);
+                        float proud = 0.38F + 0.04F * (i % 3);
+                        cubes.add(new Cube(Region.GROWTH, side < 0 ? -width / 2 - proud : width / 2 + proud - 0.5F, -height / 2 + 0.6F + 0.11F * (i % 2),
+                                z - 0.41F, 0.5F, trail, 0.82F));
+                        // Knotted into meat, each trail swells twice along its length, each knot at its own height and size
+                        if (flesh)
+                            for (int knot = 1; knot <= 2; knot++)
+                            {
+                                float k = 1.1F + 0.13F * knot + 0.07F * (i % 3);
+                                float x = side < 0 ? -width / 2 - proud - k / 2 + 0.33F : width / 2 + proud - 0.33F - k / 2 + 0.17F;
+                                cubes.add(new Cube(Region.GROWTH, x, -height / 2 + 0.6F + trail * knot / 3F - k / 2 + 0.09F * knot, z - k / 2 + 0.03F * knot, k, k, k));
+                            }
+                    }
+            }
+            case STALK ->
+            {
+                int fronds = Math.max(3, Math.round(length / 3));
+                for (int i = 0; i < fronds; i++)
+                {
+                    float z = -length / 2 + 1.1F + (length - 2.2F) * (i + 0.5F) / fronds;
+                    if (seat != null && z > seat[0] - 0.4F && z < seat[1] + 0.4F)
+                        continue;
+                    int side = i % 2 == 0 ? -1 : 1;
+                    float tall = Math.max(2, Math.round(height * vary(random, 0.4F, 0.75F))) + 0.13F * (i % 3);
+                    float lean = side * (float) Math.toRadians(vary(random, 10, 24));
+                    bones.add(new Bone("frond_" + i, "torso", Role.GROWTH, side * Math.max(1.3F, width * 0.33F), -height / 2 + 0.37F, z,
+                            (float) Math.toRadians(vary(random, -12, 12)),
+                            List.of(new Cube(Region.GROWTH, -0.23F, -tall, -0.79F, 0.46F, tall + 0.37F, 1.58F)), 0, side, lean));
+                }
+            }
+            case CANOPY ->
+            {
+                // Over the head's top, from behind its front to its back; a small body bears a tuft
+                float crown = size == FrameSize.SMALL ? 0 : 1;
+                float deep = Math.max(2, head.depth() * (size == FrameSize.SMALL ? 0.4F : 0.8F));
+                float wide = size == FrameSize.SMALL ? Math.max(1.5F, head.width() * 0.4F) : head.width() + 0.86F;
+                var crownCubes = new ArrayList<Cube>();
+                crownCubes.add(new Cube(Region.GROWTH, -wide / 2, head.top() - 1.53F - crown, head.front() + 0.47F, wide, 1.9F + crown, deep));
+                if (size != FrameSize.SMALL)
+                    crownCubes.add(new Cube(Region.GROWTH, -wide / 3, head.top() - 2.71F - crown, head.front() + 0.47F + deep * 0.2F, wide * 2 / 3,
+                            1.4F, deep * 0.6F));
+                bones.add(new Bone("crown", "head", Role.GROWTH, 0, 0, 0, 0, crownCubes, 0, 0));
+            }
+            case ROOT ->
+            {
+                // In flesh the roots raise lumps along the back and down the flanks, over the veins the renderer lays
+                if (!flesh)
+                    break;
+                int lumps = Math.max(3, Math.round(length / 4));
+                for (int i = 0; i < lumps; i++)
+                {
+                    float z = -length / 2 + 1.3F + (length - 2.6F) * (i + 0.5F) / lumps;
+                    if (seat != null && z > seat[0] - 0.6F && z < seat[1] + 0.6F)
+                        continue;
+                    float k = 1.2F + 0.11F * (i % 4) + vary(random, 0, 0.4F);
+                    float across = (i % 3 - 1) * width * 0.27F + 0.07F * i;
+                    if (i % 2 == 0)
+                        cubes.add(new Cube(Region.GROWTH, across - k / 2, -height / 2 - k + 0.41F + 0.03F * i, z - k / 2, k, k, k));
+                    else
+                    {
+                        int side = i % 4 == 1 ? -1 : 1;
+                        float x = side < 0 ? -width / 2 - k + 0.43F + 0.02F * i : width / 2 - 0.43F - 0.02F * i;
+                        cubes.add(new Cube(Region.GROWTH, x, -height / 2 + height * 0.3F + 0.05F * i, z - k / 2, k, k, k));
+                    }
+                }
+            }
+            default ->
+            {
+            }
+        }
+        if (!cubes.isEmpty())
+            bones.add(new Bone("growth", "torso", Role.GROWTH, 0, 0, 0, 0, cubes, 0, 0));
     }
 
     /**

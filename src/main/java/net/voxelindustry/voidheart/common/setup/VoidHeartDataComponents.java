@@ -136,6 +136,8 @@ public class VoidHeartDataComponents
     /** A creature kept in a glass jar. */
     public static DataComponentType<net.voxelindustry.voidheart.common.content.abomination.jar.JarredAbomination> JARRED;
     public static DataComponentType<net.voxelindustry.voidheart.common.content.abomination.bell.BellNote> BELL_NOTE;
+    /** On a Perennial Seed: the creature it grows back. */
+    public static DataComponentType<net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialSeed> PERENNIAL_SEED;
     /** On a Portolan whose holder has read the Shores mosaic, so its rings show they have found the way. */
     public static DataComponentType<Unit>            PORTOLAN_WAY;
     public static DataComponentType<ShoresFolio>     FOLIO;
@@ -180,6 +182,7 @@ public class VoidHeartDataComponents
         CONTRAVOID_CHARGE = register("contravoid_charge", Codec.INT);
         JARRED = register("jarred", net.voxelindustry.voidheart.common.content.abomination.jar.JarredAbomination.CODEC);
         BELL_NOTE = register("bell_note", net.voxelindustry.voidheart.common.content.abomination.bell.BellNote.CODEC);
+        PERENNIAL_SEED = register("perennial_seed", net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialSeed.CODEC);
         PORTOLAN_WAY = register("portolan_way", Unit.CODEC);
         FOLIO = register("folio", ShoresFolio.CODEC);
     }

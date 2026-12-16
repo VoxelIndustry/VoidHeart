@@ -386,4 +386,49 @@ public final class AbominationBalance
     private AbominationBalance()
     {
     }
+
+    // Grafts ------------------------------------------------------------------------------------------------------------------------------------------
+
+    /** How often a graft's feed is looked at, and Hungry eats the loot round it. */
+    public static final int    GRAFT_FEED_TICKS     = 20;
+    /** How often a Thorned graft pricks what touches it, and how close it must be. */
+    public static final int    GRAFT_THORN_TICKS    = 20;
+    public static final double GRAFT_THORN_REACH    = 0.3;
+    /** How often a Nourishing graft mends its maker's side, and how far. */
+    public static final int    GRAFT_NOURISH_TICKS  = 100;
+    public static final double GRAFT_NOURISH_REACH  = 4;
+    /** How far a Hungry graft eats loot, and the share of its health a kill mends. */
+    public static final double GRAFT_HUNGRY_REACH   = 3;
+    public static final float  GRAFT_HUNGRY_MEND    = 0.1F;
+    /** How long a Snaring blow slows, and a Soporific one slows and weakens. */
+    public static final int    GRAFT_SNARE_TICKS    = 40;
+    public static final int    GRAFT_SOPOR_TICKS    = 60;
+    /** How long a Fruit or Sap graft takes to ripen on its back while fed. */
+    public static final int    GRAFT_RIPEN_TICKS    = 3600;
+    /** How often an Essence graft pours while it keeps to its chime, and how much. */
+    public static final int    GRAFT_ESSENCE_TICKS  = 160;
+    public static final int    GRAFT_ESSENCE        = 1;
+    /** How far a Spores graft's puff reaches when it is struck. */
+    public static final double GRAFT_SPORE_REACH    = 3;
+    /** How often a Runner graft's labourer sows where it walks, and a Spore graft's sows a few blocks off, and how far off. */
+    public static final int    GRAFT_RUNNER_TICKS   = 600;
+    public static final int    GRAFT_SPORE_TICKS    = 1200;
+    public static final double GRAFT_SPORE_LEAST    = 3;
+    public static final double GRAFT_SPORE_MOST     = 5;
+
+    // Perennial creatures ---------------------------------------------------------------------------------------------------------------------------
+
+    /** Fed ticks a Perennial Cabbage takes to grow a body back, by its size. */
+    public static int perennialTicks(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 12_000;
+            case MEDIUM -> 24_000;
+            case LARGE -> 48_000;
+        };
+    }
+
+    /** How often a cabbage looks at its feed and grows. */
+    public static final int PERENNIAL_STEP_TICKS = 20;
 }

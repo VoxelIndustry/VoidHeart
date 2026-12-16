@@ -20,6 +20,16 @@ public class SickleItem extends LoreItem
         super(properties, loreKeys);
     }
 
+    /** Used on a made creature, it cuts a Perennial Seed of it, see {@code Perennials}. */
+    @Override
+    public InteractionResult interactLivingEntity(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.player.Player player,
+                                                  net.minecraft.world.entity.LivingEntity target, net.minecraft.world.InteractionHand hand)
+    {
+        if (target instanceof net.voxelindustry.voidheart.common.content.abomination.Abomination body)
+            return net.voxelindustry.voidheart.common.content.abomination.Perennials.cut(player, body);
+        return InteractionResult.PASS;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context)
     {

@@ -63,7 +63,8 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
                 case STAY -> Keeping.STAYS;
                 case WANDER -> Keeping.WANDERS;
             };
-        return new Data(nameOf(server, body.borrowerId()), keeping, body.combat(), new BodyMarks(GravenHide.marks(body)));
+        return new Data(nameOf(server, body.borrowerId()), keeping, body.combat(), new BodyMarks(GravenHide.marks(body)),
+                server != null && net.voxelindustry.voidheart.common.content.abomination.AbominationRoster.get(server).hasSeed(body.getUUID()));
     }
 
     private static String nameOf(@Nullable MinecraftServer server, @Nullable UUID id)
@@ -82,13 +83,14 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
         return Data.STREAM_CODEC;
     }
 
-    public record Data(String borrower, Keeping keeping, CombatStance combat, BodyMarks graven)
+    public record Data(String borrower, Keeping keeping, CombatStance combat, BodyMarks graven, boolean seeded)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Data::borrower,
                 ByteBufCodecs.idMapper(index -> Keeping.values()[index], Keeping::ordinal), Data::keeping,
                 ByteBufCodecs.idMapper(index -> CombatStance.values()[index], CombatStance::ordinal), Data::combat,
                 BodyMarks.STREAM_CODEC, Data::graven,
+                ByteBufCodecs.BOOL, Data::seeded,
                 Data::new);
     }
 
@@ -112,6 +114,17 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
                     Component.translatable("voidheart.abomination.calling." + design.calling().name().toLowerCase(Locale.ROOT))).withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable(design.blood() == BloodTier.MAKER ? "voidheart.jade.abomination.maker_blood" : "voidheart.blood." + design.blood().name().toLowerCase(Locale.ROOT))
                     .withStyle(design.blood() == BloodTier.MAKER ? ChatFormatting.RED : ChatFormatting.GOLD));
+            var graft = design.graft();
+            if (graft != null)
+            {
+                tooltip.add(Component.translatable("voidheart.jade.abomination.graft", allele(graft, net.voxelindustry.voidheart.common.content.glebe.Locus.HABIT),
+                        allele(graft, net.voxelindustry.voidheart.common.content.glebe.Locus.FEED), allele(graft, net.voxelindustry.voidheart.common.content.glebe.Locus.TEMPER),
+                        allele(graft, net.voxelindustry.voidheart.common.content.glebe.Locus.YIELD)).withStyle(ChatFormatting.GREEN));
+                if (!body.graftFed())
+                    tooltip.add(Component.translatable("voidheart.jade.abomination.graft_unfed").withStyle(ChatFormatting.RED));
+                else if (body.graftRipe())
+                    tooltip.add(Component.translatable("voidheart.jade.abomination.graft_ripe").withStyle(ChatFormatting.GOLD));
+            }
             provider.decodeFromData(accessor).ifPresent(data ->
             {
                 if (!data.borrower().isEmpty())
@@ -121,7 +134,14 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
                 tooltip.add(Component.translatable("voidheart.abomination.combat." + data.combat().getSerializedName()).withStyle(ChatFormatting.DARK_AQUA));
                 for (var mark : data.graven().marks())
                     tooltip.add(Component.translatable("voidheart.jade.abomination.graven", RuneText.describe(mark)).withStyle(ChatFormatting.DARK_PURPLE));
+                if (data.seeded())
+                    tooltip.add(Component.translatable("voidheart.jade.abomination.seeded").withStyle(ChatFormatting.GREEN));
             });
+        }
+
+        private static Component allele(net.voxelindustry.voidheart.common.content.glebe.Genome graft, net.voxelindustry.voidheart.common.content.glebe.Locus locus)
+        {
+            return Component.translatable("voidheart.glebe.allele." + graft.expressed(locus).name().toLowerCase(Locale.ROOT));
         }
 
         @Override

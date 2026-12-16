@@ -29,12 +29,13 @@ public final class OfficiantFolds
      * @param item the item it shows, empty for one the block shows itself
      * @param grid for a table's craft, what each of its nine slots held, row by row; empty otherwise
      */
-    public record Payload(BlockPos pos, float rest, ItemStack item, int kind, java.util.List<ItemStack> grid) implements CustomPacketPayload
+    public record Payload(BlockPos pos, float rest, float plane, ItemStack item, int kind, java.util.List<ItemStack> grid) implements CustomPacketPayload
     {
         public static final Type<Payload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "officiant_fold"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Payload> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Payload::pos,
                 ByteBufCodecs.FLOAT, Payload::rest,
+                ByteBufCodecs.FLOAT, Payload::plane,
                 ItemStack.OPTIONAL_STREAM_CODEC, Payload::item,
                 ByteBufCodecs.VAR_INT, Payload::kind,
                 ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list(9)), Payload::grid,

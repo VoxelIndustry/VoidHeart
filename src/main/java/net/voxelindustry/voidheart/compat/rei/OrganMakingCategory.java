@@ -106,6 +106,12 @@ public class OrganMakingCategory implements DisplayCategory<OrganMakingDisplay>
 
     private static List<Component> part(AbominationPart part)
     {
+        if (part == AbominationPart.GRAFT)
+            return List.of(
+                    Component.translatable(part.translationKey()),
+                    line("organ.graft_weight", net.voxelindustry.voidheart.common.content.abomination.GraftRules.HEAVY_STRAIN),
+                    line("organ.graft_forms"),
+                    researched(part.research()));
         return List.of(
                 Component.translatable(part.translationKey()),
                 line("organ.weight", part.weight()),
