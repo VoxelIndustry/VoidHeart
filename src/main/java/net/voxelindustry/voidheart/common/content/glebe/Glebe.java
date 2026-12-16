@@ -540,6 +540,22 @@ public final class Glebe
      * Whether a Parasitic cell feeds on a rival beside it, grown or ripe, which feeds it whatever its own feed. Ripe itself, it now and then drains a ripe
      * rival back to grown, taking its yield.
      */
+    /** Whether a Parasitic cell at the position stands beside a grown or ripe host of another lineage, as its step would feed on; it changes nothing. */
+    public boolean hasHost(long position)
+    {
+        var cell = cells.get(position);
+        var planting = cell == null ? null : plantings.get(cell.planting);
+        if (planting == null || planting.genome.expressed(Locus.RIVALRY) != Allele.PARASITIC)
+            return false;
+        for (var side : SIDES)
+        {
+            var host = cells.get(BlockPos.offset(position, side[0], side[1], side[2]));
+            if (host != null && host.stage() != Stage.SPROUT && plantings.get(host.planting).lineage != planting.lineage)
+                return true;
+        }
+        return false;
+    }
+
     private boolean feedsOnHost(Planting planting, Lineage lineage, long position, Cell cell, RandomGenerator random, List<Change> changes)
     {
         boolean fed = false;

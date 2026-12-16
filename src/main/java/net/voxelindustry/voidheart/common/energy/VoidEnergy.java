@@ -42,6 +42,15 @@ public final class VoidEnergy
         return here == Long.MAX_VALUE ? here : Math.min(Long.MAX_VALUE / 2, here + DeepReach.available(level, pos) + WalkingPylons.available(level, pos, drawer));
     }
 
+    /** As {@link #available}, leaving aside worn frames walking as pylons, as {@link #drawStanding} draws. */
+    public static long availableStanding(ServerLevel level, BlockPos pos)
+    {
+        if (ReactorScars.inDeadZone(level, pos))
+            return 0;
+        long here = availableHere(level, pos);
+        return here == Long.MAX_VALUE ? here : Math.min(Long.MAX_VALUE / 2, here + DeepReach.available(level, pos));
+    }
+
     /**
      * What could be drawn at pos from the fields of its own level, leaving aside Deep fields reaching in through portals.
      */

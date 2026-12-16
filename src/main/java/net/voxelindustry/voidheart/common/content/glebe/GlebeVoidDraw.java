@@ -58,8 +58,11 @@ final class GlebeVoidDraw
         this.probing = probing;
     }
 
-    /** Regroups a planting's cells after it stepped, given the ripe cells that poured essence on that step. */
-    void refresh(ServerLevel level, Glebe glebe, Glebe.Planting planting, LongSet poured)
+    /**
+     * Regroups a planting's cells after it stepped, given the ripe cells that wanted to pour essence on that step, fed or not, so a starved one keeps being
+     * asked its draw and only pours again once that is met.
+     */
+    void refresh(ServerLevel level, Glebe glebe, Glebe.Planting planting, LongSet wanting)
     {
         forget(planting.id());
         if (planting.genome().expressed(Locus.FEED) != Allele.VOID)
@@ -73,7 +76,7 @@ final class GlebeVoidDraw
             if (cell == null)
                 continue;
             boolean growing = cell.age() < GlebeBalance.RIPE_STEPS;
-            boolean pouring = !growing && !inPocket && poured.contains(position);
+            boolean pouring = !growing && !inPocket && wanting.contains(position);
             if (!growing && !pouring)
                 continue;
             var pos = BlockPos.of(position);
@@ -162,7 +165,8 @@ final class GlebeVoidDraw
         if (level.dimension() == VoidHeart.VOID_WORLD_KEY)
             return VoidPocketState.getVoidPocketState(level).ownerAt(pos)
                     .map(owner -> PocketHoard.get(level.getServer()).of(owner).reserve().amountOf(EssenceRegistry.VOID) > 0).orElse(false);
-        return VoidEnergy.available(level, pos) > 0;
+        // Standing fields alone: a frame walking by is never drawn on, so it must not count either
+        return VoidEnergy.availableStanding(level, pos) > 0;
     }
 
     private void forget(int planting)
