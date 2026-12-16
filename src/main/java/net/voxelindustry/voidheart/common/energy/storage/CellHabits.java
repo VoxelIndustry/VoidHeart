@@ -49,6 +49,24 @@ public final class CellHabits
     }
 
     /**
+     * What a Verdant cell takes in this tick while a glebe grows near its socket, never past its capacity; nothing for any other habit or with none near.
+     */
+    public static long trickle(CrystalHabit habit, boolean glebeNear, long charge)
+    {
+        if (habit != CrystalHabit.VERDANT || !glebeNear)
+            return 0;
+        return Math.max(0, Math.min(RubrumBalance.VERDANT_TRICKLE, RubrumBalance.CELL_CAPACITY - charge));
+    }
+
+    /**
+     * Whether a glebe grows near enough a socket to feed a Verdant cell in it: a ripe cell, fed, of a strain not living on seep.
+     */
+    public static boolean glebeNear(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos socket)
+    {
+        return net.voxelindustry.voidheart.common.content.glebe.GlebeState.ripeAndFedNear(level, socket, RubrumBalance.VERDANT_REACH);
+    }
+
+    /**
      * What a Wrung cell takes in from its bank this tick, never past its capacity.
      */
     public static long drink(long banked, long charge)

@@ -67,6 +67,8 @@ public final class GlebeContent
     public static Item                      SCION;
     public static Item                      SICKLE;
     public static Item                      GLEBE_FRUIT;
+    /** What a Glebe Fruit keeps of a Nourishing strain it was picked from. */
+    public static DataComponentType<FruitTaste> FRUIT_TASTE;
     public static Item                      GLEBE_SAP;
     public static Item                      ROGATION_ASH;
     public static Item                      SOUR_SAP;
@@ -165,8 +167,14 @@ public final class GlebeContent
         SCION = VoidHeartItems.registerItem("scion", properties -> new ScionItem(properties.component(GENOME, WildStock.PLAIN)));
         SICKLE = VoidHeartItems.registerItem("sickle", properties -> new SickleItem(properties.durability(250), MODID + ".sickle.lore"));
 
-        GLEBE_FRUIT = VoidHeartItems.registerItem("glebe_fruit", properties -> new Item(properties
+        FRUIT_TASTE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "fruit_taste"),
+                DataComponentType.<FruitTaste>builder()
+                        .persistent(FruitTaste.CODEC)
+                        .networkSynchronized(ByteBufCodecs.fromCodec(FruitTaste.CODEC))
+                        .build());
+        GLEBE_FRUIT = VoidHeartItems.registerItem("glebe_fruit", properties -> new GlebeFruitItem(properties
                 .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.4F).build())));
+        GlebeFruitItem.register();
         GLEBE_SAP = VoidHeartItems.registerItem("glebe_sap", properties -> new Item(properties.stacksTo(16)));
         ROGATION_ASH = VoidHeartItems.registerItem("rogation_ash", Item::new);
         SOUR_SAP = VoidHeartItems.registerItem("sour_sap", properties -> new Item(properties.stacksTo(16)));

@@ -22,7 +22,7 @@ Don't promise or attempt these through the API. If an addon needs one, ask for i
 
 - **It opens these alone:** essences, constellations and research, glyphs and rune effects, rune carriers, litanies, abomination parts and frame forms. There is nothing for machines, energy, dungeons and their mobs, the Daedalus, the Underway, the Shores, pockets, the hoard, curses or corruption.
 - **It can't change VoidHeart's own content.** An addon adds beside it. It can't alter a built-in glyph, part, form, essence or research, or take one away.
-- **Room is shared and small.** VoidHeart holds at most 64 glyphs, forty of them its own, and 64 abomination parts, sixteen its own. Every addon a player installs shares what is left, so register only what your addon needs. Frame forms go up to 256.
+- **Room is shared and small.** VoidHeart holds at most 64 glyphs, forty-four of them its own, and 64 abomination parts, sixteen its own. Every addon a player installs shares what is left, so register only what your addon needs. Frame forms go up to 256.
 - **Synced registries mean matching installs.** Essences, glyphs, carriers, parts and forms sync to clients by number. A server and its clients must run the same addons, and a client missing one can't join. Don't make an addon optional on one side.
 - **Rune effects are a fixed set plus your own handlers.** A glyph lands the effects `RuneEffect` lists, or a `RuneEffect.Custom` that names a handler you registered. There is no way to change how a built-in effect applies.
 - **Addon carriers answer only to their own triggers.** VoidHeart never fires an addon's carrier for its own triggers, such as a weapon's strike. The addon calls `VoidHeartApi.runes().fire` when its trigger happens.

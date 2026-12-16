@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -50,7 +53,7 @@ public final class GlebeYields
         var genome = genomeAt(level, pos);
         if (genome == null || genome.expressed(Locus.YIELD) != Allele.FRUIT || !GlebeState.get(level).harvest(level, pos))
             return false;
-        Block.popResource(level, pos, new ItemStack(GlebeContent.GLEBE_FRUIT));
+        Block.popResource(level, pos, GlebeFruitItem.of(genome));
         level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 1F, 0.8F + level.getRandom().nextFloat() * 0.4F);
         return true;
     }
@@ -78,10 +81,11 @@ public final class GlebeYields
     /** Reaps a ripe Fruit cell for a labourer, returning its fruit, or nothing when it was no longer ripe. */
     public static List<ItemStack> reapFruit(ServerLevel level, BlockPos pos)
     {
-        if (!ripeFruit(level, pos, level.getBlockState(pos)) || !GlebeState.get(level).harvest(level, pos))
+        var genome = genomeAt(level, pos);
+        if (genome == null || !ripeFruit(level, pos, level.getBlockState(pos)) || !GlebeState.get(level).harvest(level, pos))
             return List.of();
         level.playSound(null, pos, SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES, SoundSource.BLOCKS, 1F, 0.8F + level.getRandom().nextFloat() * 0.4F);
-        return List.of(new ItemStack(GlebeContent.GLEBE_FRUIT));
+        return List.of(GlebeFruitItem.of(genome));
     }
 
     /** The nearest ripe Nourishing cell within reach of a point that a creature of this maker may graze, those of the maker's covenant. */
@@ -140,12 +144,27 @@ public final class GlebeYields
         return owner != null && Covenants.allied(level.getServer(), maker, owner);
     }
 
-    /** Pours each ripe Essence cell of the planting into the receivers beside it. */
-    static void pour(ServerLevel level, GlebeState state, Glebe.@Nullable Planting planting)
+    /**
+     * What a planting's ripe Essence cells did on a step: the cells that poured, and the cells that wanted to, with a receiver or a pit's band beside
+     * them that had room, whether or not their feed let them. A starved Void-fed cell still wants to pour, so its draw goes on being asked of it.
+     */
+    record Poured(LongSet poured, LongSet wanting)
+    {
+        static final Poured NONE = new Poured(LongSets.EMPTY_SET, LongSets.EMPTY_SET);
+    }
+
+    /**
+     * Pours each ripe Essence cell of the planting into the receivers beside it. A Void-fed cell only pours while its draw is met, and draws while it wants
+     * to pour.
+     */
+    static Poured pour(ServerLevel level, GlebeState state, Glebe.@Nullable Planting planting, GlebeGround ground)
     {
         if (planting == null || planting.genome().expressed(Locus.YIELD) != Allele.ESSENCE)
-            return;
-        var essence = essenceOf(planting.genome().expressed(Locus.FEED));
+            return Poured.NONE;
+        var feed = planting.genome().expressed(Locus.FEED);
+        var essence = essenceOf(feed);
+        var poured = new LongOpenHashSet();
+        var wanting = new LongOpenHashSet();
         var glebe = state.glebe();
         var probe = new BlockPos.MutableBlockPos();
         for (long position : planting.cells())
@@ -153,6 +172,7 @@ public final class GlebeYields
             var cell = glebe.cell(position);
             if (cell == null || cell.stage() != Glebe.Stage.RIPE)
                 continue;
+            boolean fed = feed != Allele.VOID || ground.fed(position, feed);
             for (var side : Direction.values())
             {
                 probe.set(BlockPos.getX(position) + side.getStepX(), BlockPos.getY(position) + side.getStepY(), BlockPos.getZ(position) + side.getStepZ());
@@ -160,9 +180,24 @@ public final class GlebeYields
                     continue;
                 var receiver = EssenceReceivers.at(level, probe);
                 if (receiver != null && receiver.spaceFor(essence) > 0)
+                {
+                    wanting.add(position);
+                    if (!fed)
+                        continue;
                     receiver.receive(essence, Math.min(GlebeBalance.ESSENCE_PER_STEP, receiver.spaceFor(essence)));
+                    poured.add(position);
+                }
+            }
+            // Lining a Distilling Pit's shaft, it feeds the band that distils from its essence
+            var at = BlockPos.of(position);
+            if (net.voxelindustry.voidheart.common.energy.distil.PitHeadTile.lineWith(level, at, essence, GlebeBalance.ESSENCE_PER_STEP, true) > 0)
+            {
+                wanting.add(position);
+                if (fed && net.voxelindustry.voidheart.common.energy.distil.PitHeadTile.lineWith(level, at, essence, GlebeBalance.ESSENCE_PER_STEP) > 0)
+                    poured.add(position);
             }
         }
+        return new Poured(poured, wanting);
     }
 
     private static @Nullable Genome genomeAt(ServerLevel level, BlockPos pos)

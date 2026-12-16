@@ -99,6 +99,18 @@ public final class PitLayout
     }
 
     /**
+     * @return the band whose open shaft holds this offset from the Head, or -1 when it lies outside every band's shaft, its walls included
+     */
+    public static int bandAt(Pit pit, int dx, int dy, int dz)
+    {
+        var radius = DistillBalance.SHAFT_RADIUS;
+        if (Math.abs(dx - pit.centreDx()) > radius || Math.abs(dz - pit.centreDz()) > radius || dy >= 0)
+            return -1;
+        int band = (-dy - 1) / DistillBalance.BAND_HEIGHT;
+        return band < pit.depth() ? band : -1;
+    }
+
+    /**
      * @return the height of a band's upper layer under the curb, from 0; its other layers lie below it
      */
     public static int topLayer(int band)

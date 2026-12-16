@@ -21,7 +21,7 @@ public enum BuiltInCarrier implements StringRepresentable
     ASSAULT_STAFF(SlateSize.SUPREME, Set.of(CAST), CAST, 0),
     BODY(SlateSize.LESSER, Set.of(WOUND, BRINK, FALL, HEARTBREAK), null, RuneBalance.STAFF_CHARGE),
     FACE(SlateSize.GREATER, Set.of(TREAD, GAZE, APPROACH, HARM, SIGNAL), null, RuneBalance.STAFF_CHARGE),
-    COMPLEX_NODE(SlateSize.GREATER, Set.of(TREAD, GAZE, APPROACH, HARM, SIGNAL, ANSWER, CONCORD, TIDE, REST, CHANGE), ANSWER, RuneBalance.STAFF_CHARGE);
+    COMPLEX_NODE(SlateSize.GREATER, Set.of(TREAD, GAZE, APPROACH, HARM, SIGNAL, ANSWER, CONCORD, TIDE, REST, CHANGE, TILTH), ANSWER, RuneBalance.STAFF_CHARGE);
 
     final SlateSize       largest;
     final Set<Glyph>      triggers;

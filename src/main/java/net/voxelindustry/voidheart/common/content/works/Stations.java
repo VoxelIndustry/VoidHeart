@@ -12,6 +12,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
 import net.voxelindustry.voidheart.common.content.athanor.AthanorTile;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeGathering;
 import net.voxelindustry.voidheart.common.content.pillar.VoidPillarTile;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
@@ -85,6 +87,8 @@ final class Stations
             return new Furnace(serverLevel, furnace);
         if (level.getBlockState(top).is(VoidHeartBlocks.ASPECT_INTAKE) && level.getBlockEntity(top.above()) instanceof AthanorTile athanor)
             return new Athanor(athanor);
+        if (level.getBlockState(top).is(GlebeContent.TRELLIS) && level instanceof ServerLevel serverLevel)
+            return new Trellis(serverLevel, officiant, top);
         return null;
     }
 
@@ -828,6 +832,105 @@ final class Stations
             // The blade shows the stone it cuts in the middle of the fold's grid
             var grid = new ArrayList<ItemStack>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
             grid.set(4, batch.copyWithCount(1));
+            return new Laid(true, back, grid);
+        }
+
+        @Override
+        public Outcome poll(Object source, int waited, @Nullable UUID ticket)
+        {
+            return waited < TABLE_REST_TICKS ? Outcome.RUNNING : Outcome.done(List.of());
+        }
+    }
+
+    /**
+     * A Trellis: its Officiant gathers from the nearest ripe cell within the Trellis's reach that gives what the craft wants, planted by someone allied with
+     * the Trellis's setter, setting it back to grown. The fold opens over that cell, and the gathering goes straight back, as a table's result does; it
+     * waits while no such cell stands ripe.
+     */
+    private record Trellis(ServerLevel level, BlockPos officiant, BlockPos pos) implements OfficiantStation
+    {
+        /** Over a cell, low, as if the fold knelt to it. */
+        static final float CELL_REST = 0.4F;
+
+        @Override
+        public StationKind kind()
+        {
+            return StationKind.GLEBE;
+        }
+
+        private @Nullable BlockPos cell(Object source)
+        {
+            if (!(source instanceof GlebeGathering.Gathered gathered))
+                return null;
+            var owner = level.getBlockEntity(officiant) instanceof OfficiantTile tile ? tile.getOwner() : null;
+            return GlebeGathering.ripeFor(level, pos, officiant, owner, gathered);
+        }
+
+        @Override
+        public boolean canRun(Object source)
+        {
+            return cell(source) != null;
+        }
+
+        @Override
+        public boolean isFree()
+        {
+            return true;
+        }
+
+        @Override
+        public boolean canSupply(Object source)
+        {
+            return true;
+        }
+
+        @Override
+        public List<ItemStack> clear()
+        {
+            return List.of();
+        }
+
+        @Override
+        public int steps(List<ItemStack> ingredients)
+        {
+            return 1;
+        }
+
+        @Override
+        public boolean ready(int step, int steps)
+        {
+            return true;
+        }
+
+        @Override
+        public Fold foldOf(int step, int steps)
+        {
+            return resultFold();
+        }
+
+        @Override
+        public Fold resultFold()
+        {
+            return new Fold(pos, TABLE_REST);
+        }
+
+        @Override
+        public Laid lay(int step, UUID owner, String recipeId, Object source, List<ItemStack> ingredients, @Nullable UUID ticket)
+        {
+            var at = cell(source);
+            if (at == null || !(source instanceof GlebeGathering.Gathered gathered))
+                return new Laid(false, List.of());
+            if (gathered.bottled() && (ingredients.isEmpty() || !ingredients.getFirst().is(net.minecraft.world.item.Items.GLASS_BOTTLE)))
+                return new Laid(false, List.of());
+            var taken = GlebeGathering.take(level, at, gathered);
+            if (taken.isEmpty())
+                return new Laid(false, List.of());
+            var back = new ArrayList<ItemStack>();
+            back.add(taken);
+            // A bottle spent on sap is used up; anything else laid goes back
+            ingredients.stream().skip(gathered.bottled() ? 1 : 0).filter(stack -> !stack.isEmpty()).forEach(back::add);
+            var grid = new ArrayList<ItemStack>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
+            grid.set(4, taken.copyWithCount(1));
             return new Laid(true, back, grid);
         }
 

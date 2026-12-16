@@ -595,7 +595,7 @@ public final class RuneRehearsals
             case HARM -> RuneBalance.HARM_RADIUS;
             case GAZE -> RuneBalance.GAZE_RANGE;
             // Those that answer no one in particular go at whoever stands in front
-            case SIGNAL, TIDE, REST, CHANGE -> aimsAt == null ? RuneBalance.FACE_SIGNAL_REACH : 0;
+            case SIGNAL, TIDE, REST, CHANGE, TILTH -> aimsAt == null ? RuneBalance.FACE_SIGNAL_REACH : 0;
             case null, default -> 0;
         };
         if (wakes > 0)

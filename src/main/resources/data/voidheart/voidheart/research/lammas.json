@@ -8,6 +8,9 @@
   "requires": [
     "voidheart:grafting"
   ],
+  "glyphs": [
+    "tilth"
+  ],
   "pages": [
     "voidheart:glebe_fruit",
     "voidheart:glebe_sap"

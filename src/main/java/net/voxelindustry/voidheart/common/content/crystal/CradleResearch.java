@@ -31,6 +31,7 @@ public final class CradleResearch
             case SCOURED -> Identifier.fromNamespaceAndPath(MODID, "scouring");
             case SEARING, STILL -> Identifier.fromNamespaceAndPath(MODID, "fed_growth");
             case WRUNG -> Identifier.fromNamespaceAndPath(MODID, "wrung_growth");
+            case VERDANT -> Identifier.fromNamespaceAndPath(MODID, "verdant_growth");
             case NONE, PLAIN -> null;
         };
     }

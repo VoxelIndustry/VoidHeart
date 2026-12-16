@@ -270,7 +270,7 @@ public final class OilCoating
     /**
      * Holds the target where it stands a moment, unless it is held already or was let go too lately.
      */
-    private static void root(LivingEntity target, int ticks)
+    public static void root(LivingEntity target, int ticks)
     {
         long now = target.level().getGameTime();
         var rest = ROOT_REST.get(target);

@@ -240,6 +240,9 @@ public record RuneAct(ServerLevel level, RuneEffects.Cast cast, @Nullable Living
         // Teeth leave every wound open
         if (lost > 0 && tempering.bites() && target.isAlive())
             target.addEffect(new MobEffectInstance(RuneContent.BLEEDING, tempering.ticks(RuneBalance.BLEED_TICKS), 0), caster);
+        // Verdant roots whatever it harms a moment, as Rooting Oil does, never again until a while after it is let go
+        if (lost > 0 && cast.tempers().contains(Glyph.VERDANT) && target.isAlive())
+            net.voxelindustry.voidheart.common.content.oil.OilCoating.root(target, RuneBalance.VERDANT_ROOT_TICKS);
         return lost;
     }
 

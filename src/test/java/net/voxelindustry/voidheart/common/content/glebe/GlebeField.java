@@ -18,6 +18,7 @@ final class GlebeField implements GlebeGround
     final int                               depth;
     final LongOpenHashSet                   salted = new LongOpenHashSet();
     BiPredicate<Long, Allele> feed = (position, allele) -> true;
+    BiPredicate<Long, Allele> quicken = (position, allele) -> false;
 
     GlebeField(int width, int depth)
     {
@@ -68,5 +69,11 @@ final class GlebeField implements GlebeGround
     public boolean fed(long position, Allele allele)
     {
         return feed.test(position, allele);
+    }
+
+    @Override
+    public boolean quickened(long position, Allele allele)
+    {
+        return quicken.test(position, allele);
     }
 }

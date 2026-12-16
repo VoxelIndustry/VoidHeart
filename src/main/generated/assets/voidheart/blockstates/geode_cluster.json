@@ -32,6 +32,10 @@
       "model": "voidheart:block/geode_cluster_azurium_still",
       "x": 180
     },
+    "crystal=azurium,facing=down,habit=verdant": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 180
+    },
     "crystal=azurium,facing=down,habit=wrung": {
       "model": "voidheart:block/geode_cluster_azurium",
       "x": 180
@@ -76,6 +80,11 @@
       "x": 90,
       "y": 90
     },
+    "crystal=azurium,facing=east,habit=verdant": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 90
+    },
     "crystal=azurium,facing=east,habit=wrung": {
       "model": "voidheart:block/geode_cluster_azurium",
       "x": 90,
@@ -111,6 +120,10 @@
     },
     "crystal=azurium,facing=north,habit=still": {
       "model": "voidheart:block/geode_cluster_azurium_still",
+      "x": 90
+    },
+    "crystal=azurium,facing=north,habit=verdant": {
+      "model": "voidheart:block/geode_cluster_azurium",
       "x": 90
     },
     "crystal=azurium,facing=north,habit=wrung": {
@@ -157,6 +170,11 @@
       "x": 90,
       "y": 180
     },
+    "crystal=azurium,facing=south,habit=verdant": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 180
+    },
     "crystal=azurium,facing=south,habit=wrung": {
       "model": "voidheart:block/geode_cluster_azurium",
       "x": 90,
@@ -185,6 +203,9 @@
     },
     "crystal=azurium,facing=up,habit=still": {
       "model": "voidheart:block/geode_cluster_azurium_still"
+    },
+    "crystal=azurium,facing=up,habit=verdant": {
+      "model": "voidheart:block/geode_cluster_azurium"
     },
     "crystal=azurium,facing=up,habit=wrung": {
       "model": "voidheart:block/geode_cluster_azurium"
@@ -229,6 +250,11 @@
       "x": 90,
       "y": 270
     },
+    "crystal=azurium,facing=west,habit=verdant": {
+      "model": "voidheart:block/geode_cluster_azurium",
+      "x": 90,
+      "y": 270
+    },
     "crystal=azurium,facing=west,habit=wrung": {
       "model": "voidheart:block/geode_cluster_azurium",
       "x": 90,
@@ -264,6 +290,10 @@
     },
     "crystal=rubrum,facing=down,habit=still": {
       "model": "voidheart:block/geode_cluster_rubrum_still",
+      "x": 180
+    },
+    "crystal=rubrum,facing=down,habit=verdant": {
+      "model": "voidheart:block/geode_cluster_rubrum",
       "x": 180
     },
     "crystal=rubrum,facing=down,habit=wrung": {
@@ -310,6 +340,11 @@
       "x": 90,
       "y": 90
     },
+    "crystal=rubrum,facing=east,habit=verdant": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 90
+    },
     "crystal=rubrum,facing=east,habit=wrung": {
       "model": "voidheart:block/geode_cluster_rubrum",
       "x": 90,
@@ -345,6 +380,10 @@
     },
     "crystal=rubrum,facing=north,habit=still": {
       "model": "voidheart:block/geode_cluster_rubrum_still",
+      "x": 90
+    },
+    "crystal=rubrum,facing=north,habit=verdant": {
+      "model": "voidheart:block/geode_cluster_rubrum",
       "x": 90
     },
     "crystal=rubrum,facing=north,habit=wrung": {
@@ -391,6 +430,11 @@
       "x": 90,
       "y": 180
     },
+    "crystal=rubrum,facing=south,habit=verdant": {
+      "model": "voidheart:block/geode_cluster_rubrum",
+      "x": 90,
+      "y": 180
+    },
     "crystal=rubrum,facing=south,habit=wrung": {
       "model": "voidheart:block/geode_cluster_rubrum",
       "x": 90,
@@ -419,6 +463,9 @@
     },
     "crystal=rubrum,facing=up,habit=still": {
       "model": "voidheart:block/geode_cluster_rubrum_still"
+    },
+    "crystal=rubrum,facing=up,habit=verdant": {
+      "model": "voidheart:block/geode_cluster_rubrum"
     },
     "crystal=rubrum,facing=up,habit=wrung": {
       "model": "voidheart:block/geode_cluster_rubrum"
@@ -460,6 +507,11 @@
     },
     "crystal=rubrum,facing=west,habit=still": {
       "model": "voidheart:block/geode_cluster_rubrum_still",
+      "x": 90,
+      "y": 270
+    },
+    "crystal=rubrum,facing=west,habit=verdant": {
+      "model": "voidheart:block/geode_cluster_rubrum",
       "x": 90,
       "y": 270
     },

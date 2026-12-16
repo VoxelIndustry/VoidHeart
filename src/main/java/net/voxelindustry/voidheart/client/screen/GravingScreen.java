@@ -147,7 +147,10 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int RESERVE_ICON   = 8;
     private static final int RESERVE_ROW_H  = RESERVE_VIAL_H + 14;
     /** The hoard's slab is only as tall as what it shows. */
-    private static final int SIDE_H         = WELL_Y + 4 + LABEL_H + 2 * PLATE + SECTION_GAP + LABEL_H + RESERVE_ROW_H + RESERVE_VIAL_H + 12 + 4 + 10;
+    /** Rows of stock plates: the ink and one shard per crystal-backed temper, {@link #PLATES_ROW} to a row. */
+    private static final int STOCK_ROWS     = (1 + (int) java.util.Arrays.stream(net.voxelindustry.voidheart.common.content.rune.BuiltInGlyph.values())
+            .filter(glyph -> glyph.role() == GlyphRole.TEMPER && glyph.habit() != null).count() + PLATES_ROW - 1) / PLATES_ROW;
+    private static final int SIDE_H         = WELL_Y + 4 + LABEL_H + STOCK_ROWS * PLATE + SECTION_GAP + LABEL_H + RESERVE_ROW_H + RESERVE_VIAL_H + 12 + 4 + 10;
     /** Reserve shown full at this much essence, since the reserve's own room isn't synced. */
     private static final int RESERVE_SHOWN = 2_000;
     private static final int DRAWN_COLOR  = 0xFF7CE8D6;
@@ -216,6 +219,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int TRIGGER_RGB    = 0xA899BC;
     private static final int TARGET_RGB     = 0x7CE8D6;
     private static final int SEARING_RGB    = 0xF2A65A;
+    private static final int VERDANT_RGB    = 0x8FC46A;
     private static final int STILL_RGB      = 0x5FB8C8;
     private static final int WRUNG_RGB      = 0xE0574F;
     private static final int DEEP_RGB       = 0x8E6BE8;
@@ -419,6 +423,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                 case DEEP -> DEEP_RGB;
                 case SCOURED -> SCOURED_RGB;
                 case CLEAR -> CLEAR_RGB;
+                case VERDANT -> VERDANT_RGB;
                 case null -> glyph.temper() != null ? glyph.temper().rgb() : FOULED_RGB;
                 default -> FOULED_RGB;
             };
@@ -1046,7 +1051,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                     x0 + at % PLATES_ROW * PLATE, y + at / PLATES_ROW * PLATE));
         }
 
-        y += 2 * PLATE + SECTION_GAP + LABEL_H;
+        y += STOCK_ROWS * PLATE + SECTION_GAP + LABEL_H;
         // Each vial has its essence's icon on its left, so the row is centred with the first icon
         int vialsWidth = RESERVE_ROW * RESERVE_VIAL_W + (RESERVE_ROW - 1) * RESERVE_GAP + RESERVE_ICON + 2;
         int vx = tablet.x() + (tablet.width() - vialsWidth) / 2 + RESERVE_ICON + 2;

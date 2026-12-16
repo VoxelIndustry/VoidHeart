@@ -36,6 +36,13 @@
           "model": "voidheart:item/rubrum_shard_wrung"
         },
         "when": "wrung"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/rubrum_shard_verdant"
+        },
+        "when": "verdant"
       }
     ],
     "component": "voidheart:crystal_habit",

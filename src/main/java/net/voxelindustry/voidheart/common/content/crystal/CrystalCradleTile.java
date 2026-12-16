@@ -101,6 +101,8 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
     private CrystalHabit preview = CrystalHabit.PLAIN;
     private Source       source  = Source.IDLE;
     private float        seep;
+    /** Whether a ripe, fed glebe cell stands near, looked for every {@link CradleBalance#VERDANT_TICKS}. Not saved. */
+    private boolean      verdantNear;
 
     private @Nullable BlockPos scourStone;
     private @Nullable Long     scourNode;
@@ -175,6 +177,9 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
         long now = level.getGameTime();
         if (Math.floorMod(now + pos.hashCode(), CradleBalance.SEEP_TICKS) == 0)
             cradle.seep = VoidSeep.strengthAt(server, pos);
+        if (Math.floorMod(now + pos.hashCode(), CradleBalance.VERDANT_TICKS) == 0)
+            cradle.verdantNear = cradle.growth.isGrowing()
+                                 && net.voxelindustry.voidheart.common.content.glebe.GlebeState.ripeAndFedNear(server, pos, CradleBalance.VERDANT_RADIUS);
 
         boolean wasGrowing = cradle.growth.isGrowing();
         var wasTarget = cradle.pourTarget;
@@ -346,6 +351,14 @@ public class CrystalCradleTile extends TileBase implements IEssenceReceiver
             source = Source.FED;
             feed = fed;
             setChanged();
+            growth.grow(feed, supply / (double) CradleBalance.TICKS_PER_WORTH);
+            return;
+        }
+        // A ripe glebe round the bed teaches Verdant as a relay's essence would, after essence and over whatever powers the growth
+        if (supply > 0 && verdantNear && takesEssence(server, CrystalHabit.VERDANT))
+        {
+            source = Source.FED;
+            feed = CrystalHabit.VERDANT;
             growth.grow(feed, supply / (double) CradleBalance.TICKS_PER_WORTH);
             return;
         }
