@@ -9,7 +9,8 @@ import java.util.random.RandomGenerator;
  * The strains cut from wild growth. A void-touched weed gives plain ones: carpets with few alleles, light enough to spread wide and quick. Its first allele
  * at each locus is always a plain one it shows; its second may be a rarer one it only carries, such as another habit or a rhizome, which crossing two
  * carriers brings out. The dungeons' flora give their own signature genes pure, shown and carried, over a weed's at every other locus, and the Daedalus's
- * Writhing Growth hides any allele breeding can give in its carried slot. A head mob's seed carries one rare gene pure.
+ * Writhing Growth hides any allele breeding can give in its carried slot. A far place's growth gives its own signature the same way and now and then
+ * carries one more gene hidden. A head mob's seed carries one rare gene pure.
  */
 public final class WildStock
 {
@@ -52,15 +53,32 @@ public final class WildStock
         TUBE_WORMS(false, Allele.STALK, Allele.SEEP),
         GLOW_ALGAE(false, Allele.WATER, Allele.GLOW),
         LUMEN_CORAL(false, Allele.STALK, Allele.GLOW, Allele.HOLDS),
-        WRITHING_GROWTH(true);
+        WRITHING_GROWTH(true),
+        INTAKE_ALGAE(Allele.SYMBIONT, Allele.WATER, Allele.RHIZOME),
+        DUST_MOSS(Allele.SHADE, Allele.DARK, Allele.SESSILE),
+        VERDIGRIS(Allele.ESSENCE, Allele.CREEPER, Allele.LEY),
+        HORN_LICHEN(Allele.SOPORIFIC, Allele.DARK, Allele.SPORE),
+        WELL_FERN(Allele.SAP, Allele.STALK, Allele.LIGHT);
 
         /** Whether its carried slot may hold any allele breeding gives, not only what weeds carry. */
         public final boolean rare;
+        /** What a far place's growth now and then carries hidden, at a locus its signature leaves open; null for the rest. */
+        public final @org.jspecify.annotations.Nullable Allele carriedRarely;
         private final Map<Locus, Allele> signature = new EnumMap<>(Locus.class);
 
         Source(boolean rare, Allele... signature)
         {
             this.rare = rare;
+            this.carriedRarely = null;
+            for (var allele : signature)
+                this.signature.put(allele.locus, allele);
+        }
+
+        /** A far place's growth: its signature pure, and now and then one more gene carried hidden. */
+        Source(Allele carriedRarely, Allele... signature)
+        {
+            this.rare = false;
+            this.carriedRarely = carriedRarely;
             for (var allele : signature)
                 this.signature.put(allele.locus, allele);
         }
@@ -96,6 +114,8 @@ public final class WildStock
             first[locus.ordinal()] = pool.get(random.nextInt(pool.size()));
             second[locus.ordinal()] = carried.get(random.nextInt(carried.size()));
         }
+        if (source.carriedRarely != null && random.nextDouble() < GlebeBalance.PLACE_CARRY_ODDS)
+            second[source.carriedRarely.locus.ordinal()] = source.carriedRarely;
         return new Genome(first, second);
     }
 

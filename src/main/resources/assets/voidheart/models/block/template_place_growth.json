@@ -1,0 +1,37 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#patch"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0.1],
+      "to": [16, 16, 0.1],
+      "shade": false,
+      "faces": {
+        "north": { "uv": [16, 0, 0, 16], "texture": "#patch" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#patch" }
+      }
+    },
+    {
+      "from": [0, 0, 0.6],
+      "to": [16, 8, 0.6],
+      "rotation": { "origin": [8, 0, 0.6], "axis": "x", "angle": 45 },
+      "shade": false,
+      "faces": {
+        "north": { "uv": [16, 8, 0, 16], "texture": "#fringe" },
+        "south": { "uv": [0, 8, 16, 16], "texture": "#fringe" }
+      }
+    },
+    {
+      "from": [0, 8, 0.6],
+      "to": [16, 16, 0.6],
+      "rotation": { "origin": [8, 8, 0.6], "axis": "x", "angle": 22.5 },
+      "shade": false,
+      "faces": {
+        "north": { "uv": [16, 0, 0, 8], "texture": "#fringe" },
+        "south": { "uv": [0, 0, 16, 8], "texture": "#fringe" }
+      }
+    }
+  ]
+}

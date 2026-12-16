@@ -106,6 +106,12 @@ public class ModelsProvider extends FabricModelProvider
             Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_oculus_table_inventory")), Optional.of("_inventory"),
             TextureSlot.TOP, TextureSlot.SIDE, TextureSlot.BOTTOM);
 
+    private static final TextureSlot GROWTH_PATCH  = TextureSlot.create("patch");
+    private static final TextureSlot GROWTH_FRINGE = TextureSlot.create("fringe");
+    /** A far place's growth: a sheet against the face it clings to, with two rows of fronds leaning out of it. */
+    private static final ModelTemplate PLACE_GROWTH_TEMPLATE = new ModelTemplate(
+            Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_place_growth")), Optional.empty(), GROWTH_PATCH, GROWTH_FRINGE);
+
     private static final ModelTemplate SURFACE_GROWTH_TEMPLATE = new ModelTemplate(
             Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_surface_growth")), Optional.empty(), TextureSlot.CROSS);
 
@@ -537,6 +543,12 @@ public class ModelsProvider extends FabricModelProvider
                 .with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeTrunkBlock.TOP, true), plainVariant(trunkTopModel))
                 .with(BlockModelGenerators.condition().term(net.voxelindustry.voidheart.common.content.glebe.GlebeCellBlock.UNDERGROWN, true), undergrowth()));
         generator.createCrossBlock(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.VOID_WEED, BlockModelGenerators.PlantType.NOT_TINTED);
+        for (var growth : net.voxelindustry.voidheart.common.content.glebe.GlebeContent.PLACE_GROWTHS.values())
+        {
+            PLACE_GROWTH_TEMPLATE.create(growth, new TextureMapping().put(GROWTH_PATCH, TextureMapping.getBlockTexture(growth))
+                    .put(GROWTH_FRINGE, TextureMapping.getBlockTexture(growth, "_fringe")), generator.modelOutput);
+            generator.createMultifaceBlockStates(growth);
+        }
         var trellis = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.TRELLIS;
         generator.createCrossBlock(trellis, BlockModelGenerators.PlantType.NOT_TINTED);
         generator.registerSimpleFlatItemModel(trellis);

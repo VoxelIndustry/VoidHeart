@@ -56,4 +56,27 @@ class WildStockTest
             assertThat(genome.second()[Locus.HABIT.ordinal()]).isEqualTo(Allele.CANOPY);
         }
     }
+
+    @Test
+    void aFarPlacesGrowthNowAndThenCarriesItsRareGeneHidden()
+    {
+        var random = new SplittableRandom(17);
+        for (var source : WildStock.Source.values())
+        {
+            if (source.carriedRarely == null)
+                continue;
+            int carried = 0;
+            int cuts = 4000;
+            for (int i = 0; i < cuts; i++)
+            {
+                var genome = WildStock.cut(source, random);
+                if (genome.second()[source.carriedRarely.locus.ordinal()] == source.carriedRarely)
+                    carried++;
+                assertThat(source.signature()).doesNotContainKey(source.carriedRarely.locus);
+                assertThat(WildStock.CARRIED.get(source.carriedRarely.locus)).doesNotContain(source.carriedRarely);
+            }
+            assertThat(carried).as(source + " carries " + source.carriedRarely).isBetween((int) (cuts * GlebeBalance.PLACE_CARRY_ODDS * 0.7),
+                    (int) (cuts * GlebeBalance.PLACE_CARRY_ODDS * 1.4));
+        }
+    }
 }
