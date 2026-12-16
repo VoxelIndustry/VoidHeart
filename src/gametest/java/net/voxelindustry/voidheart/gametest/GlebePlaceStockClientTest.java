@@ -11,6 +11,10 @@ import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.PlaceGrowth;
 import net.voxelindustry.voidheart.common.content.glebe.PlaceGrowthBlock;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
+import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
+import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
+import net.voxelindustry.voidheart.common.world.shores.ShoresWeeds;
+import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusTheme;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusWeeds;
@@ -25,11 +29,12 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The far places sprout their own wild growth as they are written: in each Daedalus theme but the writhing, a patch stands where the district's plan
  * says, clinging to its stone, and moss sweats down the walls under the Underway's steam mains. The sickle cuts each for a scion bearing that place's
- * signature genes.
+ * signature genes. On the Shores, wrack lines the tide's highest reach and blood rushes stand on the ash.
  */
 public class GlebePlaceStockClientTest implements FabricClientGameTest
 {
     private static final int CHUNK_TIMEOUT_TICKS = 1200;
+    private static final int DOMINION = 3;
     private static final int[] FACE_DX = { 0, 0, 0, 0, -1, 1 };
     private static final int[] FACE_DY = { -1, 1, 0, 0, 0, 0 };
     private static final int[] FACE_DZ = { 0, 0, -1, 1, 0, 0 };
@@ -146,11 +151,77 @@ public class GlebePlaceStockClientTest implements FabricClientGameTest
             world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
             context.waitTicks(60);
             context.takeScreenshot("glebe-place-condensate_moss");
-            cut(context, server, found, PlaceGrowth.CONDENSATE_MOSS);
+            cut(context, server, VoidDaedalus::level, found, PlaceGrowth.CONDENSATE_MOSS);
+
+            // The Shores' wrack along the tide line, and rushes on the ash past the strand
+            server.runCommand("voidheart shores weep calm 600");
+            server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
+            context.waitTicks(20);
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            for (var growth : new PlaceGrowth[] { PlaceGrowth.STRAND_WRACK, PlaceGrowth.BLOOD_RUSHES })
+                shores(context, world, server, growth);
         }
     }
 
-    private static void cut(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, BlockPos pos, PlaceGrowth growth)
+    /** Finds where the plan sprouts the growth near the landing, goes there and finds it standing, then looks at it and cuts it. */
+    private static void shores(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext world,
+                               net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, PlaceGrowth growth)
+    {
+        var landing = VoidShores.landing(DOMINION);
+        var spot = server.computeOnServer(minecraft ->
+        {
+            long seed = VoidShores.level(minecraft).getSeed();
+            var plan = ShoresPlan.of(seed);
+            for (int inland = 0; inland <= ShoresTerrain.MUSTERS; inland++)
+            {
+                for (int dx = 0; dx <= 120; dx++)
+                {
+                    int x = landing.getX() + dx;
+                    int z = -inland;
+                    if (ShoresWeeds.at(seed, x, z, ShoresTerrain.ground(seed, x, z, 0)) != growth)
+                        continue;
+                    if (plan.structures(ShoresTerrain.dominionNear(x)).stream().anyMatch(structure -> structure.builtSpan(x, z) != null))
+                        continue;
+                    return new BlockPos(x, ShoresTerrain.writtenTop(plan, x, z) + 1, z);
+                }
+            }
+            return null;
+        });
+        expect(spot != null, "the plan sprouts no " + growth.id + " near the landing");
+        var dimension = server.computeOnServer(minecraft -> VoidShores.level(minecraft).dimension().identifier().toString());
+        server.runCommand("execute in " + dimension + " run tp @a " + aimedPose(spot.getX() + 3.5, spot.getY() + 1.5, spot.getZ() + 3.5,
+                spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5));
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        });
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        var block = GlebeContent.PLACE_GROWTHS.get(growth);
+        BlockPos[] found = new BlockPos[1];
+        waitFor(context, server, CHUNK_TIMEOUT_TICKS, "the " + growth.id + " should stand near " + spot, minecraft ->
+        {
+            var level = VoidShores.level(minecraft);
+            for (var pos : BlockPos.betweenClosed(spot.getX() - 6, spot.getY() - 6, spot.getZ() - 6, spot.getX() + 6, spot.getY() + 6, spot.getZ() + 6))
+            {
+                if (level.getBlockState(pos).is(block))
+                {
+                    found[0] = pos.immutable();
+                    return true;
+                }
+            }
+            return false;
+        });
+        server.runCommand("execute in " + dimension + " run tp @a " + aimedPose(found[0].getX() + 2.5, found[0].getY() + 1, found[0].getZ() + 2.5,
+                found[0].getX() + 0.5, found[0].getY() + 0.2, found[0].getZ() + 0.5));
+        context.waitTicks(40);
+        context.takeScreenshot("glebe-place-" + growth.id);
+        cut(context, server, VoidShores::level, found[0], growth);
+    }
+
+    private static void cut(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server,
+                            java.util.function.Function<net.minecraft.server.MinecraftServer, net.minecraft.server.level.ServerLevel> levelOf, BlockPos pos, PlaceGrowth growth)
     {
         server.runOnServer(minecraft ->
         {
@@ -159,7 +230,7 @@ public class GlebePlaceStockClientTest implements FabricClientGameTest
             useOn(player, pos);
         });
         context.waitTicks(3);
-        var cut = server.computeOnServer(minecraft -> VoidDaedalus.level(minecraft).getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2),
+        var cut = server.computeOnServer(minecraft -> levelOf.apply(minecraft).getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2),
                 item -> item.getItem().is(GlebeContent.SCION)).stream().map(item -> ScionItem.genome(item.getItem())).toList());
         expect(cut.size() == 1, "the sickle gave " + cut.size() + " scions from the " + growth.id);
         for (var signed : growth.source.signature().entrySet())

@@ -11,7 +11,9 @@ public enum PlaceGrowth
     VERDIGRIS("collar_verdigris", WildStock.Source.VERDIGRIS),
     HORN_LICHEN("horn_lichen", WildStock.Source.HORN_LICHEN),
     WELL_FERN("well_fern", WildStock.Source.WELL_FERN),
-    CONDENSATE_MOSS("condensate_moss", WildStock.Source.CONDENSATE_MOSS);
+    CONDENSATE_MOSS("condensate_moss", WildStock.Source.CONDENSATE_MOSS),
+    STRAND_WRACK("strand_wrack", WildStock.Source.STRAND_WRACK),
+    BLOOD_RUSHES("blood_rushes", WildStock.Source.BLOOD_RUSHES);
 
     public final String           id;
     public final WildStock.Source source;
