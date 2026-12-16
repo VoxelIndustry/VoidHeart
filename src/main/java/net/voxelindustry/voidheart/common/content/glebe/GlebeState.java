@@ -56,6 +56,13 @@ public final class GlebeState extends SavedData
     private final Long2ObjectOpenHashMap<UUID> trellises = new Long2ObjectOpenHashMap<>();
     private final GlebeSchedule                schedule  = new GlebeSchedule();
     private final GlebeVoidDraw                voidDraw  = new GlebeVoidDraw();
+    /** What befell each lineage lately, for Tilth runes watching it. Not saved. */
+    private final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<ArrayDeque<Tillage>> tillages = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+
+    /** Something that befell a lineage, and when. */
+    public record Tillage(Glebe.Tilled tilled, long time)
+    {
+    }
     private final ArrayDeque<Glebe.Change>     pending   = new ArrayDeque<>();
     /** Changes whose chunk was unloaded when they came to be laid, by chunk, laid once it loads again. */
     private final Long2ObjectOpenHashMap<LongOpenHashSet> parked = new Long2ObjectOpenHashMap<>();
@@ -369,9 +376,10 @@ public final class GlebeState extends SavedData
 
     public void tick(ServerLevel level)
     {
+        long now = level.getGameTime();
+        gatherTillages(now);
         if (glebe.isEmpty() && pending.isEmpty() && parked.isEmpty())
             return;
-        long now = level.getGameTime();
         if (!parked.isEmpty() && now % 20 == 0)
             unpark(level);
         if (!scheduled)
@@ -405,10 +413,38 @@ public final class GlebeState extends SavedData
         }
         if (stepped)
         {
+            gatherTillages(now);
             forgetGoneLineages();
             setDirty();
         }
         lay(level, budget);
+    }
+
+    private void gatherTillages(long now)
+    {
+        for (var tilled : glebe.tilled())
+        {
+            var kept = tillages.computeIfAbsent(tilled.lineage(), any -> new ArrayDeque<>());
+            kept.addLast(new Tillage(tilled, now));
+            while (kept.size() > GlebeBalance.TILLAGES_KEPT || kept.peekFirst().time() < now - GlebeBalance.TILLAGE_TICKS)
+                kept.removeFirst();
+        }
+        if (now % GlebeBalance.STEP_TICKS == 0)
+            tillages.values().removeIf(kept -> kept.isEmpty() || kept.peekLast().time() < now - GlebeBalance.TILLAGE_TICKS);
+    }
+
+    /** The first thing that befell a lineage after a time, within the last {@link GlebeBalance#TILLAGE_TICKS}, or null. */
+    public @Nullable Tillage tillageAfter(int lineage, long since, long now)
+    {
+        var kept = tillages.get(lineage);
+        if (kept == null)
+            return null;
+        for (var tillage : kept)
+        {
+            if (tillage.time() > since && tillage.time() >= now - GlebeBalance.TILLAGE_TICKS)
+                return tillage;
+        }
+        return null;
     }
 
     /** Steps every planting at once, ignoring the clock and the budget, for review. */

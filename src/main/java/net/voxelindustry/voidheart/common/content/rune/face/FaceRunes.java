@@ -27,6 +27,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeState;
 import net.voxelindustry.voidheart.common.content.essence.EssenceReceivers;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.essence.OfferingHarvest;
@@ -119,6 +120,9 @@ public final class FaceRunes
         @Nullable List<BlockState> seen;
         /** When each rune upstream of a Concord rune last acted. */
         final Map<Integer, Long> heard = new HashMap<>();
+        /** The glebe lineage a Tilth rune watches, found in front of it, and when it last answered what befell it. */
+        int  lineage     = net.voxelindustry.voidheart.common.content.glebe.Glebe.NONE;
+        long tilledSince = Long.MIN_VALUE;
     }
 
     /** A message running along a complex's line, due at the rune it reaches. */
@@ -353,6 +357,7 @@ public final class FaceRunes
         boolean rested = FaceTriggers.rested(now, watch.readyAt);
         LivingEntity target = null;
         ItemEntity restingItem = null;
+        GlebeState.Tillage tillage = null;
         boolean answered = false;
         switch (trigger.kind())
         {
@@ -391,18 +396,34 @@ public final class FaceRunes
                 answered = restingItem != null && rested;
             }
             case CHANGE -> answered = changed(level, node, watch) && rested;
+            case TILTH ->
+            {
+                tillage = tilled(level, place, watch, now);
+                answered = tillage != null && rested;
+            }
             case null, default ->
             {
             }
         }
         // Triggers that answer no one in particular go at whoever stands in front, if anyone
-        if (answered && target == null && !onWorld && (trigger == Glyph.SIGNAL || trigger == Glyph.TIDE || trigger == Glyph.REST || trigger == Glyph.CHANGE))
+        if (answered && target == null && !onWorld && (trigger == Glyph.SIGNAL || trigger == Glyph.TIDE || trigger == Glyph.REST || trigger == Glyph.CHANGE
+                                                     || trigger == Glyph.TILTH))
             target = nearest(level, act, cast, false, place, RuneBalance.FACE_SIGNAL_REACH, true);
         if (!answered || !spend(RuneBalance.COMPLEX_ACT_COST))
             return false;
         if (trigger == Glyph.SIGNAL)
             watch.rose = false;
-        boolean acted = answer(level, complex, n, power, place, act, target, null, -1, watch, now) != null;
+        // A Tilth rune naming a target acts on the cell that ripened, was reaped or lost, as it would on what a rune upstream touched
+        Touched cell = null;
+        if (tillage != null && onWorld)
+        {
+            var at = BlockPos.of(tillage.tilled().position());
+            cell = new Touched(null, List.of(at), List.of(), Vec3.atCenterOf(at));
+        }
+        boolean acted = answer(level, complex, n, power, place, act, target, cell, -1, watch, now) != null;
+        // Answered or not, it is done with: what found nothing to act on, such as a cell that ripened before an Offering, isn't tried again and again
+        if (tillage != null)
+            watch.tilledSince = tillage.time();
         // An item the rune couldn't pay to answer stays to be answered once it can
         if (acted && restingItem != null)
             watch.rested.add(restingItem.getUUID());
@@ -410,6 +431,38 @@ public final class FaceRunes
         if (acted && trigger == Glyph.CHANGE && aroundLoaded(level, node))
             watch.seen = seen(level, node);
         return acted;
+    }
+
+    /**
+     * The first thing that befell the glebe lineage in front of a Tilth rune since it last answered: a cell ripening, reaped or drained, lost to a rival, to
+     * breach flesh or to a blade, or a sport budding. The rune keeps to the lineage it first found, whose cells may come and go, and looks for another only
+     * once that lineage is gone with nothing left to answer.
+     */
+    private static GlebeState.@Nullable Tillage tilled(ServerLevel level, Place place, Watch watch, long now)
+    {
+        if (!GlebeState.growsIn(level))
+            return null;
+        var state = GlebeState.get(level);
+        var glebe = state.glebe();
+        if (watch.lineage != net.voxelindustry.voidheart.common.content.glebe.Glebe.NONE)
+        {
+            var found = state.tillageAfter(watch.lineage, watch.tilledSince, now);
+            if (found != null || glebe.lineage(watch.lineage) != null)
+                return found;
+            watch.lineage = net.voxelindustry.voidheart.common.content.glebe.Glebe.NONE;
+        }
+        for (var front : place.fronts())
+        {
+            int lineage = glebe.lineageAt(front.asLong());
+            if (lineage != net.voxelindustry.voidheart.common.content.glebe.Glebe.NONE)
+            {
+                // Only what befalls it from now on, never what came before the rune found it
+                watch.lineage = lineage;
+                watch.tilledSince = now;
+                return null;
+            }
+        }
+        return null;
     }
 
     /** Ticks between a Tide rune's beats: steady off the ley, quicker or slower with the moon's tide on a line. */

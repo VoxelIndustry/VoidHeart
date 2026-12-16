@@ -351,7 +351,7 @@ public final class RuneBalance
             case BURST, WARD, GULLET -> 15;
 
             case CAST, STRIKE, WOUND, TREAD, SIGNAL, ANSWER -> 0;
-            case KILL, GLUT, FALL, APPROACH, HARM, TIDE, REST, CHANGE -> 2;
+            case KILL, GLUT, FALL, APPROACH, HARM, TIDE, REST, CHANGE, TILTH -> 2;
             case BRINK, HEARTBREAK, GAZE, CONCORD -> 5;
 
             case SEARING, STILL, SCOURED -> 5;

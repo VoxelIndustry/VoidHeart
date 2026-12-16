@@ -30,6 +30,7 @@ import net.voxelindustry.voidheart.common.content.rune.Rune;
 import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneGates;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeYields;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplex;
 import net.voxelindustry.voidheart.common.content.rune.complex.LaidComplexes;
 import net.voxelindustry.voidheart.common.content.rune.complex.RuneFace;
@@ -58,6 +59,8 @@ public class GlebeTiesClientTest implements FabricClientGameTest
     private static final BlockPos SIGNAL_CELL   = SIGNAL_BARREL.east();
     private static final BlockPos CHANGE_BARREL = new BlockPos(20, CELL, 4);
     private static final BlockPos CHANGE_CELL   = CHANGE_BARREL.east();
+    private static final BlockPos TILTH_BARREL  = new BlockPos(20, CELL, 12);
+    private static final BlockPos TILTH_CELL    = TILTH_BARREL.east();
 
     private static final BlockPos CHIME = new BlockPos(-20, CELL, 6);
     private static final BlockPos CHEST = CHIME.east();
@@ -105,6 +108,7 @@ public class GlebeTiesClientTest implements FabricClientGameTest
         context.waitTicks(5);
 
         runes(context, server);
+        tilth(context, server);
         labourer(context, server);
         grazing(context, server);
         seep(context, server);
@@ -202,6 +206,38 @@ public class GlebeTiesClientTest implements FabricClientGameTest
         hideGui(context, true);
         aimFrom(context, server, 23.5, CELL + 2, -2.5, 20.5, CELL, 2.5, 5);
         context.takeScreenshot("glebe-ties-runes");
+        hideGui(context, false);
+    }
+
+    /**
+     * A Tilth rune watching a ripe Fruit glebe answers only what befalls it after it is laid: nothing while the cell stands ripe, then, once the cell is reaped
+     * back to grown, its Offering on blocks quickens that cell to ripe again, spending bone meal.
+     */
+    private static void tilth(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("fill 18 " + GROUND + " 10 26 " + GROUND + " 16 grass_block");
+        server.runCommand("fill 18 " + CELL + " 10 26 " + (CELL + 4) + " 16 air");
+        server.runCommand("setblock " + TILTH_BARREL.getX() + " " + TILTH_BARREL.getY() + " " + TILTH_BARREL.getZ() + " barrel[facing=east]");
+        server.runOnServer(minecraft -> ((Container) minecraft.overworld().getBlockEntity(TILTH_BARREL)).setItem(0, new ItemStack(Items.BONE_MEAL, 3)));
+        plant(server, Genome.pure(Allele.CARPET, Allele.SESSILE, Allele.LIGHT, Allele.FRUIT, Allele.INERT, Allele.YIELDS, Allele.FIXED), TILTH_CELL);
+        server.runCommand("voidheart glebe grow " + (GlebeBalance.RIPE_STEPS + 2));
+        context.waitTicks(5);
+        expect(stage(server, TILTH_CELL) == 2, "the cell before the Tilth rune didn't ripen, stage " + stage(server, TILTH_CELL));
+
+        var tilth = GearRuneClientTest.rune(SlateSize.GREATER, RuneCarrier.COMPLEX_NODE, Glyph.OFFERING, Glyph.TOUCH, Glyph.BLOCK, Glyph.TILTH);
+        lay(server, tilth, TILTH_BARREL);
+        context.waitTicks(40);
+        expect(boneMeal(server, TILTH_BARREL) == 3, "the Tilth rune answered what befell its glebe before it was laid");
+
+        var reaped = server.computeOnServer(minecraft -> GlebeYields.reapFruit(minecraft.overworld(), TILTH_CELL));
+        expect(!reaped.isEmpty(), "the ripe cell before the Tilth rune gave no fruit");
+        waitFor(context, server, 100, () -> "a Tilth rune never answered its cell being reaped, stage " + stage(server, TILTH_CELL)
+                                            + ", bone meal " + boneMeal(server, TILTH_BARREL), minecraft -> stage(minecraft, TILTH_CELL) == 2);
+        expect(boneMeal(server, TILTH_BARREL) < 3, "the Tilth rune's Offering spent no bone meal");
+
+        hideGui(context, true);
+        aimFrom(context, server, 23.5, CELL + 2, 9.5, 20.5, CELL, 12.5, 5);
+        context.takeScreenshot("glebe-ties-tilth");
         hideGui(context, false);
     }
 

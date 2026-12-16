@@ -99,6 +99,10 @@ public final class GlebeBalance
     /** Points of corruption a Nourishing strain's fruit grown on seep takes away at once. It never lowers a depth's ceiling. */
     public static final int   FRUIT_DRAWS_OFF    = 5;
 
+    /** How long what befell a lineage waits for a Tilth rune to answer it, and the most kept for one lineage. */
+    public static final int TILLAGE_TICKS = 200;
+    public static final int TILLAGES_KEPT = 32;
+
     /** How near a creature must die to feed a Carrion cell, and how long its death feeds it. */
     public static final int CARRION_REACH = 8;
     public static final int CARRION_TICKS = 2400;
