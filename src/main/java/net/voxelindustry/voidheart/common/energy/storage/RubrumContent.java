@@ -104,7 +104,7 @@ public final class RubrumContent
                 .lightLevel(state -> 2 * state.getValue(LargeRubrumCellBlock.CHARGE))
                 .pushReaction(PushReaction.IMMOVEABLE)
                 .sound(SoundType.STONE), (block, properties) -> new LoreBlockItem(block, properties.rarity(Rarity.EPIC), MODID + ".large_rubrum_cell.lore"));
-        RUBRUM_CELL = VoidHeartItems.registerItem("rubrum_cell", properties -> new RubrumCellItem(properties.stacksTo(1)));
+        RUBRUM_CELL = VoidHeartItems.registerItem("rubrum_cell", properties -> new RubrumCellItem(properties.stacksTo(16)));
         VoidHeartItems.addCreativeVariant(RUBRUM_CELL, RubrumCellItem::full);
 
         VoidHeartTiles.registerTile(RUBRUM_CONSTRUCT = FabricBlockEntityTypeBuilder.create(RubrumConstructTile::new, RUBRUM_CONSTRUCT_CORE).build(),
