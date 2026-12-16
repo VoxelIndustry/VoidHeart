@@ -19,7 +19,7 @@ import java.util.Map;
  *     <li><b>Machines</b> draw. What a machine asked last tick is delivered ahead at the start of the next one, the longest-running machines first, so a
  *     steady draw keeps its power when a new machine starts. Anything beyond that is routed when it is asked.</li>
  *     <li><b>Holders</b> inside a field are filled from what is left in transit, and drained when transit isn't enough.</li>
- *     <li><b>Feeds</b>, a Reverse Field Fold's reach into this grid, hand energy drawn elsewhere straight to the pylons they name. Each tops up at the start
+ *     <li><b>Feeds</b>, a Reverse Field Fold's or a Deep field's reach into this grid, hand energy drawn elsewhere straight to the pylons they name. Each tops up at the start
  *     of a tick to what those pylons could pass, and serves machines as a holder's store does, never charging holders.</li>
  * </ul>
  * Energy only moves through pylons with cap left this tick, and is never lost on the way. What waits in transit or ahead at a machine is at most a tick's
@@ -81,6 +81,7 @@ public final class VoidGridLedger
     private final Map<Object, Long>       feedHeld  = new HashMap<>();
     private final Map<Object, Long>       feedTaken = new HashMap<>();
     private List<Feed>                    feeds     = List.of();
+    private Map<BlockPos, java.util.Set<Object>> barred = Map.of();
 
     private long[]                    throughputSum = new long[0];
     private long[]                    arcSum        = new long[0];
@@ -123,6 +124,17 @@ public final class VoidGridLedger
      */
     public void setFeeds(List<Feed> feeds)
     {
+        setFeeds(feeds, Map.of());
+    }
+
+    /**
+     * As {@link #setFeeds(List)}, with the feeds draws at some positions never take from. A portal's core is barred from the feed that came in through
+     * it, so a feed going back out the same way, or a machine drawing through the portal from the other side, never takes what came from there, which
+     * would only pass it back and forth. Those positions aren't delivered to ahead either, being served only as they draw.
+     */
+    public void setFeeds(List<Feed> feeds, Map<BlockPos, java.util.Set<Object>> barred)
+    {
+        this.barred = Map.copyOf(barred);
         this.feeds = List.copyOf(feeds);
         var keys = new java.util.HashSet<>();
         for (var feed : this.feeds)
@@ -208,7 +220,7 @@ public final class VoidGridLedger
     {
         var waiting = new ArrayList<Map.Entry<BlockPos, Consumer>>();
         for (var entry : consumers.entrySet())
-            if (entry.getValue().lastAsked > ready.getOrDefault(entry.getKey(), 0L))
+            if (entry.getValue().lastAsked > ready.getOrDefault(entry.getKey(), 0L) && !barred.containsKey(entry.getKey()))
                 waiting.add(entry);
         waiting.sort(Comparator.<Map.Entry<BlockPos, Consumer>>comparingLong(entry -> entry.getValue().since)
                 .thenComparingLong(entry -> entry.getKey().asLong()));
@@ -269,7 +281,7 @@ public final class VoidGridLedger
         var supplies = new Supplies();
         supplies.addTransit();
         supplies.addStored();
-        supplies.addFeeds();
+        supplies.addFeeds(barred.get(pos));
         if (supplies.isEmpty())
             return waiting;
         var result = GridRouter.route(capLeft.clone(), layout.arcs(), supplies.list, List.of(new GridRouter.Demand(LIMIT, pylons, true)));
@@ -294,6 +306,40 @@ public final class VoidGridLedger
         if (covering.length == 0)
             return java.util.Set.of();
 
+        var roots = poolRoots();
+        var groups = new java.util.HashSet<Integer>();
+        for (int pylon : covering)
+            groups.add(rootOf(roots, pylon));
+        var pools = new java.util.HashSet<Object>();
+        for (int pylon = 0; pylon < roots.length; pylon++)
+            if (groups.contains(rootOf(roots, pylon)))
+                pools.add(new Pool(this, pylon));
+        return pools;
+    }
+
+    /**
+     * Whether a draw at pos is routed from any of these pylons, as {@link #poolsOf} groups them.
+     */
+    public boolean joins(BlockPos pos, int[] pylons)
+    {
+        int[] covering = layout.covering(pos);
+        if (covering.length == 0 || pylons.length == 0)
+            return false;
+        var roots = poolRoots();
+        var groups = new java.util.HashSet<Integer>();
+        for (int pylon : covering)
+            groups.add(rootOf(roots, pylon));
+        for (int pylon : pylons)
+            if (valid(pylon, roots.length) && groups.contains(rootOf(roots, pylon)))
+                return true;
+        return false;
+    }
+
+    /**
+     * Pylons grouped by what energy can pass between: arcs, and sources, stores and feeds standing in fields of several.
+     */
+    private int[] poolRoots()
+    {
         var roots = new int[layout.pylons().size()];
         for (int i = 0; i < roots.length; i++)
             roots[i] = i;
@@ -312,15 +358,7 @@ public final class VoidGridLedger
             for (int pylon : feed.pylons())
                 if (valid(feed.pylons()[0], roots.length) && valid(pylon, roots.length))
                     join(roots, feed.pylons()[0], pylon);
-
-        var groups = new java.util.HashSet<Integer>();
-        for (int pylon : covering)
-            groups.add(rootOf(roots, pylon));
-        var pools = new java.util.HashSet<Object>();
-        for (int pylon = 0; pylon < roots.length; pylon++)
-            if (groups.contains(rootOf(roots, pylon)))
-                pools.add(new Pool(this, pylon));
-        return pools;
+        return roots;
     }
 
     private static boolean valid(int pylon, int count)
@@ -399,7 +437,7 @@ public final class VoidGridLedger
         var supplies = new Supplies();
         supplies.addTransit();
         supplies.addStored();
-        supplies.addFeeds();
+        supplies.addFeeds(barred.get(pos));
         if (supplies.isEmpty())
             return got;
 
@@ -615,10 +653,18 @@ public final class VoidGridLedger
          */
         void addFeeds()
         {
+            addFeeds(null);
+        }
+
+        /**
+         * @param skip feeds a draw here never takes from, or null for none
+         */
+        void addFeeds(java.util.@Nullable Set<Object> skip)
+        {
             for (var feed : feeds)
             {
                 long held = feedHeld.getOrDefault(feed.key(), 0L);
-                if (held <= 0 || feed.pylons().length == 0)
+                if (held <= 0 || feed.pylons().length == 0 || skip != null && skip.contains(feed.key()))
                     continue;
                 list.add(new GridRouter.Supply(held, feed.pylons(), true));
                 positions.add(null);
