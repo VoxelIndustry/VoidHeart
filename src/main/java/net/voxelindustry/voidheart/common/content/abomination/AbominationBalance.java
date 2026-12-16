@@ -403,4 +403,11 @@ public final class AbominationBalance
     /** How long a Snaring blow slows, and a Soporific one slows and weakens. */
     public static final int    GRAFT_SNARE_TICKS    = 40;
     public static final int    GRAFT_SOPOR_TICKS    = 60;
+    /** How long a Fruit or Sap graft takes to ripen on its back while fed. */
+    public static final int    GRAFT_RIPEN_TICKS    = 3600;
+    /** How often an Essence graft pours while it keeps to its chime, and how much. */
+    public static final int    GRAFT_ESSENCE_TICKS  = 160;
+    public static final int    GRAFT_ESSENCE        = 1;
+    /** How far a Spores graft's puff reaches when it is struck. */
+    public static final double GRAFT_SPORE_REACH    = 3;
 }

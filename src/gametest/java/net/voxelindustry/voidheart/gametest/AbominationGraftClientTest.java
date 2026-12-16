@@ -61,6 +61,7 @@ public class AbominationGraftClientTest implements FabricClientGameTest
             making(context, server);
             sent(context, server);
             tempers(context, server);
+            yields(context, server);
         }
     }
 
@@ -190,6 +191,99 @@ public class AbominationGraftClientTest implements FabricClientGameTest
         server.runCommand("kill @e[type=item]");
         release(context, server);
         server.runCommand("gamemode creative @a");
+    }
+
+    /**
+     * Fruit ripens on its back and is taken by hand, sap with a bottle; a Spores graft puffs its snaring temper over what stands near when struck, a Shade
+     * graft hides it from a zombie beyond a few blocks, and a guardian's Essence graft pours into a storage beside it.
+     */
+    private static void yields(ClientGameTestContext context, TestServerContext server)
+    {
+        // Fruit, taken by hand once ripe
+        var fruited = grafted(context, server, Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.FRUIT, Allele.INERT, Allele.YIELDS, Allele.FIXED));
+        ripen(context, server, fruited);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.interactOn(body(minecraft, fruited), InteractionHand.MAIN_HAND, body(minecraft, fruited).position());
+            expect(player.getInventory().contains(new ItemStack(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_FRUIT)),
+                    "Expected the ripe fruit taken by hand");
+            expect(!body(minecraft, fruited).graftRipe(), "Expected the fruit gone once taken");
+            player.getInventory().clearContent();
+        });
+        release(context, server);
+
+        // Sap, filling a glass bottle
+        var sapped = grafted(context, server, Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.SAP, Allele.INERT, Allele.YIELDS, Allele.FIXED));
+        ripen(context, server, sapped);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE));
+            player.interactOn(body(minecraft, sapped), InteractionHand.MAIN_HAND, body(minecraft, sapped).position());
+            expect(player.getInventory().contains(new ItemStack(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP)),
+                    "Expected the sap bottled");
+            player.getInventory().clearContent();
+        });
+        release(context, server);
+
+        // Spores of a snaring strain, puffed when struck
+        var spored = grafted(context, server, Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.SPORES, Allele.SNARING, Allele.YIELDS, Allele.FIXED));
+        waitFor(context, server, 60, "Expected the spores graft fed", minecraft -> body(minecraft, spored).graftFed());
+        server.runOnServer(minecraft ->
+        {
+            var creature = body(minecraft, spored);
+            var zombie = spawn(minecraft, net.minecraft.world.entity.EntityTypes.ZOMBIE, creature.getX() + 1.5, creature.getY(), creature.getZ());
+            zombie.setNoAi(true);
+            creature.hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().mobAttack(zombie), 1);
+            expect(zombie.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "Expected the struck graft's spores to snare the zombie");
+            zombie.discard();
+        });
+        release(context, server);
+
+        // Shade: a zombie sees it only from a few blocks
+        var shaded = grafted(context, server, Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.SHADE, Allele.INERT, Allele.YIELDS, Allele.FIXED));
+        waitFor(context, server, 60, "Expected the shade graft fed", minecraft -> body(minecraft, shaded).graftFed());
+        server.runOnServer(minecraft ->
+        {
+            var creature = body(minecraft, shaded);
+            var zombie = spawn(minecraft, net.minecraft.world.entity.EntityTypes.ZOMBIE, creature.getX() + 10, creature.getY(), creature.getZ());
+            zombie.setNoAi(true);
+            double seen = creature.getVisibilityPercent(minecraft.overworld(), zombie);
+            expect(seen < 0.5, "Expected the shaded body seen only from a few blocks, visibility " + seen);
+            zombie.discard();
+        });
+        release(context, server);
+
+        // Essence: a guardian pours Fiery, its light feed's, into a relay beside it
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.OFF_HAND,
+                ScionItem.of(Genome.pure(Allele.CARPET, Allele.RUNNER, Allele.LIGHT, Allele.ESSENCE, Allele.INERT, Allele.YIELDS, Allele.FIXED))));
+        server.runCommand("execute as @a at @a run voidheart abomination spawn medium earth graft guardian");
+        context.waitTicks(5);
+        var essenced = server.computeOnServer(minecraft ->
+        {
+            var creature = minecraft.overworld().getEntitiesOfClass(Abomination.class, player(minecraft).getBoundingBox().inflate(6)).getFirst();
+            creature.setNoAi(true);
+            return creature.getUUID();
+        });
+        var storage = server.computeOnServer(minecraft -> body(minecraft, essenced).blockPosition().east());
+        server.runCommand("setblock " + storage.getX() + " " + storage.getY() + " " + storage.getZ() + " voidheart:ravenous_storage");
+        waitFor(context, server, AbominationBalance.GRAFT_ESSENCE_TICKS * 3, "Expected the essence graft to pour into the storage beside it", minecraft ->
+        {
+            var receiver = net.voxelindustry.voidheart.common.content.essence.EssenceReceivers.at(minecraft.overworld(), storage);
+            return receiver != null && receiver.amountOf(net.voxelindustry.voidheart.common.content.essence.EssenceRegistry.FIERY) > 0;
+        });
+        server.runCommand("setblock " + storage.getX() + " " + storage.getY() + " " + storage.getZ() + " air");
+        release(context, server);
+    }
+
+    /** Brings the graft to the edge of ripening and waits for it to ripen. */
+    private static void ripen(ClientGameTestContext context, TestServerContext server, java.util.UUID id)
+    {
+        waitFor(context, server, 60, "Expected the graft fed", minecraft -> body(minecraft, id).graftFed());
+        server.runOnServer(minecraft -> setIntField(body(minecraft, id), Abomination.class, "graftRipening", AbominationBalance.GRAFT_RIPEN_TICKS - 5));
+        waitFor(context, server, 60, "Expected the graft ripe", minecraft -> body(minecraft, id).graftRipe());
     }
 
     private static Genome strain(Allele feed, Allele temper)

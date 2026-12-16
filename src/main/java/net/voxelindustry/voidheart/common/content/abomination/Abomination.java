@@ -99,6 +99,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     private static final EntityDataAccessor<Long>    DATA_GRAFT   = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.LONG);
     /** Whether its graft's feed was met when last looked at, see {@link Grafts}. */
     private static final EntityDataAccessor<Boolean> DATA_GRAFT_FED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
+    /** Whether its Fruit or Sap graft has ripened on its back, see {@link Grafts}. */
+    private static final EntityDataAccessor<Boolean> DATA_GRAFT_RIPE = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
     /** Its chime, synced so the link can be drawn to whoever looks at it or the chime. */
     private static final EntityDataAccessor<Optional<BlockPos>> DATA_CHIME = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Boolean> DATA_STUNNED = SynchedEntityData.defineId(Abomination.class, EntityDataSerializers.BOOLEAN);
@@ -214,6 +216,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     // Design ----------------------------------------------------------------------------------------------------------
 
     /** Whether its graft's feed is met where it stands, as last looked at. */
+    /** Fed ticks its graft has ripened for, unsaved, as ripening only takes minutes. */
+    private int graftRipening;
+
     public boolean graftFed()
     {
         return entityData.get(DATA_GRAFT_FED);
@@ -223,6 +228,25 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         if (fed != graftFed())
             entityData.set(DATA_GRAFT_FED, fed);
+    }
+
+    /** Whether its Fruit or Sap graft has ripened, ready to take. */
+    public boolean graftRipe()
+    {
+        return entityData.get(DATA_GRAFT_RIPE);
+    }
+
+    void setGraftRipe(boolean ripe)
+    {
+        entityData.set(DATA_GRAFT_RIPE, ripe);
+        if (!ripe)
+            graftRipening = 0;
+    }
+
+    /** Counts a fed tick toward its graft's ripening; how many it has counted. */
+    int ripenGraft()
+    {
+        return ++graftRipening;
     }
 
     public AbominationDesign design()
@@ -300,6 +324,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         builder.define(DATA_PARTS, 0L);
         builder.define(DATA_GRAFT, 0L);
         builder.define(DATA_GRAFT_FED, false);
+        builder.define(DATA_GRAFT_RIPE, false);
         builder.define(DATA_CHIME, Optional.empty());
         builder.define(DATA_STUNNED, false);
         builder.define(DATA_RAMMING, false);
@@ -1058,6 +1083,12 @@ public class Abomination extends PathfinderMob implements OwnableEntity
                 if (part.behaviour() != null)
                     part.behaviour().tick(this);
         }
+        // A fed Glow graft sheds light off its back as motes
+        if (level().isClientSide() && graftFed() && design.graft() != null
+            && design.graft().expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.YIELD) == net.voxelindustry.voidheart.common.content.glebe.Allele.GLOW
+            && random.nextInt(4) == 0)
+            level().addParticle(ParticleTypes.GLOW, getRandomX(0.6), getY() + getBbHeight() * (0.6 + random.nextDouble() * 0.4), getRandomZ(0.6),
+                    0, 0.02, 0);
         if (level().isClientSide() && isStunned() && random.nextInt(2) == 0)
             level().addParticle(ParticleTypes.ELECTRIC_SPARK, getRandomX(0.7), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.7),
                     (random.nextDouble() - 0.5) * 0.2, random.nextDouble() * 0.15, (random.nextDouble() - 0.5) * 0.2);
@@ -1468,6 +1499,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         boolean hurt = super.hurtServer(level, source, dealt);
         if (hurt)
             GravenHide.hurt(level, this, source, before, getHealth());
+        if (hurt)
+            Grafts.struckBy(level, this);
         // Its spines prick whatever struck it in reach, never a rider, a mate or their creatures
         if (hurt && stats.spinesShare() > 0 && source.isDirect() && source.getEntity() instanceof LivingEntity striker && striker != this
             && !source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypeTags.IS_EXPLOSION) && !source.is(DamageTypes.THORNS) && wantsToAttack(striker))
@@ -1525,6 +1558,9 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     protected InteractionResult mobInteract(Player player, InteractionHand hand)
     {
         var stack = player.getItemInHand(hand);
+        // A ripe graft's fruit is taken by hand, its sap with a bottle, by its maker or a mate, before a mount is mounted
+        if (answersTo(player) && Grafts.take(this, player, stack))
+            return InteractionResult.SUCCESS;
         // A mount takes its maker or a mate on an empty hand, while it has a seat free
         if (stack.isEmpty() && !player.isSecondaryUseActive() && seats() > 0 && canAddPassenger(player) && !isPassenger())
         {
