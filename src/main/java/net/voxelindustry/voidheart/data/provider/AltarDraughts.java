@@ -23,7 +23,9 @@ final class AltarDraughts
     {
         fiery(2_000, "athanor", "void_armor_base", "ravenous_digging",
                 "sin_infusion_pride", "sin_infusion_wrath", "sin_infusion_gluttony", "sin_infusion_sloth", "sin_infusion_greed");
-        fiery(6_000, "void_armor");
+        fiery(6_000, "void_armor", "void_armor_from_synthetic_core");
+        // A Core is lit to move a body as the frame built round it is
+        fiery(4_000, "synthetic_kernacian_core");
         fiery(1_500, "armor_battery_cell");
         fiery(3_000, "armor_exoskeleton_power", "armor_arc_conductor");
         // A blaze's fire has to come from somewhere when no blaze gives it

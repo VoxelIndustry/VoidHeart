@@ -49,7 +49,7 @@ public class AtelierLockBlock extends Block implements EntityBlock
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
     {
-        if (!stack.is(VoidHeartItems.KERNACIAN_CORE))
+        if (!stack.is(VoidHeartItems.KERNACIAN_CORE) && !stack.is(VoidHeartItems.SYNTHETIC_KERNACIAN_CORE))
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (!(level.getBlockEntity(pos) instanceof AtelierLockTile lock) || lock.hasCore())
             return InteractionResult.PASS;

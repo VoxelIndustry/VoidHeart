@@ -1,0 +1,26 @@
+{
+  "tier": 3,
+  "constellation": "artifices",
+  "icon": "voidheart:synthetic_kernacian_core",
+  "insight_cost": 30,
+  "knowledge_cost": 4000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:void_armor"
+  ],
+  "unlocks": [
+    "voidheart:synthetic_kernacian_core",
+    "voidheart:void_armor"
+  ],
+  "recipes": [
+    "voidheart:altar/synthetic_kernacian_core",
+    "voidheart:altar/void_armor_from_synthetic_core"
+  ],
+  "pages": [
+    "voidheart:coalesced_void"
+  ],
+  "hidden_until": [
+    "voidheart:rubrum_pearls",
+    "voidheart:coalescence"
+  ]
+}

@@ -14,6 +14,9 @@
     },
     "fill=contravoid": {
       "model": "voidheart:block/boundless_vessel_contravoid"
+    },
+    "fill=void": {
+      "model": "voidheart:block/boundless_vessel_void"
     }
   }
 }
