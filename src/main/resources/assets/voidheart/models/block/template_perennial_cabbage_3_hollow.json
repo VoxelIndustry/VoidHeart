@@ -1,0 +1,176 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#leaf"
+  },
+  "elements": [
+    {
+      "from": [
+        1.0,
+        0,
+        2.7
+      ],
+      "to": [
+        15.0,
+        11,
+        2.7
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            5,
+            14,
+            16
+          ],
+          "texture": "#leaf"
+        },
+        "south": {
+          "uv": [
+            0,
+            5,
+            14,
+            16
+          ],
+          "texture": "#leaf"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          2.7
+        ],
+        "axis": "x",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        1.0,
+        0,
+        13.3
+      ],
+      "to": [
+        15.0,
+        11,
+        13.3
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            5,
+            14,
+            16
+          ],
+          "texture": "#leaf"
+        },
+        "south": {
+          "uv": [
+            0,
+            5,
+            14,
+            16
+          ],
+          "texture": "#leaf"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          13.3
+        ],
+        "axis": "x",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        2.7,
+        0,
+        1.0
+      ],
+      "to": [
+        2.7,
+        11,
+        15.0
+      ],
+      "shade": true,
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            5,
+            14,
+            16
+          ],
+          "texture": "#leaf"
+        },
+        "west": {
+          "uv": [
+            0,
+            5,
+            14,
+            16
+          ],
+          "texture": "#leaf"
+        }
+      },
+      "rotation": {
+        "origin": [
+          2.7,
+          0,
+          8
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        13.3,
+        0,
+        1.0
+      ],
+      "to": [
+        13.3,
+        11,
+        15.0
+      ],
+      "shade": true,
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            5,
+            14,
+            16
+          ],
+          "texture": "#leaf"
+        },
+        "west": {
+          "uv": [
+            0,
+            5,
+            14,
+            16
+          ],
+          "texture": "#leaf"
+        }
+      },
+      "rotation": {
+        "origin": [
+          13.3,
+          0,
+          8
+        ],
+        "axis": "z",
+        "angle": -22.5
+      }
+    }
+  ]
+}

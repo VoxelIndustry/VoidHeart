@@ -799,27 +799,38 @@ public class ModelsProvider extends FabricModelProvider
         generator.registerSimpleFlatItemModel(VoidHeartBlocks.GIANT_TUBE_WORMS, "_top");
     }
 
-    /** A Perennial Cabbage by form and stage, from hand-written templates of its heart and four leaning leaves; heaving it keeps its ripe model. */
+    /**
+     * A Perennial Cabbage by form and stage, from hand-written templates of its heart and four leaning leaves. A flesh heart pulses and the last stage
+     * shows its creature curled inside, both drawn by its renderer, so their models are hollow; peeling back, it is drawn by its renderer alone.
+     */
     private void perennialCabbage()
     {
         var cabbage = AbominationContent.PERENNIAL_CABBAGE;
         var leaf = TextureSlot.create("leaf");
         var heart = TextureSlot.create("heart");
-        var generator = MultiVariantGenerator.dispatch(cabbage);
         var dispatch = net.minecraft.client.data.models.blockstates.PropertyDispatch.initial(
                 net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock.FLESH,
-                net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock.STAGE);
+                net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock.STAGE,
+                net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock.PEELING);
         for (boolean flesh : new boolean[] { false, true })
+        {
+            var form = flesh ? "flesh" : "earth";
+            var textures = new TextureMapping()
+                    .put(leaf, new net.minecraft.client.resources.model.sprite.Material(Identifier.fromNamespaceAndPath(MODID, "block/perennial_leaf_" + form)))
+                    .put(heart, new net.minecraft.client.resources.model.sprite.Material(Identifier.fromNamespaceAndPath(MODID, "block/perennial_heart_" + form)));
+            var peeling = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_perennial_cabbage_peeling")), Optional.empty(), leaf)
+                    .create(Identifier.fromNamespaceAndPath(MODID, "block/perennial_cabbage_" + form + "_peeling"), textures, this.generator.modelOutput);
             for (int stage = 0; stage <= net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageTile.LAST_STAGE; stage++)
             {
-                var form = flesh ? "flesh" : "earth";
-                var template = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_perennial_cabbage_" + stage)), Optional.empty(), leaf, heart);
-                var model = template.create(Identifier.fromNamespaceAndPath(MODID, "block/perennial_cabbage_" + form + "_" + stage),
-                        new TextureMapping().put(leaf, new net.minecraft.client.resources.model.sprite.Material(Identifier.fromNamespaceAndPath(MODID, "block/perennial_leaf_" + form)))
-                                .put(heart, new net.minecraft.client.resources.model.sprite.Material(Identifier.fromNamespaceAndPath(MODID, "block/perennial_heart_" + form))), this.generator.modelOutput);
-                dispatch.select(flesh, stage, plainVariant(model));
+                boolean hollow = flesh || stage == net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageTile.LAST_STAGE;
+                var template = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_perennial_cabbage_" + stage + (hollow ? "_hollow" : ""))),
+                        Optional.empty(), hollow ? new TextureSlot[] { leaf } : new TextureSlot[] { leaf, heart });
+                var model = template.create(Identifier.fromNamespaceAndPath(MODID, "block/perennial_cabbage_" + form + "_" + stage), textures, this.generator.modelOutput);
+                dispatch.select(flesh, stage, false, plainVariant(model));
+                dispatch.select(flesh, stage, true, plainVariant(peeling));
             }
-        this.generator.blockStateOutput.accept(generator.with(dispatch));
+        }
+        this.generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(cabbage).with(dispatch));
     }
 
     /**

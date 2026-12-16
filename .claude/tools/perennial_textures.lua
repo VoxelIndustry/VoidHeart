@@ -47,7 +47,8 @@ end
 
 -- The cabbage's leaves, per form: an outer leaf sheet and an inner heart, both tiling a block face
 local forms = {
-  earth = { leaf = { "#1C241A", "#2A3A26", "#3C5234", "#567046", "#7A9460" }, vein = "#A8B88A", heart = { "#2A2018", "#4A3A28", "#6E5638" }, glow = "#C8A860" },
+  -- An earth cabbage takes its creature's skin: the earth frames' brown, a little green in its leaves
+  earth = { leaf = { "#231E17", "#352A20", "#41382D", "#4F4A36", "#66684A" }, vein = "#8C9466", heart = { "#2A2018", "#41382D", "#5E5240" }, glow = "#C8A860" },
   flesh = { leaf = { "#2A0E12", "#4A1820", "#6E2430", "#963444", "#BC5060" }, vein = "#E89098", heart = { "#3A0C10", "#7A1A22", "#C0343C" }, glow = "#FF6070" },
 }
 for name, f in pairs(forms) do

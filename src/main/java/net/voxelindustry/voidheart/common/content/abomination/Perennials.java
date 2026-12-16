@@ -74,7 +74,7 @@ public final class Perennials
         }
         int number = AbominationRoster.get(level.getServer()).cutSeed(body.getUUID());
         var seed = new ItemStack(AbominationContent.PERENNIAL_SEED);
-        seed.set(VoidHeartDataComponents.PERENNIAL_SEED, new PerennialSeed(makerId, body.getUUID(), design.size(), design.form(), number,
+        seed.set(VoidHeartDataComponents.PERENNIAL_SEED, new PerennialSeed(makerId, body.getUUID(), design, number,
                 Optional.ofNullable(body.getCustomName()).map(Component::getString)));
         seed.set(DataComponents.MAX_STACK_SIZE, 1);
         player.getInventory().placeItemBackInInventory(seed, net.minecraft.util.Prediction.SERVER_ONLY);
@@ -87,14 +87,13 @@ public final class Perennials
      * Opens a ripe cabbage on the creature it grows back, at full health with its wounds gone, waiting where it stands; whether it could. It keeps its
      * design, name and stances, and loses its chime, any loan and its seed, its hide grown back unmarked. A body that would not fit stays inside.
      */
-    public static boolean regrow(ServerLevel level, PerennialSeed seed, net.minecraft.core.BlockPos pos)
+    /** Whether the creature could climb out here now: it still lies fallow under this seed and its body has room over the cabbage. */
+    public static boolean canRegrow(ServerLevel level, PerennialSeed seed, net.minecraft.core.BlockPos pos)
     {
         var roster = AbominationRoster.get(level.getServer());
-        var whole = roster.fallowBody(seed.body());
-        if (whole.isEmpty() || !roster.seedLives(seed.body(), seed.number()) || level.getEntity(seed.body()) != null)
+        if (roster.fallowBody(seed.body()).isEmpty() || !roster.seedLives(seed.body(), seed.number()) || level.getEntity(seed.body()) != null)
             return false;
-        var type = Abomination.typeOf(seed.size());
-        var room = type.getDimensions().makeBoundingBox(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        var room = Abomination.typeOf(seed.size()).getDimensions().makeBoundingBox(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         for (var at : net.minecraft.core.BlockPos.betweenClosed(net.minecraft.util.Mth.floor(room.minX), net.minecraft.util.Mth.floor(room.minY),
                 net.minecraft.util.Mth.floor(room.minZ), net.minecraft.util.Mth.floor(room.maxX - 1E-4), net.minecraft.util.Mth.floor(room.maxY - 1E-4),
                 net.minecraft.util.Mth.floor(room.maxZ - 1E-4)))
@@ -102,6 +101,16 @@ public final class Perennials
             if (!at.equals(pos) && !level.getBlockState(at).getCollisionShape(level, at).isEmpty())
                 return false;
         }
+        return true;
+    }
+
+    public static boolean regrow(ServerLevel level, PerennialSeed seed, net.minecraft.core.BlockPos pos)
+    {
+        if (!canRegrow(level, seed, pos))
+            return false;
+        var roster = AbominationRoster.get(level.getServer());
+        var whole = roster.fallowBody(seed.body());
+        var type = Abomination.typeOf(seed.size());
         var loaded = net.minecraft.world.entity.EntityType.loadEntityRecursive(type, whole.get().copyTag(), level,
                 net.minecraft.world.entity.EntitySpawnReason.BUCKET, entity ->
                 {

@@ -1,0 +1,6 @@
+{
+  "parent": "voidheart:block/template_perennial_cabbage_peeling",
+  "textures": {
+    "leaf": "voidheart:block/perennial_leaf_flesh"
+  }
+}

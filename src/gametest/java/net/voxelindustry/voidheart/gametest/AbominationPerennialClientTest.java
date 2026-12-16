@@ -223,21 +223,57 @@ public class AbominationPerennialClientTest implements FabricClientGameTest
         server.runCommand("execute as @a run voidheart abomination release small");
     }
 
-    /** Each stage of both forms, side by side. */
+    /**
+     * Each stage of both forms side by side, a flesh heart beating, each creature curled dark inside its last stage, and the leaves peeling back half
+     * way with the creature unfolding.
+     */
     private static void looks(ClientGameTestContext context, TestServerContext server)
     {
+        var earth = new net.voxelindustry.voidheart.common.content.abomination.AbominationDesign(FrameSize.SMALL,
+                net.voxelindustry.voidheart.common.content.abomination.FrameForm.EARTH, net.voxelindustry.voidheart.common.content.abomination.BloodTier.MAKER,
+                List.of(net.voxelindustry.voidheart.common.content.abomination.AbominationPart.LEGS), java.util.Set.of(),
+                net.voxelindustry.voidheart.common.content.abomination.Calling.COMPANION, 77);
+        var flesh = new net.voxelindustry.voidheart.common.content.abomination.AbominationDesign(FrameSize.MEDIUM,
+                net.voxelindustry.voidheart.common.content.abomination.FrameForm.FLESH, net.voxelindustry.voidheart.common.content.abomination.BloodTier.QUICKENED,
+                List.of(), java.util.Set.of(), net.voxelindustry.voidheart.common.content.abomination.Calling.COMPANION, 91);
         server.runOnServer(minecraft ->
         {
+            var level = minecraft.overworld();
             for (int stage = 0; stage <= PerennialCabbageTile.LAST_STAGE; stage++)
-                for (int flesh = 0; flesh < 2; flesh++)
-                    minecraft.overworld().setBlockAndUpdate(new BlockPos(10 + stage * 2, FLAT_FEET, 10 + flesh * 2), AbominationContent.PERENNIAL_CABBAGE.defaultBlockState()
-                            .setValue(PerennialCabbageBlock.STAGE, stage).setValue(PerennialCabbageBlock.FLESH, flesh == 1));
+                for (int form = 0; form < 2; form++)
+                {
+                    var pos = new BlockPos(10 + stage * 2, FLAT_FEET, 10 + form * 2);
+                    level.setBlockAndUpdate(pos, AbominationContent.PERENNIAL_CABBAGE.defaultBlockState()
+                            .setValue(PerennialCabbageBlock.STAGE, stage).setValue(PerennialCabbageBlock.FLESH, form == 1));
+                    cabbage(minecraft, pos).plant(new net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialSeed(UUID.randomUUID(),
+                            UUID.randomUUID(), form == 1 ? flesh : earth, 0, java.util.Optional.empty()));
+                    cabbage(minecraft, pos).grownTo((stage + 0.4F) / (PerennialCabbageTile.LAST_STAGE + 1));
+                }
         });
         hideGui(context, true);
         aimFrom(context, server, 13.5, FLAT_FEET + 2.5, 16.5, 13.5, FLAT_FEET + 0.3, 11, 20);
         context.takeScreenshot("perennial-stages");
-        aimFrom(context, server, 17.5, FLAT_FEET + 0.8, 13.5, 16.5, FLAT_FEET + 0.4, 12, 10);
+        aimFrom(context, server, 17.5, FLAT_FEET + 1.1, 14.6, 16.5, FLAT_FEET + 0.3, 11.5, 10);
         context.takeScreenshot("perennial-ripe-close");
+        aimFrom(context, server, 12.5, FLAT_FEET + 1.0, 14.3, 12.5, FLAT_FEET + 0.2, 12.5, 4);
+        context.takeScreenshot("perennial-heart-beat-a");
+        context.waitTicks(7);
+        context.takeScreenshot("perennial-heart-beat-b");
+
+        // Peeling back half way, the creature unfolding
+        for (int form = 0; form < 2; form++)
+        {
+            var pos = new BlockPos(16, FLAT_FEET, 10 + form * 2);
+            server.runOnServer(minecraft ->
+            {
+                var level = minecraft.overworld();
+                level.setBlockAndUpdate(pos, level.getBlockState(pos).setValue(PerennialCabbageBlock.PEELING, true));
+                cabbage(minecraft, pos).showPeeling(level.getGameTime() - PerennialCabbageTile.PEEL_TICKS / 2);
+            });
+        }
+        context.waitTicks(3);
+        aimFrom(context, server, 18.5, FLAT_FEET + 1.4, 15.5, 16.5, FLAT_FEET + 0.3, 11.5, 2);
+        context.takeScreenshot("perennial-peeling");
         hideGui(context, false);
     }
 

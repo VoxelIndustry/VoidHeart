@@ -37,6 +37,8 @@ public class PerennialCabbageBlock extends Block implements EntityBlock
     public static final BooleanProperty  FLESH   = BooleanProperty.create("flesh");
     public static final IntegerProperty  STAGE   = IntegerProperty.create("stage", 0, PerennialCabbageTile.LAST_STAGE);
     public static final BooleanProperty  HEAVING = BooleanProperty.create("heaving");
+    /** Opening: its leaves peel back, drawn by its renderer alone, until its creature climbs out. */
+    public static final BooleanProperty  PEELING = BooleanProperty.create("peeling");
 
     private static final VoxelShape[] SHAPES = {
             Block.box(5, 0, 5, 11, 5, 11),
@@ -47,13 +49,13 @@ public class PerennialCabbageBlock extends Block implements EntityBlock
     public PerennialCabbageBlock(Properties properties)
     {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FLESH, false).setValue(STAGE, 0).setValue(HEAVING, false));
+        registerDefaultState(stateDefinition.any().setValue(FLESH, false).setValue(STAGE, 0).setValue(HEAVING, false).setValue(PEELING, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(FLESH, STAGE, HEAVING);
+        builder.add(FLESH, STAGE, HEAVING, PEELING);
     }
 
     @Override
