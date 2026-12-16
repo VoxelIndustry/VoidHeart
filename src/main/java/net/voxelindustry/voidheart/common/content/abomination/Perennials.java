@@ -82,4 +82,52 @@ public final class Perennials
         level.playSound(null, body.blockPosition(), SoundEvents.SLIME_SQUISH_SMALL, SoundSource.NEUTRAL, 0.7F, 0.8F);
         return InteractionResult.SUCCESS;
     }
+
+    /**
+     * Opens a ripe cabbage on the creature it grows back, at full health with its wounds gone, waiting where it stands; whether it could. It keeps its
+     * design, name and stances, and loses its chime, any loan and its seed, its hide grown back unmarked. A body that would not fit stays inside.
+     */
+    public static boolean regrow(ServerLevel level, PerennialSeed seed, net.minecraft.core.BlockPos pos)
+    {
+        var roster = AbominationRoster.get(level.getServer());
+        var whole = roster.fallowBody(seed.body());
+        if (whole.isEmpty() || !roster.seedLives(seed.body(), seed.number()) || level.getEntity(seed.body()) != null)
+            return false;
+        var type = Abomination.typeOf(seed.size());
+        var room = type.getDimensions().makeBoundingBox(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        for (var at : net.minecraft.core.BlockPos.betweenClosed(net.minecraft.util.Mth.floor(room.minX), net.minecraft.util.Mth.floor(room.minY),
+                net.minecraft.util.Mth.floor(room.minZ), net.minecraft.util.Mth.floor(room.maxX - 1E-4), net.minecraft.util.Mth.floor(room.maxY - 1E-4),
+                net.minecraft.util.Mth.floor(room.maxZ - 1E-4)))
+        {
+            if (!at.equals(pos) && !level.getBlockState(at).getCollisionShape(level, at).isEmpty())
+                return false;
+        }
+        var loaded = net.minecraft.world.entity.EntityType.loadEntityRecursive(type, whole.get().copyTag(), level,
+                net.minecraft.world.entity.EntitySpawnReason.BUCKET, entity ->
+                {
+                    entity.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
+                    return entity;
+                });
+        if (!(loaded instanceof Abomination body))
+            return false;
+        body.setHealth(body.getMaxHealth());
+        body.deathTime = 0;
+        body.removeAllEffects();
+        body.clearFire();
+        body.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        body.setTarget(null);
+        body.forgetChime();
+        body.lendTo(null);
+        body.setMovement(MovementStance.STAY);
+        level.removeBlock(pos, false);
+        if (!level.addFreshEntity(body))
+            return false;
+        roster.regrown(seed.body());
+        body.settle(level);
+        level.playSound(null, pos, SoundEvents.CHORUS_FLOWER_GROW, SoundSource.BLOCKS, 1, 0.6F);
+        level.playSound(null, pos, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 1, 0.6F);
+        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                        AbominationContent.PERENNIAL_CABBAGE.defaultBlockState()), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 40, 0.5, 0.4, 0.5, 0.1);
+        return true;
+    }
 }

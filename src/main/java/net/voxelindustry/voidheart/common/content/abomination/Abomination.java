@@ -544,6 +544,12 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     }
 
     /** Binds it to this chime, rung there on a Tending Bell: it keeps to its ring from now on. */
+    /** Unbinds it from its chime, as a body grown back is. */
+    public void forgetChime()
+    {
+        setChime(null);
+    }
+
     public void bindChime(WindChimeTile tile)
     {
         setChime(tile.getBlockPos());

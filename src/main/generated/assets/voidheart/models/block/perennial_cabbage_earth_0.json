@@ -1,0 +1,7 @@
+{
+  "parent": "voidheart:block/template_perennial_cabbage_0",
+  "textures": {
+    "heart": "voidheart:block/perennial_heart_earth",
+    "leaf": "voidheart:block/perennial_leaf_earth"
+  }
+}

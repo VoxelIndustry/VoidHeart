@@ -799,6 +799,29 @@ public class ModelsProvider extends FabricModelProvider
         generator.registerSimpleFlatItemModel(VoidHeartBlocks.GIANT_TUBE_WORMS, "_top");
     }
 
+    /** A Perennial Cabbage by form and stage, from hand-written templates of its heart and four leaning leaves; heaving it keeps its ripe model. */
+    private void perennialCabbage()
+    {
+        var cabbage = AbominationContent.PERENNIAL_CABBAGE;
+        var leaf = TextureSlot.create("leaf");
+        var heart = TextureSlot.create("heart");
+        var generator = MultiVariantGenerator.dispatch(cabbage);
+        var dispatch = net.minecraft.client.data.models.blockstates.PropertyDispatch.initial(
+                net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock.FLESH,
+                net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock.STAGE);
+        for (boolean flesh : new boolean[] { false, true })
+            for (int stage = 0; stage <= net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageTile.LAST_STAGE; stage++)
+            {
+                var form = flesh ? "flesh" : "earth";
+                var template = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_perennial_cabbage_" + stage)), Optional.empty(), leaf, heart);
+                var model = template.create(Identifier.fromNamespaceAndPath(MODID, "block/perennial_cabbage_" + form + "_" + stage),
+                        new TextureMapping().put(leaf, new net.minecraft.client.resources.model.sprite.Material(Identifier.fromNamespaceAndPath(MODID, "block/perennial_leaf_" + form)))
+                                .put(heart, new net.minecraft.client.resources.model.sprite.Material(Identifier.fromNamespaceAndPath(MODID, "block/perennial_heart_" + form))), this.generator.modelOutput);
+                dispatch.select(flesh, stage, plainVariant(model));
+            }
+        this.generator.blockStateOutput.accept(generator.with(dispatch));
+    }
+
     /**
      * Lying flat against the face it grows from, turned the same way a cross is by {@link #registerBundle}.
      */
@@ -1073,6 +1096,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(AbominationContent.VOID_CLOT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.GILDED_CLOT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.PERENNIAL_SEED, ModelTemplates.FLAT_ITEM);
+        perennialCabbage();
         generator.generateFlatItem(AbominationContent.QUICKENED_BLOOD, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.ICHOR, ModelTemplates.FLAT_ITEM);
         AbominationContent.FRAMES.values().forEach(forms -> forms.values().forEach(frame -> generator.generateFlatItem(frame, ModelTemplates.FLAT_ITEM)));

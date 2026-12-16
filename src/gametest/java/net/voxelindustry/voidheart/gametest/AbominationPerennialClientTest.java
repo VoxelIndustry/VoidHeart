@@ -3,7 +3,11 @@ package net.voxelindustry.voidheart.gametest;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageBlock;
+import net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialCabbageTile;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
@@ -43,6 +47,10 @@ public class AbominationPerennialClientTest implements FabricClientGameTest
                     knowledge.grant(id(research));
             });
             seedAndFallow(context, server);
+            growsBack(context, server);
+            heavesForRoom(context, server);
+            flesh(context, server);
+            looks(context, server);
         }
     }
 
@@ -98,6 +106,153 @@ public class AbominationPerennialClientTest implements FabricClientGameTest
             expect(!roster.hasSeed(earth) && !roster.isFallow(earth), "Expected its seed withered once released");
             player(minecraft).getInventory().clearContent();
         });
+    }
+
+    /**
+     * A named earth creature with a seed is killed; its seed is refused while it lives and takes root once it lies fallow; the cabbage grows in the noon
+     * light and, ripe, opens on the very creature, named, whole and waiting, its seed spent.
+     */
+    private static void growsBack(ClientGameTestContext context, TestServerContext server)
+    {
+        var earth = spawn(context, server, "medium earth");
+        var ground = new BlockPos(3, FLAT_GROUND, 3);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getInventory().setItem(5, new ItemStack(AbominationContent.VOID_CLOT, 2));
+            body(minecraft, earth).setCustomName(Component.literal("Clod"));
+            cut(minecraft, earth);
+            player.setItemInHand(InteractionHand.MAIN_HAND, seedStack(minecraft).copy());
+            clearSeeds(minecraft);
+            useOn(player, ground);
+            expect(!minecraft.overworld().getBlockState(ground.above()).is(AbominationContent.PERENNIAL_CABBAGE), "Expected the seed refused while its creature lives");
+            body(minecraft, earth).hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().genericKill(), 10_000);
+        });
+        context.waitTicks(30);
+        server.runOnServer(minecraft ->
+        {
+            useOn(player(minecraft), ground);
+            expect(minecraft.overworld().getBlockState(ground.above()).is(AbominationContent.PERENNIAL_CABBAGE), "Expected the seed to take root once fallow");
+        });
+        waitFor(context, server, 100, "Expected the earth cabbage to grow in the noon light", minecraft -> cabbage(minecraft, ground.above()).grown() > 0);
+        server.runOnServer(minecraft -> cabbage(minecraft, ground.above()).ripen());
+        waitFor(context, server, 60, "Expected the ripe cabbage to open on the creature", minecraft -> minecraft.overworld().getEntity(earth) != null);
+        server.runOnServer(minecraft ->
+        {
+            var body = body(minecraft, earth);
+            var roster = AbominationRoster.get(minecraft);
+            expect(body.getHealth() == body.getMaxHealth(), "Expected it back whole, health " + body.getHealth());
+            expect(body.getCustomName() != null && body.getCustomName().getString().equals("Clod"), "Expected it to keep its name");
+            expect(!roster.isFallow(earth) && !roster.hasSeed(earth), "Expected its seed spent and it no longer fallow");
+            expect(roster.keptBy(player(minecraft).getUUID(), FrameSize.MEDIUM).filter(earth::equals).isPresent(), "Expected it to keep its place");
+            expect(minecraft.overworld().getBlockState(ground.above()).isAir(), "Expected the cabbage gone once open");
+        });
+        context.waitTicks(10);
+        aimFrom(context, server, 3.5, FLAT_FEET + 1, 7.5, 3.5, FLAT_FEET + 0.8, 3.5, 10);
+        context.takeScreenshot("perennial-regrown");
+        server.runCommand("execute as @a run voidheart abomination release medium");
+    }
+
+    /** A large body's ripe cabbage under a low roof heaves until the roof is taken away, then opens. */
+    private static void heavesForRoom(ClientGameTestContext context, TestServerContext server)
+    {
+        var large = spawn(context, server, "large earth");
+        var ground = new BlockPos(-6, FLAT_GROUND, 3);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getInventory().setItem(5, new ItemStack(AbominationContent.VOID_CLOT, 1));
+            cut(minecraft, large);
+            player.setItemInHand(InteractionHand.MAIN_HAND, seedStack(minecraft).copy());
+            clearSeeds(minecraft);
+            body(minecraft, large).hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().genericKill(), 10_000);
+        });
+        context.waitTicks(30);
+        server.runOnServer(minecraft ->
+        {
+            useOn(player(minecraft), ground);
+            minecraft.overworld().setBlockAndUpdate(ground.above(2), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            cabbage(minecraft, ground.above()).ripen();
+        });
+        waitFor(context, server, 60, "Expected the large cabbage to heave under the roof", minecraft ->
+                minecraft.overworld().getBlockState(ground.above()).getValue(PerennialCabbageBlock.HEAVING));
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getEntity(large) == null), "Expected no large body out under the roof");
+        server.runOnServer(minecraft -> minecraft.overworld().setBlockAndUpdate(ground.above(2), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+        waitFor(context, server, 60, "Expected the large cabbage to open once there is room", minecraft -> minecraft.overworld().getEntity(large) != null);
+        server.runCommand("execute as @a run voidheart abomination release large");
+    }
+
+    /**
+     * A flesh cabbage planted far from where its creature died waits unfed; Quickened Blood poured on it feeds it; its maker breaking it gets the seed back.
+     */
+    private static void flesh(ClientGameTestContext context, TestServerContext server)
+    {
+        var meat = spawn(context, server, "small flesh");
+        var ground = new BlockPos(-6, FLAT_GROUND, 20);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getInventory().setItem(5, new ItemStack(AbominationContent.VOID_CLOT, 1));
+            cut(minecraft, meat);
+            player.setItemInHand(InteractionHand.MAIN_HAND, seedStack(minecraft).copy());
+            clearSeeds(minecraft);
+            body(minecraft, meat).hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().genericKill(), 10_000);
+        });
+        context.waitTicks(30);
+        server.runOnServer(minecraft -> useOn(player(minecraft), ground));
+        context.waitTicks(60);
+        expect(server.computeOnServer(minecraft -> cabbage(minecraft, ground.above()).grown() == 0), "Expected the flesh cabbage unfed far from any death");
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbominationContent.QUICKENED_BLOOD));
+            useOn(player, ground.above());
+        });
+        waitFor(context, server, 60, "Expected Quickened Blood to feed the flesh cabbage", minecraft -> cabbage(minecraft, ground.above()).grown() > 0);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.getInventory().clearContent();
+            player.gameMode.destroyBlock(ground.above());
+        });
+        context.waitTicks(3);
+        expect(server.computeOnServer(minecraft -> !minecraft.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        new net.minecraft.world.phys.AABB(ground.above()).inflate(2), item -> item.getItem().is(AbominationContent.PERENNIAL_SEED)).isEmpty()),
+                "Expected the broken cabbage to give its seed back");
+        server.runCommand("kill @e[type=item]");
+        server.runCommand("execute as @a run voidheart abomination release small");
+    }
+
+    /** Each stage of both forms, side by side. */
+    private static void looks(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            for (int stage = 0; stage <= PerennialCabbageTile.LAST_STAGE; stage++)
+                for (int flesh = 0; flesh < 2; flesh++)
+                    minecraft.overworld().setBlockAndUpdate(new BlockPos(10 + stage * 2, FLAT_FEET, 10 + flesh * 2), AbominationContent.PERENNIAL_CABBAGE.defaultBlockState()
+                            .setValue(PerennialCabbageBlock.STAGE, stage).setValue(PerennialCabbageBlock.FLESH, flesh == 1));
+        });
+        hideGui(context, true);
+        aimFrom(context, server, 13.5, FLAT_FEET + 2.5, 16.5, 13.5, FLAT_FEET + 0.3, 11, 20);
+        context.takeScreenshot("perennial-stages");
+        aimFrom(context, server, 17.5, FLAT_FEET + 0.8, 13.5, 16.5, FLAT_FEET + 0.4, 12, 10);
+        context.takeScreenshot("perennial-ripe-close");
+        hideGui(context, false);
+    }
+
+    static PerennialCabbageTile cabbage(MinecraftServer minecraft, BlockPos pos)
+    {
+        return (PerennialCabbageTile) minecraft.overworld().getBlockEntity(pos);
+    }
+
+    /** Takes every seed out of the inventory, so the next cut is the only one counted. */
+    static void clearSeeds(MinecraftServer minecraft)
+    {
+        var inventory = player(minecraft).getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++)
+            if (slot != inventory.getSelectedSlot() && inventory.getItem(slot).is(AbominationContent.PERENNIAL_SEED))
+                inventory.setItem(slot, ItemStack.EMPTY);
     }
 
     static UUID spawn(ClientGameTestContext context, TestServerContext server, String sizeAndForm)

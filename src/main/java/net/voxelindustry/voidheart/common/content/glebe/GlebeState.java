@@ -254,6 +254,18 @@ public final class GlebeState extends SavedData
                && new LevelGlebeGround(level, this).fed(pos.asLong(), genome.expressed(Locus.FEED));
     }
 
+    /** Whether the glebe's ground at the position meets the feed, by its own measures. */
+    public boolean groundFed(ServerLevel level, BlockPos pos, Allele feed)
+    {
+        return new LevelGlebeGround(level, this).fed(pos.asLong(), feed);
+    }
+
+    /** Whether a glebe of the habit could hold the position for its planter. */
+    public boolean holds(ServerLevel level, BlockPos pos, Allele habit, @Nullable UUID owner)
+    {
+        return LevelGlebeGround.holds(level, this, pos.asLong(), habit, owner);
+    }
+
     /** Whether a planting still stands. */
     public boolean stands(int planting)
     {

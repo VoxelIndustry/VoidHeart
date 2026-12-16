@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "flesh=false,stage=0": {
+      "model": "voidheart:block/perennial_cabbage_earth_0"
+    },
+    "flesh=false,stage=1": {
+      "model": "voidheart:block/perennial_cabbage_earth_1"
+    },
+    "flesh=false,stage=2": {
+      "model": "voidheart:block/perennial_cabbage_earth_2"
+    },
+    "flesh=false,stage=3": {
+      "model": "voidheart:block/perennial_cabbage_earth_3"
+    },
+    "flesh=true,stage=0": {
+      "model": "voidheart:block/perennial_cabbage_flesh_0"
+    },
+    "flesh=true,stage=1": {
+      "model": "voidheart:block/perennial_cabbage_flesh_1"
+    },
+    "flesh=true,stage=2": {
+      "model": "voidheart:block/perennial_cabbage_flesh_2"
+    },
+    "flesh=true,stage=3": {
+      "model": "voidheart:block/perennial_cabbage_flesh_3"
+    }
+  }
+}

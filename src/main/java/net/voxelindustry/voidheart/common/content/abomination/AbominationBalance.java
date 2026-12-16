@@ -415,4 +415,20 @@ public final class AbominationBalance
     public static final int    GRAFT_SPORE_TICKS    = 1200;
     public static final double GRAFT_SPORE_LEAST    = 3;
     public static final double GRAFT_SPORE_MOST     = 5;
+
+    // Perennial creatures ---------------------------------------------------------------------------------------------------------------------------
+
+    /** Fed ticks a Perennial Cabbage takes to grow a body back, by its size. */
+    public static int perennialTicks(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 12_000;
+            case MEDIUM -> 24_000;
+            case LARGE -> 48_000;
+        };
+    }
+
+    /** How often a cabbage looks at its feed and grows. */
+    public static final int PERENNIAL_STEP_TICKS = 20;
 }
