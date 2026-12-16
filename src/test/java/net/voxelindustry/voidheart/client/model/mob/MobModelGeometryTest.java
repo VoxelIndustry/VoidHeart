@@ -205,6 +205,21 @@ class MobModelGeometryTest
                     kits.add(new Model("abomination_graft_%s_%s_%d".formatted(size.getSerializedName(), habit.name().toLowerCase(), seed),
                             () -> AbominationModel.layer(plan, AbominationModel.Which.ALL), "abomination/earth"));
                 }
+        // In flesh, a creeper's knotted trails and a root's lumps
+        for (var size : FrameSize.values())
+            for (var habit : List.of(net.voxelindustry.voidheart.common.content.glebe.Allele.CREEPER, net.voxelindustry.voidheart.common.content.glebe.Allele.ROOT))
+                for (int seed = 0; seed < graftSets.size() * 3; seed++)
+                {
+                    var strain = net.voxelindustry.voidheart.common.content.glebe.Genome.pure(habit, net.voxelindustry.voidheart.common.content.glebe.Allele.RUNNER,
+                            net.voxelindustry.voidheart.common.content.glebe.Allele.CARRION, net.voxelindustry.voidheart.common.content.glebe.Allele.NOTHING,
+                            net.voxelindustry.voidheart.common.content.glebe.Allele.HUNGRY, net.voxelindustry.voidheart.common.content.glebe.Allele.YIELDS,
+                            net.voxelindustry.voidheart.common.content.glebe.Allele.FIXED);
+                    var design = new AbominationDesign(size, FrameForm.FLESH, BloodTier.MAKER, graftSets.get(seed % graftSets.size()), Set.of(), Calling.COMPANION,
+                            seed * 7027L + size.ordinal() * 17 + habit.ordinal(), strain);
+                    var plan = AbominationBodyPlan.of(design);
+                    kits.add(new Model("abomination_flesh_graft_%s_%s_%d".formatted(size.getSerializedName(), habit.name().toLowerCase(), seed),
+                            () -> AbominationModel.layer(plan, AbominationModel.Which.ALL), "abomination/flesh"));
+                }
         // The Feeding Mouth on its own seeds, apart from the sets above so their seeds keep the designs they always checked
         var mouthSets = List.of(List.of(AbominationPart.FEEDING_MOUTH),
                 List.of(AbominationPart.FEEDING_MOUTH, AbominationPart.EYES, AbominationPart.CLAWS, AbominationPart.LEGS),

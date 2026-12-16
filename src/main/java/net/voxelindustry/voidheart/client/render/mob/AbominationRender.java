@@ -115,6 +115,11 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
     /** The graft sheet, its growth region painted pale so a strain's feed tints it, and the veins a root graft shows under the hide. */
     public static final Identifier GRAFT_SHEET = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/graft/growth.png");
     public static final Identifier ROOT_VEINS  = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/graft/root_veins.png");
+    /** In flesh the growth is sinew and knotted meat of its own colours, and the veins stand dark and raised against the red hide. */
+    public static final Identifier GRAFT_SHEET_FLESH = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/graft/growth_flesh.png");
+    public static final Identifier ROOT_VEINS_FLESH  = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/graft/root_veins_flesh.png");
+    /** How much of its strain's colour a flesh graft keeps, washed toward white so the meat's own colour leads. */
+    private static final float FLESH_TINT_WASH = 0.7F;
     /** How far a root graft's veins are washed toward white from their strain's colour. */
     private static final float VEIN_WASH = 0.55F;
 
@@ -247,15 +252,17 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
         var graft = state.design == null ? null : state.design.graft();
         if (graft == null)
             return;
-        int tint = net.voxelindustry.voidheart.client.glebe.GlebeTints.feed(graft.expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.FEED));
+        boolean flesh = state.design.form().kind() == net.voxelindustry.voidheart.common.content.abomination.BuiltInForm.FLESH;
+        int fed = net.voxelindustry.voidheart.client.glebe.GlebeTints.feed(graft.expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.FEED));
+        int tint = flesh ? ARGB.srgbLerp(FLESH_TINT_WASH, fed, 0xFFFFFFFF) : fed;
         // Veins show pale through the hide, their strain's colour washed toward white so they read on any skin
         if (graft.expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.HABIT) == net.voxelindustry.voidheart.common.content.glebe.Allele.ROOT)
-            collector.order(5).submitModel(body, state, poseStack, RenderTypes.entityCutout(ROOT_VEINS), lightCoords,
-                    net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(state, 0), ARGB.srgbLerp(VEIN_WASH, tint, 0xFFFFFFFF), null,
-                    state.outlineColor);
+            collector.order(5).submitModel(body, state, poseStack, RenderTypes.entityCutout(flesh ? ROOT_VEINS_FLESH : ROOT_VEINS), lightCoords,
+                    net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(state, 0), flesh ? 0xFFFFFFFF : ARGB.srgbLerp(VEIN_WASH, tint, 0xFFFFFFFF),
+                    null, state.outlineColor);
         var growth = growth(state.design);
         if (growth != null)
-            collector.order(5).submitModel(growth, state, poseStack, RenderTypes.entityCutout(GRAFT_SHEET), lightCoords,
+            collector.order(5).submitModel(growth, state, poseStack, RenderTypes.entityCutout(flesh ? GRAFT_SHEET_FLESH : GRAFT_SHEET), lightCoords,
                     net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(state, 0), tint, null, state.outlineColor);
     }
 

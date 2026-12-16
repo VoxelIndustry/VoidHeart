@@ -292,10 +292,11 @@ public class AbominationGraftClientTest implements FabricClientGameTest
         shot(context, server, "graft-carpet-creeper-stalk",
                 new Genome[] { habit(Allele.CARPET, Allele.LIGHT), habit(Allele.CREEPER, Allele.LEY), habit(Allele.STALK, Allele.WATER) },
                 new String[] { "earth", "earth", "earth" });
-        shot(context, server, "graft-canopy-root",
-                new Genome[] { habit(Allele.CANOPY, Allele.LIGHT), habit(Allele.CANOPY, Allele.DARK),
+        shot(context, server, "graft-flesh-canopy-root",
+                new Genome[] { Genome.pure(Allele.CREEPER, Allele.RUNNER, Allele.CARRION, Allele.NOTHING, Allele.THORNED, Allele.YIELDS, Allele.FIXED),
+                        habit(Allele.CANOPY, Allele.DARK),
                         Genome.pure(Allele.ROOT, Allele.RUNNER, Allele.SEEP, Allele.GLOW, Allele.HUNGRY, Allele.YIELDS, Allele.FIXED) },
-                new String[] { "earth", "earth", "flesh" });
+                new String[] { "flesh", "earth", "flesh" });
         hideGui(context, false);
     }
 

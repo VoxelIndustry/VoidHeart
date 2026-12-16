@@ -81,4 +81,68 @@ for _, region in ipairs(regions) do
   end
 end
 veins:saveAs(out .. "/root_veins.png")
-print("wrote growth.png and root_veins.png to " .. out)
+-- In flesh: the growth is sinew and knotted meat in its own colours, and the veins stand dark and raised against the red hide
+local function rgb(r, g, b, a)
+  return pc.rgba(r, g, b, a or 255)
+end
+local meat = Image(W, H, ColorMode.RGB)
+meat:clear(pc.rgba(0, 0, 0, 0))
+for y = gy, gy + gh - 1 do
+  for x = gx, gx + gw - 1 do
+    local v = rand()
+    local c = v < 0.3 and rgb(74, 22, 30) or (v < 0.75 and rgb(104, 30, 40) or rgb(132, 42, 52))
+    meat:drawPixel(x, y, c)
+  end
+end
+-- Sinew: pale strands running along the region, lit on top and shaded under
+for _ = 1, 26 do
+  local x, y = gx + irand(gw), gy + irand(gh)
+  local len = 4 + irand(8)
+  for i = 0, len - 1 do
+    local px = x + i
+    local py = y + ((i // 3) % 2)
+    if px < gx + gw and py < gy + gh then
+      meat:drawPixel(px, py, rgb(214, 160, 150))
+      if py + 1 < gy + gh then meat:drawPixel(px, py + 1, rgb(60, 16, 22)) end
+    end
+  end
+end
+-- Knots: small round swellings, a bright rim over a dark core
+for _ = 1, 18 do
+  local cx, cy = gx + 1 + irand(gw - 2), gy + 1 + irand(gh - 2)
+  meat:drawPixel(cx, cy, rgb(58, 14, 20))
+  meat:drawPixel(cx - 1, cy, rgb(160, 64, 70))
+  meat:drawPixel(cx, cy - 1, rgb(188, 92, 96))
+  meat:drawPixel(cx + 1, cy, rgb(120, 36, 46))
+end
+meat:saveAs(out .. "/growth_flesh.png")
+
+local raised = Image(W, H, ColorMode.RGB)
+raised:clear(pc.rgba(0, 0, 0, 0))
+seed = 7
+local function rvein(x, y, x1, y1, region)
+  local steps = 0
+  while steps < 200 do
+    steps = steps + 1
+    if x < region[1] or x >= region[1] + region[3] or y < region[2] or y >= region[2] + region[4] then return end
+    raised:drawPixel(x, y, rgb(46, 14, 34))
+    -- Lit on its upper edge, as a vein standing proud of the hide
+    if y - 1 >= region[2] and pc.rgbaA(raised:getPixel(x, y - 1)) == 0 then raised:drawPixel(x, y - 1, rgb(176, 96, 110)) end
+    if rand() < 0.08 then rvein(x, y, x + irand(9) - 4, y + 6, region) end
+    local dx = x1 > x and 1 or (x1 < x and -1 or 0)
+    local dy = y1 > y and 1 or (y1 < y and -1 or 0)
+    if rand() < 0.45 then dx = irand(3) - 1 end
+    if dx == 0 and dy == 0 then return end
+    x, y = x + dx, y + dy
+  end
+end
+for _, region in ipairs(regions) do
+  local count = math.floor(region[3] * region[4] / 220)
+  for _ = 1, count do
+    local x0 = region[1] + irand(region[3])
+    local y0 = region[2] + irand(region[4])
+    rvein(x0, y0, x0 + irand(17) - 8, y0 + 10 + irand(10), region)
+  end
+end
+raised:saveAs(out .. "/root_veins_flesh.png")
+print("wrote the graft sheets to " .. out)
