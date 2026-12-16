@@ -70,8 +70,13 @@ class WildStockTest
             for (int i = 0; i < cuts; i++)
             {
                 var genome = WildStock.cut(source, random);
-                if (genome.second()[source.carriedRarely.locus.ordinal()] == source.carriedRarely)
+                var locus = source.carriedRarely.locus;
+                if (genome.second()[locus.ordinal()] == source.carriedRarely)
+                {
                     carried++;
+                    assertThat(genome.hidden(locus)).as(source + " hides " + source.carriedRarely).isEqualTo(source.carriedRarely);
+                    assertThat(genome.expressed(locus)).isNotEqualTo(source.carriedRarely);
+                }
                 assertThat(source.signature()).doesNotContainKey(source.carriedRarely.locus);
                 assertThat(WildStock.CARRIED.get(source.carriedRarely.locus)).doesNotContain(source.carriedRarely);
             }

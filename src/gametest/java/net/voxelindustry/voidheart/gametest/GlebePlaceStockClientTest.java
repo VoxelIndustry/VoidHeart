@@ -242,6 +242,22 @@ public class GlebePlaceStockClientTest implements FabricClientGameTest
         }
     }
 
+    /** The ground the chunk writer lays at a column, its steepness taken from its four neighbours' tops as the writer does, or null where no land is. */
+    private static ShoresTerrain.Ground writtenGround(ShoresPlan plan, long seed, int x, int z)
+    {
+        int top = ShoresTerrain.graded(plan, x, z, ShoresTerrain.top(plan, x, z));
+        if (top == ShoresTerrain.NONE)
+            return null;
+        int steep = 0;
+        for (int[] offset : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } })
+        {
+            int other = ShoresTerrain.graded(plan, x + offset[0], z + offset[1], ShoresTerrain.top(plan, x + offset[0], z + offset[1]));
+            if (other != ShoresTerrain.NONE)
+                steep = Math.max(steep, Math.abs(other - top));
+        }
+        return ShoresTerrain.ground(seed, x, z, steep);
+    }
+
     /** Finds where the plan sprouts the growth near the landing, goes there and finds it standing, then looks at it and cuts it. */
     private static void shores(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext world,
                                net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, PlaceGrowth growth)
@@ -257,7 +273,8 @@ public class GlebePlaceStockClientTest implements FabricClientGameTest
                 {
                     int x = landing.getX() + dx;
                     int z = -inland;
-                    if (ShoresWeeds.at(seed, x, z, ShoresTerrain.ground(seed, x, z, 0)) != growth)
+                    var ground = writtenGround(plan, seed, x, z);
+                    if (ground == null || ShoresWeeds.at(seed, x, z, ground) != growth)
                         continue;
                     if (plan.structures(ShoresTerrain.dominionNear(x)).stream().anyMatch(structure -> structure.builtSpan(x, z) != null))
                         continue;

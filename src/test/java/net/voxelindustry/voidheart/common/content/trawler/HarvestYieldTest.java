@@ -2,6 +2,9 @@ package net.voxelindustry.voidheart.common.content.trawler;
 
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
 import org.junit.jupiter.api.Test;
+import java.util.HashSet;
+import net.voxelindustry.voidheart.common.content.glebe.WildStock;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -74,14 +77,14 @@ class HarvestYieldTest
     @Test
     void aBubbleWithFloraNowAndThenGivesAScionOfEachOfIt()
     {
-        var picked = new java.util.HashSet<net.voxelindustry.voidheart.common.content.glebe.WildStock.Source>();
+        var picked = new HashSet<WildStock.Source>();
         for (int step = 0; step < 1000; step++)
-            picked.add(HarvestYield.scion(net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme.DEPTHS, step / 1000D));
-        assertThat(picked).containsAll(HarvestYield.flora(net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme.DEPTHS));
+            picked.add(HarvestYield.scion(DungeonTheme.DEPTHS, step / 1000D));
+        assertThat(picked).containsAll(HarvestYield.flora(DungeonTheme.DEPTHS));
         assertThat(picked.contains(null)).isTrue();
-        assertThat(HarvestYield.scion(net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme.FOREST, TrawlBalance.FLORA_SCION_CHANCE))
+        assertThat(HarvestYield.scion(DungeonTheme.FOREST, TrawlBalance.FLORA_SCION_CHANCE))
                 .isNull();
-        assertThat(HarvestYield.scion(net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme.FOREST, 0))
-                .isEqualTo(net.voxelindustry.voidheart.common.content.glebe.WildStock.Source.SNARE_ROOT);
+        assertThat(HarvestYield.scion(DungeonTheme.FOREST, 0))
+                .isEqualTo(WildStock.Source.SNARE_ROOT);
     }
 }

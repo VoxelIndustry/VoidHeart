@@ -33,6 +33,10 @@ import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
+import net.voxelindustry.voidheart.common.content.glebe.Locus;
+import net.voxelindustry.voidheart.common.content.glebe.Allele;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -336,10 +340,10 @@ public class TrawlHaulClientTest implements FabricClientGameTest
                 for (int slot = 0; slot < TrawlerCrownTile.HOLD_SLOTS; slot++)
                 {
                     var stack = crown(minecraft).getItem(slot);
-                    if (stack.is(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION))
+                    if (stack.is(GlebeContent.SCION))
                     {
-                        var genome = net.voxelindustry.voidheart.common.content.glebe.ScionItem.genome(stack);
-                        expect(genome.expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.HABIT) == net.voxelindustry.voidheart.common.content.glebe.Allele.ROOT,
+                        var genome = ScionItem.genome(stack);
+                        expect(genome.expressed(Locus.HABIT) == Allele.ROOT,
                                 "the forest harvest's scion isn't a Snare Root's: " + genome);
                         return true;
                     }

@@ -7,6 +7,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
@@ -15,6 +16,8 @@ import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
+import net.voxelindustry.voidheart.common.content.glebe.PlaceGrowth;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayCrateBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayEmbrasureBlock;
@@ -279,9 +282,9 @@ public final class UnderwayChunkWriter
         lockers = lockerStates;
         crates = crateStates;
         var mossStates = new BlockState[FACING.length];
-        var mossBlock = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.PLACE_GROWTHS.get(net.voxelindustry.voidheart.common.content.glebe.PlaceGrowth.CONDENSATE_MOSS);
+        var mossBlock = GlebeContent.PLACE_GROWTHS.get(PlaceGrowth.CONDENSATE_MOSS);
         for (int facing = 0; facing < FACING.length; facing++)
-            mossStates[facing] = mossBlock.defaultBlockState().setValue(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(FACING[facing]), true);
+            mossStates[facing] = mossBlock.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(FACING[facing]), true);
         moss = mossStates;
         var surgeDoorStates = new BlockState[FACING.length * 2];
         for (int facing = 0; facing < FACING.length; facing++)
