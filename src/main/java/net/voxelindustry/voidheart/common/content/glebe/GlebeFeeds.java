@@ -48,11 +48,22 @@ public final class GlebeFeeds
             case LEY -> LeyTopology.get(level).map(topology -> !topology.attachment(pos.getX(), pos.getZ()).isNone()).orElse(false)
                         || net.voxelindustry.voidheart.common.energy.grid.VoidGrid.inVerdantField(level, pos);
             case VOID -> level.dimension() == net.voxelindustry.voidheart.VoidHeart.VOID_WORLD_KEY ? fromReserve(level, carrier)
-                    : VoidEnergy.draw(level, pos, VOID_DRAW) >= VOID_DRAW * VOID_MET;
+                    : drawVoid(level, carrier, pos) >= VOID_DRAW * VOID_MET;
             case SEEP -> VoidFissures.strengthAt(level, pos) > 0;
             case CARRION -> diedNear(level, pos);
             default -> false;
         };
+    }
+
+    /**
+     * Draws a carried strain's Void from the fields round it: standing fields, and worn frames only those of its owner's covenant, as the owner drawing
+     * would; with no owner at hand, never a frame walking by.
+     */
+    private static long drawVoid(ServerLevel level, Entity carrier, BlockPos pos)
+    {
+        if (carrier instanceof net.minecraft.world.entity.OwnableEntity owned && owned.getOwner() instanceof net.minecraft.world.entity.player.Player owner)
+            return VoidEnergy.draw(level, pos, VOID_DRAW, owner);
+        return VoidEnergy.drawStanding(level, pos, VOID_DRAW);
     }
 
     /** How long each carrier has gone fed on its pocket's reserve since it last paid, in ticks of feeding. Not saved: a little is forgiven on a reload. */

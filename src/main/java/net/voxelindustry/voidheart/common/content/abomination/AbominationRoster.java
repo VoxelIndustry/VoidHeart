@@ -51,7 +51,8 @@ public final class AbominationRoster extends SavedData
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, BodyMarks.CODEC).lenientOptionalFieldOf("graven", Map.of()).forGetter(roster -> roster.graven),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).lenientOptionalFieldOf("seeds", Map.of()).forGetter(roster -> roster.seeds),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, net.minecraft.world.item.component.CustomData.CODEC).lenientOptionalFieldOf("fallow", Map.of())
-                    .forGetter(roster -> roster.fallow)
+                    .forGetter(roster -> roster.fallow),
+            Codec.INT.lenientOptionalFieldOf("last_seed", 0).forGetter(roster -> roster.lastSeed)
     ).apply(instance, AbominationRoster::new));
 
     /** The longest name a creature may be given. */
@@ -79,15 +80,17 @@ public final class AbominationRoster extends SavedData
 
     public AbominationRoster()
     {
-        this(Map.of(), Map.of(), List.of(), Map.of(), Map.of(), Map.of(), Map.of());
+        this(Map.of(), Map.of(), List.of(), Map.of(), Map.of(), Map.of(), Map.of(), 0);
     }
 
     private AbominationRoster(Map<UUID, Map<FrameSize, UUID>> kept, Map<UUID, Sighting> seen, List<UUID> doomed, Map<UUID, String> named,
-                              Map<UUID, BodyMarks> graven, Map<UUID, Integer> seeds, Map<UUID, net.minecraft.world.item.component.CustomData> fallow)
+                              Map<UUID, BodyMarks> graven, Map<UUID, Integer> seeds, Map<UUID, net.minecraft.world.item.component.CustomData> fallow,
+                              int lastSeed)
     {
         this.seeds = new HashMap<>(seeds);
         this.fallow = new HashMap<>(fallow);
-        this.lastSeed = seeds.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+        // Saved, as a seed spent or withered leaves no trace in the living ones, and a number given again would bring its old seed back
+        this.lastSeed = Math.max(lastSeed, seeds.values().stream().mapToInt(Integer::intValue).max().orElse(0));
         this.kept = new HashMap<>();
         kept.forEach((maker, places) ->
         {

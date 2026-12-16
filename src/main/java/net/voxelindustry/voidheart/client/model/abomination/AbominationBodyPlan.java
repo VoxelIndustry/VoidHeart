@@ -431,10 +431,6 @@ public final class AbominationBodyPlan
                 List.of(new Cube(Region.GLAND, -across / 2, 0, -along / 2, across, hang, along)), 0, 0));
     }
 
-    /**
-     * Quills in two rows down the back, either side of its line, none over the seat. Each is its own bone so it can lie back at rest and stand up when
-     * struck; they lean apart at the roots, so none lies in another's planes.
-     */
     private static final long GROWTH_SALT = 0x5EED_6A4FL;
 
     /**
@@ -552,6 +548,10 @@ public final class AbominationBodyPlan
             bones.add(new Bone("growth", "torso", Role.GROWTH, 0, 0, 0, 0, cubes, 0, 0));
     }
 
+    /**
+     * Quills in two rows down the back, either side of its line, none over the seat. Each is its own bone so it can lie back at rest and stand up when
+     * struck; they lean apart at the roots, so none lies in another's planes.
+     */
     private static void spines(FrameSize size, Random random, List<Bone> bones, float length, float width, float height, float @Nullable [] seat)
     {
         float quill = size == FrameSize.LARGE ? 1 : size == FrameSize.MEDIUM ? 0.8F : 0.6F;

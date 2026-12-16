@@ -83,10 +83,6 @@ public final class Perennials
         return InteractionResult.SUCCESS;
     }
 
-    /**
-     * Opens a ripe cabbage on the creature it grows back, at full health with its wounds gone, waiting where it stands; whether it could. It keeps its
-     * design, name and stances, and loses its chime, any loan and its seed, its hide grown back unmarked. A body that would not fit stays inside.
-     */
     /** Whether the creature could climb out here now: it still lies fallow under this seed and its body has room over the cabbage. */
     public static boolean canRegrow(ServerLevel level, PerennialSeed seed, net.minecraft.core.BlockPos pos)
     {
@@ -104,6 +100,10 @@ public final class Perennials
         return true;
     }
 
+    /**
+     * Opens a ripe cabbage on the creature it grows back, at full health with its wounds gone, waiting where it stands; whether it could. It keeps its
+     * design, name and stances, and loses its chime, any loan and its seed, its hide grown back unmarked. A body that would not fit stays inside.
+     */
     public static boolean regrow(ServerLevel level, PerennialSeed seed, net.minecraft.core.BlockPos pos)
     {
         if (!canRegrow(level, seed, pos))
@@ -128,9 +128,10 @@ public final class Perennials
         body.forgetChime();
         body.lendTo(null);
         body.setMovement(MovementStance.STAY);
-        level.removeBlock(pos, false);
+        // The cabbage stays, its seed in it, until the body is surely in the world
         if (!level.addFreshEntity(body))
             return false;
+        level.removeBlock(pos, false);
         roster.regrown(seed.body());
         body.settle(level);
         level.playSound(null, pos, SoundEvents.CHORUS_FLOWER_GROW, SoundSource.BLOCKS, 1, 0.6F);

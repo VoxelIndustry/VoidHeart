@@ -232,6 +232,7 @@ public final class AbominationContent
         ImpureReincarnation.register();
         GravenHide.register();
         Indwelling.register();
+        Grafts.register();
         Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(MODID, "knows_research"), KnowsResearchCondition.MAP_CODEC);
     }
 

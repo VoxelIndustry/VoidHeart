@@ -277,12 +277,6 @@ public final class GlebeState extends SavedData
         return LevelGlebeGround.holds(level, this, pos.asLong(), habit, owner);
     }
 
-    /** Whether a planting still stands. */
-    public boolean stands(int planting)
-    {
-        return glebe.planting(planting) != null;
-    }
-
     /** Stands a canopy's trunk in the air under its first cell, down to the ground it hangs over. */
     private static void standTrunk(ServerLevel level, BlockPos canopy, Genome genome)
     {
@@ -416,13 +410,13 @@ public final class GlebeState extends SavedData
             setDirty();
     }
 
-    /** Whether the owner set a Trellis within its reach of the position. */
     /** Who set the Trellis at the position, or null when none stands there. */
     public @Nullable UUID trellisOwner(BlockPos pos)
     {
         return trellises.get(pos.asLong());
     }
 
+    /** Whether the owner set a Trellis within its reach of the position. */
     public boolean trellisNear(ServerLevel level, long position, @Nullable UUID owner)
     {
         if (owner == null || trellises.isEmpty())

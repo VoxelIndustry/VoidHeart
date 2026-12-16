@@ -64,7 +64,7 @@ public final class Grafts
                 // A labourer hauls the loot round its chime, so it leaves it be
                 if (body.tickCount % AbominationBalance.GRAFT_FEED_TICKS == 0 && body.design().calling() != Calling.LABOURER)
                     for (var item : level.getEntitiesOfClass(ItemEntity.class, body.getBoundingBox().inflate(AbominationBalance.GRAFT_HUNGRY_REACH),
-                            Grafts::edible))
+                            item -> edible(level, item)))
                         item.discard();
             }
             default ->
@@ -73,11 +73,48 @@ public final class Grafts
         }
     }
 
-    /** Only loot no one threw down, and never a filled jar, whose creature it would kill. */
-    private static boolean edible(ItemEntity item)
+    /** Where a player died lately, whose belongings a Hungry graft leaves be. */
+    private record PlayerDeath(net.minecraft.core.BlockPos pos, long time)
     {
-        return item.isAlive() && item.getOwner() == null
-               && !(item.getItem().getItem() instanceof net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem);
+    }
+
+    /** Players' deaths lately, by level, unsaved: what they dropped is theirs to come back for, never loot. */
+    private static final java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, java.util.Deque<PlayerDeath>> PLAYER_DEATHS =
+            new java.util.HashMap<>();
+    /** How long and how far round a player's death their belongings are spared: an item's whole life, and further than they scatter. */
+    private static final int    SPARED_TICKS = 6000;
+    private static final double SPARED_REACH = 8;
+    private static final int    MOST_DEATHS  = 32;
+
+    static void register()
+    {
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
+        {
+            if (entity instanceof net.minecraft.world.entity.player.Player && entity.level() instanceof ServerLevel level)
+            {
+                var deaths = PLAYER_DEATHS.computeIfAbsent(level.dimension(), key -> new java.util.ArrayDeque<>());
+                deaths.addLast(new PlayerDeath(entity.blockPosition(), level.getGameTime()));
+                while (deaths.size() > MOST_DEATHS)
+                    deaths.removeFirst();
+            }
+        });
+    }
+
+    /** Only loot no one threw down or dropped dying, and never a filled jar, whose creature it would kill. */
+    private static boolean edible(ServerLevel level, ItemEntity item)
+    {
+        if (!item.isAlive() || item.getOwner() != null
+            || item.getItem().getItem() instanceof net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem)
+            return false;
+        var deaths = PLAYER_DEATHS.get(level.dimension());
+        if (deaths == null)
+            return true;
+        long now = level.getGameTime();
+        deaths.removeIf(death -> now - death.time() > SPARED_TICKS || now < death.time());
+        for (var death : deaths)
+            if (death.pos().closerToCenterThan(item.position(), SPARED_REACH))
+                return false;
+        return true;
     }
 
     /** What its blow lays on what it struck. */
@@ -226,8 +263,10 @@ public final class Grafts
         var state = net.voxelindustry.voidheart.common.content.glebe.GlebeState.get(level);
         if (state.glebe().cell(at.asLong()) != null || !state.mayHold(level, at, graft, maker))
             return;
+        // Planting numbers are each level's own: only sow on into one that is still its maker's of this very strain, never a stranger's that took its number
         int planting = body.graftPlanting();
-        if (planting >= 0 && state.stands(planting))
+        var sownInto = planting >= 0 ? state.glebe().planting(planting) : null;
+        if (sownInto != null && java.util.Objects.equals(state.ownerOf(sownInto.lineage()), maker) && sownInto.genome().equals(graft))
             state.sow(level, planting, at);
         else
             body.setGraftPlanting(state.plant(level, graft, at, maker).id());

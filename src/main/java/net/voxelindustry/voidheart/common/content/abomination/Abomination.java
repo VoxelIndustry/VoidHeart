@@ -215,7 +215,6 @@ public class Abomination extends PathfinderMob implements OwnableEntity
 
     // Design ----------------------------------------------------------------------------------------------------------
 
-    /** Whether its graft's feed is met where it stands, as last looked at. */
     /** The planting its graft sows into, kept so every cell it sows is one lineage; -1 before it first sows. */
     private int graftPlanting = -1;
 
@@ -232,6 +231,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** Fed ticks its graft has ripened for, unsaved, as ripening only takes minutes. */
     private int graftRipening;
 
+    /** Whether its graft's feed is met where it stands, as last looked at. */
     public boolean graftFed()
     {
         return entityData.get(DATA_GRAFT_FED);
@@ -543,13 +543,13 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         entityData.set(DATA_CHIME, Optional.ofNullable(chime));
     }
 
-    /** Binds it to this chime, rung there on a Tending Bell: it keeps to its ring from now on. */
     /** Unbinds it from its chime, as a body grown back is. */
     public void forgetChime()
     {
         setChime(null);
     }
 
+    /** Binds it to this chime, rung there on a Tending Bell: it keeps to its ring from now on. */
     public void bindChime(WindChimeTile tile)
     {
         setChime(tile.getBlockPos());
