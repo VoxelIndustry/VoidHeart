@@ -70,4 +70,18 @@ class HarvestYieldTest
         assertThat(HarvestYield.strands(1, 0)).isEqualTo(1);
         assertThat(HarvestYield.strands(5, TrawlBalance.strandChance(5) - 0.01)).isEqualTo(1);
     }
+
+    @Test
+    void aBubbleWithFloraNowAndThenGivesAScionOfEachOfIt()
+    {
+        var picked = new java.util.HashSet<net.voxelindustry.voidheart.common.content.glebe.WildStock.Source>();
+        for (int step = 0; step < 1000; step++)
+            picked.add(HarvestYield.scion(net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme.DEPTHS, step / 1000D));
+        assertThat(picked).containsAll(HarvestYield.flora(net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme.DEPTHS));
+        assertThat(picked.contains(null)).isTrue();
+        assertThat(HarvestYield.scion(net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme.FOREST, TrawlBalance.FLORA_SCION_CHANCE))
+                .isNull();
+        assertThat(HarvestYield.scion(net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme.FOREST, 0))
+                .isEqualTo(net.voxelindustry.voidheart.common.content.glebe.WildStock.Source.SNARE_ROOT);
+    }
 }

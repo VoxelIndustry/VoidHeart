@@ -318,6 +318,36 @@ public class TrawlHaulClientTest implements FabricClientGameTest
         context.waitTicks(5);
         context.takeScreenshot("trawl-harvest-done");
         hideGui(context, false);
+
+        // A forest bubble's harvest now and then holds a scion of its Snare Roots
+        boolean scion = false;
+        for (int harvest = 0; harvest < 16 && !scion; harvest++)
+        {
+            server.runOnServer(minecraft ->
+            {
+                for (int slot = 0; slot < TrawlerCrownTile.HOLD_SLOTS; slot++)
+                    crown(minecraft).setItem(slot, net.minecraft.world.item.ItemStack.EMPTY);
+            });
+            server.runCommand("execute as @p at @p run voidheart trawler harvest 2 forest");
+            server.runCommand("execute as @p at @p run voidheart trawler harvest finish");
+            waitFor(context, server, 60, "the forest harvest should end", minecraft -> TrawlHauls.get(minecraft).harvestAt(GlobalPos.of(Level.OVERWORLD, CROWN)) == null);
+            scion = server.computeOnServer(minecraft ->
+            {
+                for (int slot = 0; slot < TrawlerCrownTile.HOLD_SLOTS; slot++)
+                {
+                    var stack = crown(minecraft).getItem(slot);
+                    if (stack.is(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.SCION))
+                    {
+                        var genome = net.voxelindustry.voidheart.common.content.glebe.ScionItem.genome(stack);
+                        expect(genome.expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.HABIT) == net.voxelindustry.voidheart.common.content.glebe.Allele.ROOT,
+                                "the forest harvest's scion isn't a Snare Root's: " + genome);
+                        return true;
+                    }
+                }
+                return false;
+            });
+        }
+        expect(scion, "no forest harvest held a scion in 16");
     }
 
     private static void waitUntil(ClientGameTestContext context, TestServerContext server, long tick)

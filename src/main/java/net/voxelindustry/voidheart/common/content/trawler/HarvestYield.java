@@ -1,11 +1,17 @@
 package net.voxelindustry.voidheart.common.content.trawler;
 
+import net.voxelindustry.voidheart.common.content.glebe.WildStock;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * What a harvested bubble leaves in the trawler's hold, before the items of those who died in it: its knowledge as World Threads, its insights as
  * the insight items, deeper bubbles giving the larger ones, one World Kernel and the fragments of the Shores mosaic, more for larger bubbles. Pure, from
- * the bubble's depth and size alone, save the rare Strand of Creation, which {@link #strands} rolls for.
+ * the bubble's depth and size alone, save the rare Strand of Creation, which {@link #strands} rolls for, and now and then a scion of the bubble's
+ * flora, which {@link #scion} picks.
  */
 public record HarvestYield(int threads, int ideas, int sparks, int breakthroughs, int kernels, int fragments)
 {
@@ -64,6 +70,32 @@ public record HarvestYield(int threads, int ideas, int sparks, int breakthroughs
     public static int strands(int depth, double roll)
     {
         return roll < TrawlBalance.strandChance(depth) ? 1 : 0;
+    }
+
+    /** The wild growth each theme's bubbles hold, whose scion a harvest may give; none for a theme with no flora. */
+    public static List<WildStock.Source> flora(DungeonTheme theme)
+    {
+        return switch (theme)
+        {
+            case FOREST -> List.of(WildStock.Source.SNARE_ROOT);
+            case MYCOSIS -> List.of(WildStock.Source.EMBER_MYCELIUM, WildStock.Source.SPORE_PUFFBALL);
+            case DEPTHS -> List.of(WildStock.Source.STILL_KELP, WildStock.Source.DRIFT_ALGAE, WildStock.Source.STILL_ANEMONE, WildStock.Source.TUBE_WORMS,
+                    WildStock.Source.GLOW_ALGAE, WildStock.Source.LUMEN_CORAL);
+            default -> List.of();
+        };
+    }
+
+    /**
+     * @param roll a uniform roll in [0, 1)
+     * @return the flora a harvest of a bubble of this theme gives a scion of, by {@link TrawlBalance#FLORA_SCION_CHANCE}, the roll also picking which;
+     * null for none
+     */
+    public static WildStock.@Nullable Source scion(DungeonTheme theme, double roll)
+    {
+        var flora = flora(theme);
+        if (flora.isEmpty() || roll >= TrawlBalance.FLORA_SCION_CHANCE)
+            return null;
+        return flora.get(Math.min(flora.size() - 1, (int) (roll / TrawlBalance.FLORA_SCION_CHANCE * flora.size())));
     }
 
     /** @return the insights the items give on average */

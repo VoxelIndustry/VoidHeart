@@ -585,6 +585,10 @@ public final class TrawlHauls extends SavedData
             int strands = HarvestYield.strands(harvest.address().difficulty(), level.getRandom().nextDouble());
             if (strands > 0)
                 gives.add(CreationStrandItem.fresh(new ItemStack(CreationContent.STRAND_OF_CREATION, strands), level.getGameTime()));
+            var flora = HarvestYield.scion(harvest.address().theme(), level.getRandom().nextDouble());
+            if (flora != null)
+                gives.add(net.voxelindustry.voidheart.common.content.glebe.ScionItem.of(
+                        net.voxelindustry.voidheart.common.content.glebe.WildStock.cut(flora, new java.util.SplittableRandom(level.getRandom().nextLong()))));
             gives.addAll(harvest.spoils());
             harvest = new Harvest(harvest.trawler(), harvest.address(), harvest.done(), List.of(), true, gives);
             state.replace(state.harvestAt(trawler), harvest);
