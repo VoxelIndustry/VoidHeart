@@ -64,6 +64,7 @@ public class AbominationGraftClientTest implements FabricClientGameTest
             yields(context, server);
             looks(context, server);
             sowing(context, server);
+            jade(context, server);
         }
     }
 
@@ -377,6 +378,25 @@ public class AbominationGraftClientTest implements FabricClientGameTest
                         net.voxelindustry.voidheart.common.content.glebe.GlebeState.get(minecraft.overworld()).glebe().cell(outside.asLong()) == null),
                 "Expected nothing sown outside the chime's ring");
         context.takeScreenshot("graft-sown");
+        server.runCommand("execute as @a run voidheart abomination release medium");
+    }
+
+    /** Jade names the graft's habit, feed, temper and yield, and says when it waits unfed: here a water-fed strain on dry ground. */
+    private static void jade(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("tp @a 20.5 " + FLAT_FEET + " 20.5 180 0");
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.OFF_HAND, ScionItem.of(strain(Allele.WATER, Allele.SNARING))));
+        server.runCommand("execute as @a at @a run voidheart abomination spawn medium earth graft");
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var body = minecraft.overworld().getEntitiesOfClass(Abomination.class, player(minecraft).getBoundingBox().inflate(6)).getFirst();
+            body.setNoAi(true);
+            body.snapTo(20.5, FLAT_FEET, 16.5, 0, 0);
+            player(minecraft).setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        });
+        aimFrom(context, server, 20.5, FLAT_FEET, 19.5, 20.5, FLAT_FEET + 0.8, 16.5, 40);
+        context.takeScreenshot("graft-jade");
         server.runCommand("execute as @a run voidheart abomination release medium");
     }
 

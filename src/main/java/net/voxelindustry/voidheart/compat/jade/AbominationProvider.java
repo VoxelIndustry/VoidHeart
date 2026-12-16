@@ -112,6 +112,17 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
                     Component.translatable("voidheart.abomination.calling." + design.calling().name().toLowerCase(Locale.ROOT))).withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable(design.blood() == BloodTier.MAKER ? "voidheart.jade.abomination.maker_blood" : "voidheart.blood." + design.blood().name().toLowerCase(Locale.ROOT))
                     .withStyle(design.blood() == BloodTier.MAKER ? ChatFormatting.RED : ChatFormatting.GOLD));
+            var graft = design.graft();
+            if (graft != null)
+            {
+                tooltip.add(Component.translatable("voidheart.jade.abomination.graft", allele(graft, net.voxelindustry.voidheart.common.content.glebe.Locus.HABIT),
+                        allele(graft, net.voxelindustry.voidheart.common.content.glebe.Locus.FEED), allele(graft, net.voxelindustry.voidheart.common.content.glebe.Locus.TEMPER),
+                        allele(graft, net.voxelindustry.voidheart.common.content.glebe.Locus.YIELD)).withStyle(ChatFormatting.GREEN));
+                if (!body.graftFed())
+                    tooltip.add(Component.translatable("voidheart.jade.abomination.graft_unfed").withStyle(ChatFormatting.RED));
+                else if (body.graftRipe())
+                    tooltip.add(Component.translatable("voidheart.jade.abomination.graft_ripe").withStyle(ChatFormatting.GOLD));
+            }
             provider.decodeFromData(accessor).ifPresent(data ->
             {
                 if (!data.borrower().isEmpty())
@@ -122,6 +133,11 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
                 for (var mark : data.graven().marks())
                     tooltip.add(Component.translatable("voidheart.jade.abomination.graven", RuneText.describe(mark)).withStyle(ChatFormatting.DARK_PURPLE));
             });
+        }
+
+        private static Component allele(net.voxelindustry.voidheart.common.content.glebe.Genome graft, net.voxelindustry.voidheart.common.content.glebe.Locus locus)
+        {
+            return Component.translatable("voidheart.glebe.allele." + graft.expressed(locus).name().toLowerCase(Locale.ROOT));
         }
 
         @Override
