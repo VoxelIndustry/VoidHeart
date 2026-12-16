@@ -22,7 +22,7 @@ import java.util.UUID;
 
 /**
  * What Void-fed glebes draw to grow. Out in the world, a cell still growing or ripening draws void energy from the fields covering it every tick, and a
- * ripe Essence cell draws while it pours; in a pocket, which has no grid, growing cells pay Void essence from the pocket owner's reserve instead. Cells
+ * ripe Essence cell draws while it pours; in a pocket no field covers, growing cells pay Void essence from the pocket owner's reserve instead. Cells
  * are grouped by what their draw takes from, regrouped each time their planting steps, and a group whose draw was met over the step counts as fed on the
  * next one. Nothing is saved: a reloaded glebe asks again from nothing.
  */
@@ -76,27 +76,26 @@ final class GlebeVoidDraw
             if (cell == null)
                 continue;
             boolean growing = cell.age() < GlebeBalance.RIPE_STEPS;
-            boolean pouring = !growing && !inPocket && wanting.contains(position);
+            boolean pouring = !growing && wanting.contains(position);
             if (!growing && !pouring)
                 continue;
             var pos = BlockPos.of(position);
             Object key;
             UUID owner = null;
-            if (pockets != null)
+            var pools = VoidEnergy.drawsFrom(level, pos);
+            if (!pools.isEmpty())
+                key = pools;
+            else if (pockets != null && !pouring)
             {
+                // A pocket no field covers pays its growth from the owner's reserve
                 owner = pockets.ownerAt(pos).orElse(null);
                 if (owner == null)
                     continue;
                 key = owner;
             }
             else
-            {
-                var pools = VoidEnergy.drawsFrom(level, pos);
                 // Outside every field, or under a creative well that takes from no one: nothing to draw, so the place alone decides
-                if (pools.isEmpty())
-                    continue;
-                key = pools;
-            }
+                continue;
             var found = owner;
             var group = groups.computeIfAbsent(key, any -> new Group(pos, found));
             if (growing)
@@ -162,11 +161,13 @@ final class GlebeVoidDraw
 
     private static boolean couldGive(ServerLevel level, BlockPos pos)
     {
-        if (level.dimension() == VoidHeart.VOID_WORLD_KEY)
-            return VoidPocketState.getVoidPocketState(level).ownerAt(pos)
-                    .map(owner -> PocketHoard.get(level.getServer()).of(owner).reserve().amountOf(EssenceRegistry.VOID) > 0).orElse(false);
         // Standing fields alone: a frame walking by is never drawn on, so it must not count either
-        return VoidEnergy.availableStanding(level, pos) > 0;
+        if (VoidEnergy.availableStanding(level, pos) > 0)
+            return true;
+        if (level.dimension() != VoidHeart.VOID_WORLD_KEY || !VoidEnergy.drawsFrom(level, pos).isEmpty())
+            return false;
+        return VoidPocketState.getVoidPocketState(level).ownerAt(pos)
+                .map(owner -> PocketHoard.get(level.getServer()).of(owner).reserve().amountOf(EssenceRegistry.VOID) > 0).orElse(false);
     }
 
     private void forget(int planting)

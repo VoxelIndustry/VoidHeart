@@ -97,7 +97,8 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
                     var sap = WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(GlebeContent.GLEBE_SAP), 1).plan();
                     expect(sap.isComplete(), "Glebe Sap planned " + sap.tasks() + ", lacking " + sap.lacking());
                 });
-                long farBefore = server.computeOnServer(minecraft -> (long) ripeCells(minecraft, FAR));
+                var farBefore = server.computeOnServer(minecraft -> ripePositions(minecraft, FAR));
+                expect(!farBefore.isEmpty(), "No cell ripened past the Trellis's reach, so nothing shows the Officiant leaves them be");
 
                 hideGui(context, true);
                 aimFrom(context, server, 0.5, CELL + 4, -5.5, 0.5, CELL + 0.5, 2.5, 4);
@@ -118,8 +119,9 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
                     expect(held(minecraft, GlebeContent.GLEBE_FRUIT) == 2 && held(minecraft, GlebeContent.GLEBE_SAP) == 1,
                             "Expected 2 fruit and 1 sap, the hoard holds " + held(minecraft, GlebeContent.GLEBE_FRUIT) + " and " + held(minecraft, GlebeContent.GLEBE_SAP));
                     expect(held(minecraft, Items.GLASS_BOTTLE) == 3, "The sap should take one bottle, " + held(minecraft, Items.GLASS_BOTTLE) + " are left");
-                    // Cells past the reach go on ripening by themselves; a pick would leave fewer ripe than before
-                    expect(ripeCells(minecraft, FAR) >= farBefore, "The Officiant picked a cell past the Trellis's reach");
+                    // Cells past the reach go on ripening by themselves, but a pick would take one that was ripe back to an earlier stage
+                    var farAfter = ripePositions(minecraft, FAR);
+                    expect(farAfter.containsAll(farBefore), "The Officiant picked a cell past the Trellis's reach");
                 });
             }
             finally
@@ -145,6 +147,20 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
         var coffer = pockets.getHeartData(owner).pocketPos().offset(3, 0, 3);
         voidLevel.setBlockAndUpdate(coffer, HoardContent.HOARD_COFFER.defaultBlockState());
         ((HoardCofferTile) voidLevel.getBlockEntity(coffer)).setBundle(new ItemStack(CrystalBundles.bundle(CrystalKind.RUBRUM, BundleSize.LARGE)));
+    }
+
+    /** Where the ripe cells of the planting standing at a position are. */
+    private static java.util.Set<Long> ripePositions(MinecraftServer minecraft, BlockPos planted)
+    {
+        var glebe = GlebeState.get(minecraft.overworld()).glebe();
+        var cell = glebe.cell(planted.asLong());
+        var planting = cell == null ? null : glebe.planting(cell.planting());
+        var ripe = new java.util.HashSet<Long>();
+        if (planting != null)
+            for (long position : planting.cells())
+                if (glebe.cell(position).stage() == net.voxelindustry.voidheart.common.content.glebe.Glebe.Stage.RIPE)
+                    ripe.add(position);
+        return ripe;
     }
 
     /** Ripe cells of the planting standing at a position. */

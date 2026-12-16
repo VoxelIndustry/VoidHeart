@@ -222,7 +222,7 @@ public final class GlebeState extends SavedData
                 if (dx * dx + dy * dy + dz * dz > reachSq)
                     continue;
                 var cell = state.glebe.cell(position);
-                if (cell != null && cell.stage() == Glebe.Stage.RIPE && ground.fed(position, feed))
+                if (cell != null && cell.stage() == Glebe.Stage.RIPE && (state.glebe.hasHost(position) || ground.fed(position, feed)))
                     return true;
             }
         }
@@ -536,10 +536,13 @@ public final class GlebeState extends SavedData
         return null;
     }
 
-    /** The number of the last tillage gathered, so a watcher starting now answers only what comes after. */
+    /**
+     * The number the last thing to befall a lineage has or will be given, those still waiting to be gathered included, so a watcher starting now answers
+     * only what comes after.
+     */
     public long lastTillage()
     {
-        return lastTillage;
+        return lastTillage + glebe.tilledPending();
     }
 
     /** Steps every planting at once, ignoring the clock and the budget, for review. */

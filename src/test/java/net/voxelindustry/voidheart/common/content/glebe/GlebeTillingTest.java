@@ -21,6 +21,7 @@ class GlebeTillingTest
         var random = new SplittableRandom(3);
         for (int step = 0; step < GlebeBalance.RIPE_STEPS + 5; step++)
             GlebeTest.round(glebe, field, random);
+        assertThat(glebe.tilledPending()).isEqualTo(1);
         var tilled = glebe.tilled();
         assertThat(tilled).containsExactly(new Glebe.Tilled(planting.lineage(), at(0, 0), Glebe.Tilling.RIPENED));
         assertThat(glebe.tilled()).isEmpty();
