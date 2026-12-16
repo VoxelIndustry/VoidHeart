@@ -34,6 +34,12 @@ import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
 import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
 import net.voxelindustry.voidheart.common.content.rune.RuneText;
 import net.voxelindustry.voidheart.common.content.rune.Litanies;
+import net.voxelindustry.voidheart.common.content.rune.LitanyLayout;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.voxelindustry.voidheart.common.content.rune.RuneForetelling;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import net.minecraft.world.item.ItemStack;
@@ -265,6 +271,23 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private boolean graphTab;
     private ResearchButton tableTabButton;
     private ResearchButton graphTabButton;
+    /** The pinned litany's card, in a slab of its own right of the table, or opened from its mark on the title where the screen leaves no room for that. */
+    private final LitanyCard litanyCard = new LitanyCard();
+    private ResearchButton   layButton;
+    /** Whether the screen holds the pinned litany's slab beside the table. */
+    private boolean          pinFits;
+    /** Whether the pinned litany's card is opened over the table from its mark, while it has no slab of its own. */
+    private boolean          pinOpen;
+    private @Nullable PinView pinView;
+    /** Where the pinned litany's card was last drawn, to take the clicks on it. */
+    private @Nullable Bounds pinDrawn;
+
+    /**
+     * The pinned litany against what lies on the table: the card to draw, what keeps it from being laid, and what to lay once nothing does.
+     */
+    private record PinView(LitanyCard.Model model, LitanyLayout.@Nullable Plan plan, List<Component> notes, boolean ready)
+    {
+    }
 
     public GravingScreen(GravingMenu menu, Inventory inventory, Component title)
     {
@@ -283,6 +306,9 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             foresight = new ForesightPane(font);
         tableTabButton = tabButton(Component.translatable(MODID + ".graving_screen.tab.table"), false);
         graphTabButton = tabButton(Component.translatable(MODID + ".graving_screen.complex"), true);
+        // Pressed by the card's own click handling, so it is not added as a widget the screen would press as well
+        layButton = new ResearchButton(0, 0, LitanyCard.WIDTH, 14, pressed -> { });
+        layButton.setMessage(Component.translatable(MODID + ".litany_pin.lay"));
         layout();
     }
 
@@ -626,6 +652,10 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             return true;
         if (foresight.wide())
             return true;
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && clickPin(event.x(), event.y()))
+            return true;
+        if (pinDrawn != null && pinDrawn.contains(event.x(), event.y()))
+            return true;
         if (tabbed && event.button() == InputConstants.MOUSE_BUTTON_LEFT)
             for (var tab : List.of(tableTabButton, graphTabButton))
                 if (tab.mouseClicked(event, doubleClick))
@@ -792,6 +822,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         if (tabbed)
         {
             hoardFits = false;
+            pinFits = false;
             foresightW = 0;
             leftPos = Math.max(0, (width - PANEL_W) / 2);
             topPos = Math.max(TAB_H + TAB_GAP, (height - PANEL_H + TAB_H + TAB_GAP) / 2);
@@ -807,24 +838,30 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
         topPos = (height - imageHeight) / 2;
         int graph = menu.onTablet() ? GRAPH_W + SIDE_GAP : 0;
         int hoard = menu.linked() ? SIDE_GAP + SIDE_W : 0;
+        int pin = PinnedPage.litany(minecraft) != null ? SIDE_GAP + LitanyCard.WIDTH : 0;
         int room = width - 2 * MARGIN - PANEL_W - graph;
-        if (hoard > 0 && room - hoard - SIDE_GAP >= FORESIGHT_MIN)
+        // The first of these the screen holds, each the Foresight's slab at its least, the pinned litany's and the hoard's stock: the pin is the work at
+        // hand, so it gives way last, then the Foresight shrinks to an icon, and the hoard's stock is left to the tablet's own label first of all
+        boolean[][] tries = { { true, true, true }, { true, true, false }, { false, true, true }, { false, true, false }, { true, false, true },
+                              { true, false, false }, { false, false, true }, { false, false, false } };
+        pinFits = false;
+        hoardFits = false;
+        foresightW = 0;
+        for (var choice : tries)
         {
-            hoardFits = true;
-            foresightW = Math.min(FORESIGHT_MAX, room - hoard - SIDE_GAP);
+            if (choice[1] && pin == 0 || choice[2] && hoard == 0)
+                continue;
+            int taken = (choice[1] ? pin : 0) + (choice[2] ? hoard : 0);
+            if (taken + (choice[0] ? SIDE_GAP + FORESIGHT_MIN : 0) > room)
+                continue;
+            pinFits = choice[1];
+            hoardFits = choice[2];
+            foresightW = choice[0] ? Math.min(FORESIGHT_MAX, room - taken - SIDE_GAP) : 0;
+            break;
         }
-        // Without room for both, the Foresight keeps the screen and the hoard's stock is left to the tablet's own label
-        else if (room - SIDE_GAP >= FORESIGHT_MIN)
-        {
-            hoardFits = false;
-            foresightW = Math.min(FORESIGHT_MAX, room - SIDE_GAP);
-        }
-        else
-        {
-            hoardFits = hoard > 0 && room >= hoard;
-            foresightW = 0;
-        }
-        int span = (foresightW > 0 ? foresightW + SIDE_GAP : 0) + graph + PANEL_W + (hoardFits ? hoard : 0);
+        if (pinFits)
+            pinOpen = false;
+        int span = (foresightW > 0 ? foresightW + SIDE_GAP : 0) + graph + PANEL_W + (hoardFits ? hoard : 0) + (pinFits ? pin : 0);
         spanLeft = Math.max(0, (width - span) / 2);
         leftPos = spanLeft + (foresightW > 0 ? foresightW + SIDE_GAP : 0) + graph;
         bakeForesight();
@@ -894,7 +931,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym)
     {
         if (showsTable())
-            graphics.text(font, font.plainSubstrByWidth(title.getString(), PANEL_W - 2 * PAD - (compactForesight() ? ForesightPane.ICON + 4 : 0)), PAD, TITLE_Y,
+            graphics.text(font, font.plainSubstrByWidth(title.getString(), PANEL_W - 2 * PAD - (compactForesight() ? ForesightPane.ICON + 4 : 0)
+                                                                                  - (pinMarked() ? ForesightPane.ICON + 4 : 0)), PAD, TITLE_Y,
                     KNOWN_COLOR, false);
     }
 
@@ -928,7 +966,337 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
             foresight.extractWide(graphics, width, height, shownForetelling, mouseX, mouseY);
             return;
         }
+        extractPin(graphics, mouseX, mouseY, partialTick);
         extractHovered(graphics, rune, mouseX, mouseY);
+    }
+
+    /** The pinned litany beside the table, as it would be laid on what lies there now, or its mark on the title while the screen leaves it no slab. */
+    private void extractPin(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+    {
+        pinDrawn = null;
+        var view = pinView();
+        if (view == null)
+        {
+            pinOpen = false;
+            return;
+        }
+        layButton.active = view.ready() && !awaitingTable();
+        layButton.visible = view.plan() == null || view.plan().status() != LitanyLayout.Status.LAID;
+        if (pinMarked())
+        {
+            var mark = pinMark();
+            int tint = pinOpen || mark.contains(mouseX, mouseY) ? 0xFFEDE6FF : ResearchScreen.FRONTIER_COLOR;
+            graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, mark.x(), mark.y(), ResearchItemPage.PIN_U, ResearchItemPage.ICON_V,
+                    ForesightPane.ICON, ForesightPane.ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, tint);
+        }
+        if (!pinFits && !(pinOpen && pinMarked()))
+            return;
+        int x;
+        int y;
+        if (pinFits)
+        {
+            x = leftPos + PANEL_W + SIDE_GAP + (showsHoard() ? SIDE_W + SIDE_GAP : 0);
+            y = topPos;
+        }
+        else
+        {
+            // Hung from its mark over the table, as far right as the screen lets it
+            var mark = pinMark();
+            x = Math.max(MARGIN, Math.min(width - MARGIN - LitanyCard.WIDTH, mark.x() + mark.width() - LitanyCard.WIDTH));
+            y = mark.y() + mark.height() + 2;
+            graphics.nextStratum();
+        }
+        int maxHeight = Math.min(PANEL_H, height - y - MARGIN);
+        // Once graved, there is nothing left to press
+        boolean laid = view.plan() != null && view.plan().status() == LitanyLayout.Status.LAID;
+        int drawn = litanyCard.extract(graphics, font, x, y, maxHeight, view.model(), shardStock(), view.notes(), laid ? null : layButton, mouseX, mouseY,
+                partialTick);
+        pinDrawn = new Bounds(x, y, LitanyCard.WIDTH, drawn);
+    }
+
+    /** Whether the pinned litany shows as a mark on the table's title, the screen leaving it no slab. */
+    private boolean pinMarked()
+    {
+        return showsTable() && !pinFits && PinnedPage.litany(minecraft) != null;
+    }
+
+    private Bounds pinMark()
+    {
+        int x = leftPos + PANEL_W - PAD - ForesightPane.ICON - (compactForesight() ? ForesightPane.ICON + 4 : 0);
+        return new Bounds(x, topPos + TITLE_Y - 1, ForesightPane.ICON, ForesightPane.ICON);
+    }
+
+    /** What the player has of each temper's shards: in the inventory, and with the hoard behind the table. */
+    private LitanyCard.Stock shardStock()
+    {
+        return new LitanyCard.Stock()
+        {
+            @Override
+            public int carried(Glyph temper)
+            {
+                return countCarried(stack -> GravingMenu.isShardOf(stack, temper.habit()));
+            }
+
+            @Override
+            public int reachable(Glyph temper)
+            {
+                return carried(temper) + menu.hoardShards(temper);
+            }
+        };
+    }
+
+    private int countCarried(java.util.function.Predicate<ItemStack> matches)
+    {
+        var inventory = minecraft.player.getInventory();
+        int count = 0;
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++)
+            if (matches.test(inventory.getItem(slot)))
+                count += inventory.getItem(slot).getCount();
+        return count;
+    }
+
+    /**
+     * The pinned litany as it stands against the table: laid out on what lies there, with what keeps it from being laid, or null with none pinned.
+     */
+    private @Nullable PinView pinView()
+    {
+        var model = PinnedPage.litany(minecraft);
+        if (model == null)
+            return null;
+        var rune = menu.rune();
+        if (rune == null)
+        {
+            var key = menu.workStack().isEmpty() ? "no_slate" : "slateless";
+            return new PinView(model, null, List.of(Component.translatable(MODID + ".litany_pin." + key).withColor(LACK_COLOR)), false);
+        }
+        // Worked out again only once the table, the litany or what the player holds toward it changes
+        int stock = stockDigest();
+        if (pinView != null && pinPlannedFor == model && rune.equals(pinPlanned) && pinStockSeen == stock)
+            return pinView;
+        var plan = LitanyLayout.plan(model.shape(), model.example(), rune);
+        var notes = new ArrayList<Component>();
+        switch (plan.status())
+        {
+            case LAID -> notes.add(Component.translatable(MODID + ".litany_pin.laid").withColor(ResearchScreen.KNOWN_COLOR));
+            case FOREIGN -> notes.add(Component.translatable(MODID + ".litany_pin.foreign").withColor(LACK_COLOR));
+            case CROWDED -> notes.add(Component.translatable(MODID + ".litany_pin.crowded").withColor(LACK_COLOR));
+            case TOO_SMALL -> notes.add((plan.smallest() == null
+                    ? Component.translatable(MODID + ".litany_pin.too_small.none")
+                    : Component.translatable(MODID + ".litany_pin.too_small", new ItemStack(RuneContent.slate(plan.smallest())).getHoverName())).withColor(LACK_COLOR));
+            case READY -> notes.addAll(lacking(plan.adding()));
+        }
+        var shown = plan.whole() != null ? plan.whole() : model.shown();
+        var view = new PinView(new LitanyCard.Model(model.id(), model.name(), model.shape(), model.example(), shown, model.crystals()), plan, notes,
+                plan.ready() && notes.isEmpty());
+        pinView = view;
+        pinPlannedFor = model;
+        pinPlanned = rune;
+        pinStockSeen = stock;
+        return view;
+    }
+
+    /** What the cached view was worked out from: the pinned litany, the rune on the table and the stock. */
+    private LitanyCard.@Nullable Model pinPlannedFor;
+    private @Nullable Rune             pinPlanned;
+    private int                        pinStockSeen;
+
+    /** A digest of what the price of laying it is judged against, so the warnings follow the inventory, tanks and hoard. */
+    private int stockDigest()
+    {
+        int hash = minecraft.player.getInventory().getTimesChanged();
+        hash = hash * 31 + menu.bearableStrain();
+        // On a tablet the weight is the whole complex's, which an edge drawn on the graph changes with the node's rune as it was
+        hash = hash * 31 + menu.weight();
+        hash = hash * 31 + menu.hoardInk();
+        for (var element : VIALS)
+            hash = (hash * 31 + menu.tank(element)) * 31 + menu.reserve(element);
+        for (var temper : Glyph.of(GlyphRole.TEMPER))
+            hash = hash * 31 + menu.hoardShards(temper);
+        for (int id = 0; id < net.voxelindustry.voidheart.common.content.rune.Glyphs.count(); id++)
+            hash = hash * 31 + (menu.knows(net.voxelindustry.voidheart.common.content.rune.Glyphs.byRawId(id)) ? 1 : 0);
+        return hash * 31 + (minecraft.player.isCreative() ? 1 : 0);
+    }
+
+    /**
+     * What keeps the glyphs from being laid, a line each: glyphs not yet learned, a weight past what the player bears, and what of the price is missing,
+     * the ink, each element's essence and each habit's shards counted together as the table would take them one after another.
+     */
+    private List<Component> lacking(List<Rune.Placement> adding)
+    {
+        var lines = new ArrayList<Component>();
+        var unknown = adding.stream().map(Rune.Placement::glyph).filter(glyph -> !menu.knows(glyph)).map(RuneText::name).toList();
+        if (!unknown.isEmpty())
+            lines.add(Component.translatable(MODID + ".litany_pin.unknown", joined(unknown)).withColor(LACK_COLOR));
+        int weight = adding.stream().mapToInt(placement -> placement.glyph().weight()).sum();
+        if (menu.weight() + weight > menu.bearableStrain())
+            lines.add(Component.translatable(MODID + ".litany_pin.strain").withColor(LACK_COLOR));
+        if (minecraft.player.isCreative())
+            return lines;
+
+        int ink = 0;
+        var essence = new LinkedHashMap<Glyph, Integer>();
+        var shards = new LinkedHashMap<Glyph, Integer>();
+        for (var placement : adding)
+        {
+            var glyph = placement.glyph();
+            var cost = RuneBalance.cost(glyph);
+            switch (cost.payment())
+            {
+                case INK -> ink += cost.amount();
+                case ESSENCE -> essence.merge(glyph, cost.amount(), Integer::sum);
+                case SHARD -> shards.merge(glyph, cost.amount(), Integer::sum);
+                case CORRUPTION -> { }
+            }
+        }
+        var missing = new ArrayList<Component>();
+        int inkHeld = countCarried(stack -> stack.is(RuneContent.GRAVING_INK)) + menu.hoardInk();
+        if (ink > inkHeld)
+            missing.add(Component.translatable(MODID + ".litany_pin.lacking.ink", ink - inkHeld));
+        for (Map.Entry<Glyph, Integer> entry : essence.entrySet())
+        {
+            int held = menu.tank(entry.getKey()) + menu.reserve(entry.getKey());
+            if (entry.getValue() > held)
+                missing.add(Component.translatable(MODID + ".litany_pin.lacking.essence", entry.getValue() - held, RuneText.name(entry.getKey())));
+        }
+        var stock = shardStock();
+        for (Map.Entry<Glyph, Integer> entry : shards.entrySet())
+        {
+            int held = stock.reachable(entry.getKey());
+            if (entry.getValue() > held)
+                missing.add(Component.translatable(MODID + ".litany_pin.lacking.shard", entry.getValue() - held,
+                        Component.translatable(entry.getKey().habit().translationKey())));
+        }
+        if (!missing.isEmpty())
+            lines.add(Component.translatable(MODID + ".litany_pin.lacking", joined(missing)).withColor(LACK_COLOR));
+        return lines;
+    }
+
+    private static Component joined(List<Component> parts)
+    {
+        var joined = Component.empty();
+        for (int index = 0; index < parts.size(); index++)
+            joined.append(index == 0 ? Component.empty() : Component.literal(", ")).append(parts.get(index));
+        return joined;
+    }
+
+    /** Lays every glyph the pinned litany still lacks, each as its own press, so the server judges and takes the price of each as it would by hand. */
+    private void layPinned()
+    {
+        var view = pinView();
+        if (view == null || !view.ready() || view.plan() == null || awaitingTable())
+            return;
+        var design = menu.design();
+        int node = menu.selected();
+        for (var placement : view.plan().adding())
+        {
+            if (menu.onTablet())
+                pressServer(GravingMenu.placeOnNode(placement.glyph(), placement.x(), placement.y(), placement.rotation(), node, design));
+            else
+                pressServer(GravingMenu.placeButton(placement.glyph(), placement.x(), placement.y(), placement.rotation()));
+        }
+        picked = null;
+        // Laid as one, it is not offered again until the table answers, or a moment passes with the slate as it was, every glyph refused
+        laidOn = menu.rune();
+        laidAt = Util.getMillis();
+        pinView = null;
+        AbstractWidget.playButtonClickSound(minecraft.getSoundManager());
+    }
+
+    /** The slate the pinned litany was last laid on and when, so its plate waits for the table's answer rather than sending the glyphs again. */
+    private @Nullable Rune laidOn;
+    private long           laidAt;
+    private static final long LAID_WAIT_MILLIS = 1000;
+
+    private boolean awaitingTable()
+    {
+        return laidOn != null && laidOn.equals(menu.rune()) && Util.getMillis() - laidAt < LAID_WAIT_MILLIS;
+    }
+
+    /**
+     * A click on the pinned litany: its mark opens or closes the card, the card's pin unpins it and its plate lays it. A click elsewhere closes a card opened
+     * over the table and goes on.
+     *
+     * @return whether the click was the pin's
+     */
+    private boolean clickPin(double mouseX, double mouseY)
+    {
+        if (PinnedPage.litany(minecraft) == null)
+            return false;
+        if (pinMarked() && pinMark().contains(mouseX, mouseY))
+        {
+            pinOpen = !pinOpen;
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, pinOpen ? 1.2F : 0.9F));
+            return true;
+        }
+        if (pinDrawn == null || !pinDrawn.contains(mouseX, mouseY))
+        {
+            pinOpen = false;
+            return false;
+        }
+        if (litanyCard.overPin(mouseX, mouseY))
+        {
+            PinnedPage.unpin();
+            pinOpen = false;
+            pinView = null;
+            layout();
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.8F));
+        }
+        else if (layButton.visible && layButton.active && layButton.isMouseOver(mouseX, mouseY))
+            layPinned();
+        return true;
+    }
+
+    /** The pinned litany's card as last drawn, for tests: where it stands, its plate's middle and whether that plate may be pressed. */
+    public boolean pinShown()
+    {
+        return pinDrawn != null;
+    }
+
+    /** The middle of the pin's mark on the card as last drawn, which unpins it. */
+    public int[] pinUnpinPosition()
+    {
+        return litanyCard.pinPosition();
+    }
+
+    public int[] layPosition()
+    {
+        return new int[] { layButton.getX() + layButton.getWidth() / 2, layButton.getY() + layButton.getHeight() / 2 };
+    }
+
+    public boolean layReady()
+    {
+        var view = pinView();
+        return view != null && view.ready();
+    }
+
+    public List<Component> pinNotes()
+    {
+        var view = pinView();
+        return view == null ? List.of() : view.notes();
+    }
+
+    public int @Nullable [] pinMarkPosition()
+    {
+        if (!pinMarked())
+            return null;
+        var mark = pinMark();
+        return new int[] { mark.x() + mark.width() / 2, mark.y() + mark.height() / 2 };
+    }
+
+    public int @Nullable [] pinCellPosition(int cellX, int cellY)
+    {
+        return litanyCard.cellCenter(cellX, cellY);
+    }
+
+    public int @Nullable [] pinCrystalPosition()
+    {
+        return litanyCard.crystalCenter();
+    }
+
+    /** The tooltip the pinned litany's card shows at this point, for tests. */
+    public List<Component> pinTooltip(double mouseX, double mouseY)
+    {
+        return pinDrawn != null && pinDrawn.contains(mouseX, mouseY) ? litanyCard.tooltip(mouseX, mouseY) : List.of();
     }
 
     /** The menu's slots belong to the table, so while the graph shows in its place they neither draw nor answer the pointer. */
@@ -942,7 +1310,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     @Override
     protected boolean isHovering(int x, int y, int width, int height, double mouseX, double mouseY)
     {
-        return showsTable() && super.isHovering(x, y, width, height, mouseX, mouseY);
+        // The pinned litany's card opened over the table hides the slots under it, so they neither light, name their item nor take keys
+        return showsTable() && !(pinDrawn != null && pinDrawn.contains(mouseX, mouseY)) && super.isHovering(x, y, width, height, mouseX, mouseY);
     }
 
     /** Whether the table shows: always, unless a narrow screen's tabs show the tablet's graph instead. */
@@ -969,6 +1338,8 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top)
     {
         if (foresight.wide())
+            return false;
+        if (pinDrawn != null && pinDrawn.contains(mouseX, mouseY))
             return false;
         if (showsForesight())
         {
@@ -1633,6 +2004,22 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
 
     private void extractHovered(GuiGraphicsExtractor graphics, @Nullable Rune rune, int mouseX, int mouseY)
     {
+        if (pinDrawn != null && pinDrawn.contains(mouseX, mouseY))
+        {
+            var lines = litanyCard.tooltip(mouseX, mouseY);
+            if (lines.isEmpty() && layButton.visible && layButton.isMouseOver(mouseX, mouseY) && !layButton.active)
+                lines = pinNotes().isEmpty() ? List.of() : List.of(Component.translatable(MODID + ".litany_pin.lay.blocked").withColor(LACK_COLOR));
+            if (!lines.isEmpty())
+                ResearchScreen.wrappedTooltip(graphics, font, lines, mouseX, mouseY);
+            return;
+        }
+        if (pinMarked() && pinMark().contains(mouseX, mouseY))
+        {
+            var model = PinnedPage.litany(minecraft);
+            if (model != null)
+                ResearchScreen.wrappedTooltip(graphics, font, List.of(model.name(), Component.translatable(MODID + ".litany_pin.mark").withColor(MUTED_COLOR)), mouseX, mouseY);
+            return;
+        }
         var chip = chipUnder(mouseX, mouseY);
         // Only a palette chip says what of its price is lacking: a laid glyph is already paid for
         var lacking = chip != null && !menu.canAfford(chip) ? lacking(chip) : null;
