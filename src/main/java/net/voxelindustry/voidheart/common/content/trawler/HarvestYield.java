@@ -72,7 +72,7 @@ public record HarvestYield(int threads, int ideas, int sparks, int breakthroughs
         return roll < TrawlBalance.strandChance(depth) ? 1 : 0;
     }
 
-    /** The wild growth each theme's bubbles hold, whose scion a harvest may give; none for a theme with no flora. */
+    /** The wild growth each theme's bubbles hold, whose scion a harvest may give. */
     public static List<WildStock.Source> flora(DungeonTheme theme)
     {
         return switch (theme)
@@ -81,7 +81,16 @@ public record HarvestYield(int threads, int ideas, int sparks, int breakthroughs
             case MYCOSIS -> List.of(WildStock.Source.EMBER_MYCELIUM, WildStock.Source.SPORE_PUFFBALL);
             case DEPTHS -> List.of(WildStock.Source.STILL_KELP, WildStock.Source.DRIFT_ALGAE, WildStock.Source.STILL_ANEMONE, WildStock.Source.TUBE_WORMS,
                     WildStock.Source.GLOW_ALGAE, WildStock.Source.LUMEN_CORAL);
-            default -> List.of();
+            case CATHEDRAL -> List.of(WildStock.Source.NAVE_IVY);
+            case FOUNDRY -> List.of(WildStock.Source.CLINKER_MOSS);
+            case PALACE -> List.of(WildStock.Source.GILT_CLOVER);
+            case TEMPLE -> List.of(WildStock.Source.CENSER_WEED);
+            case RIME -> List.of(WildStock.Source.RIME_LICHEN);
+            case GLASSED -> List.of(WildStock.Source.CINDER_RUSH);
+            case SALT_PITS -> List.of(WildStock.Source.BRINE_WORT);
+            case GEODE -> List.of(WildStock.Source.GEODE_MOSS);
+            case THEATRE -> List.of(WildStock.Source.CURTAIN_VINE);
+            case MONASTERY -> List.of(WildStock.Source.CLOISTER_BALM);
         };
     }
 

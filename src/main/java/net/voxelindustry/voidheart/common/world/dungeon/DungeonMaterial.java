@@ -212,6 +212,8 @@ public enum DungeonMaterial
     // Mycosis Hell: a puffball that bursts into a cloud of spores, and floor of ember-veined mycelium that catches and creeps
     SPORE_PUFFBALL,
     EMBER_CARPET,
+    // The wild growth of a theme with no flora of its own, a patch clinging to stone, each theme's palette giving its own
+    WILD_GROWTH,
 
     AZURIUM_SMALL,
     AZURIUM_MEDIUM,
@@ -249,7 +251,7 @@ public enum DungeonMaterial
                  CORAL_GROWTH, GLOW_ALGAE, BARNACLE, ANEMONE, KELP, KELP_TIP, DRIFT_ALGAE, DRIFT_ALGAE_TIP, RIME_CRUST, CRAB_MOUND_SMALL, CRAB_MOUND_MEDIUM,
                  RAIL, RAIL_SLOPE, TRIP_HOOK, TRIPWIRE, LADDER, FIREDAMP_LAMP,
                  SPIKES_AZURIUM, SPIKES_RUBRUM,
-                 LITTER, SNARE_ROOT -> true;
+                 LITTER, SNARE_ROOT, WILD_GROWTH -> true;
             default -> false;
         };
     }
@@ -281,7 +283,7 @@ public enum DungeonMaterial
                  CLUSTER_AZURIUM, CLUSTER_RUBRUM, CLUSTER_AZURIUM_HABITED, CLUSTER_RUBRUM_HABITED, RESONANT_AZURIUM, RESONANT_RUBRUM, SINGING_AZURIUM, SINGING_RUBRUM,
                  SPIKES_AZURIUM, SPIKES_RUBRUM,
                  LIFT_WINCH, CHANDELIER, LIMELIGHT, SEAT, ORGAN, ORGAN_PIPES, MUSIC_STAND, FOOTLIGHT, SCENERY_FLAT, TRUNK, ROPES, SANDBAG, ROPE_CLEAT, WINCH,
-                 DRESSING_TABLE, MIRROR, COSTUME_RACK, DRESS_FORM, CANDELABRA, SCONCE, LITTER, BROKEN_LANCET, VOTIVE_RACK, SNARE_ROOT, SPORE_PUFFBALL,
+                 DRESSING_TABLE, MIRROR, COSTUME_RACK, DRESS_FORM, CANDELABRA, SCONCE, LITTER, BROKEN_LANCET, VOTIVE_RACK, SNARE_ROOT, SPORE_PUFFBALL, WILD_GROWTH,
                  AZURIUM_SMALL, AZURIUM_MEDIUM, AZURIUM_LARGE, RUBRUM_SMALL, RUBRUM_MEDIUM, RUBRUM_LARGE, MEMORIAM_SMALL, MEMORIAM_MEDIUM, MEMORIAM_LARGE -> false;
             default -> true;
         };

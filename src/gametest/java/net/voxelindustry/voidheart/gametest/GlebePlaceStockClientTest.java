@@ -160,6 +160,85 @@ public class GlebePlaceStockClientTest implements FabricClientGameTest
             world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
             for (var growth : new PlaceGrowth[] { PlaceGrowth.STRAND_WRACK, PlaceGrowth.BLOOD_RUSHES })
                 shores(context, world, server, growth);
+
+            // Each armillary theme with no flora of its own grows its own weed in its rooms
+            for (var theme : net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme.values())
+            {
+                var growth = net.voxelindustry.voidheart.common.world.dungeon.DungeonWeeds.growthOf(theme);
+                if (growth == null)
+                    continue;
+                var size = theme.comesIn(net.voxelindustry.voidheart.common.world.dungeon.DungeonSize.SMALL) ? "small" : "medium";
+                server.runCommand("execute as @a run voidheart dungeon open " + size + "_" + theme.getSerializedName() + " 2");
+                context.waitTicks(40);
+                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                var block = GlebeContent.PLACE_GROWTHS.get(growth);
+                BlockPos[] grew = new BlockPos[1];
+                waitFor(context, server, CHUNK_TIMEOUT_TICKS, () -> "the " + theme.getSerializedName() + " bubble should grow its " + growth.id + ": "
+                        + server.computeOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    var address = net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress.at(player.getBlockX(), player.getBlockZ());
+                    if (address == null)
+                        return "the player stands in no bubble, in " + player.level().dimension() + " at " + player.blockPosition();
+                    var grid = net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons.plan(minecraft.getLevel(net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons.WORLD_KEY).getSeed(), address).grid();
+                    int cells = 0;
+                    for (int x = 0; x < grid.width; x++)
+                        for (int y = 0; y < grid.height; y++)
+                            for (int z = 0; z < grid.depth; z++)
+                                if (grid.material(x, y, z) == net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.WILD_GROWTH)
+                                    cells++;
+                    return address + " plans " + cells + " patches; player at " + player.blockPosition();
+                }), minecraft ->
+                {
+                    var level = minecraft.getLevel(net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons.WORLD_KEY);
+                    var player = player(minecraft);
+                    var address = net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress.at(player.getBlockX(), player.getBlockZ());
+                    if (address == null)
+                        return false;
+                    // The patch the plan lays nearest the player, once its chunk is loaded
+                    var grid = net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons.plan(level.getSeed(), address).grid();
+                    var origin = address.origin();
+                    BlockPos nearest = null;
+                    for (int x = 0; x < grid.width; x++)
+                        for (int y = 0; y < grid.height; y++)
+                            for (int z = 0; z < grid.depth; z++)
+                                if (grid.material(x, y, z) == net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial.WILD_GROWTH)
+                                {
+                                    var at = origin.offset(x, y, z);
+                                    if (nearest == null || at.distSqr(player.blockPosition()) < nearest.distSqr(player.blockPosition()))
+                                        nearest = at;
+                                }
+                    if (nearest == null)
+                        return false;
+                    player.teleportTo(nearest.getX() + 0.5, nearest.getY() + 1, nearest.getZ() + 0.5);
+                    if (level.isLoaded(nearest) && level.getBlockState(nearest).is(block))
+                        grew[0] = nearest;
+                    return grew[0] != null;
+                });
+                var pos = grew[0];
+                var face = server.computeOnServer(minecraft ->
+                {
+                    var state = minecraft.getLevel(net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons.WORLD_KEY).getBlockState(pos);
+                    for (var direction : net.minecraft.core.Direction.values())
+                    {
+                        if (net.minecraft.world.level.block.MultifaceBlock.hasFace(state, direction))
+                            return direction;
+                    }
+                    return net.minecraft.core.Direction.DOWN;
+                });
+                server.runCommand("execute in voidheart:dungeons run tp @a " + aimedPose(pos.getX() + 0.5 - face.getStepX() * 2 + (face.getAxis().isVertical() ? 1.5 : 0),
+                        pos.getY() + (face == net.minecraft.core.Direction.DOWN ? 0.4 : -0.6), pos.getZ() + 0.5 - face.getStepZ() * 2 + (face.getAxis().isVertical() ? 1.5 : 0),
+                        pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5));
+                server.runOnServer(minecraft ->
+                {
+                    var player = player(minecraft);
+                    player.getAbilities().flying = true;
+                    player.onUpdateAbilities();
+                });
+                context.waitTicks(20);
+                context.takeScreenshot("glebe-place-" + growth.id);
+                cut(context, server, minecraft -> minecraft.getLevel(net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons.WORLD_KEY), pos, growth);
+            }
         }
     }
 

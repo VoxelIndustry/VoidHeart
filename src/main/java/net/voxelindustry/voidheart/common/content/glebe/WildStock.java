@@ -61,7 +61,17 @@ public final class WildStock
         WELL_FERN(Allele.SAP, Allele.STALK, Allele.LIGHT),
         CONDENSATE_MOSS(Allele.NOURISHING, Allele.WATER, Allele.FIXED),
         STRAND_WRACK(Allele.OVERGROWS, Allele.DRIFTING, Allele.SEEP),
-        BLOOD_RUSHES(Allele.PARASITIC, Allele.SEEP, Allele.THORNED);
+        BLOOD_RUSHES(Allele.PARASITIC, Allele.SEEP, Allele.THORNED),
+        NAVE_IVY(Allele.ESSENCE, Allele.CREEPER, Allele.LIGHT),
+        CLINKER_MOSS(Allele.SAP, Allele.RHIZOME, Allele.DARK),
+        GILT_CLOVER(Allele.CANOPY, Allele.FRUIT, Allele.HOLDS),
+        CENSER_WEED(Allele.SOPORIFIC, Allele.BUD, Allele.SPORES),
+        RIME_LICHEN(Allele.THORNED, Allele.SESSILE, Allele.FIXED),
+        CINDER_RUSH(Allele.WILD, Allele.STALK, Allele.CARRION),
+        BRINE_WORT(Allele.HUNGRY, Allele.ROOT, Allele.WATER),
+        GEODE_MOSS(Allele.SESSILE, Allele.LEY, Allele.GLOW),
+        CURTAIN_VINE(Allele.OVERGROWS, Allele.CREEPER, Allele.DARK),
+        CLOISTER_BALM(Allele.NOURISHING, Allele.RUNNER, Allele.SAP);
 
         /** Whether its carried slot may hold any allele breeding gives, not only what weeds carry. */
         public final boolean rare;

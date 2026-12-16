@@ -376,7 +376,7 @@ public final class PalaceHazards
         for (int y = room.minY() - FLOOR_REACH + 1; y <= room.minY() + FLOOR_REACH + 1; y++)
         {
             if (isStandable(x, y, z) && grid.isInside(x, y + 2, z) && grid.material(x, y + 2, z).isOpen() && !safe.test(x, y + 2, z)
-                    && farFromEntry(x, y, z) && clearOfMobs(x, y, z))
+                    && farFromEntry(x, y, z) && Math.abs(x - entry[0]) + Math.abs(z - entry[2]) > CELL && clearOfMobs(x, y, z))
                 return y;
         }
         return Integer.MIN_VALUE;
