@@ -43,6 +43,13 @@
           "model": "voidheart:item/azurium_shard_still"
         },
         "when": "still"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/azurium_shard_verdant"
+        },
+        "when": "verdant"
       }
     ],
     "component": "voidheart:crystal_habit",

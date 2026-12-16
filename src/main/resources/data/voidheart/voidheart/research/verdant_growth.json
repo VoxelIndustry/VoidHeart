@@ -1,0 +1,19 @@
+{
+  "tier": 3,
+  "constellation": "crystallography",
+  "icon": "voidheart:large_azurium_bundle",
+  "insight_cost": 30,
+  "knowledge_cost": 2400,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:fed_growth"
+  ],
+  "hidden_until": [
+    "voidheart:lammas"
+  ],
+  "glyphs": [
+    "verdant"
+  ],
+  "unlocks": [],
+  "recipes": []
+}

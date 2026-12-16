@@ -151,7 +151,8 @@ final class LevelGlebeGround implements GlebeGround
             case LIGHT -> light(pos) >= LIGHT_FEED;
             case DARK -> light(pos) <= DARK_FEED;
             case WATER -> nearWater(pos);
-            case LEY -> LeyTopology.get(level).map(topology -> !topology.attachment(pos.getX(), pos.getZ()).isNone()).orElse(false);
+            case LEY -> LeyTopology.get(level).map(topology -> !topology.attachment(pos.getX(), pos.getZ()).isNone()).orElse(false)
+                        || net.voxelindustry.voidheart.common.energy.grid.VoidGrid.inVerdantField(level, pos);
             case VOID -> state.voidDraw().met(level, position);
             case SEEP -> VoidFissures.strengthAt(level, pos) > 0;
             case CARRION -> state.carrionNear(pos, level.getGameTime());

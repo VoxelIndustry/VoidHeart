@@ -109,7 +109,7 @@ public final class RuneText
     /** Whether a temper takes something in return for what it gives, beyond its weight. */
     public static boolean hasCost(Glyph temper)
     {
-        return temper != Glyph.WRUNG && temper != Glyph.CLEAR;
+        return temper != Glyph.WRUNG && temper != Glyph.CLEAR && temper != Glyph.VERDANT;
     }
 
     /**

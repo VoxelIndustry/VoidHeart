@@ -64,7 +64,9 @@ public enum BuiltInGlyph implements StringRepresentable
     TEETH(GlyphRole.TEMPER, "#..", "##.", ".##"),
 
     // Taught by the Glebe, last so the script of every glyph before it stays as it was: answers what befalls the glebe its face watches
-    TILTH(GlyphRole.TRIGGER, ".#", "##");
+    TILTH(GlyphRole.TRIGGER, ".#", "##"),
+    // Taught with the Verdant habit's growth: every harm it lands roots its target a moment
+    VERDANT(GlyphRole.TEMPER, CrystalHabit.VERDANT, ".#", "##", "#.");
 
     
 

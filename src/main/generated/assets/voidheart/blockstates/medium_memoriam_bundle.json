@@ -32,6 +32,10 @@
       "model": "voidheart:block/medium_memoriam_bundle",
       "x": 180
     },
+    "facing=down,habit=verdant": {
+      "model": "voidheart:block/medium_memoriam_bundle",
+      "x": 180
+    },
     "facing=down,habit=wrung": {
       "model": "voidheart:block/medium_memoriam_bundle_wrung",
       "x": 180
@@ -76,6 +80,11 @@
       "x": 90,
       "y": 90
     },
+    "facing=east,habit=verdant": {
+      "model": "voidheart:block/medium_memoriam_bundle",
+      "x": 90,
+      "y": 90
+    },
     "facing=east,habit=wrung": {
       "model": "voidheart:block/medium_memoriam_bundle_wrung",
       "x": 90,
@@ -110,6 +119,10 @@
       "x": 90
     },
     "facing=north,habit=still": {
+      "model": "voidheart:block/medium_memoriam_bundle",
+      "x": 90
+    },
+    "facing=north,habit=verdant": {
       "model": "voidheart:block/medium_memoriam_bundle",
       "x": 90
     },
@@ -157,6 +170,11 @@
       "x": 90,
       "y": 180
     },
+    "facing=south,habit=verdant": {
+      "model": "voidheart:block/medium_memoriam_bundle",
+      "x": 90,
+      "y": 180
+    },
     "facing=south,habit=wrung": {
       "model": "voidheart:block/medium_memoriam_bundle_wrung",
       "x": 90,
@@ -184,6 +202,9 @@
       "model": "voidheart:block/medium_memoriam_bundle"
     },
     "facing=up,habit=still": {
+      "model": "voidheart:block/medium_memoriam_bundle"
+    },
+    "facing=up,habit=verdant": {
       "model": "voidheart:block/medium_memoriam_bundle"
     },
     "facing=up,habit=wrung": {
@@ -225,6 +246,11 @@
       "y": 270
     },
     "facing=west,habit=still": {
+      "model": "voidheart:block/medium_memoriam_bundle",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,habit=verdant": {
       "model": "voidheart:block/medium_memoriam_bundle",
       "x": 90,
       "y": 270

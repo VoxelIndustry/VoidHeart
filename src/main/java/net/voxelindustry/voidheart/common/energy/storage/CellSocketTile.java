@@ -49,6 +49,8 @@ public class CellSocketTile extends TileBase implements HarmDrinker, IVoidHolder
     private Activity  activity = Activity.IDLE;
     private long      syncedCharge;
     private long      wrungBank;
+    /** Whether a glebe grows near enough to feed a Verdant cell, looked for every {@link RubrumBalance#VERDANT_TICKS}. Not saved. */
+    private boolean   glebeNear;
 
     // Server only
     /** Whether the socket was powered at its last tick, read by the grid drawing on it between ticks. */
@@ -86,9 +88,21 @@ public class CellSocketTile extends TileBase implements HarmDrinker, IVoidHolder
         if (!wrung)
             wrungBank = 0;
 
+        if (habit != CrystalHabit.VERDANT || cell.isEmpty())
+            glebeNear = false;
+        else if (Math.floorMod(level.getGameTime() + worldPosition.hashCode(), RubrumBalance.VERDANT_TICKS) == 0)
+            glebeNear = CellHabits.glebeNear(level, worldPosition);
+
         if (!cell.isEmpty())
         {
             var charge = RubrumCellItem.charge(cell);
+            var trickled = CellHabits.trickle(habit, glebeNear, charge);
+            if (trickled > 0)
+            {
+                charge += trickled;
+                RubrumCellItem.setCharge(cell, charge);
+                setChanged();
+            }
             var drunk = CellHabits.drink(wrungBank, charge);
             if (drunk > 0)
             {

@@ -47,4 +47,14 @@ class CellHabitsTest
         assertThat(CellHabits.drink(banked, RubrumBalance.CELL_CAPACITY - 5)).as("never past the cell's capacity").isEqualTo(5);
         assertThat(CellHabits.drink(banked, RubrumBalance.CELL_CAPACITY)).isZero();
     }
+
+    @Test
+    void aVerdantCellTricklesOnlyWithAGlebeNear()
+    {
+        assertThat(CellHabits.trickle(CrystalHabit.VERDANT, true, 0)).isEqualTo(RubrumBalance.VERDANT_TRICKLE);
+        assertThat(CellHabits.trickle(CrystalHabit.VERDANT, false, 0)).isZero();
+        assertThat(CellHabits.trickle(CrystalHabit.STILL, true, 0)).isZero();
+        assertThat(CellHabits.trickle(CrystalHabit.VERDANT, true, RubrumBalance.CELL_CAPACITY - 1)).as("never past the cell's capacity").isEqualTo(1);
+        assertThat(RubrumBalance.VERDANT_TRICKLE).as("far below what a socket moves").isLessThan(RubrumBalance.CELL_SOCKET_RATE / 4);
+    }
 }

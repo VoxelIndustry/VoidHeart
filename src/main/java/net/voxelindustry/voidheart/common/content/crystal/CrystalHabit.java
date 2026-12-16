@@ -25,7 +25,8 @@ public enum CrystalHabit implements StringRepresentable
     SCOURED("scoured", ChatFormatting.WHITE, EnumSet.of(AZURIUM, RUBRUM, MEMORIAM)),
     SEARING("searing", ChatFormatting.GOLD, EnumSet.of(AZURIUM, RUBRUM)),
     STILL("still", ChatFormatting.DARK_AQUA, EnumSet.of(AZURIUM, RUBRUM)),
-    WRUNG("wrung", ChatFormatting.RED, EnumSet.of(RUBRUM, MEMORIAM));
+    WRUNG("wrung", ChatFormatting.RED, EnumSet.of(RUBRUM, MEMORIAM)),
+    VERDANT("verdant", ChatFormatting.GREEN, EnumSet.of(AZURIUM, RUBRUM));
 
     public static final Codec<CrystalHabit> CODEC = StringRepresentable.fromEnum(CrystalHabit::values);
 

@@ -109,6 +109,14 @@ public enum PylonBundle
         return CrystalBundles.habitOf(level.getBlockState(bundle)) == CrystalHabit.DEEP;
     }
 
+    /**
+     * Whether the bundle at that position grew Verdant, so glebes in its field are fed as if on a ley line.
+     */
+    public static boolean isVerdant(BlockGetter level, BlockPos bundle)
+    {
+        return CrystalBundles.habitOf(level.getBlockState(bundle)) == CrystalHabit.VERDANT;
+    }
+
     public static boolean isScoured(BlockGetter level, BlockPos bundle)
     {
         return CrystalBundles.habitOf(level.getBlockState(bundle)) == CrystalHabit.SCOURED;

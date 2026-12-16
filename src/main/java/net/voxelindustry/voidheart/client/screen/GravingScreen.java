@@ -216,6 +216,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
     private static final int TRIGGER_RGB    = 0xA899BC;
     private static final int TARGET_RGB     = 0x7CE8D6;
     private static final int SEARING_RGB    = 0xF2A65A;
+    private static final int VERDANT_RGB    = 0x8FC46A;
     private static final int STILL_RGB      = 0x5FB8C8;
     private static final int WRUNG_RGB      = 0xE0574F;
     private static final int DEEP_RGB       = 0x8E6BE8;
@@ -419,6 +420,7 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                 case DEEP -> DEEP_RGB;
                 case SCOURED -> SCOURED_RGB;
                 case CLEAR -> CLEAR_RGB;
+                case VERDANT -> VERDANT_RGB;
                 case null -> glyph.temper() != null ? glyph.temper().rgb() : FOULED_RGB;
                 default -> FOULED_RGB;
             };

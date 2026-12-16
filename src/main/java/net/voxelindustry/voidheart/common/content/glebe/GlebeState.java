@@ -180,6 +180,37 @@ public final class GlebeState extends SavedData
         return count;
     }
 
+    /**
+     * Whether a ripe cell stands within a radius of a point, fed where it grows, of a strain that doesn't live on seep, as a Crystal Cradle among a
+     * glebe looks for one to teach its crystal Verdant. A level glebes never grow in has none.
+     */
+    public static boolean ripeAndFedNear(ServerLevel level, BlockPos centre, float radius)
+    {
+        if (!growsIn(level) || !(radius > 0))
+            return false;
+        var state = get(level);
+        var ground = new LevelGlebeGround(level, state);
+        double reachSq = (double) radius * radius;
+        for (var planting : state.glebe.plantings())
+        {
+            var feed = planting.genome().expressed(Locus.FEED);
+            if (feed == Allele.SEEP)
+                continue;
+            for (long position : planting.cells())
+            {
+                double dx = BlockPos.getX(position) - centre.getX();
+                double dy = BlockPos.getY(position) - centre.getY();
+                double dz = BlockPos.getZ(position) - centre.getZ();
+                if (dx * dx + dy * dy + dz * dz > reachSq)
+                    continue;
+                var cell = state.glebe.cell(position);
+                if (cell != null && cell.stage() == Glebe.Stage.RIPE && ground.fed(position, feed))
+                    return true;
+            }
+        }
+        return false;
+    }
+
     public @Nullable UUID ownerOf(int lineage)
     {
         return owners.get(lineage);

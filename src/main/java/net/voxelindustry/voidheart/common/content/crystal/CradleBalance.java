@@ -47,6 +47,9 @@ public final class CradleBalance
 
     /** How often a cradle reads the seep it stands in. */
     public static final int SEEP_TICKS = 10;
+    /** How near a ripe, fed glebe cell must stand to a cradle to teach its crystal Verdant, and how often the cradle looks for one. */
+    public static final float VERDANT_RADIUS = 2.5F;
+    public static final int   VERDANT_TICKS  = 40;
 
     private CradleBalance()
     {

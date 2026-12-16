@@ -49,6 +49,7 @@ public final class HabitEffects
                 case SCOURED -> List.of(new Effect("pylon", MODID + ".habit.scoured.holds"));
                 case SEARING -> List.of(new Effect("construct", MODID + ".habit.searing.gives"), new Effect("construct", MODID + ".habit.searing.shut"));
                 case STILL -> List.of(new Effect("construct", MODID + ".habit.still.takes"), new Effect("construct", MODID + ".habit.still.shut"));
+                case VERDANT -> List.of(new Effect("pylon", MODID + ".habit.verdant.ley"));
                 default -> List.of();
             };
             case RUBRUM -> switch (habit)
@@ -58,6 +59,7 @@ public final class HabitEffects
                 case SEARING -> List.of(new Effect("cell", MODID + ".habit.searing.burst"));
                 case STILL -> List.of(new Effect("cell", MODID + ".habit.still.reserve"), new Effect("cell", MODID + ".habit.still.keeps"));
                 case WRUNG -> List.of(new Effect("cell", MODID + ".habit.wrung.drinks"));
+                case VERDANT -> List.of(new Effect("cell", MODID + ".habit.verdant.trickles"));
                 default -> List.of();
             };
             case MEMORIAM -> switch (habit)
