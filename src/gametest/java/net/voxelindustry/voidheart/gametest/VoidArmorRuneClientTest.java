@@ -231,7 +231,7 @@ public class VoidArmorRuneClientTest implements FabricClientGameTest
         expect(server.computeOnServer(minecraft -> living(minecraft, zombie).hasEffect(RuneContent.STILLED)),
                 "A zombie's hit should answer the Wound mount and still it");
         long cost = before - charge(server);
-        long price = ArmorDrain.runeCost(RuneBalance.castCost(WOUND));
+        long price = ArmorDrain.mountPrice(WOUND);
         expect(cost >= price && cost < price + 500, "The Wound mount should cost the frame " + price + ", cost " + cost);
         clearScene(server);
         context.waitTicks(5);

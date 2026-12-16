@@ -307,12 +307,13 @@ public final class RuneForetelling
             // A litany it is laid as sizes the staff, but here it answers as its glyphs and draws their cost
             case STAFF -> Component.translatable(KEY + "cost.staff", cost, RuneBalance.staffCapacity(Math.max(cost, litanyDemand)) / Math.max(1, cost),
                     seconds(RuneBalance.cooldown(rune)));
-            case WEAPON -> Component.translatable(KEY + "cost.weapon", cost, RuneBalance.WEAPON_CHARGE / Math.max(1, cost));
-            case ARMOR -> Component.translatable(KEY + "cost.armor", cost, RuneBalance.ARMOR_CHARGE / Math.max(1, cost),
+            case WEAPON -> Component.translatable(KEY + "cost.weapon", cost, RuneBalance.weaponCapacity(cost) / Math.max(1, cost));
+            case ARMOR -> Component.translatable(KEY + "cost.armor", RuneBalance.armorCost(rune),
+                    RuneBalance.armorCapacity(RuneBalance.armorCost(rune)) / RuneBalance.armorCost(rune),
                     seconds(rest(trigger == null ? GearTriggers.rest(Glyph.WOUND) : GearTriggers.rest(trigger), searing)));
             case BODY -> Component.translatable(KEY + "cost.body", number(MarkRules.exhaustion(rune) / 4F),
                     seconds(rest(trigger == null ? GearTriggers.rest(Glyph.WOUND) : GearTriggers.rest(trigger), searing)));
-            case VOID_ARMOR -> Component.translatable(KEY + "cost.void_armor", cost);
+            case VOID_ARMOR -> Component.translatable(KEY + "cost.void_armor", net.voxelindustry.voidheart.common.content.armor.ArmorDrain.mountPrice(rune));
             case ASSAULT_STAFF -> Component.translatable(KEY + "cost.assault_staff", net.voxelindustry.voidheart.common.content.armor.ArmorDrain.assaultCost(cost),
                     seconds(RuneBalance.cooldown(rune)));
             // Planting and growing draw no charge: they spend what is planted and the bone meal from the container the rune lies on

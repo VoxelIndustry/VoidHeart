@@ -1,5 +1,13 @@
 package net.voxelindustry.voidheart.common.content.armor;
 
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.GlyphRole;
+import net.voxelindustry.voidheart.common.content.rune.Rune;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
+import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
+import net.voxelindustry.voidheart.common.content.rune.RuneEffects;
+import org.jspecify.annotations.Nullable;
+
 /**
  * What wearing a frame costs. Standing in it and its running modules cost a steady amount each tick, walking and sprinting cost by the block so standing
  * still with sprint held costs nothing more, and powered jumps, powered hits, falls taken by the legs and the runes on its mounts cost by the event. The
@@ -44,6 +52,37 @@ public final class ArmorDrain
     {
         long full = runeCost(castCost);
         return full <= 0 ? 0 : Math.max(1, Math.round(full * (1 - ArmorBalance.ASSAULT_DISCOUNT)));
+    }
+
+    /**
+     * The void energy a rune mount's answer draws: a Wound rune pays half, as an armor piece's does, since it rides on a blow already taken.
+     */
+    public static long mountPrice(Rune rune)
+    {
+        boolean wound = rune.single(GlyphRole.TRIGGER).orElse(null) == Glyph.WOUND;
+        return runeCost(wound ? RuneBalance.armorCost(rune) : RuneBalance.castCost(rune));
+    }
+
+    /**
+     * What a rune mount adds to the frame's capacity: {@value ArmorBalance#MOUNT_RESERVE_ANSWERS} answers of its rune, nothing while it holds none or one
+     * that never answers there, so a silent slate is no battery.
+     */
+    public static long mountReserve(@Nullable Rune rune)
+    {
+        if (rune == null || RuneEffects.resolve(rune, RuneCarrier.VOID_ARMOR) == null)
+            return 0;
+        var trigger = rune.single(GlyphRole.TRIGGER).orElse(null);
+        return trigger == Glyph.CAST || trigger == Glyph.WOUND ? ArmorBalance.MOUNT_RESERVE_ANSWERS * mountPrice(rune) : 0;
+    }
+
+    /**
+     * What the Assault Staff adds to the frame's capacity: {@value ArmorBalance#ASSAULT_RESERVE_CASTS} casts of its rune, nothing while it holds none or
+     * one it can't cast.
+     */
+    public static long assaultReserve(@Nullable Rune rune)
+    {
+        return rune == null || RuneEffects.resolve(rune, RuneCarrier.ASSAULT_STAFF) == null ? 0
+               : ArmorBalance.ASSAULT_RESERVE_CASTS * assaultCost(RuneBalance.castCost(rune));
     }
 
     public static double walking(double blocks, boolean sprinting)

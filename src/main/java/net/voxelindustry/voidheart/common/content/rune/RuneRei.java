@@ -45,7 +45,8 @@ public final class RuneRei
         page(RuneContent.RUNE_PEDESTAL, "ley_glyphs",
                 line("rune.pedestal", amount(RuneBalance.PEDESTAL_TANK), RuneBalance.PEDESTAL_POUR, RuneBalance.PEDESTAL_POUR_TICKS),
                 line("rune.pedestal_void", RuneBalance.PEDESTAL_VOID_PER_CHARGE),
-                line("rune.gear_charge", RuneBalance.WEAPON_CHARGE, RuneBalance.ARMOR_CHARGE, RuneBalance.GEAR_MEMORIAM, RuneBalance.GEAR_INK));
+                line("rune.gear_charge", RuneBalance.WEAPON_CHARGE, RuneBalance.WEAPON_ANSWERS, RuneBalance.ARMOR_CHARGE,
+                        RuneBalance.ARMOR_ANSWERS,RuneBalance.GEAR_MEMORIAM, RuneBalance.GEAR_INK));
 
         for (var size : SlateSize.values())
             page(RuneContent.slate(size), size == SlateSize.LESSER ? "ley_glyphs" : size.getSerializedName() + "_glyphs", line("rune.slate", size.grid(), size.grid()));

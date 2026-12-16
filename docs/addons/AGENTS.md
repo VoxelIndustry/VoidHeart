@@ -49,7 +49,7 @@ Match VoidHeart's own numbers. Don't go past them unless the cost goes up with i
 
 - **Glyph weight**, set against the graver's bearable strain: elements weigh 5. Forms run from 0 (Touch) through 5 (Bolt) and 10 (Chain, Beam) to 15 (Burst, Ward). Triggers weigh 0, 2 or 5, and tempers 5 to 15. A stronger glyph weighs more.
 - **Glyph shape:** only weightless glyphs take a single cell. The rest grow with their weight. A shape turns on the slate but never mirrors.
-- **Carrier charge:** the staff holds 3,000, a weapon 600 and armour 400. Lesser slates are four cells a side, Greater five, Supreme six. Only staves take Supreme.
+- **Carrier charge:** the staff holds at least 3,000 and 12 casts of its rune, a weapon at least 600 and 30 answers, and armour at least 400 and 40 answers. A weapon's answer draws what a cast of the same rune draws, an armour answer half that. Lesser slates are four cells a side, Greater five, Supreme six. Only staves take Supreme.
 - **Research cost by tier:**
 
   | Tier | Insight | Knowledge | Knowledge a second |
