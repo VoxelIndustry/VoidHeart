@@ -106,6 +106,7 @@ public class GlebeVoidDrawClientTest implements FabricClientGameTest
         System.out.println("[GlebeVoidDraw] fed cell stopped at age " + after + ", starved cell at " + age(server, STARVED));
 
         // Jade says why the starved cell waits, with the HUD shown
+        hideGui(context, false);
         JadeSeen.cellData = null;
         aimFrom(context, server, STARVED.getX() + 0.5, CELL + 2, STARVED.getZ() - 1.5, STARVED.getX() + 0.5, CELL + 0.05, STARVED.getZ() + 0.5);
         context.waitFor(minecraft -> JadeSeen.cellData != null && JadeSeen.cellData.contains("fed"), 400);

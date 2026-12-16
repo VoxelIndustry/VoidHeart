@@ -120,9 +120,9 @@ public final class FaceRunes
         @Nullable List<BlockState> seen;
         /** When each rune upstream of a Concord rune last acted. */
         final Map<Integer, Long> heard = new HashMap<>();
-        /** The glebe lineage a Tilth rune watches, found in front of it, and when it last answered what befell it. */
+        /** The glebe lineage a Tilth rune watches, found in front of it, and the number of the last tillage of it the rune answered. */
         int  lineage     = net.voxelindustry.voidheart.common.content.glebe.Glebe.NONE;
-        long tilledSince = Long.MIN_VALUE;
+        long tilledUpTo  = Long.MIN_VALUE;
     }
 
     /** A message running along a complex's line, due at the rune it reaches. */
@@ -423,7 +423,7 @@ public final class FaceRunes
         boolean acted = answer(level, complex, n, power, place, act, target, cell, -1, watch, now) != null;
         // Answered or not, it is done with: what found nothing to act on, such as a cell that ripened before an Offering, isn't tried again and again
         if (tillage != null)
-            watch.tilledSince = tillage.time();
+            watch.tilledUpTo = tillage.number();
         // An item the rune couldn't pay to answer stays to be answered once it can
         if (acted && restingItem != null)
             watch.rested.add(restingItem.getUUID());
@@ -446,7 +446,7 @@ public final class FaceRunes
         var glebe = state.glebe();
         if (watch.lineage != net.voxelindustry.voidheart.common.content.glebe.Glebe.NONE)
         {
-            var found = state.tillageAfter(watch.lineage, watch.tilledSince, now);
+            var found = state.tillageAfter(watch.lineage, watch.tilledUpTo, now);
             if (found != null || glebe.lineage(watch.lineage) != null)
                 return found;
             watch.lineage = net.voxelindustry.voidheart.common.content.glebe.Glebe.NONE;
@@ -458,7 +458,7 @@ public final class FaceRunes
             {
                 // Only what befalls it from now on, never what came before the rune found it
                 watch.lineage = lineage;
-                watch.tilledSince = now;
+                watch.tilledUpTo = state.lastTillage();
                 return null;
             }
         }

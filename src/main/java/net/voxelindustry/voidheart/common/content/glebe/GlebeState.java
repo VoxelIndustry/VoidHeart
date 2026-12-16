@@ -60,9 +60,15 @@ public final class GlebeState extends SavedData
     private final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<ArrayDeque<Tillage>> tillages = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
 
     /** Something that befell a lineage, and when. */
-    public record Tillage(Glebe.Tilled tilled, long time)
+    /**
+     * @param number its place among every tillage of the level, counted up as they are gathered, so two of one tick still come one after the other
+     */
+    public record Tillage(Glebe.Tilled tilled, long time, long number)
     {
     }
+
+    /** The number the last gathered tillage was given; not saved, as tillages last seconds. */
+    private long lastTillage;
     private final ArrayDeque<Glebe.Change>     pending   = new ArrayDeque<>();
     /** Changes whose chunk was unloaded when they came to be laid, by chunk, laid once it loads again. */
     private final Long2ObjectOpenHashMap<LongOpenHashSet> parked = new Long2ObjectOpenHashMap<>();
@@ -142,7 +148,8 @@ public final class GlebeState extends SavedData
         var planting = cell == null ? null : glebe.planting(cell.planting());
         if (planting == null)
             return null;
-        return new LevelGlebeGround(level, this).fed(pos.asLong(), planting.genome().expressed(Locus.FEED));
+        // A parasite beside a host feeds on it, as its step would
+        return glebe.hasHost(pos.asLong()) || new LevelGlebeGround(level, this).fed(pos.asLong(), planting.genome().expressed(Locus.FEED));
     }
 
     public Glebe glebe()
@@ -444,7 +451,7 @@ public final class GlebeState extends SavedData
             if (!ticking(level, planting))
                 continue;
             enqueue(glebe.step(id, ground, random), now);
-            voidDraw.refresh(level, glebe, planting, GlebeYields.pour(level, this, planting, ground));
+            voidDraw.refresh(level, glebe, planting, GlebeYields.pour(level, this, planting, ground).wanting());
             GlebeTempers.puff(level, this, planting);
             stepped = true;
         }
@@ -462,7 +469,7 @@ public final class GlebeState extends SavedData
         for (var tilled : glebe.tilled())
         {
             var kept = tillages.computeIfAbsent(tilled.lineage(), any -> new ArrayDeque<>());
-            kept.addLast(new Tillage(tilled, now));
+            kept.addLast(new Tillage(tilled, now, ++lastTillage));
             while (kept.size() > GlebeBalance.TILLAGES_KEPT || kept.peekFirst().time() < now - GlebeBalance.TILLAGE_TICKS)
                 kept.removeFirst();
         }
@@ -470,18 +477,24 @@ public final class GlebeState extends SavedData
             tillages.values().removeIf(kept -> kept.isEmpty() || kept.peekLast().time() < now - GlebeBalance.TILLAGE_TICKS);
     }
 
-    /** The first thing that befell a lineage after a time, within the last {@link GlebeBalance#TILLAGE_TICKS}, or null. */
-    public @Nullable Tillage tillageAfter(int lineage, long since, long now)
+    /** The first thing that befell a lineage after the tillage of that number, within the last {@link GlebeBalance#TILLAGE_TICKS}, or null. */
+    public @Nullable Tillage tillageAfter(int lineage, long after, long now)
     {
         var kept = tillages.get(lineage);
         if (kept == null)
             return null;
         for (var tillage : kept)
         {
-            if (tillage.time() > since && tillage.time() >= now - GlebeBalance.TILLAGE_TICKS)
+            if (tillage.number() > after && tillage.time() >= now - GlebeBalance.TILLAGE_TICKS)
                 return tillage;
         }
         return null;
+    }
+
+    /** The number of the last tillage gathered, so a watcher starting now answers only what comes after. */
+    public long lastTillage()
+    {
+        return lastTillage;
     }
 
     /** Steps every planting at once, ignoring the clock and the budget, for review. */
