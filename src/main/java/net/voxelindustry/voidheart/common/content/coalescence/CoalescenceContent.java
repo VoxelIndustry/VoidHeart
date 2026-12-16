@@ -17,7 +17,7 @@ import java.util.Map;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Startup registrar for coalescence: the Boundless Vessel, and the four essences a ringed Collapsing Rubrum Pearl presses into matter onto one. Each coalesced
+ * Startup registrar for coalescence: the Boundless Vessel, and the five essences a ringed Collapsing Rubrum Pearl presses into matter onto one. Each coalesced
  * essence is the vessel's own item for that fill, so it places as the full vessel and the vessel breaks back into it.
  */
 public final class CoalescenceContent

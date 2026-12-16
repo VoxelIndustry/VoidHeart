@@ -58,6 +58,8 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
     private VentricleCeremony ceremony = new VentricleCeremony();
     /** A blessed contraption offered before the offering took a Dark Amalgam instead, given back as it was if the offering is. */
     private ItemStack         legacyContraption = ItemStack.EMPTY;
+    /** The core offered was a synthetic one, so a synthetic one is what goes back. */
+    private boolean           syntheticCore;
     private Orientation       orientation = Orientation.ALL.getFirst();
     private boolean           complete;
     private int               missing = VentricleLayout.BLOCKS;
@@ -75,7 +77,7 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
 
     public static @Nullable Ingredient ingredientOf(ItemStack stack)
     {
-        if (stack.is(VoidHeartItems.KERNACIAN_CORE))
+        if (stack.is(VoidHeartItems.KERNACIAN_CORE) || stack.is(VoidHeartItems.SYNTHETIC_KERNACIAN_CORE))
             return Ingredient.KERNACIAN_CORE;
         if (stack.is(VoidHeartItems.DARK_AMALGAM))
             return Ingredient.DARK_AMALGAM;
@@ -234,6 +236,7 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
     private void stopHeart(ServerLevel level, @Nullable ServerPlayer celebrant)
     {
         legacyContraption = ItemStack.EMPTY;
+        syntheticCore = false;
         sync();
         level.playSound(null, worldPosition, VoidHeartSounds.VENTRICLE_STOP, SoundSource.BLOCKS, 2, 1);
         if (celebrant == null)
@@ -283,6 +286,8 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
             player.sendOverlayMessage(Component.translatable("voidheart.heart_cradle.has_enough"));
             return;
         }
+        if (ingredient == Ingredient.KERNACIAN_CORE)
+            syntheticCore = stack.is(VoidHeartItems.SYNTHETIC_KERNACIAN_CORE);
         stack.consume(taken, player);
         level.playSound(null, worldPosition, VoidHeartSounds.VENTRICLE_OFFER, SoundSource.BLOCKS, 1, 0.9F + level.getRandom().nextFloat() * 0.2F);
         setChanged();
@@ -318,6 +323,7 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
                 if (!player.getInventory().add(stack))
                     Containers.dropItemStack(player.level(), player.getX(), player.getY(), player.getZ(), stack);
         legacyContraption = ItemStack.EMPTY;
+        syntheticCore = false;
         setChanged();
         sync();
     }
@@ -329,7 +335,7 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
             return stacks;
         switch (ingredient)
         {
-            case KERNACIAN_CORE -> stacks.add(new ItemStack(VoidHeartItems.KERNACIAN_CORE, count));
+            case KERNACIAN_CORE -> stacks.add(new ItemStack(syntheticCore ? VoidHeartItems.SYNTHETIC_KERNACIAN_CORE : VoidHeartItems.KERNACIAN_CORE, count));
             case DARK_AMALGAM -> stacks.add(legacyContraption.isEmpty() ? new ItemStack(VoidHeartItems.DARK_AMALGAM, count) : legacyContraption.copy());
             case MEMORIAM -> stacks.add(new ItemStack(VoidHeartItems.MEMORIAM_SHARD, count));
             case WRAITH_INK -> stacks.add(new ItemStack(VoidHeartItems.WRAITH_INK, count));
@@ -391,6 +397,7 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
                 for (var stack : stacksOf(ingredient, ceremony.offered(ingredient)))
                     Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
             legacyContraption = ItemStack.EMPTY;
+            syntheticCore = false;
             if (ceremony.phase() == Phase.OFFERING)
                 owe(ceremony.offeringDrunk(), ceremony.celebrant());
         }
@@ -482,6 +489,7 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
         // Only kept while the offering still counts it, or a stale one would be given back for a Dark Amalgam offered since
         if (ceremony.offered(Ingredient.DARK_AMALGAM) == 0)
             legacyContraption = ItemStack.EMPTY;
+        syntheticCore = ceremony.offered(Ingredient.KERNACIAN_CORE) > 0 && tag.getBooleanOr("synthetic_core", false);
         complete = tag.getBooleanOr("complete", false);
         refund = Math.max(0, tag.getIntOr("refund", 0));
         refundOwner = tag.read("refund_owner", UUIDUtil.CODEC).orElse(null);
@@ -500,6 +508,8 @@ public class HeartCradleTile extends TileBase implements IEssenceReceiver
         tag.store("ceremony", VentricleCeremony.CODEC, ceremony);
         if (!legacyContraption.isEmpty())
             tag.store("contraption", ItemStack.CODEC, legacyContraption);
+        if (syntheticCore)
+            tag.putBoolean("synthetic_core", true);
         tag.putBoolean("complete", complete);
         if (refund > 0)
             tag.putInt("refund", refund);

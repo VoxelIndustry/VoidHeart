@@ -783,6 +783,19 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
                     VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
                     VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE);
+            // The same frame around a Core made at the altar
+            offerAltarRecipe("void_armor_from_synthetic_core", VoidArmorContent.VOID_ARMOR, VoidHeartItems.SYNTHETIC_KERNACIAN_CORE,
+                    Items.NETHERITE_INGOT, Items.NETHERITE_INGOT,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE);
+            // A Core made rather than taken: Void pressed into matter, cased in plate, its dark held by allicium, its pull by rubrum, its memory of a
+            // body by memoriam
+            offerAltarRecipe("synthetic_kernacian_core", VoidHeartItems.SYNTHETIC_KERNACIAN_CORE, CoalescenceContent.coalesced(VesselFill.VOID),
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
+                    AlliciumContent.ALLICIUM_SHARD, AlliciumContent.ALLICIUM_SHARD,
+                    VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD,
+                    VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD);
             offerAltarRecipe("void_armor_base", VoidArmorContent.VOID_ARMOR_BASE, Items.ARMOR_STAND,
                     VoidHeartItems.ARROGANT_IRON_INGOT, VoidHeartItems.ARROGANT_IRON_INGOT,
                     VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
