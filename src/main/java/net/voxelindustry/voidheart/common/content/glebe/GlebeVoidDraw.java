@@ -1,0 +1,184 @@
+package net.voxelindustry.voidheart.common.content.glebe;
+
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
+import net.voxelindustry.voidheart.common.content.hoard.PocketHoard;
+import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.world.VoidPocketState;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * What Void-fed glebes draw to grow. Out in the world, a cell still growing or ripening draws void energy from the fields covering it every tick, and a
+ * ripe Essence cell draws while it pours; in a pocket, which has no grid, growing cells pay Void essence from the pocket owner's reserve instead. Cells
+ * are grouped by what their draw takes from, regrouped each time their planting steps, and a group whose draw was met over the step counts as fed on the
+ * next one. Nothing is saved: a reloaded glebe asks again from nothing.
+ */
+final class GlebeVoidDraw
+{
+    private static final class Group
+    {
+        final BlockPos             at;
+        final @Nullable UUID       pocket;
+        final VoidDrawAccount      account = new VoidDrawAccount();
+        final LongArrayList        cells   = new LongArrayList();
+        int                        growing;
+        int                        pouring;
+
+        Group(BlockPos at, @Nullable UUID pocket)
+        {
+            this.at = at;
+            this.pocket = pocket;
+        }
+    }
+
+    private final Int2ObjectOpenHashMap<List<Group>> byPlanting = new Int2ObjectOpenHashMap<>();
+    private final Long2ObjectOpenHashMap<Group>      byCell     = new Long2ObjectOpenHashMap<>();
+    private final Int2LongOpenHashMap                refreshed  = new Int2LongOpenHashMap();
+    /** Growth each pocket owner's reserve is owed in cell-ticks, short of a whole essence. */
+    private final Object2LongOpenHashMap<UUID>       owed       = new Object2LongOpenHashMap<>();
+
+    /** While set, cells count as fed wherever their draw could be met, without drawing: for stepping glebes at once for review. */
+    private boolean probing;
+
+    void probing(boolean probing)
+    {
+        this.probing = probing;
+    }
+
+    /** Regroups a planting's cells after it stepped, given the ripe cells that poured essence on that step. */
+    void refresh(ServerLevel level, Glebe glebe, Glebe.Planting planting, LongSet poured)
+    {
+        forget(planting.id());
+        if (planting.genome().expressed(Locus.FEED) != Allele.VOID)
+            return;
+        boolean inPocket = level.dimension() == VoidHeart.VOID_WORLD_KEY;
+        var pockets = inPocket ? VoidPocketState.getVoidPocketState(level) : null;
+        var groups = new HashMap<Object, Group>();
+        for (long position : planting.cells())
+        {
+            var cell = glebe.cell(position);
+            if (cell == null)
+                continue;
+            boolean growing = cell.age() < GlebeBalance.RIPE_STEPS;
+            boolean pouring = !growing && !inPocket && poured.contains(position);
+            if (!growing && !pouring)
+                continue;
+            var pos = BlockPos.of(position);
+            Object key;
+            UUID owner = null;
+            if (pockets != null)
+            {
+                owner = pockets.ownerAt(pos).orElse(null);
+                if (owner == null)
+                    continue;
+                key = owner;
+            }
+            else
+            {
+                var pools = VoidEnergy.drawsFrom(level, pos);
+                // Outside every field, or under a creative well that takes from no one: nothing to draw, so the place alone decides
+                if (pools.isEmpty())
+                    continue;
+                key = pools;
+            }
+            var found = owner;
+            var group = groups.computeIfAbsent(key, any -> new Group(pos, found));
+            if (growing)
+                group.growing++;
+            else
+                group.pouring++;
+            group.cells.add(position);
+            byCell.put(position, group);
+        }
+        if (groups.isEmpty())
+            return;
+        byPlanting.put(planting.id(), new ArrayList<>(groups.values()));
+        refreshed.put(planting.id(), level.getGameTime());
+    }
+
+    /** Draws a tick's worth for every group, letting go of plantings that are gone or stopped stepping. */
+    void tick(ServerLevel level, Glebe glebe)
+    {
+        if (byPlanting.isEmpty())
+            return;
+        long now = level.getGameTime();
+        var iterator = byPlanting.int2ObjectEntrySet().iterator();
+        while (iterator.hasNext())
+        {
+            var entry = iterator.next();
+            int id = entry.getIntKey();
+            if (glebe.planting(id) == null || now - refreshed.get(id) > 2L * GlebeBalance.STEP_TICKS)
+            {
+                unfile(entry.getValue());
+                refreshed.remove(id);
+                iterator.remove();
+                continue;
+            }
+            for (var group : entry.getValue())
+                draw(level, group);
+        }
+    }
+
+    private void draw(ServerLevel level, Group group)
+    {
+        if (group.pocket != null)
+        {
+            long owing = owed.getLong(group.pocket) + group.growing;
+            long due = VoidDrawAccount.due(owing);
+            owed.put(group.pocket, owing - due * GlebeBalance.POCKET_VOID_TICKS);
+            if (due > 0)
+                group.account.record(due, PocketHoard.get(level.getServer()).of(group.pocket).extractEssence(EssenceRegistry.VOID, due));
+            return;
+        }
+        long ask = group.growing * GlebeBalance.VOID_DRAW_PER_CELL + group.pouring * GlebeBalance.VOID_DRAW_POURING;
+        // Never from a frame walking by: a glebe draws only on the fields standing round it
+        group.account.record(ask, VoidEnergy.drawStanding(level, group.at, ask));
+    }
+
+    /** Whether a Void-fed cell at the position counts as fed: its group's draw was met, or with nothing asked of it, the place could give. */
+    boolean met(ServerLevel level, long position)
+    {
+        var group = probing ? null : byCell.get(position);
+        if (group != null && group.account.asked() > 0)
+            return group.account.met(true);
+        return couldGive(level, BlockPos.of(position));
+    }
+
+    private static boolean couldGive(ServerLevel level, BlockPos pos)
+    {
+        if (level.dimension() == VoidHeart.VOID_WORLD_KEY)
+            return VoidPocketState.getVoidPocketState(level).ownerAt(pos)
+                    .map(owner -> PocketHoard.get(level.getServer()).of(owner).reserve().amountOf(EssenceRegistry.VOID) > 0).orElse(false);
+        return VoidEnergy.available(level, pos) > 0;
+    }
+
+    private void forget(int planting)
+    {
+        var groups = byPlanting.remove(planting);
+        if (groups != null)
+            unfile(groups);
+        refreshed.remove(planting);
+    }
+
+    private void unfile(List<Group> groups)
+    {
+        for (var group : groups)
+        {
+            for (int i = 0; i < group.cells.size(); i++)
+                byCell.remove(group.cells.getLong(i), group);
+        }
+    }
+}

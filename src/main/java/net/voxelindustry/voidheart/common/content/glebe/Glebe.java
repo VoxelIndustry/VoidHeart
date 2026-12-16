@@ -414,6 +414,9 @@ public final class Glebe
             {
                 var before = cell.stage();
                 cell.age++;
+                // The ground is asked first, so a glebe nothing quickens draws the same numbers it always did
+                if (fed && cell.age < GlebeBalance.RIPE_STEPS && ground.quickened(position, feed) && random.nextDouble() < GlebeBalance.VOID_QUICKENING)
+                    cell.age++;
                 if (cell.stage() != before)
                 {
                     changes.add(new Change(position, id, cell.stage()));

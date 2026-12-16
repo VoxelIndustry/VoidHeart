@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart.common.content.glebe;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -140,18 +143,23 @@ public final class GlebeYields
         return owner != null && Covenants.allied(level.getServer(), maker, owner);
     }
 
-    /** Pours each ripe Essence cell of the planting into the receivers beside it. */
-    static void pour(ServerLevel level, GlebeState state, Glebe.@Nullable Planting planting)
+    /**
+     * Pours each ripe Essence cell of the planting into the receivers beside it, and returns the cells that poured. A Void-fed cell only pours while its
+     * draw is met, and draws while it does.
+     */
+    static LongSet pour(ServerLevel level, GlebeState state, Glebe.@Nullable Planting planting, GlebeGround ground)
     {
         if (planting == null || planting.genome().expressed(Locus.YIELD) != Allele.ESSENCE)
-            return;
-        var essence = essenceOf(planting.genome().expressed(Locus.FEED));
+            return LongSets.EMPTY_SET;
+        var feed = planting.genome().expressed(Locus.FEED);
+        var essence = essenceOf(feed);
+        var poured = new LongOpenHashSet();
         var glebe = state.glebe();
         var probe = new BlockPos.MutableBlockPos();
         for (long position : planting.cells())
         {
             var cell = glebe.cell(position);
-            if (cell == null || cell.stage() != Glebe.Stage.RIPE)
+            if (cell == null || cell.stage() != Glebe.Stage.RIPE || feed == Allele.VOID && !ground.fed(position, feed))
                 continue;
             for (var side : Direction.values())
             {
@@ -160,9 +168,13 @@ public final class GlebeYields
                     continue;
                 var receiver = EssenceReceivers.at(level, probe);
                 if (receiver != null && receiver.spaceFor(essence) > 0)
+                {
                     receiver.receive(essence, Math.min(GlebeBalance.ESSENCE_PER_STEP, receiver.spaceFor(essence)));
+                    poured.add(position);
+                }
             }
         }
+        return poured;
     }
 
     private static @Nullable Genome genomeAt(ServerLevel level, BlockPos pos)

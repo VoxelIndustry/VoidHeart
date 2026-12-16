@@ -20,6 +20,7 @@
       "net.voxelindustry.voidheart.gametest.GlebeClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeHabitsClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeYieldsClientTest",
+      "net.voxelindustry.voidheart.gametest.GlebeVoidDrawClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeTempersClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeWildStockClientTest",
       "net.voxelindustry.voidheart.gametest.GlebeTiesClientTest",

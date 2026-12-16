@@ -55,6 +55,7 @@ public final class GlebeState extends SavedData
     private final Int2ObjectOpenHashMap<UUID>  owners    = new Int2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<UUID> trellises = new Long2ObjectOpenHashMap<>();
     private final GlebeSchedule                schedule  = new GlebeSchedule();
+    private final GlebeVoidDraw                voidDraw  = new GlebeVoidDraw();
     private final ArrayDeque<Glebe.Change>     pending   = new ArrayDeque<>();
     /** Changes whose chunk was unloaded when they came to be laid, by chunk, laid once it loads again. */
     private final Long2ObjectOpenHashMap<LongOpenHashSet> parked = new Long2ObjectOpenHashMap<>();
@@ -119,6 +120,12 @@ public final class GlebeState extends SavedData
     public static boolean growsIn(ServerLevel level)
     {
         return level.dimension() != VoidDungeons.WORLD_KEY && level.dimension() != VoidDaedalus.WORLD_KEY;
+    }
+
+    /** What this level's Void-fed glebes draw to grow. */
+    GlebeVoidDraw voidDraw()
+    {
+        return voidDraw;
     }
 
     public Glebe glebe()
@@ -364,6 +371,7 @@ public final class GlebeState extends SavedData
                 schedule.add(planting.id(), now - random.nextInt(GlebeBalance.STEP_TICKS));
         }
 
+        voidDraw.tick(level, glebe);
         int budget = lay(level, GlebeBalance.CHANGES_PER_TICK);
         if (!pending.isEmpty())
             return;
@@ -381,7 +389,7 @@ public final class GlebeState extends SavedData
             if (!ticking(level, planting))
                 continue;
             enqueue(glebe.step(id, ground, random), now);
-            GlebeYields.pour(level, this, planting);
+            voidDraw.refresh(level, glebe, planting, GlebeYields.pour(level, this, planting, ground));
             GlebeTempers.puff(level, this, planting);
             stepped = true;
         }
@@ -397,6 +405,23 @@ public final class GlebeState extends SavedData
     public int grow(ServerLevel level, int steps)
     {
         var ground = new LevelGlebeGround(level, this);
+        int changed;
+        voidDraw.probing(true);
+        try
+        {
+            changed = growAtOnce(level, ground, steps);
+        }
+        finally
+        {
+            voidDraw.probing(false);
+        }
+        forgetGoneLineages();
+        setDirty();
+        return changed;
+    }
+
+    private int growAtOnce(ServerLevel level, LevelGlebeGround ground, int steps)
+    {
         int changed = 0;
         for (int step = 0; step < steps; step++)
         {
@@ -405,7 +430,7 @@ public final class GlebeState extends SavedData
                 if (glebe.planting(planting.id()) == null || !ticking(level, planting))
                     continue;
                 var changes = glebe.step(planting.id(), ground, random);
-                GlebeYields.pour(level, this, planting);
+                GlebeYields.pour(level, this, planting, ground);
                 GlebeTempers.puff(level, this, planting);
                 changed += changes.size();
                 enqueue(changes, level.getGameTime());
@@ -413,8 +438,6 @@ public final class GlebeState extends SavedData
                     place(level, pending.poll());
             }
         }
-        forgetGoneLineages();
-        setDirty();
         return changed;
     }
 
