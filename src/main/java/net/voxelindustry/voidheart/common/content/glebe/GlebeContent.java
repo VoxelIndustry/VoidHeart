@@ -203,6 +203,8 @@ public final class GlebeContent
         {
             if (!(entity.level() instanceof net.minecraft.server.level.ServerLevel level))
                 return;
+            // A carried strain feeds on carrion in any level
+            GlebeFeeds.died(level, entity.blockPosition());
             if (GlebeState.growsIn(level))
             {
                 GlebeState.get(level).died(level, entity.blockPosition());

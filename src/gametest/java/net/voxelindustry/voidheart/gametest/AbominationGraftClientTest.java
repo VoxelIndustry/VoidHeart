@@ -8,6 +8,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
+import net.minecraft.world.entity.LivingEntity;
+import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationPart;
 import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
@@ -58,6 +60,7 @@ public class AbominationGraftClientTest implements FabricClientGameTest
 
             making(context, server);
             sent(context, server);
+            tempers(context, server);
         }
     }
 
@@ -107,6 +110,117 @@ public class AbominationGraftClientTest implements FabricClientGameTest
                 minecraft.level.getEntitiesOfClass(Abomination.class, minecraft.player.getBoundingBox().inflate(8)).stream()
                         .anyMatch(body -> STRAIN.equals(body.design().graft())));
         server.runCommand("execute as @a run voidheart abomination release medium");
+    }
+
+    /**
+     * The feed decides when the graft works: a water-fed one only in water. Snaring slows what it strikes, Thorned pricks what stands against it,
+     * Nourishing mends its maker, and Hungry eats loot no one threw while leaving a player's thrown things be.
+     */
+    private static void tempers(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("gamemode survival @a");
+        server.runCommand("fill -6 " + (FLAT_FEET) + " 2 6 " + (FLAT_FEET + 3) + " 10 air");
+
+        // Water-fed: dry it waits, in water its blows snare
+        var watered = grafted(context, server, strain(Allele.WATER, Allele.SNARING));
+        context.waitTicks(30);
+        expect(!server.computeOnServer(minecraft -> body(minecraft, watered).graftFed()), "Expected a water-fed graft unfed on dry ground");
+        server.runOnServer(minecraft ->
+        {
+            var at = body(minecraft, watered).blockPosition();
+            minecraft.overworld().setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+        });
+        waitFor(context, server, 60, "Expected a water-fed graft fed standing in water", minecraft -> body(minecraft, watered).graftFed());
+        server.runOnServer(minecraft ->
+        {
+            var creature = body(minecraft, watered);
+            var zombie = spawn(minecraft, net.minecraft.world.entity.EntityTypes.ZOMBIE, creature.getX() + 1, creature.getY(), creature.getZ());
+            zombie.setNoAi(true);
+            creature.doHurtTarget(minecraft.overworld(), zombie);
+            var slow = zombie.getEffect(net.minecraft.world.effect.MobEffects.SLOWNESS);
+            expect(slow != null && slow.getAmplifier() == 1, "Expected a snaring blow to slow the zombie, has " + slow);
+            zombie.discard();
+            minecraft.overworld().setBlockAndUpdate(creature.blockPosition(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        });
+        release(context, server);
+
+        // Thorned, fed by the noon light: a zombie pressed against it is pricked
+        var thorned = grafted(context, server, strain(Allele.LIGHT, Allele.THORNED));
+        java.util.UUID pricked = server.computeOnServer(minecraft ->
+        {
+            var creature = body(minecraft, thorned);
+            var zombie = spawn(minecraft, net.minecraft.world.entity.EntityTypes.ZOMBIE, creature.getX(), creature.getY(), creature.getZ());
+            zombie.setNoAi(true);
+            return zombie.getUUID();
+        });
+        waitFor(context, server, 80, "Expected the thorned graft to prick the zombie against it", minecraft ->
+        {
+            var zombie = (LivingEntity) minecraft.overworld().getEntity(pricked);
+            return zombie != null && zombie.getHealth() < zombie.getMaxHealth();
+        });
+        server.runOnServer(minecraft -> minecraft.overworld().getEntity(pricked).discard());
+        release(context, server);
+
+        // Nourishing, fed by light: its hurt maker is given regeneration
+        grafted(context, server, strain(Allele.LIGHT, Allele.NOURISHING));
+        server.runOnServer(minecraft -> player(minecraft).setHealth(10));
+        waitFor(context, server, AbominationBalance.GRAFT_NOURISH_TICKS + 40, "Expected the nourishing graft to mend its maker",
+                minecraft -> player(minecraft).hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION));
+        release(context, server);
+
+        // Hungry, fed by light: loot lying near is eaten, a player's thrown stack isn't
+        var hungry = grafted(context, server, strain(Allele.LIGHT, Allele.HUNGRY));
+        var drops = server.computeOnServer(minecraft ->
+        {
+            var creature = body(minecraft, hungry);
+            var level = minecraft.overworld();
+            var loot = new net.minecraft.world.entity.item.ItemEntity(level, creature.getX() + 1, creature.getY(), creature.getZ(),
+                    new ItemStack(net.minecraft.world.item.Items.ROTTEN_FLESH));
+            var thrown = new net.minecraft.world.entity.item.ItemEntity(level, creature.getX() - 1, creature.getY(), creature.getZ(),
+                    new ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            thrown.setThrower(player(minecraft));
+            loot.setPickUpDelay(400);
+            thrown.setPickUpDelay(400);
+            level.addFreshEntity(loot);
+            level.addFreshEntity(thrown);
+            return new java.util.UUID[] { loot.getUUID(), thrown.getUUID() };
+        });
+        waitFor(context, server, 80, "Expected the hungry graft to eat the loot", minecraft -> minecraft.overworld().getEntity(drops[0]) == null);
+        expect(server.computeOnServer(minecraft -> minecraft.overworld().getEntity(drops[1]) != null), "Expected the hungry graft to leave a thrown stack");
+        server.runCommand("kill @e[type=item]");
+        release(context, server);
+        server.runCommand("gamemode creative @a");
+    }
+
+    private static Genome strain(Allele feed, Allele temper)
+    {
+        return Genome.pure(Allele.CARPET, Allele.RUNNER, feed, Allele.NOTHING, temper, Allele.YIELDS, Allele.FIXED);
+    }
+
+    /** Forms a Medium earth body grafted with the strain beside the player, standing still. */
+    private static java.util.UUID grafted(ClientGameTestContext context, TestServerContext server, Genome strain)
+    {
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.OFF_HAND, ScionItem.of(strain)));
+        server.runCommand("execute as @a at @a run voidheart abomination spawn medium earth graft");
+        context.waitTicks(5);
+        return server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var body = minecraft.overworld().getEntitiesOfClass(Abomination.class, player.getBoundingBox().inflate(6)).getFirst();
+            body.setNoAi(true);
+            return body.getUUID();
+        });
+    }
+
+    private static Abomination body(MinecraftServer minecraft, java.util.UUID id)
+    {
+        return (Abomination) minecraft.overworld().getEntity(id);
+    }
+
+    private static void release(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("execute as @a run voidheart abomination release medium");
+        context.waitTicks(5);
     }
 
     static AmalgamationOrganTile organ(MinecraftServer minecraft)

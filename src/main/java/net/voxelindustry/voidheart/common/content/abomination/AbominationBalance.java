@@ -386,4 +386,21 @@ public final class AbominationBalance
     private AbominationBalance()
     {
     }
+
+    // Grafts ------------------------------------------------------------------------------------------------------------------------------------------
+
+    /** How often a graft's feed is looked at, and Hungry eats the loot round it. */
+    public static final int    GRAFT_FEED_TICKS     = 20;
+    /** How often a Thorned graft pricks what touches it, and how close it must be. */
+    public static final int    GRAFT_THORN_TICKS    = 20;
+    public static final double GRAFT_THORN_REACH    = 0.3;
+    /** How often a Nourishing graft mends its maker's side, and how far. */
+    public static final int    GRAFT_NOURISH_TICKS  = 100;
+    public static final double GRAFT_NOURISH_REACH  = 4;
+    /** How far a Hungry graft eats loot, and the share of its health a kill mends. */
+    public static final double GRAFT_HUNGRY_REACH   = 3;
+    public static final float  GRAFT_HUNGRY_MEND    = 0.1F;
+    /** How long a Snaring blow slows, and a Soporific one slows and weakens. */
+    public static final int    GRAFT_SNARE_TICKS    = 40;
+    public static final int    GRAFT_SOPOR_TICKS    = 60;
 }
