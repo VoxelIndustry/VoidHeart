@@ -185,6 +185,26 @@ class MobModelGeometryTest
                     kits.add(new Model("abomination_%s_%s_%d".formatted(size.getSerializedName(), form.getSerializedName(), seed),
                             () -> AbominationModel.layer(plan), "abomination/" + form.getSerializedName()));
                 }
+        // A graft's growth of each habit, checked with the body under it, on every size and many seeds
+        var grafts = List.of(net.voxelindustry.voidheart.common.content.glebe.Allele.CARPET, net.voxelindustry.voidheart.common.content.glebe.Allele.CREEPER,
+                net.voxelindustry.voidheart.common.content.glebe.Allele.STALK, net.voxelindustry.voidheart.common.content.glebe.Allele.CANOPY);
+        var graftSets = List.of(List.of(AbominationPart.GRAFT), List.of(AbominationPart.GRAFT, AbominationPart.SADDLE_BACK, AbominationPart.SPINES),
+                List.of(AbominationPart.GRAFT, AbominationPart.CARAPACE, AbominationPart.HORNS, AbominationPart.EARS),
+                List.of(AbominationPart.GRAFT, AbominationPart.FINS, AbominationPart.WINGS, AbominationPart.POUCH));
+        for (var size : FrameSize.values())
+            for (var habit : grafts)
+                for (int seed = 0; seed < graftSets.size() * 3; seed++)
+                {
+                    var strain = net.voxelindustry.voidheart.common.content.glebe.Genome.pure(habit, net.voxelindustry.voidheart.common.content.glebe.Allele.RUNNER,
+                            net.voxelindustry.voidheart.common.content.glebe.Allele.LIGHT, net.voxelindustry.voidheart.common.content.glebe.Allele.NOTHING,
+                            net.voxelindustry.voidheart.common.content.glebe.Allele.INERT, net.voxelindustry.voidheart.common.content.glebe.Allele.YIELDS,
+                            net.voxelindustry.voidheart.common.content.glebe.Allele.FIXED);
+                    var design = new AbominationDesign(size, FrameForm.EARTH, BloodTier.MAKER, graftSets.get(seed % graftSets.size()), Set.of(), Calling.COMPANION,
+                            seed * 6007L + size.ordinal() * 13 + habit.ordinal(), strain);
+                    var plan = AbominationBodyPlan.of(design);
+                    kits.add(new Model("abomination_graft_%s_%s_%d".formatted(size.getSerializedName(), habit.name().toLowerCase(), seed),
+                            () -> AbominationModel.layer(plan, AbominationModel.Which.ALL), "abomination/earth"));
+                }
         // The Feeding Mouth on its own seeds, apart from the sets above so their seeds keep the designs they always checked
         var mouthSets = List.of(List.of(AbominationPart.FEEDING_MOUTH),
                 List.of(AbominationPart.FEEDING_MOUTH, AbominationPart.EYES, AbominationPart.CLAWS, AbominationPart.LEGS),

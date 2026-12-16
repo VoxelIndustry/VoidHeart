@@ -106,14 +106,30 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
     /** Bodies baked so far, by packed design and seed. */
     private static final Map<Key, AbominationModel> MODELS = new HashMap<>();
 
-    private record Key(int design, long parts, long seed)
+    private record Key(int design, long parts, long seed, long graft)
     {
     }
 
+    /** Graft growths baked so far, by the same keys; empty for a body growing none. */
+    private static final Map<Key, java.util.Optional<AbominationModel>> GROWTHS = new HashMap<>();
+    /** The graft sheet, its growth region painted pale so a strain's feed tints it, and the veins a root graft shows under the hide. */
+    public static final Identifier GRAFT_SHEET = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/graft/growth.png");
+    public static final Identifier ROOT_VEINS  = Identifier.fromNamespaceAndPath(MODID, "textures/entity/abomination/graft/root_veins.png");
+    /** How far a root graft's veins are washed toward white from their strain's colour. */
+    private static final float VEIN_WASH = 0.55F;
+
     public static void register()
     {
-        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> MODELS.clear());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(MODELS::clear));
+        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) ->
+        {
+            MODELS.clear();
+            GROWTHS.clear();
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
+        {
+            MODELS.clear();
+            GROWTHS.clear();
+        }));
     }
 
     public AbominationRender(EntityRendererProvider.Context context, FrameSize size)
@@ -145,6 +161,15 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
                             state, -1, 1);
                 if (state.patched > 0 && state.design.form() == FrameForm.METAL)
                     coloredCutoutModelCopyLayerRender(getParentModel(), PATCHES[state.patched], poseStack, collector, lightCoords, state, -1, 2);
+            }
+        });
+        addLayer(new RenderLayer<>(this)
+        {
+            @Override
+            public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, AbominationRenderState state, float yRot, float xRot)
+            {
+                if (!state.isInvisible)
+                    submitGraft(getParentModel(), state, poseStack, collector, lightCoords);
             }
         });
         addLayer(new RenderLayer<>(this)
@@ -200,7 +225,38 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
 
     public static AbominationModel model(AbominationDesign design)
     {
-        return MODELS.computeIfAbsent(new Key(design.pack(), design.partBits(), design.seed()), key -> AbominationModel.of(design));
+        return MODELS.computeIfAbsent(key(design), key -> AbominationModel.of(design));
+    }
+
+    /** The growth of the design's graft, or null for a body growing none. */
+    public static @org.jspecify.annotations.Nullable AbominationModel growth(AbominationDesign design)
+    {
+        if (design.graft() == null)
+            return null;
+        return GROWTHS.computeIfAbsent(key(design), key -> java.util.Optional.ofNullable(AbominationModel.growthOf(design))).orElse(null);
+    }
+
+    private static Key key(AbominationDesign design)
+    {
+        return new Key(design.pack(), design.partBits(), design.seed(), design.graftBits());
+    }
+
+    /** Draws a graft's growth over a body already posed, tinted by its strain's feed, and a root graft's veins under its hide. */
+    public static void submitGraft(AbominationModel body, AbominationRenderState state, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords)
+    {
+        var graft = state.design == null ? null : state.design.graft();
+        if (graft == null)
+            return;
+        int tint = net.voxelindustry.voidheart.client.glebe.GlebeTints.feed(graft.expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.FEED));
+        // Veins show pale through the hide, their strain's colour washed toward white so they read on any skin
+        if (graft.expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.HABIT) == net.voxelindustry.voidheart.common.content.glebe.Allele.ROOT)
+            collector.order(5).submitModel(body, state, poseStack, RenderTypes.entityCutout(ROOT_VEINS), lightCoords,
+                    net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(state, 0), ARGB.srgbLerp(VEIN_WASH, tint, 0xFFFFFFFF), null,
+                    state.outlineColor);
+        var growth = growth(state.design);
+        if (growth != null)
+            collector.order(5).submitModel(growth, state, poseStack, RenderTypes.entityCutout(GRAFT_SHEET), lightCoords,
+                    net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(state, 0), tint, null, state.outlineColor);
     }
 
     @Override

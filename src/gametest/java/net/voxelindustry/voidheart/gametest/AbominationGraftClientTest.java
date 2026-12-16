@@ -62,6 +62,7 @@ public class AbominationGraftClientTest implements FabricClientGameTest
             sent(context, server);
             tempers(context, server);
             yields(context, server);
+            looks(context, server);
         }
     }
 
@@ -276,6 +277,63 @@ public class AbominationGraftClientTest implements FabricClientGameTest
         });
         server.runCommand("setblock " + storage.getX() + " " + storage.getY() + " " + storage.getZ() + " air");
         release(context, server);
+    }
+
+    /** Each habit's look, three sizes to a shot, held still at noon in the open: a carpet's mantle, a creeper's trails, a stalk's fronds, a canopy's
+     * crown and a small body's tuft, and a root graft's veins under a flesh hide. */
+    private static void looks(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("gamemode creative @a");
+        hideGui(context, true);
+        shot(context, server, "graft-carpet-creeper-stalk",
+                new Genome[] { habit(Allele.CARPET, Allele.LIGHT), habit(Allele.CREEPER, Allele.LEY), habit(Allele.STALK, Allele.WATER) },
+                new String[] { "earth", "earth", "earth" });
+        shot(context, server, "graft-canopy-root",
+                new Genome[] { habit(Allele.CANOPY, Allele.LIGHT), habit(Allele.CANOPY, Allele.DARK),
+                        Genome.pure(Allele.ROOT, Allele.RUNNER, Allele.SEEP, Allele.GLOW, Allele.HUNGRY, Allele.YIELDS, Allele.FIXED) },
+                new String[] { "earth", "earth", "flesh" });
+        hideGui(context, false);
+    }
+
+    private static Genome habit(Allele habit, Allele feed)
+    {
+        return Genome.pure(habit, Allele.RUNNER, feed, Allele.NOTHING, Allele.INERT, Allele.YIELDS, Allele.FIXED);
+    }
+
+    /** Forms a small, a medium and a large body in a row before the player, each grafted with its strain, and captures them. */
+    private static void shot(ClientGameTestContext context, TestServerContext server, String name, Genome[] strains, String[] forms)
+    {
+        String[] sizes = { "small", "medium", "large" };
+        double[] xs = { -3, 0.5, 5 };
+        for (int i = 0; i < 3; i++)
+        {
+            var strain = strains[i];
+            server.runCommand("tp @a " + xs[i] + " " + FLAT_FEET + " 12.5 180 0");
+            server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.OFF_HAND, ScionItem.of(strain)));
+            server.runCommand("execute as @a at @a run voidheart abomination spawn " + sizes[i] + " " + forms[i] + " graft");
+            context.waitTicks(3);
+            double x = xs[i];
+            server.runOnServer(minecraft ->
+            {
+                for (var body : minecraft.overworld().getEntitiesOfClass(Abomination.class, player(minecraft).getBoundingBox().inflate(4), body -> !body.isNoAi()))
+                {
+                    body.setNoAi(true);
+                    body.snapTo(x, FLAT_FEET, 8.5, 70, 0);
+                }
+            });
+        }
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY));
+        aimFrom(context, server, 0.5, FLAT_FEET + 2.5, 15.5, 0.5, FLAT_FEET + 0.8, 8.5, 30);
+        context.takeScreenshot(name);
+        aimFrom(context, server, 7.5, FLAT_FEET + 3.5, 3.5, 0.5, FLAT_FEET + 0.8, 8.5, 10);
+        context.takeScreenshot(name + "-behind");
+        aimFrom(context, server, 2.5, FLAT_FEET + 1.6, 11, 0.5, FLAT_FEET + 0.6, 8.5, 10);
+        context.takeScreenshot(name + "-medium");
+        aimFrom(context, server, 8, FLAT_FEET + 2.2, 12, 5, FLAT_FEET + 0.8, 8.5, 10);
+        context.takeScreenshot(name + "-large");
+        for (var size : sizes)
+            server.runCommand("execute as @a run voidheart abomination release " + size);
+        context.waitTicks(5);
     }
 
     /** Brings the graft to the edge of ripening and waits for it to ripen. */
