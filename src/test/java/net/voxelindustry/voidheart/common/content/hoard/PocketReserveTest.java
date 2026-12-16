@@ -158,6 +158,22 @@ class PocketReserveTest
     }
 
     @Test
+    void addSlot_givenAFreeVesselJoiningAfterOneSetEmptying_thenAttunesItForWhatTheEmptyingOneHeld()
+    {
+        var reserve = new PocketReserve<String>();
+        reserve.addSlot(FIRST, "fiery", 32_000, 20_000);
+        reserve.setEmptying(FIRST, true);
+        assertThat(reserve.emptyingShare(FIRST)).isEqualTo(20_000);
+
+        reserve.addSlot(FREE, null, 32_000, 0);
+
+        assertThat(reserve.slots().get(FREE).aspect()).isEqualTo("fiery");
+        assertThat(reserve.emptyingShare(FIRST)).isZero();
+        assertThat(reserve.removeSlot(FIRST).amount()).isZero();
+        assertThat(reserve.amountOf("fiery")).isEqualTo(20_000);
+    }
+
+    @Test
     void removeSlot_givenAnEmptyingVesselTheOthersCannotHoldAll_thenTakesWhatTheyHaveNoRoomFor()
     {
         var reserve = new PocketReserve<String>();
@@ -201,5 +217,24 @@ class PocketReserveTest
 
         assertThat(reserve.room("fiery")).isEqualTo(22_000);
         assertThat(reserve.removeSlot(FIRST).amount()).isEqualTo(10_000);
+    }
+
+    @Test
+    void emptyingShare_givenTheOthersCannotHoldAll_thenGivesOnlyWhatTheyHaveNoRoomForUntilDrawnOut()
+    {
+        var reserve = new PocketReserve<String>();
+        reserve.addSlot(FIRST, "fiery", 32_000, 30_000);
+        reserve.addSlot(SECOND, "fiery", 10_000, 0);
+        assertThat(reserve.emptyingShare(FIRST)).isZero();
+
+        reserve.setEmptying(FIRST, true);
+        assertThat(reserve.emptyingShare(FIRST)).isEqualTo(20_000);
+        assertThat(reserve.emptyingShare(SECOND)).isZero();
+
+        reserve.extract("fiery", 20_000);
+
+        assertThat(reserve.emptyingShare(FIRST)).isZero();
+        assertThat(reserve.amountOf("fiery")).isEqualTo(10_000);
+        assertThat(reserve.shown(SECOND).amount()).isEqualTo(10_000);
     }
 }

@@ -169,7 +169,7 @@ public final class PocketReserve<K>
     }
 
     /**
-     * A vessel's slot joins the reserve, pouring in what it held.
+     * A vessel's slot joins the reserve, pouring in what it held. A free slot takes up at once what emptying slots still hold for want of room.
      *
      * @param aspect what it holds, null for a slot never attuned
      */
@@ -178,6 +178,13 @@ public final class PocketReserve<K>
         slots.put(id, new Slot<>(aspect, Math.max(0, capacity)));
         if (aspect != null && amount > 0)
             amounts.merge(aspect, amount, Long::sum);
+        if (aspect != null)
+            return;
+        for (var slot : java.util.List.copyOf(slots.values()))
+        {
+            if (slot.emptying() && slot.aspect() != null)
+                attuneFor(slot.aspect());
+        }
     }
 
     /**
@@ -229,6 +236,15 @@ public final class PocketReserve<K>
         return capacity <= slot.capacity()
                 ? Math.min(slot.capacity(), held)
                 : Math.min(slot.capacity(), held * slot.capacity() / capacity);
+    }
+
+    /**
+     * @return what an emptying slot still holds of its aspect, which it gives out to stores past the pocket, nothing for a slot not emptying
+     */
+    public long emptyingShare(SlotId id)
+    {
+        var slot = slots.get(id);
+        return slot == null || !slot.emptying() || slot.aspect() == null ? 0 : shareOf(slot);
     }
 
     /**

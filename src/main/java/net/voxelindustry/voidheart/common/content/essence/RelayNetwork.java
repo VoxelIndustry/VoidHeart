@@ -335,7 +335,8 @@ public final class RelayNetwork
             sources.add(new Source(pos, collector.storage().type(), priority(collector, flowing.contains(pos)), collector, null, null,
                     relay -> relay.linkedCollectors().contains(pos)));
         }
-        // Two stores opening onto one pool, such as two Aspect Folds of one pocket, are one source of each aspect: the first that can give it
+        // Two stores opening onto one pool, such as two Aspect Folds of one pocket, are one source of each aspect: the first that can give it, an emptying
+        // pocket storage apart, since it gives only what the reserve has no room for
         var pools = new java.util.HashSet<java.util.List<Object>>();
         for (var entry : stores(level, relays).entrySet())
         {
@@ -344,7 +345,7 @@ public final class RelayNetwork
             for (var aspect : (Iterable<EssenceType>) EssenceRegistry.ESSENCE_REGISTRY.stream()::iterator)
             {
                 var amount = store.amountOf(aspect);
-                if (aspect == EssenceRegistry.EMPTY || amount <= 0 || !pools.add(java.util.List.of(store.essencePool(), aspect)))
+                if (aspect == EssenceRegistry.EMPTY || amount <= 0 || !pools.add(java.util.List.of(store.essencePool(), aspect, store.empties())))
                     continue;
                 var fill = amount / (float) (amount + Math.max(0, store.storingSpaceFor(aspect)));
                 sources.add(new Source(pos, aspect, fill + (flowing.contains(pos) ? FLOWING_BONUS : 0), null, store, null,
@@ -693,13 +694,13 @@ public final class RelayNetwork
      */
     public static int heldBy(java.util.Collection<IEssenceReceiver> suppliers, EssenceType aspect)
     {
-        var pools = new java.util.HashSet<Object>();
-        long held = 0;
+        // An emptying pocket storage gives only part of the reserve an Aspect Fold opens onto, so each pool counts what the most of them hold
+        var pools = new java.util.HashMap<Object, Long>();
         for (var supplier : suppliers)
-        {
-            if (pools.add(supplier.essencePool()))
-                held += supplier.amountOf(aspect);
-        }
+            pools.merge(supplier.essencePool(), (long) supplier.amountOf(aspect), Math::max);
+        long held = 0;
+        for (var amount : pools.values())
+            held += amount;
         return (int) Math.min(Integer.MAX_VALUE, held);
     }
 
