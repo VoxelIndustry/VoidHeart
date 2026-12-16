@@ -67,7 +67,6 @@ class DeepReachTest
 
     private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> HOME   = key("home");
     private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> POCKET = key("pocket");
-    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> BASE   = key("base");
 
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key(String path)
     {
@@ -75,49 +74,43 @@ class DeepReachTest
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("voidheart_test", path));
     }
 
-    private static DeepReach.Reach intoPocket(double radius)
+    private static DeepReach.Reach reach(BlockPos nearCore, BlockPos farCore, double radius)
     {
-        return new DeepReach.Reach(HOME, new BlockPos(0, 64, 0), new BlockPos(4, 64, 0), net.minecraft.world.phys.Vec3.ZERO, POCKET,
-                new BlockPos(1000, 64, 1000), radius, 7);
+        return new DeepReach.Reach(HOME, nearCore.above(3), nearCore, net.minecraft.world.phys.Vec3.ZERO, POCKET, farCore, radius, 0);
+    }
+
+    private static GridLayout.Pylon pylon(int x, int z)
+    {
+        return new GridLayout.Pylon(new BlockPos(x, 64, z), new BlockPos(x, 65, z), VoidGridBalance.LARGE_RADIUS, VoidGridBalance.LARGE_CAP);
     }
 
     @Test
-    void onward_givenAnotherPortalWithinWhatIsLeft_thenCarriesOnOutCenteredOnItsPartner()
+    void fedPylons_givenAReach_thenFeedsThePylonsWhoseBundlesItHolds()
     {
-        var onward = DeepReach.onward(intoPocket(10), new BlockPos(1004, 64, 1000), BASE, new BlockPos(-50, 70, 20));
+        var layout = GridLayout.link(List.of(pylon(1000, 1004), pylon(1000, 1020), pylon(1008, 1000)), (a, b) -> true);
 
-        assertThat(onward).isNotNull();
-        assertThat(onward.farLevel()).isEqualTo(BASE);
-        assertThat(onward.farCore()).isEqualTo(new BlockPos(-50, 70, 20));
-        assertThat(onward.radius()).isEqualTo(6);
-        assertThat(onward.covers(new BlockPos(-45, 70, 20))).isTrue();
-        assertThat(onward.covers(new BlockPos(-43, 70, 20))).isFalse();
+        // 10 blocks left past the far portal at 1000 64 1000 holds the first and third bundles, not the second
+        assertThat(DeepReach.fedPylons(layout, List.of(reach(BlockPos.ZERO, new BlockPos(1000, 64, 1000), 10)), new java.util.BitSet())).containsExactly(0, 2);
     }
 
     @Test
-    void onward_givenAnotherPortal_thenStillDrawsAtTheFirstNearCore()
+    void fedPylons_givenSeveralReachesOutOfOneCore_thenFeedsWhatAnyOfThemHolds()
     {
-        var onward = DeepReach.onward(intoPocket(10), new BlockPos(1004, 64, 1000), BASE, new BlockPos(-50, 70, 20));
+        var layout = GridLayout.link(List.of(pylon(1000, 1004), pylon(1000, 1020)), (a, b) -> true);
+        var far = new BlockPos(1000, 64, 1000);
 
-        assertThat(onward).isNotNull();
-        assertThat(onward.nearLevel()).isEqualTo(HOME);
-        assertThat(onward.nearCore()).isEqualTo(new BlockPos(4, 64, 0));
-        assertThat(onward.builtAt()).isEqualTo(7);
+        assertThat(DeepReach.fedPylons(layout, List.of(reach(BlockPos.ZERO, far, 5), reach(BlockPos.ZERO, far, 22)), new java.util.BitSet())).containsExactly(0, 1);
     }
 
     @Test
-    void onward_givenAPortalPastWhatIsLeft_thenReachesNothing()
+    void fedPylons_givenPylonsLeftOut_thenSkipsThem()
     {
-        assertThat(DeepReach.onward(intoPocket(10), new BlockPos(1010, 64, 1000), BASE, BlockPos.ZERO)).isNull();
-        assertThat(DeepReach.onward(intoPocket(10), new BlockPos(1020, 64, 1000), BASE, BlockPos.ZERO)).isNull();
-    }
+        var layout = GridLayout.link(List.of(pylon(1000, 1004), pylon(1008, 1000)), (a, b) -> true);
+        var leftOut = new java.util.BitSet();
+        leftOut.set(0);
 
-    @Test
-    void onward_givenThePortalItCameInBy_thenReachesNothing()
-    {
-        assertThat(DeepReach.onward(intoPocket(10), new BlockPos(1000, 64, 1000), HOME, new BlockPos(4, 64, 0))).isNull();
+        assertThat(DeepReach.fedPylons(layout, List.of(reach(BlockPos.ZERO, new BlockPos(1000, 64, 1000), 10)), leftOut)).containsExactly(1);
     }
-
     @Test
     void combine_givenAnEndlessCore_thenStaysBounded()
     {

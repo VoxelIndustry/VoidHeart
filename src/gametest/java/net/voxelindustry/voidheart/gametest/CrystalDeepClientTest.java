@@ -506,12 +506,15 @@ public class CrystalDeepClientTest implements FabricClientGameTest
         context.getInput().pressKey(InputConstants.KEY_F1);
     }
 
-    // A portal into the pocket inside the Deep field, beside the first pair, and a base far off that the pocket opens onto
-    private static final BlockPos PORTAL_C    = PORTAL_A.offset(0, 0, -10);
+    // A portal into the pocket held by the Deep pylon but out of the creative well's reach, so draws through it go through the grid, and a base
+    // far off that the pocket opens onto
+    private static final BlockPos PORTAL_C    = new BlockPos(108, Y, -3);
     private static final BlockPos CORE_C      = PORTAL_C.offset(2, 0, 0);
     private static final BlockPos PORTAL_D    = new BlockPos(40, Y, 70);
     private static final BlockPos CORE_D      = PORTAL_D.offset(2, 0, 0);
-    private static final BlockPos BASE_SOCKET = CORE_D.offset(0, 0, 3);
+    private static final BlockPos BASE_PYLON  = CORE_D.offset(0, 0, 6);
+    // In the base pylon's field but past what any Deep field has left past the base's portal, so only the base's grid can feed it
+    private static final BlockPos BASE_SOCKET = CORE_D.offset(0, 0, 20);
 
     private static void frameAt(ServerLevel level, BlockPos corner)
     {
@@ -520,18 +523,19 @@ public class CrystalDeepClientTest implements FabricClientGameTest
             for (int x = 0; x < 5; x++)
             {
                 var edge = x == 0 || y == 0 || x == 4 || y == 4;
-                level.setBlockAndUpdate(corner.offset(x, y, 0), edge ? VoidHeartBlocks.PORTAL_FRAME.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(corner.offset(x, y, 0), edge ? VoidHeartBlocks.PORTAL_FRAME.defaultBlockState() : Blocks.AIR.defaultBlockState());
             }
         }
     }
 
     /**
-     * Every portal pair has one end in the pocket, so a Deep field reaching into the pocket carries on out of the pocket's other portals, once: a
-     * socket at a base beyond the pocket charges from the grid where the field began.
+     * Every portal pair has one end in the pocket, so a grid at home reaches a base through it: the Deep field holding the portal at home feeds the
+     * pocket's pylons, a Deep pylon there reaches on out of the pocket's other portal and feeds the base's pylons, and those carry it across the
+     * base. Every pylon is Deep, as players build them, so each portal is held from both sides.
      */
     private static void checkDeepReachThroughPocket(ClientGameTestContext context, TestServerContext server)
     {
-        BlockPos[] pocketCorners = new BlockPos[2];
+        BlockPos[] pocket = new BlockPos[4];
         server.runOnServer(minecraft ->
         {
             var owner = player(minecraft).getUUID();
@@ -540,17 +544,30 @@ public class CrystalDeepClientTest implements FabricClientGameTest
             if (!pockets.hasPocket(owner))
                 pockets.createPocket(voidLevel, owner);
             var heart = pockets.getHeartData(owner).pocketPos();
-            pocketCorners[0] = heart.offset(-6, 1, 4);
-            pocketCorners[1] = heart.offset(0, 1, 4);
-            for (int x = -1; x <= 11; x++)
-                for (int y = 0; y <= 5; y++)
-                    for (int z = -1; z <= 1; z++)
-                        voidLevel.setBlockAndUpdate(pocketCorners[0].offset(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-            frameAt(voidLevel, pocketCorners[0]);
-            frameAt(voidLevel, pocketCorners[1]);
+            // The two portals' corners, then a pylon behind each
+            pocket[0] = heart.offset(-6, 1, 4);
+            pocket[1] = heart.offset(0, 1, 4);
+            pocket[2] = heart.offset(-4, 1, 1);
+            pocket[3] = heart.offset(2, 1, 1);
+            for (int x = -7; x <= 5; x++)
+                for (int y = 1; y <= 6; y++)
+                    for (int z = 0; z <= 5; z++)
+                        voidLevel.setBlockAndUpdate(heart.offset(x, y, z), Blocks.AIR.defaultBlockState());
+            frameAt(voidLevel, pocket[0]);
+            frameAt(voidLevel, pocket[1]);
             frameAt(minecraft.overworld(), PORTAL_C);
             frameAt(minecraft.overworld(), PORTAL_D);
+            expect(!net.voxelindustry.voidheart.common.energy.creative.CreativeSources.wells(minecraft.overworld()).covers(CORE_C),
+                    "The portal by the pylon should stand out of the creative well's reach");
         });
+        for (int i = 2; i < 4; i++)
+        {
+            server.runCommand("execute in voidheart:void run setblock " + at(pocket[i].below()) + " voidheart:voidstone_polished");
+            server.runCommand("execute in voidheart:void run setblock " + at(pocket[i]) + " voidheart:azurium_pylon");
+            server.runCommand("execute in voidheart:void run setblock " + at(pocket[i].above()) + " voidheart:large_azurium_bundle[facing=up,habit=deep]");
+        }
+        server.runCommand("setblock " + at(BASE_PYLON) + " voidheart:azurium_pylon");
+        server.runCommand("setblock " + at(BASE_PYLON.above()) + " voidheart:large_azurium_bundle[facing=up,habit=deep]");
         server.runCommand("setblock " + at(BASE_SOCKET) + " voidheart:cell_socket");
         server.runCommand("setblock " + at(BASE_SOCKET.below()) + " minecraft:redstone_block");
         context.waitTicks(5);
@@ -561,8 +578,8 @@ public class CrystalDeepClientTest implements FabricClientGameTest
             var player = player(minecraft);
             var eyeIn = new ItemStack(VoidHeartItems.PORTAL_CORE, 2);
             var eyeOut = new ItemStack(VoidHeartItems.PORTAL_CORE, 2);
-            var pocketIn = pocketCorners[0].offset(2, 0, 0);
-            var pocketOut = pocketCorners[1].offset(2, 0, 0);
+            var pocketIn = pocket[0].offset(2, 0, 0);
+            var pocketOut = pocket[1].offset(2, 0, 0);
             expect(PortalLinker.voidIronEyeInteract((PortalFrameTile) level.getBlockEntity(CORE_C), level, CORE_C, Direction.NORTH, player, eyeIn), "The portal by the pylon should form");
             expect(PortalLinker.voidIronEyeInteract((PortalFrameTile) voidLevel.getBlockEntity(pocketIn), voidLevel, pocketIn, Direction.NORTH, player, eyeIn), "The pocket's way in should link");
             expect(PortalLinker.voidIronEyeInteract((PortalFrameTile) voidLevel.getBlockEntity(pocketOut), voidLevel, pocketOut, Direction.NORTH, player, eyeOut), "The pocket's way out should form");
@@ -570,31 +587,32 @@ public class CrystalDeepClientTest implements FabricClientGameTest
             ((CellSocketTile) level.getBlockEntity(BASE_SOCKET)).setCell(new ItemStack(RubrumContent.RUBRUM_CELL));
         });
 
-        waitFor(context, server, 300, "A Deep field reaching into the pocket should carry on out to the base and charge its socket",
-                minecraft -> RubrumCellItem.charge(((CellSocketTile) minecraft.overworld().getBlockEntity(BASE_SOCKET)).getCell()) >= 1_000);
-        waitFor(context, server, 60, "The base's portal should know the reach coming out of it",
-                minecraft -> ((PortalFrameCoreTile) minecraft.overworld().getBlockEntity(CORE_D)).getDeepReach() > 0);
+        waitFor(context, server, 60, "The pocket's Deep pylon should reach out of its portal to the base",
+                minecraft -> net.voxelindustry.voidheart.common.energy.grid.DeepReach.reachAt(minecraft.overworld(), CORE_D) > 0);
         server.runOnServer(minecraft ->
         {
-            var level = minecraft.overworld();
-            expect(level.getBlockEntity(CORE_D) instanceof PortalFrameCoreTile core && core.isLinked() && !core.isDark(), "The base's pair should stay open");
-            // Past what is left of the field after both portals, nothing reaches
-            expect(VoidEnergy.available(level, CORE_D.offset(0, 0, 8)) == 0, "The reach out of the pocket should end within what was left of the field");
+            for (var reach : net.voxelindustry.voidheart.common.energy.grid.DeepReach.into(minecraft.overworld()))
+                expect(!reach.covers(BASE_SOCKET), "The base's socket should stand past every Deep field, but " + reach + " covers it");
         });
+        waitFor(context, server, 300, "The base's pylons should carry what the pocket's portal feeds them to the socket",
+                minecraft -> RubrumCellItem.charge(((CellSocketTile) minecraft.overworld().getBlockEntity(BASE_SOCKET)).getCell()) >= 1_000);
+        server.runOnServer(minecraft -> expect(minecraft.overworld().getBlockEntity(CORE_D) instanceof PortalFrameCoreTile core && core.isLinked() && !core.isDark(),
+                "The base's pair should stay open"));
 
-        // A reactor failing in the pocket deadens all of it, and the field no longer carries on through it
+        // A reactor failing in the pocket deadens all of it, and nothing passes through it any more
         server.runOnServer(minecraft ->
         {
             var voidLevel = minecraft.getLevel(net.voxelindustry.voidheart.VoidHeart.VOID_WORLD_KEY);
-            var pocket = net.voxelindustry.voidheart.common.world.VoidPocketState.getVoidPocketState(voidLevel).getHeartData(player(minecraft).getUUID());
-            var heart = pocket.pocketPos();
+            var heartData = net.voxelindustry.voidheart.common.world.VoidPocketState.getVoidPocketState(voidLevel).getHeartData(player(minecraft).getUUID());
+            var heart = heartData.pocketPos();
             var scars = net.voxelindustry.voidheart.common.energy.reactor.ReactorScars.get(voidLevel);
             var scar = net.voxelindustry.voidheart.common.energy.reactor.ReactorScar.left(scars.all().size() + 1, heart.getX(), heart.getY(), heart.getZ(),
                     voidLevel.getGameTime(), 1, 0, null);
-            scars.add(voidLevel, net.voxelindustry.voidheart.common.energy.reactor.ReactorWays.coverPocket(scar, pocket));
+            scars.add(voidLevel, net.voxelindustry.voidheart.common.energy.reactor.ReactorWays.coverPocket(scar, heartData));
         });
         waitFor(context, server, 120, "A dead pocket should stop the field reaching out to the base",
                 minecraft -> net.voxelindustry.voidheart.common.energy.grid.DeepReach.reachAt(minecraft.overworld(), CORE_D) == 0);
+        context.waitTicks(5);
         long before = server.computeOnServer(minecraft -> RubrumCellItem.charge(((CellSocketTile) minecraft.overworld().getBlockEntity(BASE_SOCKET)).getCell()));
         context.waitTicks(60);
         server.runOnServer(minecraft ->
