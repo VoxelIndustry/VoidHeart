@@ -705,6 +705,12 @@ public final class Glebe
     }
 
     /** Hands over what befell lineages since the last call, oldest first, and forgets it. */
+    /** How many things befell lineages since {@link #tilled()} was last drained. */
+    public int tilledPending()
+    {
+        return tilled.size();
+    }
+
     public List<Tilled> tilled()
     {
         if (tilled.isEmpty())
