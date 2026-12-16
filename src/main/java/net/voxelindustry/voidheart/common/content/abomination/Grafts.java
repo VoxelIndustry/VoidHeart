@@ -73,48 +73,33 @@ public final class Grafts
         }
     }
 
-    /** Where a player died lately, whose belongings a Hungry graft leaves be. */
-    private record PlayerDeath(net.minecraft.core.BlockPos pos, long time)
-    {
-    }
-
-    /** Players' deaths lately, by level, unsaved: what they dropped is theirs to come back for, never loot. */
-    private static final java.util.Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, java.util.Deque<PlayerDeath>> PLAYER_DEATHS =
-            new java.util.HashMap<>();
-    /** How long and how far round a player's death their belongings are spared: an item's whole life, and further than they scatter. */
-    private static final int    SPARED_TICKS = 6000;
+    /**
+     * Marks what a player dropped dying as theirs to come back for, never loot. Kept on the item itself and saved with it, so it holds over a restart for
+     * the item's whole life, whatever else dies meanwhile.
+     */
+    private static final net.fabricmc.fabric.api.attachment.v1.AttachmentType<Boolean> SPARED =
+            net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry.create(
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath(net.voxelindustry.voidheart.VoidHeart.MODID, "spared_by_grafts"),
+                    builder -> builder.persistent(com.mojang.serialization.Codec.BOOL));
+    /** How far round a player's death their belongings are marked: further than they scatter on the tick they fall. */
     private static final double SPARED_REACH = 8;
-    private static final int    MOST_DEATHS  = 32;
 
     static void register()
     {
+        // Fired once the player's belongings lie on the ground, before any has had a tick to fly off
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
         {
             if (entity instanceof net.minecraft.world.entity.player.Player && entity.level() instanceof ServerLevel level)
-            {
-                var deaths = PLAYER_DEATHS.computeIfAbsent(level.dimension(), key -> new java.util.ArrayDeque<>());
-                deaths.addLast(new PlayerDeath(entity.blockPosition(), level.getGameTime()));
-                while (deaths.size() > MOST_DEATHS)
-                    deaths.removeFirst();
-            }
+                for (var item : level.getEntitiesOfClass(ItemEntity.class, entity.getBoundingBox().inflate(SPARED_REACH), item -> item.tickCount == 0))
+                    item.setAttached(SPARED, true);
         });
     }
 
     /** Only loot no one threw down or dropped dying, and never a filled jar, whose creature it would kill. */
     private static boolean edible(ServerLevel level, ItemEntity item)
     {
-        if (!item.isAlive() || item.getOwner() != null
-            || item.getItem().getItem() instanceof net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem)
-            return false;
-        var deaths = PLAYER_DEATHS.get(level.dimension());
-        if (deaths == null)
-            return true;
-        long now = level.getGameTime();
-        deaths.removeIf(death -> now - death.time() > SPARED_TICKS || now < death.time());
-        for (var death : deaths)
-            if (death.pos().closerToCenterThan(item.position(), SPARED_REACH))
-                return false;
-        return true;
+        return item.isAlive() && item.getOwner() == null && !item.hasAttached(SPARED)
+               && !(item.getItem().getItem() instanceof net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem);
     }
 
     /** What its blow lays on what it struck. */
@@ -243,8 +228,8 @@ public final class Grafts
         int every = spread == Allele.RUNNER ? AbominationBalance.GRAFT_RUNNER_TICKS : spread == Allele.SPORE ? AbominationBalance.GRAFT_SPORE_TICKS : 0;
         if (every == 0 || body.tickCount % every != 0 || body.design().calling() != Calling.LABOURER)
             return;
-        var chime = body.chime();
-        if (chime == null || !net.voxelindustry.voidheart.common.content.glebe.GlebeState.growsIn(level))
+        var home = body.home();
+        if (body.chime() == null || home == null || !net.voxelindustry.voidheart.common.content.glebe.GlebeState.growsIn(level))
             return;
         var feet = body.blockPosition();
         if (spread == Allele.SPORE)
@@ -257,7 +242,10 @@ public final class Grafts
         }
         var habit = graft.expressed(Locus.HABIT);
         var at = habit == Allele.ROOT ? feet.below() : habit == Allele.CANOPY ? feet.above(2) : feet;
-        if (at.distSqr(chime) > AbominationBalance.RING * AbominationBalance.RING)
+        // Only within the ring the labourer works, measured as its labour measures it
+        double dx = at.getX() + 0.5 - home.x;
+        double dz = at.getZ() + 0.5 - home.z;
+        if (dx * dx + dz * dz > body.ring() * body.ring())
             return;
         var maker = body.makerId();
         var state = net.voxelindustry.voidheart.common.content.glebe.GlebeState.get(level);

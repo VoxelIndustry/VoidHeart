@@ -34,10 +34,15 @@ interface OfficiantStation
     }
 
     /**
-     * Where a fold opens for a step: the block it lies on, and the height above that block the item floats at.
+     * Where a fold opens for a step: the block it lies on, the height above that block the item floats at, and the height its opening lies at, the
+     * block's top unless it opens lower.
      */
-    record Fold(BlockPos pos, float rest)
+    record Fold(BlockPos pos, float rest, float plane)
     {
+        Fold(BlockPos pos, float rest)
+        {
+            this(pos, rest, 1);
+        }
     }
 
     /**

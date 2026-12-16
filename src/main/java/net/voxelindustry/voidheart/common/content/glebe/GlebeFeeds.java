@@ -24,7 +24,11 @@ public final class GlebeFeeds
     /** The void energy a carried strain draws each time it is checked, and the share of it that must come for the feed to be met. */
     public static final long VOID_DRAW = 40;
     static final double VOID_MET = 0.9;
-    private static final int MOST_DEATHS = 64;
+    /**
+     * The most deaths a level keeps for the Carrion feed. Expired ones go first, so a death within {@link GlebeBalance#CARRION_TICKS} only drops out
+     * once more than this many fell after it in that level within the window, eight a second: a farm's worth, never a fight's.
+     */
+    private static final int MOST_DEATHS = 1024;
 
     private record Death(BlockPos pos, long time)
     {
@@ -97,7 +101,11 @@ public final class GlebeFeeds
     static synchronized void died(ServerLevel level, BlockPos pos)
     {
         var deaths = DEATHS.computeIfAbsent(level.dimension(), key -> new ArrayDeque<>());
-        deaths.addLast(new Death(pos.immutable(), level.getGameTime()));
+        long now = level.getGameTime();
+        // Deaths are kept in the order they fell, so the expired ones lie at the front
+        while (!deaths.isEmpty() && (now - deaths.peekFirst().time() > GlebeBalance.CARRION_TICKS || now < deaths.peekFirst().time()))
+            deaths.removeFirst();
+        deaths.addLast(new Death(pos.immutable(), now));
         while (deaths.size() > MOST_DEATHS)
             deaths.removeFirst();
     }

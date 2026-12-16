@@ -877,7 +877,7 @@ public class OfficiantTile extends TileBase
      */
     private void fold(ServerLevel level, OfficiantStation.Fold fold, ItemStack item, int kind, List<ItemStack> grid)
     {
-        var payload = new OfficiantFolds.Payload(fold.pos(), fold.rest(), item.copy(), kind, grid.stream().map(ItemStack::copy).toList());
+        var payload = new OfficiantFolds.Payload(fold.pos(), fold.rest(), fold.plane(), item.copy(), kind, grid.stream().map(ItemStack::copy).toList());
         for (var player : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(level, fold.pos()))
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, payload);
         var sound = kind == OfficiantFolds.TAKE ? SoundEvents.BUNDLE_INSERT : SoundEvents.BUNDLE_REMOVE_ONE;

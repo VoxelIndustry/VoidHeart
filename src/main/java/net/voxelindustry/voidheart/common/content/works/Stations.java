@@ -851,6 +851,8 @@ final class Stations
     {
         /** Over a cell, low, as if the fold knelt to it. */
         static final float CELL_REST = 0.4F;
+        /** Its opening, as far under what it gathered as a table's lies under its item. */
+        static final float CELL_PLANE = CELL_REST - (TABLE_REST - 1);
 
         @Override
         public StationKind kind()
@@ -930,7 +932,7 @@ final class Stations
             // A bottle spent on sap is used up; anything else laid goes back
             ingredients.stream().skip(gathered.bottled() ? 1 : 0).filter(stack -> !stack.isEmpty()).forEach(back::add);
             // The fold kneels to the cell it took from, and what it gathered sinks into it there
-            return new Laid(true, back, List.of(), new Fold(at, CELL_REST));
+            return new Laid(true, back, List.of(), new Fold(at, CELL_REST, CELL_PLANE));
         }
 
         @Override

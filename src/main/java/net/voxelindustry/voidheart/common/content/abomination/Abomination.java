@@ -292,7 +292,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         // The size comes from the entity type; a design saved under another size keeps the body's own
         this.design = design.size() == sizeOf(getType()) ? design : new AbominationDesign(sizeOf(getType()), design.form(), design.blood(), design.parts(),
-                design.stops(), design.calling(), design.seed());
+                design.stops(), design.calling(), design.seed(), design.graft());
         stats = AbominationStats.of(this.design);
         navigation = this.design.has(AbominationPart.HOOKED_LEGS) ? new WallClimberNavigation(this, level()) : new GroundPathNavigation(this, level());
         navigation.setCanFloat(floats());
@@ -1578,7 +1578,7 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         var stack = player.getItemInHand(hand);
         // A ripe graft's fruit is taken by hand, its sap with a bottle, by its maker or a mate, before a mount is mounted
-        if (answersTo(player) && Grafts.take(this, player, stack))
+        if ((answersTo(player) || (makerId() != null && mayRide(player))) && Grafts.take(this, player, stack))
             return InteractionResult.SUCCESS;
         // A mount takes its maker or a mate on an empty hand, while it has a seat free
         if (stack.isEmpty() && !player.isSecondaryUseActive() && seats() > 0 && canAddPassenger(player) && !isPassenger())

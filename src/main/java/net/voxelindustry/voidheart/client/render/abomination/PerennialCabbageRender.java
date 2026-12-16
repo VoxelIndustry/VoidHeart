@@ -66,6 +66,9 @@ public class PerennialCabbageRender implements BlockEntityRenderer<PerennialCabb
     {
     }
 
+    /** An hour of ticks: the animations' clock starts over this often, a float still telling ticks apart well past it. */
+    private static final long CLOCK_WRAP = 72_000;
+
     @Override
     public State createRenderState()
     {
@@ -80,8 +83,12 @@ public class PerennialCabbageRender implements BlockEntityRenderer<PerennialCabb
         state.flesh = block.getValue(PerennialCabbageBlock.FLESH);
         state.stage = block.getValue(PerennialCabbageBlock.STAGE);
         state.peeling = block.getValue(PerennialCabbageBlock.PEELING);
-        state.time = cabbage.getLevel() == null ? 0 : cabbage.getLevel().getGameTime() + partialTicks;
-        state.peeled = !state.peeling || cabbage.peelStart() < 0 ? 0 : Math.clamp((state.time - cabbage.peelStart()) / PerennialCabbageTile.PEEL_TICKS, 0, 1);
+        long now = cabbage.getLevel() == null ? 0 : cabbage.getLevel().getGameTime();
+        // Its beat and the creature's stir run on a clock wrapped short of a float losing ticks, so an old world animates as smoothly as a new one
+        state.time = now % CLOCK_WRAP + partialTicks;
+        // The peel counts from its start in whole ticks first, then in a float, so it opens smoothly however old the world is
+        state.peeled = !state.peeling || cabbage.peelStart() < 0 ? 0
+                : Math.clamp((now - cabbage.peelStart() + partialTicks) / PerennialCabbageTile.PEEL_TICKS, 0, 1);
         state.design = cabbage.seed() == null ? null : cabbage.seed().design();
     }
 
@@ -135,6 +142,7 @@ public class PerennialCabbageRender implements BlockEntityRenderer<PerennialCabb
         int tint = ARGB.srgbLerp(state.peeled, SHADOW, 0xFFFFFFFF);
         collector.submitModel(model, body, poseStack, model.renderType(AbominationRender.texture(design.form(), design.blood())), state.lightCoords,
                 OverlayTexture.NO_OVERLAY, tint, null, 0);
+        AbominationRender.submitGraft(model, body, poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, tint, 0);
         poseStack.popPose();
     }
 

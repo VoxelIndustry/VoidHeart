@@ -553,8 +553,14 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     {
         int weight = 0;
         for (int slot = AmalgamationOrganTile.REAGENT; slot < AmalgamationOrganTile.JAR; slot++)
-            if (AbominationPart.ofReagent(menu.slots.get(slot).getItem()) instanceof AbominationPart part)
-                weight += part.weight();
+        {
+            var stack = menu.slots.get(slot).getItem();
+            if (AbominationPart.ofReagent(stack) instanceof AbominationPart part)
+                // A scion weighs as its strain does, a heavy one more than a light
+                weight += part == AbominationPart.GRAFT
+                          ? net.voxelindustry.voidheart.common.content.abomination.GraftRules.weight(net.voxelindustry.voidheart.common.content.glebe.ScionItem.genome(stack))
+                          : part.weight();
+        }
         return weight;
     }
 

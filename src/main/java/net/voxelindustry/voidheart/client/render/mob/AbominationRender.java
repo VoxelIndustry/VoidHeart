@@ -249,21 +249,31 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
     /** Draws a graft's growth over a body already posed, tinted by its strain's feed, and a root graft's veins under its hide. */
     public static void submitGraft(AbominationModel body, AbominationRenderState state, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords)
     {
+        submitGraft(body, state, poseStack, collector, lightCoords, net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(state, 0),
+                0xFFFFFFFF, state.outlineColor);
+    }
+
+    /**
+     * Draws a graft's growth and veins over a body posed outside a living thing's renderer, as in a jar, a cabbage or the organ's knitting: with the
+     * overlay given, every tint darkened by the shade, as the body is.
+     */
+    public static void submitGraft(AbominationModel body, AbominationRenderState state, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords,
+                                   int overlayCoords, int shade, int outlineColor)
+    {
         var graft = state.design == null ? null : state.design.graft();
         if (graft == null)
             return;
         boolean flesh = state.design.form().kind() == net.voxelindustry.voidheart.common.content.abomination.BuiltInForm.FLESH;
         int fed = net.voxelindustry.voidheart.client.glebe.GlebeTints.feed(graft.expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.FEED));
-        int tint = flesh ? ARGB.srgbLerp(FLESH_TINT_WASH, fed, 0xFFFFFFFF) : fed;
+        int tint = ARGB.multiply(flesh ? ARGB.srgbLerp(FLESH_TINT_WASH, fed, 0xFFFFFFFF) : fed, shade);
         // Veins show pale through the hide, their strain's colour washed toward white so they read on any skin
         if (graft.expressed(net.voxelindustry.voidheart.common.content.glebe.Locus.HABIT) == net.voxelindustry.voidheart.common.content.glebe.Allele.ROOT)
             collector.order(5).submitModel(body, state, poseStack, RenderTypes.entityCutout(flesh ? ROOT_VEINS_FLESH : ROOT_VEINS), lightCoords,
-                    net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(state, 0), flesh ? 0xFFFFFFFF : ARGB.srgbLerp(VEIN_WASH, tint, 0xFFFFFFFF),
-                    null, state.outlineColor);
+                    overlayCoords, flesh ? shade : ARGB.multiply(ARGB.srgbLerp(VEIN_WASH, tint, 0xFFFFFFFF), shade), null, outlineColor);
         var growth = growth(state.design);
         if (growth != null)
             collector.order(5).submitModel(growth, state, poseStack, RenderTypes.entityCutout(flesh ? GRAFT_SHEET_FLESH : GRAFT_SHEET), lightCoords,
-                    net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(state, 0), tint, null, state.outlineColor);
+                    overlayCoords, tint, null, outlineColor);
     }
 
     @Override

@@ -325,6 +325,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
         if (!(organ.getItem(FRAME).getItem() instanceof FrameItem frame))
             return null;
         var parts = new ArrayList<AbominationPart>();
+        net.voxelindustry.voidheart.common.content.glebe.Genome graft = null;
         for (int slot = REAGENT; slot < JAR; slot++)
         {
             var stack = organ.getItem(slot);
@@ -333,13 +334,20 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
             var part = AbominationPart.ofReagent(stack);
             if (part == null)
                 return null;
+            // A scion's strain is the graft's, as the organ reads it; a second scion is a second graft, which the rules refuse
+            if (part == AbominationPart.GRAFT)
+            {
+                if (graft != null)
+                    return null;
+                graft = net.voxelindustry.voidheart.common.content.glebe.ScionItem.genome(stack);
+            }
             parts.add(part);
         }
         var stops = EnumSet.noneOf(OrganStop.class);
         for (var stop : OrganStop.values())
             if (hasStop(stop))
                 stops.add(stop);
-        return new AbominationDesign(frame.size(), frame.form(), fontBlood().tier(), parts, stops, calling(), seed());
+        return new AbominationDesign(frame.size(), frame.form(), fontBlood().tier(), parts, stops, calling(), seed(), graft);
     }
 
     public ItemStack frame()

@@ -88,6 +88,8 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
 
                 int ripe = server.computeOnServer(minecraft -> ripeCells(minecraft, FRUIT) + ripeCells(minecraft, FRUIT_2) + ripeCells(minecraft, SAP));
                 expect(ripe >= 3, "too few cells ripened round the Trellis: " + ripe);
+                // Only folds this gathering opens may answer the check below
+                context.runOnClient(minecraft -> net.voxelindustry.voidheart.client.render.OfficiantFoldRender.clear());
                 server.runOnServer(minecraft ->
                 {
                     var tile = (OfficiantTile) minecraft.overworld().getBlockEntity(HAND);
