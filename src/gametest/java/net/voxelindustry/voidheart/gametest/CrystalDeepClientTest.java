@@ -581,5 +581,28 @@ public class CrystalDeepClientTest implements FabricClientGameTest
             // Past what is left of the field after both portals, nothing reaches
             expect(VoidEnergy.available(level, CORE_D.offset(0, 0, 8)) == 0, "The reach out of the pocket should end within what was left of the field");
         });
+
+        // A reactor failing in the pocket deadens all of it, and the field no longer carries on through it
+        server.runOnServer(minecraft ->
+        {
+            var voidLevel = minecraft.getLevel(net.voxelindustry.voidheart.VoidHeart.VOID_WORLD_KEY);
+            var pocket = net.voxelindustry.voidheart.common.world.VoidPocketState.getVoidPocketState(voidLevel).getHeartData(player(minecraft).getUUID());
+            var heart = pocket.pocketPos();
+            var scars = net.voxelindustry.voidheart.common.energy.reactor.ReactorScars.get(voidLevel);
+            var scar = net.voxelindustry.voidheart.common.energy.reactor.ReactorScar.left(scars.all().size() + 1, heart.getX(), heart.getY(), heart.getZ(),
+                    voidLevel.getGameTime(), 1, 0, null);
+            scars.add(voidLevel, net.voxelindustry.voidheart.common.energy.reactor.ReactorWays.coverPocket(scar, pocket));
+        });
+        waitFor(context, server, 120, "A dead pocket should stop the field reaching out to the base",
+                minecraft -> net.voxelindustry.voidheart.common.energy.grid.DeepReach.reachAt(minecraft.overworld(), CORE_D) == 0);
+        long before = server.computeOnServer(minecraft -> RubrumCellItem.charge(((CellSocketTile) minecraft.overworld().getBlockEntity(BASE_SOCKET)).getCell()));
+        context.waitTicks(60);
+        server.runOnServer(minecraft ->
+        {
+            long after = RubrumCellItem.charge(((CellSocketTile) minecraft.overworld().getBlockEntity(BASE_SOCKET)).getCell());
+            expect(after == before, "The base's socket should stop charging through a dead pocket, went from " + before + " to " + after);
+            var voidLevel = minecraft.getLevel(net.voxelindustry.voidheart.VoidHeart.VOID_WORLD_KEY);
+            net.voxelindustry.voidheart.common.energy.reactor.ReactorScars.get(voidLevel).clear(voidLevel);
+        });
     }
 }

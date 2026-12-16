@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameCoreTile;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScars;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -74,12 +75,15 @@ public final class DeepReach
             if (level.dimension().equals(VoidHeart.VOID_WORLD_KEY) || !reach.farLevel().equals(VoidHeart.VOID_WORLD_KEY))
                 continue;
             var pocket = level.getServer().getLevel(VoidHeart.VOID_WORLD_KEY);
-            if (pocket == null)
+            // A failed reactor's dead zone cuts the field where it comes into the pocket, as it cuts every draw there
+            if (pocket == null || ReactorScars.inDeadZone(pocket, reach.farCore()))
                 continue;
             for (var exit : openCoresAround(pocket, reach.farCore(), (int) Math.ceil(reach.radius())))
             {
                 // A pocket portal leading back to a core this field already holds only loops home
                 if (exit.getLink().world().equals(level.dimension()) && heldPositions.contains(exit.getLink().pos()))
+                    continue;
+                if (ReactorScars.inDeadZone(pocket, exit.getBlockPos()))
                     continue;
                 var onward = onward(reach, exit.getBlockPos(), exit.getLink().world(), exit.getLink().pos());
                 if (onward != null)
