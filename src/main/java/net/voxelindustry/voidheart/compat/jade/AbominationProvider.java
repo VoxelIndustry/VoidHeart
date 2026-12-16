@@ -63,7 +63,8 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
                 case STAY -> Keeping.STAYS;
                 case WANDER -> Keeping.WANDERS;
             };
-        return new Data(nameOf(server, body.borrowerId()), keeping, body.combat(), new BodyMarks(GravenHide.marks(body)));
+        return new Data(nameOf(server, body.borrowerId()), keeping, body.combat(), new BodyMarks(GravenHide.marks(body)),
+                server != null && net.voxelindustry.voidheart.common.content.abomination.AbominationRoster.get(server).hasSeed(body.getUUID()));
     }
 
     private static String nameOf(@Nullable MinecraftServer server, @Nullable UUID id)
@@ -82,13 +83,14 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
         return Data.STREAM_CODEC;
     }
 
-    public record Data(String borrower, Keeping keeping, CombatStance combat, BodyMarks graven)
+    public record Data(String borrower, Keeping keeping, CombatStance combat, BodyMarks graven, boolean seeded)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Data::borrower,
                 ByteBufCodecs.idMapper(index -> Keeping.values()[index], Keeping::ordinal), Data::keeping,
                 ByteBufCodecs.idMapper(index -> CombatStance.values()[index], CombatStance::ordinal), Data::combat,
                 BodyMarks.STREAM_CODEC, Data::graven,
+                ByteBufCodecs.BOOL, Data::seeded,
                 Data::new);
     }
 
@@ -132,6 +134,8 @@ public class AbominationProvider implements StreamServerDataProvider<EntityAcces
                 tooltip.add(Component.translatable("voidheart.abomination.combat." + data.combat().getSerializedName()).withStyle(ChatFormatting.DARK_AQUA));
                 for (var mark : data.graven().marks())
                     tooltip.add(Component.translatable("voidheart.jade.abomination.graven", RuneText.describe(mark)).withStyle(ChatFormatting.DARK_PURPLE));
+                if (data.seeded())
+                    tooltip.add(Component.translatable("voidheart.jade.abomination.seeded").withStyle(ChatFormatting.GREEN));
             });
         }
 

@@ -1676,7 +1676,14 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     {
         // Killed or discarded for good frees its maker's place; unloaded, carried elsewhere or put in a jar does not
         if (reason.shouldDestroy() && !jarred && level() instanceof ServerLevel level && maker != null)
-            AbominationRoster.get(level.getServer()).release(maker.getUUID(), design.size(), getUUID());
+        {
+            // Killed with a living Perennial Seed cut of it, an earth or flesh body lies fallow, its place held to be grown back
+            var roster = AbominationRoster.get(level.getServer());
+            boolean fallow = reason == RemovalReason.KILLED && Perennials.regrows(design)
+                             && roster.layFallow(maker.getUUID(), design.size(), getUUID(), net.voxelindustry.voidheart.common.content.abomination.jar.GlassJarItem.wholeOf(this));
+            if (!fallow)
+                roster.release(maker.getUUID(), design.size(), getUUID());
+        }
         else if (jarred || reason == RemovalReason.UNLOADED_TO_CHUNK || reason == RemovalReason.UNLOADED_WITH_PLAYER)
             sight(jarred);
         if (sensedFor != null && !sensed.isEmpty())

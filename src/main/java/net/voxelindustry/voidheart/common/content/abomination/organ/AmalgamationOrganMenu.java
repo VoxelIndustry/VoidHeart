@@ -203,7 +203,7 @@ public class AmalgamationOrganMenu extends AbstractContainerMenu
     {
         var clean = AbominationRoster.cleanName(name);
         kept.replaceAll(line -> line.size() == size && line.seen().isPresent()
-                                ? new AbominationRoster.Kept(size, line.seen().map(seen -> seen.named(clean)), line.borrower(), line.graven()) : line);
+                                ? new AbominationRoster.Kept(size, line.seen().map(seen -> seen.named(clean)), line.borrower(), line.graven(), line.fallow()) : line);
     }
 
     /** Drops a dismissed creature's line from the roster shown, as the server frees its place. */

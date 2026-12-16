@@ -80,6 +80,7 @@ public final class AbominationContent
     public static Item KNEADED_EARTH;
     public static Item VOID_CLOT;
     public static Item GILDED_CLOT;
+    public static Item PERENNIAL_SEED;
     public static Item TENTACLE_TISSUE;
     public static Item QUICKENED_BLOOD;
     public static Item ICHOR;
@@ -182,6 +183,7 @@ public final class AbominationContent
         KNEADED_EARTH = VoidHeartItems.registerItem("kneaded_earth", Item::new);
         VOID_CLOT = VoidHeartItems.registerItem("void_clot", Item::new);
         GILDED_CLOT = VoidHeartItems.registerItem("gilded_clot", properties -> new Item(properties.fireResistant()));
+        PERENNIAL_SEED = VoidHeartItems.registerItem("perennial_seed", net.voxelindustry.voidheart.common.content.abomination.perennial.PerennialSeedItem::new);
         QUICKENED_BLOOD = VoidHeartItems.registerItem("quickened_blood", properties -> new BloodBottleItem(properties.stacksTo(16), BloodTier.QUICKENED));
         ICHOR = VoidHeartItems.registerItem("ichor", properties -> new BloodBottleItem(properties.stacksTo(16), BloodTier.ICHOR));
         GLASS_JAR = VoidHeartItems.registerItem("glass_jar", GlassJarItem::new);

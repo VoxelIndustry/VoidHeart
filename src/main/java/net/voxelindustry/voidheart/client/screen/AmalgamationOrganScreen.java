@@ -1135,6 +1135,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     {
         if (line.isEmpty())
             return Component.translatable(MODID + ".organ.roster.empty");
+        if (line.get().fallow())
+            return Component.translatable(MODID + ".organ.roster.fallow");
         var seen = line.get().seen();
         if (seen.isEmpty())
             return Component.translatable(MODID + ".organ.roster.unseen");
@@ -1153,6 +1155,8 @@ public class AmalgamationOrganScreen extends AbstractContainerScreen<Amalgamatio
     /** Lilac at rest in a jar, teal loose and its maker's to call, gold with a mate, muted when nothing is known. */
     private static int statusColor(Optional<AbominationRoster.Kept> line)
     {
+        if (line.map(AbominationRoster.Kept::fallow).orElse(false))
+            return KNOWN_COLOR;
         var seen = line.flatMap(AbominationRoster.Kept::seen);
         if (seen.isEmpty())
             return MUTED_COLOR;
