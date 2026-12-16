@@ -170,6 +170,7 @@ final class DaedalusChunkWriter
             setTurntables(chunk, plan);
             setDrawers(chunk, plan);
             growAllicium(chunk, plan);
+            growWeeds(chunk, plan);
         }
     }
 
@@ -310,6 +311,26 @@ final class DaedalusChunkWriter
                     .setValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING, net.minecraft.core.Direction.from3DDataValue(bundle.facing()));
             chunk.setBlockState(pos, state, 0);
             addBlockEntity(chunk, pos, state);
+        }
+    }
+
+    /** Sprouts the district's wild growth lying in the chunk, where nothing set before it took the spot. */
+    private static void growWeeds(ChunkAccess chunk, DistrictPlan plan)
+    {
+        var growth = DaedalusWeeds.growthOf(plan.theme);
+        if (growth == null)
+            return;
+        var block = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.PLACE_GROWTHS.get(growth);
+        var pos = new BlockPos.MutableBlockPos();
+        for (var patch : DaedalusWeeds.inChunk(plan.weeds(), chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ()))
+        {
+            pos.set(patch.x(), patch.y(), patch.z());
+            var here = chunk.getBlockState(pos);
+            if (patch.wet() ? !here.is(net.minecraft.world.level.block.Blocks.WATER) : !here.isAir())
+                continue;
+            var face = net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(net.minecraft.core.Direction.from3DDataValue(patch.face()));
+            chunk.setBlockState(pos, block.defaultBlockState().setValue(face, true)
+                    .setValue(net.minecraft.world.level.block.MultifaceBlock.WATERLOGGED, patch.wet()), 0);
         }
     }
 

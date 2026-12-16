@@ -9,7 +9,8 @@ import java.util.random.RandomGenerator;
  * The strains cut from wild growth. A void-touched weed gives plain ones: carpets with few alleles, light enough to spread wide and quick. Its first allele
  * at each locus is always a plain one it shows; its second may be a rarer one it only carries, such as another habit or a rhizome, which crossing two
  * carriers brings out. The dungeons' flora give their own signature genes pure, shown and carried, over a weed's at every other locus, and the Daedalus's
- * Writhing Growth hides any allele breeding can give in its carried slot. A head mob's seed carries one rare gene pure.
+ * Writhing Growth hides any allele breeding can give in its carried slot. A far place's growth gives its own signature the same way and now and then
+ * carries one more gene hidden. A head mob's seed carries one rare gene pure.
  */
 public final class WildStock
 {
@@ -52,15 +53,45 @@ public final class WildStock
         TUBE_WORMS(false, Allele.STALK, Allele.SEEP),
         GLOW_ALGAE(false, Allele.WATER, Allele.GLOW),
         LUMEN_CORAL(false, Allele.STALK, Allele.GLOW, Allele.HOLDS),
-        WRITHING_GROWTH(true);
+        WRITHING_GROWTH(true),
+        INTAKE_ALGAE(Allele.SYMBIONT, Allele.WATER, Allele.RHIZOME),
+        DUST_MOSS(Allele.SHADE, Allele.DARK, Allele.SESSILE),
+        VERDIGRIS(Allele.ESSENCE, Allele.CREEPER, Allele.LEY),
+        HORN_LICHEN(Allele.SOPORIFIC, Allele.DARK, Allele.SPORE),
+        WELL_FERN(Allele.SAP, Allele.STALK, Allele.LIGHT),
+        CONDENSATE_MOSS(Allele.NOURISHING, Allele.WATER, Allele.FIXED),
+        STRAND_WRACK(Allele.OVERGROWS, Allele.DRIFTING, Allele.SEEP),
+        BLOOD_RUSHES(Allele.PARASITIC, Allele.SEEP, Allele.THORNED),
+        NAVE_IVY(Allele.ESSENCE, Allele.CREEPER, Allele.LIGHT),
+        CLINKER_MOSS(Allele.SAP, Allele.RHIZOME, Allele.DARK),
+        GILT_CLOVER(Allele.CANOPY, Allele.FRUIT, Allele.HOLDS),
+        CENSER_WEED(Allele.SOPORIFIC, Allele.BUD, Allele.SPORES),
+        RIME_LICHEN(Allele.THORNED, Allele.SESSILE, Allele.FIXED),
+        CINDER_RUSH(Allele.WILD, Allele.STALK, Allele.CARRION),
+        BRINE_WORT(Allele.HUNGRY, Allele.ROOT, Allele.WATER),
+        GEODE_MOSS(Allele.SESSILE, Allele.LEY, Allele.GLOW),
+        CURTAIN_VINE(Allele.OVERGROWS, Allele.CREEPER, Allele.DARK),
+        CLOISTER_BALM(Allele.NOURISHING, Allele.RUNNER, Allele.SAP);
 
         /** Whether its carried slot may hold any allele breeding gives, not only what weeds carry. */
         public final boolean rare;
+        /** What a far place's growth now and then carries hidden, at a locus its signature leaves open; null for the rest. */
+        public final @org.jspecify.annotations.Nullable Allele carriedRarely;
         private final Map<Locus, Allele> signature = new EnumMap<>(Locus.class);
 
         Source(boolean rare, Allele... signature)
         {
             this.rare = rare;
+            this.carriedRarely = null;
+            for (var allele : signature)
+                this.signature.put(allele.locus, allele);
+        }
+
+        /** A far place's growth: its signature pure, and now and then one more gene carried hidden. */
+        Source(Allele carriedRarely, Allele... signature)
+        {
+            this.rare = false;
+            this.carriedRarely = carriedRarely;
             for (var allele : signature)
                 this.signature.put(allele.locus, allele);
         }
@@ -95,6 +126,18 @@ public final class WildStock
             var carried = source.rare ? Allele.bred(locus) : CARRIED.get(locus);
             first[locus.ordinal()] = pool.get(random.nextInt(pool.size()));
             second[locus.ordinal()] = carried.get(random.nextInt(carried.size()));
+        }
+        if (source.carriedRarely != null && random.nextDouble() < GlebeBalance.PLACE_CARRY_ODDS)
+        {
+            // Carried, never shown: the allele it pairs with must dominate it, so one that doesn't gives way to one of the pool's that does
+            var carried = source.carriedRarely;
+            int at = carried.locus.ordinal();
+            if (!first[at].dominantOver(carried))
+            {
+                var over = POOLS.get(carried.locus).stream().filter(allele -> allele.dominantOver(carried)).toList();
+                first[at] = over.get(random.nextInt(over.size()));
+            }
+            second[at] = carried;
         }
         return new Genome(first, second);
     }

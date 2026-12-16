@@ -108,6 +108,9 @@ public final class TrawlBalance
         return HARVEST_FRAGMENTS[size.ordinal()];
     }
 
+    /** The chance a harvest of a bubble whose theme has flora gives a scion of it. */
+    public static final double FLORA_SCION_CHANCE = 0.35;
+
     /** The chance a harvest of a bubble this deep gives a Strand of Creation: rare at the top, likelier deeper. */
     private static final double[] STRAND_CHANCE = { 0.04, 0.08, 0.13, 0.2, 0.3 };
 

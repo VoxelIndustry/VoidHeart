@@ -63,6 +63,8 @@ public final class GlebeContent
     public static Block                     GLEBE_ROOT;
     public static Block                     GLEBE_TRUNK;
     public static Block                     VOID_WEED;
+    /** Each far place's wild growth. */
+    public static final java.util.Map<PlaceGrowth, Block> PLACE_GROWTHS = new java.util.EnumMap<>(PlaceGrowth.class);
     public static Block                     TRELLIS;
     public static Item                      SCION;
     public static Item                      SICKLE;
@@ -146,6 +148,16 @@ public final class GlebeContent
                 .offsetType(BlockBehaviour.OffsetType.XZ)
                 .pushReaction(PushReaction.POPPED)
                 .sound(SoundType.GRASS));
+        for (var growth : PlaceGrowth.values())
+            PLACE_GROWTHS.put(growth, registerBare(growth.id, properties -> new PlaceGrowthBlock(growth, properties), BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GREEN)
+                    .noCollision()
+                    .noOcclusion()
+                    .instabreak()
+                    .replaceable()
+                    .noLootTable()
+                    .pushReaction(PushReaction.POPPED)
+                    .sound(SoundType.GLOW_LICHEN)));
         TRELLIS = VoidHeartBlocks.registerBlock("trellis", TrellisBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD)
                 .strength(0.5F)
@@ -214,6 +226,8 @@ public final class GlebeContent
     {
         if (state.is(VOID_WEED))
             return WildStock.Source.WEED;
+        if (state.getBlock() instanceof PlaceGrowthBlock growth)
+            return growth.growth.source;
         if (state.is(net.voxelindustry.voidheart.common.content.forest.ForestContent.SNARE_ROOT))
             return WildStock.Source.SNARE_ROOT;
         if (state.is(net.voxelindustry.voidheart.common.content.mycosis.MycosisContent.EMBER_MYCELIUM))

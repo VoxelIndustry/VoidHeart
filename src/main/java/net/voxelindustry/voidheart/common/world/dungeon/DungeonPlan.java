@@ -122,6 +122,9 @@ public final class DungeonPlan
         settleEntry();
         growCrystals();
         placeChests();
+        // Grown before the hazards and mobs, which then keep clear of it as of any other growth
+        if (DungeonWeeds.growthOf(blueprint.theme()) != null)
+            new DungeonWeeds(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), this::isSafe, entry).grow();
         if (isNatural())
             new DepthsReef(blueprint, grid, layout.rooms, this::isSafe, entry, random).grow();
         if (blueprint.theme() == DungeonTheme.RIME)

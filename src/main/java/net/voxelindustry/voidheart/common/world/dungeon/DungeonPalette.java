@@ -101,6 +101,14 @@ public final class DungeonPalette
             case GEODE -> geode();
             case THEATRE -> theatre();
         }
+        var growth = DungeonWeeds.growthOf(theme);
+        if (growth != null)
+        {
+            var block = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.PLACE_GROWTHS.get(growth);
+            // A cell points out of the stone, so the patch clings to the face the other way
+            byFacing(DungeonMaterial.WILD_GROWTH, facing -> block.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(facing.getOpposite()), true));
+        }
         if (options[PANEL.ordinal()] == null)
             options[PANEL.ordinal()] = options[WALL_TRIM.ordinal()];
         if (options[MONOLITH.ordinal()] == null)
@@ -390,6 +398,7 @@ public final class DungeonPalette
         set(CORAL_BLOCK, Blocks.AIR);
         set(CORAL_GROWTH, Blocks.AIR);
         set(GLOW_ALGAE, Blocks.AIR);
+        set(WILD_GROWTH, Blocks.AIR);
         set(BARNACLE, Blocks.AIR);
         set(ANEMONE, Blocks.AIR);
         set(KELP, Blocks.AIR);

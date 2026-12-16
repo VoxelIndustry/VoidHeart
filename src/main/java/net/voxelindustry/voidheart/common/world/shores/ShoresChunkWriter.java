@@ -104,10 +104,29 @@ final class ShoresChunkWriter
                                 : rock;
                     sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, state, false);
                 }
+                sprout(chunk, plan, x, z, top, ground);
             }
         }
         build(chunk, plan, lands);
         Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
+    }
+
+    /** Sprouts the coast's wild growth on a column's top, where no structure stands over it. */
+    private static void sprout(ChunkAccess chunk, ShoresPlan plan, int x, int z, int top, ShoresTerrain.Ground ground)
+    {
+        if (top + 1 > chunk.getMaxY())
+            return;
+        var growth = ShoresWeeds.at(plan.seed(), x, z, ground);
+        if (growth == null)
+            return;
+        for (var structure : plan.structures(ShoresTerrain.dominionNear(x)))
+        {
+            if (structure.builtSpan(x, z) != null)
+                return;
+        }
+        var state = net.voxelindustry.voidheart.common.content.glebe.GlebeContent.PLACE_GROWTHS.get(growth).defaultBlockState()
+                .setValue(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(net.minecraft.core.Direction.DOWN), true);
+        chunk.getSections()[chunk.getSectionIndex(top + 1)].setBlockState(x & (SECTION - 1), (top + 1) & (SECTION - 1), z & (SECTION - 1), state, false);
     }
 
     /** What stands over the land: the musters, the processional ways and the citadels the pilgrims built, and the wrecks of the worlds they took. */

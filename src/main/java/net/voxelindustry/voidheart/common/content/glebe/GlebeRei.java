@@ -47,7 +47,12 @@ public final class GlebeRei
                 first = false;
             }
             var name = Component.translatable(MODID + ".rei.glebe.source." + source.name().toLowerCase(Locale.ROOT));
-            cuts.add(source.rare ? line("glebe.rare_cut", name) : line("glebe.cut", name, genes));
+            if (source.rare)
+                cuts.add(line("glebe.rare_cut", name));
+            else if (source.carriedRarely != null)
+                cuts.add(line("glebe.place_cut", name, genes, allele(source.carriedRarely), Math.round(GlebeBalance.PLACE_CARRY_ODDS * 100)));
+            else
+                cuts.add(line("glebe.cut", name, genes));
         }
         cuts.add(line("glebe.head_seeds", Math.round(GlebeBalance.HEAD_SEED_ODDS * 100)));
         page(GlebeContent.SICKLE, "first_furrow", cuts.toArray(Component[]::new));

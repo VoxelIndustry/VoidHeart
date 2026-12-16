@@ -1,0 +1,7 @@
+{
+  "parent": "voidheart:block/template_place_growth",
+  "textures": {
+    "fringe": "voidheart:block/intake_algae_fringe",
+    "patch": "voidheart:block/intake_algae"
+  }
+}

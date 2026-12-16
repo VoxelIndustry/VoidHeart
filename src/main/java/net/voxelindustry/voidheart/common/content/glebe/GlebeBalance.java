@@ -119,6 +119,8 @@ public final class GlebeBalance
 
     /** The odds a head mob slain by a planter leaves a seed. */
     public static final double HEAD_SEED_ODDS = 1D / 3;
+    /** How often a far place's growth carries its rare gene hidden when cut. */
+    public static final double PLACE_CARRY_ODDS = 1D / 8;
 
     /** A Flesh creature grazes a Nourishing cell below this share of its health, finding one this far off and mending this share of it per cell. */
     public static final double GRAZE_BELOW      = 0.75;

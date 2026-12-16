@@ -42,9 +42,9 @@ public final class DaedalusAllicium
     private static final Set<RoomShape> GROWN_IN = EnumSet.of(RoomShape.PLAIN, RoomShape.CELL, RoomShape.COLONNADE, RoomShape.CHAMBER, RoomShape.VAULT,
             RoomShape.PIT, RoomShape.ATRIUM);
     /** What a bundle can stand on: whole stone, never a lamp, a stair, a carpet or a fixture. */
-    private static final Set<DaedalusMaterial> SUPPORT = EnumSet.of(DaedalusMaterial.FILL, DaedalusMaterial.FLOOR, DaedalusMaterial.FLOOR_TRIM,
+    static final Set<DaedalusMaterial> SUPPORT = EnumSet.of(DaedalusMaterial.FILL, DaedalusMaterial.FLOOR, DaedalusMaterial.FLOOR_TRIM,
             DaedalusMaterial.FLOOR_INLAY, DaedalusMaterial.WALL, DaedalusMaterial.PANEL, DaedalusMaterial.TRIM, DaedalusMaterial.CEILING);
-    private static final Set<DaedalusMaterial> PASSAGE = EnumSet.of(DaedalusMaterial.OPENING, DaedalusMaterial.ARCH_NORTH, DaedalusMaterial.ARCH_EAST,
+    static final Set<DaedalusMaterial> PASSAGE = EnumSet.of(DaedalusMaterial.OPENING, DaedalusMaterial.ARCH_NORTH, DaedalusMaterial.ARCH_EAST,
             DaedalusMaterial.ARCH_SOUTH, DaedalusMaterial.ARCH_WEST, DaedalusMaterial.STAIRS_NORTH, DaedalusMaterial.STAIRS_EAST,
             DaedalusMaterial.STAIRS_SOUTH, DaedalusMaterial.STAIRS_WEST, DaedalusMaterial.SLAB, DaedalusMaterial.SLAB_TOP, DaedalusMaterial.HATCH,
             DaedalusMaterial.SHROUD);
