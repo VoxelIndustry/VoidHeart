@@ -34,10 +34,13 @@ public class CoalescingPlinthBlock extends Block implements EntityBlock
     {
         if (!stack.is(CoalescenceContent.BOUNDLESS_VESSEL.asItem()) || !(level.getBlockEntity(pos) instanceof CoalescingPlinthTile plinth))
             return stack.isEmpty() ? InteractionResult.TRY_WITH_EMPTY_HAND : InteractionResult.PASS;
+        // The client's count is only refreshed as a vessel rises, so only the server decides: it places the vessel itself when the plinth is full
+        if (level.isClientSide())
+            return InteractionResult.SUCCESS;
         // A full plinth lets the vessel be placed as a block instead, on top or beside it
         if (plinth.getItem(0).getCount() >= CoalescingPlinthTile.HELD)
             return InteractionResult.PASS;
-        if (!level.isClientSide() && plinth.insertVessels(player.hasInfiniteMaterials() ? stack.copy() : stack) > 0)
+        if (plinth.insertVessels(player.hasInfiniteMaterials() ? stack.copy() : stack) > 0)
             level.playSound(null, pos, SoundEvents.LANTERN_PLACE, SoundSource.BLOCKS, 0.8F, 0.9F);
         return InteractionResult.SUCCESS;
     }

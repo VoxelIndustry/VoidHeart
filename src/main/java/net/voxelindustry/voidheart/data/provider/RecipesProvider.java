@@ -320,6 +320,13 @@ public class RecipesProvider extends FabricRecipeProvider
             // Tier 3: prestige transmutations, large structures, which draw void energy as they work
             offerShatterForgeRecipe(Items.DIAMOND_BLOCK, Items.HEAVY_CORE, 1, 200, 7, 6000, Map.of(EssenceRegistry.STILLNESS, 6, EssenceRegistry.FIERY, 4));
 
+            // Every sin metal at once, with the tide's glass to hold them, fused into one: the heaviest beam any forge is asked for. The glass is listed
+            // first, since no other forge recipe takes it and the forge matches the whole set of six
+            offerShatterForgeRecipe("vicious_orichalcum_ingot", List.of(ShoresContent.TIDE_GLASS, VoidHeartItems.ARROGANT_IRON_INGOT,
+                            VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT),
+                    VoidHeartItems.VICIOUS_ORICHALCUM_INGOT, 1, 400, 9, 12000,
+                    Map.of(EssenceRegistry.FIERY, 6, EssenceRegistry.STILLNESS, 6, EssenceRegistry.VOID, 4));
+
             // Forges raised before the conduit columns, and the monoliths they stood between, are made anew in a grid
             shapeless(RecipeCategory.MISC, VoidHeartBlocks.SHATTER_FORGE)
                     .requires(VoidHeartBlocks.OLD_SHATTER_FORGE)
@@ -507,6 +514,12 @@ public class RecipesProvider extends FabricRecipeProvider
                     BoundlessContent.BOUNDLESS_MEMORIAM,
                     VoidHeartBlocks.VOIDSTONE_POLISHED, VoidHeartBlocks.VOIDSTONE_POLISHED,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT);
+
+            // The fused sins raised through every essence pressed into matter; the altar leaves each vessel empty on its pillar
+            offerAltarRecipe("ascended_orichalcum_ingot", new ItemStack(VoidHeartItems.ASCENDED_ORICHALCUM_INGOT), VoidHeartItems.VICIOUS_ORICHALCUM_INGOT,
+                    CoalescenceContent.coalesced(VesselFill.STILLNESS), CoalescenceContent.coalesced(VesselFill.FIERY),
+                    CoalescenceContent.coalesced(VesselFill.SUFFERING), CoalescenceContent.coalesced(VesselFill.CONTRAVOID),
+                    CoalescenceContent.coalesced(VesselFill.VOID), CoalescenceContent.coalesced(VesselFill.OFFERING));
 
             // A plinth raised round a vessel, to keep one standing under a pearl, raising empty ones and taking full ones down
             offerAltarRecipe("coalescing_plinth", new ItemStack(CoalescenceContent.COALESCING_PLINTH), CoalescenceContent.BOUNDLESS_VESSEL,

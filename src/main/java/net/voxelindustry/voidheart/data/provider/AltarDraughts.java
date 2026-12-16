@@ -70,6 +70,8 @@ final class AltarDraughts
         contravoid(2_000, "contravoid_reactor_core", "tesseract");
         contravoid(3_000, "large_rubrum_cell");
         contravoid(3_000, "supreme_slate");
+        // The fused sins are raised as an offering is made: what they took is given up
+        offering(8_000, "ascended_orichalcum_ingot");
 
         // Fifteen levels of experience, 315 points, priced as Offering
         offering((int) OfferingHarvest.priceOf(315), "ravenous_digging", "sin_infusion_pride", "sin_infusion_wrath", "sin_infusion_gluttony", "sin_infusion_sloth", "sin_infusion_greed");

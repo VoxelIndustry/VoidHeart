@@ -221,6 +221,9 @@ public class CoalescingPlinthClientTest implements FabricClientGameTest
         {
             plinth(minecraft).setItem(CoalescingPlinthTile.slotOf(VesselFill.OFFERING), new ItemStack(CoalescenceContent.coalesced(VesselFill.OFFERING), 3));
         });
+        // Out of reach of what it drops, which a creative player would pick up
+        server.runCommand("tp @a 0.5 " + FLAT_FEET + " -8.5");
+        context.waitTicks(2);
         server.runCommand("setblock " + at(PLINTH) + " air destroy");
         context.waitTicks(5);
         var dropped = server.computeOnServer(minecraft -> minecraft.overworld().getEntitiesOfClass(ItemEntity.class, new AABB(PLINTH).inflate(2)).stream()

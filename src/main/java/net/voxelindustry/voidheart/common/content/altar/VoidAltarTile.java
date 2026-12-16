@@ -1387,12 +1387,37 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
 
         for (ItemStack stack : ingredientsConsumed)
         {
+            // A coalesced essence left its vessel on the pillar when eaten, so only what it held comes back, into an empty vessel still there.
+            // With none left there, the vessel was already taken back and the essence is spent, so the vessel is never given twice
+            if (stack.getItem() instanceof net.voxelindustry.voidheart.common.content.coalescence.CoalescedEssenceItem)
+            {
+                refillVessels(stack);
+                continue;
+            }
             Containers.dropItemStack(
                     getLevel(),
                     getBlockPos().getX(),
                     getBlockPos().getY(),
                     getBlockPos().getZ(),
                     stack);
+        }
+    }
+
+    /**
+     * Puts a coalesced essence the rite ate back into the empty Boundless Vessels it left on the pillars, one each.
+     */
+    private void refillVessels(ItemStack coalesced)
+    {
+        int left = coalesced.getCount();
+        for (VoidPillarTile pillar : pillars)
+        {
+            if (left <= 0)
+                return;
+            var held = pillar.getStack();
+            if (pillar.isRemoved() || held.getCount() != 1 || !held.is(net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent.BOUNDLESS_VESSEL.asItem()))
+                continue;
+            pillar.setStack(coalesced.copyWithCount(1));
+            left--;
         }
     }
 
@@ -1430,9 +1455,12 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         // Into a pillar's slot, never the catalyst's: a rite whose catalyst is also laid on a pillar would otherwise count the pillar's toward the
         // catalyst, which is only taken at the end, and wait on one more
         int slot = pillarSlotFor(pillar.getStack());
+        var eaten = pillar.getStack();
         if (slot > 0)
-            recipeState.consumeSlotted(ItemStack.class, pillar.getStack(), slot);
-        pillar.setStack(ItemStack.EMPTY);
+            recipeState.consumeSlotted(ItemStack.class, eaten, slot);
+        // A coalesced essence is its vessel: the rite takes what it holds and leaves the vessel empty on the pillar
+        pillar.setStack(eaten.getItem() instanceof net.voxelindustry.voidheart.common.content.coalescence.CoalescedEssenceItem
+                ? new ItemStack(net.voxelindustry.voidheart.common.content.coalescence.CoalescenceContent.BOUNDLESS_VESSEL) : ItemStack.EMPTY);
         PartialTileSync.syncPart(this, AltarCraftingSyncElement.IDENTIFIER);
         setChanged();
     }
