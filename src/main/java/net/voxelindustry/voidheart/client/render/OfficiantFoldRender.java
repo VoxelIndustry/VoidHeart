@@ -175,6 +175,19 @@ public final class OfficiantFoldRender
         long start = Util.getMillis() + RANDOM.nextInt((int) JITTER_MILLIS + 1);
         float turn = (RANDOM.nextFloat() * 2 - 1) * TURN_JITTER;
         FOLDS.add(new Fold(payload.pos(), payload.rest(), payload.item(), payload.kind(), start, turn, RANDOM.nextInt(4), payload.grid()));
+        RECENT.addLast(payload.pos());
+        while (RECENT.size() > RECENT_KEPT)
+            RECENT.removeFirst();
+    }
+
+    /** Where the last few folds opened, for tests. */
+    private static final java.util.Deque<net.minecraft.core.BlockPos> RECENT = new java.util.ArrayDeque<>();
+    private static final int RECENT_KEPT = 16;
+
+    /** @return where the last few folds opened, oldest first, for tests */
+    public static List<net.minecraft.core.BlockPos> recent()
+    {
+        return List.copyOf(RECENT);
     }
 
     public static void clear()

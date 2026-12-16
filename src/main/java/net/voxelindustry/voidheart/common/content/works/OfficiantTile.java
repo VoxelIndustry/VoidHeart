@@ -800,7 +800,9 @@ public class OfficiantTile extends TileBase
             abortLaying(level, hoard, station);
             return;
         }
-        if (station.kind().isInstant())
+        if (laid.at() != null)
+            fold(level, laid.at(), laid.back().isEmpty() ? ItemStack.EMPTY : laid.back().getFirst(), OfficiantFolds.TAKE);
+        else if (station.kind().isInstant())
             fold(level, fold, laid.back().isEmpty() ? ItemStack.EMPTY : laid.back().getFirst(), OfficiantFolds.PASS, laid.grid());
         else
             fold(level, fold, ItemStack.EMPTY, OfficiantFolds.LAY);

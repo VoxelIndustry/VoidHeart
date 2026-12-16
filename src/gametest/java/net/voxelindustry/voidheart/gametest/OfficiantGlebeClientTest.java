@@ -100,6 +100,10 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
             context.getInput().pressKey(InputConstants.KEY_F1);
             aimFrom(context, server, 0.5, CELL + 4, -5.5, 0.5, CELL + 0.5, 2.5, 4);
             waitFor(context, server, 600, "The Officiant never gathered a fruit", minecraft -> held(minecraft, GlebeContent.GLEBE_FRUIT) > 0);
+            // The fold knelt to the cell it took from, not the Trellis
+            waitForClient(context, 40, "The gathering's fold never opened over a cell, folds at " + "the recent positions",
+                    minecraft -> net.voxelindustry.voidheart.client.render.OfficiantFoldRender.recent().stream()
+                            .anyMatch(pos -> pos.getY() == CELL && Math.max(Math.abs(pos.getX()), Math.abs(pos.getZ())) >= 2));
             context.takeScreenshot("officiant-glebe-gathering");
             waitFor(context, server, 2000, () -> "The Officiant gathered " + held(server, GlebeContent.GLEBE_FRUIT) + " fruit and "
                                                  + held(server, GlebeContent.GLEBE_SAP) + " sap", minecraft ->
@@ -112,7 +116,8 @@ public class OfficiantGlebeClientTest implements FabricClientGameTest
                 expect(held(minecraft, GlebeContent.GLEBE_FRUIT) == 2 && held(minecraft, GlebeContent.GLEBE_SAP) == 1,
                         "Expected 2 fruit and 1 sap, the hoard holds " + held(minecraft, GlebeContent.GLEBE_FRUIT) + " and " + held(minecraft, GlebeContent.GLEBE_SAP));
                 expect(held(minecraft, Items.GLASS_BOTTLE) == 3, "The sap should take one bottle, " + held(minecraft, Items.GLASS_BOTTLE) + " are left");
-                expect(ripeCells(minecraft, FAR) == farBefore, "The Officiant picked a cell past the Trellis's reach");
+                // Cells past the reach go on ripening by themselves; a pick would leave fewer ripe than before
+                expect(ripeCells(minecraft, FAR) >= farBefore, "The Officiant picked a cell past the Trellis's reach");
             });
         }
     }

@@ -45,11 +45,20 @@ interface OfficiantStation
      * @param back   what comes back to the hoard: a table's result, or a player's item found where the step was laid
      * @param grid   for a table, what each of its nine slots held, row by row, for the fold to show; empty otherwise
      */
-    record Laid(boolean placed, List<ItemStack> back, List<ItemStack> grid)
+    /**
+     * @param at where the fold opened for a laying that takes from somewhere of its own, as a Trellis takes from the cell it picked, its result sinking
+     *           into it; null for the station's own fold
+     */
+    record Laid(boolean placed, List<ItemStack> back, List<ItemStack> grid, @org.jspecify.annotations.Nullable Fold at)
     {
         Laid(boolean placed, List<ItemStack> back)
         {
-            this(placed, back, List.of());
+            this(placed, back, List.of(), null);
+        }
+
+        Laid(boolean placed, List<ItemStack> back, List<ItemStack> grid)
+        {
+            this(placed, back, grid, null);
         }
     }
 

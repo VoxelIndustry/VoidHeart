@@ -844,7 +844,7 @@ final class Stations
 
     /**
      * A Trellis: its Officiant gathers from the nearest ripe cell within the Trellis's reach that gives what the craft wants, planted by someone allied with
-     * the Trellis's setter, setting it back to grown. The fold opens over that cell, and the gathering goes straight back, as a table's result does; it
+     * the Trellis's setter, setting it back to grown. The fold opens low over that cell and what it gathered sinks into it, then goes straight back, as a table's result does; it
      * waits while no such cell stands ripe.
      */
     private record Trellis(ServerLevel level, BlockPos officiant, BlockPos pos) implements OfficiantStation
@@ -929,9 +929,8 @@ final class Stations
             back.add(taken);
             // A bottle spent on sap is used up; anything else laid goes back
             ingredients.stream().skip(gathered.bottled() ? 1 : 0).filter(stack -> !stack.isEmpty()).forEach(back::add);
-            var grid = new ArrayList<ItemStack>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
-            grid.set(4, taken.copyWithCount(1));
-            return new Laid(true, back, grid);
+            // The fold kneels to the cell it took from, and what it gathered sinks into it there
+            return new Laid(true, back, List.of(), new Fold(at, CELL_REST));
         }
 
         @Override
