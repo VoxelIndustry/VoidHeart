@@ -128,7 +128,17 @@ public final class WildStock
             second[locus.ordinal()] = carried.get(random.nextInt(carried.size()));
         }
         if (source.carriedRarely != null && random.nextDouble() < GlebeBalance.PLACE_CARRY_ODDS)
-            second[source.carriedRarely.locus.ordinal()] = source.carriedRarely;
+        {
+            // Carried, never shown: the allele it pairs with must dominate it, so one that doesn't gives way to one of the pool's that does
+            var carried = source.carriedRarely;
+            int at = carried.locus.ordinal();
+            if (!first[at].dominantOver(carried))
+            {
+                var over = POOLS.get(carried.locus).stream().filter(allele -> allele.dominantOver(carried)).toList();
+                first[at] = over.get(random.nextInt(over.size()));
+            }
+            second[at] = carried;
+        }
         return new Genome(first, second);
     }
 
