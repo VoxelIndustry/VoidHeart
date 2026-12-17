@@ -141,7 +141,9 @@ public final class VoidGrid
         long time = level.getGameTime();
         if (grid.dirty || time - grid.lastRebuild >= VoidGridBalance.REBUILD_TICKS)
             grid.rebuild(level, time);
-        grid.ledger.setFeeds(ReverseFieldFolds.feedsInto(level, grid.ledger));
+        var feeds = new ArrayList<>(ReverseFieldFolds.feedsInto(level, grid.ledger));
+        feeds.addAll(DeepReach.feedsInto(level, grid.ledger));
+        grid.ledger.setFeeds(feeds, DeepReach.barredIn(level));
         grid.ledger.startTick(time);
         if (time % VoidGridBalance.DISPLAY_TICKS == 0)
         {
@@ -280,8 +282,7 @@ public final class VoidGrid
             reaches.addAll(through);
             var tile = pylons.get(pylon.pos());
             if (tile != null)
-                // A reach carrying on out of a pocket runs from the same near portal, so it draws no thread of its own
-                tile.setDeepReaches(through.stream().map(DeepReach.Reach::nearMiddle).distinct().toList());
+                tile.setDeepReaches(through.stream().map(DeepReach.Reach::nearMiddle).toList());
         }
         DeepReach.set(level, reaches);
 

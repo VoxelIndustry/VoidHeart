@@ -458,6 +458,108 @@ class VoidGridLedgerTest
     }
 
     @Test
+    void joins_givenAFeedIntoOneEndOfAChain_thenADrawAtTheOtherEndIsRoutedFromIt()
+    {
+        var pylons = new java.util.ArrayList<>(chain(2).pylons());
+        // Far off, in no arc's reach
+        pylons.add(new GridLayout.Pylon(new BlockPos(200, Y, 0), new BlockPos(200, Y + 1, 0), VoidGridBalance.SMALL_RADIUS, VoidGridBalance.SMALL_CAP));
+        var ledger = ledger(GridLayout.link(pylons, (a, b) -> a.bundle().distSqr(b.bundle()) < 400), Map.of());
+
+        assertThat(ledger.joins(near(1), new int[] { 0 })).isTrue();
+        assertThat(ledger.joins(new BlockPos(202, Y, 1), new int[] { 0 })).isFalse();
+        assertThat(ledger.joins(new BlockPos(500, Y, 0), new int[] { 0 })).isFalse();
+    }
+
+    @Test
+    void feedsRelayThroughAGridWithNoSourceOfItsOwn()
+    {
+        // Home has the source, the pocket only a feed from home, the base only a feed from the pocket
+        var home = ledger(chain(1), Map.of());
+        var pocket = ledger(chain(2), Map.of());
+        var base = ledger(chain(1), Map.of());
+        pocket.setFeeds(List.of(new VoidGridLedger.Feed("in", new int[] { 0 }, amount -> home.draw(near(0), amount))));
+        base.setFeeds(List.of(new VoidGridLedger.Feed("out", new int[] { 0 }, amount -> pocket.draw(near(1), amount))));
+
+        long offered = 0;
+        long drawn = 0;
+        for (int tick = 1; tick <= 40; tick++)
+        {
+            home.startTick(tick);
+            offered += home.offer(near(0).east(), 30);
+            pocket.startTick(tick);
+            base.startTick(tick);
+            drawn += base.draw(near(0), 30);
+        }
+
+        // A tick or two to fill each grid on the way, then the base gets all it asks
+        assertThat(drawn).isGreaterThanOrEqualTo(30 * 36);
+        assertThat(drawn).isLessThanOrEqualTo(offered);
+    }
+
+    @Test
+    void twoGridsFeedingEachOtherMakeNoEnergy()
+    {
+        var home = ledger(chain(1), Map.of());
+        var pocket = ledger(chain(1), Map.of());
+        var base = ledger(chain(1), Map.of());
+        pocket.setFeeds(List.of(
+                new VoidGridLedger.Feed("in", new int[] { 0 }, amount -> home.draw(near(0), amount)),
+                new VoidGridLedger.Feed("back", new int[] { 0 }, amount -> base.draw(near(0), amount))));
+        base.setFeeds(List.of(new VoidGridLedger.Feed("out", new int[] { 0 }, amount -> pocket.draw(near(0), amount))));
+
+        long offered = 0;
+        long drawn = 0;
+        for (int tick = 1; tick <= 40; tick++)
+        {
+            home.startTick(tick);
+            offered += home.offer(near(0).east(), tick <= 20 ? 30 : 0);
+            pocket.startTick(tick);
+            base.startTick(tick);
+            drawn += base.draw(near(0), 30);
+        }
+
+        assertThat(drawn).isGreaterThan(0);
+        assertThat(drawn + pocket.feedHeld("in") + pocket.feedHeld("back") + base.feedHeld("out")).isLessThanOrEqualTo(offered);
+    }
+
+    @Test
+    void aFeedBackOutThroughItsOwnPortalTakesNothingThatCameInThroughIt()
+    {
+        // Home's portal core stands by its pylon, the pocket's by its first; the pocket's second pylon opens on to the base
+        var home = ledger(chain(1), Map.of());
+        var pocket = ledger(chain(2), Map.of());
+        var base = ledger(chain(1), Map.of());
+        var homeCore = near(0);
+        var pocketIn = near(0);
+        var pocketOut = near(1);
+        var fromHome = new long[1];
+        pocket.setFeeds(List.of(new VoidGridLedger.Feed("in", new int[] { 0, 1 }, amount ->
+        {
+            long got = home.draw(homeCore, amount);
+            fromHome[0] += got;
+            return got;
+        })), Map.of(pocketIn, java.util.Set.of("in")));
+        home.setFeeds(List.of(new VoidGridLedger.Feed("back", new int[] { 0 }, amount -> pocket.draw(pocketIn, amount))), Map.of(homeCore, java.util.Set.of("back")));
+        base.setFeeds(List.of(new VoidGridLedger.Feed("out", new int[] { 0 }, amount -> pocket.draw(pocketOut, amount))));
+
+        long offered = 0;
+        long drawn = 0;
+        for (int tick = 1; tick <= 40; tick++)
+        {
+            home.startTick(tick);
+            offered += home.offer(homeCore.east(), 30);
+            pocket.startTick(tick);
+            base.startTick(tick);
+            drawn += base.draw(near(0), 30);
+        }
+
+        // Nothing went back home, so all the pocket drew from home was there for the base
+        assertThat(home.feedHeld("back")).isZero();
+        assertThat(drawn).isGreaterThanOrEqualTo(30 * 36);
+        assertThat(fromHome[0]).isLessThanOrEqualTo(offered);
+    }
+
+    @Test
     void aFeedHasNoCapOfItsOwnBeyondThePylonsItReaches()
     {
         var ledger = ledger(chain(3), Map.of());
