@@ -410,7 +410,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     {
         if (stack.isEmpty())
             return List.of();
-        var candidates = VoidHeartRecipes.ALTAR_CATEGORY.findRecipes(stack).filter(recipe -> recipe.changes(stack)).toList();
+        var candidates = AltarIngredients.recipesFor(stack).filter(recipe -> recipe.changes(stack)).toList();
         boolean exact = candidates.stream().anyMatch(AltarRecipe::hasComponentCatalyst);
         return candidates.stream()
                 .filter(recipe -> !exact || recipe.hasComponentCatalyst() || recipe.hasTagCatalyst())
@@ -582,7 +582,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
         if (ingredientsLaid(currentRecipe, pillarStacks))
             return;
 
-        var laid = VoidHeartRecipes.ALTAR_CATEGORY.findRecipes(stack)
+        var laid = AltarIngredients.recipesFor(stack)
                 .filter(recipe -> recipe != currentRecipe && recipe.changes(stack) && ingredientsLaid(recipe, pillarStacks) && canStart(null, recipe))
                 .findFirst();
         if (laid.isEmpty())
@@ -607,7 +607,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
             return;
 
         var pillarStacks = pillars.stream().map(VoidPillarTile::getStack).toList();
-        var laid = pinnedTo(VoidHeartRecipes.ALTAR_CATEGORY.findRecipes(stack).toList(), pinned).stream()
+        var laid = pinnedTo(AltarIngredients.recipesFor(stack).toList(), pinned).stream()
                 .filter(recipe -> recipe.changes(stack) && ingredientsLaid(recipe, pillarStacks))
                 .findFirst();
         if (laid.isEmpty() || !tryStart(null))
@@ -1107,7 +1107,7 @@ public class VoidAltarTile extends TileBase implements PartialSyncedTile, Pillar
     private void retrieveCurrentRecipe()
     {
         var pillarStacks = pillars.stream().map(VoidPillarTile::getStack).toList();
-        var candidates = pinnedTo(VoidHeartRecipes.ALTAR_CATEGORY.findRecipes(stack).toList(), pinned);
+        var candidates = pinnedTo(AltarIngredients.recipesFor(stack).toList(), pinned);
         // A rite chosen by name waits for its ingredients even when it takes a whole tag of catalysts
         if (pinned != null && candidates.size() == 1 && candidates.getFirst().changes(stack))
             currentRecipe = candidates.getFirst();

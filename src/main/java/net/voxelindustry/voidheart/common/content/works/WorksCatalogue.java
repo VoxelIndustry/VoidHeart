@@ -16,6 +16,7 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.common.content.altar.AltarIngredients;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
 import net.voxelindustry.voidheart.common.recipe.AltarRecipe;
 import net.voxelindustry.voidheart.common.recipe.AthanorRecipe;
@@ -248,9 +249,25 @@ public final class WorksCatalogue
         return new WorksRecipe.Ingredient<>(List.of(ItemVariant.of(stack)), Math.max(1, stack.getCount()));
     }
 
+    /**
+     * What the altar takes for the item a rite waits on: the item itself, and every variant held it takes as well, such as a bundle grown in a cradle,
+     * which carries where it grew ({@link AltarIngredients#accepts}).
+     */
+    private static WorksRecipe.Ingredient<ItemVariant> asAltarTakes(ItemStack wanted, Map<Item, List<ItemVariant>> heldByItem)
+    {
+        var options = new ArrayList<ItemVariant>();
+        options.add(ItemVariant.of(wanted));
+        for (var held : heldByItem.getOrDefault(wanted.getItem(), List.of()))
+            if (!options.contains(held) && AltarIngredients.accepts(held.toStack(), wanted))
+                options.add(held);
+        return new WorksRecipe.Ingredient<>(options, Math.max(1, wanted.getCount()));
+    }
+
     private void addAltar(MinecraftServer server, UUID owner, Map<ItemVariant, Long> hoard)
     {
         var category = VoidHeartRecipes.ALTAR_CATEGORY;
+        var heldByItem = new HashMap<Item, List<ItemVariant>>();
+        hoard.keySet().forEach(held -> heldByItem.computeIfAbsent(held.getItem(), item -> new ArrayList<>()).add(held));
         var all = new ArrayList<AltarRecipe>(category.getRecipes());
         all.addAll(category.getVanillaRecipes());
         for (var recipe : all)
@@ -262,13 +279,13 @@ public final class WorksCatalogue
             var inputs = recipe.getRecipeInputs(ItemStack.class);
             var pillars = new ArrayList<WorksRecipe.Ingredient<ItemVariant>>();
             for (int index = 1; index < inputs.size(); index++)
-                pillars.add(exactly(inputs.get(index).getRaw()));
+                pillars.add(asAltarTakes(inputs.get(index).getRaw(), heldByItem));
             var essence = new LinkedHashMap<String, Integer>();
             recipe.getAspects().forEach((aspect, amount) -> essence.put(aspect.identifier().toString(), amount));
 
             if (!recipe.hasTransformingOutput())
             {
-                var catalysts = recipe.catalystChoices().stream().map(ItemVariant::of).toList();
+                var catalysts = recipe.catalystChoices().stream().flatMap(choice -> asAltarTakes(choice, heldByItem).options().stream()).distinct().toList();
                 var result = recipe.resultFor(recipe.catalystChoices().getFirst());
                 var ingredients = new ArrayList<WorksRecipe.Ingredient<ItemVariant>>();
                 ingredients.add(new WorksRecipe.Ingredient<>(catalysts, 1));
@@ -293,7 +310,7 @@ public final class WorksCatalogue
             for (var held : hoard.keySet())
             {
                 var stack = held.toStack();
-                if (!inputs.getFirst().match(stack) || !recipe.changes(stack))
+                if (!AltarIngredients.catalystMatches(inputs.getFirst(), stack) || !recipe.changes(stack))
                     continue;
                 var result = recipe.resultFor(stack);
                 // A rite only taking something away, such as a cleansing, gives back an item the table or another mod made: not the rite's own work
