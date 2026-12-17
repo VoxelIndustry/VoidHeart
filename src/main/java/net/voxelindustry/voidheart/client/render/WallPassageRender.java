@@ -2,6 +2,7 @@ package net.voxelindustry.voidheart.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -120,8 +121,10 @@ public final class WallPassageRender
 
     public static void register()
     {
-        ClientPlayNetworking.registerGlobalReceiver(WallPassagePayloads.Begin.TYPE, (payload, context) -> WallPassages.beginClient(context.player(), payload.plan()));
-        ClientPlayNetworking.registerGlobalReceiver(WallPassagePayloads.End.TYPE, (payload, context) -> WallPassages.endClient(context.player()));
+        ClientPlayNetworking.registerGlobalReceiver(WallPassagePayloads.Begin.TYPE,
+                (payload, context) -> WallPassages.beginClient(context.player().level(), payload.owner(), payload.plan(), payload.ticks()));
+        ClientPlayNetworking.registerGlobalReceiver(WallPassagePayloads.End.TYPE, (payload, context) -> WallPassages.endClient(payload.owner()));
+        ClientTickEvents.END_LEVEL_TICK.register(level -> WallPassages.tickClientLevel(level, Minecraft.getInstance().player));
         LevelRenderEvents.COLLECT_SUBMITS.register(WallPassageRender::collectSubmits);
     }
 
@@ -137,76 +140,9 @@ public final class WallPassageRender
         float partialTicks = levelState.worldPartialTicks;
         float time = levelState.gameTime + partialTicks;
 
-        var passage = WallPassages.passageOf(player);
-        if (passage != null)
-        {
-            float ticks = WallPassages.ticksOf(player) + partialTicks;
-            float shown = Mth.clamp((ticks - WallPassagePlan.MARK_TICKS) / OPEN_FADE_TICKS, 0, 1);
-            if (shown <= 0 || ticks > Plan.totalTicks() + 1)
-                return;
-            var box = passage.realm();
-            WallShape shape = along -> Plan.closure(ticks, fromMiddle(passage, along));
-            var collector = context.submitNodeCollector();
-            var poseStack = context.poseStack();
-            float open = Plan.holeOpen(ticks);
-            // From outside, the realm shows through the marks' holes, since the client has erased the tunnel's blocks; each piece of wall is
-            // only drawn where a block behind it hides it, so none of it shows anywhere else
-            boolean inside = passage.realm().contains(camera);
-            var level = minecraft.level;
-            // A piece is hidden from outside by the block past it, or by the redrawn face of the erased block it lines
-            BiPredicate<BlockPos, BlockPos> drawn = inside ? (beyond, lined) -> true
-                                                           : (beyond, lined) -> level.getBlockState(beyond).canOcclude() || !WallPassages.trueState(level, lined).isAir();
-            var shownBlocks = WallPassages.shownFromOutside(player);
-            if (!shownBlocks.isEmpty())
-            {
-                collector.submitCustomGeometry(poseStack, RenderTypes.cutoutMovingBlock(), (pose, buffer) -> covers(pose, buffer, minecraft, shownBlocks, camera, false));
-                collector.submitCustomGeometry(poseStack, RenderTypes.translucentMovingBlock(), (pose, buffer) -> covers(pose, buffer, minecraft, shownBlocks, camera, true));
-            }
-            var axis = passage.into().getAxis();
-            double from = axis.choose(box.minX, box.minY, box.minZ), to = axis.choose(box.maxX, box.maxY, box.maxZ);
-            float flow = passage.into().getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : -1;
-
-            SubmitNodeCollector.CustomGeometryRenderer wall = (pose, buffer) ->
-            {
-                int color = ARGB.color((int) (255 * shown), 0xFFFFFF);
-                walls(pose, buffer, passage, box, camera, WALL_INSET, SMOKE_LENGTH, SMOKE_WIDTH, -time * SMOKE_SPEED * flow, from, to, color, color, drawn, shape);
-                steps(pose, buffer, passage, box, camera, from, to, color, shape);
-            };
-            // Improved Transparency blends by depth, which would lay the near opaque walls over the Insight silhouettes behind them, so open walls
-            // are drawn solid there
-            collector.submitCustomGeometry(poseStack, shown >= 1 && minecraft.gameRenderer.useImprovedTransparency() ? WALL_SOLID : WALL_TYPE, wall);
-            int mouthColor = WraithInk.color(0, open, MOUTH_GLOW, WraithInk.Mode.MARK);
-            for (var mark : new Mark[]{passage.entry(), passage.exit()})
-            {
-                var variant = variantOf(mark);
-                collector.submitCustomGeometry(poseStack, variant.mouth(), (pose, buffer) -> mouth(pose, buffer, mark, variant, box, camera, mouthColor));
-            }
-            collector.submitCustomGeometry(poseStack, LIP_TYPE, (pose, buffer) ->
-            {
-                for (var mark : new Mark[]{passage.entry(), passage.exit()})
-                {
-                    double plane = axis.choose(mark.center().x, mark.center().y, mark.center().z);
-                    int ink = ARGB.color((int) (LIP_ALPHA * shown), 0xFFFFFF), none = ARGB.color(0, 0xFFFFFF);
-                    // Streaming away from the mouth, into the wall
-                    if (Math.abs(plane - from) < Math.abs(plane - to))
-                        walls(pose, buffer, passage, box, camera, LIP_INSET, LIP_LENGTH, LIP_WIDTH, -time * LIP_SPEED, from, Math.min(to, from + LIP_DEPTH), ink, none, drawn,
-                                shape);
-                    else
-                        walls(pose, buffer, passage, box, camera, LIP_INSET, LIP_LENGTH, LIP_WIDTH, time * LIP_SPEED, Math.max(from, to - LIP_DEPTH), to, none, ink, drawn,
-                                shape);
-                }
-            });
-            collector.submitCustomGeometry(poseStack, WISP_TYPE, (pose, buffer) -> walls(pose, buffer, passage, box, camera, WISP_INSET, WISP_LENGTH, WISP_WIDTH,
-                    -time * WISP_SPEED * flow, from, to, ARGB.color((int) (WISP_ALPHA * shown), 0xFFFFFF), ARGB.color((int) (WISP_ALPHA * shown), 0xFFFFFF), drawn, shape));
-            collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.GLOW, (pose, buffer) ->
-            {
-                if (inside)
-                    motes(pose, buffer, passage, box, camera, time, shown, shape);
-                embers(pose, buffer, passage.entry(), camera, time, open, 0);
-                embers(pose, buffer, passage.exit(), camera, time, open, EMBERS);
-            });
-            return;
-        }
+        // Every tunnel open in the level, anyone's, since anyone may walk it
+        for (var tunnel : WallPassages.openOnClient(minecraft.level))
+            submitPassage(context, minecraft, tunnel, camera, partialTicks, time);
 
         var preview = previewPlan(minecraft, player);
         if (preview == null)
@@ -222,6 +158,76 @@ public final class WallPassageRender
                 WraithInk.color(spread, 0, PREVIEW_GLOW, WraithInk.Mode.PREVIEW), LightCoordsUtil.FULL_BRIGHT,
                 WraithInk.holding(minecraft.level, mark.face(), mark.center(), (float) mark.halfU(), (float) mark.halfV()));
         poseStack.popPose();
+    }
+
+    private static void submitPassage(LevelRenderContext context, Minecraft minecraft, WallPassages.Open tunnel, Vec3 camera, float partialTicks, float time)
+    {
+        var passage = tunnel.plan();
+        float ticks = tunnel.ticks() + partialTicks;
+        float shown = Mth.clamp((ticks - WallPassagePlan.MARK_TICKS) / OPEN_FADE_TICKS, 0, 1);
+        if (shown <= 0 || ticks > Plan.totalTicks() + 1)
+            return;
+        var box = passage.realm();
+        WallShape shape = along -> Plan.closure(ticks, fromMiddle(passage, along));
+        var collector = context.submitNodeCollector();
+        var poseStack = context.poseStack();
+        float open = Plan.holeOpen(ticks);
+        // From outside, the realm shows through the marks' holes, since the client has erased the tunnel's blocks; each piece of wall is
+        // only drawn where a block behind it hides it, so none of it shows anywhere else
+        boolean inside = passage.realm().contains(camera);
+        var level = minecraft.level;
+        // A piece is hidden from outside by the block past it, or by the redrawn face of the erased block it lines
+        BiPredicate<BlockPos, BlockPos> drawn = inside ? (beyond, lined) -> true
+                                                       : (beyond, lined) -> level.getBlockState(beyond).canOcclude() || !WallPassages.trueState(level, lined).isAir();
+        var shownBlocks = WallPassages.shownFromOutside(tunnel.owner());
+        if (!shownBlocks.isEmpty())
+        {
+            collector.submitCustomGeometry(poseStack, RenderTypes.cutoutMovingBlock(), (pose, buffer) -> covers(pose, buffer, minecraft, shownBlocks, camera, false));
+            collector.submitCustomGeometry(poseStack, RenderTypes.translucentMovingBlock(), (pose, buffer) -> covers(pose, buffer, minecraft, shownBlocks, camera, true));
+        }
+        var axis = passage.into().getAxis();
+        double from = axis.choose(box.minX, box.minY, box.minZ), to = axis.choose(box.maxX, box.maxY, box.maxZ);
+        float flow = passage.into().getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : -1;
+
+        SubmitNodeCollector.CustomGeometryRenderer wall = (pose, buffer) ->
+        {
+            int color = ARGB.color((int) (255 * shown), 0xFFFFFF);
+            walls(pose, buffer, passage, box, camera, WALL_INSET, SMOKE_LENGTH, SMOKE_WIDTH, -time * SMOKE_SPEED * flow, from, to, color, color, drawn, shape);
+            steps(pose, buffer, passage, box, camera, from, to, color, shape);
+        };
+        // Improved Transparency blends by depth, which would lay the near opaque walls over the Insight silhouettes behind them, so open walls
+        // are drawn solid there
+        collector.submitCustomGeometry(poseStack, shown >= 1 && minecraft.gameRenderer.useImprovedTransparency() ? WALL_SOLID : WALL_TYPE, wall);
+        int mouthColor = WraithInk.color(0, open, MOUTH_GLOW, WraithInk.Mode.MARK);
+        for (var mark : new Mark[]{passage.entry(), passage.exit()})
+        {
+            var variant = variantOf(mark);
+            collector.submitCustomGeometry(poseStack, variant.mouth(), (pose, buffer) -> mouth(pose, buffer, mark, variant, box, camera, mouthColor));
+        }
+        collector.submitCustomGeometry(poseStack, LIP_TYPE, (pose, buffer) ->
+        {
+            for (var mark : new Mark[]{passage.entry(), passage.exit()})
+            {
+                double plane = axis.choose(mark.center().x, mark.center().y, mark.center().z);
+                int ink = ARGB.color((int) (LIP_ALPHA * shown), 0xFFFFFF), none = ARGB.color(0, 0xFFFFFF);
+                // Streaming away from the mouth, into the wall
+                if (Math.abs(plane - from) < Math.abs(plane - to))
+                    walls(pose, buffer, passage, box, camera, LIP_INSET, LIP_LENGTH, LIP_WIDTH, -time * LIP_SPEED, from, Math.min(to, from + LIP_DEPTH), ink, none, drawn,
+                            shape);
+                else
+                    walls(pose, buffer, passage, box, camera, LIP_INSET, LIP_LENGTH, LIP_WIDTH, time * LIP_SPEED, Math.max(from, to - LIP_DEPTH), to, none, ink, drawn,
+                            shape);
+            }
+        });
+        collector.submitCustomGeometry(poseStack, WISP_TYPE, (pose, buffer) -> walls(pose, buffer, passage, box, camera, WISP_INSET, WISP_LENGTH, WISP_WIDTH,
+                -time * WISP_SPEED * flow, from, to, ARGB.color((int) (WISP_ALPHA * shown), 0xFFFFFF), ARGB.color((int) (WISP_ALPHA * shown), 0xFFFFFF), drawn, shape));
+        collector.submitCustomGeometry(poseStack, VoidHeartRenderTypes.GLOW, (pose, buffer) ->
+        {
+            if (inside)
+                motes(pose, buffer, passage, box, camera, time, shown, shape);
+            embers(pose, buffer, passage.entry(), camera, time, open, 0);
+            embers(pose, buffer, passage.exit(), camera, time, open, EMBERS);
+        });
     }
 
     private static @Nullable Plan previewPlan(Minecraft minecraft, Player player)

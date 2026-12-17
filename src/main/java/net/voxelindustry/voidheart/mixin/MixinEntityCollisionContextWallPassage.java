@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * The blocks of an open Wraith Veil tunnel have no collision for its bearer, and only for them. Movement, the server's move checks and the pose
+ * The blocks of an open Wraith Veil tunnel have no collision for any player, whoever opened it. Movement, the server's move checks and the pose
  * all ask through here, so walking the tunnel is ordinary walking.
  */
 @Mixin(EntityCollisionContext.class)
