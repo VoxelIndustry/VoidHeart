@@ -41,9 +41,16 @@ public final class RuneBalance
     /** What a boss takes instead of being stilled or pinned: a brief slow. */
     public static final int    BOSS_SLOW_TICKS       = 20;
 
-    /** Essence of its rune's element a weapon holds, and an armor piece. */
+    /**
+     * Essence of its rune's element a weapon holds at least, and an armor piece, and how many answers each holds once its rune asks more than that allows.
+     * Armor answers every blow taken with no aim, so it holds as many as a few fights ask before a pedestal.
+     */
     public static final int    WEAPON_CHARGE         = 600;
+    public static final int    WEAPON_ANSWERS        = 30;
     public static final int    ARMOR_CHARGE          = 400;
+    public static final int    ARMOR_ANSWERS         = 40;
+    /** Share of a cast's cost an armor piece's answer draws: it rides on a blow already taken, and answers far more often than a hand chooses to. */
+    public static final float  ARMOR_PRICE_SHARE     = 0.5F;
     /** Essence of each element a Rune Pedestal holds, and what it pours into the tool floating over it every {@link #PEDESTAL_POUR_TICKS}. */
     public static final int    PEDESTAL_TANK         = 1_000;
     public static final int    PEDESTAL_POUR         = 20;
@@ -280,6 +287,14 @@ public final class RuneBalance
         return 1 + GLUT_STEP * Math.clamp(spree - 1, 0, GLUT_MAX_STEPS);
     }
 
+    /**
+     * Essence an armor piece's answer draws: a share of a cast's, never less than one.
+     */
+    public static int armorCost(Rune rune)
+    {
+        return Math.max(1, Math.round(castCost(rune) * ARMOR_PRICE_SHARE));
+    }
+
     public static int castCost(Rune rune)
     {
         int cost = CAST_BASE + CAST_PER_WEIGHT * rune.weight();
@@ -295,6 +310,23 @@ public final class RuneBalance
     public static int staffCapacity(int demand)
     {
         return Math.max(STAFF_CHARGE, STAFF_CASTS * demand);
+    }
+
+    /**
+     * Essence a weapon holds for a rune whose answer draws this much: enough for {@link #WEAPON_ANSWERS} answers, and never less than {@link #WEAPON_CHARGE}.
+     */
+    public static int weaponCapacity(int demand)
+    {
+        return Math.max(WEAPON_CHARGE, WEAPON_ANSWERS * demand);
+    }
+
+    /**
+     * Essence an armor piece holds for a rune whose answer draws this much: enough for {@link #ARMOR_ANSWERS} answers, and never less than
+     * {@link #ARMOR_CHARGE}.
+     */
+    public static int armorCapacity(int demand)
+    {
+        return Math.max(ARMOR_CHARGE, ARMOR_ANSWERS * demand);
     }
 
     /**

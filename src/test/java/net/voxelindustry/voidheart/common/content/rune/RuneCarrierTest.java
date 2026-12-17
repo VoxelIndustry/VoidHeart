@@ -51,6 +51,31 @@ class RuneCarrierTest
     }
 
     @Test
+    void weaponsAndArmorHoldMoreForHeavierRunes()
+    {
+        var touch = RunePacking.pack(List.of(FIERY, TOUCH, WOUND), RuneCarrier.ARMOR, SlateSize.LESSER, SlateSize.LESSER);
+        var burst = RunePacking.pack(List.of(FIERY, BURST, WOUND), RuneCarrier.ARMOR, SlateSize.LESSER, SlateSize.LESSER);
+        assertThat(touch).isNotNull();
+        assertThat(burst).isNotNull();
+
+        // Even the lightest rune an element can make holds its count of answers, past the old flat charge
+        assertThat(RuneHolders.capacity(RuneCarrier.ARMOR, touch)).isEqualTo(RuneBalance.ARMOR_ANSWERS * RuneBalance.armorCost(touch));
+        assertThat(RuneHolders.capacity(RuneCarrier.WEAPON, touch)).isEqualTo(RuneBalance.WEAPON_ANSWERS * RuneBalance.castCost(touch));
+        // A heavy one holds its full count of answers
+        for (var carrier : List.of(RuneCarrier.ARMOR, RuneCarrier.WEAPON))
+        {
+            int answers = carrier == RuneCarrier.ARMOR ? RuneBalance.ARMOR_ANSWERS : RuneBalance.WEAPON_ANSWERS;
+            int price = carrier == RuneCarrier.ARMOR ? RuneBalance.armorCost(burst) : RuneBalance.castCost(burst);
+            assertThat(RuneHolders.capacity(carrier, burst) / price).isEqualTo(answers);
+            assertThat(RuneHolders.capacity(carrier, burst)).isGreaterThan(RuneHolders.capacity(carrier));
+        }
+        assertThat(RuneBalance.armorCapacity(1)).isEqualTo(RuneBalance.ARMOR_CHARGE);
+        // Armor pays half a cast for each answer, rounded, and never nothing
+        assertThat(RuneBalance.armorCost(burst)).isEqualTo(Math.round(RuneBalance.castCost(burst) / 2F));
+        assertThat(RuneBalance.weaponCapacity(1)).isEqualTo(RuneBalance.WEAPON_CHARGE);
+    }
+
+    @Test
     void anAddonsCarrierReadsOnlyItsOwnTriggers()
     {
         var sounded = RunePacking.pack(List.of(FIERY, TOUCH, SOUND), CONCH, SlateSize.LESSER, SlateSize.LESSER);

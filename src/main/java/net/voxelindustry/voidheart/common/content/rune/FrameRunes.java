@@ -27,7 +27,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * The Void Armor's runes, each on a slate set in a Rune Mount in the frame's core. A Cast mount lets its rune go on its key after the racks', aimed where the
  * wearer looks as a staff casts; a Wound mount answers a creature that hurts the wearer, as an armor piece does. Each answer is paid in void energy from the
  * frame's battery, {@value net.voxelindustry.voidheart.common.content.armor.ArmorBalance#RUNE_DRAIN_PER_CHARGE} for each point of essence a staff would
- * spend, so every rune is sortie time given up. A Void rune still answers only where the void reaches.
+ * spend, a Wound rune's half that, so every rune is sortie time given up. A Void rune still answers only where the void reaches.
  * <p>
  * The Assault Staff, raised in place of the frame's arm, holds a staff's slate and casts it as a staff does, after a short windup, at a fifth of a mount's price: see
  * {@link AssaultStaff}.
@@ -63,7 +63,7 @@ public final class FrameRunes
         var cast = RuneEffects.resolve(rune, RuneCarrier.VOID_ARMOR);
         if (cast == null)
             return refuse(player, "rune_staff.silent");
-        var refusal = pay(player, rune, cast.element(), ArmorDrain.runeCost(RuneBalance.castCost(rune)));
+        var refusal = pay(player, rune, cast.element(), ArmorDrain.mountPrice(rune));
         if (refusal != null)
             return refuse(player, refusal);
         rest(player, mount, now + RuneBalance.cooldown(rune));
@@ -94,7 +94,7 @@ public final class FrameRunes
             var cast = RuneEffects.resolve(rune, RuneCarrier.VOID_ARMOR);
             if (cast == null)
                 continue;
-            if (!GearRunes.answerFoe(level, wearer, ArmorModuleItem.stackOf(mount), cast, attacker, () -> pay(wearer, rune, cast.element(), ArmorDrain.runeCost(RuneBalance.castCost(rune))) == null))
+            if (!GearRunes.answerFoe(level, wearer, ArmorModuleItem.stackOf(mount), cast, attacker, () -> pay(wearer, rune, cast.element(), ArmorDrain.mountPrice(rune)) == null))
                 continue;
             int rest = GearTriggers.rest(Glyph.WOUND);
             // A Searing rune lets go all at once and rests the longer for it, as on any armor

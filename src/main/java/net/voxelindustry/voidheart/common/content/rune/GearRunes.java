@@ -548,7 +548,7 @@ public final class GearRunes
     {
         if (!bears(holder, rune))
             return false;
-        return RunePayment.pay(holder, stack, rune, RuneHolders.element(stack), RuneBalance.castCost(rune));
+        return RunePayment.pay(holder, stack, rune, RuneHolders.element(stack), RuneBalance.armorCost(rune));
     }
 
     /**

@@ -472,7 +472,8 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
     }
 
     /**
-     * One rubrum pip for the frame's own battery and one for each working battery cell, filled in that order from the charge held. No number: the pips
+     * One rubrum pip for the frame's own battery, one for each working battery cell and one for the active modules' reserves, filled in that order from the
+     * charge held. No number: the pips
      * are what the hotbar will show while worn.
      */
     private void extractCharge(GuiGraphicsExtractor graphics, ArmorStats stats)
@@ -481,6 +482,9 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
         shares.add(ArmorBalance.FRAME_CAPACITY);
         for (int i = 0; i < stats.batteries(); i++)
             shares.add(ArmorBalance.BATTERY_CAPACITY);
+        // The active modules' reserves fill last, so they empty first, as the hotbar's cells do over the whole capacity
+        if (stats.moduleReserve() > 0)
+            shares.add(stats.moduleReserve());
 
         long left = menu.charge();
         for (int i = 0; i < shares.size(); i++)

@@ -78,10 +78,11 @@ class RuneMountTest
     }
 
     @Test
-    void aMountGivesNoStat_andABlankOneHoldsNoRune()
+    void aMountGivesOnlyItsRunesReserve_andABlankOneHoldsNoRune()
     {
         var grids = ArmorGrids.EMPTY.with(CORE, new Placement(RUNE_MOUNT, 0, 0, 0)).with(CORE, mount(3, 0, FIERY_CAST));
-        assertThat(grids.stats()).isEqualTo(ArmorGrids.EMPTY.stats());
+        assertThat(grids.stats()).isEqualTo(new ArmorStats(0, false, false, 0, false, false, false, false, ArmorDrain.mountReserve(FIERY_CAST)));
+        assertThat(grids.stats().sortieMinutes()).isEqualTo(ArmorGrids.EMPTY.stats().sortieMinutes());
         assertThat(grids.mounts()).containsExactly(mount(3, 0, FIERY_CAST));
     }
 
