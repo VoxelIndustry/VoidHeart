@@ -1,7 +1,6 @@
 package net.voxelindustry.voidheart.client.render.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -25,7 +24,7 @@ public class WraithStainRender extends EntityRenderer<WraithStain, WraithStainRe
     private static final float SPREAD_GLOW = 1;
     private static final float HOLE_GLOW   = 0.7F;
     // How far a stain may sit from a mark of the local player's tunnel to be that mark
-    private static final double OWN_MARK_REACH = 0.05;
+    private static final double MARK_REACH = 0.05;
 
     public WraithStainRender(EntityRendererProvider.Context context)
     {
@@ -49,21 +48,18 @@ public class WraithStainRender extends EntityRenderer<WraithStain, WraithStainRe
         state.halfV = stain.halfV();
         state.opens = stain.opens();
         state.parts = WraithInk.holding(stain.level(), state.face, stain.position(), state.halfU, state.halfV);
-        state.window = state.opens && isOwnTunnel(stain);
+        state.window = state.opens && isOpenTunnel(stain);
     }
 
     /**
-     * Only the bearer's client has opened the tunnel behind a mark, so only there can its hole be looked through.
+     * Only where this client has opened the tunnel behind a mark can its hole be looked through.
      */
-    private static boolean isOwnTunnel(WraithStain stain)
+    private static boolean isOpenTunnel(WraithStain stain)
     {
-        var player = Minecraft.getInstance().player;
-        var plan = player == null ? null : WallPassages.passageOf(player);
-        if (plan == null)
-            return false;
-        for (var mark : new WallPassagePlan.Mark[]{plan.entry(), plan.exit()})
-            if (mark.face() == stain.face() && mark.center().distanceToSqr(stain.position()) < OWN_MARK_REACH * OWN_MARK_REACH)
-                return true;
+        for (var tunnel : WallPassages.openOnClient(stain.level()))
+            for (var mark : new WallPassagePlan.Mark[]{tunnel.plan().entry(), tunnel.plan().exit()})
+                if (mark.face() == stain.face() && mark.center().distanceToSqr(stain.position()) < MARK_REACH * MARK_REACH)
+                    return true;
         return false;
     }
 

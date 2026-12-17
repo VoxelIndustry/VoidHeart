@@ -1,7 +1,9 @@
 package net.voxelindustry.voidheart.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.authlib.GameProfile;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
@@ -21,13 +23,15 @@ import net.voxelindustry.voidheart.common.content.wraithveil.WallPassagePlan;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassagePlan.Plan;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassages;
 
+import java.util.UUID;
 import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * A survival player opens a Wraith Veil tunnel through a six block wall, walks in, sees a zombie hidden in the stone beside it, and is pushed out
- * unhurt when it collapses. Then down through a floor and up through a ceiling, and turned away by fluid, bedrock and a wall too thick.
+ * unhurt when it collapses. Then down through a floor and up through a ceiling, and turned away by fluid, bedrock and a wall too thick, and walks
+ * a tunnel another player opened.
  */
 public class WraithVeilClientTest implements FabricClientGameTest
 {
@@ -382,6 +386,49 @@ public class WraithVeilClientTest implements FabricClientGameTest
                 var player = player(minecraft);
                 expect(player.getY() >= FEET + 5 - 0.01, "Expected the player on top of the ceiling, got " + player.position());
                 expect(player.getHealth() >= player.getMaxHealth(), "Expected no harm from the ceiling, health " + player.getHealth());
+            });
+
+            // Another player's tunnel is open to everyone: this client erases it too and walks it, and the collapse carries it out
+            waitFor(context, server, Plan.totalTicks() + 40, "the ceiling tunnel to close", minecraft -> !WallPassages.isPassing(player(minecraft)));
+            waitForClient(context, 40, "the client to close the ceiling tunnel", minecraft -> !WallPassages.isPassing(minecraft.player));
+            server.runCommand("fill 2 " + FEET + " -18 7 " + (FEET + 3) + " -14 stone");
+            aimCamera(server, -1.5, FEET, -15.5, 2, FEET + 1, -15.5);
+            context.waitTicks(3);
+            server.runOnServer(minecraft ->
+            {
+                var level = minecraft.overworld();
+                var other = FakePlayer.get(level, new GameProfile(UUID.nameUUIDFromBytes("wraith-veil-other".getBytes()), "other"));
+                other.snapTo(0.5, FEET, -15.5, -90, 0);
+                var plan = WallPassagePlan.plan(WallPassages.cells(level, other), new BlockPos(2, FEET, -16), Direction.WEST, other.position());
+                expect(plan != null, "Expected the other player's wall to be crossable");
+                WallPassages.begin(other, plan);
+            });
+            waitForClient(context, 80, "the other player's tunnel to open on this client",
+                    minecraft -> WallPassages.openOnClient(minecraft.level).stream().anyMatch(open -> open.ticks() > WallPassagePlan.MARK_TICKS + WallPassagePlan.BORE_TICKS + 2));
+            expectClient(context, "the other player's tunnel not to count as this player's own", minecraft -> !WallPassages.isPassing(minecraft.player));
+            expectClient(context, "the other player's tunnel to be erased on this client", minecraft -> minecraft.level.getBlockState(new BlockPos(4, FEET, -16)).isAir());
+            context.takeScreenshot("wraith-veil-other-outside");
+            context.getInput().holdKey(options -> options.keyUp);
+            waitForClient(context, 80, "the player to walk into the other player's tunnel", minecraft -> minecraft.player.getX() > 4.1);
+            context.getInput().releaseKey(options -> options.keyUp);
+            waitFor(context, server, 40, "the server to let the player walk into another's tunnel",
+                    minecraft -> player(minecraft).getX() > 3.5 && player(minecraft).getX() < 6);
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                expect(player.getHealth() >= player.getMaxHealth(), "Expected no suffocation in another's tunnel, health " + player.getHealth());
+            });
+            context.takeScreenshot("wraith-veil-other-inside");
+            waitFor(context, server, Plan.totalTicks() + 40, "the other player's tunnel to close",
+                    minecraft -> WallPassages.insideOf(player(minecraft)) == null && !player(minecraft).level().getBlockState(new BlockPos(4, FEET, -16)).isAir()
+                                 && player(minecraft).level().noCollision(player(minecraft), player(minecraft).getBoundingBox()));
+            waitForClient(context, 40, "the client to close the other player's tunnel", minecraft -> WallPassages.openOnClient(minecraft.level).isEmpty());
+            expectClient(context, "the other player's tunnel's stone to come back", minecraft -> minecraft.level.getBlockState(new BlockPos(4, FEET, -16)).is(Blocks.STONE));
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                expect(player.getHealth() >= player.getMaxHealth(), "Expected the collapse of another's tunnel to leave the player unhurt, health " + player.getHealth());
+                expect(player.level().noCollision(player, player.getBoundingBox()), "Expected the player clear of the other player's wall, at " + player.position());
             });
 
             // The wraith's own stain spreads the same ink, without a hole, then recedes

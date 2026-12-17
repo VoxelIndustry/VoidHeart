@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.content.wraithveil;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -12,10 +13,12 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassagePlan.Mark;
 import net.voxelindustry.voidheart.common.content.wraithveil.WallPassagePlan.Plan;
 
+import java.util.UUID;
+
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Hands the passage the server chose to the client that walks it, so both follow the same path.
+ * Hands the passage the server chose to every client in its level, so all follow the same path.
  */
 public final class WallPassagePayloads
 {
@@ -48,11 +51,18 @@ public final class WallPassagePayloads
         PayloadTypeRegistry.clientboundPlay().register(End.TYPE, End.CODEC);
     }
 
-    public record Begin(Plan plan) implements CustomPacketPayload
+    /**
+     * A tunnel opened by its owner, already this many ticks along for a player who came in late.
+     */
+    public record Begin(UUID owner, Plan plan, int ticks) implements CustomPacketPayload
     {
         public static final Type<Begin> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "wall_passage_begin"));
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, Begin> CODEC = PLAN_CODEC.map(Begin::new, Begin::plan);
+        public static final StreamCodec<RegistryFriendlyByteBuf, Begin> CODEC = StreamCodec.composite(
+                UUIDUtil.STREAM_CODEC, Begin::owner,
+                PLAN_CODEC, Begin::plan,
+                ByteBufCodecs.VAR_INT, Begin::ticks,
+                Begin::new);
 
         @Override
         public Type<Begin> type()
@@ -62,13 +72,13 @@ public final class WallPassagePayloads
     }
 
     /**
-     * The server cut the passage short and put the player where they belong.
+     * The server closed the owner's tunnel, putting anyone still inside where they belong.
      */
-    public record End() implements CustomPacketPayload
+    public record End(UUID owner) implements CustomPacketPayload
     {
         public static final Type<End> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "wall_passage_end"));
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, End> CODEC = StreamCodec.unit(new End());
+        public static final StreamCodec<RegistryFriendlyByteBuf, End> CODEC = UUIDUtil.STREAM_CODEC.<RegistryFriendlyByteBuf>cast().map(End::new, End::owner);
 
         @Override
         public Type<End> type()

@@ -1,5 +1,9 @@
 package net.voxelindustry.voidheart.common.content.wraithveil;
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -34,10 +38,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Whose tunnel is open right now. While it is, the blocks it crosses have no collision for its bearer alone, so they walk and climb in it with
- * ordinary movement and the server checks their moves as usual. Each side keeps its own record of the same {@link Plan} the server chose.
+ * The Wraith Veil tunnels open right now, each kept by whoever opened it. While one is open, the blocks it crosses have no collision for any
+ * player, so they walk and climb in it with ordinary movement and the server checks their moves as usual. Each side keeps its own record of the
+ * same {@link Plan} the server chose, sent to every client in the level, on its own clock, which stays open until nobody is left inside.
  * <p>
- * While the tunnel is open, the bearer's client also erases those blocks from its own copy of the world, so they neither draw nor hide the faces
+ * While a tunnel is open, every client also erases those blocks from its own copy of the world, so they neither draw nor hide the faces
  * of the blocks around them, and the marks' holes look down the tunnel to the far side. The faces of those blocks that would show from outside
  * other than through a mark, such as the grass on top of a hill the tunnel runs under, or a post or step it crosses, are drawn again on their
  * own, see {@link #shownFromOutside}, so from outside the world looks as it is. Moving through them never depends on this. The server never changes them, and sends them again at the end in case the client
@@ -58,20 +63,27 @@ public final class WallPassages
     private static final Map<UUID, Active> SERVER = new HashMap<>();
     private static final Map<UUID, Active> CLIENT = new HashMap<>();
 
+    // By whoever opened each tunnel, so one player has one at a time
     private static final class Active
     {
-        final Plan   plan;
-        final Player body;
-        final Level  level;
+        final UUID  owner;
+        final Plan  plan;
+        final Level level;
         // On the client, what each erased block was
         final Map<BlockPos, BlockState> erased = new HashMap<>();
         int ticks;
 
-        Active(Plan plan, Player body)
+        Active(UUID owner, Plan plan, Level level, int ticks)
         {
+            this.owner = owner;
             this.plan = plan;
-            this.body = body;
-            this.level = body.level();
+            this.level = level;
+            this.ticks = ticks;
+        }
+
+        Open view()
+        {
+            return new Open(owner, plan, ticks);
         }
 
         Phase phase()
@@ -80,12 +92,19 @@ public final class WallPassages
         }
 
         /**
-         * Stays open past the collapse until its bearer is out, so a lagging client is never caught in stone.
+         * Stays open past the collapse until everyone is out, so a lagging client is never caught in stone.
          */
         boolean open()
         {
             return ticks >= WallPassagePlan.MARK_TICKS;
         }
+    }
+
+    /**
+     * A tunnel as it stands: who opened it, its plan and how long since.
+     */
+    public record Open(UUID owner, Plan plan, int ticks)
+    {
     }
 
     private WallPassages()
@@ -95,6 +114,11 @@ public final class WallPassages
     public static void register()
     {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> leave(handler.getPlayer()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> catchUp(handler.getPlayer()));
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> catchUp(player));
+        ServerTickEvents.END_LEVEL_TICK.register(WallPassages::tickLevel);
+        // Tunnels outlive their owners, so they go with the server, or a stale one would keep its owner from opening another in the next world
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> SERVER.clear());
     }
 
     private static Map<UUID, Active> side(Level level)
@@ -102,47 +126,83 @@ public final class WallPassages
         return level.isClientSide() ? CLIENT : SERVER;
     }
 
-    private static @Nullable Active activeOf(Player player)
+    /**
+     * @return the tunnel this player opened, wherever it is
+     */
+    private static @Nullable Active ownOf(Player player)
     {
         var map = side(player.level());
         return map.isEmpty() ? null : map.get(player.getUUID());
     }
 
+    /**
+     * @return whether this player has a tunnel of their own open, so they can't open another
+     */
     public static boolean isPassing(Player player)
     {
-        return activeOf(player) != null;
+        return ownOf(player) != null;
     }
 
     public static @Nullable Plan passageOf(Player player)
     {
-        var active = activeOf(player);
+        var active = ownOf(player);
         return active == null ? null : active.plan;
     }
 
     public static int ticksOf(Player player)
     {
-        var active = activeOf(player);
+        var active = ownOf(player);
         return active == null ? 0 : active.ticks;
     }
 
     /**
-     * Asked for every block an entity collides with, so anyone without an open tunnel pays one map check.
+     * @return every tunnel the client knows of in its level
+     */
+    public static List<Open> openOnClient(Level level)
+    {
+        if (CLIENT.isEmpty())
+            return List.of();
+        var open = new ArrayList<Open>();
+        for (var active : CLIENT.values())
+            if (active.level == level)
+                open.add(active.view());
+        return open;
+    }
+
+    /**
+     * @return the open tunnel whose blocks the player is in, where they neither suffocate nor see the inside of a wall
+     */
+    public static @Nullable Open insideOf(Player player)
+    {
+        var map = side(player.level());
+        if (map.isEmpty())
+            return null;
+        var body = player.getBoundingBox();
+        for (var active : map.values())
+            if (active.level == player.level() && active.open() && active.plan.box().intersects(body))
+                return active.view();
+        return null;
+    }
+
+    /**
+     * Asked for every block an entity collides with, so a player pays one map check while no tunnel is open.
      */
     public static boolean isPassable(@Nullable Entity entity, BlockPos pos)
     {
         if (!(entity instanceof Player player))
             return false;
-        var active = activeOf(player);
-        return active != null && active.open() && active.plan.contains(pos);
+        var map = side(player.level());
+        if (map.isEmpty())
+            return false;
+        for (var active : map.values())
+            if (active.level == player.level() && active.open() && active.plan.contains(pos))
+                return true;
+        return false;
     }
 
-    /**
-     * @return whether the player is in their tunnel's open blocks, where they neither suffocate nor see the inside of a wall
-     */
     public static boolean isInside(Player player)
     {
-        var active = activeOf(player);
-        return active != null && active.open() && active.plan.box().intersects(player.getBoundingBox());
+        return insideOf(player) != null;
     }
 
     /**
@@ -150,12 +210,18 @@ public final class WallPassages
      */
     public static boolean isClimbing(Player player)
     {
-        var active = activeOf(player);
-        return active != null && active.open() && active.plan.vertical() && active.plan.climbBox().intersects(player.getBoundingBox());
+        var map = side(player.level());
+        if (map.isEmpty())
+            return false;
+        var body = player.getBoundingBox();
+        for (var active : map.values())
+            if (active.level == player.level() && active.open() && active.plan.vertical() && active.plan.climbBox().intersects(body))
+                return true;
+        return false;
     }
 
     /**
-     * @return the block here as it really is, even while the local player's tunnel has erased it from their sight
+     * @return the block here as it really is, even while a tunnel has erased it from this client's sight
      */
     public static BlockState trueState(Level level, BlockPos pos)
     {
@@ -178,7 +244,8 @@ public final class WallPassages
             {
                 if (level.isOutsideBuildHeight(pos) || !level.isLoaded(pos))
                     return Cell.FORBIDDEN;
-                var state = level.getBlockState(pos);
+                // Another's tunnel may have erased it from this client's sight, but the server plans on the true block
+                var state = trueState(level, pos);
                 if (!state.getFluidState().isEmpty())
                     return Cell.FORBIDDEN;
                 if (state.getCollisionShape(level, pos).isEmpty())
@@ -192,7 +259,7 @@ public final class WallPassages
             @Override
             public double standHeight(BlockPos pos)
             {
-                var shape = level.getBlockState(pos).getCollisionShape(level, pos);
+                var shape = trueState(level, pos).getCollisionShape(level, pos);
                 if (shape.isEmpty())
                     return 0;
                 double top = shape.max(Direction.Axis.Y);
@@ -216,8 +283,10 @@ public final class WallPassages
     public static void begin(ServerPlayer player, Plan plan)
     {
         var level = player.level();
-        SERVER.put(player.getUUID(), new Active(plan, player));
-        ServerPlayNetworking.send(player, new WallPassagePayloads.Begin(plan));
+        SERVER.put(player.getUUID(), new Active(player.getUUID(), plan, level, 0));
+        var begin = new WallPassagePayloads.Begin(player.getUUID(), plan, 0);
+        for (var other : PlayerLookup.level(level))
+            ServerPlayNetworking.send(other, begin);
 
         // The marks hold their holes open until the collapse has sealed them, then fade
         WraithStain.at(level, plan.entry(), WallPassagePlan.MARK_TICKS, WallPassagePlan.OPEN_TICKS + WallPassagePlan.COLLAPSE_TICKS);
@@ -226,16 +295,26 @@ public final class WallPassages
         level.playSound(null, entry.x, entry.y, entry.z, VoidHeartSounds.WRAITH_WHISPER, SoundSource.PLAYERS, WHISPER_VOLUME, 1.2F);
     }
 
-    public static void beginClient(Player player, Plan plan)
+    /**
+     * Tells a player who just came into a level of the tunnels already open there, so they can walk them too.
+     */
+    private static void catchUp(ServerPlayer player)
     {
-        var previous = CLIENT.put(player.getUUID(), new Active(plan, player));
+        for (var active : SERVER.values())
+            if (active.level == player.level())
+                ServerPlayNetworking.send(player, new WallPassagePayloads.Begin(active.owner, active.plan, active.ticks));
+    }
+
+    public static void beginClient(Level level, UUID owner, Plan plan, int ticks)
+    {
+        var previous = CLIENT.put(owner, new Active(owner, plan, level, ticks));
         if (previous != null)
             restore(previous);
     }
 
-    public static void endClient(Player player)
+    public static void endClient(UUID owner)
     {
-        removeClient(player);
+        removeClient(owner);
     }
 
     /**
@@ -246,9 +325,9 @@ public final class WallPassages
         CLIENT.clear();
     }
 
-    private static void removeClient(Player player)
+    private static void removeClient(UUID owner)
     {
-        var active = CLIENT.remove(player.getUUID());
+        var active = CLIENT.remove(owner);
         if (active != null)
             restore(active);
     }
@@ -273,19 +352,27 @@ public final class WallPassages
     }
 
     /**
-     * An erased block of the local player's tunnel and the sides on which it would show from outside.
+     * An erased block of a tunnel and the sides on which it would show from outside.
      */
     public record Shown(BlockPos pos, BlockState state, Set<Direction> sides)
     {
     }
 
     /**
-     * @return the erased blocks of the local player's tunnel that would show from outside other than through a mark, each with the sides it
-     * shows on: those toward anything outside the realm that does not hide them
+     * @return the erased blocks of the local player's own tunnel that would show from outside, see {@link #shownFromOutside(UUID)}
      */
     public static List<Shown> shownFromOutside(Player player)
     {
-        var active = activeOf(player);
+        return shownFromOutside(player.getUUID());
+    }
+
+    /**
+     * @return the erased blocks of the tunnel this player opened that would show from outside other than through a mark, each with the sides it
+     * shows on: those toward anything outside the realm that does not hide them
+     */
+    public static List<Shown> shownFromOutside(UUID owner)
+    {
+        var active = CLIENT.get(owner);
         if (active == null || active.erased.isEmpty())
             return List.of();
         var plan = active.plan;
@@ -337,39 +424,32 @@ public final class WallPassages
         var map = side(player.level());
         if (map.isEmpty())
             return;
-        var active = map.get(player.getUUID());
-        if (active == null)
-            return;
-
-        if (active.body != player || active.level != player.level() || !player.isAlive())
+        if (!player.level().isClientSide())
         {
-            map.remove(player.getUUID());
-            if (map == CLIENT)
-                restore(active);
+            if (insideOf(player) != null)
+                player.resetFallDistance();
             return;
         }
-
-        active.ticks++;
-        if (player.level().isClientSide())
-            tickClient(player, active);
-        else
-            tickServer((ServerPlayer) player, active);
+        // Each client carries only its own player out; the others are carried by theirs
+        if (player.isLocalPlayer())
+            carryOut(player);
     }
 
     /**
-     * While the tunnel collapses, whoever is still inside is carried to the nearer mouth, fast enough to be out before it closes.
+     * While a tunnel collapses, whoever is still inside is carried to the nearer mouth, fast enough to be out before it closes.
      */
-    private static void tickClient(Player player, Active active)
+    private static void carryOut(Player player)
     {
-        var phase = active.phase();
-        if (active.open())
-            erase(active);
-        if (phase != Phase.COLLAPSING && phase != Phase.CLOSED)
-            return;
-
-        var plan = active.plan;
-        if (plan.box().intersects(player.getBoundingBox()))
+        for (var active : List.copyOf(CLIENT.values()))
         {
+            if (active.level != player.level() || !active.open())
+                continue;
+            var phase = active.phase();
+            if (phase != Phase.COLLAPSING && phase != Phase.CLOSED)
+                continue;
+            var plan = active.plan;
+            if (!plan.box().intersects(player.getBoundingBox()))
+                continue;
             var target = plan.nearestEnd(player.position());
             var toTarget = target.subtract(player.position());
             int left = Math.max(1, Plan.totalTicks() - active.ticks);
@@ -380,17 +460,61 @@ public final class WallPassages
             if (active.ticks > Plan.totalTicks() + GRACE_TICKS)
             {
                 player.setPos(target);
-                removeClient(player);
+                removeClient(active.owner);
             }
+            return;
         }
-        else if (phase == Phase.CLOSED)
-            removeClient(player);
     }
 
-    private static void tickServer(ServerPlayer player, Active active)
+    /**
+     * Run at the end of each level tick on the client, after its players have moved.
+     */
+    public static void tickClientLevel(Level level, @Nullable Player local)
+    {
+        if (CLIENT.isEmpty())
+            return;
+        for (var active : List.copyOf(CLIENT.values()))
+        {
+            // Left behind in a level this client has gone from
+            if (active.level != level)
+            {
+                CLIENT.remove(active.owner);
+                continue;
+            }
+            active.ticks++;
+            if (active.open())
+                erase(active);
+            if (active.phase() == Phase.CLOSED && (local == null || !active.plan.box().intersects(local.getBoundingBox())))
+                removeClient(active.owner);
+        }
+    }
+
+    private static void tickLevel(ServerLevel level)
+    {
+        if (SERVER.isEmpty())
+            return;
+        for (var active : List.copyOf(SERVER.values()))
+            if (active.level == level)
+            {
+                active.ticks++;
+                tickServer(level, active);
+            }
+    }
+
+    private static List<ServerPlayer> playersInside(ServerLevel level, Plan plan)
+    {
+        var box = plan.box();
+        var inside = new ArrayList<ServerPlayer>();
+        for (var player : level.players())
+            // Spectators pass through walls anyway, and are neither waited for nor put out
+            if (!player.isSpectator() && box.intersects(player.getBoundingBox()))
+                inside.add(player);
+        return inside;
+    }
+
+    private static void tickServer(ServerLevel level, Active active)
     {
         var plan = active.plan;
-        var level = (ServerLevel) player.level();
         if (active.ticks == WallPassagePlan.MARK_TICKS)
         {
             var entry = plan.entry().center();
@@ -401,20 +525,30 @@ public final class WallPassages
             var middle = plan.box().getCenter();
             level.playSound(null, middle.x, middle.y, middle.z, VoidHeartSounds.WRAITH_WHISPER, SoundSource.PLAYERS, COLLAPSE_VOLUME, 0.6F);
         }
-        if (plan.box().intersects(player.getBoundingBox()))
-            player.resetFallDistance();
 
         if (active.ticks < Plan.totalTicks())
             return;
         if (active.ticks == Plan.totalTicks())
             puffs(level, plan);
-        if (!plan.box().intersects(player.getBoundingBox()))
-        {
-            SERVER.remove(player.getUUID());
-            resend(player, plan);
-        }
+        var inside = playersInside(level, plan);
+        if (inside.isEmpty())
+            close(level, active);
         else if (active.ticks > Plan.totalTicks() + GRACE_TICKS)
-            finish(player);
+            finish(level, active, inside);
+    }
+
+    /**
+     * Ends a tunnel on the server and on every client in its level, which then put its blocks back.
+     */
+    private static void close(ServerLevel level, Active active)
+    {
+        SERVER.remove(active.owner);
+        var end = new WallPassagePayloads.End(active.owner);
+        for (var player : PlayerLookup.level(level))
+        {
+            ServerPlayNetworking.send(player, end);
+            resend(player, active.plan);
+        }
     }
 
     /**
@@ -422,8 +556,11 @@ public final class WallPassages
      */
     private static void resend(ServerPlayer player, Plan plan)
     {
+        var level = player.level();
         for (var pos : BlockPos.betweenClosed(plan.tubeMin(), plan.tubeMax()))
-            player.connection.send(new ClientboundBlockUpdatePacket(player.level(), pos.immutable()));
+            // A tunnel left to close with nobody near would otherwise load its chunk again to read it, and no client holds it to correct
+            if (level.isLoaded(pos))
+                player.connection.send(new ClientboundBlockUpdatePacket(level, pos.immutable()));
     }
 
     private static void puffs(ServerLevel level, Plan plan)
@@ -436,28 +573,28 @@ public final class WallPassages
     }
 
     /**
-     * Someone leaving while inside is put out at the nearer mouth first, so they are not saved inside the wall.
+     * Someone leaving while inside a tunnel is put out at the nearer mouth first, so they are not saved inside the wall. A tunnel they opened
+     * stays open for whoever else is in it.
      */
     private static void leave(ServerPlayer player)
     {
-        var active = SERVER.remove(player.getUUID());
-        if (active == null || !active.plan.box().intersects(player.getBoundingBox()))
+        var inside = insideOf(player);
+        if (inside == null)
             return;
-        var out = active.plan.nearestEnd(player.position());
+        var out = inside.plan().nearestEnd(player.position());
         player.setPos(out.x, out.y, out.z);
     }
 
     /**
-     * Ends the tunnel on the server for a client that never came out, putting the player out at the nearer mouth.
+     * Ends a tunnel some client never came out of, putting whoever is still inside out at the nearer mouth.
      */
-    private static void finish(ServerPlayer player)
+    private static void finish(ServerLevel level, Active active, List<ServerPlayer> inside)
     {
-        var active = SERVER.remove(player.getUUID());
-        ServerPlayNetworking.send(player, new WallPassagePayloads.End());
-        if (active == null)
-            return;
-        resend(player, active.plan);
-        var out = active.plan.nearestEnd(player.position());
-        player.teleportTo(out.x, out.y, out.z);
+        close(level, active);
+        for (var player : inside)
+        {
+            var out = active.plan.nearestEnd(player.position());
+            player.teleportTo(out.x, out.y, out.z);
+        }
     }
 }
