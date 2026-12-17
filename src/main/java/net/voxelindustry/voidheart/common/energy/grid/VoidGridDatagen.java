@@ -7,6 +7,13 @@ import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.data.energy.EnergyRecipes;
@@ -67,10 +74,22 @@ public final class VoidGridDatagen
                 .save(recipes.output());
     }
 
+    /**
+     * Both keep the superfluid rings they wear on their item, and like a shulker box always drop whole, so a blast never takes the rings.
+     */
     public static void loot(BlockLootSubProvider loot)
     {
-        loot.dropSelf(VoidGridContent.AZURIUM_PYLON);
-        loot.dropSelf(VoidGridContent.AZURIUM_LANTERN);
+        loot.add(VoidGridContent.AZURIUM_PYLON, keepingRings(VoidGridContent.AZURIUM_PYLON));
+        loot.add(VoidGridContent.AZURIUM_LANTERN, keepingRings(VoidGridContent.AZURIUM_LANTERN));
+    }
+
+    private static LootTable.Builder keepingRings(Block block)
+    {
+        return LootTable.lootTable().withPool(LootPool.lootPool()
+                .setRolls(ContextIntProviders.exactly(1))
+                .add(LootItem.lootTableItem(block)
+                        .apply(CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY)
+                                .include(VoidGridContent.SUPERFLUID_RINGS))));
     }
 
     public static void tags(EnergyTags tags)

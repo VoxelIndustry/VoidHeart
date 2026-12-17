@@ -17,6 +17,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
+import net.voxelindustry.voidheart.client.render.energy.superfluid.SuperfluidRingRender;
+import net.voxelindustry.voidheart.common.energy.superfluid.SuperfluidBalance;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameCoreTile;
 import net.voxelindustry.voidheart.common.energy.grid.AzuriumPylonBlock;
 import net.voxelindustry.voidheart.common.energy.grid.AzuriumPylonTile;
@@ -79,6 +81,10 @@ public final class VoidGridRender
     private static final float  SOUND_VOLUME          = 0.05F;
     private static final float  SOUND_VOLUME_AT_CAP   = 0.09F;
     private static final int    SOUND_COOLDOWN_TICKS  = 8;
+
+    // Superfluid rings, as wide as a pearl's about a large bundle, narrower about smaller ones and a lantern
+    private static final float RING_SCALE_SMALLEST = 0.6F;
+    private static final float RING_SCALE_LANTERN  = 0.55F;
 
     // Bundle glow
     private static final float HALO_RADIUS     = 1.1F;
@@ -204,7 +210,7 @@ public final class VoidGridRender
             }
 
             // Ticked before an emptied pylon is passed over, so its last sparks still finish and it is forgotten
-            boolean overloaded = bundle != PylonBundle.NONE && VoidGridLedger.saturated(pylon.throughput(), bundle.cap());
+            boolean overloaded = bundle != PylonBundle.NONE && VoidGridLedger.saturated(pylon.throughput(), pylon.cap());
             var spill = overloaded ? SPILLS.computeIfAbsent(pos.immutable(), key -> new PylonSpill(key.asLong())) : SPILLS.get(pos);
             if (spill != null)
                 spill.tick(overloaded);
@@ -223,7 +229,7 @@ public final class VoidGridRender
                 long key = arcKey(pos, flow.pos());
                 var arc = ARCS.computeIfAbsent(key, PylonArc::new);
                 arc.seenAt = time;
-                float load = arcLoad(flow.rate(), bundle, other.bundle());
+                float load = arcLoad(flow.rate(), pylon, other);
                 var from = pylon.tip();
                 var to = other.tip();
                 if (arc.tick(from.distanceTo(to), load))
@@ -276,7 +282,7 @@ public final class VoidGridRender
 
     private static boolean overloaded(@Nullable AzuriumPylonTile pylon)
     {
-        return pylon != null && VoidGridLedger.saturated(pylon.throughput(), pylon.bundle().cap());
+        return pylon != null && VoidGridLedger.saturated(pylon.throughput(), pylon.cap());
     }
 
     private static boolean showsFields(ItemStack stack)
@@ -294,7 +300,7 @@ public final class VoidGridRender
         return PylonBundle.holder(level, pos);
     }
 
-    private static float arcLoad(long rate, PylonBundle a, PylonBundle b)
+    private static float arcLoad(long rate, AzuriumPylonTile a, AzuriumPylonTile b)
     {
         long cap = Math.min(a.cap(), b.cap());
         return cap <= 0 ? 0 : Math.min(1, Math.abs(rate) / (float) cap);
@@ -357,6 +363,10 @@ public final class VoidGridRender
             }
         });
 
+        for (var pylon : visible)
+            if (pylon.rings() > 0)
+                submitRings(context, pylon, camera, time);
+
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.MARKER, (pose, buffer) ->
         {
             for (var pylon : visible)
@@ -371,6 +381,26 @@ public final class VoidGridRender
                     drawRing(pose, buffer, core, ring, ring.fade(partialTicks) * DEEP_RING_SHARE, camera, time, DEEP_MID);
             });
         });
+    }
+
+    /**
+     * The superfluid rings a pylon or lantern wears, wound about its bundle as about a pearl, closed, and narrower about a smaller bundle.
+     */
+    private static void submitRings(LevelRenderContext context, AzuriumPylonTile pylon, Vec3 camera, float time)
+    {
+        var pos = pylon.getBlockPos();
+        var origin = Vec3.atLowerCornerOf(pos);
+        var center = pylon.bundleCenter().subtract(origin).toVector3f();
+        var eye = camera.subtract(origin).toVector3f();
+        var bundle = pylon.bundle();
+        float scale = bundle == PylonBundle.LANTERN ? RING_SCALE_LANTERN : RING_SCALE_SMALLEST + (1 - RING_SCALE_SMALLEST) * bundle.height() / 15F;
+
+        var poseStack = context.poseStack();
+        poseStack.pushPose();
+        poseStack.translate(origin.x - camera.x, origin.y - camera.y, origin.z - camera.z);
+        SuperfluidRingRender.submit(new SuperfluidRingRender.Input(pos.asLong(), time, center, eye,
+                pylon.rings() * (double) SuperfluidBalance.RING_UNITS, 0, null, -1, scale), poseStack, context.submitNodeCollector());
+        poseStack.popPose();
     }
 
     /**
@@ -459,7 +489,7 @@ public final class VoidGridRender
 
             var from = relative(pylon.tip(), camera);
             var to = relative(other.tip(), camera);
-            float load = arcLoad(flow.rate(), bundle, other.bundle());
+            float load = arcLoad(flow.rate(), pylon, other);
             if (load <= 0)
             {
                 ribbon(pose, buffer, from, to, IDLE_HALF_WIDTH * thin, ARGB.color((int) (IDLE_ALPHA * dim), AZURIUM_LIGHT));
@@ -554,7 +584,7 @@ public final class VoidGridRender
                 continue;
             ribbon(pose, buffer, from, to, THREAD_HALF_WIDTH, ARGB.color((int) (THREAD_ALPHA * fade), AZURIUM_LIGHT));
 
-            float share = Math.min(1, fed.rate() / (float) Math.max(1, bundle.cap()));
+            float share = Math.min(1, fed.rate() / (float) Math.max(1, pylon.cap()));
             float spacing = PULSE_SPEED * (PULSE_TICKS_SLOW + (PULSE_TICKS_FAST - PULSE_TICKS_SLOW) * share);
             float phase = (time * PULSE_SPEED + (fed.pos().hashCode() & 0xFF)) % spacing;
             for (float head = phase; head < length + PULSE_LENGTH; head += spacing)

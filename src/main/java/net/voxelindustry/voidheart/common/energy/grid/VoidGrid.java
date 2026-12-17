@@ -259,7 +259,7 @@ public final class VoidGrid
             }
             if (bundle == PylonBundle.LANTERN)
             {
-                found.add(GridLayout.Pylon.lantern(pos, bundle.cap()));
+                found.add(GridLayout.Pylon.lantern(pos, capOf(pos, bundle)));
                 continue;
             }
             var bundlePos = AzuriumPylonBlock.bundlePos(level.getBlockState(pos), pos);
@@ -269,7 +269,7 @@ public final class VoidGrid
                 forgetDeepReaches(pos);
                 continue;
             }
-            found.add(new GridLayout.Pylon(pos, bundlePos, bundle.radius(), bundle.cap(), clear, PylonBundle.isScoured(level, bundlePos)));
+            found.add(new GridLayout.Pylon(pos, bundlePos, bundle.radius(), capOf(pos, bundle), clear, PylonBundle.isScoured(level, bundlePos)));
         }
         var layout = GridLayout.link(found, (a, b) -> inSight(level, a, b));
         verdant = found.stream().filter(pylon -> !pylon.lantern() && PylonBundle.isVerdant(level, pylon.bundle())).toList();
@@ -292,6 +292,15 @@ public final class VoidGrid
 
         var levelRef = new WeakReference<>(level);
         ledger.setLayout(layout, holders, pos -> holderAt(levelRef.get(), pos));
+    }
+
+    /**
+     * Its bundle's cap, multiplied by the superfluid rings it wears.
+     */
+    private long capOf(BlockPos pos, PylonBundle bundle)
+    {
+        var tile = pylons.get(pos);
+        return VoidGridBalance.ringedCap(bundle.cap(), tile == null ? 0 : tile.rings());
     }
 
     /**
