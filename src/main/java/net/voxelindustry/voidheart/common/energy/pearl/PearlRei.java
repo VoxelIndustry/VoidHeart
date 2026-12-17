@@ -42,6 +42,8 @@ public final class PearlRei
         page(SuperfluidContent.TESSERACT, SUPERFLUID_RESEARCH,
                 line("tesseract.pour", (int) SuperfluidBalance.REACH, SuperfluidBalance.SHARD_UNITS / SuperfluidBalance.POUR_PER_TICK / 1200),
                 line("tesseract.rings", SuperfluidBalance.RING_SHARDS, SuperfluidBalance.RINGS),
-                line("tesseract.draw", SuperfluidBalance.TESSERACT_CAPACITY / SuperfluidBalance.SHARD_UNITS));
+                line("tesseract.draw", SuperfluidBalance.TESSERACT_CAPACITY / SuperfluidBalance.SHARD_UNITS),
+                line("tesseract.pylon", net.voxelindustry.voidheart.common.energy.grid.VoidGridBalance.RING_MULTIPLIER,
+                        net.voxelindustry.voidheart.common.energy.grid.VoidGridBalance.MAX_RINGS));
     }
 }

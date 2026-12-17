@@ -75,9 +75,15 @@ public final class SuperfluidRingRender
      * @param tremor the pearl's shudder, held a little after each burst so the rings settle rather than snap true
      * @param drawTo where the rings unspool to while drawn off, or null
      * @param draw   how far the unspooling has gone, from 0 to 1, or negative when it isn't
+     * @param scale  how wide the rings lie against a pearl's
      */
-    public record Input(long seed, double time, Vector3f center, Vector3f camera, double units, float tremor, @Nullable Vector3f drawTo, float draw)
+    public record Input(long seed, double time, Vector3f center, Vector3f camera, double units, float tremor, @Nullable Vector3f drawTo, float draw,
+                        float scale)
     {
+        public Input(long seed, double time, Vector3f center, Vector3f camera, double units, float tremor, @Nullable Vector3f drawTo, float draw)
+        {
+            this(seed, time, center, camera, units, tremor, drawTo, draw, 1);
+        }
     }
 
     private SuperfluidRingRender()
@@ -103,7 +109,7 @@ public final class SuperfluidRingRender
             var closed = SuperfluidRings.closed(input.units(), ring);
             if (closed <= 0)
                 continue;
-            var frame = SuperfluidRingShape.frame(input.seed(), ring, input.time(), input.center());
+            var frame = SuperfluidRingShape.frame(input.seed(), ring, input.time(), input.center(), input.scale());
             ring(input, frame, closed, flare, ribbon, halo, sheath, beads);
         }
 

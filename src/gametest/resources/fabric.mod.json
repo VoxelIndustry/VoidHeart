@@ -349,6 +349,7 @@
       "net.voxelindustry.voidheart.gametest.KernacianDragoonClientTest",
       "net.voxelindustry.voidheart.gametest.EnergyFoundationClientTest",
       "net.voxelindustry.voidheart.gametest.VoidGridClientTest",
+      "net.voxelindustry.voidheart.gametest.PylonRingsClientTest",
       "net.voxelindustry.voidheart.gametest.AzuriumLanternClientTest",
       "net.voxelindustry.voidheart.gametest.ReverseFieldFoldClientTest",
       "net.voxelindustry.voidheart.gametest.RubrumStorageClientTest",

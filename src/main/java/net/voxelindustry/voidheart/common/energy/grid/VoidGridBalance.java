@@ -35,6 +35,24 @@ public final class VoidGridBalance
         return lantern ? reach * 3 / 2 : reach;
     }
 
+    /**
+     * Rings of superfluid azurium a pylon or lantern can wear, each set from a tesseract and costing one of a pearl's rings, and how many times over
+     * each multiplies what it passes.
+     */
+    public static final int MAX_RINGS       = 4;
+    public static final int RING_MULTIPLIER = 4;
+
+    /**
+     * What a bundle passing cap a tick passes once worn with that many rings: four times over for each.
+     */
+    public static long ringedCap(long cap, int rings)
+    {
+        var ringed = cap;
+        for (int ring = 0; ring < Math.clamp(rings, 0, MAX_RINGS); ring++)
+            ringed *= RING_MULTIPLIER;
+        return ringed;
+    }
+
     // GUESS: how often links, line of sight and the holders inside fields are looked at again, as relays do
     public static final int REBUILD_TICKS = 40;
     // GUESS: a consumer that asks again within this many ticks keeps its place in line
