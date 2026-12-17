@@ -264,4 +264,23 @@ class WorksPlanTest
         assertThat(layout.spots().get("pearl").column()).isLessThan(layout.spots().get("frame").column());
         assertThat(layout.spots().values().stream().map(spot -> spot.column() + ":" + spot.row()).distinct()).hasSize(layout.spots().size());
     }
+
+    @Test
+    void layout_keepsKindsMadeOfEachOtherInAFewColumns()
+    {
+        // With nothing in stock, one branch makes the bundle from shards and the other the shards from a bundle
+        recipe("bundle", 1, StationKind.TABLE, "shard", 9);
+        recipe("shard", 9, StationKind.TABLE, "bundle", 1);
+        recipe("siphon", 1, StationKind.ALTAR, "bundle", 1, "shard", 1);
+
+        var plan = plan(Map.of(), "siphon", 4);
+        assertThat(plan.edges()).anyMatch(edge -> edge.product().equals("bundle") && edge.ingredient().equals("shard"))
+                .anyMatch(edge -> edge.product().equals("shard") && edge.ingredient().equals("bundle"));
+
+        var layout = WorksLayout.of(plan);
+
+        assertThat(layout.spots()).containsOnlyKeys("siphon", "bundle", "shard");
+        assertThat(layout.columns()).isEqualTo(3);
+        assertThat(layout.spots().get("siphon").column()).isEqualTo(2);
+    }
 }
