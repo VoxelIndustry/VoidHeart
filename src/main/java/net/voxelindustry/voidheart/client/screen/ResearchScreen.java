@@ -322,6 +322,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     /** The research a screen read away from any repository opens on, once its tree is known. */
     private @org.jspecify.annotations.Nullable Identifier openingResearch;
     private @org.jspecify.annotations.Nullable Identifier openingLitany;
+    private @org.jspecify.annotations.Nullable Identifier openingGuide;
     private long                       openingSince;
     /** How long a screen read from afar waits for the snapshot to show what it was opened on. */
     private static final long          OPENING_WAIT_MILLIS = 2000;
@@ -358,6 +359,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public static boolean readLitany(Identifier litany)
     {
         return openReading(screen -> screen.openingLitany = litany);
+    }
+
+    /**
+     * Opens the research away from any repository on a guide, as the read key does for the guide pinned to the screen.
+     */
+    public static boolean readGuide(Identifier guide)
+    {
+        return openReading(screen -> screen.openingGuide = guide);
     }
 
     /** Opens a screen read away from any repository, told before it is shown what to open on. */
@@ -474,8 +483,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
      */
     private void open()
     {
-        if (openingResearch == null && openingPage == null && openingLitany == null)
+        if (openingResearch == null && openingPage == null && openingLitany == null && openingGuide == null)
             return;
+        // The guide opens once the research it belongs to is in sight
+        if (openingGuide != null)
+        {
+            var owner = ResearchGuides.ownerOf(openingGuide).filter(tree::containsKey);
+            if (owner.isPresent() && stateOf(owner.get(), tree.get(owner.get())) != NodeState.HIDDEN)
+            {
+                openGuide(openingGuide);
+                openingGuide = null;
+            }
+        }
         // Its page opens once the research teaching it is in sight
         if (openingLitany != null)
         {
@@ -516,6 +535,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             openingResearch = null;
             openingPage = null;
             openingLitany = null;
+            openingGuide = null;
         }
     }
 
@@ -1161,6 +1181,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             return;
         var knowing = new ResearchText.Knowing(tree, found -> stateOf(found, tree.get(found)), item -> foundInWorld(item) ? Optional.empty() : ownerOf(item), ResearchScreen::textValue);
         guide = new CrystalHabitsGuide(font, tree, found -> stateOf(found, tree.get(found)), this::concealedIn, this::constellationShown, knowing);
+        // As a mate's page, the card shows the chart as the reader knows it, so it only pins once the cradle is within the reader's own reach
+        guide.pinnable(!visiting() || visit.reach().contains(net.voxelindustry.voidheart.common.content.crystal.CradleResearch.CRYSTAL_CRADLE));
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
     }
 
@@ -1199,6 +1221,40 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 () -> ResearchText.of(ResearchItemPage.pageKey(item), knowing),
                 id -> ownerOf.apply(id).filter(found -> ownState(found, tree.get(found)) == NodeState.HIDDEN).map(found -> tree.get(found).constellation()),
                 constellation -> true, ResearchScreen::notYetFound);
+    }
+
+    /** Whether the research a guide belongs to is in the reader's own sight, so a pinned guide shows nothing of one still hidden from them. */
+    static boolean guideInSight(Identifier guide)
+    {
+        var level = Minecraft.getInstance().level;
+        if (level == null)
+            return false;
+        var tree = Knowledge.tree(level.registryAccess());
+        return ResearchGuides.ownerOf(guide).filter(tree::containsKey).filter(owner -> ownState(owner, tree.get(owner)) != NodeState.HIDDEN).isPresent();
+    }
+
+    /**
+     * The card the pinned Chart of Habits leaves on the screen, built away from any repository from what the reader knows, or nothing while its research
+     * is hidden from them.
+     */
+    static HabitsCard.@org.jspecify.annotations.Nullable Model habitsCardOf()
+    {
+        var minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || !guideInSight(ResearchGuides.CRYSTAL_HABITS))
+            return null;
+        var tree = Knowledge.tree(minecraft.level.registryAccess());
+        java.util.function.Function<Identifier, Optional<Identifier>> ownerOf = id -> foundInWorld(id) ? Optional.empty() : ReadingDestination.owner(id, tree);
+        var knowing = new ResearchText.Knowing(tree, id -> ownState(id, tree.get(id)), ownerOf, ResearchScreen::textValue);
+        java.util.function.Function<net.voxelindustry.voidheart.common.content.crystal.CrystalHabit, @org.jspecify.annotations.Nullable Identifier> research = habit ->
+        {
+            var found = net.voxelindustry.voidheart.common.content.crystal.CradleResearch.researchFor(habit);
+            return found != null && tree.containsKey(found) ? found : null;
+        };
+        return HabitsCard.of(habit -> research.apply(habit) != null && ownState(research.apply(habit), tree.get(research.apply(habit))) != NodeState.HIDDEN,
+                habit -> research.apply(habit) == null ? null : tree.get(research.apply(habit)).constellation(),
+                kind -> ownerOf.apply(BuiltInRegistries.ITEM.getKey(net.voxelindustry.voidheart.common.content.crystal.CrystalBundles.shard(kind)))
+                        .filter(found -> ownState(found, tree.get(found)) == NodeState.HIDDEN).map(found -> tree.get(found).constellation()).orElse(null),
+                habit -> ResearchText.mention(research.apply(habit), knowing));
     }
 
     /** Whether a research teaching the litany is in the reader's own sight, so a pinned litany shows nothing of one still hidden from them. */
@@ -1830,15 +1886,20 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return PinnedPage.anyPinned();
     }
 
-    /** What stands for the pinned page on its glyph: the item, or a staff for a litany. */
+    /** What stands for the pinned page on its glyph: the item, a staff for a litany, or the cradle for the Chart of Habits. */
     private static ItemStack pinnedIcon()
     {
+        if (PinnedPage.pinnedGuide() != null)
+            return new ItemStack(net.voxelindustry.voidheart.common.content.crystal.CrystalContent.CRYSTAL_CRADLE);
         var item = PinnedPage.pinned();
         return item == null ? new ItemStack(RuneContent.RUNE_STAFF) : new ItemStack(BuiltInRegistries.ITEM.getValue(item));
     }
 
     private static Component pinnedName()
     {
+        var guide = PinnedPage.pinnedGuide();
+        if (guide != null)
+            return Component.translatable(ResearchGuides.titleKey(guide));
         var litany = PinnedPage.pinnedLitany();
         return litany != null ? Litanies.name(litany) : pinnedIcon().getHoverName();
     }
@@ -2588,6 +2649,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             var mentioned = guide.mentionAt(event.x(), event.y());
             if (mentioned.isPresent())
                 follow(mentioned.get());
+            else if (guide.overPin(event.x(), event.y()))
+            {
+                guide.togglePin();
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, guide.pinnedNow() ? 1.4F : 0.8F));
+            }
             else if (guide.overClose(event.x(), event.y()))
                 guide = null;
             return true;
@@ -3163,6 +3229,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public int[] guideClosePosition()
     {
         return guide.closePosition();
+    }
+
+    public int[] guidePinPosition()
+    {
+        return guide.pinPosition();
     }
 
     public Optional<int[]> pageMentionPosition(Identifier research)

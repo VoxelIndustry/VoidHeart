@@ -94,6 +94,9 @@ final class CrystalHabitsGuide
     private final List<ResearchText.Placed> placed = new ArrayList<>();
     private Rect tablet = new Rect(0, 0, 0, 0);
     private Rect close  = new Rect(0, 0, 0, 0);
+    private Rect pin    = new Rect(0, 0, 0, 0);
+    /** Whether the guide offers to pin itself to the screen: not while reading a mate's repository beyond the reader's own reach. */
+    private boolean pinnable;
     private Rect rowsView = new Rect(0, 0, 0, 0);
     private int  scroll;
     private int  scrollMax;
@@ -211,6 +214,7 @@ final class CrystalHabitsGuide
         int height = Math.min(HEADER + PAD * 2 + above + rowsHeight, windowBottom - MARGIN);
         tablet = new Rect((left + right - width) / 2, MARGIN + (windowBottom - MARGIN - height) / 2, width, height);
         close = new Rect(tablet.x() + width - CLOSE_SIZE - 2, tablet.y() + 2, CLOSE_SIZE, CLOSE_SIZE);
+        pin = pinnable ? new Rect(close.x() - CLOSE_SIZE, close.y(), CLOSE_SIZE, CLOSE_SIZE) : new Rect(0, 0, 0, 0);
         hovers.clear();
         placed.clear();
 
@@ -222,6 +226,12 @@ final class CrystalHabitsGuide
         int tint = close.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
         graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, close.x() + (CLOSE_SIZE - ICON) / 2, close.y() + (CLOSE_SIZE - ICON) / 2, CLOSE_U,
                 ResearchItemPage.ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, tint);
+        if (pinnable)
+        {
+            int pinTint = pinnedNow() ? ResearchScreen.FRONTIER_COLOR : pin.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
+            graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, pin.x() + (CLOSE_SIZE - ICON) / 2, pin.y() + (CLOSE_SIZE - ICON) / 2,
+                    ResearchItemPage.PIN_U, ResearchItemPage.ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, pinTint);
+        }
         graphics.fill(tablet.x() + 1, tablet.y() + HEADER - 1, tablet.x() + width - 1, tablet.y() + HEADER, RULE_COLOR);
 
         int x = tablet.x() + PAD;
@@ -377,6 +387,32 @@ final class CrystalHabitsGuide
         return scroll != before;
     }
 
+    void pinnable(boolean pinnable)
+    {
+        this.pinnable = pinnable;
+    }
+
+    boolean pinnedNow()
+    {
+        return PinnedPage.isGuidePinned(ResearchGuides.CRYSTAL_HABITS);
+    }
+
+    /** Pins the guide, or unpins it if it was pinned. */
+    void togglePin()
+    {
+        PinnedPage.toggleGuide(ResearchGuides.CRYSTAL_HABITS);
+    }
+
+    boolean overPin(double mouseX, double mouseY)
+    {
+        return pinnable && pin.contains(mouseX, mouseY);
+    }
+
+    int[] pinPosition()
+    {
+        return new int[] { pin.x() + pin.width() / 2, pin.y() + pin.height() / 2 };
+    }
+
     boolean overClose(double mouseX, double mouseY)
     {
         return close.contains(mouseX, mouseY);
@@ -391,6 +427,8 @@ final class CrystalHabitsGuide
     {
         if (close.contains(mouseX, mouseY))
             return List.of(Component.translatable("voidheart.page.back"));
+        if (overPin(mouseX, mouseY))
+            return List.of(Component.translatable(pinnedNow() ? "voidheart.page.unpin" : "voidheart.page.pin"));
         var mention = mentionAt(mouseX, mouseY);
         if (mention.isPresent())
             return List.of(mention.get().tooltip().copy().withColor(MUTED_COLOR));
