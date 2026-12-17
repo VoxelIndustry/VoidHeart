@@ -318,19 +318,16 @@ public final class VoidGridLedger
     }
 
     /**
-     * Whether a draw at pos is routed from any of these pylons, as {@link #poolsOf} groups them.
+     * Whether a draw at pos could be routed from any of these pylons. Only arcs carry energy from one pylon to another, so this is joined by arcs, not
+     * as {@link #poolsOf} groups them: a store or source standing in fields of several passes on only what it holds itself.
      */
     public boolean joins(BlockPos pos, int[] pylons)
     {
-        int[] covering = layout.covering(pos);
-        if (covering.length == 0 || pylons.length == 0)
+        if (pylons.length == 0 || layout.covering(pos).length == 0)
             return false;
-        var roots = poolRoots();
-        var groups = new java.util.HashSet<Integer>();
-        for (int pylon : covering)
-            groups.add(rootOf(roots, pylon));
+        var joined = joinedByArcs(pos);
         for (int pylon : pylons)
-            if (valid(pylon, roots.length) && groups.contains(rootOf(roots, pylon)))
+            if (pylon >= 0 && joined.get(pylon))
                 return true;
         return false;
     }
@@ -372,14 +369,23 @@ public final class VoidGridLedger
      */
     public java.util.BitSet joinedByArcs(BlockPos pos)
     {
+        return joinedByArcs(layout.covering(pos));
+    }
+
+    /**
+     * Every pylon joined by arcs to any of these, those included.
+     */
+    public java.util.BitSet joinedByArcs(int[] pylons)
+    {
         var roots = new int[layout.pylons().size()];
         for (int i = 0; i < roots.length; i++)
             roots[i] = i;
         for (int[] arc : layout.arcs())
             join(roots, arc[0], arc[1]);
         var groups = new java.util.HashSet<Integer>();
-        for (int pylon : layout.covering(pos))
-            groups.add(rootOf(roots, pylon));
+        for (int pylon : pylons)
+            if (valid(pylon, roots.length))
+                groups.add(rootOf(roots, pylon));
         var joined = new java.util.BitSet(roots.length);
         for (int pylon = 0; pylon < roots.length; pylon++)
             if (groups.contains(rootOf(roots, pylon)))

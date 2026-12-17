@@ -111,6 +111,7 @@ class DeepReachTest
 
         assertThat(DeepReach.fedPylons(layout, List.of(reach(BlockPos.ZERO, new BlockPos(1000, 64, 1000), 10)), leftOut)).containsExactly(1);
     }
+
     @Test
     void combine_givenAnEndlessCore_thenStaysBounded()
     {

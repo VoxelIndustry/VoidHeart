@@ -7,6 +7,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.portalframe.PortalFrameCoreTile;
 import net.voxelindustry.voidheart.common.energy.VoidEnergy;
+import net.voxelindustry.voidheart.common.energy.reactor.ReactorScars;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -64,11 +65,21 @@ public final class DeepReach
     }
 
     /**
-     * The pylons each feed into a level's grid hands to, in the layout they were numbered by, so draws can tell which reaches already come through
-     * the grid.
+     * Every pylon of a level's grid joined by arcs to those each feed into it hands to, which the feed's energy can be routed to, in the layout they
+     * were numbered by, so draws can tell which reaches already come through the grid.
      */
-    private record Fed(GridLayout layout, Map<FeedKey, int[]> pylons, Map<BlockPos, java.util.Set<Object>> barred)
+    private record Fed(GridLayout layout, Map<FeedKey, java.util.BitSet> served, Map<BlockPos, java.util.Set<Object>> barred)
     {
+        boolean serves(FeedKey key, BlockPos pos)
+        {
+            var reached = served.get(key);
+            if (reached == null)
+                return false;
+            for (int pylon : layout.covering(pos))
+                if (reached.get(pylon))
+                    return true;
+            return false;
+        }
     }
 
     private static final Map<ResourceKey<Level>, Fed> FED = new HashMap<>();
@@ -117,10 +128,14 @@ public final class DeepReach
         var layout = ledger.layout();
         var byKey = new java.util.LinkedHashMap<FeedKey, List<Reach>>();
         for (var reach : reaches)
-            byKey.computeIfAbsent(FeedKey.of(reach), key -> new ArrayList<>()).add(reach);
+        {
+            // A failed reactor's dead zone cuts the field where it comes out, as it cuts every draw there
+            if (!ReactorScars.inDeadZone(level, reach.farCore()))
+                byKey.computeIfAbsent(FeedKey.of(reach), key -> new ArrayList<>()).add(reach);
+        }
 
         var feeds = new ArrayList<VoidGridLedger.Feed>();
-        var fed = new HashMap<FeedKey, int[]>();
+        var served = new HashMap<FeedKey, java.util.BitSet>();
         var barred = new HashMap<BlockPos, java.util.Set<Object>>();
         for (var entry : byKey.entrySet())
         {
@@ -130,17 +145,39 @@ public final class DeepReach
                 continue;
             // A reach coming out into the grid it draws from would only pass what it drew round again through the pylons joined to its own
             var leftOut = key.nearLevel().equals(level.dimension()) ? ledger.joinedByArcs(key.nearCore()) : new java.util.BitSet();
+            leftOut.or(loopingBack(level, ledger, key, near));
             int[] pylons = fedPylons(layout, entry.getValue(), leftOut);
             if (pylons.length == 0)
                 continue;
-            fed.put(key, pylons);
+            served.put(key, ledger.joinedByArcs(pylons));
             feeds.add(new VoidGridLedger.Feed(key, pylons, amount -> VoidEnergy.drawHere(near, key.nearCore(), amount)));
             // What came in through a portal never goes back out through it, nor to a machine drawing through it from the other side
             for (var reach : entry.getValue())
                 barred.computeIfAbsent(reach.farCore(), pos -> new java.util.HashSet<>()).add(key);
         }
-        FED.put(level.dimension(), new Fed(layout, Map.copyOf(fed), Map.copyOf(barred)));
+        FED.put(level.dimension(), new Fed(layout, Map.copyOf(served), Map.copyOf(barred)));
         return feeds;
+    }
+
+    /**
+     * The pylons of this level's grid a reach coming back from its near level would only hand round again: where the near core draws on a feed that
+     * itself came from this level, the pylons joined by arcs to where that feed draws here. A field going home through one portal and back through
+     * another passes nothing new.
+     */
+    private static java.util.BitSet loopingBack(ServerLevel level, VoidGridLedger ledger, FeedKey key, ServerLevel near)
+    {
+        var looping = new java.util.BitSet();
+        var nearFed = FED.get(key.nearLevel());
+        var nearGrid = VoidGrid.get(near);
+        if (nearFed == null || nearGrid == null || nearFed.layout() != nearGrid.layout())
+            return looping;
+        var skip = nearFed.barred().getOrDefault(key.nearCore(), java.util.Set.of());
+        for (var back : nearFed.served().keySet())
+        {
+            if (back.nearLevel().equals(level.dimension()) && !skip.contains(back) && nearFed.serves(back, key.nearCore()))
+                looping.or(ledger.joinedByArcs(back.nearCore()));
+        }
+        return looping;
     }
 
     /**
@@ -183,12 +220,41 @@ public final class DeepReach
     {
         if (!reach.covers(pos))
             return false;
+        var fed = fedNow(level);
+        return fed == null || !fed.serves(FeedKey.of(reach), pos);
+    }
+
+    /**
+     * What the last {@link #feedsInto} found for this level, while its grid's layout is still the one it numbered pylons by.
+     */
+    private static @org.jspecify.annotations.Nullable Fed fedNow(ServerLevel level)
+    {
         var fed = FED.get(level.dimension());
         var grid = VoidGrid.get(level);
-        if (fed == null || grid == null || fed.layout() != grid.layout())
-            return true;
-        int[] pylons = fed.pylons().get(FeedKey.of(reach));
-        return pylons == null || !grid.ledger().joins(pos, pylons);
+        return fed == null || grid == null || fed.layout() != grid.layout() ? null : fed;
+    }
+
+    /**
+     * Adds what the feeds serving a draw at pos take from where they draw: each near core, what a draw there takes from at home, and on through the
+     * feeds serving that, so a draw fed through the pocket still meets the draws at home it competes with.
+     */
+    private static void addFeedNames(ServerLevel level, BlockPos pos, java.util.Set<Object> names, java.util.Set<Object> visited)
+    {
+        var fed = fedNow(level);
+        if (fed == null)
+            return;
+        var skip = fed.barred().getOrDefault(pos, java.util.Set.of());
+        for (var key : fed.served().keySet())
+        {
+            if (skip.contains(key) || !fed.serves(key, pos) || !visited.add(key))
+                continue;
+            names.add(java.util.Map.entry(key.nearLevel(), key.nearCore()));
+            var near = level.getServer().getLevel(key.nearLevel());
+            if (near == null)
+                continue;
+            names.addAll(VoidEnergy.drawsFromHere(near, key.nearCore()));
+            addFeedNames(near, key.nearCore(), names, visited);
+        }
     }
 
     /**
@@ -257,6 +323,8 @@ public final class DeepReach
     public static java.util.Set<Object> drawsFrom(ServerLevel level, BlockPos pos)
     {
         var names = new java.util.HashSet<Object>();
+        var visited = new java.util.HashSet<Object>();
+        addFeedNames(level, pos, names, visited);
         for (var reach : into(level))
         {
             if (!direct(level, reach, pos))
@@ -264,7 +332,10 @@ public final class DeepReach
             names.add(java.util.Map.entry(reach.nearLevel(), reach.nearCore()));
             var near = level.getServer().getLevel(reach.nearLevel());
             if (near != null)
+            {
                 names.addAll(VoidEnergy.drawsFromHere(near, reach.nearCore()));
+                addFeedNames(near, reach.nearCore(), names, visited);
+            }
         }
         return names;
     }
