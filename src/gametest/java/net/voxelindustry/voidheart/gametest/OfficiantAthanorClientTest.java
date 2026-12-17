@@ -38,8 +38,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * An Officiant under an athanor's aspect intake brews an order of searing oil from the hoard: a crucible is laid for each reagent, the bottle last, the
- * intake gathers the fiery essence from a storage its relay reaches, and each brew's oil goes back to the hoard. A stray item left in a crucible goes
- * to the hoard rather than into a brew.
+ * first brew drinks its fiery essence out of the hoard's reserve, the second, the reserve spent, from a storage the intake's relay reaches, and each
+ * brew's oil goes back to the hoard. A stray item left in a crucible goes to the hoard rather than into a brew.
  */
 public class OfficiantAthanorClientTest implements FabricClientGameTest
 {
@@ -82,6 +82,8 @@ public class OfficiantAthanorClientTest implements FabricClientGameTest
                 hoard.insert(ItemVariant.of(Items.GLASS_BOTTLE), ORDERED);
                 hoard.insert(ItemVariant.of(Items.SULFUR), ORDERED);
                 hoard.insert(ItemVariant.of(VoidHeartItems.QUICKSILVER), ORDERED);
+                // One brew's worth in the reserve, so the second has to draw on the storage
+                hoard.restoreEssence(EssenceRegistry.FIERY, FIERY);
                 var plan = WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(VoidHeartItems.SEARING_OIL), ORDERED).plan();
                 expect(plan.isComplete(), "The searing oil planned " + plan.tasks() + ", lacking " + plan.lacking());
             });
@@ -106,7 +108,9 @@ public class OfficiantAthanorClientTest implements FabricClientGameTest
                     expect(held(minecraft, used) == 0, "The hoard still holds " + held(minecraft, used) + " " + used);
                 expect(athanor(minecraft).getStack().isEmpty() && athanor(minecraft).getTicket() == null, "The athanor should be left empty and free");
                 int left = storage(minecraft).amountOf(EssenceRegistry.FIERY);
-                expect(left == STORED - ORDERED * FIERY, "Each brew should draw " + FIERY + " fiery, the storage holds " + left);
+                expect(left == STORED - (ORDERED - 1) * FIERY, "The reserve should pay one brew's " + FIERY + " fiery and the storage the other, the storage holds " + left);
+                var reserve = hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY);
+                expect(reserve == 0, "The first brew should drink the hoard's reserve, which holds " + reserve);
             });
 
             // The crucible's outline follows its model: foot, walls round the open bowl, and band
