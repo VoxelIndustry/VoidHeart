@@ -303,6 +303,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private boolean                    panning;
     private boolean                    crusted;
     private ResearchSceneView          sceneView;
+    /** A guide page open over the pages, or null. */
+    private @org.jspecify.annotations.Nullable CrystalHabitsGuide guide;
     private final List<Unlock>         unlockSlots = new ArrayList<>();
     private final List<ResearchText.Placed> detailLines = new ArrayList<>();
     private final ArrayDeque<ResearchItemPage> pages = new ArrayDeque<>();
@@ -963,6 +965,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         int windowBottom = insightButton.getY() + ResearchInsightButton.HEIGHT;
         if (sceneView != null)
             sceneView.extract(graphics, mouseX, mouseY, width, height, left, right, windowBottom);
+        else if (guide != null)
+            guide.extract(graphics, mouseX, mouseY, width, left, right, windowBottom);
         else if (!pages.isEmpty())
             extractPage(graphics, mouseX, mouseY, windowBottom);
     }
@@ -979,7 +983,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private boolean modal()
     {
-        return sceneView != null || !pages.isEmpty();
+        return sceneView != null || guide != null || !pages.isEmpty();
     }
 
     private void extractPage(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int windowBottom)
@@ -1133,10 +1137,31 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void follow(ResearchText.Link link)
     {
-        if (link.item())
-            openPage(link.id());
-        else
-            showOnMap(link.id());
+        switch (link.kind())
+        {
+            case ITEM ->
+            {
+                // The guide names the page it was opened over too, which it only closes back onto rather than opening twice
+                boolean under = guide != null && !pages.isEmpty() && link.id().equals(pages.peek().item());
+                guide = null;
+                if (!under)
+                    openPage(link.id());
+            }
+            case GUIDE -> openGuide(link.id());
+            case RESEARCH -> showOnMap(link.id());
+        }
+    }
+
+    /**
+     * A guide page, opened over whatever page it was named from, and closed back onto it.
+     */
+    private void openGuide(Identifier id)
+    {
+        if (!id.equals(ResearchGuides.CRYSTAL_HABITS) || !tree.containsKey(net.voxelindustry.voidheart.common.content.crystal.CradleResearch.CRYSTAL_CRADLE))
+            return;
+        var knowing = new ResearchText.Knowing(tree, found -> stateOf(found, tree.get(found)), item -> foundInWorld(item) ? Optional.empty() : ownerOf(item), ResearchScreen::textValue);
+        guide = new CrystalHabitsGuide(font, tree, found -> stateOf(found, tree.get(found)), this::concealedIn, this::constellationShown, knowing);
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
     }
 
     /**
@@ -1145,6 +1170,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private void showOnMap(Identifier research)
     {
         sceneView = null;
+        guide = null;
         pages.clear();
         fedOpen = false;
         discoveriesOpen = false;
@@ -2302,6 +2328,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void act()
     {
+        if (guide != null)
+            return;
         if (!pages.isEmpty())
         {
             sceneOfPage().ifPresent(this::openScene);
@@ -2391,6 +2419,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             var hint = sceneView.tooltip(mouseX, mouseY);
             if (hint != null)
                 wrappedTooltip(graphics, font, List.of(hint), mouseX, mouseY);
+            return;
+        }
+
+        if (guide != null)
+        {
+            var lines = guide.tooltip(mouseX, mouseY);
+            if (!lines.isEmpty())
+                wrappedTooltip(graphics, font, lines, mouseX, mouseY);
             return;
         }
 
@@ -2513,6 +2549,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         if (sceneView != null)
             sceneView = null;
+        else if (guide != null)
+            guide = null;
         else if (!pages.isEmpty())
             pages.pop();
         else if (selected != null || fedOpen || discoveriesOpen || covenantOpen)
@@ -2540,6 +2578,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && sceneView.mouseClicked(event.x(), event.y()))
                 sceneView = null;
+            return true;
+        }
+
+        if (guide != null)
+        {
+            if (event.button() != InputConstants.MOUSE_BUTTON_LEFT)
+                return true;
+            var mentioned = guide.mentionAt(event.x(), event.y());
+            if (mentioned.isPresent())
+                follow(mentioned.get());
+            else if (guide.overClose(event.x(), event.y()))
+                guide = null;
             return true;
         }
 
@@ -2768,6 +2818,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         if (!modal() && underCard(mouseX, mouseY))
             return true;
+        if (guide != null && sceneView == null)
+        {
+            guide.scroll(mouseX, mouseY, scrollY);
+            return true;
+        }
         if (!pages.isEmpty() && sceneView == null && pages.peek().scrollSide(mouseX, mouseY, scrollY))
             return true;
         if (detailScrollMax > 0 && detailBounds != null && detailBounds.contains(mouseX, mouseY))
@@ -2816,6 +2871,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
         if (event.key() == InputConstants.KEY_F && controlHeld(event) && sceneView == null && (covenantName == null || !covenantName.visible))
         {
+            guide = null;
             pages.clear();
             focusSearch();
             return true;
@@ -2830,7 +2886,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 covenantName.keyPressed(event);
             return true;
         }
-        if (covenantOpen && sceneView == null && pages.isEmpty())
+        if (covenantOpen && sceneView == null && guide == null && pages.isEmpty())
         {
             switch (event.key())
             {
@@ -2863,6 +2919,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 stepBack();
             else
                 sceneView.keyPressed(event.key());
+            return true;
+        }
+
+        if (guide != null)
+        {
+            if (event.key() == InputConstants.KEY_ESCAPE)
+                stepBack();
             return true;
         }
 
@@ -3079,6 +3142,27 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         var bounds = unlockSlots.get(index).bounds();
         return new int[] { bounds.x() + 8, bounds.y() + 8 };
+    }
+
+    /** Where the selected research's text names the crystal habits guide, for tests. */
+    public Optional<int[]> detailGuideMentionPosition()
+    {
+        return ResearchText.positionOf(font, detailLines, new ResearchText.Link(ResearchText.LinkKind.GUIDE, ResearchGuides.CRYSTAL_HABITS), width);
+    }
+
+    public boolean guideOpen()
+    {
+        return guide != null;
+    }
+
+    public Optional<int[]> guideCellPosition(net.voxelindustry.voidheart.common.content.crystal.CrystalHabit habit, net.voxelindustry.voidheart.common.content.crystal.CrystalKind kind)
+    {
+        return guide == null ? Optional.empty() : guide.cellPosition(habit, kind);
+    }
+
+    public int[] guideClosePosition()
+    {
+        return guide.closePosition();
     }
 
     public Optional<int[]> pageMentionPosition(Identifier research)
