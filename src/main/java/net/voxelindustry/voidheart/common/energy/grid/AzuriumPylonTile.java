@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -44,6 +46,8 @@ public class AzuriumPylonTile extends TileBase
     private static final int GLOW_EASE_TICKS = 10;
 
     private long       throughput;
+    // Rings of superfluid azurium worn, each multiplying what it passes
+    private int        rings;
     private List<Flow> arcs = List.of();
     private List<Flow> fed  = List.of();
     // The middles of the portals a Deep field reaches on through
@@ -139,11 +143,42 @@ public class AzuriumPylonTile extends TileBase
     }
 
     /**
+     * Rings of superfluid azurium it wears, from 0 to {@link VoidGridBalance#MAX_RINGS}.
+     */
+    public int rings()
+    {
+        return rings;
+    }
+
+    /**
+     * What it passes a tick: its bundle's cap, four times over for each ring it wears.
+     */
+    public long cap()
+    {
+        return VoidGridBalance.ringedCap(bundle().cap(), rings);
+    }
+
+    /**
+     * Sets the rings it wears, on the server, and has the grid take its new cap.
+     */
+    public void setRings(int count)
+    {
+        var clamped = Math.clamp(count, 0, VoidGridBalance.MAX_RINGS);
+        if (clamped == rings)
+            return;
+        rings = clamped;
+        setChanged();
+        if (getLevel() instanceof ServerLevel serverLevel)
+            VoidGrid.markDirty(serverLevel);
+        sync();
+    }
+
+    /**
      * Throughput over cap, 0 to 1.
      */
     public float load()
     {
-        long cap = bundle().cap();
+        long cap = cap();
         return cap <= 0 ? 0 : Math.clamp(throughput / (float) cap, 0, 1);
     }
 
@@ -206,6 +241,7 @@ public class AzuriumPylonTile extends TileBase
     {
         super.loadAdditional(input);
         throughput = input.getLongOr("throughput", 0);
+        rings = Math.clamp(input.getIntOr("superfluid_rings", 0), 0, VoidGridBalance.MAX_RINGS);
         arcs = input.read("arcs", Flow.CODEC.listOf()).orElse(List.of());
         fed = input.read("fed", Flow.CODEC.listOf()).orElse(List.of());
         deepReaches = input.read("deep_reaches", Vec3.CODEC.listOf()).orElse(List.of());
@@ -216,8 +252,27 @@ public class AzuriumPylonTile extends TileBase
     {
         super.saveAdditional(output);
         output.putLong("throughput", throughput);
+        if (rings > 0)
+            output.putInt("superfluid_rings", rings);
         output.store("arcs", Flow.CODEC.listOf(), arcs);
         output.store("fed", Flow.CODEC.listOf(), fed);
         output.store("deep_reaches", Vec3.CODEC.listOf(), deepReaches);
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter components)
+    {
+        super.applyImplicitComponents(components);
+        rings = Math.clamp(components.getOrDefault(VoidGridContent.SUPERFLUID_RINGS, 0), 0, VoidGridBalance.MAX_RINGS);
+        if (getLevel() instanceof ServerLevel serverLevel)
+            VoidGrid.markDirty(serverLevel);
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components)
+    {
+        super.collectImplicitComponents(components);
+        if (rings > 0)
+            components.set(VoidGridContent.SUPERFLUID_RINGS, rings);
     }
 }

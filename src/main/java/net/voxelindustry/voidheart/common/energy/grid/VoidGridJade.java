@@ -51,10 +51,11 @@ public final class VoidGridJade
             if (!(accessor.getBlockEntity() instanceof AzuriumPylonTile pylon))
                 return;
             var bundle = pylon.bundle();
-            tag.putLong("cap", bundle.cap());
+            tag.putLong("cap", pylon.cap());
+            tag.putInt("rings", pylon.rings());
             tag.putInt("radius", bundle.radius());
             tag.putLong("throughput", pylon.throughput());
-            tag.putBoolean("full", VoidGridLedger.saturated(pylon.throughput(), bundle.cap()));
+            tag.putBoolean("full", VoidGridLedger.saturated(pylon.throughput(), pylon.cap()));
             tag.putInt("arcs", pylon.arcs().size());
             tag.putInt("fed", pylon.fed().size());
             if (bundle == PylonBundle.LANTERN)
@@ -88,6 +89,9 @@ public final class VoidGridJade
                 return;
 
             long cap = data.getLongOr("cap", 0);
+            int rings = data.getIntOr("rings", 0);
+            if (rings > 0)
+                tooltip.add(Component.translatable(MODID + ".jade.pylon.rings", rings).withStyle(ChatFormatting.AQUA));
             if (data.getBooleanOr("lantern", false))
             {
                 tooltip.add(Component.translatable(MODID + ".jade.pylon.load", data.getLongOr("throughput", 0), cap));

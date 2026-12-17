@@ -7,7 +7,13 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -22,6 +28,8 @@ import net.voxelindustry.voidheart.common.item.LoreBlockItem;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 
+import static net.voxelindustry.voidheart.VoidHeart.MODID;
+
 /**
  * Startup registrar for W1 Void grid, called once by EnergySetup: the azurium pylon and lantern, the grid's tick, and the real void network.
  */
@@ -33,12 +41,24 @@ public final class VoidGridContent
     public static BlockEntityType<AzuriumPylonTile>   AZURIUM_PYLON_TILE;
     public static BlockEntityType<AzuriumLanternTile> AZURIUM_LANTERN_TILE;
 
+    /**
+     * Rings of superfluid a pylon or lantern wears, kept on its item when it is broken.
+     */
+    public static DataComponentType<Integer> SUPERFLUID_RINGS;
+
     private VoidGridContent()
     {
     }
 
     public static void register()
     {
+        SUPERFLUID_RINGS = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(MODID, "superfluid_rings"),
+                DataComponentType.<Integer>builder()
+                        // Not bound by the most it wears, so tuning that down never fails to load; AzuriumPylonTile clamps instead
+                        .persistent(Codec.intRange(0, Integer.MAX_VALUE))
+                        .networkSynchronized(ByteBufCodecs.VAR_INT)
+                        .build());
+
         AZURIUM_PYLON = VoidHeartBlocks.registerBlock("azurium_pylon", AzuriumPylonBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_BLACK)
                 .instrument(NoteBlockInstrument.BASEDRUM)

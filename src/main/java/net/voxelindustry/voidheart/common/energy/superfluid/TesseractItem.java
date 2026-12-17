@@ -5,6 +5,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.InteractionResult;
+import net.voxelindustry.voidheart.common.energy.grid.PylonRings;
 import net.minecraft.world.item.component.TooltipDisplay;
 
 import java.util.function.Consumer;
@@ -14,12 +17,23 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * A room folded into a room, which keeps the superfluid azurium drawn off a pearl's rings. It is used on a ringed pearl to draw off what fits, can be
  * topped up from any number of pearls, and never pours back. How full it is shows in words.
+ * <p>
+ * Used on an azurium pylon or lantern it winds one ring about it, and used sneaking takes one back off ({@link PylonRings}).
  */
 public class TesseractItem extends Item
 {
     public TesseractItem(Properties properties)
     {
         super(properties);
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context)
+    {
+        var pylon = PylonRings.target(context.getLevel(), context.getClickedPos());
+        if (pylon == null)
+            return super.useOn(context);
+        return PylonRings.use(context.getLevel(), pylon, context.getItemInHand(), context.getPlayer(), context.isSecondaryUseActive());
     }
 
     public static int held(ItemStack stack)

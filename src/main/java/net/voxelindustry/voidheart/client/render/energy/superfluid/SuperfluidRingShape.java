@@ -61,6 +61,14 @@ public final class SuperfluidRingShape
 
     public static Frame frame(long seed, int ring, double time, Vector3f center)
     {
+        return frame(seed, ring, time, center, 1);
+    }
+
+    /**
+     * @param scale how wide the rings lie against a pearl's, smaller about a pylon's bundle or a lantern
+     */
+    public static Frame frame(long seed, int ring, double time, Vector3f center, float scale)
+    {
         var baseAzimuth = Mth.TWO_PI * hash(seed, 0, 0) + time * PRECESS;
         var baseTilt = Mth.lerp(hash(seed, 0, 1), TILT_MIN, TILT_MAX) * Mth.DEG_TO_RAD;
         var ringAzimuth = Mth.TWO_PI * hash(seed, ring + 1, 2) + time * PRECESS * (0.5 + hash(seed, ring + 1, 3));
@@ -77,7 +85,7 @@ public final class SuperfluidRingShape
         var waves = 3 + (int) (hash(seed, ring + 1, 7) * 3);
         var phase = Mth.TWO_PI * hash(seed, ring + 1, 8) + time * WAVE_DRIFT * (0.5 + hash(seed, ring + 1, 9));
         var thick = (float) Mth.lerp(hash(seed, ring + 1, 10), 0.8, 1.2);
-        return new Frame(new Vector3f(center), e1, e2, normal, RADII[Math.clamp(ring, 0, RADII.length - 1)], start, waves, phase, thick);
+        return new Frame(new Vector3f(center), e1, e2, normal, RADII[Math.clamp(ring, 0, RADII.length - 1)] * scale, start, waves, phase, thick);
     }
 
     public static Vector3f radial(Frame frame, double angle)
