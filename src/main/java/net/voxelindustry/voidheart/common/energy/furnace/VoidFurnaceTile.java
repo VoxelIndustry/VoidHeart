@@ -96,6 +96,13 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
     private int  smelted;
     /** How many of the batch should still lie in the input, so anything that grows or shrinks it unseen, such as a merge, tears the ticket up. */
     private int  batchLeft;
+    /** The hoard whose essence reserve tops up the Fiery an Officiant's batch burns, and who ordered it, for the hoard's log; null for a player's own smelting. */
+    @Nullable
+    private net.voxelindustry.voidheart.common.content.hoard.HoardKey reserveKey;
+    @Nullable
+    private UUID reserveBy;
+    /** The part of the Fiery the item cooking burns that came out of the hoard's reserve, which goes back there should the item never finish. */
+    private int  reserveBurning;
 
     // Server only
     private final DrawCredit credit = new DrawCredit();
@@ -248,6 +255,7 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
             recipesUsed.addTo(recipe.id(), 1);
         started = false;
         progress = 0;
+        reserveBurning = 0;
         // The next item begins in the same tick, so the menu never sees a tick with nothing cooking between two items
         if (!input.isEmpty() && fits(result))
             begin();
@@ -259,26 +267,71 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
      */
     private void begin()
     {
+        reserveBurning = 0;
+        drawFieryFromReserve();
         fast = VoidFurnaceBalance.canBurnFiery(fiery);
         if (fast)
             fiery -= VoidFurnaceBalance.FIERY_PER_ITEM;
+        else
+            reserveBurning = 0;
         started = true;
         progress = 0;
         setChanged();
     }
 
     /**
-     * Stops the item cooking, giving back the Fiery it burned since it never finished.
+     * Makes up the Fiery an item of an Officiant's batch lacks to burn fast out of the reserve of the hoard it crafts for, as far as that holds it.
+     */
+    private void drawFieryFromReserve()
+    {
+        if (ticket == null || reserveKey == null || VoidFurnaceBalance.canBurnFiery(fiery) || !(level instanceof ServerLevel server)
+                || net.voxelindustry.voidheart.common.content.hoard.HoardReach.forbidden(server))
+            return;
+        var hoard = net.voxelindustry.voidheart.common.content.hoard.PocketHoard.get(server.getServer()).of(reserveKey);
+        var lacking = VoidFurnaceBalance.FIERY_PER_ITEM - fiery;
+        if (hoard.reserve().amountOf(EssenceRegistry.FIERY) < lacking)
+            return;
+        var taken = (int) hoard.extractEssence(EssenceRegistry.FIERY, lacking);
+        if (taken <= 0)
+            return;
+        fiery += taken;
+        reserveBurning = taken;
+        net.voxelindustry.voidheart.common.content.hoard.HoardLogs.essence(server.getServer(), reserveKey, reserveBy,
+                net.voxelindustry.voidheart.common.content.hoard.HoardLedger.Kind.TOOK, EssenceRegistry.FIERY, taken);
+        setChanged();
+    }
+
+    /**
+     * Gives the Fiery the item cooking drew from the hoard's reserve back there, as far as the hoard can still be reached.
+     *
+     * @return how much went back
+     */
+    private int returnReserveFiery()
+    {
+        if (reserveBurning <= 0 || reserveKey == null || !(level instanceof ServerLevel server)
+                || net.voxelindustry.voidheart.common.content.hoard.HoardReach.forbidden(server))
+            return 0;
+        var back = Math.min(reserveBurning, VoidFurnaceBalance.FIERY_PER_ITEM);
+        net.voxelindustry.voidheart.common.content.hoard.PocketHoard.get(server.getServer()).of(reserveKey).restoreEssence(EssenceRegistry.FIERY, back);
+        net.voxelindustry.voidheart.common.content.hoard.HoardLogs.essence(server.getServer(), reserveKey, reserveBy,
+                net.voxelindustry.voidheart.common.content.hoard.HoardLedger.Kind.PUT, EssenceRegistry.FIERY, back);
+        return back;
+    }
+
+    /**
+     * Stops the item cooking, giving back the Fiery it burned since it never finished: what came out of the hoard's reserve to the hoard, the rest to
+     * the tank.
      */
     private void resetCook()
     {
         if (started && fast)
-            fiery = Math.min(VoidFurnaceBalance.FIERY_TANK, fiery + VoidFurnaceBalance.FIERY_PER_ITEM);
+            fiery = Math.min(VoidFurnaceBalance.FIERY_TANK, fiery + VoidFurnaceBalance.FIERY_PER_ITEM - returnReserveFiery());
         if (started || progress != 0)
             setChanged();
         started = false;
         fast = false;
         progress = 0;
+        reserveBurning = 0;
     }
 
     private void record(ServerLevel level, BlockState state, long wanted, long got)
@@ -362,17 +415,30 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
     }
 
     /**
+     * Sets the hoard whose essence reserve tops up the Fiery of the batch an Officiant is about to lay.
+     */
+    public void supplyFrom(net.voxelindustry.voidheart.common.content.hoard.HoardKey key)
+    {
+        if (ticket != null)
+            return;
+        reserveKey = key;
+        setChanged();
+    }
+
+    /**
      * Lays an Officiant's batch in the input, marked with its ticket.
      *
+     * @param orderer who ordered the batch, whose the Fiery it draws from the hoard's reserve counts as
      * @return whether it was laid, false while anything lies in the furnace or it can't smelt the batch
      */
-    public boolean lay(ItemStack batch, UUID ticket)
+    public boolean lay(ItemStack batch, UUID ticket, @Nullable UUID orderer)
     {
         if (!isEmptied() || !(level instanceof ServerLevel serverLevel) || !smelts(serverLevel, batch))
             return false;
         resetCook();
         items.set(INPUT, batch.copy());
         this.ticket = ticket;
+        reserveBy = orderer;
         smelted = 0;
         batchLeft = batch.getCount();
         setChanged();
@@ -423,6 +489,8 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
         }
         resetCook();
         ticket = null;
+        reserveKey = null;
+        reserveBy = null;
         smelted = 0;
         setChanged();
         return back;
@@ -439,6 +507,10 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
             smelted = 0;
             batchLeft = 0;
         }
+        reserveKey = null;
+        reserveBy = null;
+        // What the item cooking drew from the hoard is now burned for whoever took the furnace over
+        reserveBurning = 0;
     }
 
     // Container
@@ -656,6 +728,10 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
         smelted = ticket == null ? 0 : Math.max(0, tag.getIntOr("smelted", 0));
         // A save from before the count was kept takes the input as it lies
         batchLeft = ticket == null ? 0 : tag.getIntOr("batch_left", items.get(INPUT).getCount());
+        // Kept before the batch's ticket too, so a reload between an Officiant setting it and laying its batch keeps it
+        reserveKey = tag.read("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC).orElse(null);
+        reserveBy = ticket == null ? null : tag.read("reserve_by", UUIDUtil.CODEC).orElse(null);
+        reserveBurning = ticket == null || !fast ? 0 : Math.max(0, tag.getIntOr("reserve_burning", 0));
         recipesUsed.clear();
         recipesUsed.putAll(tag.read("recipes_used", RECIPES_USED_CODEC).orElse(Map.of()));
         power = MachinePower.byOrdinal(tag.getIntOr("power", 0));
@@ -677,7 +753,13 @@ public class VoidFurnaceTile extends TileBase implements WorldlyContainer, IEsse
             tag.store("ticket", UUIDUtil.CODEC, ticket);
             tag.putInt("smelted", smelted);
             tag.putInt("batch_left", batchLeft);
+            if (reserveBy != null)
+                tag.store("reserve_by", UUIDUtil.CODEC, reserveBy);
+            if (reserveBurning > 0)
+                tag.putInt("reserve_burning", reserveBurning);
         }
+        if (reserveKey != null)
+            tag.store("reserve_key", net.voxelindustry.voidheart.common.content.hoard.HoardKey.CODEC, reserveKey);
         tag.store("recipes_used", RECIPES_USED_CODEC, recipesUsed);
         tag.putInt("power", power.ordinal());
     }

@@ -388,13 +388,15 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
     }
 
     /**
-     * Twenty cracked voidstone bricks ordered from twenty voidstone bricks in the hoard come from the furnace's Officiant, laid in batches of eight.
+     * Twenty cracked voidstone bricks ordered from twenty voidstone bricks in the hoard come from the furnace's Officiant, laid in batches of eight,
+     * each burning the Fiery the furnace lacks out of the hoard's reserve.
      */
     private static void checkOfficiant(ClientGameTestContext context, TestServerContext server)
     {
         server.runOnServer(minecraft ->
         {
             hoard(minecraft).insert(ItemVariant.of(brick()), 20);
+            hoard(minecraft).restoreEssence(EssenceRegistry.FIERY, 20L * VoidFurnaceBalance.FIERY_PER_ITEM);
             var plan = WorksContent.order(minecraft, player(minecraft).getUUID(), ItemVariant.of(cracked()), 20).plan();
             expect(plan.isComplete(), "the cracked bricks planned " + plan.tasks() + ", lacking " + plan.lacking());
         });
@@ -405,6 +407,7 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
             largest[0] = Math.max(largest[0], tile(minecraft, SERVED).getItem(VoidFurnaceTile.INPUT).getCount());
             return largest[0] > 0;
         });
+        waitFor(context, server, 60, "the Officiant's batch never burned the hoard's Fiery", minecraft -> flame(minecraft, SERVED) == VoidFurnaceBlock.Flame.FIERY);
         context.waitTicks(10);
         shot(context, "void-furnace-officiant");
         waitFor(context, server, 2000, () -> "the Officiant's furnace made no twenty cracked bricks", minecraft ->
@@ -417,6 +420,8 @@ public class VoidFurnaceClientTest implements FabricClientGameTest
         server.runOnServer(minecraft ->
         {
             expect(held(minecraft, brick()) == 0, "voidstone bricks are left in the hoard");
+            var fiery = hoard(minecraft).reserve().amountOf(EssenceRegistry.FIERY);
+            expect(fiery == 0, "every brick should burn its Fiery out of the hoard's reserve, which still holds " + fiery);
             hoard(minecraft).extract(ItemVariant.of(cracked()), held(minecraft, cracked()));
         });
     }
