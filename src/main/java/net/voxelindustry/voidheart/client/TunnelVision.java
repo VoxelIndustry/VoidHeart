@@ -12,7 +12,7 @@ import net.voxelindustry.voidheart.common.content.wraithveil.WallPassages;
 
 /**
  * From inside a Wraith Veil tunnel, and only there, every living thing near enough shows through stone as Insight shows it, fading in as the tunnel opens and out as
- * it collapses. The tunnel's own blocks count as air when judging what is in plain view, since its bearer sees through them.
+ * it collapses. The tunnel's own blocks count as air when judging what is in plain view, since whoever is in it sees through them.
  */
 public final class TunnelVision
 {
@@ -32,10 +32,11 @@ public final class TunnelVision
         var player = minecraft.player;
         if (player == null || entity == player)
             return 0;
-        var plan = WallPassages.passageOf(player);
-        if (plan == null || !WallPassages.isInside(player))
+        var tunnel = WallPassages.insideOf(player);
+        if (tunnel == null)
             return 0;
-        float ticks = WallPassages.ticksOf(player) + partialTicks;
+        var plan = tunnel.plan();
+        float ticks = tunnel.ticks() + partialTicks;
         if (!Plan.phaseAt(ticks).passable())
             return 0;
 

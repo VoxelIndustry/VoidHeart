@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Nobody suffocates in their own Wraith Veil tunnel, though its blocks are still there.
+ * Nobody suffocates in a Wraith Veil tunnel, though its blocks are still there.
  */
 @Mixin(Entity.class)
 public abstract class MixinEntityWallPassage

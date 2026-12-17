@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Moves a Wraith Veil tunnel along once the tick's own movement is done, so its collapse can carry the player out.
+ * Once the tick's own movement is done, lets a collapsing Wraith Veil tunnel carry the player out, and spares them a fall inside one.
  */
 @Mixin(Player.class)
 public abstract class MixinPlayerWallPassage
