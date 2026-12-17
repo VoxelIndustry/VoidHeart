@@ -102,7 +102,7 @@ public class GearRuneClientTest implements FabricClientGameTest
         swing(context);
         expect(burning(server, zombie), "A charged swing should answer Strike and set the zombie alight");
         int afterCharged = heldCharge(server);
-        expect(afterCharged == RuneBalance.WEAPON_CHARGE - RuneBalance.castCost(rune), "A charged Strike should draw its cost, left " + afterCharged);
+        expect(afterCharged == RuneHolders.capacity(RuneCarrier.WEAPON, rune) - RuneBalance.castCost(rune), "A charged Strike should draw its cost, left " + afterCharged);
         context.takeScreenshot("gear-rune-strike");
 
         // A hasty swing right after lands, but the rune keeps still
@@ -131,7 +131,7 @@ public class GearRuneClientTest implements FabricClientGameTest
         expect(!server.computeOnServer(minecraft -> living(minecraft, struck).hasEffect(RuneContent.PINNED)),
                 "The bolt should fly on from the struck zombie, not pin it");
         int left = heldCharge(server);
-        expect(left == RuneBalance.WEAPON_CHARGE - RuneBalance.castCost(rune), "The Strike Bolt should draw its cost, left " + left);
+        expect(left == RuneHolders.capacity(RuneCarrier.WEAPON, rune) - RuneBalance.castCost(rune), "The Strike Bolt should draw its cost, left " + left);
         reset(context, server);
     }
 
@@ -208,7 +208,7 @@ public class GearRuneClientTest implements FabricClientGameTest
         waitFor(context, server, 40, "A Strike Bolt on a killing blow should fly on and pin the next zombie",
                 minecraft -> living(minecraft, next).hasEffect(RuneContent.PINNED));
         int left = heldCharge(server);
-        expect(left == RuneBalance.WEAPON_CHARGE - RuneBalance.castCost(bolt), "The killing Strike Bolt should draw its cost, left " + left);
+        expect(left == RuneHolders.capacity(RuneCarrier.WEAPON, bolt) - RuneBalance.castCost(bolt), "The killing Strike Bolt should draw its cost, left " + left);
         reset(context, server);
 
         // A Touch's Strike on a killing blow has nothing to land on and is not paid
@@ -218,7 +218,7 @@ public class GearRuneClientTest implements FabricClientGameTest
         aimFrom(context, server, 0.5, Y, 0.5, 0.5, Y + 1.2, 2.5, CHARGED);
         swing(context);
         expect(dead(server, slain), "The charged swing should kill the weak zombie");
-        expect(heldCharge(server) == RuneBalance.WEAPON_CHARGE, "A Touch Strike on a killing blow should not draw charge, left " + heldCharge(server));
+        expect(heldCharge(server) == RuneHolders.capacity(RuneCarrier.WEAPON, touch), "A Touch Strike on a killing blow should not draw charge, left " + heldCharge(server));
         reset(context, server);
     }
 
@@ -240,7 +240,7 @@ public class GearRuneClientTest implements FabricClientGameTest
         draw(context, 25);
         waitFor(context, server, 30, "A full draw landing should answer Strike with Fiery", minecraft -> living(minecraft, zombie).isOnFire());
         int left = heldCharge(server);
-        expect(left == RuneBalance.WEAPON_CHARGE - RuneBalance.castCost(rune), "The bow's Strike should draw its own charge, left " + left);
+        expect(left == RuneHolders.capacity(RuneCarrier.WEAPON, rune) - RuneBalance.castCost(rune), "The bow's Strike should draw its own charge, left " + left);
         // Once the full draw's crit trail has faded from in front of the camera
         context.waitTicks(10);
         context.takeScreenshot("gear-rune-bow");
@@ -261,7 +261,7 @@ public class GearRuneClientTest implements FabricClientGameTest
                 minecraft -> living(minecraft, beside).isOnFire());
         expect(health(server, beside) < 200 || burning(server, beside), "The zombie beside the arrow should be caught in the Burst");
         int left = heldCharge(server);
-        expect(left == RuneBalance.WEAPON_CHARGE - RuneBalance.castCost(rune), "The Burst on the stone should draw the bow's charge once, left " + left);
+        expect(left == RuneHolders.capacity(RuneCarrier.WEAPON, rune) - RuneBalance.castCost(rune), "The Burst on the stone should draw the bow's charge once, left " + left);
         context.waitTicks(5);
         context.takeScreenshot("gear-rune-bow-block");
         server.runCommand("fill 0 " + Y + " 7 0 " + (Y + 2) + " 7 air");
@@ -282,7 +282,7 @@ public class GearRuneClientTest implements FabricClientGameTest
         expect(stilled(server, next), "Kill should leap from the slain to the nearest foe and still it");
         expect(!stilled(server, far), "Kill should land on the nearest foe only");
         int left = heldCharge(server);
-        expect(left == RuneBalance.WEAPON_CHARGE - RuneBalance.castCost(rune), "Kill should draw its cost, left " + left);
+        expect(left == RuneHolders.capacity(RuneCarrier.WEAPON, rune) - RuneBalance.castCost(rune), "Kill should draw its cost, left " + left);
         context.takeScreenshot("gear-rune-kill");
         reset(context, server);
     }
@@ -296,7 +296,7 @@ public class GearRuneClientTest implements FabricClientGameTest
         context.waitTicks(2);
         expect(stilled(server, zombie), "A creature's hit should answer Wound and still it");
         int left = server.computeOnServer(minecraft -> RuneHolders.charge(player(minecraft).getItemBySlot(EquipmentSlot.CHEST)));
-        expect(left == RuneBalance.ARMOR_CHARGE - RuneBalance.castCost(rune), "Wound should draw the chestplate's charge, left " + left);
+        expect(left == RuneHolders.capacity(RuneCarrier.ARMOR, rune) - RuneBalance.armorCost(rune), "Wound should draw the chestplate's charge, left " + left);
 
         // Struck again right away, the piece rests
         server.runOnServer(minecraft -> clearEffects(minecraft, zombie));
@@ -352,7 +352,7 @@ public class GearRuneClientTest implements FabricClientGameTest
         });
         expect(!burning(server, zombie), "A hit on a wearer already below a third should not answer Brink");
         int left = server.computeOnServer(minecraft -> RuneHolders.charge(player(minecraft).getItemBySlot(EquipmentSlot.HEAD)));
-        expect(left == RuneBalance.ARMOR_CHARGE, "A quiet Brink should not draw the helmet's charge, left " + left);
+        expect(left == RuneHolders.capacity(RuneCarrier.ARMOR, rune), "A quiet Brink should not draw the helmet's charge, left " + left);
         server.runOnServer(minecraft ->
         {
             for (var slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET))
@@ -379,7 +379,7 @@ public class GearRuneClientTest implements FabricClientGameTest
         context.takeScreenshot("gear-rune-brink");
         waitFor(context, server, 30, "Dropping below a third should answer Brink with a Fiery Bolt", minecraft -> living(minecraft, zombie).isOnFire());
         int left = server.computeOnServer(minecraft -> RuneHolders.charge(player(minecraft).getItemBySlot(EquipmentSlot.HEAD)));
-        expect(left == RuneBalance.ARMOR_CHARGE - RuneBalance.castCost(rune), "Brink should draw the helmet's charge, left " + left);
+        expect(left == RuneHolders.capacity(RuneCarrier.ARMOR, rune) - RuneBalance.armorCost(rune), "Brink should draw the helmet's charge, left " + left);
 
         // A further hit below a third, and even a fresh fall from full health, stay quiet while it rests
         server.runOnServer(minecraft -> living(minecraft, zombie).clearFire());

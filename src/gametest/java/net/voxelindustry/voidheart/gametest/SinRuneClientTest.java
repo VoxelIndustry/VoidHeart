@@ -144,19 +144,21 @@ public class SinRuneClientTest implements FabricClientGameTest
         int refill = RuneTemperament.slothRefill(devotion);
         expect(refilled >= start + 2 * refill, "Standing still for three seconds should refill a sloth rune by " + refill + " a second, from " + start + " to " + refilled);
 
+        // Set full, as the weapon holds for this rune, so no refill can land before the swing
+        int full = RuneHolders.capacity(RuneCarrier.WEAPON, rune);
         // Struck from a hover, standing, the Strike costs its plain price. Aimed from a step off, so the refill's count of still ticks starts over and
         // can't land between the swing and the reading
-        server.runOnServer(minecraft -> RuneHolders.setCharge(player(minecraft).getMainHandItem(), Glyph.FIERY, RuneBalance.WEAPON_CHARGE));
+        server.runOnServer(minecraft -> RuneHolders.setCharge(player(minecraft).getMainHandItem(), Glyph.FIERY, full));
         var standing = target(server, 0.5, 2.5);
         aimFrom(context, server, 0.5, Y, 0, 0.5, Y + 1.2, 2.5, CHARGED);
         swing(context);
         expect(burning(server, standing), "A standing Strike should answer");
-        int standingCost = RuneBalance.WEAPON_CHARGE - heldCharge(server);
+        int standingCost = full - heldCharge(server);
         expect(standingCost == RuneBalance.castCost(rune), "A standing Strike should cost " + RuneBalance.castCost(rune) + ", cost " + standingCost);
         reset(context, server);
 
         // On the sprint it costs more
-        server.runOnServer(minecraft -> RuneHolders.setCharge(player(minecraft).getMainHandItem(), Glyph.FIERY, RuneBalance.WEAPON_CHARGE));
+        server.runOnServer(minecraft -> RuneHolders.setCharge(player(minecraft).getMainHandItem(), Glyph.FIERY, full));
         var sprinted = target(server, 0.5, 2.5);
         aimFrom(context, server, 0.5, Y, -3.5, 0.5, Y + 1.2, 2.5, 2);
         grounded(server);
@@ -180,7 +182,7 @@ public class SinRuneClientTest implements FabricClientGameTest
             input.releaseKey(options -> options.keyUp);
         }
         expect(burning(server, sprinted), "A Strike on the sprint should answer");
-        int sprintCost = RuneBalance.WEAPON_CHARGE - heldCharge(server);
+        int sprintCost = full - heldCharge(server);
         int expected = RuneTemperament.slothCost(RuneBalance.castCost(rune), true, devotion);
         expect(sprintCost == expected, "A Strike on the sprint should cost " + expected + ", cost " + sprintCost);
         expect(sprintCost > standingCost, "A Strike on the sprint should cost more than a standing one, " + sprintCost + " against " + standingCost);

@@ -108,17 +108,32 @@ public final class RuneHolders
     }
 
     /**
-     * The essence of its rune's element an item can hold. A staff holds more the more each cast of its rune draws, a litany's included.
+     * The essence of its rune's element an item can hold. A staff, weapon or armor piece holds more the more each answer of its rune draws, a staff's litany
+     * included.
      */
     public static int capacity(ItemStack stack)
     {
         var carrier = carrierOf(stack);
         if (carrier == null)
             return 0;
-        var rune = carrier == RuneCarrier.STAFF ? rune(stack) : null;
+        var rune = carrier == RuneCarrier.STAFF || carrier == RuneCarrier.WEAPON || carrier == RuneCarrier.ARMOR ? rune(stack) : null;
         if (rune == null)
             return capacity(carrier);
-        return RuneBalance.staffCapacity(Math.max(RuneBalance.castCost(rune), Litanies.demand(rune)));
+        return capacity(carrier, rune);
+    }
+
+    /**
+     * What a staff, weapon or armor piece holds for this rune, sized by what each answer draws; any other carrier holds its flat charge.
+     */
+    public static int capacity(RuneCarrier carrier, Rune rune)
+    {
+        if (carrier == RuneCarrier.STAFF)
+            return RuneBalance.staffCapacity(Math.max(RuneBalance.castCost(rune), Litanies.demand(rune)));
+        if (carrier == RuneCarrier.WEAPON)
+            return RuneBalance.weaponCapacity(RuneBalance.castCost(rune));
+        if (carrier == RuneCarrier.ARMOR)
+            return RuneBalance.armorCapacity(RuneBalance.armorCost(rune));
+        return capacity(carrier);
     }
 
     public static int charge(ItemStack stack)

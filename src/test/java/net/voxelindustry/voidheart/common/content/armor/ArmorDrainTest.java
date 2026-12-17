@@ -1,8 +1,14 @@
 package net.voxelindustry.voidheart.common.content.armor;
 
 import net.voxelindustry.voidheart.common.content.armor.LoadShedding.Stage;
+import net.voxelindustry.voidheart.common.content.rune.Glyph;
+import net.voxelindustry.voidheart.common.content.rune.RuneBalance;
+import net.voxelindustry.voidheart.common.content.rune.RuneCarrier;
+import net.voxelindustry.voidheart.common.content.rune.RunePacking;
+import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 
 import static net.voxelindustry.voidheart.common.content.armor.ArmorModule.*;
@@ -95,7 +101,7 @@ class ArmorDrainTest
     {
         var bare = new ArmorStats(0, false, false, 0, true);
         long drain = ArmorBalance.STANDING_DRAIN + ArmorBalance.LEVITATION_DRAIN;
-        float minutes = ArmorBalance.FRAME_CAPACITY * (1 - (float) ArmorBalance.SHED_LEVITATION) / drain / 1200F;
+        float minutes = (ArmorBalance.FRAME_CAPACITY + ArmorBalance.LEVITATION_RESERVE) * (1 - (float) ArmorBalance.SHED_LEVITATION) / drain / 1200F;
         assertThat(bare.flightMinutes()).isEqualTo((float) Math.floor(minutes * 2) / 2);
         assertThat(new ArmorStats(1, false, false, 0, true).flightMinutes()).isGreaterThan(bare.flightMinutes());
         assertThat(new ArmorStats(1, false, false, 0, false).flightMinutes()).isZero();
@@ -103,7 +109,7 @@ class ArmorDrainTest
         // Counted with the fitted sights on, so a frame with both shows no more than it flies with them
         var sighted = new ArmorStats(0, true, true, 0, true);
         long withSights = drain + ArmorBalance.NIGHT_VISION_DRAIN + ArmorBalance.SPECTRAL_DRAIN;
-        float sightedMinutes = ArmorBalance.FRAME_CAPACITY * (1 - (float) ArmorBalance.SHED_LEVITATION) / withSights / 1200F;
+        float sightedMinutes = (ArmorBalance.FRAME_CAPACITY + ArmorBalance.LEVITATION_RESERVE) * (1 - (float) ArmorBalance.SHED_LEVITATION) / withSights / 1200F;
         assertThat(sighted.flightMinutes()).isEqualTo((float) Math.floor(sightedMinutes * 2) / 2).isLessThan(bare.flightMinutes());
     }
 
@@ -143,5 +149,48 @@ class ArmorDrainTest
         assertThat(ArmorDrain.shieldCost(2.5F)).isEqualTo(2.5 * ArmorBalance.REGEN_DRAIN_PER_POINT);
         assertThat(ArmorDrain.shieldCost(0)).isZero();
         assertThat(ArmorDrain.shieldCost(-1)).isZero();
+    }
+
+    @Test
+    void activeModulesBringTheirOwnReserveAndLeaveTheSortieAlone()
+    {
+        var bare = new ArmorStats(0, false, false, 0, false);
+        var active = new ArmorStats(0, false, false, 0, true, true, true, true, 0);
+        assertThat(active.capacity() - bare.capacity()).isEqualTo(ArmorBalance.LEVITATION_RESERVE + ArmorBalance.WALKING_PYLON_RESERVE
+                + ArmorBalance.ARC_RESERVE + ArmorBalance.ANCHOR_RESERVE);
+        assertThat(active.sortieMinutes()).isEqualTo(bare.sortieMinutes());
+        // The sights and exoskeletons bring none: their cost is the sortie itself
+        assertThat(new ArmorStats(0, true, true, 2, false).capacity()).isEqualTo(bare.capacity());
+
+        assertThat(ArmorBalance.ARC_RESERVE / ArmorBalance.ARC_DRAIN).isEqualTo(30);
+        assertThat(ArmorBalance.ANCHOR_RESERVE / ArmorBalance.ANCHOR_HOLD_DRAIN).isEqualTo(30);
+    }
+
+    @Test
+    void aMountBringsAnswersOfItsOwnRune()
+    {
+        var light = RunePacking.pack(List.of(
+                        Glyph.FIERY, Glyph.TOUCH,
+                        Glyph.CAST),
+                RuneCarrier.VOID_ARMOR, SlateSize.GREATER,
+                SlateSize.GREATER);
+        var heavy = RunePacking.pack(List.of(
+                        Glyph.FIERY, Glyph.BURST,
+                        Glyph.CAST),
+                RuneCarrier.VOID_ARMOR, SlateSize.GREATER,
+                SlateSize.GREATER);
+        assertThat(light).isNotNull();
+        assertThat(heavy).isNotNull();
+        assertThat(ArmorDrain.mountReserve(null)).isZero();
+        assertThat(ArmorDrain.mountReserve(heavy)).isGreaterThan(ArmorDrain.mountReserve(light));
+        assertThat(ArmorDrain.mountReserve(heavy) / ArmorDrain.mountPrice(heavy)).isEqualTo(ArmorBalance.MOUNT_RESERVE_ANSWERS);
+        assertThat(ArmorDrain.mountPrice(heavy)).isEqualTo(ArmorDrain.runeCost(RuneBalance.castCost(heavy)));
+        // A Wound mount pays half, as an armor piece does
+        var wound = RunePacking.pack(List.of(Glyph.FIERY, Glyph.BURST, Glyph.WOUND), RuneCarrier.VOID_ARMOR, SlateSize.GREATER, SlateSize.GREATER);
+        assertThat(wound).isNotNull();
+        assertThat(ArmorDrain.mountPrice(wound)).isEqualTo(ArmorDrain.runeCost(RuneBalance.armorCost(wound)))
+                .isLessThan(ArmorDrain.runeCost(RuneBalance.castCost(wound)));
+        assertThat(ArmorDrain.assaultReserve(heavy)).isEqualTo(ArmorBalance.ASSAULT_RESERVE_CASTS
+                * ArmorDrain.assaultCost(RuneBalance.castCost(heavy)));
     }
 }

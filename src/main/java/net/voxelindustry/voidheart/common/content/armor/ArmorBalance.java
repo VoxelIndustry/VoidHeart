@@ -8,6 +8,20 @@ public final class ArmorBalance
     public static final long FRAME_CAPACITY   = 150_000;
     public static final long BATTERY_CAPACITY = 500_000;
 
+    // What each active module adds to the frame's capacity, sized to its own use, so fitting it never costs the sortie the batteries it displaced would
+    // have given. The sights and exoskeletons bring none: their cost is the sortie itself.
+    /** Two minutes of wings, on top of what the frame and its batteries give. */
+    public static final long LEVITATION_RESERVE     = 192_000;
+    /** Five minutes of the walking pylon's own drain. */
+    public static final long WALKING_PYLON_RESERVE  = 120_000;
+    /** Thirty arcs. */
+    public static final long ARC_RESERVE            = 60_000;
+    /** Thirty pushes held. */
+    public static final long ANCHOR_RESERVE         = 9_000;
+    /** Answers of its own rune each rune mount brings, as an armor piece holds, and casts the Assault Staff brings. */
+    public static final int  MOUNT_RESERVE_ANSWERS  = 40;
+    public static final int  ASSAULT_RESERVE_CASTS  = 30;
+
     /** Guess: what a fight costs a tick on average with the bare frame, walking and sprinting included. */
     public static final long FIGHT_DRAIN             = 40;
     /** Guess: added by exoskeleton power over a fight, its hum and its powered jumps and hits. */
@@ -104,8 +118,8 @@ public final class ArmorBalance
     /** How far from a respawned player a frame with no base to go home to stands. */
     public static final double PARK_BESIDE      = 1.5;
 
-    /** Guess: most a base puts into its frame a tick, from the pylon field first, then its own cell. */
-    public static final long BASE_INTAKE   = 160;
+    /** Guess: most a base puts into its frame a tick, from the pylon field first, then its own cell: a frame on two batteries with wings and the other active modules fills from empty in over five minutes. */
+    public static final long BASE_INTAKE   = 240;
     public static final int  BASE_SYNC     = 10;
 
     public static final int RACKS        = 4;

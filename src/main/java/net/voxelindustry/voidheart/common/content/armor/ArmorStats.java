@@ -2,13 +2,21 @@ package net.voxelindustry.voidheart.common.content.armor;
 
 /**
  * What a frame gives with its working modules in place.
+ *
+ * @param runeReserve what its rune mounts and Assault Staff add to the capacity, sized to the runes set in them
  */
 public record ArmorStats(int batteries, boolean nightVision, boolean spectralLens, int exoskeletons, boolean levitation, boolean inertialAnchor,
-                         boolean arcConductor, boolean walkingPylon)
+                         boolean arcConductor, boolean walkingPylon, long runeReserve)
 {
     public ArmorStats(int batteries, boolean nightVision, boolean spectralLens, int exoskeletons, boolean levitation)
     {
         this(batteries, nightVision, spectralLens, exoskeletons, levitation, false, false, false);
+    }
+
+    public ArmorStats(int batteries, boolean nightVision, boolean spectralLens, int exoskeletons, boolean levitation, boolean inertialAnchor,
+                      boolean arcConductor, boolean walkingPylon)
+    {
+        this(batteries, nightVision, spectralLens, exoskeletons, levitation, inertialAnchor, arcConductor, walkingPylon, 0);
     }
 
     public boolean exoskeleton()
@@ -18,7 +26,32 @@ public record ArmorStats(int batteries, boolean nightVision, boolean spectralLen
 
     public long capacity()
     {
+        return sortieCapacity() + moduleReserve();
+    }
+
+    /**
+     * What the frame and its batteries hold, which the steady drain of a fight spends.
+     */
+    public long sortieCapacity()
+    {
         return ArmorBalance.FRAME_CAPACITY + batteries * ArmorBalance.BATTERY_CAPACITY;
+    }
+
+    /**
+     * What the active modules add to the capacity for their own use: wings, walking pylon, arc, anchor and the runes on the mounts.
+     */
+    public long moduleReserve()
+    {
+        long reserve = runeReserve;
+        if (levitation)
+            reserve += ArmorBalance.LEVITATION_RESERVE;
+        if (walkingPylon)
+            reserve += ArmorBalance.WALKING_PYLON_RESERVE;
+        if (arcConductor)
+            reserve += ArmorBalance.ARC_RESERVE;
+        if (inertialAnchor)
+            reserve += ArmorBalance.ANCHOR_RESERVE;
+        return reserve;
     }
 
     /**
@@ -36,11 +69,12 @@ public record ArmorStats(int batteries, boolean nightVision, boolean spectralLen
     }
 
     /**
-     * How many minutes of fighting a full charge lasts, rounded down to the half minute.
+     * How many minutes of fighting a full charge lasts, rounded down to the half minute. The active modules' reserves pay for their own use, so they are
+     * left out, as that use is.
      */
     public float sortieMinutes()
     {
-        float minutes = capacity() / (float) fightDrain() / 1200F;
+        float minutes = sortieCapacity() / (float) fightDrain() / 1200F;
         return (float) Math.floor(minutes * 2) / 2;
     }
 
@@ -59,7 +93,9 @@ public record ArmorStats(int batteries, boolean nightVision, boolean spectralLen
             drain += ArmorBalance.SPECTRAL_DRAIN;
         if (walkingPylon)
             drain += ArmorBalance.WALKING_PYLON_DRAIN;
-        float minutes = capacity() * (1 -(float) ArmorBalance.SHED_LEVITATION) / drain / 1200F;
+        // The wings are cut at a share of the whole capacity, and the arc's, the anchor's and the runes' reserves are left for their own use, as on a sortie
+        long kept = moduleReserve() - ArmorBalance.LEVITATION_RESERVE - (walkingPylon ? ArmorBalance.WALKING_PYLON_RESERVE : 0);
+        float minutes = Math.max(0, capacity() * (1 - (float) ArmorBalance.SHED_LEVITATION) - kept) / drain / 1200F;
         return (float) Math.floor(minutes * 2) / 2;
     }
 
