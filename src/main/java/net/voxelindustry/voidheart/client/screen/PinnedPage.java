@@ -34,8 +34,8 @@ import java.util.Map;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * One research page pinned to the screen while the player builds: a card of how its item is made, in the corner of the world and beside any
- * inventory with room for it. The page pins and unpins it, as does the pin's mark on the card beside any screen, and the read key held over nothing opens it
+ * One research page pinned to the screen while the player builds: a card of how its item is made, of a litany, or of a guide such as the Chart of
+ * Habits, in the corner of the world and beside any inventory with room for it. The page pins and unpins it, as does the pin's mark on the card beside any screen, and the read key held over nothing opens it
  * again. Beside a container it marks what the container holds and offers to take what the craft lacks, and beside a crafting table it offers to lay the
  * craft out.
  */
@@ -61,6 +61,13 @@ public final class PinnedPage
 
     private static @Nullable ResearchItemPage card;
     private static final LitanyCard           litanyCard = new LitanyCard();
+    private static final HabitsCard           habitsCard = new HabitsCard();
+    /** Whether the guide's card was drawn beside the open screen this frame, so its pin's mark and tooltips answer the cursor. */
+    private static boolean                    guideBeside;
+    private static HabitsCard.@Nullable Model guideModel;
+    private static @Nullable Identifier       guideModelId;
+    private static @Nullable Object           guideModelLevel;
+    private static @Nullable Object           guideModelSnapshot;
     /** Whether the litany card was drawn beside the open screen this frame, so its pin's mark takes a click. */
     private static boolean                    litanyBeside;
     /** Where the card beside the open screen was last drawn, so a click on it is never taken for one outside the screen's panel. */
@@ -122,6 +129,18 @@ public final class PinnedPage
         return saved.isEmpty() ? null : Identifier.tryParse(saved);
     }
 
+    /** The guide pinned, or null when none is. */
+    public static @Nullable Identifier pinnedGuide()
+    {
+        var saved = VoidHeartConfig.HANDLER.instance().researchPinnedGuide;
+        return saved.isEmpty() ? null : Identifier.tryParse(saved);
+    }
+
+    public static boolean isGuidePinned(Identifier guide)
+    {
+        return guide.equals(pinnedGuide());
+    }
+
     public static boolean isPinned(Identifier item)
     {
         return item.equals(pinned());
@@ -135,7 +154,7 @@ public final class PinnedPage
     /** Whether anything is pinned, an item's page or a litany's. */
     public static boolean anyPinned()
     {
-        return pinned() != null || pinnedLitany() != null;
+        return pinned() != null || pinnedLitany() != null || pinnedGuide() != null;
     }
 
     /** Pins the page, or unpins it if it was the one pinned. Only one page is pinned at once, so pinning it unpins a litany. */
@@ -144,6 +163,7 @@ public final class PinnedPage
         var config = VoidHeartConfig.HANDLER.instance();
         config.researchPinnedPage = isPinned(item) ? "" : item.toString();
         config.researchPinnedLitany = "";
+        config.researchPinnedGuide = "";
         VoidHeartConfig.HANDLER.save();
         forget();
     }
@@ -154,6 +174,18 @@ public final class PinnedPage
         var config = VoidHeartConfig.HANDLER.instance();
         config.researchPinnedLitany = isLitanyPinned(litany) ? "" : litany.toString();
         config.researchPinnedPage = "";
+        config.researchPinnedGuide = "";
+        VoidHeartConfig.HANDLER.save();
+        forget();
+    }
+
+    /** Pins a guide, or unpins it if it was the one pinned, unpinning any page or litany. */
+    public static void toggleGuide(Identifier guide)
+    {
+        var config = VoidHeartConfig.HANDLER.instance();
+        config.researchPinnedGuide = isGuidePinned(guide) ? "" : guide.toString();
+        config.researchPinnedPage = "";
+        config.researchPinnedLitany = "";
         VoidHeartConfig.HANDLER.save();
         forget();
     }
@@ -164,6 +196,7 @@ public final class PinnedPage
         var config = VoidHeartConfig.HANDLER.instance();
         config.researchPinnedPage = "";
         config.researchPinnedLitany = "";
+        config.researchPinnedGuide = "";
         VoidHeartConfig.HANDLER.save();
         forget();
     }
@@ -182,8 +215,19 @@ public final class PinnedPage
         return litany != null && ResearchScreen.litanyInSight(litany) ? litany : null;
     }
 
+    /** The pinned guide, if the research it belongs to is in the player's sight. */
+    static @Nullable Identifier readableGuide()
+    {
+        var guide = pinnedGuide();
+        return guide != null && ResearchScreen.guideInSight(guide) ? guide : null;
+    }
+
     private static void forget()
     {
+        guideModel = null;
+        guideModelId = null;
+        guideModelLevel = null;
+        guideModelSnapshot = null;
         litanyModel = null;
         litanyModelId = null;
         litanyModelLevel = null;
@@ -230,10 +274,30 @@ public final class PinnedPage
         return litanyModel;
     }
 
+    /**
+     * The pinned guide as its card shows it, or null while its research is hidden from the player. Built again only once the guide, the level or what
+     * the player knows changes.
+     */
+    static HabitsCard.@Nullable Model guide(Minecraft minecraft)
+    {
+        var id = pinnedGuide();
+        if (id == null || minecraft.level == null)
+            return null;
+        if (!id.equals(guideModelId) || guideModelLevel != minecraft.level || guideModelSnapshot != ResearchScreen.snapshot)
+        {
+            guideModelId = id;
+            guideModelLevel = minecraft.level;
+            guideModelSnapshot = ResearchScreen.snapshot;
+            guideModel = id.equals(ResearchGuides.CRYSTAL_HABITS) ? ResearchScreen.habitsCardOf() : null;
+        }
+        return guideModel;
+    }
+
     /** Whether a card is drawn now, for tests: in the world or beside the open screen. */
     public static boolean showing()
     {
-        return card(Minecraft.getInstance()) != null || litany(Minecraft.getInstance()) != null;
+        var minecraft = Minecraft.getInstance();
+        return card(minecraft) != null || litany(minecraft) != null || guide(minecraft) != null;
     }
 
     /** What the player carries of each temper's shards. */
@@ -267,6 +331,14 @@ public final class PinnedPage
         var minecraft = Minecraft.getInstance();
         if (minecraft.gui.screen() != null || minecraft.getDebugOverlay().showDebugScreen())
             return;
+        var guide = guide(minecraft);
+        if (guide != null)
+        {
+            var footer = ReadKey.READ.isUnbound() ? null : Component.translatable(MODID + ".research.pin.read", ReadKey.READ.getTranslatedKeyMessage());
+            // The chart is a row per habit, so it is given more of the screen's height than a recipe's card
+            habitsCard.extract(graphics, minecraft.font, MARGIN, MARGIN, graphics.guiHeight() * 2 / 3, guide, footer, -1, -1);
+            return;
+        }
         var litany = litany(minecraft);
         if (litany != null)
         {
@@ -287,9 +359,28 @@ public final class PinnedPage
         shownActions.clear();
         shownBeside = null;
         litanyBeside = false;
+        guideBeside = false;
         besideBounds = null;
         var minecraft = Minecraft.getInstance();
         int left = ((ContainerScreenHoveredSlotAccessor) container).voidheart$leftPos();
+        var guide = guide(minecraft);
+        if (guide != null)
+        {
+            if (left < HabitsCard.WIDTH + MARGIN * 2)
+                return;
+            graphics.nextStratum();
+            int guideX = Math.max(MARGIN, (left - HabitsCard.WIDTH) / 2);
+            int drawn = habitsCard.extract(graphics, minecraft.font, guideX, MARGIN, graphics.guiHeight() - MARGIN * 2, guide, null, mouseX, mouseY);
+            guideBeside = true;
+            besideBounds = new ResearchItemPage.Rect(guideX, MARGIN, HabitsCard.WIDTH, drawn);
+            var tooltip = habitsCard.tooltip(mouseX, mouseY);
+            if (!tooltip.isEmpty())
+            {
+                ResearchScreen.wrappedTooltip(graphics, minecraft.font, tooltip, mouseX, mouseY);
+                graphics.extractDeferredElements(mouseX, mouseY, partialTick);
+            }
+            return;
+        }
         var litany = litany(minecraft);
         if (litany != null)
         {
@@ -407,6 +498,13 @@ public final class PinnedPage
     {
         if (button != InputConstants.MOUSE_BUTTON_LEFT)
             return besideBounds != null && besideBounds.contains(mouseX, mouseY);
+        if (guideBeside && habitsCard.overPin(mouseX, mouseY))
+        {
+            unpin();
+            guideBeside = false;
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.8F));
+            return true;
+        }
         if (litanyBeside && litanyCard.overPin(mouseX, mouseY))
         {
             unpin();
@@ -447,9 +545,18 @@ public final class PinnedPage
     /** The middle of the pin's mark on the card beside the open screen, for tests that unpin it there. */
     public static int @Nullable [] cardPinPosition()
     {
+        if (guideBeside)
+            return habitsCard.pinPosition();
         if (litanyBeside)
             return litanyCard.pinPosition();
         return shownBeside == null ? null : shownBeside.cardPinPosition();
+    }
+
+    /** The middle of the bundle for this habit and crystal on the guide's card beside the open screen, for tests that hover it. */
+    public static int @Nullable [] guideCellPosition(net.voxelindustry.voidheart.common.content.crystal.CrystalHabit habit,
+                                                     net.voxelindustry.voidheart.common.content.crystal.CrystalKind kind)
+    {
+        return guideBeside ? habitsCard.cellPosition(habit, kind) : null;
     }
 
     /** Where the plates under the card beside the open screen stand, for tests: the middle of each, top first. */

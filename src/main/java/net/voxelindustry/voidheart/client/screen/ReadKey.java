@@ -55,7 +55,7 @@ public final class ReadKey
     private static boolean              buttonHeld;
     private static @Nullable Target     target;
 
-    /** What the key is held over: an item, a research a toast just announced, or the pinned litany. */
+    /** What the key is held over: an item, a research a toast just announced, or the pinned litany or guide. */
     private record Target(Identifier id, Kind kind)
     {
     }
@@ -64,7 +64,8 @@ public final class ReadKey
     {
         ITEM,
         RESEARCH,
-        LITANY
+        LITANY,
+        GUIDE
     }
 
     private ReadKey()
@@ -138,6 +139,7 @@ public final class ReadKey
                 case ITEM -> ResearchScreen.read(reading.id());
                 case RESEARCH -> ResearchScreen.readResearch(reading.id());
                 case LITANY -> ResearchScreen.readLitany(reading.id());
+                case GUIDE -> ResearchScreen.readGuide(reading.id());
             };
             if (opened)
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1));
@@ -201,9 +203,12 @@ public final class ReadKey
         return pinnedBeside(screen) ? pinned() : null;
     }
 
-    /** The page pinned to the screen, an item's or a litany's, if the research still has something to say of it. */
+    /** The page pinned to the screen, an item's, a litany's or a guide's, if the research still has something to say of it. */
     private static @Nullable Target pinned()
     {
+        var guide = PinnedPage.readableGuide();
+        if (guide != null)
+            return new Target(guide, Kind.GUIDE);
         var litany = PinnedPage.readableLitany();
         if (litany != null)
             return new Target(litany, Kind.LITANY);

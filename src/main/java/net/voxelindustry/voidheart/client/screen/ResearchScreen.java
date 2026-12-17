@@ -303,6 +303,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private boolean                    panning;
     private boolean                    crusted;
     private ResearchSceneView          sceneView;
+    /** A guide page open over the pages, or null. */
+    private @org.jspecify.annotations.Nullable CrystalHabitsGuide guide;
     private final List<Unlock>         unlockSlots = new ArrayList<>();
     private final List<ResearchText.Placed> detailLines = new ArrayList<>();
     private final ArrayDeque<ResearchItemPage> pages = new ArrayDeque<>();
@@ -320,6 +322,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     /** The research a screen read away from any repository opens on, once its tree is known. */
     private @org.jspecify.annotations.Nullable Identifier openingResearch;
     private @org.jspecify.annotations.Nullable Identifier openingLitany;
+    private @org.jspecify.annotations.Nullable Identifier openingGuide;
     private long                       openingSince;
     /** How long a screen read from afar waits for the snapshot to show what it was opened on. */
     private static final long          OPENING_WAIT_MILLIS = 2000;
@@ -356,6 +359,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public static boolean readLitany(Identifier litany)
     {
         return openReading(screen -> screen.openingLitany = litany);
+    }
+
+    /**
+     * Opens the research away from any repository on a guide, as the read key does for the guide pinned to the screen.
+     */
+    public static boolean readGuide(Identifier guide)
+    {
+        return openReading(screen -> screen.openingGuide = guide);
     }
 
     /** Opens a screen read away from any repository, told before it is shown what to open on. */
@@ -472,8 +483,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
      */
     private void open()
     {
-        if (openingResearch == null && openingPage == null && openingLitany == null)
+        if (openingResearch == null && openingPage == null && openingLitany == null && openingGuide == null)
             return;
+        // The guide opens once the research it belongs to is in sight
+        if (openingGuide != null)
+        {
+            var owner = ResearchGuides.ownerOf(openingGuide).filter(tree::containsKey);
+            if (owner.isPresent() && stateOf(owner.get(), tree.get(owner.get())) != NodeState.HIDDEN)
+            {
+                openGuide(openingGuide);
+                openingGuide = null;
+            }
+        }
         // Its page opens once the research teaching it is in sight
         if (openingLitany != null)
         {
@@ -514,6 +535,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             openingResearch = null;
             openingPage = null;
             openingLitany = null;
+            openingGuide = null;
         }
     }
 
@@ -963,6 +985,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         int windowBottom = insightButton.getY() + ResearchInsightButton.HEIGHT;
         if (sceneView != null)
             sceneView.extract(graphics, mouseX, mouseY, width, height, left, right, windowBottom);
+        else if (guide != null)
+            guide.extract(graphics, mouseX, mouseY, width, left, right, windowBottom);
         else if (!pages.isEmpty())
             extractPage(graphics, mouseX, mouseY, windowBottom);
     }
@@ -979,7 +1003,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private boolean modal()
     {
-        return sceneView != null || !pages.isEmpty();
+        return sceneView != null || guide != null || !pages.isEmpty();
     }
 
     private void extractPage(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int windowBottom)
@@ -1133,10 +1157,33 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void follow(ResearchText.Link link)
     {
-        if (link.item())
-            openPage(link.id());
-        else
-            showOnMap(link.id());
+        switch (link.kind())
+        {
+            case ITEM ->
+            {
+                // The guide names the page it was opened over too, which it only closes back onto rather than opening twice
+                boolean under = guide != null && !pages.isEmpty() && link.id().equals(pages.peek().item());
+                guide = null;
+                if (!under)
+                    openPage(link.id());
+            }
+            case GUIDE -> openGuide(link.id());
+            case RESEARCH -> showOnMap(link.id());
+        }
+    }
+
+    /**
+     * A guide page, opened over whatever page it was named from, and closed back onto it.
+     */
+    private void openGuide(Identifier id)
+    {
+        if (!id.equals(ResearchGuides.CRYSTAL_HABITS) || !tree.containsKey(net.voxelindustry.voidheart.common.content.crystal.CradleResearch.CRYSTAL_CRADLE))
+            return;
+        var knowing = new ResearchText.Knowing(tree, found -> stateOf(found, tree.get(found)), item -> foundInWorld(item) ? Optional.empty() : ownerOf(item), ResearchScreen::textValue);
+        guide = new CrystalHabitsGuide(font, tree, found -> stateOf(found, tree.get(found)), this::concealedIn, this::constellationShown, knowing);
+        // As a mate's page, the card shows the chart as the reader knows it, so it only pins once the cradle is within the reader's own reach
+        guide.pinnable(!visiting() || visit.reach().contains(net.voxelindustry.voidheart.common.content.crystal.CradleResearch.CRYSTAL_CRADLE));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.1F));
     }
 
     /**
@@ -1145,6 +1192,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private void showOnMap(Identifier research)
     {
         sceneView = null;
+        guide = null;
         pages.clear();
         fedOpen = false;
         discoveriesOpen = false;
@@ -1173,6 +1221,40 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 () -> ResearchText.of(ResearchItemPage.pageKey(item), knowing),
                 id -> ownerOf.apply(id).filter(found -> ownState(found, tree.get(found)) == NodeState.HIDDEN).map(found -> tree.get(found).constellation()),
                 constellation -> true, ResearchScreen::notYetFound);
+    }
+
+    /** Whether the research a guide belongs to is in the reader's own sight, so a pinned guide shows nothing of one still hidden from them. */
+    static boolean guideInSight(Identifier guide)
+    {
+        var level = Minecraft.getInstance().level;
+        if (level == null)
+            return false;
+        var tree = Knowledge.tree(level.registryAccess());
+        return ResearchGuides.ownerOf(guide).filter(tree::containsKey).filter(owner -> ownState(owner, tree.get(owner)) != NodeState.HIDDEN).isPresent();
+    }
+
+    /**
+     * The card the pinned Chart of Habits leaves on the screen, built away from any repository from what the reader knows, or nothing while its research
+     * is hidden from them.
+     */
+    static HabitsCard.@org.jspecify.annotations.Nullable Model habitsCardOf()
+    {
+        var minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || !guideInSight(ResearchGuides.CRYSTAL_HABITS))
+            return null;
+        var tree = Knowledge.tree(minecraft.level.registryAccess());
+        java.util.function.Function<Identifier, Optional<Identifier>> ownerOf = id -> foundInWorld(id) ? Optional.empty() : ReadingDestination.owner(id, tree);
+        var knowing = new ResearchText.Knowing(tree, id -> ownState(id, tree.get(id)), ownerOf, ResearchScreen::textValue);
+        java.util.function.Function<net.voxelindustry.voidheart.common.content.crystal.CrystalHabit, @org.jspecify.annotations.Nullable Identifier> research = habit ->
+        {
+            var found = net.voxelindustry.voidheart.common.content.crystal.CradleResearch.researchFor(habit);
+            return found != null && tree.containsKey(found) ? found : null;
+        };
+        return HabitsCard.of(habit -> research.apply(habit) != null && ownState(research.apply(habit), tree.get(research.apply(habit))) != NodeState.HIDDEN,
+                habit -> research.apply(habit) == null ? null : tree.get(research.apply(habit)).constellation(),
+                kind -> ownerOf.apply(BuiltInRegistries.ITEM.getKey(net.voxelindustry.voidheart.common.content.crystal.CrystalBundles.shard(kind)))
+                        .filter(found -> ownState(found, tree.get(found)) == NodeState.HIDDEN).map(found -> tree.get(found).constellation()).orElse(null),
+                habit -> ResearchText.mention(research.apply(habit), knowing));
     }
 
     /** Whether a research teaching the litany is in the reader's own sight, so a pinned litany shows nothing of one still hidden from them. */
@@ -1804,15 +1886,20 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         return PinnedPage.anyPinned();
     }
 
-    /** What stands for the pinned page on its glyph: the item, or a staff for a litany. */
+    /** What stands for the pinned page on its glyph: the item, a staff for a litany, or the cradle for the Chart of Habits. */
     private static ItemStack pinnedIcon()
     {
+        if (PinnedPage.pinnedGuide() != null)
+            return new ItemStack(net.voxelindustry.voidheart.common.content.crystal.CrystalContent.CRYSTAL_CRADLE);
         var item = PinnedPage.pinned();
         return item == null ? new ItemStack(RuneContent.RUNE_STAFF) : new ItemStack(BuiltInRegistries.ITEM.getValue(item));
     }
 
     private static Component pinnedName()
     {
+        var guide = PinnedPage.pinnedGuide();
+        if (guide != null)
+            return Component.translatable(ResearchGuides.titleKey(guide));
         var litany = PinnedPage.pinnedLitany();
         return litany != null ? Litanies.name(litany) : pinnedIcon().getHoverName();
     }
@@ -2302,6 +2389,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
 
     private void act()
     {
+        if (guide != null)
+            return;
         if (!pages.isEmpty())
         {
             sceneOfPage().ifPresent(this::openScene);
@@ -2391,6 +2480,14 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             var hint = sceneView.tooltip(mouseX, mouseY);
             if (hint != null)
                 wrappedTooltip(graphics, font, List.of(hint), mouseX, mouseY);
+            return;
+        }
+
+        if (guide != null)
+        {
+            var lines = guide.tooltip(mouseX, mouseY);
+            if (!lines.isEmpty())
+                wrappedTooltip(graphics, font, lines, mouseX, mouseY);
             return;
         }
 
@@ -2513,6 +2610,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         if (sceneView != null)
             sceneView = null;
+        else if (guide != null)
+            guide = null;
         else if (!pages.isEmpty())
             pages.pop();
         else if (selected != null || fedOpen || discoveriesOpen || covenantOpen)
@@ -2540,6 +2639,23 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         {
             if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && sceneView.mouseClicked(event.x(), event.y()))
                 sceneView = null;
+            return true;
+        }
+
+        if (guide != null)
+        {
+            if (event.button() != InputConstants.MOUSE_BUTTON_LEFT)
+                return true;
+            var mentioned = guide.mentionAt(event.x(), event.y());
+            if (mentioned.isPresent())
+                follow(mentioned.get());
+            else if (guide.overPin(event.x(), event.y()))
+            {
+                guide.togglePin();
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, guide.pinnedNow() ? 1.4F : 0.8F));
+            }
+            else if (guide.overClose(event.x(), event.y()))
+                guide = null;
             return true;
         }
 
@@ -2768,6 +2884,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         if (!modal() && underCard(mouseX, mouseY))
             return true;
+        if (guide != null && sceneView == null)
+        {
+            guide.scroll(mouseX, mouseY, scrollY);
+            return true;
+        }
         if (!pages.isEmpty() && sceneView == null && pages.peek().scrollSide(mouseX, mouseY, scrollY))
             return true;
         if (detailScrollMax > 0 && detailBounds != null && detailBounds.contains(mouseX, mouseY))
@@ -2816,6 +2937,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
         if (event.key() == InputConstants.KEY_F && controlHeld(event) && sceneView == null && (covenantName == null || !covenantName.visible))
         {
+            guide = null;
             pages.clear();
             focusSearch();
             return true;
@@ -2830,7 +2952,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 covenantName.keyPressed(event);
             return true;
         }
-        if (covenantOpen && sceneView == null && pages.isEmpty())
+        if (covenantOpen && sceneView == null && guide == null && pages.isEmpty())
         {
             switch (event.key())
             {
@@ -2863,6 +2985,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 stepBack();
             else
                 sceneView.keyPressed(event.key());
+            return true;
+        }
+
+        if (guide != null)
+        {
+            if (event.key() == InputConstants.KEY_ESCAPE)
+                stepBack();
             return true;
         }
 
@@ -3079,6 +3208,32 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         var bounds = unlockSlots.get(index).bounds();
         return new int[] { bounds.x() + 8, bounds.y() + 8 };
+    }
+
+    /** Where the selected research's text names the crystal habits guide, for tests. */
+    public Optional<int[]> detailGuideMentionPosition()
+    {
+        return ResearchText.positionOf(font, detailLines, new ResearchText.Link(ResearchText.LinkKind.GUIDE, ResearchGuides.CRYSTAL_HABITS), width);
+    }
+
+    public boolean guideOpen()
+    {
+        return guide != null;
+    }
+
+    public Optional<int[]> guideCellPosition(net.voxelindustry.voidheart.common.content.crystal.CrystalHabit habit, net.voxelindustry.voidheart.common.content.crystal.CrystalKind kind)
+    {
+        return guide == null ? Optional.empty() : guide.cellPosition(habit, kind);
+    }
+
+    public int[] guideClosePosition()
+    {
+        return guide.closePosition();
+    }
+
+    public int[] guidePinPosition()
+    {
+        return guide.pinPosition();
     }
 
     public Optional<int[]> pageMentionPosition(Identifier research)

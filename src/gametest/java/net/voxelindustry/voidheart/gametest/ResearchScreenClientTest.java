@@ -341,7 +341,7 @@ public class ResearchScreenClientTest implements FabricClientGameTest
             // Every text read on the map or a page, so a stray % or a missing key shows here rather than in play
             context.computeOnClient(client -> screen(client).describedTexts()).forEach((key, text) ->
             {
-                if (text.contains("Format error") || text.equals(key) || text.contains("((") || text.contains("[[") || text.contains("{{"))
+                if (text.contains("Format error") || text.equals(key) || text.contains("((") || text.contains("[[") || text.contains("{{") || text.contains("voidheart.guide."))
                     throw new AssertionError(key + " shows as: " + text);
             });
 

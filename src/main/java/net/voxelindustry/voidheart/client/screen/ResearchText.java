@@ -21,6 +21,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Text of the repository that can name things: [[far_sight]] in a translation reads as a link to that research, and {{void_heart}} as a link to that item's page, as much as the player is allowed to know of them.
+ * <<crystal_habits>> reads as a link to that guide page of the repository, one gathering what several researches teach.
  * ((column_radius)) reads as a number the server decides, which a plain translation could only state once and for all.
  * A hidden research is only placed in its constellation, an item it would unlock is only the constellation's sigil and the word Unknown, and a research still to be finished carries a lock beside its name.
  */
@@ -34,19 +35,26 @@ final class ResearchText
 
     private static final String ITEM_PREFIX     = "item|";
     private static final String RESEARCH_PREFIX = "research|";
+    private static final String GUIDE_PREFIX    = "guide|";
 
-    private static final Pattern MENTION = Pattern.compile("\\[\\[([a-z0-9_]+)]]|\\{\\{([a-z0-9_]+)}}|\\(\\(([a-z0-9_]+)\\)\\)");
+    private static final Pattern MENTION = Pattern.compile("\\[\\[([a-z0-9_]+)]]|\\{\\{([a-z0-9_]+)}}|\\(\\(([a-z0-9_]+)\\)\\)|<<([a-z0-9_]+)>>");
 
     /**
      * @param research the research named by this piece, null otherwise
      * @param item     the item named by this piece, null otherwise
      * @param value    the number named by this piece, null otherwise
+     * @param guide    the guide page named by this piece, null otherwise
      */
-    record Segment(String text, String research, String item, String value)
+    record Segment(String text, String research, String item, String value, String guide)
     {
         Segment(String text, String research, String item)
         {
-            this(text, research, item, null);
+            this(text, research, item, null, null);
+        }
+
+        Segment(String text, String research, String item, String value)
+        {
+            this(text, research, item, value, null);
         }
 
         static Segment plain(String text)
@@ -62,25 +70,53 @@ final class ResearchText
     {
     }
 
-    /**
-     * Something a click on the text leads to: a page if it is an item, otherwise a research on the map.
-     */
-    record Link(boolean item, Identifier id)
+    enum LinkKind
     {
+        RESEARCH(RESEARCH_PREFIX),
+        ITEM(ITEM_PREFIX),
+        GUIDE(GUIDE_PREFIX);
+
+        private final String prefix;
+
+        LinkKind(String prefix)
+        {
+            this.prefix = prefix;
+        }
+    }
+
+    /**
+     * Something a click on the text leads to: an item's page, a guide page, or a research on the map.
+     */
+    record Link(LinkKind kind, Identifier id)
+    {
+        Link(boolean item, Identifier id)
+        {
+            this(item ? LinkKind.ITEM : LinkKind.RESEARCH, id);
+        }
+
+        boolean item()
+        {
+            return kind == LinkKind.ITEM;
+        }
+
         private String encoded()
         {
-            return (item ? ITEM_PREFIX : RESEARCH_PREFIX) + id;
+            return kind.prefix + id;
         }
 
         private static Link decoded(String insertion)
         {
-            boolean item = insertion.startsWith(ITEM_PREFIX);
-            return new Link(item, Identifier.parse(insertion.substring((item ? ITEM_PREFIX : RESEARCH_PREFIX).length())));
+            for (var kind : LinkKind.values())
+            {
+                if (insertion.startsWith(kind.prefix))
+                    return new Link(kind, Identifier.parse(insertion.substring(kind.prefix.length())));
+            }
+            throw new IllegalArgumentException("Not a link: " + insertion);
         }
 
         Component tooltip()
         {
-            return Component.translatable(item ? "voidheart.page.read" : "voidheart.research.link.show");
+            return Component.translatable(kind == LinkKind.RESEARCH ? "voidheart.research.link.show" : "voidheart.page.read");
         }
     }
 
@@ -107,7 +143,7 @@ final class ResearchText
         {
             if (matcher.start() > from)
                 segments.add(Segment.plain(text.substring(from, matcher.start())));
-            segments.add(new Segment(null, matcher.group(1), matcher.group(2), matcher.group(3)));
+            segments.add(new Segment(null, matcher.group(1), matcher.group(2), matcher.group(3), matcher.group(4)));
             from = matcher.end();
         }
         if (from < text.length())
@@ -126,13 +162,15 @@ final class ResearchText
                 built.append(itemMention(Identifier.fromNamespaceAndPath(MODID, segment.item()), knowing));
             else if (segment.value() != null)
                 built.append(Component.literal(knowing.valueOf().apply(segment.value())));
+            else if (segment.guide() != null)
+                built.append(guideMention(Identifier.fromNamespaceAndPath(MODID, segment.guide()), knowing));
             else
                 built.append(Component.literal(segment.text()));
         }
         return built;
     }
 
-    private static Component mention(Identifier id, Knowing knowing)
+    static Component mention(Identifier id, Knowing knowing)
     {
         var research = knowing.tree().get(id);
         if (research == null)
@@ -164,11 +202,41 @@ final class ResearchText
         return name.copy().withStyle(style -> style.withColor(rgb).withUnderlined(true).withInsertion(new Link(true, id).encoded()));
     }
 
-    private static Component unknown(Research research)
+    /**
+     * A guide named by its title, in the colour of the research that opens it, or Unknown while that research is hidden.
+     */
+    private static Component guideMention(Identifier id, Knowing knowing)
+    {
+        var name = Component.translatable(ResearchGuides.titleKey(id));
+        var owner = ResearchGuides.ownerOf(id).map(knowing.tree()::get);
+        if (owner.isEmpty())
+            return name;
+        var research = owner.get();
+        if (knowing.stateOf().apply(ResearchGuides.ownerOf(id).get()) == ResearchScreen.NodeState.HIDDEN)
+            return unknown(research);
+        int rgb = ConstellationLook.of(research.constellation()).rgb();
+        return name.withStyle(style -> style.withColor(rgb).withUnderlined(true).withInsertion(new Link(LinkKind.GUIDE, id).encoded()));
+    }
+
+    static Component unknown(Research research)
     {
         var look = ConstellationLook.of(research.constellation());
         return Component.literal(Character.toString(FIRST_SIGIL + look.sigilU() / SIGIL_PITCH) + " ").withColor(look.rgb())
                 .append(Component.translatable("voidheart.research.link.unknown"));
+    }
+
+    /** Where a link is drawn among these lines, for tests. */
+    static Optional<int[]> positionOf(Font font, List<Placed> lines, Link link, int maxWidth)
+    {
+        for (var line : lines)
+        {
+            for (int x = 0; x < maxWidth; x++)
+            {
+                if (linkAt(font, List.of(line), line.x() + x, line.y() + 1).filter(link::equals).isPresent())
+                    return Optional.of(new int[] { line.x() + x + 1, line.y() + 4 });
+            }
+        }
+        return Optional.empty();
     }
 
     /**

@@ -53,6 +53,13 @@ class ResearchTextTest
     }
 
     @Test
+    void parse_findsGuides()
+    {
+        assertThat(ResearchText.parse("See the <<crystal_habits>>."))
+                .containsExactly(ResearchText.Segment.plain("See the "), new ResearchText.Segment(null, null, null, null, "crystal_habits"), ResearchText.Segment.plain("."));
+    }
+
+    @Test
     void parse_ignoresWhatIsNotAMention()
     {
         assertThat(ResearchText.parse("[far_sight] {void_heart} [[Not One]]")).containsExactly(ResearchText.Segment.plain("[far_sight] {void_heart} [[Not One]]"));

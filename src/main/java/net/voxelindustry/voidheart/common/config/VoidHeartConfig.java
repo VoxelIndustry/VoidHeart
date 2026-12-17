@@ -140,6 +140,9 @@ public class VoidHeartConfig
     @SerialEntry(value = "research_pinned_litany", comment = "The litany whose research page is pinned to the screen, set from the page itself, empty for none")
     public String researchPinnedLitany = "";
 
+    @SerialEntry(value = "research_pinned_guide", comment = "The research guide pinned to the screen, set from the guide itself, empty for none")
+    public String researchPinnedGuide = "";
+
     @AutoGen(category = RESEARCH)
     @FloatSlider(min = 0.01F, max = 5, step = 0.01F, format = "%.2f")
     @SerialEntry(value = "knowledge_base_rate", comment = "Knowledge per second a repository gathers, before research")
