@@ -20,6 +20,7 @@
       "id": "voidheart:void_blight_crossbow",
       "required": false
     },
-    "voidheart:warp_blight_crossbow"
+    "voidheart:warp_blight_crossbow",
+    "voidheart:wraith_pall"
   ]
 }

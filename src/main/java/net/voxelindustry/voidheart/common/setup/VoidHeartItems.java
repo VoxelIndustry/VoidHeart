@@ -39,6 +39,7 @@ import net.voxelindustry.voidheart.common.content.research.KnowledgeTabletItem;
 import net.voxelindustry.voidheart.common.content.levitation.LevitationBeltItem;
 import net.voxelindustry.voidheart.common.content.shouldereye.ShoulderEyeItem;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayKeyItem;
+import net.voxelindustry.voidheart.common.content.wraithveil.WallPassagePlan;
 import net.voxelindustry.voidheart.common.content.wraithveil.WraithVeilItem;
 import net.voxelindustry.voidheart.common.item.LoreItem;
 import net.voxelindustry.voidheart.common.content.oil.Elixirs;
@@ -72,6 +73,7 @@ public class VoidHeartItems
     public static PermeableBarrierItem PERMEABLE_BARRIER;
     public static ShoulderEyeItem SHOULDER_EYE;
     public static WraithVeilItem WRAITH_VEIL;
+    public static WraithVeilItem WRAITH_PALL;
     public static LevitationBeltItem LEVITATION_BELT;
     public static LeyDiviningRodItem LEY_DIVINING_ROD;
     public static BlessedContraptionItem BLESSED_CONTRAPTION;
@@ -181,7 +183,8 @@ public class VoidHeartItems
         RIFT_KEY = registerItem("rift_key", RiftKeyItem::new);
         PERMEABLE_BARRIER = registerItem("permeable_barrier_item", PermeableBarrierItem::new);
         SHOULDER_EYE = registerItem("shoulder_eye", ShoulderEyeItem::new);
-        WRAITH_VEIL = registerItem("wraith_veil", WraithVeilItem::new);
+        WRAITH_VEIL = registerItem("wraith_veil", properties -> new WraithVeilItem(properties, WallPassagePlan.Bore.VEIL));
+        WRAITH_PALL = registerItem("wraith_pall", properties -> new WraithVeilItem(properties, WallPassagePlan.Bore.PALL));
         LEVITATION_BELT = registerItem("levitation_belt", LevitationBeltItem::new);
         LEY_DIVINING_ROD = registerItem("ley_divining_rod", LeyDiviningRodItem::new);
         KNOWLEDGE_TABLET = registerItem("knowledge_tablet", KnowledgeTabletItem::new);
