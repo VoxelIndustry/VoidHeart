@@ -2611,6 +2611,9 @@ public class GravingScreen extends AbstractContainerScreen<GravingMenu>
                 var pane = foresightPanel();
                 slabs.add(new int[] { pane.x(), pane.y(), pane.width(), pane.height() });
             }
+            // The pinned litany's card, beside the table or opened over it, takes its clicks before REI's panels
+            if (pinDrawn != null)
+                slabs.add(new int[] { pinDrawn.x(), pinDrawn.y(), pinDrawn.width(), pinDrawn.height() });
         }
         return slabs;
     }
