@@ -53,7 +53,7 @@ public final class RuneBalance
     public static final float  ARMOR_PRICE_SHARE     = 0.5F;
     /** Essence of each element a Rune Pedestal holds, and what it pours into the tool floating over it every {@link #PEDESTAL_POUR_TICKS}. */
     public static final int    PEDESTAL_TANK         = 1_000;
-    public static final int    PEDESTAL_POUR         = 20;
+    public static final int    PEDESTAL_POUR         = 60;
     public static final int    PEDESTAL_POUR_TICKS   = 10;
     /** Void energy a Rune Pedestal draws for each point of charge it pours into a Void rune, which no essence pays. */
     public static final long   PEDESTAL_VOID_PER_CHARGE = 24;
