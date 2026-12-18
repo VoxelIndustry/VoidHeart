@@ -313,6 +313,9 @@ public class Apostle extends KeepTroop implements PartyBoss
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             var foe = getTarget();
             if (ticks >= 0)
             {

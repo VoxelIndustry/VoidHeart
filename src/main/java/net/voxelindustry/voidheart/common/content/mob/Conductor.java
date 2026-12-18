@@ -359,6 +359,9 @@ public class Conductor extends Automaton
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so a plant already over must not start another past its cooldown
+            if (plantTicks() == 0)
+                return;
             getNavigation().stop();
             var target = getTarget();
             if (target != null && plantTicks() <= ConductorRing.TELL_TICKS)
@@ -516,7 +519,7 @@ public class Conductor extends Automaton
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, an extra tick only turns or moves it
         {
             waited++;
             if (charge() != chargeAtStart)

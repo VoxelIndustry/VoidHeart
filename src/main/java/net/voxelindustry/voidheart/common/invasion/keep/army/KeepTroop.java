@@ -564,6 +564,9 @@ public abstract class KeepTroop extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             if (!(level() instanceof ServerLevel level))
                 return;
             var stop = orders.waypoint(level);
@@ -636,7 +639,7 @@ public abstract class KeepTroop extends VoidMonster
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, an extra tick only turns or moves it
         {
             // Ticked every tick, it may run once more after finishing its climb before the selector sees it done
             if (climb == null || climbNext >= climb.size())

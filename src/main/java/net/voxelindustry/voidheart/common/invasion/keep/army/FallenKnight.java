@@ -122,6 +122,9 @@ public class FallenKnight extends KeepTroop
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so a charge already over must not run on and strike again
+            if (ticks >= WIND_UP + RUSH)
+                return;
             ticks++;
             var foe = getTarget();
             if (ticks <= WIND_UP)

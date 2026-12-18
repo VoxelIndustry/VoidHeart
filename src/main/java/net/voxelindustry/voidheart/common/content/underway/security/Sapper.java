@@ -174,7 +174,7 @@ public class Sapper extends SecurityMob
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, an extra tick only turns or moves it
         {
             var target = getTarget();
             if (target == null)

@@ -283,6 +283,9 @@ public class MalignantBoulder extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so a slam already over must not start another
+            if (slamTicks() == 0)
+                return;
             getNavigation().stop();
             int ticks = slamTicks() + 1;
             var target = getTarget();
@@ -341,6 +344,9 @@ public class MalignantBoulder extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so it neither paths nor breaks toward a foe already gone
+            if (!canContinueToUse())
+                return;
             var target = getTarget();
             if (target == null)
                 return;

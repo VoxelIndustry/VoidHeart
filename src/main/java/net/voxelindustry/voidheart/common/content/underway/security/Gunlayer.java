@@ -599,6 +599,9 @@ public class Gunlayer extends SecurityMob implements PartyBoss
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so a swing already over must not sync below 0
+            if (swing <= 0)
+                return;
             var target = getTarget();
             // It turns on whoever stepped up beside or behind it, so the blow and its throw go their way
             faceTarget();

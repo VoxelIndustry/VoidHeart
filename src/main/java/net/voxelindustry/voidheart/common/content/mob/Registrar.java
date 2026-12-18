@@ -455,6 +455,9 @@ public class Registrar extends Automaton
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so a stamp already over must not start another past its cooldown
+            if (stampTicks() == 0 || isOverloaded())
+                return;
             getNavigation().stop();
             var level = (ServerLevel) level();
             var target = getTarget();

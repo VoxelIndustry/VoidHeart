@@ -576,6 +576,9 @@ public class Lamprey extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             var held = latched();
             if (held == null || !held.isInWater() || held.isPassenger() || distanceTo(held) > LATCH_REACH + held.getBbWidth() + 1.5 || !isInWater()
                     || !(level() instanceof ServerLevel server))
@@ -646,6 +649,9 @@ public class Lamprey extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             var target = getTarget();
             if (target == null)
                 return;
@@ -703,6 +709,9 @@ public class Lamprey extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             var throat = throat();
             if (throat == null)
                 return;
@@ -793,6 +802,9 @@ public class Lamprey extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             if (spot == null || !(level() instanceof ServerLevel server))
                 return;
             age++;
@@ -918,7 +930,8 @@ public class Lamprey extends VoidMonster
         @Override
         public void tick()
         {
-            if (spot == null)
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
                 return;
             age++;
             getLookControl().setLookAt(spot.getX() + 0.5, spot.getY() + 0.5, spot.getZ() + 0.5);
@@ -1024,7 +1037,7 @@ public class Lamprey extends VoidMonster
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, its burst only ends when it is gone
         {
             getNavigation().stop();
             setDeltaMovement(getDeltaMovement().scale(0.5));
