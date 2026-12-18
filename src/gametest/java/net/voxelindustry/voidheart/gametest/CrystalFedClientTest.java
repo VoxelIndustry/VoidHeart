@@ -4,6 +4,7 @@ import eu.pb4.trinkets.api.TrinketsApi;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -19,6 +20,8 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
 import net.voxelindustry.voidheart.client.screen.ApparatusScreen;
+import net.voxelindustry.voidheart.common.content.altar.AltarIngredients;
+import net.voxelindustry.voidheart.common.content.altar.VoidAltarTile;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusComponent;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusGrid;
 import net.voxelindustry.voidheart.common.content.apparatus.ShieldState;
@@ -29,11 +32,14 @@ import net.voxelindustry.voidheart.common.content.crystal.CrystalBundles;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalCradleTile;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalHabit;
 import net.voxelindustry.voidheart.common.content.crystal.CrystalKind;
+import net.voxelindustry.voidheart.common.content.crystal.CrystalPlace;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceStorage;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
 import net.voxelindustry.voidheart.common.content.mob.DragoonAdaptation;
 import net.voxelindustry.voidheart.common.content.research.Knowledge;
+import net.voxelindustry.voidheart.common.content.works.StationKind;
+import net.voxelindustry.voidheart.common.content.works.WorksCatalogue;
 import net.voxelindustry.voidheart.common.energy.creative.CreativeEnergyContent;
 import net.voxelindustry.voidheart.common.energy.storage.CellSocketTile;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumBalance;
@@ -123,6 +129,7 @@ public class CrystalFedClientTest implements FabricClientGameTest
             checkCellRecipe(server);
             checkFedGrowth(context, server);
             checkCells(context, server);
+            checkGrudgeRite(server);
             checkGrudgeWard(context, server);
         }
     }
@@ -377,6 +384,37 @@ public class CrystalFedClientTest implements FabricClientGameTest
         if (minecraft.overworld().getBlockEntity(pos) instanceof CellSocketTile socket)
             return socket;
         throw new AssertionError("Expected a cell socket at " + pos);
+    }
+
+    /**
+     * A Wrung memoriam bundle grown in a cradle keeps where it grew, and the Grudge Ward's rite still takes it as its catalyst.
+     */
+    private static void checkGrudgeRite(TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var grown = CrystalBundles.bundleItem(CrystalKind.MEMORIAM, BundleSize.SMALL, CrystalHabit.WRUNG);
+            grown.set(VoidHeartDataComponents.CRYSTAL_PLACE, new CrystalPlace(minecraft.overworld().dimension(), BlockPos.ZERO));
+            var rite = AltarIngredients.recipesFor(grown).filter(recipe -> recipe.getId().equals(id("altar/apparatus_grudge_ward"))).findFirst();
+            expect(rite.isPresent(), "A grown Wrung memoriam bundle should be taken by the Grudge Ward's rite");
+            var pillars = List.of(new ItemStack(VoidHeartItems.LISTLESS_LEAD_INGOT), new ItemStack(VoidHeartItems.LISTLESS_LEAD_INGOT),
+                    new ItemStack(VoidHeartItems.SEETHING_STEEL_INGOT), new ItemStack(VoidHeartItems.SEETHING_STEEL_INGOT),
+                    new ItemStack(VoidHeartItems.VOID_PEARL), new ItemStack(VoidHeartItems.VOID_PEARL), ItemStack.EMPTY, ItemStack.EMPTY);
+            var chosen = VoidAltarTile.chooseRecipe(AltarIngredients.recipesFor(grown).toList(), grown, pillars);
+            expect(chosen == rite.get(), "The altar should choose the Grudge Ward's rite for a grown Wrung bundle, chose " + (chosen == null ? null : chosen.getId()));
+
+            // The works lay it from the hoard too, and a grown memoriam bundle on a pillar, as a Greater Slate's
+            var grownPlain = CrystalBundles.bundleItem(CrystalKind.MEMORIAM, BundleSize.SMALL, CrystalHabit.PLAIN);
+            grownPlain.set(VoidHeartDataComponents.CRYSTAL_PLACE, new CrystalPlace(minecraft.overworld().dimension(), BlockPos.ZERO));
+            var catalogue = WorksCatalogue.of(minecraft, null, java.util.Set.of(StationKind.ALTAR), java.util.Set.of(),
+                    java.util.Map.of(ItemVariant.of(grown), 1L, ItemVariant.of(grownPlain), 1L));
+            for (var check : List.of(java.util.Map.entry("voidheart:altar/apparatus_grudge_ward", grown), java.util.Map.entry("voidheart:altar/greater_slate", grownPlain)))
+            {
+                var works = catalogue.byId(check.getKey());
+                expect(!works.isEmpty() && works.getFirst().inputs().stream().anyMatch(ingredient -> ingredient.options().contains(ItemVariant.of(check.getValue()))),
+                        "The works should take a grown memoriam bundle from the hoard for " + check.getKey());
+            }
+        });
     }
 
     /**
