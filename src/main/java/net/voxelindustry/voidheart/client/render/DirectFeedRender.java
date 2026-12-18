@@ -21,7 +21,7 @@ import java.util.Map;
 
 /**
  * Beams from a collector or store straight into a machine it feeds with no relay between, drawn as a relay's are: grown from the source while essence
- * flows, faded toward the machine once it stops.
+ * flows, run on into the machine once it stops.
  */
 public final class DirectFeedRender
 {

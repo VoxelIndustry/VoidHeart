@@ -305,7 +305,7 @@ public class RavenousRelayTile extends TileBase
     }
 
     /**
-     * Strands grow toward the end they feed while essence flows through them, then retract once it stops.
+     * Strands grow toward the end they feed while essence flows through them, then run on into it once it stops.
      */
     private void tickStrands()
     {
@@ -325,7 +325,7 @@ public class RavenousRelayTile extends TileBase
     }
 
     /**
-     * @return growth of the strands from each collector drained, 0 when retracted and 1 when they reach this relay
+     * @return the strands from each collector drained, their stretches running toward this relay
      */
     public Map<BlockPos, Link> getIncomingStrands(float partialTicks)
     {
@@ -333,7 +333,7 @@ public class RavenousRelayTile extends TileBase
     }
 
     /**
-     * @return growth of the strands toward each relay or storage fed, 0 when retracted and 1 when they reach it
+     * @return the strands toward each relay or storage fed, their stretches running toward it
      */
     public Map<BlockPos, Link> getOutgoingStrands(float partialTicks)
     {
@@ -371,7 +371,7 @@ public class RavenousRelayTile extends TileBase
     }
 
     /**
-     * Aspect of the strands, kept while they retract after the flow stopped.
+     * Aspect of the strands, kept while they run on into what they fed after the flow stopped.
      */
     public EssenceType getDisplayedAspect()
     {
