@@ -69,13 +69,28 @@ class HatchWavesTest
     }
 
     @Test
-    void eachDefenderPastTheFirstBringsAMobMore()
+    void eachDefenderPastTheFirstGrowsTheWaveByHalf()
     {
         for (int wave = 0; wave < 5; wave++)
         {
             assertThat(HatchWaves.size(wave, 1)).isEqualTo(HatchWaves.size(wave));
             assertThat(HatchWaves.size(wave, 0)).isEqualTo(HatchWaves.size(wave));
-            assertThat(HatchWaves.size(wave, 3)).isEqualTo(HatchWaves.size(wave) + 2);
+            assertThat(HatchWaves.size(wave, 3)).isEqualTo(HatchWaves.size(wave) * 2);
+            for (int defenders = 1; defenders < 6; defenders++)
+                assertThat(HatchWaves.size(wave, defenders + 1)).isGreaterThan(HatchWaves.size(wave, defenders));
         }
+    }
+
+    @Test
+    void aWholeChargeDrawsAboutAsManyMobsMoreAsABossGainsHealth()
+    {
+        int waves = HatchWaves.due(HatchBalance.CHARGE_TICKS);
+        int[] totals = new int[5];
+        for (int defenders = 1; defenders <= 4; defenders++)
+            for (int wave = 0; wave < waves; wave++)
+                totals[defenders] += HatchWaves.size(wave, defenders);
+        assertThat(totals[1]).isEqualTo(19);
+        assertThat(totals[2]).isEqualTo(30);
+        assertThat(totals[4]).isEqualTo(49);
     }
 }
