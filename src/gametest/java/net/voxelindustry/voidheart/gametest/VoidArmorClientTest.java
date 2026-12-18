@@ -17,6 +17,8 @@ import net.voxelindustry.voidheart.client.screen.VoidArmorScreen;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.ArmorGridKind;
 import net.voxelindustry.voidheart.common.content.armor.ArmorGrids;
+import net.voxelindustry.voidheart.common.content.armor.ArmorHotbar;
+import net.voxelindustry.voidheart.common.content.armor.ArmorKeys;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorBaseBlock;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorBaseTile;
@@ -26,6 +28,7 @@ import net.voxelindustry.voidheart.common.content.armor.VoidArmorMenu;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.function.Function;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.expect;
@@ -74,6 +77,7 @@ public class VoidArmorClientTest implements FabricClientGameTest
                 dock(context, server);
                 setModules(context, server);
                 fillRacks(context, server);
+                arrangeKeys(context, server);
                 context.getInput().pressKey(InputConstants.KEY_ESCAPE);
                 context.waitTicks(5);
                 cantMineWhileDocked(context, server);
@@ -222,6 +226,34 @@ public class VoidArmorClientTest implements FabricClientGameTest
 
         aim(context, scale, screen -> screen.cellCenter(ArmorGridKind.CORE, 0, 0));
         context.takeScreenshot("void-armor-screen-filled");
+    }
+
+    /**
+     * The sights' keys follow the racks on the keys' row; the lens dragged onto the night vision's key trades places with it, on the frame.
+     */
+    private static void arrangeKeys(ClientGameTestContext context, TestServerContext server)
+    {
+        double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
+        expect(keys(server).equals(List.of(ArmorModule.NIGHT_VISION, ArmorModule.SPECTRAL_LENS)), "Expected the sights on keys 5 and 6, got " + keys(server));
+        aim(context, scale, screen -> screen.keyCenter(1));
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(2);
+        int[] to = context.computeOnClient(minecraft -> ((VoidArmorScreen) minecraft.gui.screen()).keyCenter(0));
+        context.getInput().setCursorPos(to[0] * scale, to[1] * scale);
+        context.waitTicks(2);
+        context.takeScreenshot("void-armor-screen-key-drag");
+        context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(5);
+        expect(keys(server).equals(List.of(ArmorModule.SPECTRAL_LENS, ArmorModule.NIGHT_VISION)),
+                "Expected the lens dragged onto key 5 to trade places with the night vision, got " + keys(server));
+        aim(context, scale, screen -> screen.keyCenter(0));
+        context.takeScreenshot("void-armor-screen-keys");
+    }
+
+    private static List<ArmorModule> keys(TestServerContext server)
+    {
+        return server.computeOnServer(minecraft -> ArmorHotbar.capabilities(frame(minecraft.overworld().getBlockEntity(BASE))).stream()
+                .map(ArmorKeys.Capability::module).toList());
     }
 
     private static void cantMineWhileDocked(ClientGameTestContext context, TestServerContext server)
