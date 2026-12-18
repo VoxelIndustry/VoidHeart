@@ -26,6 +26,32 @@ public final class Harvest
     {
     }
 
+    /**
+     * Whether a kill raises a wraith at all: a full swing of the void scythe, any blow of the warp scythe, or the kill of a warp wraith, so a warp
+     * harvest feeds itself through its pack.
+     *
+     * @param voidScythe   struck by its slayer with the void scythe in hand
+     * @param charged      that swing was a full one
+     * @param warpScythe   struck by its slayer with the warp scythe in hand
+     * @param byWarpWraith struck by one of its slayer's warp wraiths
+     */
+    public static boolean raises(boolean voidScythe, boolean charged, boolean warpScythe, boolean byWarpWraith)
+    {
+        return voidScythe && charged || warpScythe || byWarpWraith;
+    }
+
+    /** How many wraiths one wielder keeps, of a void scythe or a warp one. */
+    public static int most(boolean warp)
+    {
+        return warp ? BlightBalance.WARP_WRAITH_MAX : BlightBalance.WRAITH_MAX;
+    }
+
+    /** When the wraith at this place in the Gathering's order stoops, in ticks after it is called, the nearest first. */
+    public static int stoopDelay(int order)
+    {
+        return order * BlightBalance.GATHERING_GAP_TICKS;
+    }
+
     /** Whether a slain mob rises: big enough to be worth a wraith, never a player, a boss or a wraith already. */
     public static boolean canRise(float maxHealth, boolean player, boolean unharvestable, boolean wraith)
     {
@@ -80,7 +106,17 @@ public final class Harvest
      */
     public static <T> List<T> toRetire(List<T> wraiths, ToIntFunction<T> age)
     {
-        int over = wraiths.size() + 1 - BlightBalance.WRAITH_MAX;
+        return toRetire(wraiths, age, BlightBalance.WRAITH_MAX);
+    }
+
+    /**
+     * The wraiths of one wielder to send back so a new one fits, keeping at most this many.
+     *
+     * @param age how long each has been out
+     */
+    public static <T> List<T> toRetire(List<T> wraiths, ToIntFunction<T> age, int most)
+    {
+        int over = wraiths.size() + 1 - most;
         if (over <= 0)
             return List.of();
         return wraiths.stream().sorted(Comparator.comparingInt(age).reversed()).limit(over).toList();

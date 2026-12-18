@@ -59,7 +59,7 @@ public class BlightEdgeRender implements SpecialModelRenderer<Void>
     }
 
     /** One blade's edge, on a sprite this many pixels across. */
-    private record Blade(int size, List<Pixel> pixels)
+    record Blade(int size, List<Pixel> pixels)
     {
     }
 
@@ -81,7 +81,19 @@ public class BlightEdgeRender implements SpecialModelRenderer<Void>
                     new Pixel(8, 4, 0), new Pixel(8, 3, 0.12F), new Pixel(7, 3, 0.25F), new Pixel(6, 2, 0.37F), new Pixel(5, 2, 0.5F),
                     new Pixel(4, 1, 0.62F), new Pixel(3, 1, 0.75F), new Pixel(2, 0, 0.87F), new Pixel(1, 0, 0.95F), new Pixel(0, 0, 1),
                     new Pixel(4, 8, 0), new Pixel(3, 8, 0.12F), new Pixel(3, 7, 0.25F), new Pixel(2, 6, 0.37F), new Pixel(2, 5, 0.5F),
-                    new Pixel(1, 4, 0.62F), new Pixel(1, 3, 0.75F), new Pixel(0, 2, 0.87F), new Pixel(0, 1, 0.95F))));
+                    new Pixel(1, 4, 0.62F), new Pixel(1, 3, 0.75F), new Pixel(0, 2, 0.87F), new Pixel(0, 1, 0.95F))),
+            // The outside of the crossbow's limbs, from the lower tip round to the upper. Only warp blights seep from it: the void crossbow has no edge
+            "crossbow", new Blade(16, List.of(
+                    new Pixel(1, 14, 0), new Pixel(0, 12, 0.07F), new Pixel(1, 10, 0.14F), new Pixel(1, 9, 0.2F), new Pixel(1, 8, 0.27F),
+                    new Pixel(2, 6, 0.35F), new Pixel(2, 4, 0.43F), new Pixel(2, 3, 0.48F), new Pixel(3, 2, 0.53F), new Pixel(4, 2, 0.58F),
+                    new Pixel(6, 2, 0.65F), new Pixel(8, 1, 0.72F), new Pixel(9, 1, 0.78F), new Pixel(10, 1, 0.84F), new Pixel(12, 0, 0.92F),
+                    new Pixel(14, 1, 1))));
+
+    /** A blade's edge by name, none for a name not drawn here. */
+    static Blade blade(String name)
+    {
+        return BLADES.getOrDefault(name, new Blade(16, List.of()));
+    }
 
     private final List<Pixel> pixels;
     private final float       size;
@@ -152,7 +164,7 @@ public class BlightEdgeRender implements SpecialModelRenderer<Void>
         @Override
         public SpecialModelRenderer<Void> bake(SpecialModelRenderer.BakingContext context)
         {
-            return new BlightEdgeRender(BLADES.getOrDefault(blade, new Blade(16, List.of())));
+            return new BlightEdgeRender(BlightEdgeRender.blade(blade));
         }
 
         @Override

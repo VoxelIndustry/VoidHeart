@@ -29,9 +29,14 @@ public class BlightRapierItem extends Item
 
     public BlightRapierItem(Properties properties)
     {
+        this(properties, BlightBalance.RAPIER_DAMAGE);
+    }
+
+    protected BlightRapierItem(Properties properties, float damage)
+    {
         super(properties.sword(ToolMaterial.NETHERITE, 0, 0)
                 .attributes(ItemAttributeModifiers.builder()
-                        .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, BlightBalance.RAPIER_DAMAGE, AttributeModifier.Operation.ADD_VALUE),
+                        .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, damage, AttributeModifier.Operation.ADD_VALUE),
                                 EquipmentSlotGroup.MAINHAND)
                         .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, BlightBalance.RAPIER_SPEED, AttributeModifier.Operation.ADD_VALUE),
                                 EquipmentSlotGroup.MAINHAND)

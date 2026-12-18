@@ -141,4 +141,14 @@ class BlueprintsTest
         assertThat(Blueprints.researchOf(id("c"), TREE)).map(Map.Entry::getKey).contains(id("c_research"));
         assertThat(Blueprints.researchOf(id("gone"), TREE)).isEmpty();
     }
+
+    @Test
+    void pool_leavesOutTheWarpBlightsUntilTheirContraptions()
+    {
+        var tree = new java.util.HashMap<>(TREE);
+        tree.put(id("warp_blight_rapier"), research(Optional.of(Blueprints.WARP_BLIGHT_RAPIER)));
+
+        assertThat(Blueprints.pool(tree)).doesNotContain(Blueprints.WARP_BLIGHT_RAPIER).containsExactlyElementsOf(POOL);
+        assertThat(Blueprints.all(tree)).contains(Blueprints.WARP_BLIGHT_RAPIER);
+    }
 }

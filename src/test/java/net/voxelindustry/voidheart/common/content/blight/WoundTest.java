@@ -105,4 +105,66 @@ class WoundTest
     {
         assertThat(BlightBalance.unseamingDamage(100)).isCloseTo(BlightBalance.UNSEAMING_DAMAGE + 100 * BlightBalance.UNSEAMING_HEALTH_SHARE, org.assertj.core.api.Assertions.within(1E-4F));
     }
+
+    @Test
+    void isReady_givenAWarpRapierStruckLast_thenSixUnseam()
+    {
+        var wound = Wound.NONE;
+        for (int i = 0; i < Wound.WARP_HITS - 1; i++)
+            wound = wound.hit(SLIT, i * 10L, true);
+        assertThat(wound.isReady(60)).isFalse();
+        wound = wound.hit(SLIT, 60, true);
+        assertThat(wound.needed()).isEqualTo(Wound.WARP_HITS);
+        assertThat(wound.isReady(60)).isTrue();
+    }
+
+    @Test
+    void isReady_givenAVoidRapierStruckLast_thenCountsBySeven()
+    {
+        var wound = Wound.NONE;
+        for (int i = 0; i < Wound.WARP_HITS - 1; i++)
+            wound = wound.hit(SLIT, i * 10L, true);
+        wound = wound.hit(SLIT, 60, false);
+        assertThat(wound.isReady(60)).isFalse();
+    }
+
+    @Test
+    void hit_givenMoreThanAWoundHolds_thenKeepsTheNewest()
+    {
+        var older = new Wound.Slit(0, 0.5F, 0, 0);
+        var wound = Wound.NONE.hit(older, 0, true);
+        for (int i = 1; i <= Wound.HITS; i++)
+            wound = wound.hit(SLIT, i, true);
+        assertThat(wound.slits()).hasSize(Wound.HITS).doesNotContain(older);
+    }
+
+    @Test
+    void unseamingDamage_givenAWarpRapier_thenStrikesHarder()
+    {
+        assertThat(BlightBalance.unseamingDamage(100, true)).isGreaterThan(BlightBalance.unseamingDamage(100, false));
+        assertThat(BlightBalance.unseamingDamage(100, false)).isEqualTo(BlightBalance.unseamingDamage(100));
+    }
+
+    @Test
+    void streamCodec_carriesTheWarpMark()
+    {
+        var wielder = UUID.randomUUID();
+        var punctured = new Punctured(Map.of(wielder, Wound.NONE.hit(SLIT, 5, true)),
+                Optional.of(new Punctured.Fold(wielder, 9, Vec3.ZERO, List.of(SLIT), true)));
+        var buf = Unpooled.buffer();
+        Punctured.STREAM_CODEC.encode(buf, punctured);
+        var read = Punctured.STREAM_CODEC.decode(buf);
+        assertThat(read.woundOf(wielder).warp()).isTrue();
+        assertThat(read.fold().orElseThrow().warp()).isTrue();
+    }
+
+    @Test
+    void seamstep_comesOutAsFarAsIsClearAndBacksOffUntilItFits()
+    {
+        assertThat(Seamstep.farthest(20, BlightBalance.SEAMSTEP_REACH, distance -> true)).isEqualTo(BlightBalance.SEAMSTEP_REACH);
+        assertThat(Seamstep.farthest(5.3, BlightBalance.SEAMSTEP_REACH, distance -> true)).isEqualTo(5.3);
+        assertThat(Seamstep.farthest(8, 8, distance -> distance <= 6.5)).isEqualTo(6.5);
+        assertThat(Seamstep.farthest(0.6, 8, distance -> true)).isZero();
+        assertThat(Seamstep.farthest(8, 8, distance -> false)).isZero();
+    }
 }

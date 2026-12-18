@@ -14,11 +14,14 @@ import java.util.List;
  * @param slits      oldest first
  * @param lastHit    game time of the last puncture
  * @param lockedTill game time until which no puncture lands, after an Unseaming
+ * @param warp       whether the last puncture came from a warp blight's rapier, which unseams sooner and whose punctures run on when their foe dies
  */
-public record Wound(List<Slit> slits, long lastHit, long lockedTill)
+public record Wound(List<Slit> slits, long lastHit, long lockedTill, boolean warp)
 {
     /** How many counted hits unseam the target. */
     public static final int  HITS        = 7;
+    /** How many unseam it once a warp blight's rapier struck last. */
+    public static final int  WARP_HITS   = BlightBalance.WARP_RAPIER_HITS;
     /** How long they all stay open after the last hit. */
     public static final long HOLD        = 60;
     /** Then one closes this often, oldest first. */
@@ -26,12 +29,13 @@ public record Wound(List<Slit> slits, long lastHit, long lockedTill)
     /** How long after an Unseaming the same wielder can't puncture that target. */
     public static final long LOCKOUT     = 100;
 
-    public static final Wound NONE = new Wound(List.of(), 0, 0);
+    public static final Wound NONE = new Wound(List.of(), 0, 0, false);
 
     public static final StreamCodec<ByteBuf, Wound> STREAM_CODEC = StreamCodec.composite(
             Slit.STREAM_CODEC.apply(ByteBufCodecs.list(HITS)), Wound::slits,
             ByteBufCodecs.VAR_LONG, Wound::lastHit,
             ByteBufCodecs.VAR_LONG, Wound::lockedTill,
+            ByteBufCodecs.BOOL, Wound::warp,
             Wound::new);
 
     /**
@@ -83,21 +87,38 @@ public record Wound(List<Slit> slits, long lastHit, long lockedTill)
      */
     public Wound hit(Slit slit, long now)
     {
+        return hit(slit, now, warp);
+    }
+
+    /**
+     * @param warp whether this puncture came from a warp blight's rapier, which the wound then counts by
+     * @return the wound with one more puncture, or the same one while it is locked. Only the newest punctures it can hold are kept.
+     */
+    public Wound hit(Slit slit, long now, boolean warp)
+    {
         if (isLocked(now))
             return this;
         var kept = new ArrayList<>(openSlits(now));
         kept.add(slit);
-        return new Wound(List.copyOf(kept), now, lockedTill);
+        while (kept.size() > HITS)
+            kept.removeFirst();
+        return new Wound(List.copyOf(kept), now, lockedTill, warp);
+    }
+
+    /** How many open punctures unseam the target, by the rapier that struck last. */
+    public int needed()
+    {
+        return warp ? WARP_HITS : HITS;
     }
 
     public boolean isReady(long now)
     {
-        return !isLocked(now) && open(now) >= HITS;
+        return !isLocked(now) && open(now) >= needed();
     }
 
     /** Every slit spent at once, and the target closed to this wielder for a while. */
     public Wound unseam(long now)
     {
-        return new Wound(List.of(), now, now + LOCKOUT);
+        return new Wound(List.of(), now, now + LOCKOUT, warp);
     }
 }

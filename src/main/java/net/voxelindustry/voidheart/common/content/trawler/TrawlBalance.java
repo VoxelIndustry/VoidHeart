@@ -119,6 +119,14 @@ public final class TrawlBalance
         return STRAND_CHANCE[Math.clamp(depth, 1, MAX_DEPTH) - 1];
     }
 
+    /** The chance a harvest of a bubble this deep gives a warp shard, once its trawler's owner has read the last folio: rare, likelier deeper. */
+    private static final double[] WARP_SHARD_CHANCE = { 0.03, 0.06, 0.1, 0.15, 0.22 };
+
+    public static double warpShardChance(int depth)
+    {
+        return WARP_SHARD_CHANCE[Math.clamp(depth, 1, MAX_DEPTH) - 1];
+    }
+
     public static int harvestKnowledge(int depth)
     {
         return HARVEST_KNOWLEDGE[Math.clamp(depth, 1, MAX_DEPTH) - 1];

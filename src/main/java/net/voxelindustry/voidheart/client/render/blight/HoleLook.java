@@ -71,6 +71,8 @@ public final class HoleLook
     /** How dark a mob caught at the hole's edge goes, and how near it must be before it starts to darken. */
     private static final float SWALLOW_DARK   = 0.85F;
     private static final double SWALLOW_FROM  = 3.5;
+    /** How dark what a collapsing hole holds goes by the time it bursts. */
+    private static final float SWALLOW_HELD   = 1;
 
     /** The holes open around the client, refreshed each tick, so each mob drawn looks only at these. */
     private static final List<ThrownBlightSpear> OPEN = new ArrayList<>();
@@ -87,7 +89,7 @@ public final class HoleLook
             if (client.level == null)
                 return;
             for (var entity : client.level.entitiesForRendering())
-                if (entity instanceof ThrownBlightSpear spear && spear.isHoleOpen())
+                if (entity instanceof ThrownBlightSpear spear && (spear.isHoleOpen() || spear.isCollapsing()))
                     OPEN.add(spear);
         });
     }
@@ -104,32 +106,47 @@ public final class HoleLook
             // What the hole spares is never drawn as caught, though it stands in it
             if (spear.isRemoved() || spear.level() != living.level() || ThrownBlightSpear.isSpared(living, spear.getOwner()))
                 continue;
-            double distance = middle.distanceTo(spear.holeCenter()) - BlightBalance.HOLE_RADIUS;
+            var size = spear.size();
+            double distance = middle.distanceTo(spear.holeCenter()) - size.radius();
+            // A wider hole starts darkening as far beyond its own edge as the void spear's does
             float near = (float) Mth.clamp(1 - distance / (SWALLOW_FROM - BlightBalance.HOLE_RADIUS), 0, 1);
-            most = Math.max(most, near * near * SpearHole.openness(spear.holeAge(partialTicks)));
+            float dark = near * near * SpearHole.openness(size, spear.holeAge(partialTicks)) * SWALLOW_DARK;
+            if (spear.isCollapsing())
+            {
+                // What it holds goes wholly dark as it shrinks, the rest lightens, and all snap back as it bursts
+                float t = spear.collapseAge(partialTicks) / BlightBalance.FALL_THROUGH_COLLAPSE_TICKS;
+                if (t >= 1)
+                    continue;
+                boolean held = Math.sqrt(living.getBoundingBox().distanceToSqr(spear.holeCenter())) <= size.radius() + BlightBalance.FALL_THROUGH_HOLD_SLACK;
+                dark = held ? Mth.lerp(t, dark, SWALLOW_HELD) : dark * (1 - t);
+            }
+            most = Math.max(most, dark);
         }
-        return most * SWALLOW_DARK;
+        return most;
     }
 
     /**
      * Draws the hole around its middle, which is {@code center} from the pose's origin, as the camera is {@code camera} from it.
      *
+     * @param size which spear's hole it is
      * @param age  ticks since it opened
-     * @param seed the same for one hole all its life, so its streaks keep their paths
+     * @param seed   the same for one hole all its life, so its streaks keep their paths
+     * @param shrink how much of it is left as it collapses under Fall Through, 1 until then
      */
-    public static void submit(PoseStack poseStack, SubmitNodeCollector collector, Quaternionf orientation, Vec3 center, Vec3 camera, float age, int seed)
+    public static void submit(PoseStack poseStack, SubmitNodeCollector collector, Quaternionf orientation, Vec3 center, Vec3 camera, SpearHole.Size size,
+                              float age, int seed, float shrink)
     {
-        float scale = SpearHole.scale(age);
+        float scale = SpearHole.scale(size, age) * shrink;
         var right = orientation.transform(new Vector3f(1, 0, 0));
         var up = orientation.transform(new Vector3f(0, 1, 0));
         var facing = new Vector3f(right).cross(up).normalize();
 
         if (scale > 0.01F)
         {
-            float size = (float) (BlightBalance.HOLE_RADIUS * 2) * scale;
+            float across = (float) (size.radius() * 2) * scale;
             float wobble = WOBBLE * Mth.sin(age * WOBBLE_RATE + seed);
-            var wide = new Vector3f(right).mul(size / 2 * (1 + wobble));
-            var tall = new Vector3f(up).mul(size / 2 * (1 - wobble));
+            var wide = new Vector3f(right).mul(across / 2 * (1 + wobble));
+            var tall = new Vector3f(up).mul(across / 2 * (1 - wobble));
             collector.submitCustomGeometry(poseStack, BODY, (pose, buffer) -> quad(pose, buffer, center, wide, tall, 0xFFFFFFFF));
             collector.submitCustomGeometry(poseStack, RIM, (pose, buffer) ->
             {
@@ -138,29 +155,30 @@ public final class HoleLook
             });
         }
 
-        if (age < RING_TICKS)
+        if (age < RING_TICKS && shrink >= 1)
         {
             float t = age / RING_TICKS;
             float eased = 1 - (1 - t) * (1 - t);
-            float ring = Mth.lerp(eased, RING_FROM, RING_TO);
+            float ring = Mth.lerp(eased, RING_FROM, RING_TO) * (float) (size.radius() / BlightBalance.HOLE_RADIUS);
             collector.submitCustomGeometry(poseStack, RING, (pose, buffer) -> quad(pose, buffer, center, new Vector3f(right).mul(ring / 2),
                     new Vector3f(up).mul(ring / 2), ARGB.color((int) (255 * RING_ALPHA * (1 - t)), RING_COLOR)));
         }
 
-        float open = SpearHole.openness(age);
+        float open = SpearHole.openness(size, age) * shrink;
         if (open <= 0.01F)
             return;
         collector.submitCustomGeometry(poseStack, STREAK, (pose, buffer) ->
         {
             for (int i = 0; i < STREAKS; i++)
-                streak(pose, buffer, center, camera, facing, age, seed * 31 + i, open);
+                streak(pose, buffer, center, camera, facing, size, age, seed * 31 + i, open);
         });
     }
 
     /**
      * One streak falling in along its own line, from far out to the edge, then again from somewhere else. Its path and pace come from its number alone.
      */
-    private static void streak(PoseStack.Pose pose, VertexConsumer buffer, Vec3 center, Vec3 camera, Vector3f facing, float age, int number, float open)
+    private static void streak(PoseStack.Pose pose, VertexConsumer buffer, Vec3 center, Vec3 camera, Vector3f facing, SpearHole.Size size, float age, int number,
+                               float open)
     {
         float period = Mth.lerp(random(number, 0), STREAK_MIN, STREAK_MAX);
         float cycle = (age + random(number, 1) * period) / period;
@@ -171,8 +189,8 @@ public final class HoleLook
         float pitch = (random(number, 3 + round * 3) * 2 - 1) * Mth.HALF_PI * 0.9F;
         var direction = new Vector3f(Mth.cos(pitch) * Mth.cos(yaw), Mth.sin(pitch), Mth.cos(pitch) * Mth.sin(yaw));
 
-        float reach = (float) BlightBalance.HOLE_PULL_RANGE;
-        float radius = (float) BlightBalance.HOLE_RADIUS;
+        float reach = (float) size.pullRange();
+        float radius = (float) size.radius();
         float from = Mth.lerp(STREAK_FROM + (1 - STREAK_FROM) * random(number, 4 + round * 3), radius * 1.6F, reach);
         // Slow far out, quicker as it nears
         float distance = Mth.lerp(t * t, from, radius);

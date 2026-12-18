@@ -8,14 +8,18 @@
     "minecraft:bow",
     "minecraft:crossbow",
     "voidheart:void_blight_rapier",
+    "voidheart:warp_blight_rapier",
     "voidheart:void_blight_scythe",
+    "voidheart:warp_blight_scythe",
     {
       "id": "voidheart:void_blight_spear",
       "required": false
     },
+    "voidheart:warp_blight_spear",
     {
       "id": "voidheart:void_blight_crossbow",
       "required": false
-    }
+    },
+    "voidheart:warp_blight_crossbow"
   ]
 }

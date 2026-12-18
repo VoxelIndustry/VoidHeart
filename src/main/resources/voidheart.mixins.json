@@ -132,6 +132,8 @@
     "client.MixinLivingEntityRendererVoidArmor",
     "client.MixinPlayerModelVoidArmor",
     "client.MixinMinecraftIndwelling",
+    "client.MixinMinecraftFallThrough",
+    "client.MixinMinecraftCinch",
     "client.MixinGameRendererIndwelling",
     "client.MixinMinecraftOculusControls",
     "client.MixinMinecraftVoidArmor",
