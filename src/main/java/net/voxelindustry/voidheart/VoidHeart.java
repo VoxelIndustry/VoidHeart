@@ -201,6 +201,7 @@ public class VoidHeart implements ModInitializer
         LevitationBelts.register();
         ShieldPayloads.register();
         net.voxelindustry.voidheart.common.content.research.PinnedPayloads.register();
+        net.voxelindustry.voidheart.common.content.research.SharedPages.register();
         BlueprintPayloads.register();
         net.voxelindustry.voidheart.common.content.abomination.bell.BellPayloads.register();
         net.voxelindustry.voidheart.common.content.abomination.organ.KeptPayloads.register();

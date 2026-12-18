@@ -90,6 +90,7 @@
     "client.MixinSkyRendererShores",
     "client.MixinWeatherEffectRendererWeeping",
     "client.MixinGuiReadingParent",
+    "client.MixinScreenSharedPage",
     "client.MixinHumanoidCarried",
     "client.MixinClientPacketListenerCarried",
     "client.MixinAbstractClientPlayerMosaic",
