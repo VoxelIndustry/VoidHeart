@@ -211,6 +211,9 @@ public class Ingrown extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so a slam already over must not start another past its cooldown
+            if (slamTicks() == 0)
+                return;
             getNavigation().stop();
             getLookControl().setLookAt(toward.x, toward.y + 1, toward.z, 30, 30);
             // The body would only follow the head slowly, and the slam comes down along the line

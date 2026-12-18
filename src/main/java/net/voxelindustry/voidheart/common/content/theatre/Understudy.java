@@ -650,6 +650,9 @@ public class Understudy extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             var target = getTarget();
             if (target == null)
                 return;

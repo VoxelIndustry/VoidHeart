@@ -89,6 +89,15 @@ public final class FightThreat
         return current;
     }
 
+    /**
+     * The boss turned to this player of its own accord, as a boss that won't chase one player for long does: they are its target from now, held for
+     * {@link #MIN_HOLD} ticks as any other turn.
+     */
+    public void follow(UUID player, long tick)
+    {
+        turnTo(player, tick);
+    }
+
     private UUID turnTo(UUID player, long tick)
     {
         if (!player.equals(current))

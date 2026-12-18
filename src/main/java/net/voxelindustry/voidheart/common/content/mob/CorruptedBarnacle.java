@@ -306,6 +306,9 @@ public class CorruptedBarnacle extends CrawlerMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             if (position().distanceTo(scatterFrom) >= scatterDistance && (!((ServerLevel) level()).getGameRules().get(GameRules.MOB_GRIEFING) || tryNesting()))
                 return;
 

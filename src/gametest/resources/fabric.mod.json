@@ -351,6 +351,7 @@
       "net.voxelindustry.voidheart.gametest.DaedalusPendulumClientTest",
       "net.voxelindustry.voidheart.gametest.DaedalusAmbienceClientTest",
       "net.voxelindustry.voidheart.gametest.KernacianDragoonClientTest",
+      "net.voxelindustry.voidheart.gametest.KernacianDragoonPartyClientTest",
       "net.voxelindustry.voidheart.gametest.EnergyFoundationClientTest",
       "net.voxelindustry.voidheart.gametest.VoidGridClientTest",
       "net.voxelindustry.voidheart.gametest.PylonRingsClientTest",

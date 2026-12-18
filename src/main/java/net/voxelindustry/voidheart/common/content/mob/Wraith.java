@@ -402,6 +402,9 @@ public class Wraith extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so a crossing already over must not carry it past where it emerges
+            if (!canContinueToUse())
+                return;
             ticks++;
             var inside = Vec3.atBottomCenterOf(route.block());
             Vec3 at;

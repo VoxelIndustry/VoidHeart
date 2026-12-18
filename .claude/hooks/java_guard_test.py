@@ -26,6 +26,22 @@ CLASSES = {
     "override in a text block": ('class V extends BlockItem {\n String e = """\n \\"""\n void registerBlocks() {}\n """;\n}\n', True),
 }
 
+# Goals, and whether one is ticked every tick with no guard opening tick()
+EVERY = "public boolean requiresUpdateEveryTick() { return true; }\n"
+GOALS = {
+    "unguarded": ("class K extends Goal {\n" + EVERY + "public void tick() {\n int t = kick() + 1;\n}\n}\n", True),
+    "guarded": ("class K extends Goal {\n" + EVERY + "public void tick() {\n if (kick() == 0)\n return;\n int t = kick() + 1;\n}\n}\n", False),
+    "guarded in braces": ("class K extends Goal {\n" + EVERY + "public void tick() {\n if (!canContinueToUse() || f(g(1))) { return; }\n}\n}\n", False),
+    "comment before the guard": ("class K extends Goal {\n" + EVERY + "public void tick() {\n // why\n if (x == 0) return;\n}\n}\n", False),
+    "null check alone": ("class K extends Goal {\n" + EVERY + "public void tick() {\n if (target == null)\n return;\n swing();\n}\n}\n", True),
+    "null check among others": ("class K extends Goal {\n" + EVERY + "public void tick() {\n if (target == null || !target.isAlive()) return;\n}\n}\n", False),
+    "if doing something else": ("class K extends Goal {\n" + EVERY + "public void tick() {\n if (x == 0) start();\n}\n}\n", True),
+    "checked between ticks": ("class K extends Goal {\npublic void tick() {\n int t = kick() + 1;\n}\n}\n", False),
+    "marked harmless": ("class K extends Goal {\n" + EVERY + "public void tick() // java_guard: ok\n{\n look();\n}\n}\n", False),
+    "nested in a mob": ("class M extends Mob {\n class K extends Goal {\n" + EVERY + "public void tick() {\n t++;\n }\n }\n}\n", True),
+    "target goal": ("class K extends TargetGoal {\n" + EVERY + "public void tick() {\n t++;\n}\n}\n", False),
+}
+
 # Edits, as the file after them, the tool's input and the exit code expected
 EDITS = [
     ("write a qualified subclass", CLASSES["qualified"][0], {"content": CLASSES["qualified"][0]}, 2),
@@ -38,6 +54,8 @@ EDITS = [
     ("an earlier class before a later BlockItem", "class B extends BlockItem {\n}\nclass A extends BlockItem {\n void registerBlocks(Map m) {}\n}\n",
      {"old_string": "extends Item", "new_string": "extends BlockItem"}, 2),
     ("edit elsewhere in an only item", "class V extends BlockItem {\n void y() {}\n}\n", {"old_string": "void x() {}", "new_string": "void y() {}"}, 0),
+    ("guard taken out of a goal's tick", GOALS["unguarded"][0], {"old_string": " if (kick() == 0)\n return;\n", "new_string": ""}, 2),
+    ("edit inside an already unguarded goal", GOALS["unguarded"][0].replace("+ 1", "+ 2"), {"old_string": "+ 1", "new_string": "+ 2"}, 0),
     ("delete elsewhere in an only item", "class V extends BlockItem {\n}\n", {"old_string": "  int unused;\n", "new_string": ""}, 0),
 ]
 
@@ -47,6 +65,9 @@ def main():
     for name, (source, lacking) in CLASSES.items():
         if (guard.block_items_without_register(source) > 0) != lacking:
             failures.append("class: " + name)
+    for name, (source, lacking) in GOALS.items():
+        if (guard.unguarded_every_tick_goals(source) > 0) != lacking:
+            failures.append("goal: " + name)
     with tempfile.TemporaryDirectory() as scratch:
         path = pathlib.Path(scratch) / "Case.java"
         for name, after, edit, expected in EDITS:
@@ -57,7 +78,7 @@ def main():
                 failures.append("edit: %s exited %d, expected %d" % (name, code, expected))
     for failure in failures:
         print("FAIL " + failure)
-    print("%d of %d passed" % (len(CLASSES) + len(EDITS) - len(failures), len(CLASSES) + len(EDITS)))
+    print("%d of %d passed" % (len(CLASSES) + len(GOALS) + len(EDITS) - len(failures), len(CLASSES) + len(GOALS) + len(EDITS)))
     return 1 if failures else 0
 
 

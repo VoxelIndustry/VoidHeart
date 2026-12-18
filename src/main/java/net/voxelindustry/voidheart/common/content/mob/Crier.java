@@ -408,6 +408,9 @@ public class Crier extends Automaton
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so a cry already over must not start another past its cooldown
+            if (cryTicks() == 0)
+                return;
             getNavigation().stop();
             var target = getTarget();
             int ticks = cryTicks() + 1;

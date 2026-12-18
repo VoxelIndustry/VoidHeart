@@ -426,6 +426,9 @@ public class Diver extends Automaton
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so a grab already over must not start another past its cooldown
+            if (grabTicks() == 0 || isOverloaded())
+                return;
             getNavigation().stop();
             var level = (ServerLevel) level();
             var target = getTarget();

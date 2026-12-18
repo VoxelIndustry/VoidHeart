@@ -547,6 +547,9 @@ public class Gorger extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             getNavigation().stop();
             spinTicks++;
             if (!(level() instanceof ServerLevel server))
@@ -619,7 +622,7 @@ public class Gorger extends VoidMonster
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, its burst only ends when it is gone
         {
             getNavigation().stop();
             int age = burstAge() + 1;
@@ -652,7 +655,7 @@ public class Gorger extends VoidMonster
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, its digesting only ends when it is gone
         {
             digestAge++;
             if (pool != null)
@@ -708,6 +711,9 @@ public class Gorger extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             if (pool != null)
             {
                 double px = getX() - pool.getX() - 0.5, pz = getZ() - pool.getZ() - 0.5;
@@ -895,7 +901,7 @@ public class Gorger extends VoidMonster
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, an extra tick only turns or moves it
         {
             age++;
             double dx = landing.x() + 0.5 - getX(), dz = landing.z() + 0.5 - getZ();
@@ -972,8 +978,8 @@ public class Gorger extends VoidMonster
         @Override
         public void tick()
         {
-            // A bite clears the spot, and the goal is still ticked once more before it is asked whether to go on
-            if (spot == null)
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
                 return;
             age++;
             getLookControl().setLookAt(spot.getX() + 0.5, spot.getY() + 0.5, spot.getZ() + 0.5);

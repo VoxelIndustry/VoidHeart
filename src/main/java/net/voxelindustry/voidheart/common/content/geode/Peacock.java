@@ -526,7 +526,7 @@ public class Peacock extends VoidMonster
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, an extra tick only turns or moves it
         {
             var target = getTarget();
             if (target == null)
@@ -578,6 +578,9 @@ public class Peacock extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             var target = getTarget();
             if (target == null || !(level() instanceof ServerLevel level))
                 return;

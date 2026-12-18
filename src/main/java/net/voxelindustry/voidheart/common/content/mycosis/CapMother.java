@@ -416,6 +416,9 @@ public class CapMother extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             var sprout = feeding;
             if (sprout == null || action() == Action.STOOP)
                 return;
@@ -482,7 +485,7 @@ public class CapMother extends VoidMonster
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, an extra tick only turns or moves it
         {
             var foe = getTarget();
             // It turns on its foe while its arms rise, and holds where they come down
@@ -533,7 +536,7 @@ public class CapMother extends VoidMonster
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, an extra tick only turns or moves it
         {
             var foe = getTarget();
             if (foe == null)
