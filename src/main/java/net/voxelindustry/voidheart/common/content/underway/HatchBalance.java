@@ -22,6 +22,8 @@ public final class HatchBalance
     public static final int WAVE_SIZE = 3;
     /** A wave brings one more mob for every this many waves before it. */
     public static final int WAVE_GROWTH_EVERY = 2;
+    /** The share a wave grows by for each player past the first defending the key, as a boss's health grows for each mate. */
+    public static final double WAVE_PER_MATE = 0.5;
     /** Ticks between two looks at the wave's mobs, to turn back to the key those that strayed. */
     public static final int STEER_INTERVAL_TICKS = 10;
     /** Ticks a mob sent at the key fights back at a player who hurt it before it turns to the key again. */
