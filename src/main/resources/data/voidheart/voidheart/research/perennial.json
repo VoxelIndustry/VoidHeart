@@ -11,6 +11,7 @@
     "voidheart:impure_reincarnation"
   ],
   "hidden_until": [
+    "voidheart:impure_reincarnation",
     "voidheart:living_sod"
   ]
 }

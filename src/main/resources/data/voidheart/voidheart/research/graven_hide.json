@@ -11,6 +11,7 @@
     "voidheart:graven_flesh"
   ],
   "hidden_until": [
+    "voidheart:third_rank",
     "voidheart:graven_flesh"
   ]
 }
