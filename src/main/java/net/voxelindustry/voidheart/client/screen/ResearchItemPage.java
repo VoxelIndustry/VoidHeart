@@ -45,6 +45,7 @@ final class ResearchItemPage
     static final int ICON_V      = 141;
     private static final int CLOSE_U     = 50;
     static final int PIN_U       = 96;
+    static final int SHARE_U     = 106;
     private static final int CLOSE_SIZE  = 16;
     private static final int SLOT        = 18;
     private static final int LABEL       = 12;
@@ -320,6 +321,7 @@ final class ResearchItemPage
     private Rect close  = new Rect(0, 0, 0, 0);
     private Rect button = new Rect(0, 0, 0, 0);
     private Rect pin    = new Rect(0, 0, 0, 0);
+    private Rect share  = new Rect(0, 0, 0, 0);
     /** The pin's mark on the card as last drawn, which unpins it beside a screen. */
     private Rect cardPin = new Rect(0, 0, 0, 0);
     private boolean pinnable;
@@ -626,6 +628,13 @@ final class ResearchItemPage
             int pinTint = pinnedNow() ? ResearchScreen.FRONTIER_COLOR : pin.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
             graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, pin.x() + (CLOSE_SIZE - ICON) / 2, pin.y() + (CLOSE_SIZE - ICON) / 2, PIN_U, ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, pinTint);
         }
+        // A page that pins may be sent to chat too, for what pins is what the reader may hold up to others
+        share = pinnable ? new Rect(pin.x() - CLOSE_SIZE, close.y(), CLOSE_SIZE, CLOSE_SIZE) : new Rect(0, 0, 0, 0);
+        if (pinnable)
+        {
+            int shareTint = share.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
+            graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, share.x() + (CLOSE_SIZE - ICON) / 2, share.y() + (CLOSE_SIZE - ICON) / 2, SHARE_U, ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, shareTint);
+        }
         graphics.fill(tablet.x() + 1, tablet.y() + HEADER - 1, tablet.x() + tablet.width() - 1, tablet.y() + HEADER, RULE_COLOR);
 
         int x = tablet.x() + PAD;
@@ -870,6 +879,23 @@ final class ResearchItemPage
         return pinnable && pin.contains(mouseX, mouseY);
     }
 
+    boolean overShare(double mouseX, double mouseY)
+    {
+        return pinnable && share.contains(mouseX, mouseY);
+    }
+
+    /** Sends this page to chat, for others to open in their own research. */
+    void share()
+    {
+        SharedPageLinks.share(litany ? net.voxelindustry.voidheart.common.content.research.SharedPages.Kind.LITANY
+                : net.voxelindustry.voidheart.common.content.research.SharedPages.Kind.ITEM, item);
+    }
+
+    int[] sharePosition()
+    {
+        return new int[] { share.x() + share.width() / 2, share.y() + share.height() / 2 };
+    }
+
     /** Whether the cursor stands on the pin's mark of the card as last drawn. */
     boolean overCardPin(double mouseX, double mouseY)
     {
@@ -1084,6 +1110,8 @@ final class ResearchItemPage
             return List.of(Component.translatable("voidheart.page.back"));
         if (overPin(mouseX, mouseY))
             return List.of(Component.translatable(pinnedNow() ? "voidheart.page.unpin" : "voidheart.page.pin"));
+        if (overShare(mouseX, mouseY))
+            return List.of(Component.translatable("voidheart.page.share"));
         var mention = mentionAt(mouseX, mouseY);
         if (mention.isPresent())
             return List.of(mention.get().tooltip().copy().withColor(MUTED_COLOR));

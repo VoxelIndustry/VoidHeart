@@ -6,15 +6,13 @@ import net.voxelindustry.voidheart.common.content.crystal.CradleResearch;
 import java.util.Map;
 import java.util.Optional;
 
-import static net.voxelindustry.voidheart.VoidHeart.MODID;
-
 /**
  * Guide pages of the repository: pages that gather what several researches teach into one place, linked from their text as {@code <<crystal_habits>>}.
  * Each is opened by a research, and stays Unknown while that research is hidden.
  */
 final class ResearchGuides
 {
-    static final Identifier CRYSTAL_HABITS = Identifier.fromNamespaceAndPath(MODID, "crystal_habits");
+    static final Identifier CRYSTAL_HABITS = net.voxelindustry.voidheart.common.content.research.SharedPages.CRYSTAL_HABITS;
 
     private static final Map<Identifier, Identifier> OWNERS = Map.of(CRYSTAL_HABITS, CradleResearch.CRYSTAL_CRADLE);
 

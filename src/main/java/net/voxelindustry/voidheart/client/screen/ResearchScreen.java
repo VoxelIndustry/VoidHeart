@@ -2654,6 +2654,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 guide.togglePin();
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, guide.pinnedNow() ? 1.4F : 0.8F));
             }
+            else if (guide.overShare(event.x(), event.y()))
+            {
+                guide.share();
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.2F));
+            }
             else if (guide.overClose(event.x(), event.y()))
                 guide = null;
             return true;
@@ -2688,6 +2693,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             {
                 pages.peek().togglePin();
                 minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, pages.peek().pinnedNow() ? 1.4F : 0.8F));
+            }
+            else if (pages.peek().overShare(event.x(), event.y()))
+            {
+                pages.peek().share();
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.2F));
             }
             else
                 pages.peek().linkAt(event.x(), event.y()).ifPresent(this::openPage);
@@ -3254,6 +3264,17 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public int[] pagePinPosition()
     {
         return pages.peek().pinPosition();
+    }
+
+    /** The middle of the open page's share button, for tests. */
+    public int[] pageSharePosition()
+    {
+        return pages.peek().sharePosition();
+    }
+
+    public int[] guideSharePosition()
+    {
+        return guide.sharePosition();
     }
 
     /** The middle of the first temper shard on the litany's page open, if it shows any. */
