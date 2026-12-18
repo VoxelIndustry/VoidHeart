@@ -29,7 +29,8 @@ public class MixinMinecraftFallThrough
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void voidheart$fallThroughHole(CallbackInfo ci)
     {
-        if (player == null || !player.getMainHandItem().isEmpty() || player.isSpectator() || FallThrough.openHole(player) == null)
+        if (player == null || !player.getMainHandItem().isEmpty() || player.isSpectator() || !FallThroughLook.mayFall(player.level())
+            || FallThrough.openHole(player) == null)
             return;
         ClientPlayNetworking.send(new FallThrough.Request());
         FallThroughLook.falling();

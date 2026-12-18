@@ -15,6 +15,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -199,31 +200,51 @@ public final class RapierStrikes
     {
     }
 
-    /** A foe that dies holding a warp rapier's punctures passes those still open to the nearest other foe in reach, every wielder's to their own. */
+    /**
+     * A foe that dies holding a warp rapier's punctures passes those still open to the nearest other foe in reach that can take them, every wielder's to
+     * their own. A wielder's pets are spared even while the wielder is away.
+     */
     private static void runOn(RunOn run)
     {
         run.punctured().wounds().forEach((wielderId, wound) ->
         {
-            int open = wound.open(run.now());
-            if (!wound.warp() || open == 0)
+            int open = wound.warpOpen(run.now());
+            if (open == 0)
                 return;
             var wielder = run.level().getServer().getPlayerList().getPlayer(wielderId);
             var dead = run.dead();
             var next = run.level().getEntitiesOfClass(LivingEntity.class, dead.getBoundingBox().inflate(BlightBalance.SEAM_RUN_RANGE),
-                            living -> living != dead && !ThrownBlightSpear.isSpared(living, wielder)
+                            living -> living != dead && !ThrownBlightSpear.isSpared(living, wielder) && !ownedBy(living, wielderId)
+                                      && canTake(living, wielderId, run.now())
                                       && living.distanceToSqr(dead) <= BlightBalance.SEAM_RUN_RANGE * BlightBalance.SEAM_RUN_RANGE)
                     .stream()
                     .min(Comparator.comparingDouble(living -> living.distanceToSqr(dead)));
             if (next.isEmpty())
                 return;
             var to = next.get();
+            int landed = 0;
             for (int i = 0; i < open; i++)
             {
                 if (!puncture(run.level(), to, wielderId, anySlit(to.getRandom()), true))
                     break;
+                landed++;
             }
-            run.level().playSound(null, to.getX(), to.getY(0.5), to.getZ(), SoundEvents.LEAD_BREAK, SoundSource.PLAYERS, 0.8F, 0.6F);
+            if (landed > 0)
+                run.level().playSound(null, to.getX(), to.getY(0.5), to.getZ(), SoundEvents.LEAD_BREAK, SoundSource.PLAYERS, 0.8F, 0.6F);
         });
+    }
+
+    /** Whether a wielder, there or not, owns this creature. */
+    private static boolean ownedBy(LivingEntity living, UUID wielder)
+    {
+        return living instanceof OwnableEntity ownable && ownable.getOwnerReference() != null && wielder.equals(ownable.getOwnerReference().getUUID());
+    }
+
+    /** Whether a puncture of this wielder's would take in a target now, as {@link #puncture} judges it. */
+    private static boolean canTake(LivingEntity target, UUID wielder, long now)
+    {
+        var punctured = of(target);
+        return target.isAlive() && !punctured.woundOf(wielder).isLocked(now) && punctured.fold().isEmpty();
     }
 
     private static void hold(LivingEntity target, Vec3 anchor)

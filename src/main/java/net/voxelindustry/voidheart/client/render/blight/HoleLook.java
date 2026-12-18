@@ -110,7 +110,7 @@ public final class HoleLook
             double distance = middle.distanceTo(spear.holeCenter()) - size.radius();
             // A wider hole starts darkening as far beyond its own edge as the void spear's does
             float near = (float) Mth.clamp(1 - distance / (SWALLOW_FROM - BlightBalance.HOLE_RADIUS), 0, 1);
-            float dark = near * near * SpearHole.openness(size, spear.holeAge(partialTicks)) * SWALLOW_DARK;
+            float dark = near * near * SpearHole.openness(size, spear.drawnAge(partialTicks)) * SWALLOW_DARK;
             if (spear.isCollapsing())
             {
                 // What it holds goes wholly dark as it shrinks, the rest lightens, and all snap back as it bursts

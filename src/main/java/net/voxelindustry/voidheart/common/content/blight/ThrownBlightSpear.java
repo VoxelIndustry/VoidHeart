@@ -143,6 +143,17 @@ public class ThrownBlightSpear extends AbstractArrow
         return entityData.get(DATA_FELL_AT) >= 0;
     }
 
+    /**
+     * The hole's age to draw it at: held where it was when its thrower fell through, so it stays whole while it collapses however late they fell, the
+     * collapse shrinking it apart from that.
+     */
+    public float drawnAge(float partialTicks)
+    {
+        long opened = entityData.get(DATA_HOLE_AT);
+        long fell = entityData.get(DATA_FELL_AT);
+        return fell < 0 || opened < 0 ? holeAge(partialTicks) : Math.max(0, fell - opened);
+    }
+
     /** Ticks since its thrower fell through, by the world's clock, or -1 before they have. */
     public float collapseAge(float partialTicks)
     {

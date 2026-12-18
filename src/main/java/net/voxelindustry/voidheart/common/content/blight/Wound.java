@@ -14,7 +14,8 @@ import java.util.List;
  * @param slits      oldest first
  * @param lastHit    game time of the last puncture
  * @param lockedTill game time until which no puncture lands, after an Unseaming
- * @param warp       whether the last puncture came from a warp blight's rapier, which unseams sooner and whose punctures run on when their foe dies
+ * @param warp       whether the last puncture came from a warp blight's rapier, which then unseams sooner. Which punctures run on when their foe dies is
+ *                   kept on each slit.
  */
 public record Wound(List<Slit> slits, long lastHit, long lockedTill, boolean warp)
 {
@@ -39,16 +40,28 @@ public record Wound(List<Slit> slits, long lastHit, long lockedTill, boolean war
             Wound::new);
 
     /**
-     * Where a puncture went, in the target's own frame at the time: across its body, up from its feet as a share of its height, and how the slit is turned.
+     * Where a puncture went, in the target's own frame at the time: across its body, up from its feet as a share of its height, and how the slit is turned;
+     * and whether a warp blight's rapier left it, so it runs on when its foe dies.
      */
-    public record Slit(float side, float height, float depth, float angle)
+    public record Slit(float side, float height, float depth, float angle, boolean warp)
     {
         public static final StreamCodec<ByteBuf, Slit> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.FLOAT, Slit::side,
                 ByteBufCodecs.FLOAT, Slit::height,
                 ByteBufCodecs.FLOAT, Slit::depth,
                 ByteBufCodecs.FLOAT, Slit::angle,
+                ByteBufCodecs.BOOL, Slit::warp,
                 Slit::new);
+
+        public Slit(float side, float height, float depth, float angle)
+        {
+            this(side, height, depth, angle, false);
+        }
+
+        public Slit withWarp(boolean warp)
+        {
+            return warp == this.warp ? this : new Slit(side, height, depth, angle, warp);
+        }
     }
 
     /** How many have closed by then. */
@@ -69,6 +82,12 @@ public record Wound(List<Slit> slits, long lastHit, long lockedTill, boolean war
     public List<Slit> openSlits(long now)
     {
         return slits.subList(closed(now), slits.size());
+    }
+
+    /** How many still open a warp blight's rapier left, which run on when their foe dies. */
+    public int warpOpen(long now)
+    {
+        return (int) openSlits(now).stream().filter(Slit::warp).count();
     }
 
     public boolean isLocked(long now)
@@ -99,7 +118,7 @@ public record Wound(List<Slit> slits, long lastHit, long lockedTill, boolean war
         if (isLocked(now))
             return this;
         var kept = new ArrayList<>(openSlits(now));
-        kept.add(slit);
+        kept.add(slit.withWarp(warp));
         while (kept.size() > HITS)
             kept.removeFirst();
         return new Wound(List.copyOf(kept), now, lockedTill, warp);

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -13,6 +14,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.common.content.blight.BlightBalance;
@@ -88,6 +90,8 @@ public final class CinchLook
     private static final float   SNAP_WHIP        = 0.5F;
     private static final int     SNAP_STEPS       = 3;
     private static final int     DROPS_PER_LOOP   = 2;
+    /** Ticks the attack key strikes as ever after the server refuses a Cinch, so a stale link can't swallow every swing. */
+    private static final int     REFUSED_WAIT     = 20;
 
     /** One wielder's Cinch as this client saw it. */
     private static final class Cinching
@@ -153,6 +157,8 @@ public final class CinchLook
     /** How many loops and flashes the last frame drew, for game tests. */
     private static int   loopsDrawn;
     private static int   flashesDrawn;
+    /** The game time the server last refused this client's Cinch, letting the attack key strike as ever a moment. */
+    private static long  refusedAt = Long.MIN_VALUE;
 
     private CinchLook()
     {
@@ -161,7 +167,24 @@ public final class CinchLook
     public static void register()
     {
         ClientTickEvents.END_CLIENT_TICK.register(CinchLook::tick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> CINCHING.clear());
+        ClientPlayNetworking.registerGlobalReceiver(Cinch.Refused.TYPE, (payload, context) ->
+        {
+            var level = context.client().level;
+            if (level != null)
+                refusedAt = level.getGameTime();
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+        {
+            CINCHING.clear();
+            refusedAt = Long.MIN_VALUE;
+        });
+    }
+
+    /** Whether the attack key may draw a link taut on this client, the server not having refused one just now. */
+    public static boolean mayCinch(Level level)
+    {
+        long since = level.getGameTime() - refusedAt;
+        return since < 0 || since >= REFUSED_WAIT;
     }
 
     /** Holds every Cinch's look at this many ticks since it was drawn taut, or lets them run again at -1. */

@@ -55,6 +55,9 @@ public class WarpBlightClientTest implements FabricClientGameTest
     private static final int    CHARGED  = 13;
     /** Where the spear is thrown at, on the floor ahead. */
     private static final double SPEAR_Z  = 8.5;
+    /** Views round a bound bunch for its close sweep, and how far out they stand. */
+    private static final int    SWEEP_VIEWS = 6;
+    private static final double SWEEP_REACH = 2.2;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -94,6 +97,8 @@ public class WarpBlightClientTest implements FabricClientGameTest
         {
             context.runOnClient(minecraft ->
             {
+                FallThroughLook.holdAt(-1);
+                CinchLook.holdAt(-1);
                 minecraft.options.setCameraType(camera);
                 if (minecraft.gui.hud.isHidden() != hudHidden)
                     minecraft.gui.hud.toggle();
@@ -228,7 +233,7 @@ public class WarpBlightClientTest implements FabricClientGameTest
         waitFor(context, server, 20, "the fold never ended", minecraft -> RapierStrikes.of(living(minecraft, target)).fold().isEmpty());
         float after = server.computeOnServer(minecraft -> living(minecraft, target).getHealth());
         float expected = BlightBalance.unseamingDamage(STURDY, true);
-        expect(folded - after >= expected - 0.5F, "Expected the warp Unseaming to take about " + expected + ", took " + (folded - after));
+        expect(Math.abs(folded - after - expected) <= 0.5F, "Expected the warp Unseaming to take about " + expected + ", took " + (folded - after));
 
         // The blade in hand and in the inventory, its sprite seeping in screens
         context.waitTicks(20);
@@ -593,6 +598,11 @@ public class WarpBlightClientTest implements FabricClientGameTest
         var far = server.computeOnServer(minecraft -> rooted(minecraft, 7.5, SPEAR_Z));
         aimFrom(context, server, 0.5, FLAT_FEET, 3.5, 0.5, FLAT_FEET, SPEAR_Z, 10);
         context.takeScreenshot("warp-blight-spear-in-hand");
+        context.getInput().pressKey(InputConstants.KEY_E);
+        context.waitTicks(5);
+        context.takeScreenshot("warp-blight-spear-inventory");
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(3);
 
         var center = throwHorizon(context, server);
         var farFrom = server.computeOnServer(minecraft -> living(minecraft, far).position().distanceTo(center));
@@ -784,12 +794,10 @@ public class WarpBlightClientTest implements FabricClientGameTest
         {
             float age = pullAges[i];
             context.runOnClient(minecraft -> CinchLook.holdAt(age));
-            server.runCommand("tick step 1");
-            context.waitTicks(4);
+            step(context, server, 1);
             context.takeScreenshot("warp-blight-cinch-" + pullNames[i]);
         }
-        server.runCommand("tick step 1");
-        context.waitTicks(4);
+        step(context, server, 1);
         server.runOnServer(minecraft ->
         {
             var together = Vec3.ZERO;
@@ -809,8 +817,8 @@ public class WarpBlightClientTest implements FabricClientGameTest
         });
         // Bound: run on a while, so this client sees the pigs arrive and their hurt fade, though the look is held where it closes
         context.runOnClient(minecraft -> CinchLook.holdAt(5));
-        server.runCommand("tick step 10");
-        context.waitTicks(14);
+        step(context, server, 10);
+        context.waitTicks(4);
         // The loops closing round the bunch, then closed, from three sides for flicker, then crept round
         float[] boundAges = { 5, 9, 9, 9, 22 };
         String[] boundNames = { "closing", "bound", "bound-side", "bound-behind", "bound-late" };
@@ -822,6 +830,22 @@ public class WarpBlightClientTest implements FabricClientGameTest
             aimFrom(context, server, views[i][0], FLAT_FEET, views[i][1], middle.x, middle.y, middle.z, 3);
             expectClient(context, "Expected loops round the bound pigs", minecraft -> CinchLook.loopsDrawn() > 0);
             context.takeScreenshot("warp-blight-cinch-" + boundNames[i]);
+        }
+        // Close round the bunch at one held age, for flicker between the loops, the pigs and each other as the camera moves
+        var bunch = server.computeOnServer(minecraft ->
+        {
+            var together = Vec3.ZERO;
+            for (var pig : pigs)
+                together = together.add(living(minecraft, pig).position());
+            return together.scale(1D / pigs.size());
+        });
+        context.runOnClient(minecraft -> CinchLook.holdAt(9));
+        for (int i = 0; i < SWEEP_VIEWS; i++)
+        {
+            double angle = Math.PI * 2 * i / SWEEP_VIEWS;
+            aimFrom(context, server, bunch.x + Math.sin(angle) * SWEEP_REACH, FLAT_FEET, bunch.z + Math.cos(angle) * SWEEP_REACH, bunch.x, bunch.y + 0.6, bunch.z, 3);
+            expectClient(context, "Expected loops round the bound pigs from close", minecraft -> CinchLook.loopsDrawn() > 0);
+            context.takeScreenshot("warp-blight-cinch-sweep-" + i);
         }
 
         // Let go: run on, the client sees it out and its loops snap, held at two ages past that
@@ -954,6 +978,14 @@ public class WarpBlightClientTest implements FabricClientGameTest
     }
 
     /** The Horizon in an empty inventory's hand, off its cooldown, the thrower whole and standing back from where it will land. */
+    /** Steps the frozen server this many ticks, then waits for this client's clock to reach the last, since it trails the server's. */
+    private static void step(ClientGameTestContext context, TestServerContext server, int ticks)
+    {
+        long target = server.computeOnServer(minecraft -> minecraft.overworld().getGameTime()) + ticks;
+        server.runCommand("tick step " + ticks);
+        waitForClient(context, 40 + ticks, "Expected the client to see the stepped ticks", minecraft -> minecraft.level != null && minecraft.level.getGameTime() >= target);
+    }
+
     private static void arm(TestServerContext server)
     {
         server.runCommand("tp @a 0.5 " + FLAT_FEET + " 3.5 0 0");

@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -20,11 +21,13 @@ import net.minecraft.util.Util;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.common.content.blight.BlightBalance;
 import net.voxelindustry.voidheart.common.content.blight.FallThrough;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +51,8 @@ public final class FallThroughLook
     private static final RenderType RING_DARK = VoidHeartRenderTypes.tint(BAND);
     private static final RenderType RING_PALE = VoidHeartRenderTypes.radiant(BAND);
 
+    /** Ticks after a refused fall before this client begins another on its own, so holding use doesn't keep beginning one. */
+    private static final int   REFUSED_WAIT = 20;
     private static final int   INK          = 0x07050B;
     private static final int   PALE         = 0xD9C8FF;
 
@@ -116,6 +121,8 @@ public final class FallThroughLook
     private static int heard;
     /** An age the screen is held at for a test's capture, or -1 to show the live fall. */
     private static float heldAge = -1;
+    /** Game time this client's last fall was refused at, before which it doesn't begin another on its own. */
+    private static long refusedAt = Long.MIN_VALUE;
 
     private record Departure(Vec3 from, long heard)
     {
@@ -141,10 +148,13 @@ public final class FallThroughLook
                 heardAt = screenTicks;
             }
         });
+        ClientPlayNetworking.registerGlobalReceiver(FallThrough.Refused.TYPE, (payload, context) -> refused(context.client().level));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
         {
             DEPARTURES.clear();
             screenTicks = -1;
+            heldAge = -1;
+            refusedAt = Long.MIN_VALUE;
         });
         ClientTickEvents.END_CLIENT_TICK.register(client ->
         {
@@ -169,6 +179,22 @@ public final class FallThroughLook
         screenTicks = 0;
         heardAt = -1;
         seed = (int) Util.getNanos();
+    }
+
+    /** The server found no room for this client's player in the hole: the fall it began stops, and it waits a moment before beginning another. */
+    private static void refused(@Nullable ClientLevel level)
+    {
+        if (heardAt < 0)
+            screenTicks = -1;
+        if (level != null)
+            refusedAt = level.getGameTime();
+    }
+
+    /** Whether this client may begin a fall before the server's word, not having been refused just now. */
+    public static boolean mayFall(Level level)
+    {
+        long since = level.getGameTime() - refusedAt;
+        return since < 0 || since >= REFUSED_WAIT;
     }
 
     /** Someone fell through from here: the ground opens and closes over where they stood. */

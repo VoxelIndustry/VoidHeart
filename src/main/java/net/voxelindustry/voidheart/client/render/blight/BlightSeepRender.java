@@ -327,7 +327,7 @@ public final class BlightSeepRender implements SpecialModelRenderer<BlightSeepRe
                 float from = bend / (float) RIBBON_BENDS, to = (bend + 1) / (float) RIBBON_BENDS;
                 float oldAge = (float) Mth.clamp((now - Mth.lerp(from, older.time(), newer.time())) / RIBBON_TICKS, 0, 1);
                 float newAge = (float) Mth.clamp((now - Mth.lerp(to, older.time(), newer.time())) / RIBBON_TICKS, 0, 1);
-                int color = ARGB.color((int) (RIBBON_ALPHA * stepped(shown * stepped(1 - newAge))), 0xFFFFFF);
+                int color = ARGB.color((int) (RIBBON_ALPHA * stepped(shown * stepped(1 - newAge) / 255F)), 0xFFFFFF);
                 vertex(pose, buffer, curve(before.outer(), older.outer(), newer.outer(), after.outer(), from), oldAge, 0, color);
                 vertex(pose, buffer, curve(before.inner(), older.inner(), newer.inner(), after.inner(), from), oldAge, 1, color);
                 vertex(pose, buffer, curve(before.inner(), older.inner(), newer.inner(), after.inner(), to), newAge, 1, color);

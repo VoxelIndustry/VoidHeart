@@ -43,6 +43,20 @@ public final class FallThrough
         }
     }
 
+    /** The server refused a thrower's fall, nowhere in the hole having room for them, so their client stops the fall it began. */
+    public record Refused() implements CustomPacketPayload
+    {
+        public static final Type<Refused> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "fall_refused"));
+
+        public static final StreamCodec<FriendlyByteBuf, Refused> STREAM_CODEC = StreamCodec.unit(new Refused());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
     /** A thrower fell through their hole from where they stood, for the ground opening there and, on their own client, their fall. */
     public record Fell(int thrower, Vec3 from) implements CustomPacketPayload
     {
@@ -68,14 +82,15 @@ public final class FallThrough
     {
         PayloadTypeRegistry.serverboundPlay().register(Request.TYPE, Request.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Fell.TYPE, Fell.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Refused.TYPE, Refused.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Request.TYPE, (request, context) ->
         {
             var player = context.player();
-            if (!player.getMainHandItem().isEmpty() || !player.isAlive() || player.isSpectator())
+            if (!player.isAlive())
                 return;
-            var spear = openHole(player);
-            if (spear != null)
-                spear.fallThrough(player);
+            var spear = player.getMainHandItem().isEmpty() && !player.isSpectator() ? openHole(player) : null;
+            if (spear == null || !spear.fallThrough(player))
+                ServerPlayNetworking.send(player, new Refused());
         });
     }
 

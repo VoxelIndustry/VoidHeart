@@ -85,7 +85,7 @@ public class ThrownBlightSpearRender extends EntityRenderer<ThrownBlightSpear, T
         itemModelResolver.updateForNonLiving(state.item, spear.isWarp() ? warpStack : stack, ItemDisplayContext.NONE, spear);
         state.size = spear.size();
         state.collapseAge = spear.isCollapsing() ? spear.collapseAge(partialTicks) : -1;
-        state.holeAge = spear.isHoleOpen() || state.collapseAge >= 0 ? spear.holeAge(partialTicks) : -1;
+        state.holeAge = spear.isHoleOpen() || state.collapseAge >= 0 ? spear.drawnAge(partialTicks) : -1;
         state.toHole = spear.holeCenter().subtract(spear.getPosition(partialTicks));
         if (state.collapseAge >= BlightBalance.FALL_THROUGH_COLLAPSE_TICKS)
         {

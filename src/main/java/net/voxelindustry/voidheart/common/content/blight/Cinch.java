@@ -66,6 +66,20 @@ public final class Cinch
         }
     }
 
+    /** The server refused a wielder's Cinch, so their client lets the attack key strike as ever a moment. */
+    public record Refused() implements CustomPacketPayload
+    {
+        public static final Type<Refused> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "cinch_refused"));
+
+        public static final StreamCodec<FriendlyByteBuf, Refused> STREAM_CODEC = StreamCodec.unit(new Refused());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+    }
+
     /** A mob of the link as Cinch sees it: where it stands, half its width, and whether it won't be dragged. */
     public record Member(Vec3 feet, double halfWidth, boolean unpullable)
     {
@@ -100,24 +114,31 @@ public final class Cinch
     public static void register()
     {
         PayloadTypeRegistry.serverboundPlay().register(Request.TYPE, Request.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Refused.TYPE, Refused.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Request.TYPE, (request, context) ->
         {
             var player = context.player();
-            if (player.isAlive() && !player.isSpectator())
-                cinch(player);
+            if (!player.isAlive() || player.isSpectator() || !cinch(player))
+                ServerPlayNetworking.send(player, new Refused());
         });
         ServerTickEvents.END_SERVER_TICK.register(Cinch::tick);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> PULLING.clear());
     }
 
-    /** Whether this wielder holds a link Cinch may draw taut now, on either side. */
+    /** Whether this wielder holds a link Cinch may draw taut now, two of its mobs still living where they stand, on either side. */
     public static boolean canCinch(Player wielder)
     {
         if (!(wielder.getMainHandItem().getItem() instanceof WarpCrossbowItem))
             return false;
         long now = wielder.level().getGameTime();
         var link = wielder.getAttached(EclipseLinks.LINK);
-        return link != null && link.holds(now) && !link.isCinching(now) && now >= wielder.getAttachedOrElse(EclipseLinks.CINCH_READY, 0L);
+        if (link == null || !link.holds(now) || link.isCinching(now) || now < wielder.getAttachedOrElse(EclipseLinks.CINCH_READY, 0L))
+            return false;
+        var living = 0;
+        for (int id : link.members())
+            if (wielder.level().getEntity(id) instanceof LivingEntity member && member.isAlive() && ++living >= 2)
+                return true;
+        return false;
     }
 
     /**

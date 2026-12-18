@@ -135,7 +135,16 @@ class WoundTest
         var wound = Wound.NONE.hit(older, 0, true);
         for (int i = 1; i <= Wound.HITS; i++)
             wound = wound.hit(SLIT, i, true);
-        assertThat(wound.slits()).hasSize(Wound.HITS).doesNotContain(older);
+        assertThat(wound.slits()).hasSize(Wound.HITS).doesNotContain(older.withWarp(true));
+    }
+
+    @Test
+    void warpOpen_givenVoidAndWarpPunctures_thenCountsOnlyTheWarpOnes()
+    {
+        var wound = Wound.NONE.hit(SLIT, 0, true).hit(SLIT, 1, false).hit(SLIT, 2, true);
+        assertThat(wound.open(2)).isEqualTo(3);
+        assertThat(wound.warpOpen(2)).isEqualTo(2);
+        assertThat(wound.hit(SLIT, 3, false).warpOpen(3)).isEqualTo(2);
     }
 
     @Test
