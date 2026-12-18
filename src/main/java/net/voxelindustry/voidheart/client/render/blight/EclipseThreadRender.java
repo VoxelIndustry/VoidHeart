@@ -31,7 +31,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * The crossbow blight's links: taut black threads between the mobs one wielder has stitched together, each held to the one struck before it. A thread
  * shoots out from the newly struck mob, sways a little, carries a pale glint away from whichever mob shared its damage, and snaps in its middle when the
- * link lets it go, its halves whipping back.
+ * link lets it go, its halves whipping back. Drawn taut by Cinch, they snap straight and thicken while a glint runs in from both ends, see
+ * {@link CinchLook}.
  * The threads are blended over the scene without writing depth and hidden behind walls; the glint is added light on top. Times are counted from
  * when this client saw each change, since its clock can trail the server's.
  */
@@ -140,8 +141,8 @@ public final class EclipseThreadRender
             });
     }
 
-    /** A thread to draw, from its older end to its newer, seen first at {@code since}. */
-    private record Thread(Vec3 older, Vec3 newer, double since, float phase)
+    /** A thread to draw, from its older end to its newer, seen first at {@code since}, and how taut it is drawn, from 0 slack to 1 straight. */
+    private record Thread(Vec3 older, Vec3 newer, double since, float phase, float taut)
     {
     }
 
@@ -168,6 +169,8 @@ public final class EclipseThreadRender
         if (link.members().size() < 2)
             return;
         var members = link.members();
+        float taut = CinchLook.taut(player.getId(), partial);
+        float pull = CinchLook.pull(player.getId(), partial);
         var ends = new ArrayList<Vec3>();
         for (int id : members)
             ends.add(level.getEntity(id) instanceof LivingEntity living ? tiedAt(living, partial) : null);
@@ -182,7 +185,13 @@ public final class EclipseThreadRender
             present.add(pair);
             double since = SEEN.computeIfAbsent(pair, key -> now);
             LAST_ENDS.put(pair, new Vec3[]{ older, newer });
-            threads.add(new Thread(older, newer, since, (pair.hashCode() & 0xFF) / 40F));
+            threads.add(new Thread(older, newer, since, (pair.hashCode() & 0xFF) / 40F, taut));
+            // Drawn taut, a glint runs in from each end to meet in its middle
+            if (pull >= 0)
+            {
+                glints.add(new Glint(older, newer, pull / 2));
+                glints.add(new Glint(newer, older, pull / 2));
+            }
         }
 
         // Each share runs out from the mob that took the damage, thread by thread down the link
@@ -211,7 +220,7 @@ public final class EclipseThreadRender
         return player.getId() + ":" + share.from() + ":" + share.at();
     }
 
-    private static Vec3 tiedAt(LivingEntity living, float partial)
+    static Vec3 tiedAt(LivingEntity living, float partial)
     {
         return living.getPosition(partial).add(0, living.getBbHeight() * TIED_AT, 0);
     }
@@ -222,8 +231,8 @@ public final class EclipseThreadRender
         float formed = Mth.clamp((float) (now - thread.since()) / FORM_TICKS, 0, 1);
         var from = thread.newer();
         var to = from.lerp(thread.older(), formed);
-        float sway = SWAY * Mth.sin((float) now * SWAY_RATE + thread.phase());
-        strand(pose, buffer, from, to, sway, 1, camera, facing, 255);
+        float sway = SWAY * (1 - thread.taut()) * Mth.sin((float) now * SWAY_RATE + thread.phase());
+        strand(pose, buffer, from, to, sway, 1, camera, facing, 255, thread.taut() >= 0.5F ? CinchLook.TAUT_WIDTH : WIDTH);
     }
 
     private static void snap(PoseStack.Pose pose, VertexConsumer buffer, Snap snap, Vec3 camera, Vector3f facing, double now)
@@ -232,8 +241,8 @@ public final class EclipseThreadRender
         var middle = snap.from().lerp(snap.to(), 0.5);
         int alpha = (int) (255 * (1 - t));
         // Each half shortens back toward its own end, whipping out as it goes
-        strand(pose, buffer, snap.from(), snap.from().lerp(middle, 1 - t), SNAP_WHIP * t, 0.5F, camera, facing, alpha);
-        strand(pose, buffer, snap.to(), snap.to().lerp(middle, 1 - t), -SNAP_WHIP * t, 0.5F, camera, facing, alpha);
+        strand(pose, buffer, snap.from(), snap.from().lerp(middle, 1 - t), SNAP_WHIP * t, 0.5F, camera, facing, alpha, WIDTH);
+        strand(pose, buffer, snap.to(), snap.to().lerp(middle, 1 - t), -SNAP_WHIP * t, 0.5F, camera, facing, alpha, WIDTH);
     }
 
     /**
@@ -241,7 +250,8 @@ public final class EclipseThreadRender
      *
      * @param span the share of a whole thread it is, so a half bows from its tied end
      */
-    private static void strand(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, float bow, float span, Vec3 camera, Vector3f facing, int alpha)
+    private static void strand(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, float bow, float span, Vec3 camera, Vector3f facing, int alpha,
+                               float width)
     {
         var line = to.subtract(from);
         if (line.lengthSqr() < 1.0E-6)
@@ -257,7 +267,7 @@ public final class EclipseThreadRender
             float s = i / (float) SEGMENTS;
             float shape = span >= 1 ? Mth.sin(s * Mth.PI) : s;
             var point = from.add(line.scale(s)).add(side.x * bow * shape, side.y * bow * shape, side.z * bow * shape);
-            ribbon(pose, buffer, previous.subtract(camera), point.subtract(camera), facing, WIDTH, ARGB.color(alpha, 0xFFFFFF));
+            ribbon(pose, buffer, previous.subtract(camera), point.subtract(camera), facing, width, ARGB.color(alpha, 0xFFFFFF));
             previous = point;
         }
     }
@@ -277,7 +287,7 @@ public final class EclipseThreadRender
     }
 
     /** A flat strip from one point to another, as wide as given, turned to face the camera about its own line. */
-    private static void ribbon(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, Vector3f facing, float width, int color)
+    static void ribbon(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, Vector3f facing, float width, int color)
     {
         var line = new Vector3f((float) (to.x - from.x), (float) (to.y - from.y), (float) (to.z - from.z));
         var across = new Vector3f(line).cross(facing);

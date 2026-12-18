@@ -44,6 +44,8 @@ import org.jspecify.annotations.Nullable;
 import net.voxelindustry.voidheart.common.content.creation.CreationContent;
 import net.voxelindustry.voidheart.common.content.creation.CreationStrandItem;
 import net.voxelindustry.voidheart.common.content.glebe.ScionItem;
+import net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimState;
+import net.voxelindustry.voidheart.common.world.shores.ShoresFolio;
 import net.voxelindustry.voidheart.common.content.glebe.WildStock;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -593,6 +595,13 @@ public final class TrawlHauls extends SavedData
             var flora = HarvestYield.flora(theme).isEmpty() ? null : HarvestYield.scion(theme, level.getRandom().nextDouble());
             if (flora != null)
                 gives.add(ScionItem.of(WildStock.cut(flora, new SplittableRandom(level.getRandom().nextLong()))));
+            // Rolled only for an owner who has read the last folio, so other harvests leave the level's random as it was
+            if (readTheBreaking(crown))
+            {
+                int shards = HarvestYield.warpShards(harvest.address().difficulty(), level.getRandom().nextDouble());
+                if (shards > 0)
+                    gives.add(new ItemStack(VoidHeartItems.WARP_SHARD, shards));
+            }
             gives.addAll(harvest.spoils());
             harvest = new Harvest(harvest.trawler(), harvest.address(), harvest.done(), List.of(), true, gives);
             state.replace(state.harvestAt(trawler), harvest);
@@ -618,6 +627,15 @@ public final class TrawlHauls extends SavedData
             state.replace(state.harvestAt(trawler), harvest);
         }
         return harvest;
+    }
+
+    /** Whether the trawler's owner has taken the last of the atelier's maker's folios, the one telling of the breaking whose shards are still out there. */
+    private static boolean readTheBreaking(TrawlerCrownTile crown)
+    {
+        var armillary = crown.armillary();
+        var owner = armillary == null ? null : armillary.getOwner();
+        return owner != null && crown.getLevel() != null && crown.getLevel().getServer() != null
+               && PilgrimState.get(crown.getLevel().getServer()).has(owner, ShoresFolio.BREAKING);
     }
 
     private static boolean sameCounts(List<ItemStack> a, List<ItemStack> b)

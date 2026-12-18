@@ -29,15 +29,22 @@ public record Punctured(Map<UUID, Wound> wounds, Optional<Fold> fold)
      * A target folded out of the world for a moment by one wielder's punctures, held where it was until it snaps back.
      *
      * @param slits the punctures that tore into each other, for the look
+     * @param warp  whether a warp blight's rapier unseamed it, which strikes harder
      */
-    public record Fold(UUID wielder, long start, Vec3 anchor, List<Wound.Slit> slits)
+    public record Fold(UUID wielder, long start, Vec3 anchor, List<Wound.Slit> slits, boolean warp)
     {
         public static final StreamCodec<ByteBuf, Fold> STREAM_CODEC = StreamCodec.composite(
                 UUIDUtil.STREAM_CODEC, Fold::wielder,
                 ByteBufCodecs.VAR_LONG, Fold::start,
                 Vec3.STREAM_CODEC, Fold::anchor,
                 Wound.Slit.STREAM_CODEC.apply(ByteBufCodecs.list(Wound.HITS)), Fold::slits,
+                ByteBufCodecs.BOOL, Fold::warp,
                 Fold::new);
+
+        public Fold(UUID wielder, long start, Vec3 anchor, List<Wound.Slit> slits)
+        {
+            this(wielder, start, anchor, slits, false);
+        }
 
         public long end()
         {

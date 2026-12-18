@@ -42,6 +42,8 @@ final class AltarDraughts
         stillness(3_000, "azurium_spike", "fouled_azurium_spike", "armor_levitation",
                 "wrought_anchor", "armor_rune_mount", "armor_assault_staff");
         stillness(4_000, "deep_siphon", "rift_key", "boundless_vessel", "armor_inertial_anchor", "armor_walking_pylon", "reverse_field_fold");
+        // A veil woven wide enough to part the stone round a frame
+        stillness(3_000, "wraith_pall");
         // What settles void energy into essence is primed with the first thing it settles into
         stillness(4_000, "pit_head");
         // A Greater slate remembers a heavier rune; a Supreme one is cut for what the reactor's research teaches
@@ -67,6 +69,8 @@ final class AltarDraughts
         fiery(7_000, "large_metal_frame");
 
         contravoid(3_000, "void_blight_crossbow", "void_blight_rapier", "void_blight_scythe", "void_blight_spear");
+        contravoid(6_000, "warp_blight_rapier", "warp_blight_scythe", "warp_blight_spear", "warp_blight_crossbow");
+        offering(4_000, "warp_blight_rapier", "warp_blight_scythe", "warp_blight_spear", "warp_blight_crossbow");
         contravoid(2_000, "contravoid_reactor_core", "tesseract");
         contravoid(3_000, "large_rubrum_cell");
         contravoid(3_000, "supreme_slate");

@@ -37,6 +37,23 @@ public final class ArmorKeys
      */
     public static List<Capability> capabilities(ArmorStats stats, List<Placement> mounts)
     {
+        return capabilities(stats, mounts, ArmorKeyOrder.EMPTY);
+    }
+
+    /**
+     * The capabilities on the keys in the order their wearer set them; past the keys' count the last are left without one.
+     */
+    public static List<Capability> capabilities(ArmorStats stats, List<Placement> mounts, ArmorKeyOrder order)
+    {
+        var capabilities = order.arrange(all(stats, mounts));
+        return capabilities.size() > KEYS ? List.copyOf(capabilities.subList(0, KEYS)) : capabilities;
+    }
+
+    /**
+     * Every capability the frame has, keyed or not, in the frame's own order.
+     */
+    public static List<Capability> all(ArmorStats stats, List<Placement> mounts)
+    {
         var capabilities = new ArrayList<Capability>();
         if (stats.nightVision())
             capabilities.add(Capability.of(ArmorModule.NIGHT_VISION));
@@ -49,7 +66,7 @@ public final class ArmorKeys
         for (var mount : mounts)
             if (mount.rune() != null && casts(mount))
                 capabilities.add(new Capability(mount.module(), mount));
-        return capabilities.size() > KEYS ? List.copyOf(capabilities.subList(0, KEYS)) : capabilities;
+        return capabilities;
     }
 
     /**

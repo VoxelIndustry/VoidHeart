@@ -2,8 +2,12 @@
   "values": [
     "#voidheart:sin_infusable",
     "voidheart:void_blight_rapier",
+    "voidheart:warp_blight_rapier",
     "voidheart:void_blight_scythe",
+    "voidheart:warp_blight_scythe",
     "voidheart:void_blight_spear",
-    "voidheart:void_blight_crossbow"
+    "voidheart:warp_blight_spear",
+    "voidheart:void_blight_crossbow",
+    "voidheart:warp_blight_crossbow"
   ]
 }

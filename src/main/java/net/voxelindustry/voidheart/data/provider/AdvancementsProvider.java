@@ -183,8 +183,10 @@ public class AdvancementsProvider extends FabricAdvancementProvider
 
         // The Klein Star is a litany now, cast from a Rune Staff rather than held
         task(root, "klein_star", RuneContent.RUNE_STAFF, CHALLENGE, reached(Milestone.KLEIN_STAR));
-        anyOf(root, "warp_blight", VoidHeartItems.VOID_BLIGHT_RAPIER, GOAL,
+        var voidBlight = anyOf(root, "void_blight", VoidHeartItems.VOID_BLIGHT_RAPIER, GOAL,
                 VoidHeartItems.VOID_BLIGHT_RAPIER, VoidHeartItems.VOID_BLIGHT_SCYTHE, VoidHeartItems.VOID_BLIGHT_SPEAR, VoidHeartItems.VOID_BLIGHT_CROSSBOW);
+        anyOf(voidBlight, "warp_blight", VoidHeartItems.WARP_BLIGHT_RAPIER, CHALLENGE, VoidHeartItems.WARP_BLIGHT_RAPIER, VoidHeartItems.WARP_BLIGHT_SCYTHE,
+                VoidHeartItems.WARP_BLIGHT_SPEAR, VoidHeartItems.WARP_BLIGHT_CROSSBOW);
     }
 
     // Builders

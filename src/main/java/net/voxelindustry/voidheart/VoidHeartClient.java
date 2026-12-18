@@ -52,6 +52,7 @@ import net.voxelindustry.voidheart.client.render.temple.MosaicDoorHint;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusTooltip;
 import net.voxelindustry.voidheart.client.apparatus.ShieldRuneRender;
 import net.voxelindustry.voidheart.client.screen.ApparatusScreen;
+import net.voxelindustry.voidheart.client.screen.ArmorKeyArranging;
 import net.voxelindustry.voidheart.client.screen.GravingScreen;
 import net.voxelindustry.voidheart.client.render.GravingTableRender;
 import net.voxelindustry.voidheart.client.render.rune.ComplexRender;
@@ -78,6 +79,7 @@ import net.voxelindustry.voidheart.client.render.blight.EclipseThreadRender;
 import net.voxelindustry.voidheart.client.armor.ArmorModulesRender;
 import net.voxelindustry.voidheart.client.render.BuildProjectorRender;
 import net.voxelindustry.voidheart.client.render.RecordCornersRender;
+import net.voxelindustry.voidheart.client.render.blight.FallThroughLook;
 import net.voxelindustry.voidheart.client.render.blight.HoleLook;
 import net.voxelindustry.voidheart.client.render.blight.PunctureRender;
 import net.voxelindustry.voidheart.common.content.blight.BlueprintPayloads;
@@ -430,6 +432,7 @@ public class VoidHeartClient implements ClientModInitializer
         LevelRenderEvents.COLLECT_SUBMITS.register(ShieldRuneRender::collectSubmits);
         HudElementRegistry.attachElementAfter(VanillaHudElements.ARMOR_BAR, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "shield"), ShieldHud::extract);
         HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, ArmorHud::replacing);
+        ArmorKeyArranging.register();
         HudElementRegistry.attachElementAfter(VanillaHudElements.FOOD_BAR, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "void_armor_charge"), ArmorHud::charge);
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "void_armor_mask"), ArmorHud::maskEdge);
         HudElementRegistry.attachElementAfter(VanillaHudElements.HEALTH_BAR, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "second_heart"), SecondHeartHud::extractIcon);
@@ -516,7 +519,10 @@ public class VoidHeartClient implements ClientModInitializer
         LevelRenderEvents.COLLECT_SUBMITS.register(PunctureRender::collectSubmits);
         HarvestWraithRender.register();
         HoleLook.register();
+        FallThroughLook.register();
         LevelRenderEvents.COLLECT_SUBMITS.register(EclipseThreadRender::collectSubmits);
+        net.voxelindustry.voidheart.client.render.blight.CinchLook.register();
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.blight.CinchLook::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(ArmorModulesRender::collectSubmits);
         LevelRenderEvents.COLLECT_SUBMITS.register(RecordCornersRender::collectSubmits);
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "temple_mosaic"),
@@ -534,6 +540,11 @@ public class VoidHeartClient implements ClientModInitializer
         SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "jarred_abomination"),
                 net.voxelindustry.voidheart.client.render.abomination.JarredAbominationItemRender.Unbaked.MAP_CODEC);
         SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "blight_edge"), BlightEdgeRender.Unbaked.MAP_CODEC);
+        net.minecraft.client.renderer.item.ItemModels.ID_MAPPER.put(Identifier.fromNamespaceAndPath(VoidHeart.MODID, "blight_seep"),
+                net.voxelindustry.voidheart.client.render.blight.BlightSeepRender.Unbaked.MAP_CODEC);
+        net.voxelindustry.voidheart.client.render.blight.BlightSeepRender.register();
+        net.voxelindustry.voidheart.client.render.blight.GatheringHands.register();
+        LevelRenderEvents.COLLECT_SUBMITS.register(net.voxelindustry.voidheart.client.render.blight.GatheringHands::collectSubmits);
         SinClientModels.register();
         SinFlare.register();
         SinTooltip.register();
@@ -782,6 +793,12 @@ public class VoidHeartClient implements ClientModInitializer
                 new net.voxelindustry.voidheart.client.particle.monastery.GustStreakParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
         particles.register(net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.STREAMER_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new net.voxelindustry.voidheart.client.particle.monastery.StreamerParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random)));
+        particles.register(net.voxelindustry.voidheart.common.content.blight.BlightParticles.INK, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.blight.BlightParticle(level, x, y, z, xAux, yAux, zAux, spriteSet,
+                        net.voxelindustry.voidheart.client.particle.blight.BlightParticle.Kind.INK));
+        particles.register(net.voxelindustry.voidheart.common.content.blight.BlightParticles.GLINT, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
+                new net.voxelindustry.voidheart.client.particle.blight.BlightParticle(level, x, y, z, xAux, yAux, zAux, spriteSet,
+                        net.voxelindustry.voidheart.client.particle.blight.BlightParticle.Kind.GLINT));
         particles.register(SaltPitsContent.DUST_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->
                 new SaltPitsParticle(level, x, y, z, xAux, yAux, zAux, spriteSet.get(random), SaltPitsParticle.Kind.DUST));
         particles.register(SaltPitsContent.SHIMMER_PARTICLE, spriteSet -> (options, level, x, y, z, xAux, yAux, zAux, random) ->

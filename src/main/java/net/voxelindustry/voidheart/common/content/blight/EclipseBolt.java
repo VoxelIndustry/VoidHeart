@@ -31,7 +31,7 @@ public class EclipseBolt extends AbstractArrow
     {
         super.doPostHurtEffects(target);
         if (getOwner() instanceof ServerPlayer wielder)
-            EclipseLinks.struck(wielder, target);
+            EclipseLinks.struck(wielder, target, getWeaponItem() != null && getWeaponItem().getItem() instanceof WarpCrossbowItem);
     }
 
     @Override

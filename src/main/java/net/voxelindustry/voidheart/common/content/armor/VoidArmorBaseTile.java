@@ -219,6 +219,21 @@ public class VoidArmorBaseTile extends TileBase
         changed();
     }
 
+    /**
+     * Has two of the frame's capabilities trade keys, counted from the first key after the racks'.
+     *
+     * @return whether both were on its list
+     */
+    public boolean swapKeys(int from, int to)
+    {
+        var swapped = frame.isEmpty() ? null : ArmorHotbar.withKeysSwapped(frame, from, to);
+        if (swapped == null)
+            return false;
+        frame.set(VoidArmorContent.ARMOR_KEYS, swapped.get(VoidArmorContent.ARMOR_KEYS));
+        changed();
+        return true;
+    }
+
     public long charge()
     {
         return VoidArmorItem.charge(frame);

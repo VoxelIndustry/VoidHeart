@@ -16,6 +16,10 @@ import net.voxelindustry.voidheart.common.content.blight.BlightRapierItem;
 import net.voxelindustry.voidheart.common.content.blight.BlightScytheItem;
 import net.voxelindustry.voidheart.common.content.blight.BlightSpearItem;
 import net.voxelindustry.voidheart.common.content.blight.BlightCrossbowItem;
+import net.voxelindustry.voidheart.common.content.blight.WarpRapierItem;
+import net.voxelindustry.voidheart.common.content.blight.WarpScytheItem;
+import net.voxelindustry.voidheart.common.content.blight.WarpSpearItem;
+import net.voxelindustry.voidheart.common.content.blight.WarpCrossbowItem;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.core.Registry;
@@ -35,6 +39,7 @@ import net.voxelindustry.voidheart.common.content.research.KnowledgeTabletItem;
 import net.voxelindustry.voidheart.common.content.levitation.LevitationBeltItem;
 import net.voxelindustry.voidheart.common.content.shouldereye.ShoulderEyeItem;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayKeyItem;
+import net.voxelindustry.voidheart.common.content.wraithveil.WallPassagePlan;
 import net.voxelindustry.voidheart.common.content.wraithveil.WraithVeilItem;
 import net.voxelindustry.voidheart.common.item.LoreItem;
 import net.voxelindustry.voidheart.common.content.oil.Elixirs;
@@ -68,6 +73,7 @@ public class VoidHeartItems
     public static PermeableBarrierItem PERMEABLE_BARRIER;
     public static ShoulderEyeItem SHOULDER_EYE;
     public static WraithVeilItem WRAITH_VEIL;
+    public static WraithVeilItem WRAITH_PALL;
     public static LevitationBeltItem LEVITATION_BELT;
     public static LeyDiviningRodItem LEY_DIVINING_ROD;
     public static BlessedContraptionItem BLESSED_CONTRAPTION;
@@ -75,6 +81,12 @@ public class VoidHeartItems
     public static BlightScytheItem VOID_BLIGHT_SCYTHE;
     public static BlightSpearItem VOID_BLIGHT_SPEAR;
     public static BlightCrossbowItem VOID_BLIGHT_CROSSBOW;
+    public static WarpRapierItem     WARP_BLIGHT_RAPIER;
+    public static WarpScytheItem     WARP_BLIGHT_SCYTHE;
+    public static WarpSpearItem      WARP_BLIGHT_SPEAR;
+    public static WarpCrossbowItem   WARP_BLIGHT_CROSSBOW;
+    /** A shard of what the void blights were forged for, set in one to make it a warp blight. */
+    public static Item               WARP_SHARD;
     public static Item DARK_AMALGAM;
     public static KnowledgeTabletItem KNOWLEDGE_TABLET;
 
@@ -171,7 +183,8 @@ public class VoidHeartItems
         RIFT_KEY = registerItem("rift_key", RiftKeyItem::new);
         PERMEABLE_BARRIER = registerItem("permeable_barrier_item", PermeableBarrierItem::new);
         SHOULDER_EYE = registerItem("shoulder_eye", ShoulderEyeItem::new);
-        WRAITH_VEIL = registerItem("wraith_veil", WraithVeilItem::new);
+        WRAITH_VEIL = registerItem("wraith_veil", properties -> new WraithVeilItem(properties, WallPassagePlan.Bore.VEIL));
+        WRAITH_PALL = registerItem("wraith_pall", properties -> new WraithVeilItem(properties, WallPassagePlan.Bore.PALL));
         LEVITATION_BELT = registerItem("levitation_belt", LevitationBeltItem::new);
         LEY_DIVINING_ROD = registerItem("ley_divining_rod", LeyDiviningRodItem::new);
         KNOWLEDGE_TABLET = registerItem("knowledge_tablet", KnowledgeTabletItem::new);
@@ -180,6 +193,12 @@ public class VoidHeartItems
         VOID_BLIGHT_SCYTHE = registerItem("void_blight_scythe", BlightScytheItem::new);
         VOID_BLIGHT_SPEAR = registerItem("void_blight_spear", BlightSpearItem::new);
         VOID_BLIGHT_CROSSBOW = registerItem("void_blight_crossbow", BlightCrossbowItem::new);
+        WARP_BLIGHT_RAPIER = registerItem("warp_blight_rapier", WarpRapierItem::new);
+        WARP_BLIGHT_SCYTHE = registerItem("warp_blight_scythe", WarpScytheItem::new);
+        WARP_BLIGHT_SPEAR = registerItem("warp_blight_spear", WarpSpearItem::new);
+        WARP_BLIGHT_CROSSBOW = registerItem("warp_blight_crossbow", WarpCrossbowItem::new);
+        WARP_SHARD = registerItem("warp_shard", properties -> new LoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant(),
+                "voidheart.warp_shard.lore"));
         DARK_AMALGAM = registerItem("dark_amalgam", Item::new);
 
         OBSIDIAN_SHARD = registerItem("obsidian_shard", Item::new);

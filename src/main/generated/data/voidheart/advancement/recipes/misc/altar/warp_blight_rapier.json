@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/warp_blight_rapier"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_void_blight_rapier": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:void_blight_rapier"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_void_blight_rapier"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/warp_blight_rapier"
+    ]
+  }
+}

@@ -634,7 +634,23 @@ public class VoidBeamRender
     public static float[][] crossedSection(Vec3 point, Vec3 tangent, float halfWidth, float alpha, float v)
     {
         var direction = tangent.normalize();
-        var side = direction.cross(Math.abs(direction.y) > 0.99 ? new Vec3(1, 0, 0) : UP).normalize();
+        return crossedSection(point, direction, sideOf(direction), halfWidth, alpha, v);
+    }
+
+    /**
+     * The side {@link #crossedSection(Vec3, Vec3, float, float, float)} lays its first band along, for a curve to carry on from.
+     */
+    public static Vec3 sideOf(Vec3 direction)
+    {
+        return direction.cross(Math.abs(direction.y) > 0.99 ? new Vec3(1, 0, 0) : UP).normalize();
+    }
+
+    /**
+     * Cross-section with its first band along the given side, square to the direction, so a bending curve can carry its bands round without them
+     * spinning from one piece to the next.
+     */
+    public static float[][] crossedSection(Vec3 point, Vec3 direction, Vec3 side, float halfWidth, float alpha, float v)
+    {
         var other = direction.cross(side);
         return new float[][]{
                 edges(point.subtract(side.scale(halfWidth)), point.add(side.scale(halfWidth)), alpha, v),

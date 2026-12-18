@@ -87,4 +87,14 @@ class HarvestYieldTest
         assertThat(HarvestYield.scion(DungeonTheme.FOREST, 0))
                 .isEqualTo(WildStock.Source.SNARE_ROOT);
     }
+
+    @Test
+    void warpShards_givenARoll_thenOneByAChanceGrowingWithDepth()
+    {
+        assertThat(HarvestYield.warpShards(1, 0.99)).isZero();
+        assertThat(HarvestYield.warpShards(1, 0)).isEqualTo(1);
+        assertThat(HarvestYield.warpShards(5, TrawlBalance.warpShardChance(5) - 0.01)).isEqualTo(1);
+        for (int depth = 2; depth <= TrawlBalance.MAX_DEPTH; depth++)
+            assertThat(TrawlBalance.warpShardChance(depth)).isGreaterThan(TrawlBalance.warpShardChance(depth - 1));
+    }
 }

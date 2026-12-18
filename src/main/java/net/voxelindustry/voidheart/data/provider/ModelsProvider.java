@@ -23,6 +23,7 @@ import net.minecraft.client.renderer.block.dispatch.VariantMutator;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.renderer.item.ClientItem;
+import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.properties.numeric.CrossbowPull;
 import net.minecraft.client.renderer.item.properties.select.Charge;
 import net.minecraft.world.item.CrossbowItem;
@@ -59,6 +60,7 @@ import net.voxelindustry.voidheart.common.content.rune.RuneContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.client.render.tormenter.MalignantTormenterItemRender;
 import net.voxelindustry.voidheart.client.render.blight.BlightEdgeRender;
+import net.voxelindustry.voidheart.client.render.blight.BlightSeepRender;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusProp;
@@ -971,6 +973,19 @@ public class ModelsProvider extends FabricModelProvider
     /**
      * A flask drawn flat in screens and as its 3D shape everywhere else, so it stands in the athanor's mouth and on a block.
      */
+    /** A crossbow's states: pulled in three steps while loading, its idle model otherwise, and loaded with an arrow, each drawn as {@code model} makes it. */
+    private static ItemModel.Unbaked crossbowStates(java.util.function.Function<Identifier, ItemModel.Unbaked> model, List<Identifier> pulls, ItemModel.Unbaked idle,
+                                                    Identifier loaded)
+    {
+        return ItemModelUtils.select(new Charge(),
+                ItemModelUtils.conditional(ItemModelUtils.isUsingItem(),
+                        ItemModelUtils.rangeSelect(new CrossbowPull(), model.apply(pulls.get(0)),
+                                ItemModelUtils.override(model.apply(pulls.get(1)), 0.58F),
+                                ItemModelUtils.override(model.apply(pulls.get(2)), 1.0F)),
+                        idle),
+                ItemModelUtils.when(CrossbowItem.ChargeType.ARROW, model.apply(loaded)));
+    }
+
     private static void generateFlask(ItemModelGenerators generator, Item item, String shape)
     {
         var flat = ItemModelUtils.plainModel(generator.createFlatItemModel(item, ModelTemplates.FLAT_ITEM));
@@ -1029,6 +1044,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.WRAITH_INK, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.UNDERWAY_KEY, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.WRAITH_VEIL, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.WRAITH_PALL, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.LEVITATION_BELT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.hoard.HoardContent.HOARD_BAG, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(RuneContent.LESSER_SLATE, ModelTemplates.FLAT_ITEM);
@@ -1047,6 +1063,22 @@ public class ModelsProvider extends FabricModelProvider
         generator.itemModelOutput.accept(VoidHeartItems.VOID_BLIGHT_RAPIER, ItemModelUtils.select(new DisplayContext(),
                 ItemModelUtils.composite(ItemModelUtils.plainModel(rapier), ItemModelUtils.specialModel(rapier, new BlightEdgeRender.Unbaked("rapier"))),
                 ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(rapier))));
+        // A warp blight seeps: its edge shimmers as a void blight's and ink lifts off it, and in screens its sprite seeps instead
+        var warpRapier = generator.createFlatItemModel(VoidHeartItems.WARP_BLIGHT_RAPIER, ModelTemplates.FLAT_HANDHELD_ITEM);
+        var warpRapierSeeping = ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(VoidHeartItems.WARP_BLIGHT_RAPIER, "_seeping"),
+                TextureMapping.layer0(TextureMapping.getItemTexture(VoidHeartItems.WARP_BLIGHT_RAPIER, "_seeping")), generator.modelOutput);
+        generator.itemModelOutput.accept(VoidHeartItems.WARP_BLIGHT_RAPIER, ItemModelUtils.select(new DisplayContext(),
+                ItemModelUtils.composite(ItemModelUtils.plainModel(warpRapier), ItemModelUtils.specialModel(warpRapier, new BlightEdgeRender.Unbaked("rapier")),
+                        new BlightSeepRender.Unbaked(warpRapier, "rapier")),
+                ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(warpRapierSeeping))));
+        var warpScythe = generator.createFlatItemModel(VoidHeartItems.WARP_BLIGHT_SCYTHE, ModelTemplates.FLAT_HANDHELD_ITEM);
+        var warpScytheSeeping = ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(VoidHeartItems.WARP_BLIGHT_SCYTHE, "_seeping"),
+                TextureMapping.layer0(TextureMapping.getItemTexture(VoidHeartItems.WARP_BLIGHT_SCYTHE, "_seeping")), generator.modelOutput);
+        generator.itemModelOutput.accept(VoidHeartItems.WARP_BLIGHT_SCYTHE, ItemModelUtils.select(new DisplayContext(),
+                ItemModelUtils.composite(ItemModelUtils.plainModel(warpScythe), ItemModelUtils.specialModel(warpScythe, new BlightEdgeRender.Unbaked("scythe")),
+                        new BlightSeepRender.Unbaked(warpScythe, "scythe")),
+                ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(warpScytheSeeping))));
+        generator.generateFlatItem(VoidHeartItems.WARP_SHARD, ModelTemplates.FLAT_ITEM);
         var scythe = generator.createFlatItemModel(VoidHeartItems.VOID_BLIGHT_SCYTHE, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.itemModelOutput.accept(VoidHeartItems.VOID_BLIGHT_SCYTHE, ItemModelUtils.select(new DisplayContext(),
                 ItemModelUtils.composite(ItemModelUtils.plainModel(scythe), ItemModelUtils.specialModel(scythe, new BlightEdgeRender.Unbaked("scythe"))),
@@ -1061,6 +1093,20 @@ public class ModelsProvider extends FabricModelProvider
                 ItemModelUtils.when(List.of(ItemDisplayContext.GROUND, ItemDisplayContext.FIXED, ItemDisplayContext.ON_SHELF),
                         ItemModelUtils.composite(ItemModelUtils.plainModel(spear), ItemModelUtils.specialModel(spear, new BlightEdgeRender.Unbaked("spear"))))),
                 new ClientItem.Properties(true, false, 1.95F));
+        // The warp spear as the void spear, seeping from its head held, and seeping in screens
+        var warpSpear = generator.createFlatItemModel(VoidHeartItems.WARP_BLIGHT_SPEAR, ModelTemplates.FLAT_ITEM);
+        var warpSpearHeld = ModelTemplates.SPEAR_IN_HAND.create(VoidHeartItems.WARP_BLIGHT_SPEAR,
+                TextureMapping.layer0(TextureMapping.getItemTexture(VoidHeartItems.WARP_BLIGHT_SPEAR, "_in_hand")), generator.modelOutput);
+        var warpSpearSeeping = ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(VoidHeartItems.WARP_BLIGHT_SPEAR, "_seeping"),
+                TextureMapping.layer0(TextureMapping.getItemTexture(VoidHeartItems.WARP_BLIGHT_SPEAR, "_seeping")), generator.modelOutput);
+        generator.itemModelOutput.accept(VoidHeartItems.WARP_BLIGHT_SPEAR, ItemModelUtils.select(new DisplayContext(),
+                ItemModelUtils.composite(ItemModelUtils.plainModel(warpSpearHeld), ItemModelUtils.specialModel(warpSpearHeld, new BlightEdgeRender.Unbaked("spear_in_hand")),
+                        new BlightSeepRender.Unbaked(warpSpearHeld, "spear_in_hand")),
+                ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(warpSpearSeeping)),
+                ItemModelUtils.when(List.of(ItemDisplayContext.GROUND, ItemDisplayContext.FIXED, ItemDisplayContext.ON_SHELF),
+                        ItemModelUtils.composite(ItemModelUtils.plainModel(warpSpear), ItemModelUtils.specialModel(warpSpear, new BlightEdgeRender.Unbaked("spear")),
+                                new BlightSeepRender.Unbaked(warpSpear, "spear")))),
+                new ClientItem.Properties(true, false, 1.95F));
         // As a crossbow, drawn and loaded, but it only ever loads arrows, so it has no rocket model
         var crossbow = VoidHeartItems.VOID_BLIGHT_CROSSBOW;
         var crossbowIdle = ItemModelUtils.plainModel(generator.createFlatItemModel(crossbow, ModelTemplates.CROSSBOW));
@@ -1072,6 +1118,20 @@ public class ModelsProvider extends FabricModelProvider
                                 ItemModelUtils.override(ItemModelUtils.plainModel(generator.createFlatItemModel(crossbow, "_pulling_2", ModelTemplates.CROSSBOW)), 1.0F)),
                         crossbowIdle),
                 ItemModelUtils.when(CrossbowItem.ChargeType.ARROW, ItemModelUtils.plainModel(generator.createFlatItemModel(crossbow, "_arrow", ModelTemplates.CROSSBOW)))));
+        // Totality as the Eclipse Repeater, seeping from its limbs wherever it is drawn but in screens, where its sprite seeps instead while unloaded
+        var warpCrossbow = VoidHeartItems.WARP_BLIGHT_CROSSBOW;
+        var warpCrossbowIdle = generator.createFlatItemModel(warpCrossbow, ModelTemplates.CROSSBOW);
+        var warpCrossbowPulls = List.of(generator.createFlatItemModel(warpCrossbow, "_pulling_0", ModelTemplates.CROSSBOW),
+                generator.createFlatItemModel(warpCrossbow, "_pulling_1", ModelTemplates.CROSSBOW), generator.createFlatItemModel(warpCrossbow, "_pulling_2", ModelTemplates.CROSSBOW));
+        var warpCrossbowLoaded = generator.createFlatItemModel(warpCrossbow, "_arrow", ModelTemplates.CROSSBOW);
+        var warpCrossbowSeeping = ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(warpCrossbow, "_seeping"),
+                TextureMapping.layer0(TextureMapping.getItemTexture(warpCrossbow, "_seeping")), generator.modelOutput);
+        java.util.function.Function<Identifier, ItemModel.Unbaked> seeping = model -> ItemModelUtils.composite(ItemModelUtils.plainModel(model),
+                new BlightSeepRender.Unbaked(model, "crossbow"));
+        generator.itemModelOutput.accept(warpCrossbow, ItemModelUtils.select(new DisplayContext(),
+                crossbowStates(seeping, warpCrossbowPulls, seeping.apply(warpCrossbowIdle), warpCrossbowLoaded),
+                ItemModelUtils.when(ItemDisplayContext.GUI,
+                        crossbowStates(ItemModelUtils::plainModel, warpCrossbowPulls, ItemModelUtils.plainModel(warpCrossbowSeeping), warpCrossbowLoaded))));
         generateFlask(generator, VoidHeartItems.SEARING_OIL, "oil");
         generateFlask(generator, VoidHeartItems.ROOTING_OIL, "oil");
         generateFlask(generator, VoidHeartItems.CONCUSSIVE_OIL, "oil");

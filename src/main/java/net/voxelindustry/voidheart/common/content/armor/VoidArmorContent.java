@@ -58,6 +58,8 @@ public final class VoidArmorContent
     public static DataComponentType<UUID>                  ARMOR_OWNER;
     /** The last base the frame docked on, where it goes back when its wearer dies. */
     public static DataComponentType<GlobalPos>             ARMOR_HOME;
+    /** The order its wearer set the keys after the racks' in. */
+    public static DataComponentType<ArmorKeyOrder>         ARMOR_KEYS;
 
     public static final TagKey<Item> RACK_WEAPONS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MODID, "armor_rack_weapons"));
 
@@ -69,6 +71,7 @@ public final class VoidArmorContent
     {
         ARMOR_GRIDS = component("armor_grids", ArmorGrids.CODEC);
         ARMOR_SLOTS = component("armor_slots", ItemContainerContents.CODEC);
+        ARMOR_KEYS = component("armor_keys", ArmorKeyOrder.CODEC);
         ARMOR_OWNER = component("armor_owner", UUIDUtil.CODEC);
         ARMOR_HOME = component("armor_home", GlobalPos.CODEC);
 

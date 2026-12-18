@@ -76,4 +76,42 @@ class HarvestTest
         assertThat(Harvest.toRetire(out, Out::age)).extracting(Out::name).containsExactly("old");
         assertThat(Harvest.toRetire(out.subList(0, 2), Out::age)).isEmpty();
     }
+
+    @Test
+    void raises_onlyAChargedVoidKillButAnyWarpKill()
+    {
+        assertThat(Harvest.raises(true, true, false, false)).isTrue();
+        assertThat(Harvest.raises(true, false, false, false)).isFalse();
+        assertThat(Harvest.raises(false, false, true, false)).isTrue();
+        assertThat(Harvest.raises(false, false, false, true)).isTrue();
+        assertThat(Harvest.raises(false, true, false, false)).isFalse();
+    }
+
+    @Test
+    void most_warpKeepsMoreWraiths()
+    {
+        assertThat(Harvest.most(false)).isEqualTo(BlightBalance.WRAITH_MAX);
+        assertThat(Harvest.most(true)).isEqualTo(BlightBalance.WARP_WRAITH_MAX).isGreaterThan(BlightBalance.WRAITH_MAX);
+    }
+
+    @Test
+    void toRetire_keepsTheWarpHost()
+    {
+        record Out(String name, int age)
+        {
+        }
+        var out = new java.util.ArrayList<Out>();
+        for (int i = 0; i < BlightBalance.WARP_WRAITH_MAX; i++)
+            out.add(new Out("w" + i, i * 10));
+        assertThat(Harvest.toRetire(out, Out::age, BlightBalance.WARP_WRAITH_MAX)).extracting(Out::name).containsExactly("w" + (BlightBalance.WARP_WRAITH_MAX - 1));
+        assertThat(Harvest.toRetire(out.subList(0, BlightBalance.WARP_WRAITH_MAX - 1), Out::age, BlightBalance.WARP_WRAITH_MAX)).isEmpty();
+    }
+
+    @Test
+    void stoopDelay_fallsOneAfterAnother()
+    {
+        assertThat(Harvest.stoopDelay(0)).isZero();
+        assertThat(Harvest.stoopDelay(1)).isEqualTo(BlightBalance.GATHERING_GAP_TICKS);
+        assertThat(Harvest.stoopDelay(4)).isEqualTo(4 * BlightBalance.GATHERING_GAP_TICKS);
+    }
 }

@@ -1,0 +1,28 @@
+{
+  "tier": 4,
+  "constellation": "artifices",
+  "icon": "voidheart:warp_blight_scythe",
+  "insight_cost": 88,
+  "knowledge_cost": 52000,
+  "knowledge_per_second": 5,
+  "strain": 98,
+  "requires": [
+    "voidheart:void_blight_scythe"
+  ],
+  "hidden_until": [
+    "voidheart:orichalcum"
+  ],
+  "blueprint": "voidheart:warp_blight_scythe",
+  "unlocks": [
+    "voidheart:warp_blight_scythe"
+  ],
+  "recipes": [
+    "voidheart:altar/warp_blight_scythe"
+  ],
+  "offerings": [
+    {
+      "item": "voidheart:black_blood",
+      "count": 2
+    }
+  ]
+}

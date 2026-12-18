@@ -20,6 +20,14 @@ import net.voxelindustry.voidheart.common.content.abomination.FrameForm;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
 import net.voxelindustry.voidheart.common.content.abomination.OrganStop;
 import net.voxelindustry.voidheart.common.content.abomination.Wounds;
+import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
+import net.voxelindustry.voidheart.common.content.armor.ArmorGridKind;
+import net.voxelindustry.voidheart.common.content.armor.ArmorGrids;
+import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
+import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
+import net.voxelindustry.voidheart.common.content.armor.ParkedArmor;
+import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
+import net.voxelindustry.voidheart.common.content.armor.WornArmor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -111,6 +119,35 @@ public class AbominationHideClientTest implements FabricClientGameTest
                 body.interact(player, InteractionHand.MAIN_HAND, body.position());
             expect(body.getHealth() >= body.getMaxHealth(), "Expected the nuggets to mend the Metal body whole, at " + body.getHealth());
             expect(body.patched() == Wounds.DEEPEST, "Expected the body to keep plates over its deepest rents, kept " + body.patched());
+
+            // A Void Armor's wearer holds only its racks, so the frame takes the nugget from their pack
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.getInventory().setItem(20, new ItemStack(AbominationContent.LISTLESS_LEAD_NUGGET, 4));
+            var frame = new ItemStack(VoidArmorContent.VOID_ARMOR);
+            frame.set(VoidArmorContent.ARMOR_GRIDS, ArmorGrids.EMPTY.with(ArmorGridKind.CORE, new ArmorGrids.Placement(ArmorModule.BATTERY_CELL, 0, 0, 0)));
+            ArmorWear.stepIn(player, frame, player.position());
+        });
+        // Clicks are refused while the frame closes, so wait until it is on
+        waitFor(context, server, ArmorBalance.STEP_IN_TICKS + 20, "Expected the frame closed round its wearer", minecraft ->
+        {
+            var worn = ArmorWear.worn(player(minecraft));
+            return worn != null && worn.phase() == WornArmor.Phase.WORN;
+        });
+        server.runOnServer(minecraft ->
+        {
+            var body = bodies(minecraft).getFirst();
+            var player = player(minecraft);
+            body.setHealth(body.getMaxHealth() * 0.2F);
+            float before = body.getHealth();
+            body.interact(player, InteractionHand.MAIN_HAND, body.position());
+            expect(body.getHealth() > before, "Expected a wearer to patch the Metal body from their pack, at " + body.getHealth());
+            expect(player.getInventory().getItem(20).getCount() == 3, "Expected the nugget taken from the pack, left "
+                    + player.getInventory().getItem(20).getCount());
+            ArmorWear.stepOut(player);
+            player.level().getEntities(EntityTypeTest.forClass(ParkedArmor.class), parked -> true).forEach(ParkedArmor::discard);
+            player.getInventory().clearContent();
+            // Whole again, so the screenshot below shows the plates over a mended hide
+            body.setHealth(body.getMaxHealth());
         });
         server.runCommand("gamemode creative @a");
         waitForClient(context, 20, "Expected the client to see the plates", minecraft -> !clientBodies(minecraft).isEmpty()

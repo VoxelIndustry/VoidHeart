@@ -11,16 +11,21 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -59,32 +64,59 @@ public final class RapierStrikes
     /** A rapier hit that landed. It punctures only when its swing was charged. */
     public static void onHit(LivingEntity target, LivingEntity attacker)
     {
+        onHit(target, attacker, false);
+    }
+
+    /**
+     * A rapier hit that landed. It punctures only when its swing was charged.
+     *
+     * @param warp whether a warp blight's rapier struck, which unseams sooner and harder and whose punctures run on when their foe dies
+     */
+    public static void onHit(LivingEntity target, LivingEntity attacker, boolean warp)
+    {
         if (!(attacker instanceof Player player) || !(target.level() instanceof ServerLevel level))
             return;
-        long now = level.getGameTime();
         if (!ChargedSwings.isCharged(player) || !target.isAlive())
             return;
+        puncture(level, target, player.getUUID(), slitFor(target, player), warp);
+    }
 
+    /**
+     * Leaves one puncture of a wielder's in a target, unseaming it once enough are open.
+     *
+     * @return whether it took
+     */
+    public static boolean puncture(ServerLevel level, LivingEntity target, UUID wielder, Wound.Slit slit, boolean warp)
+    {
+        long now = level.getGameTime();
         var punctured = of(target);
-        var wound = punctured.woundOf(player.getUUID());
-        if (wound.isLocked(now) || punctured.fold().isPresent())
-            return;
+        var wound = punctured.woundOf(wielder);
+        if (!target.isAlive() || wound.isLocked(now) || punctured.fold().isPresent())
+            return false;
 
-        wound = wound.hit(slitFor(target, player), now);
+        wound = wound.hit(slit, now, warp);
         level.playSound(null, target.getX(), target.getY(0.5), target.getZ(), SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.5F,
                 1.4F + 0.08F * wound.open(now));
 
         if (wound.isReady(now))
         {
-            var fold = new Punctured.Fold(player.getUUID(), now, target.position(), wound.slits());
-            punctured = punctured.with(player.getUUID(), wound.unseam(now)).withFold(Optional.of(fold));
+            var fold = new Punctured.Fold(wielder, now, target.position(), wound.openSlits(now), wound.warp());
+            punctured = punctured.with(wielder, wound.unseam(now)).withFold(Optional.of(fold));
             level.playSound(null, target.getX(), target.getY(0.5), target.getZ(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.PLAYERS, 1, 1.6F);
         }
         else
-            punctured = punctured.with(player.getUUID(), wound);
+            punctured = punctured.with(wielder, wound);
 
         target.setAttached(PUNCTURED, punctured);
         TRACKED.add(target);
+        return true;
+    }
+
+    /** A puncture somewhere on the target's front, for those not left by a thrust: passed on from a dead foe, or stepped through. */
+    public static Wound.Slit anySlit(RandomSource random)
+    {
+        float angle = (random.nextFloat() - 0.5F) * Mth.PI * 0.6F;
+        return new Wound.Slit((random.nextFloat() - 0.5F) * 0.8F, 0.25F + random.nextFloat() * 0.6F, -0.5F, angle);
     }
 
     /** Where the thrust went into the target, in its own frame, scattered a little across the thrust and turned at random. */
@@ -117,6 +149,7 @@ public final class RapierStrikes
         if (TRACKED.isEmpty())
             return;
 
+        var runsOn = new ArrayList<RunOn>();
         var iterator = TRACKED.iterator();
         while (iterator.hasNext())
         {
@@ -144,6 +177,7 @@ public final class RapierStrikes
 
             if (!target.isAlive())
             {
+                runsOn.add(new RunOn(level, target, punctured, now));
                 target.removeAttached(PUNCTURED);
                 iterator.remove();
                 continue;
@@ -158,6 +192,59 @@ public final class RapierStrikes
             else if (pruned != punctured)
                 target.setAttached(PUNCTURED, pruned);
         }
+        // Passed on once the loop is done, since the foes they reach join those ticked
+        runsOn.forEach(RapierStrikes::runOn);
+    }
+
+    private record RunOn(ServerLevel level, LivingEntity dead, Punctured punctured, long now)
+    {
+    }
+
+    /**
+     * A foe that dies holding a warp rapier's punctures passes those still open to the nearest other foe in reach that can take them, every wielder's to
+     * their own. A wielder's pets are spared even while the wielder is away.
+     */
+    private static void runOn(RunOn run)
+    {
+        run.punctured().wounds().forEach((wielderId, wound) ->
+        {
+            int open = wound.warpOpen(run.now());
+            if (open == 0)
+                return;
+            var wielder = run.level().getServer().getPlayerList().getPlayer(wielderId);
+            var dead = run.dead();
+            var next = run.level().getEntitiesOfClass(LivingEntity.class, dead.getBoundingBox().inflate(BlightBalance.SEAM_RUN_RANGE),
+                            living -> living != dead && !ThrownBlightSpear.isSpared(living, wielder) && !ownedBy(living, wielderId)
+                                      && canTake(living, wielderId, run.now())
+                                      && living.distanceToSqr(dead) <= BlightBalance.SEAM_RUN_RANGE * BlightBalance.SEAM_RUN_RANGE)
+                    .stream()
+                    .min(Comparator.comparingDouble(living -> living.distanceToSqr(dead)));
+            if (next.isEmpty())
+                return;
+            var to = next.get();
+            int landed = 0;
+            for (int i = 0; i < open; i++)
+            {
+                if (!puncture(run.level(), to, wielderId, anySlit(to.getRandom()), true))
+                    break;
+                landed++;
+            }
+            if (landed > 0)
+                run.level().playSound(null, to.getX(), to.getY(0.5), to.getZ(), SoundEvents.LEAD_BREAK, SoundSource.PLAYERS, 0.8F, 0.6F);
+        });
+    }
+
+    /** Whether a wielder, there or not, owns this creature. */
+    private static boolean ownedBy(LivingEntity living, UUID wielder)
+    {
+        return living instanceof OwnableEntity ownable && ownable.getOwnerReference() != null && wielder.equals(ownable.getOwnerReference().getUUID());
+    }
+
+    /** Whether a puncture of this wielder's would take in a target now, as {@link #puncture} judges it. */
+    private static boolean canTake(LivingEntity target, UUID wielder, long now)
+    {
+        var punctured = of(target);
+        return target.isAlive() && !punctured.woundOf(wielder).isLocked(now) && punctured.fold().isEmpty();
     }
 
     private static void hold(LivingEntity target, Vec3 anchor)
@@ -171,7 +258,7 @@ public final class RapierStrikes
     {
         Entity wielder = level.getServer().getPlayerList().getPlayer(fold.wielder());
         var source = wielder == null ? level.damageSources().source(UNSEAMING) : level.damageSources().source(UNSEAMING, wielder);
-        target.hurtServer(level, source, BlightBalance.unseamingDamage(target.getMaxHealth()));
+        target.hurtServer(level, source, BlightBalance.unseamingDamage(target.getMaxHealth(), fold.warp()));
         level.playSound(null, target.getX(), target.getY(0.5), target.getZ(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.7F, 1.8F);
     }
 }

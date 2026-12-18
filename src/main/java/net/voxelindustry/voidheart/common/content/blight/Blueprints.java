@@ -54,6 +54,13 @@ public final class Blueprints
     public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS, CONTRAVOID_PYLON, HUNGER_BENEATH,
             IMPURE_REINCARNATION, REVERSE_FIELD_FOLD, CONTRAVOID_CANNON, SIC_MUNDUS, STASIS_FIELD);
 
+    /** The warp blights, kept for the blessed contraptions still to come: no contraption offers them yet. */
+    public static final Identifier WARP_BLIGHT_RAPIER = Identifier.fromNamespaceAndPath(MODID, "warp_blight_rapier");
+    public static final Identifier WARP_BLIGHT_SCYTHE = Identifier.fromNamespaceAndPath(MODID, "warp_blight_scythe");
+    public static final Identifier WARP_BLIGHT_SPEAR = Identifier.fromNamespaceAndPath(MODID, "warp_blight_spear");
+    public static final Identifier WARP_BLIGHT_CROSSBOW = Identifier.fromNamespaceAndPath(MODID, "warp_blight_crossbow");
+    public static final Set<Identifier> WARP_BLIGHTS = Set.of(WARP_BLIGHT_RAPIER, WARP_BLIGHT_SCYTHE, WARP_BLIGHT_SPEAR, WARP_BLIGHT_CROSSBOW);
+
     /** The litany a mausoleum's sarcophagus favours. */
     public static final Identifier FUNERARY_FLAME = Identifier.fromNamespaceAndPath(MODID, "funerary_flame");
     /** The litany a sanctum's cradle favours. */
@@ -75,10 +82,12 @@ public final class Blueprints
                 .toList();
     }
 
-    /** The blueprints a contraption can teach: none learned by study, nor the litanies learned by fighting their creatures. */
+    /** The blueprints a contraption can teach: none learned by study, nor the litanies learned by fighting their creatures, nor the warp blights. */
     public static List<Identifier> pool(Map<Identifier, Research> tree)
     {
-        return all(tree).stream().filter(blueprint -> !STUDIED.contains(blueprint) && !FoughtLitanies.ALL.contains(blueprint)).toList();
+        return all(tree).stream()
+                .filter(blueprint -> !STUDIED.contains(blueprint) && !FoughtLitanies.ALL.contains(blueprint) && !WARP_BLIGHTS.contains(blueprint))
+                .toList();
     }
 
     public static List<Identifier> unknown(List<Identifier> pool, Collection<Identifier> known)

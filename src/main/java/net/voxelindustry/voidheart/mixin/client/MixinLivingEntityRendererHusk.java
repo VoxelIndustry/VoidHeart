@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /**
  * A wraith raised by the scythe blight is drawn by the renderer of the mob it was, as a husk of wraith ink: its own texture through the husk shader,
- * how much it frays in the tint, and where its feet are and how tall it is in the overlay coordinates. What it wore or held is left off.
+ * how much it frays and how its rim flares in the tint, and where its feet are and how tall it is in the overlay coordinates. What it wore or held is left off.
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class MixinLivingEntityRendererHusk
@@ -37,7 +37,7 @@ public abstract class MixinLivingEntityRendererHusk
     private int voidheart$huskFray(int tint, @Local(argsOnly = true) LivingEntityRenderState state)
     {
         var husk = state.getData(HarvestWraithRender.HUSK);
-        return husk == null ? tint : ARGB.color(255, (int) (Mth.clamp(husk.fray(), 0, 1) * 255), 255, 255);
+        return husk == null ? tint : ARGB.color(255, (int) (Mth.clamp(husk.fray(), 0, 1) * 255), (int) (Mth.clamp(husk.flare(), 0, 1) * 255), 255);
     }
 
     @ModifyExpressionValue(method = SUBMIT, at = @At(value = "INVOKE",

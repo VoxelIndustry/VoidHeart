@@ -237,11 +237,11 @@ public final class WallPassageRender
         for (var hand : InteractionHand.values())
         {
             var stack = player.getItemInHand(hand);
-            if (stack.getItem() instanceof WraithVeilItem)
+            if (stack.getItem() instanceof WraithVeilItem veil)
             {
                 if (player.getCooldowns().isOnCooldown(stack))
                     return null;
-                return WallPassagePlan.plan(WallPassages.cells(player.level(), player), hit.getBlockPos(), hit.getDirection(), player.position());
+                return veil.plan(player, hit.getBlockPos(), hit.getDirection(), hit.getLocation());
             }
         }
         return null;
