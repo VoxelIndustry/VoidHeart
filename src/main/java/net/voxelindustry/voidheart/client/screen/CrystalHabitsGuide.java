@@ -95,6 +95,7 @@ final class CrystalHabitsGuide
     private Rect tablet = new Rect(0, 0, 0, 0);
     private Rect close  = new Rect(0, 0, 0, 0);
     private Rect pin    = new Rect(0, 0, 0, 0);
+    private Rect share  = new Rect(0, 0, 0, 0);
     /** Whether the guide offers to pin itself to the screen: not while reading a mate's repository beyond the reader's own reach. */
     private boolean pinnable;
     private Rect rowsView = new Rect(0, 0, 0, 0);
@@ -215,6 +216,7 @@ final class CrystalHabitsGuide
         tablet = new Rect((left + right - width) / 2, MARGIN + (windowBottom - MARGIN - height) / 2, width, height);
         close = new Rect(tablet.x() + width - CLOSE_SIZE - 2, tablet.y() + 2, CLOSE_SIZE, CLOSE_SIZE);
         pin = pinnable ? new Rect(close.x() - CLOSE_SIZE, close.y(), CLOSE_SIZE, CLOSE_SIZE) : new Rect(0, 0, 0, 0);
+        share = pinnable ? new Rect(pin.x() - CLOSE_SIZE, close.y(), CLOSE_SIZE, CLOSE_SIZE) : new Rect(0, 0, 0, 0);
         hovers.clear();
         placed.clear();
 
@@ -231,6 +233,9 @@ final class CrystalHabitsGuide
             int pinTint = pinnedNow() ? ResearchScreen.FRONTIER_COLOR : pin.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
             graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, pin.x() + (CLOSE_SIZE - ICON) / 2, pin.y() + (CLOSE_SIZE - ICON) / 2,
                     ResearchItemPage.PIN_U, ResearchItemPage.ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, pinTint);
+            int shareTint = share.contains(mouseX, mouseY) ? ICON_HOVER : ICON_COLOR;
+            graphics.blit(RenderPipelines.GUI_TEXTURED, ResearchMapView.SPRITES, share.x() + (CLOSE_SIZE - ICON) / 2, share.y() + (CLOSE_SIZE - ICON) / 2,
+                    ResearchItemPage.SHARE_U, ResearchItemPage.ICON_V, ICON, ICON, ResearchMapView.ATLAS, ResearchMapView.ATLAS, shareTint);
         }
         graphics.fill(tablet.x() + 1, tablet.y() + HEADER - 1, tablet.x() + width - 1, tablet.y() + HEADER, RULE_COLOR);
 
@@ -413,6 +418,22 @@ final class CrystalHabitsGuide
         return new int[] { pin.x() + pin.width() / 2, pin.y() + pin.height() / 2 };
     }
 
+    boolean overShare(double mouseX, double mouseY)
+    {
+        return pinnable && share.contains(mouseX, mouseY);
+    }
+
+    /** Sends the guide to chat, for others to open in their own research. */
+    void share()
+    {
+        SharedPageLinks.share(net.voxelindustry.voidheart.common.content.research.SharedPages.Kind.GUIDE, ResearchGuides.CRYSTAL_HABITS);
+    }
+
+    int[] sharePosition()
+    {
+        return new int[] { share.x() + share.width() / 2, share.y() + share.height() / 2 };
+    }
+
     boolean overClose(double mouseX, double mouseY)
     {
         return close.contains(mouseX, mouseY);
@@ -429,6 +450,8 @@ final class CrystalHabitsGuide
             return List.of(Component.translatable("voidheart.page.back"));
         if (overPin(mouseX, mouseY))
             return List.of(Component.translatable(pinnedNow() ? "voidheart.page.unpin" : "voidheart.page.pin"));
+        if (overShare(mouseX, mouseY))
+            return List.of(Component.translatable("voidheart.page.share"));
         var mention = mentionAt(mouseX, mouseY);
         if (mention.isPresent())
             return List.of(mention.get().tooltip().copy().withColor(MUTED_COLOR));

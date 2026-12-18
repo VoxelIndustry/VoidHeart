@@ -123,6 +123,7 @@
       "net.voxelindustry.voidheart.gametest.ReadKeyClientTest",
       "net.voxelindustry.voidheart.gametest.ResearchSearchClientTest",
       "net.voxelindustry.voidheart.gametest.PinnedPageClientTest",
+      "net.voxelindustry.voidheart.gametest.SharedPageClientTest",
       "net.voxelindustry.voidheart.gametest.AthanorPageClientTest",
       "net.voxelindustry.voidheart.gametest.PinnedCardClientTest",
       "net.voxelindustry.voidheart.gametest.PinnedLitanyClientTest",
