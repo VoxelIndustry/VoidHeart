@@ -10,6 +10,7 @@
     "voidheart:contravoid_reactor"
   ],
   "hidden_until": [
+    "voidheart:contravoid_reactor",
     "voidheart:greater_glyphs"
   ],
   "strain": 65,

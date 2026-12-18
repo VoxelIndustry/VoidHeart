@@ -10,6 +10,7 @@
     "voidheart:levitation_belt"
   ],
   "hidden_until": [
+    "voidheart:void_armor",
     "voidheart:levitation_belt",
     "voidheart:superfluid_azurium"
   ],
