@@ -94,6 +94,8 @@ Send the output to a file in the scratchpad, since the log is long:
 
 The tests run on a virtual clock (see `FastGameTests`): each tick is one frame and exactly 50 ms of game time, about ten times faster than real time. One test class usually takes under a minute, Gradle included.
 
+An effect lasting only a few ticks, such as a screen overlay, can't be caught live: waits and screenshots each pass ticks, so frames land a few ticks apart. Give it a test hook that holds it at a set age and capture each moment held, as `FallThroughLook.holdAt` does.
+
 - **Run only the tests the change affects,** while iterating and before a commit or PR alike: `-PgameTest=ShatterForge`, or several with `-PgameTest=Omen,Vigil`. Pick the tests of the feature you changed and of any feature that uses the code you touched.
 - **The full suite is only for wide-reaching changes,** such as render types, registration, shared mixins or the void dimension, where you can't name the affected tests. It's slow and tends to freeze in a large batch, so don't run it by default, not even before a commit or PR. If you do, run it in the background.
 - **Say in the report** which tests you ran and why those.

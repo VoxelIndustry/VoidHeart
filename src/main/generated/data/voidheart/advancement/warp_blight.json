@@ -1,41 +1,41 @@
 {
-  "parent": "voidheart:artifices",
+  "parent": "voidheart:void_blight",
   "criteria": {
-    "void_blight_crossbow": {
+    "warp_blight_crossbow": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:void_blight_crossbow"
+            "items": "voidheart:warp_blight_crossbow"
           }
         ]
       },
       "trigger": "minecraft:inventory_changed"
     },
-    "void_blight_rapier": {
+    "warp_blight_rapier": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:void_blight_rapier"
+            "items": "voidheart:warp_blight_rapier"
           }
         ]
       },
       "trigger": "minecraft:inventory_changed"
     },
-    "void_blight_scythe": {
+    "warp_blight_scythe": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:void_blight_scythe"
+            "items": "voidheart:warp_blight_scythe"
           }
         ]
       },
       "trigger": "minecraft:inventory_changed"
     },
-    "void_blight_spear": {
+    "warp_blight_spear": {
       "conditions": {
         "items": [
           {
-            "items": "voidheart:void_blight_spear"
+            "items": "voidheart:warp_blight_spear"
           }
         ]
       },
@@ -46,9 +46,9 @@
     "description": {
       "translate": "advancements.voidheart.warp_blight.description"
     },
-    "frame": "goal",
+    "frame": "challenge",
     "icon": {
-      "id": "voidheart:void_blight_rapier"
+      "id": "voidheart:warp_blight_rapier"
     },
     "title": {
       "translate": "advancements.voidheart.warp_blight.title"
@@ -56,10 +56,10 @@
   },
   "requirements": [
     [
-      "void_blight_rapier",
-      "void_blight_scythe",
-      "void_blight_spear",
-      "void_blight_crossbow"
+      "warp_blight_rapier",
+      "warp_blight_scythe",
+      "warp_blight_spear",
+      "warp_blight_crossbow"
     ]
   ],
   "sends_telemetry_event": true

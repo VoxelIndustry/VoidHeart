@@ -18,6 +18,6 @@ public class MixinCrossbowItemCharge
     @ModifyReturnValue(method = "getChargeDuration", at = @At("RETURN"))
     private static int voidheart$blightCharge(int ticks, ItemStack crossbow, LivingEntity user)
     {
-        return crossbow.getItem() instanceof BlightCrossbowItem ? BlightCrossbowItem.chargeDuration(ticks) : ticks;
+        return crossbow.getItem() instanceof BlightCrossbowItem blight ? blight.chargeDuration(ticks) : ticks;
     }
 }

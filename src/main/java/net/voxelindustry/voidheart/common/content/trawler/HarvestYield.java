@@ -72,6 +72,14 @@ public record HarvestYield(int threads, int ideas, int sparks, int breakthroughs
         return roll < TrawlBalance.strandChance(depth) ? 1 : 0;
     }
 
+    /**
+     * @return the warp shards a harvest of a bubble this deep gives one who has read the last folio: one, by a chance growing with depth, else none
+     */
+    public static int warpShards(int depth, double roll)
+    {
+        return roll < TrawlBalance.warpShardChance(depth) ? 1 : 0;
+    }
+
     /** The wild growth each theme's bubbles hold, whose scion a harvest may give. */
     public static List<WildStock.Source> flora(DungeonTheme theme)
     {

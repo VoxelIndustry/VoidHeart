@@ -544,6 +544,16 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
                     VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD, PearlContent.COLLAPSING_RUBRUM_PEARL);
 
+            // The warp blights: a void blight reforged around a shard of what it was forged for, keeping everything set in it
+            offerTierRecipe("warp_blight_rapier", VoidHeartItems.WARP_BLIGHT_RAPIER, VoidHeartItems.VOID_BLIGHT_RAPIER,
+                    VoidHeartItems.ASCENDED_ORICHALCUM_INGOT, VoidHeartItems.WARP_SHARD, VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.PILGRIM_CLOTH);
+            offerTierRecipe("warp_blight_scythe", VoidHeartItems.WARP_BLIGHT_SCYTHE, VoidHeartItems.VOID_BLIGHT_SCYTHE,
+                    VoidHeartItems.ASCENDED_ORICHALCUM_INGOT, VoidHeartItems.WARP_SHARD, VoidHeartItems.BLACK_BLOOD, VoidHeartItems.BLACK_BLOOD);
+            offerTierRecipe("warp_blight_spear", VoidHeartItems.WARP_BLIGHT_SPEAR, VoidHeartItems.VOID_BLIGHT_SPEAR,
+                    VoidHeartItems.ASCENDED_ORICHALCUM_INGOT, VoidHeartItems.WARP_SHARD, ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS);
+            offerTierRecipe("warp_blight_crossbow", VoidHeartItems.WARP_BLIGHT_CROSSBOW, VoidHeartItems.VOID_BLIGHT_CROSSBOW,
+                    VoidHeartItems.ASCENDED_ORICHALCUM_INGOT, VoidHeartItems.WARP_SHARD, VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.PILGRIM_CLOTH);
+
             // A membrane is what lets some things through and not others
             offerAltarRecipe("permeable_barrier_item", VoidHeartItems.PERMEABLE_BARRIER, Blocks.GLASS,
                     VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD, VoidHeartItems.OBSIDIAN_SHARD,

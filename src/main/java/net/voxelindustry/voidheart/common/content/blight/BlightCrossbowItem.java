@@ -40,9 +40,21 @@ public class BlightCrossbowItem extends CrossbowItem
     }
 
     /** A crossbow's load time scaled to this one's, so quick charge still shortens it alike. */
-    public static int chargeDuration(int crossbowTicks)
+    public int chargeDuration(int crossbowTicks)
     {
-        return Math.max(1, Math.round(crossbowTicks * BlightBalance.CROSSBOW_CHARGE_TICKS / 25F));
+        return Math.max(1, Math.round(crossbowTicks * chargeTicks() / 25F));
+    }
+
+    /** How long it takes to load, against a crossbow's 25 ticks. */
+    protected int chargeTicks()
+    {
+        return BlightBalance.CROSSBOW_CHARGE_TICKS;
+    }
+
+    /** What its bolt hits for. */
+    protected float boltDamage()
+    {
+        return BlightBalance.BOLT_DAMAGE;
     }
 
     @Override
@@ -61,7 +73,7 @@ public class BlightCrossbowItem extends CrossbowItem
     protected Projectile createProjectile(Level level, LivingEntity shooter, ItemStack weapon, ItemStack ammo, boolean isCrit)
     {
         var bolt = new EclipseBolt(level, shooter, ammo.copyWithCount(1), weapon);
-        bolt.setBaseDamage(BlightBalance.BOLT_DAMAGE / ARROW_POWER);
+        bolt.setBaseDamage(boltDamage() / ARROW_POWER);
         bolt.setSoundEvent(SoundEvents.CROSSBOW_HIT);
         if (isCrit)
             bolt.setCritArrow(true);

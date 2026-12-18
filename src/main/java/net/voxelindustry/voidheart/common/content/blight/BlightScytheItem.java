@@ -33,9 +33,14 @@ public class BlightScytheItem extends Item
 
     public BlightScytheItem(Properties properties)
     {
+        this(properties, BlightBalance.SCYTHE_DAMAGE);
+    }
+
+    protected BlightScytheItem(Properties properties, float damage)
+    {
         super(properties.sword(ToolMaterial.NETHERITE, 0, 0)
                 .attributes(ItemAttributeModifiers.builder()
-                        .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, BlightBalance.SCYTHE_DAMAGE, AttributeModifier.Operation.ADD_VALUE),
+                        .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, damage, AttributeModifier.Operation.ADD_VALUE),
                                 EquipmentSlotGroup.MAINHAND)
                         .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, BlightBalance.SCYTHE_SPEED, AttributeModifier.Operation.ADD_VALUE),
                                 EquipmentSlotGroup.MAINHAND)
@@ -46,16 +51,24 @@ public class BlightScytheItem extends Item
                 .fireResistant());
     }
 
-    /** A mob slain by a full swing of the scythe, or by its sweep, rises for its slayer. */
+    /**
+     * A mob slain by a full swing of the void scythe, or by its sweep, rises for its slayer. One slain by any blow of the warp scythe, or by a warp
+     * wraith, rises as a warp wraith.
+     */
     public static void onDeath(LivingEntity slain, DamageSource source)
     {
-        if (!(slain.level() instanceof ServerLevel level) || !(source.getEntity() instanceof Player slayer) || source.getDirectEntity() != slayer)
+        if (!(slain.level() instanceof ServerLevel level) || !(source.getEntity() instanceof Player slayer))
             return;
-        if (!(slayer.getMainHandItem().getItem() instanceof BlightScytheItem) || !ChargedSwings.isCharged(slayer))
+        var held = slayer.getMainHandItem().getItem();
+        boolean bySlayer = source.getDirectEntity() == slayer;
+        boolean voidScythe = bySlayer && held instanceof BlightScytheItem && !(held instanceof WarpScytheItem);
+        boolean warpScythe = bySlayer && held instanceof WarpScytheItem;
+        boolean byWarpWraith = source.getDirectEntity() instanceof HarvestWraith wraith && wraith.isWarp() && slayer.getUUID().equals(wraith.owner());
+        if (!Harvest.raises(voidScythe, voidScythe && ChargedSwings.isCharged(slayer), warpScythe, byWarpWraith))
             return;
         if (!Harvest.canRise(slain.getMaxHealth(), slain instanceof Player, slain.getType().builtInRegistryHolder().is(HarvestWraith.UNHARVESTABLE), slain instanceof HarvestWraith))
             return;
-        HarvestWraith.raise(level, slain, slayer);
+        HarvestWraith.raise(level, slain, slayer, warpScythe || byWarpWraith);
     }
 
     public static void register()

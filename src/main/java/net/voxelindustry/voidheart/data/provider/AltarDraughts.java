@@ -67,6 +67,8 @@ final class AltarDraughts
         fiery(7_000, "large_metal_frame");
 
         contravoid(3_000, "void_blight_crossbow", "void_blight_rapier", "void_blight_scythe", "void_blight_spear");
+        contravoid(6_000, "warp_blight_rapier", "warp_blight_scythe", "warp_blight_spear", "warp_blight_crossbow");
+        offering(4_000, "warp_blight_rapier", "warp_blight_scythe", "warp_blight_spear", "warp_blight_crossbow");
         contravoid(2_000, "contravoid_reactor_core", "tesseract");
         contravoid(3_000, "large_rubrum_cell");
         contravoid(3_000, "supreme_slate");

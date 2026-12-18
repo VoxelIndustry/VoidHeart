@@ -5,11 +5,13 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,6 +31,11 @@ public final class EclipseLinks
             Identifier.fromNamespaceAndPath(MODID, "eclipse_link"),
             builder -> builder.syncWith(EclipseLink.STREAM_CODEC, AttachmentSyncPredicate.all()));
 
+    /** The game time a wielder may next draw their link taut, see {@link Cinch}, synced to them alone so their client asks only then. Not saved. */
+    public static final AttachmentType<Long> CINCH_READY = AttachmentRegistry.create(
+            Identifier.fromNamespaceAndPath(MODID, "cinch_ready"),
+            builder -> builder.syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.targetOnly()));
+
     /** Damage shared along a link, which is never shared again. */
     public static final ResourceKey<DamageType> SHARE = ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "eclipse_share"));
 
@@ -41,23 +48,35 @@ public final class EclipseLinks
         ServerTickEvents.END_SERVER_TICK.register(EclipseLinks::tick);
     }
 
-    /** A wielder's bolt struck a mob. */
+    /** Something stitched a mob as a bolt does, keeping the link the warp crossbow's if it already is. */
     public static void struck(ServerPlayer wielder, LivingEntity target)
+    {
+        var link = wielder.getAttachedOrElse(LINK, EclipseLink.NONE);
+        struck(wielder, target, link.warp() && !link.isOver(wielder.level().getGameTime()));
+    }
+
+    /** A wielder's bolt struck a mob, the warp crossbow's or the void one's. */
+    public static void struck(ServerPlayer wielder, LivingEntity target, boolean warp)
     {
         if (!target.isAlive() || ThrownBlightSpear.isSpared(target, wielder))
             return;
         var link = wielder.getAttachedOrElse(LINK, EclipseLink.NONE);
-        wielder.setAttached(LINK, link.struck(target.getId(), wielder.level().getGameTime()));
+        wielder.setAttached(LINK, link.struck(target.getId(), wielder.level().getGameTime(), warp));
     }
 
     /**
      * A threaded mob lost this much health, after its armor and with a killing blow included: each other mob of its link takes a share. Called from
      * {@code MixinLivingEntityEclipseShare}, where the damage is applied.
+     *
+     * @param overkill what a killing blow did past the health it had, which a warp link runs on too
      */
-    public static void shareFrom(ServerLevel level, LivingEntity hurt, DamageSource source, float lost)
+    public static void shareFrom(ServerLevel level, LivingEntity hurt, DamageSource source, float lost, float overkill)
     {
-        if (lost <= 0 || source.is(SHARE))
+        if (lost <= 0 || source.is(SHARE) || source.is(Cinch.DAMAGE))
             return;
+        // What kills outright, as /kill or the void below the world does, has no blow worth running on past the health it took
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !Float.isFinite(overkill))
+            overkill = 0;
         long now = level.getGameTime();
         for (var wielder : level.players())
         {
@@ -70,7 +89,7 @@ public final class EclipseLinks
                 wielder.removeAttached(LINK);
                 continue;
             }
-            float share = EclipseLink.shareOf(lost);
+            float share = link.shareOf(lost, overkill);
             for (int id : link.othersThan(hurt.getId()))
                 if (level.getEntity(id) instanceof LivingEntity other && other.isAlive())
                     other.hurtServer(level, level.damageSources().source(SHARE, wielder), share);

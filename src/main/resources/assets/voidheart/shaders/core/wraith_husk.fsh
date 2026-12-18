@@ -3,7 +3,8 @@
 
 // A raised wraith's husk: the dead mob's model refilled with wraith ink. Its own texture only shows as a faint violet sheen, void smoke drifts up
 // inside it, a pale rim glows where its faces turn away from the eye, and its lower half frays into holes that come and go.
-// The vertex color's red is how much more it frays, while it rises out of the ground or sinks back.
+// The vertex color's red is how much more it frays, while it rises out of the ground or sinks back, its green how much its rim flares, called
+// to the Gathering, and its blue below one how far it turns to pale bone, as the Gathering's hands' claws do.
 
 #include <minecraft:globals.glsl>
 #include <minecraft:fog.glsl>
@@ -27,6 +28,9 @@ const vec3  INK_SHEEN    = vec3(0.200, 0.090, 0.310);
 const vec3  SMOKE_TINT   = vec3(0.420, 0.200, 0.700);
 const vec3  RIM_HOT      = vec3(0.880, 0.780, 1.000);
 const vec3  RIM_COOL     = vec3(0.420, 0.150, 0.820);
+// Pale bone, the series' glint, darker on faces turned from the eye so a claw keeps its shape
+const vec3  BONE         = vec3(0.850, 0.784, 1.000);
+const float BONE_SHADE   = 0.6;
 // How much of the mob's own texture shows through the ink
 const float SHEEN        = 0.75;
 // The smoke's scale on the model's texture, and how fast its two layers drift in repeats per tick. 24000 times each is whole, so the daily wrap
@@ -39,6 +43,10 @@ const float SMOKE        = 0.5;
 // facing the eye a face starts to glow, and at its edge-on most it is this bright
 const float RIM_FROM     = 0.3;
 const float RIM_STRENGTH = 0.9;
+// Flared, the rim reaches further over its faces, glows brighter and runs to the hot pale end
+const float FLARE_FROM     = 0.35;
+const float FLARE_STRENGTH = 0.8;
+const float FLARE_HEAT     = 0.6;
 // Fraying: the share of the body from the feet up that frays, the most it eats away at the feet, and how fast its holes shift
 const float FRAY_HEIGHT  = 0.55;
 const float FRAY_FEET    = 0.55;
@@ -76,8 +84,10 @@ void main() {
     vec3 normal = normalize(cross(dFdx(viewPos), dFdy(viewPos)));
     vec3 toEye = normalize(-viewPos);
     float facing = abs(dot(normal, toEye));
-    float rim = (1.0 - smoothstep(0.0, RIM_FROM, facing)) * RIM_STRENGTH;
-    color += mix(RIM_COOL, RIM_HOT, rim) * rim;
+    float flare = vertexColor.g;
+    float rim = (1.0 - smoothstep(0.0, RIM_FROM + flare * FLARE_FROM, facing)) * (RIM_STRENGTH + flare * FLARE_STRENGTH);
+    color += mix(RIM_COOL, RIM_HOT, clamp(rim + flare * FLARE_HEAT, 0.0, 1.0)) * rim;
+    color = mix(color, BONE * mix(BONE_SHADE, 1.0, facing), 1.0 - vertexColor.b);
 
     if (noise < fray + HOLE_RIM)
         color = mix(color, RIM_COOL * HOLE_GLOW, 1.0 - (noise - fray) / HOLE_RIM);

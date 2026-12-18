@@ -1,0 +1,37 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "voidheart:item/warp_blight_rapier_seeping"
+        },
+        "when": "gui"
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:composite",
+      "models": [
+        {
+          "type": "minecraft:model",
+          "model": "voidheart:item/warp_blight_rapier"
+        },
+        {
+          "type": "minecraft:special",
+          "base": "voidheart:item/warp_blight_rapier",
+          "model": {
+            "type": "voidheart:blight_edge",
+            "blade": "rapier"
+          }
+        },
+        {
+          "type": "voidheart:blight_seep",
+          "base": "voidheart:item/warp_blight_rapier",
+          "blade": "rapier"
+        }
+      ]
+    },
+    "property": "minecraft:display_context"
+  }
+}

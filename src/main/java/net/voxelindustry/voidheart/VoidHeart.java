@@ -207,6 +207,10 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.abomination.organ.KeptPayloads.register();
         net.voxelindustry.voidheart.common.content.atelier.AtelierPayloads.register();
         RapierStrikes.register();
+        net.voxelindustry.voidheart.common.content.blight.Seamstep.register();
+        net.voxelindustry.voidheart.common.content.blight.BlightParticles.register();
+        net.voxelindustry.voidheart.common.content.blight.FallThrough.register();
+        net.voxelindustry.voidheart.common.content.blight.Cinch.register();
         BlightScytheItem.register();
         EclipseLinks.register();
         LaidComplexes.register();
