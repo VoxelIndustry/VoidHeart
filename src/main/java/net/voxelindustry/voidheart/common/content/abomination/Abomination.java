@@ -1015,6 +1015,13 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         return (getControllingPassenger() instanceof Player || indweller != null) && wingsOpen() && !isInWater();
     }
 
+    /** Open wings carry a rider through the air, so the server's float check, which kicks for flying, leaves the rider be, as it does a happy ghast's. */
+    @Override
+    public boolean isFlyingVehicle()
+    {
+        return wingsOpen();
+    }
+
     @Override
     public boolean canBreatheUnderwater()
     {

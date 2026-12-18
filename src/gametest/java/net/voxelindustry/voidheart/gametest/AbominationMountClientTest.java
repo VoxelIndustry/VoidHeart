@@ -250,7 +250,13 @@ public class AbominationMountClientTest implements FabricClientGameTest
     {
         place(context, server, "medium flesh wings+saddle_back mount", FrameSize.MEDIUM, RIDE_X, FLAT_FEET, FLY_Z);
         ride(server, FrameSize.MEDIUM);
-        server.runOnServer(minecraft -> expect(body(minecraft, FrameSize.MEDIUM).wingsOpen(), "Expected wings open in the overworld"));
+        server.runOnServer(minecraft ->
+        {
+            var body = body(minecraft, FrameSize.MEDIUM);
+            expect(body.wingsOpen(), "Expected wings open in the overworld");
+            // A server without allow-flight kicks the rider of a floating vehicle unless it says it flies
+            expect(body.isFlyingVehicle(), "Expected a winged mount to count as a flying vehicle");
+        });
         context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         look(context, 0, 0);
         context.getInput().holdKey(options -> options.keyJump);
@@ -332,6 +338,7 @@ public class AbominationMountClientTest implements FabricClientGameTest
             expect(bodies.size() == 1, "Expected one mount in the dungeons, found " + bodies.size());
             var body = bodies.getFirst();
             expect(!body.wingsOpen(), "Expected its wings folded in the dungeons");
+            expect(!body.isFlyingVehicle(), "Expected folded wings not to count as a flying vehicle");
             body.teleportTo(DUNGEON_SPOT + 0.5, DUNGEON_Y + 1, DUNGEON_SPOT + 3.5);
         });
         var platform = new BlockPos(DUNGEON_SPOT, DUNGEON_Y, DUNGEON_SPOT + 3);
