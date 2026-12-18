@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.essence.RelayNetwork;
+import net.voxelindustry.voidheart.common.content.essence.StrandSegments;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -71,15 +72,16 @@ public final class RelayBeamRender
     /**
      * @param source where essence comes from, the beam already set off its surface
      * @param target where essence goes, the beam already set off its surface; the body's centre for an intake
-     * @param growth 0 when retracted into the source, 1 when reaching the target
-     * @param active whether essence still flows: a beam no longer active fades from its source toward its target
+     * @param tail   where the beam's back end is, 0 at the source and 1 at the target
+     * @param head   where the beam's front end is, 0 at the source and 1 at the target
+     * @param live   whether essence still flows into it: a beam cut loose runs on, its tail after its head, into the target
      * @param intake when not null, the beam splits short of the target and sinks into it as threads
      */
-    public record Beam(Vec3 source, Vec3 target, float growth, boolean active, int color, @Nullable Intake intake)
+    public record Beam(Vec3 source, Vec3 target, float tail, float head, boolean live, int color, @Nullable Intake intake)
     {
-        public Beam(Vec3 source, Vec3 target, float growth, boolean active, int color)
+        public Beam(Vec3 source, Vec3 target, StrandSegments.Segment segment, int color, @Nullable Intake intake)
         {
-            this(source, target, growth, active, color, null);
+            this(source, target, segment.tail(), segment.head(), segment.live(), color, intake);
         }
     }
 
@@ -121,18 +123,17 @@ public final class RelayBeamRender
 
     public static void render(PoseStack.Pose pose, VertexConsumer buffer, Beam beam, float time)
     {
-        if (beam.growth() <= 0)
+        var tail = Mth.clamp(beam.tail(), 0F, 1F);
+        var head = Mth.clamp(beam.head(), 0F, 1F);
+        if (head <= tail)
             return;
-        var growth = Mth.clamp(beam.growth(), 0F, 1F);
         var pulse = (time / PULSE_PERIOD) % 1F;
-        var formed = beam.active() && growth >= 1;
+        var formed = beam.live() && tail <= 0 && head >= 1;
 
         var intake = beam.intake();
         if (intake == null)
         {
-            var from = beam.active() ? 0 : 1 - growth;
-            var to = beam.active() ? growth : 1;
-            trunk(pose, buffer, beam.color(), beam.source(), beam.target(), from, to, true, formed ? pulse : -1, time);
+            trunk(pose, buffer, beam.color(), beam.source(), beam.target(), tail, head, true, formed ? pulse : -1, time);
             return;
         }
 
@@ -172,25 +173,14 @@ public final class RelayBeamRender
 
         // Growth runs over the beam and then its threads, by their lengths, so the threads grow on once the beam reaches the split
         var trunkShare = trunkLength / (trunkLength + threadLength);
-        float trunkFrom, trunkTo, threadFrom, threadTo;
-        if (beam.active())
-        {
-            trunkFrom = 0;
-            trunkTo = Math.min(1, growth / trunkShare);
-            threadFrom = 0;
-            threadTo = Mth.clamp((growth - trunkShare) / (1 - trunkShare), 0F, 1F);
-        }
-        else
-        {
-            trunkFrom = Math.min(1, (1 - growth) / trunkShare);
-            trunkTo = 1;
-            threadFrom = Mth.clamp((1 - growth - trunkShare) / (1 - trunkShare), 0F, 1F);
-            threadTo = 1;
-        }
+        var trunkFrom = Math.min(1, tail / trunkShare);
+        var trunkTo = Math.min(1, head / trunkShare);
+        var threadFrom = Mth.clamp((tail - trunkShare) / (1 - trunkShare), 0F, 1F);
+        var threadTo = Mth.clamp((head - trunkShare) / (1 - trunkShare), 0F, 1F);
 
-        if (trunkFrom < 1)
+        if (trunkFrom < trunkTo)
             trunk(pose, buffer, beam.color(), beam.source(), split, trunkFrom, trunkTo, trunkTo < 1, formed ? pulse : -1, time);
-        if (threadTo > 0 && threadFrom < 1)
+        if (threadFrom < threadTo)
         {
             var threadPulse = formed && pulse < THREAD_PULSE ? pulse / THREAD_PULSE : -1;
             for (var i = 0; i < intake.threads(); i++)
