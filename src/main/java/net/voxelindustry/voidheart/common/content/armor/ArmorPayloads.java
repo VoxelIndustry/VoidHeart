@@ -64,6 +64,32 @@ public final class ArmorPayloads
         }
     }
 
+    /**
+     * A wearer dragged one of the frame's keys onto another of its kind: a rack onto a rack, or a capability onto a capability, counted from the first
+     * key after the racks'.
+     */
+    public record Arrange(boolean racks, int from, int to) implements CustomPacketPayload
+    {
+        public static final Type<Arrange> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MODID, "void_armor_arrange"));
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Arrange> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, Arrange::racks,
+                ByteBufCodecs.VAR_INT, Arrange::from,
+                ByteBufCodecs.VAR_INT, Arrange::to,
+                Arrange::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type()
+        {
+            return TYPE;
+        }
+
+        public static void handle(Arrange arrange, ServerPlayNetworking.Context context)
+        {
+            ArmorHotbar.arrange(context.player(), arrange.racks(), arrange.from(), arrange.to());
+        }
+    }
+
     private ArmorPayloads()
     {
     }
@@ -74,5 +100,7 @@ public final class ArmorPayloads
         ServerPlayNetworking.registerGlobalReceiver(Capability.TYPE, Capability::handle);
         PayloadTypeRegistry.serverboundPlay().register(Assault.TYPE, Assault.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Assault.TYPE, Assault::handle);
+        PayloadTypeRegistry.serverboundPlay().register(Arrange.TYPE, Arrange.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Arrange.TYPE, Arrange::handle);
     }
 }

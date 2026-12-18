@@ -5,6 +5,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
@@ -23,11 +25,13 @@ import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.ArmorGrids;
 import net.voxelindustry.voidheart.common.content.armor.ArmorGrids.Placement;
 import net.voxelindustry.voidheart.common.content.armor.ArmorHotbar;
+import net.voxelindustry.voidheart.common.content.armor.ArmorKeys;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.armor.ParkedArmor;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
 import net.voxelindustry.voidheart.common.energy.storage.RubrumContent;
+import net.voxelindustry.voidheart.mixin.client.ContainerScreenHoveredSlotAccessor;
 
 import java.util.List;
 
@@ -81,6 +85,7 @@ public class VoidArmorHotbarClientTest implements FabricClientGameTest
             keysAndWheel(context, server);
             nothingComesOrGoes(context, server);
             weaponsWorkFromRacks(context, server);
+            arrangeFromTheInventory(context, server);
             // Nothing in the chat over the charge row
             context.runOnClient(minecraft -> minecraft.gui.hud.getChat().clearMessages(false));
             server.runCommand("execute as @a run voidheart armor charge 0.65");
@@ -232,6 +237,92 @@ public class VoidArmorHotbarClientTest implements FabricClientGameTest
         context.getInput().pressKey(options -> options.keyHotbarSlots[0]);
         server.runCommand("tp @a 0.5 " + FLAT_FEET + " 0.5 0 10");
         context.waitTicks(5);
+    }
+
+    /**
+     * With the inventory open, the sights show on the hotbar row's keys after the racks. A rack dragged onto another trades weapons with it, the selection
+     * following the weapon, a sight dragged onto the other trades keys with it, and a rack dragged onto a sight's key does nothing.
+     */
+    private static void arrangeFromTheInventory(ClientGameTestContext context, TestServerContext server)
+    {
+        context.getInput().pressKey(options -> options.keyInventory);
+        context.waitTicks(5);
+        expect(context.computeOnClient(minecraft -> minecraft.gui.screen() instanceof InventoryScreen), "Expected the inventory open");
+        context.getInput().setCursorPos(2, 2);
+        context.waitTicks(2);
+        context.takeScreenshot("void-armor-inventory-keys");
+
+        drag(context, 0, 1);
+        server.runOnServer(minecraft ->
+        {
+            var inventory = player(minecraft).getInventory();
+            expect(inventory.getItem(0).is(Items.BOW) && inventory.getItem(1).is(Items.DIAMOND_SWORD),
+                    "Expected the sword's rack dragged onto the bow's to trade them, got " + hotbar(minecraft));
+            expect(inventory.getSelectedSlot() == 1, "Expected the selection to follow the sword to key 2, got " + inventory.getSelectedSlot());
+        });
+        expect(context.computeOnClient(minecraft -> minecraft.player.getInventory().getSelectedSlot()) == 1, "Expected the client's selection on key 2 too");
+
+        drag(context, ArmorHotbar.RACKS + 1, ArmorHotbar.RACKS);
+        var keys = server.computeOnServer(minecraft -> ArmorHotbar.capabilities(ArmorWear.worn(player(minecraft)).frame()).stream()
+                .map(ArmorKeys.Capability::module).toList());
+        expect(keys.equals(List.of(ArmorModule.SPECTRAL_LENS, ArmorModule.NIGHT_VISION)), "Expected the lens dragged onto key 5 to trade keys with the night vision, got " + keys);
+        var clientKeys = context.computeOnClient(minecraft -> ArmorHotbar.capabilities(ArmorWear.worn(minecraft.player).frame()).stream()
+                .map(ArmorKeys.Capability::module).toList());
+        expect(clientKeys.equals(keys), "Expected the client's hotbar to show the new order, got " + clientKeys);
+
+        drag(context, 2, ArmorHotbar.RACKS);
+        server.runOnServer(minecraft ->
+        {
+            var inventory = player(minecraft).getInventory();
+            expect(inventory.getItem(2).is(Items.TRIDENT) && inventory.getItem(ArmorHotbar.RACKS).isEmpty(), "Expected a rack dragged onto a sight to stay, got "
+                    + hotbar(minecraft));
+            expect(player(minecraft).containerMenu.getCarried().isEmpty(), "Expected nothing on the cursor");
+        });
+
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(3);
+        context.takeScreenshot("void-armor-hotbar-arranged");
+        // Key 6 now switches the night vision: off, as it was on
+        context.getInput().pressKey(options -> options.keyHotbarSlots[5]);
+        context.waitTicks(3);
+        var on = server.computeOnServer(minecraft -> ArmorWear.worn(player(minecraft)).on());
+        expect(!on.contains(ArmorModule.NIGHT_VISION) && on.contains(ArmorModule.SPECTRAL_LENS), "Expected key 6 to switch the night vision now, got " + on);
+        context.getInput().pressKey(options -> options.keyHotbarSlots[5]);
+
+        // Put back as the steps after expect them
+        context.getInput().pressKey(options -> options.keyInventory);
+        context.waitTicks(5);
+        drag(context, 1, 0);
+        drag(context, ArmorHotbar.RACKS + 1, ArmorHotbar.RACKS);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.getInput().pressKey(options -> options.keyHotbarSlots[0]);
+        context.waitTicks(3);
+    }
+
+    /**
+     * Drags from one hotbar slot of the open screen to another.
+     */
+    private static void drag(ClientGameTestContext context, int from, int to)
+    {
+        double scale = context.computeOnClient(minecraft -> minecraft.getWindow().getGuiScale());
+        int[] start = context.computeOnClient(minecraft -> hotbarCenter(minecraft.gui.screen(), from));
+        int[] end = context.computeOnClient(minecraft -> hotbarCenter(minecraft.gui.screen(), to));
+        context.getInput().setCursorPos(start[0] * scale, start[1] * scale);
+        context.waitTicks(2);
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(2);
+        context.getInput().setCursorPos(end[0] * scale, end[1] * scale);
+        context.waitTicks(2);
+        context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(5);
+    }
+
+    private static int[] hotbarCenter(net.minecraft.client.gui.screens.Screen screen, int index)
+    {
+        var container = (AbstractContainerScreen<?>) screen;
+        var at = (ContainerScreenHoveredSlotAccessor) container;
+        var slot = container.getMenu().slots.get(InventoryMenu.USE_ROW_SLOT_START + index);
+        return new int[] { at.voidheart$leftPos() + slot.x + 8, at.voidheart$topPos() + slot.y + 8 };
     }
 
     private static void stepOutGivesHotbarBack(ClientGameTestContext context, TestServerContext server)

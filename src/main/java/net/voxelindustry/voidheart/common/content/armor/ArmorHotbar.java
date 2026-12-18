@@ -17,6 +17,8 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.voxelindustry.voidheart.common.content.rune.AssaultStaff;
 import net.voxelindustry.voidheart.common.content.rune.FrameRunes;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -93,7 +95,62 @@ public final class ArmorHotbar
     public static List<ArmorKeys.Capability> capabilities(ItemStack frame)
     {
         var grids = frame.getOrDefault(VoidArmorContent.ARMOR_GRIDS, ArmorGrids.EMPTY);
-        return ArmorKeys.capabilities(grids.stats(), grids.mounts());
+        return ArmorKeys.capabilities(grids.stats(), grids.mounts(), frame.getOrDefault(VoidArmorContent.ARMOR_KEYS, ArmorKeyOrder.EMPTY));
+    }
+
+    /**
+     * Every capability of the frame in the order of its keys, those past the last key included.
+     */
+    public static List<ArmorKeys.Capability> arranged(ItemStack frame)
+    {
+        var grids = frame.getOrDefault(VoidArmorContent.ARMOR_GRIDS, ArmorGrids.EMPTY);
+        return frame.getOrDefault(VoidArmorContent.ARMOR_KEYS, ArmorKeyOrder.EMPTY).arrange(ArmorKeys.all(grids.stats(), grids.mounts()));
+    }
+
+    /**
+     * The frame with two of its capabilities trading keys, counted as {@link #arranged} counts them, or null when either is off its list.
+     */
+    public static @Nullable ItemStack withKeysSwapped(ItemStack frame, int from, int to)
+    {
+        var arranged = arranged(frame);
+        if (from < 0 || to < 0 || from >= arranged.size() || to >= arranged.size() || from == to)
+            return null;
+        var order = frame.getOrDefault(VoidArmorContent.ARMOR_KEYS, ArmorKeyOrder.EMPTY).swapped(arranged, from, to);
+        var swapped = frame.copy();
+        swapped.set(VoidArmorContent.ARMOR_KEYS, order);
+        return swapped;
+    }
+
+    /**
+     * A wearer sets one of the frame's keys in another's place: two racks trade what they hold, the selection following the weapon it was on, or two
+     * capabilities trade keys.
+     */
+    public static void arrange(ServerPlayer player, boolean racks, int from, int to)
+    {
+        var worn = ArmorWear.worn(player);
+        if (worn == null || from == to)
+            return;
+        if (!racks)
+        {
+            var swapped = withKeysSwapped(worn.frame(), from, to);
+            if (swapped != null)
+                player.setAttached(ArmorWear.WORN, worn.withFrame(swapped));
+            return;
+        }
+        if (from < 0 || to < 0 || from >= RACKS || to >= RACKS)
+            return;
+        var inventory = player.getInventory();
+        var moved = inventory.getItem(from);
+        inventory.setItem(from, inventory.getItem(to));
+        inventory.setItem(to, moved);
+        int selected = inventory.getSelectedSlot();
+        int follows = selected == from ? to : selected == to ? from : selected;
+        if (follows != selected)
+        {
+            inventory.setSelectedSlot(follows);
+            player.connection.send(new ClientboundSetHeldSlotPacket(follows));
+        }
+        player.containerMenu.broadcastChanges();
     }
 
     /**

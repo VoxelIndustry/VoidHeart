@@ -33,6 +33,7 @@ public class VoidArmorMenu extends AbstractContainerMenu
     private static final int PLACE             = 0;
     private static final int TAKE_TO_CURSOR    = 1;
     private static final int TAKE_TO_INVENTORY = 2;
+    private static final int SWAP_KEYS         = 3;
 
     public static final int MAIN_SLOTS  = 27;
     public static final int ALL_SLOTS   = 36;
@@ -136,6 +137,14 @@ public class VoidArmorMenu extends AbstractContainerMenu
         return button(toInventory ? TAKE_TO_INVENTORY : TAKE_TO_CURSOR, kind, x, y, 0) | (module.ordinal() + 1) << MODULE_SHIFT;
     }
 
+    /**
+     * Two of the frame's capabilities trade keys, counted from the first key after the racks'.
+     */
+    public static int swapKeysButton(int from, int to)
+    {
+        return SWAP_KEYS | (from & 15) << 4 | (to & 15) << 8;
+    }
+
     private static final int MODULE_SHIFT = 16;
 
     private static int button(int action, ArmorGridKind kind, int x, int y, int rotation)
@@ -160,6 +169,7 @@ public class VoidArmorMenu extends AbstractContainerMenu
         {
             case PLACE -> place(player, kind, x, y, rotation);
             case TAKE_TO_CURSOR, TAKE_TO_INVENTORY -> take(player, kind, x, y, action == TAKE_TO_INVENTORY, expected);
+            case SWAP_KEYS -> base != null && base.swapKeys(x, y);
             default -> false;
         };
         // The client already made the edit it asked for. Refused here, nothing changed to sync, so it would keep it: send back the cursor, the slots and

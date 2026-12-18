@@ -12,11 +12,15 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.voxelindustry.voidheart.client.armor.ArmorKeyPlates;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
 import net.voxelindustry.voidheart.common.content.apparatus.ComponentShape;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.ArmorGridKind;
 import net.voxelindustry.voidheart.common.content.armor.ArmorGrids;
+import net.voxelindustry.voidheart.common.content.armor.ArmorHotbar;
+import net.voxelindustry.voidheart.common.content.armor.ArmorKeys;
+import net.voxelindustry.voidheart.common.content.armor.ArmorKeys.Capability;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModuleItem;
 import net.voxelindustry.voidheart.common.content.armor.ArmorStats;
@@ -24,6 +28,7 @@ import net.voxelindustry.voidheart.common.content.armor.VoidArmorMenu;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -34,8 +39,8 @@ import static net.voxelindustry.voidheart.common.content.armor.VoidArmorLayout.*
 
 /**
  * The docked frame's grids over the player's inventory, cut in a slab of the knowledge repository's voidstone like the apparatus grid: the helm, the core
- * and the limbs each in a torn hole lit from below, the apparatus socket at the core's heart, the racks under the limbs, and under the helm the charge
- * beside the base's cell socket.
+ * and the limbs each in a torn hole lit from below, the apparatus socket at the core's heart, under the helm the charge beside the base's cell socket, and
+ * under them all the keys' row as the hotbar will read: the racks, then the capabilities' keys, which trade places when one is dragged onto another.
  * What the frame gives is on a tablet beside the inventory, and one whisper says what a click does.
  * <p>
  * A module is carried onto a grid like onto any slot, clicked there or dragged there from its slot, its shape following the cursor and turned with R, a
@@ -72,6 +77,8 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
     private static final int   GHOST_ALPHA    = 0xC0;
     private static final int   FITS_COLOR     = 0xFF7CE8D6;
     private static final int   VALUE_COLOR    = 0xFFEDE6FF;
+    private static final int   UNKEYED_RIM    = 0xFF6E2234;
+    private static final int   KEY_VEIL       = 0xA00B0810;
 
     private static final Identifier PANEL = Identifier.fromNamespaceAndPath(MODID, "dynamic/void_armor_panel");
 
@@ -81,6 +88,10 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
     private @Nullable Cell pressedCell;
     /** Whether the press still held picked a stack up from a slot, so letting go over a grid sets one there. */
     private boolean pressedOnSlot;
+    /** The capability whose key the press still held lifted, or -1, so letting go over another key trades their places. */
+    private int     pressedKey = -1;
+    private double  pressedKeyX;
+    private double  pressedKeyY;
 
     private record Cell(ArmorGridKind kind, int x, int y)
     {
@@ -225,11 +236,43 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
             rotation = (rotation + quarters) & 3;
     }
 
+    private List<Capability> arranged()
+    {
+        return ArmorHotbar.arranged(menu.frame());
+    }
+
+    /**
+     * The capability key under the cursor on the keys' row, counted from the first after the racks, or -1.
+     */
+    private int keyAt(double mouseX, double mouseY)
+    {
+        for (int i = 0; i < KEY_PLATES - ArmorBalance.RACKS; i++)
+        {
+            int x = leftPos + keyX(i) - 1;
+            int y = topPos + RACK_Y - 1;
+            if (mouseX >= x && mouseX < x + SLOT && mouseY >= y && mouseY < y + SLOT)
+                return i;
+        }
+        return -1;
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
     {
         pressedCell = null;
         pressedOnSlot = false;
+        pressedKey = -1;
+        int key = keyAt(event.x(), event.y());
+        if (key >= 0)
+        {
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && menu.getCarried().isEmpty() && key < arranged().size())
+            {
+                pressedKey = key;
+                pressedKeyX = event.x();
+                pressedKeyY = event.y();
+            }
+            return true;
+        }
         var cell = cellAt(event.x(), event.y());
         if (cell == null)
         {
@@ -265,6 +308,15 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
     @Override
     public boolean mouseReleased(MouseButtonEvent event)
     {
+        int fromKey = pressedKey;
+        pressedKey = -1;
+        if (fromKey >= 0)
+        {
+            int key = keyAt(event.x(), event.y());
+            if (key >= 0 && key != fromKey && key < arranged().size())
+                press(VoidArmorMenu.swapKeysButton(fromKey, key));
+            return true;
+        }
         var fromCell = pressedCell;
         boolean fromSlot = pressedOnSlot;
         pressedCell = null;
@@ -343,10 +395,28 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
 
         for (int rack = 0; rack < ArmorBalance.RACKS; rack++)
             if (!menu.slots.get(VoidArmorMenu.FIRST_RACK + rack).hasItem())
-            {
-                var key = String.valueOf(rack + 1);
-                graphics.text(font, key, leftPos + RACK_X + rack * SLOT + (16 - font.width(key)) / 2 + 1, topPos + RACK_Y + 4, RACK_KEY_COLOR, false);
-            }
+                keyNumber(graphics, RACK_X + rack * SLOT, rack);
+
+        // The capabilities' keys follow the racks as on the hotbar; past the last key, any the frame has no key left for sit veiled in a rose rim
+        int capabilities = arranged().size();
+        for (int i = 0; i < KEY_PLATES - ArmorBalance.RACKS; i++)
+        {
+            boolean keyed = i < ArmorKeys.KEYS;
+            if (!keyed && i >= capabilities)
+                continue;
+            int x = leftPos + keyX(i) - 1;
+            int y = topPos + RACK_Y - 1;
+            graphics.fill(x, y, x + SLOT, y + SLOT, SLOT_BACK);
+            graphics.outline(x, y, SLOT, SLOT, keyed ? CELL_LINE : UNKEYED_RIM);
+            if (keyed && i >= capabilities)
+                keyNumber(graphics, keyX(i), ArmorBalance.RACKS + i);
+        }
+    }
+
+    private void keyNumber(GuiGraphicsExtractor graphics, int x, int index)
+    {
+        var key = String.valueOf(index + 1);
+        graphics.text(font, key, leftPos + x + (16 - font.width(key)) / 2 + 1, topPos + RACK_Y + 4, RACK_KEY_COLOR, false);
     }
 
     @Override
@@ -358,6 +428,7 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
             var label = Component.translatable(MODID + ".void_armor_screen.grid." + kind.key()).getString();
             graphics.text(font, label, wellX(kind) + (wellW(kind) - font.width(label)) / 2, LABEL_Y, MUTED_COLOR, false);
         }
+        graphics.text(font, Component.translatable(MODID + ".void_armor_screen.keys"), PAD, RACK_Y + 4, MUTED_COLOR, false);
         var charge = Component.translatable(MODID + ".void_armor_screen.charge").getString();
         graphics.text(font, charge, HELM_X + (wellW(ArmorGridKind.HELM) - font.width(charge)) / 2, CHARGE_LABEL_Y, MUTED_COLOR, false);
     }
@@ -369,6 +440,7 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
         var grids = menu.grids();
         var stats = grids.stats();
         extractPieces(graphics, grids, mouseX, mouseY);
+        extractKeys(graphics, mouseX, mouseY);
         extractCharge(graphics, stats);
         extractStats(graphics, stats);
         extractWhisper(graphics, grids, mouseX, mouseY);
@@ -383,6 +455,35 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
     {
         if (held() == null || cellAt(mouseX, mouseY) == null)
             super.extractCarriedItem(graphics, mouseX, mouseY);
+    }
+
+    /**
+     * The capabilities on their keys, the one a press lifted following the cursor with the key it would trade places with rimmed, and the name of the one
+     * under the cursor.
+     */
+    private void extractKeys(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        var arranged = arranged();
+        boolean dragging = pressedKey >= 0 && pressedKey < arranged.size()
+                           && Math.abs(mouseX - pressedKeyX) + Math.abs(mouseY - pressedKeyY) > 2;
+        for (int i = 0; i < arranged.size() && i < KEY_PLATES - ArmorBalance.RACKS; i++)
+        {
+            int x = leftPos + keyX(i);
+            int y = topPos + RACK_Y;
+            ArmorKeyPlates.extract(graphics, arranged.get(i), x, y);
+            if (i >= ArmorKeys.KEYS || dragging && i == pressedKey)
+                graphics.fill(x, y, x + 16, y + 16, KEY_VEIL);
+        }
+
+        int hovered = keyAt(mouseX, mouseY);
+        if (dragging)
+        {
+            if (hovered >= 0 && hovered != pressedKey && hovered < arranged.size())
+                graphics.outline(leftPos + keyX(hovered) - 1, topPos + RACK_Y - 1, SLOT, SLOT, FITS_COLOR);
+            ArmorKeyPlates.extract(graphics, arranged.get(pressedKey), mouseX - 8, mouseY - 8);
+        }
+        else if (pressedKey < 0 && menu.getCarried().isEmpty() && hovered >= 0 && hovered < arranged.size())
+            ResearchScreen.wrappedTooltip(graphics, font, ArmorKeyPlates.icon(arranged.get(hovered)).getHoverName(), mouseX, mouseY);
     }
 
     private void extractPieces(GuiGraphicsExtractor graphics, ArmorGrids grids, int mouseX, int mouseY)
@@ -571,6 +672,14 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
             text = Component.translatable(MODID + ".void_armor_screen.whisper.take");
         else if (cell != null)
             text = Component.translatable(MODID + ".void_armor_screen.whisper.grid." + cell.kind().key());
+        // The plates past the last key only show while a capability sits on them
+        else if (keyAt(mouseX, mouseY) >= ArmorKeys.KEYS && keyAt(mouseX, mouseY) < arranged().size())
+        {
+            text = Component.translatable(MODID + ".void_armor_screen.whisper.unkeyed");
+            color = LACK_COLOR;
+        }
+        else if (keyAt(mouseX, mouseY) >= 0 && keyAt(mouseX, mouseY) < ArmorKeys.KEYS)
+            text = Component.translatable(MODID + ".void_armor_screen.whisper.key");
         else if (hoveredSlot != null && hoveredSlot.index == VoidArmorMenu.CELL)
             text = Component.translatable(MODID + ".void_armor_screen.whisper.cell");
         else if (hoveredSlot != null && hoveredSlot.index == VoidArmorMenu.SOCKET)
@@ -600,6 +709,14 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
     public int[] cellCenter(ArmorGridKind kind, int cellX, int cellY)
     {
         return new int[] { screenGridX(kind) + cellX * CELL + CELL / 2, screenGridY(kind) + cellY * CELL + CELL / 2 };
+    }
+
+    /**
+     * The middle of a capability's key on the keys' row, counted from the first after the racks, for tests to aim at.
+     */
+    public int[] keyCenter(int index)
+    {
+        return new int[] { leftPos + keyX(index) + 8, topPos + RACK_Y + 8 };
     }
 
     /**
