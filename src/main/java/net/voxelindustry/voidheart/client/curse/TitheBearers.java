@@ -32,7 +32,8 @@ public final class TitheBearers
 
     public static void register()
     {
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
+        // A disconnect may come off the client thread, where the tick and render walk the bearers
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(TitheBearers::clear));
         ClientTickEvents.END_CLIENT_TICK.register(TitheBearers::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(TitheBearers::collectSubmits);
     }

@@ -78,6 +78,7 @@
       "net.voxelindustry.voidheart.gametest.RaptureClientTest",
       "net.voxelindustry.voidheart.gametest.VigilClientTest",
       "net.voxelindustry.voidheart.gametest.TitheClientTest",
+      "net.voxelindustry.voidheart.gametest.TitheTerrainClientTest",
       "net.voxelindustry.voidheart.gametest.PsalmClientTest",
       "net.voxelindustry.voidheart.gametest.HymnClientTest",
       "net.voxelindustry.voidheart.gametest.KnellClientTest",
