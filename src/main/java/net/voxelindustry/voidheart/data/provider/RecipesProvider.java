@@ -509,6 +509,11 @@ public class RecipesProvider extends FabricRecipeProvider
                     VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
                     VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD, VoidHeartItems.VOID_PEARL);
 
+            // A veil woven wider, with more of the ink and plate to hold it open around a Void Armor frame
+            offerAltarRecipe("wraith_pall", new ItemStack(VoidHeartItems.WRAITH_PALL), VoidHeartItems.WRAITH_VEIL,
+                    VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK, VoidHeartItems.WRAITH_INK,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, Items.PHANTOM_MEMBRANE, Items.PHANTOM_MEMBRANE);
+
             // A cage around folded memoriam, to hold what a pearl presses into matter
             offerAltarRecipe("boundless_vessel", new ItemStack(CoalescenceContent.BOUNDLESS_VESSEL),
                     BoundlessContent.BOUNDLESS_MEMORIAM,
