@@ -58,10 +58,10 @@ public class RavenousRelayTile extends TileBase
     private static final int STRAND_TICKS = 20;
 
     /**
-     * Strand growth ticks, current then previous, keyed by the other end of the strand.
+     * Strands keyed by the other end of the strand.
      */
-    private final Map<BlockPos, int[]> incomingStrands = new HashMap<>();
-    private final Map<BlockPos, int[]> outgoingStrands = new HashMap<>();
+    private final Map<BlockPos, StrandSegments> incomingStrands = new HashMap<>();
+    private final Map<BlockPos, StrandSegments> outgoingStrands = new HashMap<>();
     private static final int OBSTRUCTION_RECHECK_TICKS = 10;
     // Where each severed link meets what cuts it, looked up again now and then as blocks change
     private final Map<BlockPos, Vec3> obstructions = new HashMap<>();
@@ -305,7 +305,7 @@ public class RavenousRelayTile extends TileBase
     }
 
     /**
-     * Strands grow toward the end they feed while essence flows through them, then retract once it stops.
+     * Strands grow toward the end they feed while essence flows through them, then run on into it once it stops.
      */
     private void tickStrands()
     {
@@ -316,28 +316,16 @@ public class RavenousRelayTile extends TileBase
         tickStrands(outgoingStrands, flowTargets);
     }
 
-    private static void tickStrands(Map<BlockPos, int[]> strands, List<BlockPos> active)
+    private static void tickStrands(Map<BlockPos, StrandSegments> strands, List<BlockPos> active)
     {
         for (var pos : active)
-            strands.computeIfAbsent(pos, key -> new int[2]);
+            strands.computeIfAbsent(pos, key -> new StrandSegments(STRAND_TICKS));
 
-        var iterator = strands.entrySet().iterator();
-        while (iterator.hasNext())
-        {
-            var entry = iterator.next();
-            var ticks = entry.getValue();
-            ticks[1] = ticks[0];
-            if (active.contains(entry.getKey()))
-                ticks[0] = Math.min(STRAND_TICKS, ticks[0] + 1);
-            else if (ticks[0] > 0)
-                ticks[0]--;
-            else
-                iterator.remove();
-        }
+        strands.entrySet().removeIf(entry -> !entry.getValue().tick(active.contains(entry.getKey())));
     }
 
     /**
-     * @return growth of the strands from each collector drained, 0 when retracted and 1 when they reach this relay
+     * @return the strands from each collector drained, their stretches running toward this relay
      */
     public Map<BlockPos, Link> getIncomingStrands(float partialTicks)
     {
@@ -345,7 +333,7 @@ public class RavenousRelayTile extends TileBase
     }
 
     /**
-     * @return growth of the strands toward each relay or storage fed, 0 when retracted and 1 when they reach it
+     * @return the strands toward each relay or storage fed, their stretches running toward it
      */
     public Map<BlockPos, Link> getOutgoingStrands(float partialTicks)
     {
@@ -353,22 +341,37 @@ public class RavenousRelayTile extends TileBase
     }
 
     /**
-     * @param growth 0 when retracted, 1 when reaching the other end
-     * @param active whether essence still flows, a link no longer active fades from its source toward its target
+     * @param segments the stretches of essence along the strand, oldest first: one grows from the source while essence flows, and those cut loose when
+     *                 it stopped run on into the target
      */
-    public record Link(float growth, boolean active)
+    public record Link(List<StrandSegments.Segment> segments)
     {
+        /**
+         * @return whether essence still flows along the strand
+         */
+        public boolean active()
+        {
+            return !segments.isEmpty() && segments.getLast().live();
+        }
+
+        /**
+         * @return how far the flowing stretch has grown, 0 at the source and 1 reaching the target, or 0 when nothing flows
+         */
+        public float growth()
+        {
+            return active() ? segments.getLast().head() : 0;
+        }
     }
 
-    private static Map<BlockPos, Link> strandGrowths(Map<BlockPos, int[]> strands, float partialTicks)
+    private static Map<BlockPos, Link> strandGrowths(Map<BlockPos, StrandSegments> strands, float partialTicks)
     {
         var growths = new HashMap<BlockPos, Link>();
-        strands.forEach((pos, ticks) -> growths.put(pos, new Link(Mth.lerp(partialTicks, ticks[1], ticks[0]) / STRAND_TICKS, ticks[0] >= ticks[1] && ticks[0] > 0)));
+        strands.forEach((pos, strand) -> growths.put(pos, new Link(strand.segments(partialTicks))));
         return growths;
     }
 
     /**
-     * Aspect of the strands, kept while they retract after the flow stopped.
+     * Aspect of the strands, kept while they run on into what they fed after the flow stopped.
      */
     public EssenceType getDisplayedAspect()
     {

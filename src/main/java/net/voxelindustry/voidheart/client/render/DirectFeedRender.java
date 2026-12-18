@@ -8,12 +8,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.essence.DirectFeed;
 import net.voxelindustry.voidheart.common.content.essence.EssenceRegistry;
 import net.voxelindustry.voidheart.common.content.essence.EssenceType;
-import net.voxelindustry.voidheart.common.content.essence.RavenousRelayTile;
+import net.voxelindustry.voidheart.common.content.essence.StrandSegments;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,7 +21,7 @@ import java.util.Map;
 
 /**
  * Beams from a collector or store straight into a machine it feeds with no relay between, drawn as a relay's are: grown from the source while essence
- * flows, faded toward the machine once it stops.
+ * flows, run on into the machine once it stops.
  */
 public final class DirectFeedRender
 {
@@ -36,10 +35,9 @@ public final class DirectFeedRender
 
     private static final class Strand
     {
+        final StrandSegments segments = new StrandSegments(GROW_TICKS);
         EssenceType aspect;
         boolean     flowing;
-        int         ticks;
-        int         previous;
 
         Strand(EssenceType aspect)
         {
@@ -88,18 +86,7 @@ public final class DirectFeedRender
         if (minecraft.level == null || minecraft.isPaused())
             return;
 
-        var iterator = STRANDS.values().iterator();
-        while (iterator.hasNext())
-        {
-            var strand = iterator.next();
-            strand.previous = strand.ticks;
-            if (strand.flowing)
-                strand.ticks = Math.min(GROW_TICKS, strand.ticks + 1);
-            else if (strand.ticks > 0)
-                strand.ticks--;
-            else
-                iterator.remove();
-        }
+        STRANDS.values().removeIf(strand -> !strand.segments.tick(strand.flowing));
     }
 
     /**
@@ -138,14 +125,15 @@ public final class DirectFeedRender
             var source = key.source();
             if (Vec3.atCenterOf(source).distanceToSqr(camera) > DRAW_DISTANCE * DRAW_DISTANCE || !level.isLoaded(source) || !level.isLoaded(key.target()))
                 return;
-            var link = new RavenousRelayTile.Link(Mth.lerp(partialTicks, strand.previous, strand.ticks) / GROW_TICKS,
-                    strand.ticks >= strand.previous && strand.ticks > 0);
-            var local = RavenousRelayRender.toward(level, source, RavenousRelayRender.inset(level, source), key.target(), link,
-                    VoidBeamRender.aspectColor(strand.aspect));
             // Moved from the source's corner to the camera in double, so the beam holds still far from the world origin
             var offset = new Vec3(source.getX() - camera.x, source.getY() - camera.y, source.getZ() - camera.z);
-            beams.add(new RelayBeamRender.Beam(local.source().add(offset), local.target().add(offset), local.growth(), local.active(), local.color(),
-                    local.intake()));
+            for (var segment : strand.segments.segments(partialTicks))
+            {
+                var local = RavenousRelayRender.toward(level, source, RavenousRelayRender.inset(level, source), key.target(), segment,
+                        VoidBeamRender.aspectColor(strand.aspect));
+                beams.add(new RelayBeamRender.Beam(local.source().add(offset), local.target().add(offset), local.tail(), local.head(), local.live(),
+                        local.color(), local.intake()));
+            }
         });
         if (beams.isEmpty())
             return;

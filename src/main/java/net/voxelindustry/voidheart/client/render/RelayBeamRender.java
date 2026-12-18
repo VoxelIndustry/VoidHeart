@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.essence.RelayNetwork;
+import net.voxelindustry.voidheart.common.content.essence.StrandSegments;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -71,15 +72,16 @@ public final class RelayBeamRender
     /**
      * @param source where essence comes from, the beam already set off its surface
      * @param target where essence goes, the beam already set off its surface; the body's centre for an intake
-     * @param growth 0 when retracted into the source, 1 when reaching the target
-     * @param active whether essence still flows: a beam no longer active fades from its source toward its target
+     * @param tail   where the beam's back end is, 0 at the source and 1 at the target
+     * @param head   where the beam's front end is, 0 at the source and 1 at the target
+     * @param live   whether essence still flows into it: a beam cut loose runs on, its tail after its head, into the target
      * @param intake when not null, the beam splits short of the target and sinks into it as threads
      */
-    public record Beam(Vec3 source, Vec3 target, float growth, boolean active, int color, @Nullable Intake intake)
+    public record Beam(Vec3 source, Vec3 target, float tail, float head, boolean live, int color, @Nullable Intake intake)
     {
-        public Beam(Vec3 source, Vec3 target, float growth, boolean active, int color)
+        public Beam(Vec3 source, Vec3 target, StrandSegments.Segment segment, int color, @Nullable Intake intake)
         {
-            this(source, target, growth, active, color, null);
+            this(source, target, segment.tail(), segment.head(), segment.live(), color, intake);
         }
     }
 
@@ -121,18 +123,17 @@ public final class RelayBeamRender
 
     public static void render(PoseStack.Pose pose, VertexConsumer buffer, Beam beam, float time)
     {
-        if (beam.growth() <= 0)
+        var tail = Mth.clamp(beam.tail(), 0F, 1F);
+        var head = Mth.clamp(beam.head(), 0F, 1F);
+        if (head <= tail)
             return;
-        var growth = Mth.clamp(beam.growth(), 0F, 1F);
         var pulse = (time / PULSE_PERIOD) % 1F;
-        var formed = beam.active() && growth >= 1;
+        var formed = beam.live() && tail <= 0 && head >= 1;
 
         var intake = beam.intake();
         if (intake == null)
         {
-            var from = beam.active() ? 0 : 1 - growth;
-            var to = beam.active() ? growth : 1;
-            trunk(pose, buffer, beam.color(), beam.source(), beam.target(), from, to, true, formed ? pulse : -1, time);
+            trunk(pose, buffer, beam.color(), beam.source(), beam.target(), tail, head, true, formed ? pulse : -1, time);
             return;
         }
 
@@ -172,25 +173,14 @@ public final class RelayBeamRender
 
         // Growth runs over the beam and then its threads, by their lengths, so the threads grow on once the beam reaches the split
         var trunkShare = trunkLength / (trunkLength + threadLength);
-        float trunkFrom, trunkTo, threadFrom, threadTo;
-        if (beam.active())
-        {
-            trunkFrom = 0;
-            trunkTo = Math.min(1, growth / trunkShare);
-            threadFrom = 0;
-            threadTo = Mth.clamp((growth - trunkShare) / (1 - trunkShare), 0F, 1F);
-        }
-        else
-        {
-            trunkFrom = Math.min(1, (1 - growth) / trunkShare);
-            trunkTo = 1;
-            threadFrom = Mth.clamp((1 - growth - trunkShare) / (1 - trunkShare), 0F, 1F);
-            threadTo = 1;
-        }
+        var trunkFrom = Math.min(1, tail / trunkShare);
+        var trunkTo = Math.min(1, head / trunkShare);
+        var threadFrom = Mth.clamp((tail - trunkShare) / (1 - trunkShare), 0F, 1F);
+        var threadTo = Mth.clamp((head - trunkShare) / (1 - trunkShare), 0F, 1F);
 
-        if (trunkFrom < 1)
+        if (trunkFrom < trunkTo)
             trunk(pose, buffer, beam.color(), beam.source(), split, trunkFrom, trunkTo, trunkTo < 1, formed ? pulse : -1, time);
-        if (threadTo > 0 && threadFrom < 1)
+        if (threadFrom < threadTo)
         {
             var threadPulse = formed && pulse < THREAD_PULSE ? pulse / THREAD_PULSE : -1;
             for (var i = 0; i < intake.threads(); i++)
@@ -276,7 +266,8 @@ public final class RelayBeamRender
         var face = intake.face();
         if (face != null)
         {
-            p1 = split.add(direction.scale(THREAD_CARRY * 0.5)).add(face.normal().scale(-THREAD_CARRY * 0.5));
+            // Leaving along the beam's line, so the threads run on from it unbroken however sharply they then turn down onto the face
+            p1 = split.add(direction.scale(THREAD_CARRY * 0.5));
             // Spread round the face's middle, each thread coming straight down onto it
             var radius = FACE_RING + FACE_RING_JITTER * (RavenousCollectorRender.PlasmaLoopLayer.noise(intake.seed(), index, 0, 2) * 2 - 1);
             var landing = center.add(face.halfU().scale(radius * Mth.cos(around))).add(face.halfV().scale(radius * Mth.sin(around)));
@@ -293,6 +284,16 @@ public final class RelayBeamRender
         var steps = Math.max(2, Mth.ceil(THREAD_STEPS * (to - from)));
         float[][] previousCore = null;
         float[][] previousGlow = null;
+        // The bands start as the beam's lie and are carried round the bend, rather than set afresh at each piece, where they would spin as the thread
+        // turns toward the vertical and part from the beam at the split. They are carried over fixed pieces from the split, so their lie at a point
+        // never hangs on how much of the thread is drawn, and a thread draining into the body or growing out of the split doesn't twist as it goes
+        var carriedSides = new Vec3[THREAD_STEPS + 1];
+        var carriedSide = VoidBeamRender.sideOf(direction);
+        for (var k = 0; k <= THREAD_STEPS; k++)
+        {
+            carriedSide = carrySide(carriedSide, threadTangent(p0, p1, p2, p3, k / (float) THREAD_STEPS, direction));
+            carriedSides[k] = carriedSide;
+        }
         for (var i = 0; i <= steps; i++)
         {
             var u = Mth.lerp(i / (float) steps, from, to);
@@ -301,9 +302,8 @@ public final class RelayBeamRender
                     .add(p1.scale(3 * inverse * inverse * u))
                     .add(p2.scale(3 * inverse * u * u))
                     .add(p3.scale(u * u * u));
-            var tangent = p1.subtract(p0).scale(inverse * inverse)
-                    .add(p2.subtract(p1).scale(2 * inverse * u))
-                    .add(p3.subtract(p2).scale(u * u));
+            var tangent = threadTangent(p0, p1, p2, p3, u, direction);
+            var bandSide = carrySide(carriedSides[Mth.clamp(Mth.floor(u * THREAD_STEPS), 0, THREAD_STEPS)], tangent);
 
             var offset = (u - pulse) * length / THREAD_PULSE_LENGTH;
             var swell = pulse >= 0 ? (float) Math.exp(-offset * offset) : 0;
@@ -326,8 +326,8 @@ public final class RelayBeamRender
             var coreAlpha = stacked(Math.min(1, CORE_ALPHA + PULSE_GLOW * swell), intake.threads(), parted) * taper;
             var glowAlpha = stacked(GLOW_ALPHA + PULSE_GLOW * 0.5F * swell, intake.threads(), parted) * taper;
 
-            var core = VoidBeamRender.crossedSection(point, tangent, CORE_HALF_WIDTH * width, coreAlpha, v);
-            var glow = VoidBeamRender.crossedSection(point, tangent, GLOW_HALF_WIDTH * width, glowAlpha, v * 0.5F);
+            var core = VoidBeamRender.crossedSection(point, tangent, bandSide, CORE_HALF_WIDTH * width, coreAlpha, v);
+            var glow = VoidBeamRender.crossedSection(point, tangent, bandSide, GLOW_HALF_WIDTH * width, glowAlpha, v * 0.5F);
             if (previousCore != null)
             {
                 VoidBeamRender.crossedStrip(pose, buffer, color, previousGlow, glow);
@@ -336,5 +336,26 @@ public final class RelayBeamRender
             previousCore = core;
             previousGlow = glow;
         }
+    }
+
+    /**
+     * The thread's unit direction at a point along its cubic curve, the beam's where the curve stalls.
+     */
+    private static Vec3 threadTangent(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float u, Vec3 direction)
+    {
+        var inverse = 1 - u;
+        var tangent = p1.subtract(p0).scale(inverse * inverse)
+                .add(p2.subtract(p1).scale(2 * inverse * u))
+                .add(p3.subtract(p2).scale(u * u));
+        return tangent.lengthSqr() < 1.0E-8 ? direction : tangent.normalize();
+    }
+
+    /**
+     * A band's side carried onto a new direction: turned square to it by the least turn, or set afresh should it lie along it.
+     */
+    private static Vec3 carrySide(Vec3 side, Vec3 tangent)
+    {
+        var carried = side.subtract(tangent.scale(side.dot(tangent)));
+        return carried.lengthSqr() < 1.0E-6 ? VoidBeamRender.sideOf(tangent) : carried.normalize();
     }
 }
