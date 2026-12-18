@@ -164,7 +164,11 @@ public final class DirectFeed
             var from = new HashMap<BlockPos, BlockPos>();
             for (var pos : source.positions())
             {
-                machinesSeen(level, sights.get(pos), pos, aspect).forEach((target, receiver) ->
+                // Gone since it was gathered, when feeding a machine set off its block's unloading
+                var sight = sights.get(pos);
+                if (sight == null)
+                    continue;
+                machinesSeen(level, sight, pos, aspect).forEach((target, receiver) ->
                 {
                     if (machines.putIfAbsent(target, receiver) == null)
                         from.put(target, pos);
@@ -183,6 +187,9 @@ public final class DirectFeed
             for (var i = 0; i < shares.length; i++)
             {
                 var machine = machines.get(targets.get(i));
+                // Unloaded since it was seen, when feeding another set off its block's unloading: what it took would be lost with it
+                if (machine instanceof BlockEntity tile && tile.isRemoved())
+                    continue;
                 // Room is asked again, since feeding one machine can fill another that shares it, such as two intakes before one wound
                 var share = Math.min(shares[i], machine.spaceFor(aspect));
                 if (share <= 0)
@@ -211,16 +218,15 @@ public final class DirectFeed
     {
         var sources = new ArrayList<Source>();
         var pools = new HashMap<List<Object>, Source>();
-        var iterator = sights.keySet().iterator();
-        while (iterator.hasNext())
+        // Walked over a copy: looking a tile up can create it, and its load adds a source to the map being walked
+        for (var pos : List.copyOf(sights.keySet()))
         {
-            var pos = iterator.next();
             if (!level.isLoaded(pos))
                 continue;
             var tile = level.getBlockEntity(pos);
             if (tile == null || tile.isRemoved() || !isSource(tile))
             {
-                iterator.remove();
+                sights.remove(pos);
                 continue;
             }
 
@@ -304,14 +310,14 @@ public final class DirectFeed
         if (sights == null)
             return stores;
         // Only the tiles in range can see it, so the level's other sources are never visited
-        RelayNetwork.forEachTileInRange(level, target, RavenousRelayTile.RANGE, tile ->
+        for (var tile : tilesInRange(level, target))
         {
             var pos = tile.getBlockPos();
             var sight = sights.get(pos);
-            if (sight != null && !pos.equals(target) && tile instanceof IEssenceReceiver store && store.isStore() && store.linkable()
+            if (sight != null && !tile.isRemoved() && !pos.equals(target) && tile instanceof IEssenceReceiver store && store.isStore() && store.linkable()
                     && seen(level, sight, pos).contains(target))
                 stores.put(pos.immutable(), store);
-        });
+        }
         return stores;
     }
 
@@ -341,15 +347,25 @@ public final class DirectFeed
         var sights = SOURCES.get(level);
         if (sights == null)
             return collectors;
-        RelayNetwork.forEachTileInRange(level, target, RavenousRelayTile.RANGE, tile ->
+        for (var tile : tilesInRange(level, target))
         {
             var sight = sights.get(tile.getBlockPos());
             // A collector a Shatter Forge waits on gives nothing straight, so it is not counted on
-            if (sight != null && tile instanceof RavenousCollectorTile collector && collector.storage().type() == aspect && !collector.isFed()
-                    && seen(level, sight, tile.getBlockPos()).contains(target))
+            if (sight != null && !tile.isRemoved() && tile instanceof RavenousCollectorTile collector && collector.storage().type() == aspect
+                    && !collector.isFed() && seen(level, sight, tile.getBlockPos()).contains(target))
                 collectors.add(collector);
-        });
+        }
         return collectors;
+    }
+
+    /**
+     * The tiles within a relay's range, gathered before any is looked at: looking again can create a tile in a chunk whose tiles are being walked.
+     */
+    private static List<BlockEntity> tilesInRange(Level level, BlockPos target)
+    {
+        var tiles = new ArrayList<BlockEntity>();
+        RelayNetwork.forEachTileInRange(level, target, RavenousRelayTile.RANGE, tiles::add);
+        return tiles;
     }
 
     /**
