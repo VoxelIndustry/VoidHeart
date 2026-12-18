@@ -19,6 +19,7 @@ import net.voxelindustry.voidheart.common.content.rune.FrameRunes;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -69,6 +70,21 @@ public final class ArmorHotbar
     public static boolean locked(Player player, int slot)
     {
         return (Inventory.isHotbarSlot(slot) || slot == OFFHAND) && ArmorWear.wearing(player);
+    }
+
+    /**
+     * What a wearer reaches into their pack for, since their hands hold only the racks: the first stack past the hotbar that is wanted, or an empty one
+     * when they don't wear the frame or carry none. Using up the stack given uses it up in the pack.
+     */
+    public static ItemStack fromPack(Player player, Predicate<ItemStack> wanted)
+    {
+        if (!ArmorWear.wearing(player))
+            return ItemStack.EMPTY;
+        var items = player.getInventory().getNonEquipmentItems();
+        for (int i = Inventory.getSelectionSize(); i < items.size(); i++)
+            if (!items.get(i).isEmpty() && wanted.test(items.get(i)))
+                return items.get(i);
+        return ItemStack.EMPTY;
     }
 
     /**

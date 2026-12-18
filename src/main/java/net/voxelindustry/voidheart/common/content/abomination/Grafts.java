@@ -176,23 +176,30 @@ public final class Grafts
             return false;
         var yield = graft.expressed(Locus.YIELD);
         net.minecraft.world.item.ItemStack given;
+        var bottle = net.minecraft.world.item.ItemStack.EMPTY;
         if (yield == Allele.FRUIT && held.isEmpty())
             given = net.voxelindustry.voidheart.common.content.glebe.GlebeFruitItem.of(graft);
-        else if (yield == Allele.SAP && held.is(net.minecraft.world.item.Items.GLASS_BOTTLE))
-        {
-            held.consume(1, player);
+        else if (yield == Allele.SAP && !(bottle = bottle(player, held)).isEmpty())
             given = new net.minecraft.world.item.ItemStack(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP);
-        }
         else
             return false;
         if (!player.level().isClientSide())
         {
+            if (!bottle.isEmpty())
+                bottle.consume(1, player);
             body.setGraftRipe(false);
             if (!player.getInventory().add(given))
                 player.spawnAtLocation((ServerLevel) player.level(), given);
             body.playSound(yield == Allele.FRUIT ? net.minecraft.sounds.SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES : net.minecraft.sounds.SoundEvents.BOTTLE_FILL, 1, 1);
         }
         return true;
+    }
+
+    /** The bottle sap is taken in: the one held, or one from a Void Armor wearer's pack, since their hands hold only its racks. */
+    private static net.minecraft.world.item.ItemStack bottle(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack held)
+    {
+        return held.is(net.minecraft.world.item.Items.GLASS_BOTTLE) ? held
+                : net.voxelindustry.voidheart.common.content.armor.ArmorHotbar.fromPack(player, carried -> carried.is(net.minecraft.world.item.Items.GLASS_BOTTLE));
     }
 
     /** A Spores graft puffs its temper over what stands round its body when it is struck. */

@@ -230,7 +230,40 @@ public class AbominationGraftClientTest implements FabricClientGameTest
             expect(player.getInventory().contains(new ItemStack(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP)),
                     "Expected the sap bottled");
             player.getInventory().clearContent();
+
+            // A Void Armor's wearer holds only its racks, so the bottle comes from their pack
+            player.getInventory().setItem(20, new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE, 2));
+            var frame = new ItemStack(net.voxelindustry.voidheart.common.content.armor.VoidArmorContent.VOID_ARMOR);
+            frame.set(net.voxelindustry.voidheart.common.content.armor.VoidArmorContent.ARMOR_GRIDS,
+                    net.voxelindustry.voidheart.common.content.armor.ArmorGrids.EMPTY.with(net.voxelindustry.voidheart.common.content.armor.ArmorGridKind.CORE,
+                            new net.voxelindustry.voidheart.common.content.armor.ArmorGrids.Placement(
+                                    net.voxelindustry.voidheart.common.content.armor.ArmorModule.BATTERY_CELL, 0, 0, 0)));
+            net.voxelindustry.voidheart.common.content.armor.ArmorWear.stepIn(player, frame, player.position());
         });
+        // In survival, so the bottle is used up
+        server.runCommand("gamemode survival @a");
+        ripen(context, server, sapped);
+        // Clicks are refused while the frame closes, so wait until it is on
+        waitFor(context, server, net.voxelindustry.voidheart.common.content.armor.ArmorBalance.STEP_IN_TICKS + 20, "Expected the frame closed round its wearer",
+                minecraft ->
+                {
+                    var worn = net.voxelindustry.voidheart.common.content.armor.ArmorWear.worn(player(minecraft));
+                    return worn != null && worn.phase() == net.voxelindustry.voidheart.common.content.armor.WornArmor.Phase.WORN;
+                });
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            player.interactOn(body(minecraft, sapped), InteractionHand.MAIN_HAND, body(minecraft, sapped).position());
+            expect(player.getInventory().contains(new ItemStack(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.GLEBE_SAP)),
+                    "Expected a wearer to bottle the sap from their pack");
+            expect(player.getInventory().getItem(20).getCount() == 1, "Expected one bottle taken from the pack, left "
+                    + player.getInventory().getItem(20).getCount());
+            net.voxelindustry.voidheart.common.content.armor.ArmorWear.stepOut(player);
+            player.level().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.voxelindustry.voidheart.common.content.armor.ParkedArmor.class),
+                    parked -> true).forEach(net.minecraft.world.entity.Entity::discard);
+            player.getInventory().clearContent();
+        });
+        server.runCommand("gamemode creative @a");
         release(context, server);
 
         // Spores of a snaring strain, puffed when struck

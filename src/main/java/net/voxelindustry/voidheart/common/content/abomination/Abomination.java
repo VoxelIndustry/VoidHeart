@@ -51,6 +51,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.armor.ArmorHotbar;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimeTile;
 import net.voxelindustry.voidheart.common.content.abomination.chime.WindChimes;
 import net.voxelindustry.voidheart.common.content.abomination.graven.GravenHide;
@@ -1607,13 +1608,18 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         if (!answersTo(player))
             return super.mobInteract(player, hand);
 
-        if (design.form() == FrameForm.METAL && stack.is(AbominationContent.LISTLESS_LEAD_NUGGET) && getHealth() < getMaxHealth())
+        // A Void Armor's wearer holds only its racks, so the frame reaches into their pack for a nugget, unless they sneak to ask how it stands
+        var nugget = design.form() != FrameForm.METAL || getHealth() >= getMaxHealth() ? ItemStack.EMPTY
+                : stack.is(AbominationContent.LISTLESS_LEAD_NUGGET) ? stack
+                : player.isSecondaryUseActive() ? ItemStack.EMPTY
+                : ArmorHotbar.fromPack(player, carried -> carried.is(AbominationContent.LISTLESS_LEAD_NUGGET));
+        if (!nugget.isEmpty())
         {
             if (!level().isClientSide())
             {
                 entityData.set(DATA_PATCHED, Wounds.patchedAfter(patched(), getHealth(), getMaxHealth()));
                 heal((float) (getMaxHealth() * AbominationBalance.METAL_PATCH));
-                stack.consume(1, player);
+                nugget.consume(1, player);
                 playSound(SoundEvents.IRON_GOLEM_REPAIR, 1, 0.8F + random.nextFloat() * 0.3F);
             }
             return InteractionResult.SUCCESS;
