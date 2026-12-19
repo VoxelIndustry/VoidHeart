@@ -66,6 +66,7 @@
     "MixinEntityOarTide",
     "MixinLivingEntityOarStride",
     "MixinLivingEntityRimeGlaze",
+    "MixinLivingEntityBloodless",
     "MixinLivingEntitySnufferShade",
     "MixinLivingEntityBatonBeat",
     "MixinPlayerBloodWading",
