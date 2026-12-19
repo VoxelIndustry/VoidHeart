@@ -53,6 +53,8 @@ import net.voxelindustry.voidheart.common.world.underway.UnderwayUnitKind;
 import java.util.List;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
+import net.voxelindustry.voidheart.common.content.underway.JamFields;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayTools;
 
 /**
  * The security of a fort's entry level: its units are posted once as the fort generates and sleep, an eye that makes out a visitor sounds the alarm and wakes the emergency circuit, the gun behind a slit fires down its gallery and is only wrecked from behind, a rubrum cell set in the cabinet with a real click wakes the rest and lets a shutter rise, and the level is secured once every unit is a wreck.
@@ -119,6 +121,10 @@ public class UnderwaySecurityClientTest implements FabricClientGameTest
             automaton(context, server, fort, canvas);
             rebuild(context, server, fort, canvas);
             power(context, server, fort, canvas, key);
+            jam(context, server, fort, canvas, key);
+            fuse(context, server, fort, canvas, key);
+            lockers(context, server);
+            stashes(context, server, fort, canvas);
             secured(context, server, fort, key);
 
             server.runCommand("execute in voidheart:daedalus run forceload remove all");
@@ -665,6 +671,290 @@ public class UnderwaySecurityClientTest implements FabricClientGameTest
             for (var gun : units(VoidDaedalus.level(minecraft), fort, TurretCupola.class))
                 expect(gun.isAwake(), "Pulling the cell put a cupola back to sleep");
         });
+    }
+
+    /** A Jamming Spool thrown at the floor bursts into chaff: an eye can't make out the player standing in it, nor the Marshal mark them. */
+    private static void jam(ClientGameTestContext context, TestServerContext server, UnderwayFort fort, UnderwayCanvas canvas, UnderwaySecurity.Key key)
+    {
+        var eye = unit(fort, canvas, UnderwayUnitKind.SENTINEL_EYE, 4);
+        waitFor(context, server, SecurityBalance.ALARM_TICKS + 60, "The alarm of the stages before never stopped", minecraft -> !UnderwaySecurity.of(VoidDaedalus.level(minecraft)).isAlarmed(key));
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).getInventory().setSelectedSlot(0);
+            player(minecraft).getInventory().setItem(0, new ItemStack(UnderwayTools.JAMMING_SPOOL, 2));
+        });
+        double standX = eye.x() + 0.5 + eye.dx() * 3, standZ = eye.z() + 0.5 + eye.dz() * 3;
+        // At the floor between the player and the eye
+        aim(context, server, standX, FEET, standZ, eye.x() + 0.5 + eye.dx() * 1.5, FLOOR + 1, eye.z() + 0.5 + eye.dz() * 1.5);
+        server.runCommand("gamemode survival @a");
+        rightClick(context);
+        waitFor(context, server, 40, "The thrown spool never burst into chaff round the player", minecraft -> JamFields.hides(VoidDaedalus.level(minecraft), player(minecraft)));
+        server.runOnServer(minecraft -> expect(player(minecraft).getInventory().getItem(0).getCount() == 1, "Throwing the spool did not use one up"));
+        // Back from the eye, looking level across the room the chaff fills
+        aim(context, server, standX + eye.dx() * 2, FEET, standZ + eye.dz() * 2, eye.x() + 0.5, FEET + 1, eye.z() + 0.5);
+        context.waitTicks(10);
+        context.takeScreenshot(TestScreenshotOptions.of("underway-jamming-chaff").withSize(1280, 720));
+        aim(context, server, standX, FEET, standZ, eye.x() + 0.5, eye.y() + 0.5, eye.z() + 0.5);
+        context.waitTicks(SecurityBalance.EYE_SWEEP_TICKS + SecurityBalance.EYE_NOTICE_TICKS);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var security = UnderwaySecurity.of(level);
+            expect(eyeAt(minecraft, eye).notice() == 0 && !eyeAt(minecraft, eye).hasNoticed(), "The eye made out a player standing in chaff");
+            expect(!security.mark(level, key, player(minecraft)), "The Marshal's mark took on a player standing in chaff");
+            expect(security.marked(level, key) == null, "The Marshal marked a player standing in chaff");
+        });
+        server.runCommand("gamemode creative @a");
+        waitFor(context, server, SecurityBalance.JAM_TICKS + 20, "The chaff never settled", minecraft -> !JamFields.hides(VoidDaedalus.level(minecraft), player(minecraft)));
+        server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(0, ItemStack.EMPTY));
+    }
+
+    /**
+     * A Breaker Fuse set across a live cabinet blows the board: the alarm and lockdown drop, mounted guns fold, what walks stays awake, and the power comes
+     * back once its time is up.
+     */
+    private static void fuse(ClientGameTestContext context, TestServerContext server, UnderwayFort fort, UnderwayCanvas canvas, UnderwaySecurity.Key key)
+    {
+        var cabinet = cabinet(fort);
+        var stand = before(canvas, cabinet, 2);
+        aim(context, server, stand.x() + 0.5, FEET, stand.z() + 0.5, cabinet.x() + 0.5, cabinet.y() + 0.5, cabinet.z() + 0.5);
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).getInventory().setSelectedSlot(0);
+            player(minecraft).getInventory().setItem(0, new ItemStack(UnderwayTools.BREAKER_FUSE, 2));
+        });
+        server.runCommand("gamemode survival @a");
+        rightClick(context);
+        String dead = overlay(context);
+        expect(dead.contains("No power runs"), "A fuse set in a dark cabinet should be refused, the overlay says: " + dead);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expect(!UnderwaySecurity.of(level).isBlown(key) && player(minecraft).getInventory().getItem(0).getCount() == 2, "A fuse blew a dark board");
+            UnderwaySecurity.of(level).insertCell(level, key, RubrumBalance.CELL_CAPACITY);
+        });
+        context.waitTicks(10);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expect(UnderwaySecurity.of(level).isLockedDown(level, key), "Powering the section again did not lock it down");
+        });
+
+        rightClick(context);
+        context.waitTicks(3);
+        String blown = overlay(context);
+        expect(blown.contains("fuse blows"), "No word that the fuse blew, the overlay says: " + blown);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var security = UnderwaySecurity.of(level);
+            expect(security.isBlown(key) && !security.isLive(level, key), "The fuse did not blow the board");
+            expect(!security.isAlarmed(key) && !security.isLockedDown(level, key), "The alarm or lockdown held through a blown board");
+            expect(security.hasCell(key), "Blowing the board took the cell");
+            expect(player(minecraft).getInventory().getItem(0).getCount() == 1, "Blowing the board did not use up the fuse");
+            expect(level.getBlockState(cabinet.block()).is(VoidHeartBlocks.underwayProp(UnderwayProp.BREAKER_CABINET)), "The cabinet still shows live: " + level.getBlockState(cabinet.block()));
+            for (var cupola : units(level, fort, TurretCupola.class))
+                expect(!cupola.isAwake(), "A cupola stayed awake on a blown board");
+            for (var automaton : units(level, fort, Automaton.class))
+                expect(automaton.isAwake(), "A blown board put an Automaton to sleep");
+            security.raiseAlarm(level, key);
+            expect(!security.isAlarmed(key), "An alarm sounded on a blown board");
+        });
+        context.takeScreenshot(TestScreenshotOptions.of("underway-fuse-blown").withSize(1280, 720));
+        rightClick(context);
+        String again = overlay(context);
+        expect(again.contains("already blown"), "A second fuse on a blown board should be refused, the overlay says: " + again);
+        server.runCommand("gamemode creative @a");
+
+        waitFor(context, server, SecurityBalance.FUSE_BLOWN_TICKS + 20, "The board never came back", minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            return UnderwaySecurity.of(level).isLive(level, key);
+        });
+        context.waitTicks(3);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            expect(!UnderwaySecurity.of(level).isBlown(key), "The board is live and blown at once");
+            expect(level.getBlockState(cabinet.block()).is(VoidHeartBlocks.underwayProp(UnderwayProp.BREAKER_CABINET_LIVE)), "The cabinet did not come back live");
+            for (var cupola : units(level, fort, TurretCupola.class))
+                expect(cupola.isAwake(), "A cupola did not wake again when the board came back");
+            UnderwaySecurity.of(level).removeCell(level, key);
+            player(minecraft).getInventory().setItem(0, ItemStack.EMPTY);
+        });
+    }
+
+    /** Every locker and crate table rolls, holds the fort's own tools, and keeps its plating for whoever studied the armour. */
+    private static void lockers(ClientGameTestContext context, TestServerContext server)
+    {
+        var tables = List.of("underway_locker/entry", "underway_locker/living", "underway_locker/rail", "underway_locker/sealed", "underway_crate");
+        java.util.function.Function<String, String> roll = path -> server.computeOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.Identifier.fromNamespaceAndPath(net.voxelindustry.voidheart.VoidHeart.MODID, "chests/" + path));
+            var table = minecraft.reloadableRegistries().getLootTable(key);
+            if (table == net.minecraft.world.level.storage.loot.LootTable.EMPTY)
+                return "missing";
+            int fuses = 0, spools = 0, plating = 0, stacks = 0;
+            for (int i = 0; i < 300; i++)
+            {
+                var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, player(minecraft).position())
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, player(minecraft))
+                        .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+                for (var stack : table.getRandomItems(params))
+                {
+                    stacks++;
+                    fuses += stack.is(UnderwayTools.BREAKER_FUSE) ? 1 : 0;
+                    spools += stack.is(UnderwayTools.JAMMING_SPOOL) ? 1 : 0;
+                    plating += stack.is(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.SALVAGED_PLATING) ? 1 : 0;
+                }
+            }
+            return fuses + " " + spools + " " + plating + " " + stacks;
+        });
+        var before = new java.util.HashMap<String, String>();
+        for (var path : tables)
+        {
+            var counts = roll.apply(path);
+            expect(!counts.equals("missing"), "No loot table " + path);
+            var n = counts.split(" ");
+            expect(Integer.parseInt(n[0]) > 0 && Integer.parseInt(n[1]) > 0, path + " gave no fuse or no spool in 300 rolls: " + counts);
+            expect(Integer.parseInt(n[2]) == 0, path + " gave plating to a player who never studied the armour: " + counts);
+            before.put(path, counts);
+        }
+        server.runCommand("execute as @a run voidheart research grant voidheart:chthonian_armor");
+        for (var path : tables)
+        {
+            var counts = roll.apply(path);
+            expect(Integer.parseInt(counts.split(" ")[2]) > 0, path + " gave no plating to a player who studied the armour: " + counts + " (before " + before.get(path) + ")");
+        }
+    }
+
+    /**
+     * The props that look like they hold something do, a little: opened by hand they show a hopper's or a dispenser's few slots, filled once and not
+     * again, broken untouched they spill what they hold, and one a player sets down holds nothing.
+     */
+    private static void stashes(ClientGameTestContext context, TestServerContext server, UnderwayFort fort, UnderwayCanvas canvas)
+    {
+        var spots = server.computeOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var found = new java.util.ArrayList<Spot>();
+            for (var prop : fort.props())
+            {
+                if (net.voxelindustry.voidheart.common.content.underway.UnderwayStash.of(prop.prop()) == null || UnderwaySection.at(prop.y()) != UnderwaySection.ENTRY)
+                    continue;
+                var spot = spot(fort, prop.along(), prop.y(), prop.across(), prop.faceAlong(), prop.faceAcross());
+                if (level.getBlockState(spot.block()).getBlock() instanceof net.voxelindustry.voidheart.common.content.underway.UnderwayStashBlock)
+                    found.add(spot);
+            }
+            return found;
+        });
+        expect(spots.size() >= 4, "The entry level holds only " + spots.size() + " stash props");
+        var tables = java.util.Arrays.stream(net.voxelindustry.voidheart.common.content.underway.UnderwayStash.values()).map(stash -> stash.table()).toList();
+        for (var path : tables)
+            server.runOnServer(minecraft ->
+            {
+                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.Identifier.fromNamespaceAndPath(net.voxelindustry.voidheart.VoidHeart.MODID, "chests/" + path));
+                expect(minecraft.reloadableRegistries().getLootTable(key) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "No loot table " + path);
+            });
+
+        // Opened by hand: a few slots, filled on that first opening and the same on the next
+        var first = spots.getFirst();
+        var stand = near(canvas, first.x(), FEET, first.z(), 1, 3);
+        aim(context, server, stand.x() + 0.5, FEET, stand.z() + 0.5, first.x() + 0.5, first.y() + 0.4, first.z() + 0.5);
+        server.runCommand("gamemode survival @a");
+        server.runOnServer(minecraft -> player(minecraft).getInventory().setItem(0, ItemStack.EMPTY));
+        rightClick(context);
+        context.waitTicks(3);
+        String menu = context.computeOnClient(minecraft -> minecraft.player.containerMenu.getClass().getSimpleName() + " " + minecraft.player.containerMenu.slots.size());
+        expect(menu.startsWith("HopperMenu") || menu.startsWith("DispenserMenu"), "Opening a stash showed " + menu + " (aimed at " + first.block() + ")");
+        context.takeScreenshot(TestScreenshotOptions.of("underway-stash-open").withSize(1280, 720));
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(2);
+        var held = server.computeOnServer(minecraft ->
+        {
+            var tile = (net.voxelindustry.voidheart.common.content.underway.UnderwayStashTile) VoidDaedalus.level(minecraft).getBlockEntity(first.block());
+            expect(tile.getLootTable() == null, "The stash still waits on its table after being opened");
+            var text = new StringBuilder();
+            for (int slot = 0; slot < tile.getContainerSize(); slot++)
+                text.append(tile.getItem(slot)).append(';');
+            return text.toString();
+        });
+        rightClick(context);
+        context.waitTicks(3);
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        server.runOnServer(minecraft ->
+        {
+            var tile = (net.voxelindustry.voidheart.common.content.underway.UnderwayStashTile) VoidDaedalus.level(minecraft).getBlockEntity(first.block());
+            var text = new StringBuilder();
+            for (int slot = 0; slot < tile.getContainerSize(); slot++)
+                text.append(tile.getItem(slot)).append(';');
+            expect(text.toString().equals(held), "The stash rolled again on its second opening: " + held + " then " + text);
+        });
+
+        // Broken untouched, they spill what they hold
+        int spilled = server.computeOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            int items = 0;
+            for (var spot : spots.subList(1, spots.size() - 1))
+            {
+                var box = new net.minecraft.world.phys.AABB(spot.block()).inflate(1.5);
+                level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).forEach(Entity::discard);
+                var prop = level.getBlockState(spot.block()).getBlock().asItem();
+                player(minecraft).gameMode.destroyBlock(spot.block());
+                // Its own prop may drop besides what it held
+                items += (int) level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).stream().filter(entity -> !entity.getItem().is(prop)).count();
+            }
+            return items;
+        });
+        expect(spilled > 0, "Breaking " + (spots.size() - 2) + " untouched stashes spilled nothing at all");
+
+        // Blown apart untouched, one spills what it held too: the blast brings up its block entity before it goes
+        var blasted = spots.getLast();
+        int blown = server.computeOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var prop = level.getBlockState(blasted.block()).getBlock().asItem();
+            var box = new net.minecraft.world.phys.AABB(blasted.block()).inflate(2.5);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).forEach(Entity::discard);
+            var middle = blasted.middle();
+            var table = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.Identifier.fromNamespaceAndPath(net.voxelindustry.voidheart.VoidHeart.MODID,
+                    "chests/" + net.voxelindustry.voidheart.common.content.underway.UnderwayStash.of(((net.voxelindustry.voidheart.common.content.underway.UnderwayStashBlock) level.getBlockState(blasted.block()).getBlock()).prop()).table()));
+            // What its table deals it, worked out beforehand from the same seed
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, middle)
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            int dealt = minecraft.reloadableRegistries().getLootTable(table).getRandomItems(params, level.getSeed() ^ blasted.block().asLong() * 31).size();
+            level.explode(null, middle.x, middle.y, middle.z, 3.0F, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
+            expect(!(level.getBlockState(blasted.block()).getBlock() instanceof net.voxelindustry.voidheart.common.content.underway.UnderwayStashBlock), "The blast left the stash standing");
+            int spilt = (int) level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).stream().filter(entity -> !entity.getItem().is(prop)).count();
+            expect(dealt == 0 || spilt > 0, "A stash blown apart untouched spilled nothing, where its table deals it " + dealt + " stacks");
+            return dealt;
+        });
+
+        // Set down by a player's own hand, it holds nothing
+        var floor = spots.get(1);
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).getInventory().setSelectedSlot(0);
+            player(minecraft).getInventory().setItem(0, new ItemStack(VoidHeartBlocks.underwayProp(UnderwayProp.FOOTLOCKER)));
+        });
+        var placeFrom = near(canvas, floor.x(), FEET, floor.z(), 1, 3);
+        aim(context, server, placeFrom.x() + 0.5, FEET, placeFrom.z() + 0.5, floor.x() + 0.5, FLOOR + 1.0, floor.z() + 0.5);
+        rightClick(context);
+        context.waitTicks(3);
+        server.runOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var pos = floor.block().atY(FEET);
+            expect(level.getBlockState(pos).is(VoidHeartBlocks.underwayProp(UnderwayProp.FOOTLOCKER)), "The footlocker was not set down at " + pos + ": " + level.getBlockState(pos)
+                    + " (blast test dealt " + blown + ")");
+            var tile = (net.voxelindustry.voidheart.common.content.underway.UnderwayStashTile) level.getBlockEntity(pos);
+            expect(tile.isEmpty(), "A footlocker a player set down rolled loot");
+            level.removeBlock(pos, false);
+        });
+        server.runCommand("gamemode creative @a");
     }
 
     /** Once every unit of the level is a wreck the level is secured: no alarm sounds there again, and the state survives saving. */
