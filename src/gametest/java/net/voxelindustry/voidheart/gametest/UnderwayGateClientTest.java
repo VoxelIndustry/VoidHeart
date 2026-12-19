@@ -32,6 +32,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 public class UnderwayGateClientTest implements FabricClientGameTest
 {
     private static final int CHUNK_TIMEOUT_TICKS = 1200;
+    /** How far a player's crosshair picks a block. */
+    private static final double REACH = 4.5;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -254,8 +256,7 @@ public class UnderwayGateClientTest implements FabricClientGameTest
             return "execute in voidheart:daedalus run tp @a " + aimedPose(stand.x, stand.y, stand.z, centre.x, centre.y, centre.z);
         });
         server.runCommand(aim);
-        context.waitTicks(5);
-        expectClient(context, "Could not aim at a line map", minecraft -> minecraft.hitResult instanceof BlockHitResult hit
+        waitForClient(context, 40, "Could not aim at a line map", minecraft -> minecraft.hitResult instanceof BlockHitResult hit
                 && minecraft.level.getBlockState(hit.getBlockPos()).is(VoidHeartBlocks.underwayProp(UnderwayProp.LINE_MAP)));
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         waitForClient(context, 40, "Using the line map did not open its screen", minecraft -> minecraft.gui.screen() instanceof LineMapScreen);
@@ -287,6 +288,8 @@ public class UnderwayGateClientTest implements FabricClientGameTest
                         var eye = net.minecraft.world.phys.Vec3.atBottomCenterOf(feet).add(0, 1.62, 0);
                         // Past the middle of what is drawn there, which may hang against the back of its block
                         var aim = centreOf(level, target);
+                        if (eye.distanceTo(aim) > REACH)
+                            continue;
                         var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, aim.add(aim.subtract(eye).normalize()), net.minecraft.world.level.ClipContext.Block.OUTLINE,
                                 net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
                         if (hit.getBlockPos().equals(target))

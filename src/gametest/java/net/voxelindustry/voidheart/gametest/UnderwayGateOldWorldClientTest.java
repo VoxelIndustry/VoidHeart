@@ -134,6 +134,14 @@ public class UnderwayGateOldWorldClientTest implements FabricClientGameTest
             int cabinChunkX = (int) Math.floor(cabin.x) >> 4, cabinChunkZ = (int) Math.floor(cabin.z) >> 4;
             expect(savedIn(Path.of(source), cabinChunkX, cabinChunkZ), "The cabin's chunk " + cabinChunkX + ", " + cabinChunkZ + " was not in the old save: pick a fort inside it");
 
+            // The gate to be visited, as the goto picks it from the cabin, must lie wholly in the old save, or the visit would generate it afresh
+            var visited = gates.stream().min(Comparator.comparingDouble(each -> Math.hypot(each.centreX() - cabin.x, each.centreZ() - cabin.z))).orElseThrow();
+            for (int chunkX = visited.minX() >> 4; chunkX <= visited.maxX() >> 4; chunkX++)
+            {
+                for (int chunkZ = visited.minZ() >> 4; chunkZ <= visited.maxZ() >> 4; chunkZ++)
+                    expect(savedIn(Path.of(source), chunkX, chunkZ), "The gate " + visited + "'s chunk " + chunkX + ", " + chunkZ + " was not in the old save");
+            }
+
             // The gate as the old build wrote it stands shut where today's plan looks for it
             server.runCommand("execute as @a run voidheart underway gate goto");
             context.waitTicks(10);
@@ -142,7 +150,7 @@ public class UnderwayGateOldWorldClientTest implements FabricClientGameTest
             {
                 var player = player(minecraft);
                 var gate = gates.stream().min(Comparator.comparingDouble(each -> Math.hypot(each.centreX() - player.getX(), each.centreZ() - player.getZ()))).orElseThrow();
-                expect(savedIn(Path.of(source), (int) gate.centreX() >> 4, (int) gate.centreZ() >> 4), "The gate " + gate + " was not in the old save");
+                expect(gate.equals(visited), "The goto went to " + gate + ", not the gate checked against the old save, " + visited);
                 int[] found = gateBlocks(VoidDaedalus.level(minecraft), gate);
                 log("gate " + gate + ": " + found[0] + " blocks where planned, " + found[1] + " outside the plan's box");
                 expect(found[0] == 2 * 12 * UnderwayGates.ROWS, "The old world's gate holds " + found[0] + " blocks where today's plan looks for it");
