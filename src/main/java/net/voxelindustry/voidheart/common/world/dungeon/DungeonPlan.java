@@ -133,6 +133,8 @@ public final class DungeonPlan
             new GlassedDunes(blueprint, grid, layout.rooms, this::isSafe, entry, random).grow();
         if (blueprint.theme() == DungeonTheme.GEODE)
             new GeodeGrowth(blueprint, grid, layout.rooms, layout.flats.values(), this::isSafe, entry).grow();
+        // Before the nests, gas, mobs and hazards take the air, so a lamp's new chain is in their way as any other block
+        LanternSupport.settle(grid, LanternSupport.CHAIN_REACH, this::isSafe);
         placeNests();
         spreadFillLight();
         firedamp = isSaltPits()
@@ -199,6 +201,8 @@ public final class DungeonPlan
             DepthsReef.standColonies(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs);
         if (isMonastery())
             MonasteryHazards.standLammergeiers(blueprint, grid, layout.rooms.stream().filter(room -> room != layout.entry).toList(), entry, mobs, yokes);
+        // Again once nothing more is carved, chaining nothing new through the air they have claimed
+        LanternSupport.settle(grid, 0);
         // Elites draw from a random of their own so that choosing them leaves the rest of the plan as it was
         DungeonElites.assign(mobs, blueprint.difficulty(), RandomSource.create(blueprint.seed() ^ ELITE_SALT));
     }

@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.world.dungeon;
 
+import net.minecraft.core.Direction;
 import net.voxelindustry.voidheart.common.world.dungeon.rooms.RoomCanvas;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -83,6 +84,52 @@ class DungeonPlanTest
         }
         assertThat(dealt).isEqualTo(DungeonBalance.carvingFragments(blueprint.size(), blueprint.difficulty()));
         assertThat(plan.fragmentsAt(-1, -1, -1)).isZero();
+    }
+
+    @ParameterizedTest
+    @MethodSource("dungeons")
+    void everyLantern_standsOnSomethingOrHangsFromIt(DungeonBlueprint blueprint)
+    {
+        var grid = PLANS.of(blueprint).grid();
+        for (int y = 0; y < grid.height; y++)
+        {
+            for (int z = 0; z < grid.depth; z++)
+            {
+                for (int x = 0; x < grid.width; x++)
+                {
+                    if (LanternSupport.isLamp(grid.material(x, y, z)))
+                        assertThat(LanternSupport.isHeld(grid, x, y, z)).as("lamp at %s %s %s held", x, y, z).isTrue();
+                }
+            }
+        }
+    }
+
+    @Test
+    void settle_turnsHangsOrTakesDownLooseLamps()
+    {
+        var grid = new DungeonGrid(3, 8, 3);
+        grid.set(1, 0, 1, FLOOR);
+        grid.set(1, 7, 1, CEILING);
+        grid.fill(0, 1, 0, 2, 6, 2, AIR);
+        // Standing in the air under a ceiling it can reach: hung on a chain
+        grid.set(1, 3, 1, LANTERN);
+        LanternSupport.settle(grid, LanternSupport.CHAIN_REACH);
+        assertThat(DungeonCell.flipped(grid.cell(1, 3, 1))).isTrue();
+        for (int y = 4; y < 7; y++)
+            assertThat(grid.material(1, y, 1)).isEqualTo(CHAIN);
+
+        // Hanging with nothing over it but standing on the floor: turned to stand
+        var floor = new DungeonGrid(3, 30, 3);
+        floor.set(1, 0, 1, FLOOR);
+        floor.set(1, 1, 1, LANTERN, Direction.DOWN, true);
+        LanternSupport.settle(floor, LanternSupport.CHAIN_REACH);
+        assertThat(floor.material(1, 1, 1)).isEqualTo(LANTERN);
+        assertThat(DungeonCell.flipped(floor.cell(1, 1, 1))).isFalse();
+
+        // Out of reach of anything: taken down
+        floor.set(1, 5, 1, LANTERN);
+        LanternSupport.settle(floor, LanternSupport.CHAIN_REACH);
+        assertThat(floor.material(1, 5, 1)).isEqualTo(AIR);
     }
 
     @ParameterizedTest
