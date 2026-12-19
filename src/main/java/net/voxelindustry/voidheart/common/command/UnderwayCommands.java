@@ -91,7 +91,8 @@ final class UnderwayCommands
                         .then(literal("live").executes(context -> section(context, "live")))
                         .then(literal("dark").executes(context -> section(context, "dark")))
                         .then(literal("alarm").executes(context -> section(context, "alarm")))
-                        .then(literal("reset").executes(context -> section(context, "reset"))))
+                        .then(literal("reset").executes(context -> section(context, "reset")))
+                        .then(literal("blow").executes(context -> section(context, "blow"))))
                 .then(literal("head").executes(UnderwayCommands::head))
                 .then(ConvoyCommands.node())
                 .then(literal("party")
@@ -282,6 +283,12 @@ final class UnderwayCommands
             case "dark" -> security.removeCell(level, key);
             case "alarm" -> security.raiseAlarm(level, key);
             case "reset" -> security.reset(level, key);
+            case "blow" ->
+            {
+                var refusal = security.blowFuse(level, key);
+                if (refusal != null)
+                    context.getSource().sendFailure(Component.translatable("voidheart.underway_cabinet." + refusal));
+            }
             default ->
             {
             }
@@ -289,7 +296,7 @@ final class UnderwayCommands
         int units = UnderwayPlans.fort(level.getSeed(), key.district()).unitCount(key.section());
         var text = key.section().name().toLowerCase(Locale.ROOT) + " section under district " + key.x() + ", " + key.z() + ": "
                 + (security.isLive(level, key) ? "live" : "dormant") + (security.hasCell(key) ? ", cell at " + security.charge(key) * 100 / RubrumBalance.CELL_CAPACITY + "%" : ", no cell")
-                + (security.isAlarmed(key) ? ", alarm sounding" : "") + ", " + security.destroyedCount(key) + " of " + units + " units destroyed"
+                + (security.isBlown(key) ? ", fuse blown" : "") + (security.isAlarmed(key) ? ", alarm sounding" : "") + ", " + security.destroyedCount(key) + " of " + units + " units destroyed"
                 + (security.isSecured(level, key) ? ", secured" : "");
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;

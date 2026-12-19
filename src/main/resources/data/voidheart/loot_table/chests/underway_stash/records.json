@@ -1,0 +1,48 @@
+{
+  "type": "minecraft:chest",
+  "random_sequence": "voidheart:chests/underway_stash/records",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+      },
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 5,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 5
+            },
+            "add": false
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:idea_about_the_void",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:spark_of_understanding",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}
