@@ -34,6 +34,15 @@ public final class ArmorWingsRender
 
     // Colors: the lacing's pale violet, whiter at the thread
     private static final int   CORE_RGB        = 0xE6DAFF;
+    // Heartline: over a full Firmament set the filaments run gold, core, halo and sheath, and a pulse runs out along every filament from the root
+    private static final int   HEART_CORE_RGB  = 0xFFD98A;
+    private static final int   HEART_HALO_RGB  = 0xE0A23A;
+    private static final int   HEART_TINT_RGB  = 0x4A2C08;
+    private static final int   PULSE_RGB       = 0xFFF8E6;
+    private static final float PULSE_PERIOD    = 60;
+    private static final float PULSE_TRAVEL    = 20;
+    private static final float PULSE_WIDTH     = 0.14F;
+    private static final float PULSE_GAIN      = 0.6F;
     private static final int   HALO_RGB        = 0x9C78FF;
     private static final int   TINT_RGB        = 0x3C2178;
     private static final float CORE_ALPHA      = 0.85F;
@@ -73,20 +82,29 @@ public final class ArmorWingsRender
      */
     public static void submit(ArmorWings.Wings wings, PoseStack poseStack, SubmitNodeCollector collector)
     {
+        submit(wings, false, poseStack, collector);
+    }
+
+    public static void submit(ArmorWings.Wings wings, boolean heartline, PoseStack poseStack, SubmitNodeCollector collector)
+    {
         if (!wings.shown())
             return;
         var tint = new Quads();
         var halo = new Quads();
         var core = new Quads();
         for (var filament : wings.filaments())
-            filament(wings, filament, tint, halo, core);
+            filament(wings, heartline, filament, tint, halo, core);
         tint.submit(collector, poseStack, TINT_TYPE);
         halo.submit(collector, poseStack, HALO_TYPE);
         core.submit(collector, poseStack, CORE_TYPE);
     }
 
-    private static void filament(ArmorWings.Wings wings, ArmorWings.Filament filament, Quads tint, Quads halo, Quads core)
+    private static void filament(ArmorWings.Wings wings, boolean heartline, ArmorWings.Filament filament, Quads tint, Quads halo, Quads core)
     {
+        int coreRgb = heartline ? HEART_CORE_RGB : CORE_RGB;
+        int haloRgb = heartline ? HEART_HALO_RGB : HALO_RGB;
+        int tintRgb = heartline ? HEART_TINT_RGB : TINT_RGB;
+        float pulseAt = (wings.time() % PULSE_PERIOD) / PULSE_TRAVEL;
         int seed = filament.seed();
         float time = wings.time();
         float alpha = 1;
@@ -140,11 +158,19 @@ public final class ArmorWingsRender
             float halo0 = Mth.lerp(u0, HALO_HALF_ROOT, HALO_HALF_TIP) * thin;
             float halo1 = Mth.lerp(u1, HALO_HALF_ROOT, HALO_HALF_TIP) * thin;
 
-            tint.ribbon(points[j], points[j + 1], sides[j], sides[j + 1], halo0, halo1, tex0, tex1, color(TINT_RGB, TINT_ALPHA * fade0), color(TINT_RGB, TINT_ALPHA * fade1));
-            halo.ribbon(points[j], points[j + 1], sides[j], sides[j + 1], halo0, halo1, tex0, tex1, color(HALO_RGB, HALO_ALPHA * fade0), color(HALO_RGB, HALO_ALPHA * fade1));
-            core.ribbon(points[j], points[j + 1], sides[j], sides[j + 1], core0, core1, tex0, tex1, color(CORE_RGB, CORE_ALPHA * fade0), color(CORE_RGB, CORE_ALPHA * fade1));
-            core.ribbon(points[j], points[j + 1], crosses[j], crosses[j + 1], core0 * 0.6F, core1 * 0.6F, tex0, tex1, color(CORE_RGB, CROSS_ALPHA * fade0),
-                    color(CORE_RGB, CROSS_ALPHA * fade1));
+            tint.ribbon(points[j], points[j + 1], sides[j], sides[j + 1], halo0, halo1, tex0, tex1, color(tintRgb, TINT_ALPHA * fade0), color(tintRgb, TINT_ALPHA * fade1));
+            halo.ribbon(points[j], points[j + 1], sides[j], sides[j + 1], halo0, halo1, tex0, tex1, color(haloRgb, HALO_ALPHA * fade0), color(haloRgb, HALO_ALPHA * fade1));
+            core.ribbon(points[j], points[j + 1], sides[j], sides[j + 1], core0, core1, tex0, tex1, color(coreRgb, CORE_ALPHA * fade0), color(coreRgb, CORE_ALPHA * fade1));
+            core.ribbon(points[j], points[j + 1], crosses[j], crosses[j + 1], core0 * 0.6F, core1 * 0.6F, tex0, tex1, color(coreRgb, CROSS_ALPHA * fade0),
+                    color(coreRgb, CROSS_ALPHA * fade1));
+            if (heartline)
+            {
+                float pulse0 = pulse(u0, pulseAt) * fade0;
+                float pulse1 = pulse(u1, pulseAt) * fade1;
+                if (pulse0 > 0.01F || pulse1 > 0.01F)
+                    core.ribbon(points[j], points[j + 1], sides[j], sides[j + 1], core0 * 1.6F, core1 * 1.6F, tex0, tex1, color(PULSE_RGB, PULSE_GAIN * pulse0),
+                            color(PULSE_RGB, PULSE_GAIN * pulse1));
+            }
         }
     }
 
@@ -179,6 +205,13 @@ public final class ArmorWingsRender
         if (growth < 1)
             along *= Mth.clamp((growth - u) / TIP_SOFTNESS, 0, 1);
         return along;
+    }
+
+    /** How bright the Heartline's pulse stands at a place along a filament, while it runs out from the root. */
+    private static float pulse(float u, float at)
+    {
+        float off = (u - at) / PULSE_WIDTH;
+        return at > 1 + PULSE_WIDTH ? 0 : (float) Math.exp(-off * off);
     }
 
     private static float smooth(float t)

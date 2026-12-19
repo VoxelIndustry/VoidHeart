@@ -42,6 +42,9 @@ public class VoidArmorLayer extends RenderLayer<AvatarRenderState, PlayerModel>
             collector.order(2).submitModel(model, state, poseStack, VoidHeartRenderTypes.SILHOUETTE, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     spectral, null, 0);
         VoidArmorRender.submit(model, glow, state, poseStack, collector, lightCoords, LivingEntityRenderer.getOverlayCoords(state, 0), state.outlineColor);
-        ArmorWingsRender.submit(((FabricRenderState) state).getDataOrDefault(ArmorWings.KEY, ArmorWings.Wings.NONE), poseStack, collector);
+        FrameSeams.submit(model, state, poseStack, collector, lightCoords);
+        ArmorWingsRender.submit(((FabricRenderState) state).getDataOrDefault(ArmorWings.KEY, ArmorWings.Wings.NONE),
+                ((FabricRenderState) state).getDataOrDefault(FrameSeams.KEY, net.voxelindustry.voidheart.common.content.armor.UnderFrame.NONE).heartline(), poseStack,
+                collector);
     }
 }

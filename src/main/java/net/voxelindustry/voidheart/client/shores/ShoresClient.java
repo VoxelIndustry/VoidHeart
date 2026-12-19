@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.client.shores;
 
+import net.voxelindustry.voidheart.common.content.armor.TideStride;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -103,9 +104,9 @@ public final class ShoresClient
     }
 
     /** The tide drawing the player seaward, a Ferryman's current toward it and its hall's tide toward the side walls. */
-    private static void drawn(Minecraft minecraft, LocalPlayer player, double time)
+    private static void drawn(Minecraft minecraft, LocalPlayer player, double time, boolean wading)
     {
-        if (ShoresTide.inTide(time, player.getY(), player.getZ()) && !player.isSpectator() && !player.getAbilities().flying)
+        if (!wading && ShoresTide.inTide(time, player.getY(), player.getZ()) && !player.isSpectator() && !player.getAbilities().flying)
             player.setDeltaMovement(player.getDeltaMovement().add(0, 0, ShoresTideEffects.PULL));
         for (var current : minecraft.level.getEntitiesOfClass(FerrymanCurrent.class, player.getBoundingBox().inflate(CURRENT_REACH)))
         {
@@ -113,6 +114,8 @@ public final class ShoresClient
             if (pull != null)
                 player.setDeltaMovement(player.getDeltaMovement().add(pull));
         }
+        if (wading)
+            return;
         for (var ferryman : minecraft.level.getEntitiesOfClass(Ferryman.class, player.getBoundingBox().inflate(CURRENT_REACH)))
         {
             var pull = ferryman.tidePull(player);
@@ -154,8 +157,9 @@ public final class ShoresClient
 
         // The Ferryman's Oar keeps its carrier from every draw of the tide, and bears them over it while they sprint
         FerrymansOar.tickClient(player);
+        // A frame wading the shallows on Firmament legs is drawn by no tide, though the Ferryman's current still takes it
         if (!FerrymansOar.undrawn(player))
-            drawn(minecraft, player, time);
+            drawn(minecraft, player, time, TideStride.wading(player));
 
         double inland = -player.getZ();
         long tideTime = (long) time;

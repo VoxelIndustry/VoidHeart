@@ -133,7 +133,7 @@ public class SentinelEye extends MountedUnit
         {
             var to = player.getBoundingBox().getCenter().subtract(lens);
             double distance = to.length();
-            if (distance > range() || distance < 0.01 || player.isInvisible() || to.dot(gaze) / distance < cosCone)
+            if (distance > range() || distance < 0.01 || player.isInvisible() || WalkersGait.fools(this, player) || to.dot(gaze) / distance < cosCone)
                 continue;
             if (UnderwayShots.isClear(level, this, lens, player))
                 return player;

@@ -71,10 +71,11 @@ public final class AblativePlating
         var worn = ArmorWear.worn(server);
         if (worn == null || worn.phase() != WornArmor.Phase.WORN || !ArmorWear.load(server).plating())
             return damage;
-        float taken = ArmorDrain.platingTaken(damage, ArmorWear.charge(server));
+        var under = UnderFrames.of(server);
+        float taken = ArmorDrain.platingTaken(damage, ArmorWear.charge(server), under);
         if (taken <= 0)
             return damage;
-        ArmorWear.draw(server, ArmorDrain.platingCost(taken));
+        ArmorWear.draw(server, ArmorDrain.platingCost(taken, under));
         show(server, source);
         return damage - taken;
     }

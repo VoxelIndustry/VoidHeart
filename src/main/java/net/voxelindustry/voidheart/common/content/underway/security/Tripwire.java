@@ -103,7 +103,7 @@ public class Tripwire extends MountedUnit
         for (var player : level.getEntitiesOfClass(Player.class, new AABB(lens, end).inflate(0.1), EntitySelector.NO_CREATIVE_OR_SPECTATOR))
         {
             var body = player.getBoundingBox();
-            if (!body.contains(lens) && body.clip(lens, end).isEmpty())
+            if (WalkersGait.fools(this, player) || !body.contains(lens) && body.clip(lens, end).isEmpty())
                 continue;
             quiet = SecurityBalance.TRIPWIRE_RESET_TICKS;
             entityData.set(DATA_ARMED, false);

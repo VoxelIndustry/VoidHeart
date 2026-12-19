@@ -145,6 +145,25 @@ public final class ArmorBalance
     public static final long BASE_INTAKE   = 240;
     public static final int  BASE_SYNC     = 10;
 
+    // Chthonian and Firmament worn under the frame (UnderFrame)
+    /** The Fire-control link: the share of the spectral lens's drain a Chthonian helmet leaves. */
+    public static final double LINKED_SPECTRAL_SHARE         = 0.5;
+    /** Guess: the Lining's cost a point caught, a third under the bare plating's. */
+    public static final long   LINED_PLATING_DRAIN_PER_POINT = 1_000;
+    /** The Underframe: the share of walking's and sprinting's cost both limb pieces take off. */
+    public static final double UNDERFRAME_WALK_CUT           = 0.25;
+    /** The Underframe: how much a limp frame slows its wearer on both limb pieces. */
+    public static final double UNDERFRAME_LIMP_SLOW          = 0.30;
+    /** Ticks after the wearer last struck or was struck by one of the Underway's units before the Walker's gait fools them again. */
+    public static final int    GAIT_REVEALED_TICKS           = 400;
+    /**
+     * Tide-stride: how far in the tide may have come, from 0 at low water to 1 at high, for each Firmament limb piece, while the frame wades it. Both
+     * pieces wade it rising and falling, never at high water; one wades it only while it is less than half in.
+     */
+    public static final float  STRIDE_REACH_PER_PIECE        = 0.5F;
+    /** Guess: what wading the tide costs a tick, about the frame's own standing drain again. */
+    public static final long   STRIDE_DRAIN                  = 12;
+
     public static final int RACKS        = 4;
     public static final int SOCKET_SLOT  = RACKS;
     public static final int FRAME_SLOTS  = RACKS + 1;

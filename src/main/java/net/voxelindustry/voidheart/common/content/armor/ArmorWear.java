@@ -519,7 +519,10 @@ public final class ArmorWear
         var wearer = wearer(player);
         var load = load(player);
         breathe(player, wearer);
-        draw(player, ArmorDrain.perTick(load));
+        var under = UnderFrames.of(player);
+        draw(player, ArmorDrain.perTick(load, under));
+        if (under.strideReach() > 0 && TideStride.wading(player))
+            draw(player, ArmorBalance.STRIDE_DRAIN);
         if (load.limp())
             wearer.owed = 0;
         long owed = (long) wearer.owed;
@@ -548,7 +551,12 @@ public final class ArmorWear
         if (worn == null || player.hasEffect(VoidHeartEffects.VOID_STALL))
             return;
         var stats = VoidArmorItem.stats(worn.frame());
-        if (stats.intakes() == 0)
+        // A full Firmament set breathes the void as one more intake, in no grid and past the limit
+        int intakes = stats.intakes();
+        boolean heartline = UnderFrames.of(player).heartline() && VoidExposure.depthAt(player) != null;
+        if (heartline)
+            intakes++;
+        if (intakes == 0)
         {
             wearer.gathered = 0;
             return;
@@ -560,11 +568,11 @@ public final class ArmorWear
             wearer.intakeReadAt = time;
             wearer.intakeLevel = player.level().dimension();
             var depth = VoidExposure.depthAt(player);
-            wearer.intakeRate = VoidIntake.perTick(stats.intakes(), depth);
+            wearer.intakeRate = VoidIntake.perTick(intakes, depth);
             if (player.level() instanceof ServerLevel level && charge(player) < stats.capacity())
             {
                 // Motes drawn into the frame's ribs, thicker the denser the void it breathes
-                int motes = (int) Math.round(stats.intakes() * VoidIntake.density(depth));
+                int motes = (int) Math.round(intakes * VoidIntake.density(depth));
                 level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + player.getBbHeight() * 0.6, player.getZ(), motes,
                         player.getBbWidth() * 0.6, 0.35, player.getBbWidth() * 0.6, 0.01);
             }
@@ -634,7 +642,7 @@ public final class ArmorWear
         // Sneak held while crouching along is a crouch, not a wish to step out
         if (blocks > STILL_STEP)
             wearer.sneak = 0;
-        wearer.owed += ArmorDrain.walking(blocks, player.isSprinting());
+        wearer.owed += ArmorDrain.walking(blocks, player.isSprinting(), UnderFrames.of(player));
         // Heavy steps vent a puff of steam now and then, more often at a run
         if (player.isSprinting() && !limp(player))
         {
@@ -714,7 +722,8 @@ public final class ArmorWear
      */
     public static boolean holdsBackSprint(LivingEntity entity)
     {
-        return entity instanceof Player player && wearing(player) && (moving(player) || entity.isInWater() || limp(player));
+        return entity instanceof Player player && wearing(player)
+               && (moving(player) || entity.isInWater() || limp(player) && !UnderFrames.of(player).limpSprints());
     }
 
     /**
@@ -736,10 +745,12 @@ public final class ArmorWear
         var worn = worn(player);
         if (worn == null)
             return;
+        // A Firmament chestplate carries the charge through the death, as it carries itself; read before the wearer's spending is forgotten
+        long kept = UnderFrames.keptChargeAtDeath(player) ? charge(player) : 0;
         WEARERS.remove(player.getUUID());
         releaseHotbar(player);
         var frame = worn(player).frame().copy();
-        frame.set(RubrumContent.VOID_CHARGE, 0L);
+        frame.set(RubrumContent.VOID_CHARGE, kept);
         if (sendHome(player.level().getServer(), frame))
             player.removeAttached(WORN);
         else
@@ -851,7 +862,8 @@ public final class ArmorWear
         }
         else if (load.limp())
         {
-            set(player, Attributes.MOVEMENT_SPEED, SPEED_ID, -ArmorBalance.LIMP_SLOW, total);
+            // Chthonian legs under the frame carry its dead weight
+            set(player, Attributes.MOVEMENT_SPEED, SPEED_ID, -UnderFrames.of(player).limpSlow(), total);
             set(player, Attributes.JUMP_STRENGTH, JUMP_ID, -1, total);
         }
         else

@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.shores.pilgrim;
 
+import net.voxelindustry.voidheart.common.content.armor.TideStride;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -257,7 +258,7 @@ public class Ferryman extends Pilgrim
         {
             var source = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ShoresTideEffects.TIDE));
             for (var player : fightersIn(level, citadel, false))
-                if (inTide(player.getX(), player.getY(), player.getZ()))
+                if (inTide(player.getX(), player.getY(), player.getZ()) && !TideStride.wading(player))
                     player.hurtServer(level, source, ShoresTideEffects.HURT);
         }
         if (now % BACKWASH_EVERY == 0)
@@ -274,7 +275,7 @@ public class Ferryman extends Pilgrim
         var fighters = fightersIn(level, citadel, false);
         for (var player : fighters)
         {
-            if (!FerrymanTide.reaches(age, broken, player.getX(), player.getZ(), west, east))
+            if (!FerrymanTide.reaches(age, broken, player.getX(), player.getZ(), west, east) || TideStride.wading(player))
                 continue;
             if (now - lastBackwash.getOrDefault(player.getUUID(), Long.MIN_VALUE / 2) < BACKWASH_GAP)
                 continue;

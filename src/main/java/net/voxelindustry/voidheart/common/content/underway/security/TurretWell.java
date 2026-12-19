@@ -135,7 +135,7 @@ public class TurretWell extends MountedUnit
         var seen = UnderwayShots.nearestSeen(level, this, muzzle(), SecurityBalance.WELL_RANGE);
         if (seen != null)
             return seen;
-        var spotted = link().spotted(level, position());
+        var spotted = link().spotted(level, this, position());
         return spotted != null && spotted.distanceToSqr(this) <= SecurityBalance.WELL_RANGE * SecurityBalance.WELL_RANGE ? spotted : null;
     }
 
@@ -148,7 +148,7 @@ public class TurretWell extends MountedUnit
         var seen = UnderwayShots.nearestSeen(level, this, muzzle(), SecurityBalance.WELL_RANGE, this::canReach);
         if (seen != null)
             return seen;
-        return link().spotted(level, position(), player -> canReach(player) && player.distanceToSqr(this) <= SecurityBalance.WELL_RANGE * SecurityBalance.WELL_RANGE);
+        return link().spotted(level, this, position(), player -> canReach(player) && player.distanceToSqr(this) <= SecurityBalance.WELL_RANGE * SecurityBalance.WELL_RANGE);
     }
 
     /** @return whom its section's Marshal marked, within its range, who needs not be seen from here: the mark shows them behind any cover */

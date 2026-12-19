@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.underway;
 
+import net.voxelindustry.voidheart.common.content.underway.security.WalkersGait;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -363,6 +364,7 @@ public class UnderwaySecurity extends SavedData
     public void mark(ServerLevel level, Key key, Player player)
     {
         marks.put(key, marks.getOrDefault(key, MarshalMark.NONE).signalled(player.getUUID(), level.getGameTime()));
+        WalkersGait.reveal(player);
         raiseAlarm(level, key);
     }
 
@@ -370,6 +372,7 @@ public class UnderwaySecurity extends SavedData
     public void markStruck(ServerLevel level, Key key, Player player)
     {
         marks.put(key, marks.getOrDefault(key, MarshalMark.NONE).struck(player.getUUID(), level.getGameTime()));
+        WalkersGait.reveal(player);
     }
 
     /** The section's Marshal still sees whom it marked, which keeps the mark from fading. */
@@ -377,7 +380,10 @@ public class UnderwaySecurity extends SavedData
     {
         var mark = marks.get(key);
         if (mark != null)
+        {
             marks.put(key, mark.seen(player.getUUID(), level.getGameTime()));
+            WalkersGait.reveal(player);
+        }
     }
 
     /** The section's Marshal fell, and its mark with it. */
