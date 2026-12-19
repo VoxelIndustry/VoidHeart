@@ -75,12 +75,21 @@ public record ArmorStats(int batteries, boolean nightVision, boolean spectralLen
      */
     public long fightDrain()
     {
-        long drain = ArmorBalance.FIGHT_DRAIN;
+        return fightDrain(UnderFrame.NONE);
+    }
+
+    /**
+     * What a fight costs a tick on average over this armour, whose helmet may run the sights for less and whose limbs may carry some of the walking.
+     */
+    public long fightDrain(UnderFrame under)
+    {
+        long moving = ArmorBalance.FIGHT_DRAIN - ArmorBalance.STANDING_DRAIN;
+        long drain = ArmorBalance.STANDING_DRAIN + Math.round(moving * under.walkShare());
         drain += exoskeletons * ArmorBalance.EXOSKELETON_FIGHT_DRAIN;
         if (nightVision)
-            drain += ArmorBalance.NIGHT_VISION_DRAIN;
+            drain += under.nightVisionDrain(ArmorBalance.NIGHT_VISION_DRAIN);
         if (spectralLens)
-            drain += ArmorBalance.SPECTRAL_FIGHT_DRAIN;
+            drain += under.spectralDrain(ArmorBalance.SPECTRAL_FIGHT_DRAIN);
         return drain;
     }
 
@@ -90,7 +99,13 @@ public record ArmorStats(int batteries, boolean nightVision, boolean spectralLen
      */
     public float sortieMinutes()
     {
-        float minutes = sortieCapacity() / (float) fightDrain() / 1200F;
+        return sortieMinutes(UnderFrame.NONE);
+    }
+
+    /** How many minutes of fighting a full charge lasts over this armour. */
+    public float sortieMinutes(UnderFrame under)
+    {
+        float minutes = sortieCapacity() / (float) fightDrain(under) / 1200F;
         return (float) Math.floor(minutes * 2) / 2;
     }
 

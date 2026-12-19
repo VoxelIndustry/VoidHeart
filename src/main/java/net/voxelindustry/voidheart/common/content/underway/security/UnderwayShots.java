@@ -73,7 +73,7 @@ public final class UnderwayShots
         for (var player : level.getEntitiesOfClass(Player.class, new AABB(from, from).inflate(range), EntitySelector.NO_CREATIVE_OR_SPECTATOR))
         {
             double distance = player.getBoundingBox().getCenter().distanceToSqr(from);
-            if (distance <= best && player.isAlive() && !player.isInvisible() && eligible.test(player) && isClear(level, watcher, from, player))
+            if (distance <= best && player.isAlive() && !player.isInvisible() && !WalkersGait.fools(watcher, player) && eligible.test(player) && isClear(level, watcher, from, player))
             {
                 best = distance;
                 nearest = player;

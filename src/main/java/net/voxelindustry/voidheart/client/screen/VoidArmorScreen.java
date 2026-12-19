@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart.client.screen;
 
+import net.minecraft.ChatFormatting;
+import net.voxelindustry.voidheart.common.content.armor.UnderFrames;
+import net.voxelindustry.voidheart.common.content.armor.UnderFrame;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -443,6 +446,7 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
         extractKeys(graphics, mouseX, mouseY);
         extractCharge(graphics, stats);
         extractStats(graphics, stats);
+        extractUnder(graphics, mouseX, mouseY);
         extractWhisper(graphics, grids, mouseX, mouseY);
         extractHovered(graphics, grids, mouseX, mouseY);
     }
@@ -614,7 +618,8 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
         boolean seven = stats.levitation();
         line = seven ? TIGHT_LINE : LINE;
         int y = tablet.y() + (seven ? TIGHT_TOP : 7);
-        y = row(graphics, tablet, y, "sortie", Component.translatable(MODID + ".void_armor_screen.minutes", number(stats.sortieMinutes())).getString(), VALUE_COLOR);
+        var under = viewerUnder();
+        y = row(graphics, tablet, y, "sortie", Component.translatable(MODID + ".void_armor_screen.minutes", number(stats.sortieMinutes(under))).getString(), VALUE_COLOR);
         y = row(graphics, tablet, y, "speed", "+" + Math.round(stats.speedBonus() * 100) + "%", VALUE_COLOR);
         y = row(graphics, tablet, y, "jump", Component.translatable(MODID + ".void_armor_screen.blocks", number(stats.jumpBlocks())).getString(), VALUE_COLOR);
         y = row(graphics, tablet, y, "reach", "+" + number(ArmorBalance.ENTITY_REACH), VALUE_COLOR);
@@ -625,6 +630,76 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
         String sight = stats.spectralLens() ? "spectral" : stats.nightVision() ? "night" : "none";
         row(graphics, tablet, y, "sight", Component.translatable(MODID + ".void_armor_screen.sight." + sight).getString(),
                 0xFF000000 | (stats.spectralLens() ? ArmorModule.SPECTRAL_LENS.rgb() : stats.nightVision() ? ArmorModule.NIGHT_VISION.rgb() : 0xA899BC));
+    }
+
+    // The armour the viewer wears, as it would sit under the frame: four plates inset in the tablet's top lip, helmet to boots, dark for none, violet for
+    // Chthonian and gold for Firmament, and what each lends in their tooltip
+    private static final int UNDER_PLATE = 7;
+    private static final int UNDER_GAP   = 3;
+    private static final int UNDER_RIM   = 0xFF3B3146;
+    private static final int UNDER_NONE  = 0xFF0B0810;
+    private static final int UNDER_CHTHONIAN = 0xFF6A4C9C;
+    private static final int UNDER_FIRMAMENT = 0xFFE8C46A;
+
+    private UnderFrame viewerUnder()
+    {
+        return minecraft == null || minecraft.player == null ? UnderFrame.NONE : UnderFrames.worn(minecraft.player);
+    }
+
+    private void extractUnder(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+    {
+        var tablet = tablet();
+        var under = viewerUnder();
+        var seats = new UnderFrame.Seat[] { under.helmet(), under.chestplate(), under.leggings(), under.boots() };
+        int width = seats.length * UNDER_PLATE + (seats.length - 1) * UNDER_GAP;
+        int x0 = tablet.x() + (tablet.width() - width) / 2;
+        int y = tablet.y() - UNDER_PLATE / 2;
+        for (int i = 0; i < seats.length; i++)
+        {
+            int x = x0 + i * (UNDER_PLATE + UNDER_GAP);
+            graphics.fill(x, y, x + UNDER_PLATE, y + UNDER_PLATE, UNDER_RIM);
+            int fill = seats[i].firmament() ? UNDER_FIRMAMENT : seats[i].chthonian() ? UNDER_CHTHONIAN : UNDER_NONE;
+            graphics.fill(x + 1, y + 1, x + UNDER_PLATE - 1, y + UNDER_PLATE - 1, fill);
+        }
+        if (mouseX < x0 - 1 || mouseX > x0 + width || mouseY < y - 1 || mouseY > y + UNDER_PLATE || !menu.getCarried().isEmpty())
+            return;
+        ResearchScreen.wrappedTooltip(graphics, font, underTooltip(under), mouseX, mouseY);
+    }
+
+    private static List<Component> underTooltip(UnderFrame under)
+    {
+        var lines = new ArrayList<Component>();
+        lines.add(Component.translatable(MODID + ".void_armor_screen.under"));
+        if (!under.any())
+        {
+            lines.add(Component.translatable(MODID + ".void_armor_screen.under.none").withStyle(ChatFormatting.GRAY));
+            return lines;
+        }
+        if (under.helmet().chthonian())
+            lines.add(gift("fire_control"));
+        if (under.chestplate().chthonian())
+            lines.add(gift("lining"));
+        if (under.leggings().chthonian() || under.boots().chthonian())
+            lines.add(gift("underframe"));
+        if (under.walkersGait())
+            lines.add(gift("walkers_gait"));
+        if (under.clearSight())
+            lines.add(gift("clear_sight"));
+        if (under.keptCharge())
+            lines.add(gift("kept_charge"));
+        // Both limb pieces wade all but high water, one only while the tide is less than half in
+        if (under.strideReach() >= 1)
+            lines.add(gift("tide_stride"));
+        else if (under.strideReach() > 0)
+            lines.add(gift("tide_stride.shallow"));
+        if (under.heartline())
+            lines.add(gift("heartline"));
+        return lines;
+    }
+
+    private static Component gift(String key)
+    {
+        return Component.translatable(MODID + ".void_armor_screen.under." + key).withStyle(ChatFormatting.GRAY);
     }
 
     private static String number(float value)

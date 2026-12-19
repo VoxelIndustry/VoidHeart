@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.underway;
 
+import net.voxelindustry.voidheart.common.content.underway.security.WalkersGait;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -388,6 +389,8 @@ public class UnderwaySecurity extends SavedData
     public void spot(ServerLevel level, Key key, Player player)
     {
         spotted.computeIfAbsent(key, any -> new HashMap<>()).put(player.getUUID(), level.getGameTime() + SecurityBalance.SPOTTED_TICKS);
+        // Reported, a wearer of Walker's gait loses their cover a while
+        WalkersGait.reveal(player);
         raiseAlarm(level, key);
     }
 
@@ -401,6 +404,7 @@ public class UnderwaySecurity extends SavedData
         if (JamFields.hides(level, player))
             return false;
         marks.put(key, marks.getOrDefault(key, MarshalMark.NONE).signalled(player.getUUID(), level.getGameTime()));
+        WalkersGait.reveal(player);
         raiseAlarm(level, key);
         return true;
     }
@@ -411,6 +415,7 @@ public class UnderwaySecurity extends SavedData
         if (JamFields.hides(level, player))
             return;
         marks.put(key, marks.getOrDefault(key, MarshalMark.NONE).struck(player.getUUID(), level.getGameTime()));
+        WalkersGait.reveal(player);
     }
 
     /** The section's Marshal still sees whom it marked, which keeps the mark from fading. */
@@ -418,7 +423,10 @@ public class UnderwaySecurity extends SavedData
     {
         var mark = marks.get(key);
         if (mark != null && !JamFields.hides(level, player))
+        {
             marks.put(key, mark.seen(player.getUUID(), level.getGameTime()));
+            WalkersGait.reveal(player);
+        }
     }
 
     /** The section's Marshal fell, and its mark with it. */

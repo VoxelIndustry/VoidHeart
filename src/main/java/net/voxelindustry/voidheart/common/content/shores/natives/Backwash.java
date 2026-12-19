@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.shores.natives;
 
+import net.voxelindustry.voidheart.common.content.armor.TideStride;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -218,8 +219,8 @@ public class Backwash extends VoidMonster
                     return;
                 }
                 held.hurtServer(level, level.damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE));
-                // The Ferryman's Oar's carrier slips its grip
-                if (FerrymansOar.undrawn(held))
+                // The Ferryman's Oar's carrier slips its grip, and so does a frame wading the tide on Firmament
+                if (FerrymansOar.undrawn(held) || TideStride.wading(held))
                 {
                     sink(level);
                     return;
@@ -230,7 +231,8 @@ public class Backwash extends VoidMonster
             }
             case HOLDING ->
             {
-                if (held == null || !prey(held) || !inReach(held, 3) || stateTicks >= HOLD_TICKS || struckWhileHolding >= LET_GO)
+                // A frame whose wearer starts wading the tide as it falls slips the grip it was caught in
+                if (held == null || !prey(held) || !inReach(held, 3) || stateTicks >= HOLD_TICKS || struckWhileHolding >= LET_GO || TideStride.wading(held))
                 {
                     sink(level);
                     return;

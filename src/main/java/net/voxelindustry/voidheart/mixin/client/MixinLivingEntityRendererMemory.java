@@ -52,6 +52,10 @@ public class MixinLivingEntityRendererMemory
         {
             state.setData(VoidArmorLook.KEY, entity instanceof Player player ? VoidArmorLook.of(player, partialTicks) : VoidArmorLook.NONE);
             state.setData(ArmorWings.KEY, entity instanceof Player player ? ArmorWings.of(player, partialTicks) : ArmorWings.Wings.NONE);
+            // What the frame shows of the Chthonian and Firmament seated under it
+            state.setData(net.voxelindustry.voidheart.client.armor.FrameSeams.KEY,
+                    entity instanceof Player player ? net.voxelindustry.voidheart.client.armor.FrameSeams.of(player)
+                                                    : net.voxelindustry.voidheart.common.content.armor.UnderFrame.NONE);
         }
     }
 

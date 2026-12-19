@@ -286,7 +286,7 @@ public class Gunlayer extends SecurityMob implements PartyBoss
         }
         if (getTarget() instanceof Player player && hasLineOfSight(player))
             know(player, now);
-        var reported = link().spotted(level, position());
+        var reported = link().spotted(level, this, position());
         if (reported != null)
             know(reported, now);
     }

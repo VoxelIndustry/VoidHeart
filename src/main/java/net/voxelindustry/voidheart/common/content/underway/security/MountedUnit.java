@@ -129,6 +129,8 @@ public abstract class MountedUnit extends Mob
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
         boolean reported = reports() && source.getEntity() instanceof Player player && !player.isCreative();
+        if (source.getEntity() instanceof Player striker)
+            WalkersGait.reveal(striker);
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && isArmoured(source))
         {
             if (source.getEntity() != null)

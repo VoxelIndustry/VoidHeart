@@ -14,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -211,6 +212,9 @@ public abstract class SecurityMob extends Monster
             buildPressure(level);
         if (reload > 0)
             reload--;
+        // Whoever it hunts who has come to pass for one of its walkers is let go, as canAttack keeps it from taking them up again
+        if (getTarget() instanceof Player hunted && WalkersGait.fools(this, hunted))
+            setTarget(null);
         if (isUnderPressure())
         {
             // Its section's Marshal marked someone: it turns on them and knows where they are, unless they stand past its leash
@@ -221,7 +225,7 @@ public abstract class SecurityMob extends Monster
             if (post != null && getTarget() != null && !getTarget().blockPosition().closerThan(post, SecurityBalance.AUTOMATON_LEASH))
                 setTarget(null);
             if (hunts() && getTarget() == null && tickCount % SPOTTED_EVERY == 0 && !SteamClouds.isBlind(this))
-                setTarget(link.spotted(level, position()));
+                setTarget(link.spotted(level, this, position()));
             if (getTarget() instanceof Player && tickCount % REPORT_EVERY == 0)
                 link.raiseAlarm(level);
             MachineRefits.watch(level, this, link);
@@ -231,6 +235,15 @@ public abstract class SecurityMob extends Monster
 
     protected void serverTick(ServerLevel level)
     {
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target)
+    {
+        // A frame on a full Chthonian set passes for one of the fort's own walkers
+        if (target instanceof Player player && WalkersGait.fools(this, player))
+            return false;
+        return super.canAttack(target);
     }
 
     @Override
@@ -268,6 +281,8 @@ public abstract class SecurityMob extends Monster
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
         boolean reported = source.getEntity() instanceof Player player && !player.isCreative();
+        if (source.getEntity() instanceof Player striker)
+            WalkersGait.reveal(striker);
         if ((!isUnderPressure() || isArmoured(source)) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))
         {
             if (source.getEntity() != null)

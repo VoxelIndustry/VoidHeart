@@ -227,7 +227,7 @@ public class RamCart extends SecurityMob
             var to = player.position().subtract(position());
             double along = Math.abs(to.dot(track));
             double aside = Math.abs(to.x * track.z - to.z * track.x);
-            if (along < MIN_RUN || along >= best || aside > SecurityBalance.CART_TRACK_WIDTH || player.isInvisible() || !UnderwayShots.isClear(level, this, from, player))
+            if (along < MIN_RUN || along >= best || aside > SecurityBalance.CART_TRACK_WIDTH || player.isInvisible() || WalkersGait.fools(this, player) || !UnderwayShots.isClear(level, this, from, player))
                 continue;
             best = along;
             nearest = player;

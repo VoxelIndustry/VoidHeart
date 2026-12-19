@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.shores;
 
+import net.voxelindustry.voidheart.common.content.armor.TideStride;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -48,7 +49,7 @@ public final class ShoresTideEffects
                 continue;
             if (entity instanceof ServerPlayer player)
             {
-                if (hurtNow && !player.isSpectator() && !player.isCreative())
+                if (hurtNow && !player.isSpectator() && !player.isCreative() && !TideStride.wading(player))
                     player.hurtServer(level, new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(TIDE)), HURT);
             }
             else if (entity instanceof ItemEntity || entity instanceof ExperienceOrb)

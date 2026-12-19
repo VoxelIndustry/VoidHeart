@@ -351,6 +351,7 @@ public class VoidHeart implements ModInitializer
         Ateliers.register();
         net.voxelindustry.voidheart.common.world.underway.ArmedForts.register();
         net.voxelindustry.voidheart.common.content.underway.security.MachineRefits.register();
+        net.voxelindustry.voidheart.common.content.underway.security.WalkersGait.register();
         net.voxelindustry.voidheart.common.content.underway.SteamClouds.register();
         net.voxelindustry.voidheart.common.content.underway.SurgeWaves.register();
         net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyHauntings.register();
