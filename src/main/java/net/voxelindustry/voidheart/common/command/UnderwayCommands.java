@@ -339,7 +339,7 @@ final class UnderwayCommands
                 {
                     var at = new BlockPos(fort.frame().x(spot.along(), spot.across()), spot.y(), fort.frame().z(spot.along(), spot.across()));
                     if (spot.prop() == UnderwayProp.LEVER_FRAME && net.voxelindustry.voidheart.common.world.underway.UnderwayGates.isLeverRoom(fort, at.getX(), at.getY(), at.getZ())
-                        && lookAt(player, level, at))
+                        && level.getBlockState(at).is(net.voxelindustry.voidheart.common.setup.VoidHeartBlocks.underwayProp(UnderwayProp.LEVER_FRAME)) && lookAt(player, level, at))
                     {
                         context.getSource().sendSuccess(() -> Component.literal("Before the levers at " + at.toShortString()), false);
                         return 1;
@@ -370,11 +370,16 @@ final class UnderwayCommands
             }
             case "close" ->
             {
-                int shut = 0;
+                int shut = 0, unloaded = 0;
                 for (var gate : line)
-                    shut += gates.close(level, gate) ? 1 : 0;
-                int closed = shut;
-                context.getSource().sendSuccess(() -> Component.literal(closed + " of the line's " + line.size() + " gates shut again"), true);
+                {
+                    var result = gates.close(level, gate);
+                    shut += result == net.voxelindustry.voidheart.common.content.underway.UnderwayGateOpening.CloseResult.CLOSED ? 1 : 0;
+                    unloaded += result == net.voxelindustry.voidheart.common.content.underway.UnderwayGateOpening.CloseResult.UNLOADED ? 1 : 0;
+                }
+                int closed = shut, left = unloaded;
+                context.getSource().sendSuccess(() -> Component.literal(closed + " of the line's " + line.size() + " gates shut again"
+                        + (left > 0 ? ", " + left + " left open, not loaded" : "")), true);
                 return closed;
             }
             default ->

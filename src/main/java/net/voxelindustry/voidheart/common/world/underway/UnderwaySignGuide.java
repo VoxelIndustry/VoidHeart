@@ -90,6 +90,8 @@ public final class UnderwaySignGuide
         if (!any || way.lead() == Lead.NONE)
             return signs;
 
+        // The gallery's first leg leaves the atrium's wall straight out, along z
+        var first = way.lead() == Lead.ATELIER ? AtelierGallery.legs(Ateliers.ofHub(seed, pos)).getFirst() : null;
         short[] distance = new short[width * depth * height];
         java.util.Arrays.fill(distance, (short) -1);
         int[] queue = new int[distance.length];
@@ -100,7 +102,7 @@ public final class UnderwaySignGuide
             {
                 for (int x = canvas.minX(); x <= canvas.maxX(); x++)
                 {
-                    if (isWayOut(seed, pos, way, canvas, x, y, z))
+                    if (isWayOut(pos, way, first, canvas, x, y, z))
                     {
                         int index = index(canvas, x, y, z);
                         distance[index] = 0;
@@ -183,13 +185,12 @@ public final class UnderwaySignGuide
                || material == UnderwayMaterial.STAIRS_WEST;
     }
 
-    private static boolean isWayOut(long seed, DistrictPos pos, UnderwayWayfinding.Way way, UnderwayCanvas canvas, int x, int y, int z)
+    private static boolean isWayOut(DistrictPos pos, UnderwayWayfinding.Way way, AtelierGallery.@org.jspecify.annotations.Nullable Leg first, UnderwayCanvas canvas, int x, int y,
+                                    int z)
     {
         var material = canvas.get(x, y, z);
-        if (way.lead() == Lead.ATELIER)
+        if (first != null)
         {
-            // The gallery's first leg leaves the atrium's wall straight out, along z
-            var first = AtelierGallery.legs(Ateliers.ofHub(seed, pos)).getFirst();
             return isWalked(material) && Math.abs(x - first.x0()) <= AtelierGallery.WIDTH / 2 && z == first.z0();
         }
         // A shut sector's way ends at the gate in the chasm ahead, when that chasm is this district's own

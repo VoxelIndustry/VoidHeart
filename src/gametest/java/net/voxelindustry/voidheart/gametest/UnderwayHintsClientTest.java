@@ -54,7 +54,7 @@ public class UnderwayHintsClientTest implements FabricClientGameTest
             {
                 var player = player(minecraft);
                 expect(player.level().dimension() == VoidDaedalus.WORLD_KEY, "The command did not lead into the Daedalus");
-                return CoreTug.nearest(player.level().getSeed(), player.getBlockX(), player.getBlockZ());
+                return CoreTug.nearest(player.level().getSeed(), player.getBlockX(), player.getBlockY(), player.getBlockZ());
             });
 
             readAtelierSigns(context, world, site);
@@ -128,24 +128,8 @@ public class UnderwayHintsClientTest implements FabricClientGameTest
 
     private static void readLineMap(ClientGameTestContext context, TestSingleplayerContext world)
     {
-        var server = world.getServer();
         // The hub's control room hangs a line map; failing that, one is set on a wall to read
-        var map = server.computeOnServer(minecraft ->
-        {
-            var level = VoidDaedalus.level(minecraft);
-            var player = player(minecraft);
-            var origin = player.blockPosition();
-            for (var at : BlockPos.betweenClosed(origin.offset(-SEARCH, -12, -SEARCH), origin.offset(SEARCH, 12, SEARCH)))
-            {
-                if (level.getBlockState(at).is(VoidHeartBlocks.underwayProp(UnderwayProp.LINE_MAP)))
-                    return at.immutable();
-            }
-            var at = origin.above();
-            level.setBlockAndUpdate(at, VoidHeartBlocks.underwayProp(UnderwayProp.LINE_MAP).defaultBlockState());
-            return at;
-        });
-        server.runOnServer(minecraft -> useOn(player(minecraft), map));
-        waitForClient(context, 40, "Using the line map did not open its screen", minecraft -> minecraft.gui.screen() instanceof LineMapScreen);
+        UnderwayGateClientTest.openLineMap(context, world, SEARCH);
         expectClient(context, "The line map charts no hub and atelier", minecraft ->
         {
             var chart = ((LineMapScreen) minecraft.gui.screen()).chart();

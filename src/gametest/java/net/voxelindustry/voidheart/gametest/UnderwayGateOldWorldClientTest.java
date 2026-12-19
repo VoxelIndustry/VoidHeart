@@ -130,6 +130,30 @@ public class UnderwayGateOldWorldClientTest implements FabricClientGameTest
                     && minecraft.level.getBlockState(hit.getBlockPos()).is(VoidHeartBlocks.underwayProp(UnderwayProp.LEVER_FRAME)));
             context.takeScreenshot(TestScreenshotOptions.of("old-gate-cabin").withSize(1280, 720));
 
+            // The fort must be the one the old build wrote, not one generated fresh past the save's edge
+            int cabinChunkX = (int) Math.floor(cabin.x) >> 4, cabinChunkZ = (int) Math.floor(cabin.z) >> 4;
+            expect(savedIn(Path.of(source), cabinChunkX, cabinChunkZ), "The cabin's chunk " + cabinChunkX + ", " + cabinChunkZ + " was not in the old save: pick a fort inside it");
+
+            // The gate as the old build wrote it stands shut where today's plan looks for it
+            server.runCommand("execute as @a run voidheart underway gate goto");
+            context.waitTicks(10);
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                var gate = gates.stream().min(Comparator.comparingDouble(each -> Math.hypot(each.centreX() - player.getX(), each.centreZ() - player.getZ()))).orElseThrow();
+                expect(savedIn(Path.of(source), (int) gate.centreX() >> 4, (int) gate.centreZ() >> 4), "The gate " + gate + " was not in the old save");
+                int[] found = gateBlocks(VoidDaedalus.level(minecraft), gate);
+                log("gate " + gate + ": " + found[0] + " blocks where planned, " + found[1] + " outside the plan's box");
+                expect(found[0] == 2 * 12 * UnderwayGates.ROWS, "The old world's gate holds " + found[0] + " blocks where today's plan looks for it");
+                expect(found[1] == 0, "The old world's gate stands " + found[1] + " blocks outside where today's plan looks for it");
+            });
+            server.runCommand("execute in voidheart:daedalus run tp @a " + cabin.x + " " + cabin.y + " " + cabin.z);
+            context.waitTicks(10);
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            server.runCommand("execute as @a run voidheart underway gate cabin");
+            context.waitTicks(10);
+
             var key = new UnderwaySecurity.Key(district.x(), district.z(), UnderwaySection.RAIL);
             report(world, key, "before");
             boolean secured = server.computeOnServer(minecraft -> UnderwaySecurity.of(VoidDaedalus.level(minecraft)).isSecured(VoidDaedalus.level(minecraft), key));
@@ -149,40 +173,52 @@ public class UnderwayGateOldWorldClientTest implements FabricClientGameTest
             log("killed " + killed + " standing units of the rail level");
             report(world, key, "after");
 
+            boolean fallback = !server.computeOnServer(minecraft -> UnderwaySecurity.of(VoidDaedalus.level(minecraft)).isSecured(VoidDaedalus.level(minecraft), key));
+            log(fallback ? "the rail level never reaches today's count, so the levers answer to what stands in the world" : "the rail level counts as secured");
+            server.runCommand("tick freeze");
             UnderwayGateClientTest.pull(context, "voidheart.underway.levers.thrown");
             expect(server.computeOnServer(minecraft -> gates.stream().allMatch(UnderwayGateOpening.of(VoidDaedalus.level(minecraft))::isOpen)),
                     "In the old world pulling the levers did not open the line's gates");
-
-            // The gate as the old build wrote it stands where today's plan looks for it
-            server.runCommand("execute as @a run voidheart underway gate goto");
-            context.waitTicks(10);
-            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
-            server.runOnServer(minecraft ->
-            {
-                var level = VoidDaedalus.level(minecraft);
-                var player = player(minecraft);
-                var gate = gates.stream().min(Comparator.comparingDouble(each -> Math.hypot(each.centreX() - player.getX(), each.centreZ() - player.getZ()))).orElseThrow();
-                int inBox = 0, around = 0;
-                for (var at : BlockPos.betweenClosed(new BlockPos(gate.minX() - 8, UnderwayLevels.BALLAST - 2, gate.minZ() - 8),
-                        new BlockPos(gate.maxX() + 8, UnderwayLevels.TRUNK_TOP + 2, gate.maxZ() + 8)))
-                {
-                    if (!level.getBlockState(at).is(VoidHeartBlocks.UNDERWAY_BLAST_GATE))
-                        continue;
-                    boolean inside = at.getX() >= gate.minX() && at.getX() <= gate.maxX() && at.getZ() >= gate.minZ() && at.getZ() <= gate.maxZ() && at.getY() >= Gate.minY()
-                                     && at.getY() <= Gate.maxY();
-                    if (inside)
-                        inBox++;
-                    else
-                        around++;
-                }
-                log("gate " + gate + ": " + inBox + " blocks left where planned, " + around + " outside the plan's box");
-                expect(around == 0, "The old world's gate stands " + around + " blocks outside where today's plan looks for it");
-            });
             UnderwayGateClientTest.watchItRise(context, world, gates);
             server.runCommand("execute in voidheart:daedalus run tp @a " + cabin.x + " " + cabin.y + " " + cabin.z);
         } finally
         {
             context.runOnClient(minecraft -> minecraft.options.setCameraType(camera));
+        }
+    }
+
+    /** @return how many blast gate blocks stand inside the gate's box and how many round it */
+    private static int[] gateBlocks(net.minecraft.server.level.ServerLevel level, Gate gate)
+    {
+        int inBox = 0, around = 0;
+        for (var at : BlockPos.betweenClosed(new BlockPos(gate.minX() - 8, UnderwayLevels.BALLAST - 2, gate.minZ() - 8),
+                new BlockPos(gate.maxX() + 8, UnderwayLevels.TRUNK_TOP + 2, gate.maxZ() + 8)))
+        {
+            if (!level.getBlockState(at).is(VoidHeartBlocks.UNDERWAY_BLAST_GATE))
+                continue;
+            boolean inside = at.getX() >= gate.minX() && at.getX() <= gate.maxX() && at.getZ() >= gate.minZ() && at.getZ() <= gate.maxZ() && at.getY() >= Gate.minY()
+                             && at.getY() <= Gate.maxY();
+            if (inside)
+                inBox++;
+            else
+                around++;
+        }
+        return new int[] { inBox, around };
+    }
+
+    /** @return whether the old save's region file holds a chunk of the Daedalus, so it was written by the build that made the save */
+    private static boolean savedIn(Path save, int chunkX, int chunkZ)
+    {
+        var region = save.resolve("dimensions/voidheart/daedalus/region/r." + (chunkX >> 5) + "." + (chunkZ >> 5) + ".mca");
+        if (!Files.isRegularFile(region))
+            return false;
+        try (var file = new java.io.RandomAccessFile(region.toFile(), "r"))
+        {
+            file.seek(((chunkX & 31) + (chunkZ & 31) * 32) * 4L);
+            return file.readInt() != 0;
+        } catch (java.io.IOException e)
+        {
+            throw new java.io.UncheckedIOException(e);
         }
     }
 

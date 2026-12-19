@@ -5,12 +5,15 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.voxelindustry.voidheart.client.screen.ResearchScreen.Bounds;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLineChart;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLink;
+
+import java.util.List;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -37,12 +40,15 @@ public class LineMapScreen extends Screen
     private static final int KEY_WIDTH = 96;
     private static final int KEY_ROW = 14;
     private static final int DASH = 3;
+    /** The height of a line of the whisper under the tablet, and the room it takes under its last line, as {@link ResearchScreen#whisper} draws it. */
+    private static final int WHISPER_LINE = 10, WHISPER_FOOT = 8;
 
     private final UnderwayLineChart chart;
     private int left, right;
     private Bounds tablet;
     private int cell;
     private int gridX, gridY;
+    private List<Component> whisper = List.of();
 
     public LineMapScreen(UnderwayLineChart chart)
     {
@@ -63,13 +69,18 @@ public class LineMapScreen extends Screen
         right = width - rim;
         ResearchVoid.bakeSlab(minecraft, SLAB, width, height, left, right, height, false, chart.minX() * 31 + chart.minZ());
 
+        // The whisper keeps to one line where it fits and wraps where the screen is narrow, the tablet rising to leave it room
+        whisper = font.getSplitter().splitLines(Component.translatable(whisperKey()), right - left - PAD * 2, Style.EMPTY).stream()
+                .map(line -> (Component) Component.literal(line.getString())).toList();
+        int below = WHISPER_FOOT + whisper.size() * WHISPER_LINE;
         int head = font.lineHeight + PAD;
-        int room = Math.min(right - left - PAD * 5 - KEY_WIDTH, height - PAD * 6 - head);
+        int room = Math.min(right - left - PAD * 5 - KEY_WIDTH, height - PAD * 6 - head - (whisper.size() - 1) * WHISPER_LINE);
         cell = Mth.clamp(room / chart.size(), CELL_MIN, CELL_MAX);
         int grid = cell * chart.size();
         int tabletWidth = PAD * 3 + grid + KEY_WIDTH;
         int tabletHeight = head + PAD * 2 + Math.max(grid, KEY_ROW * 9);
-        tablet = new Bounds((width - tabletWidth) / 2, (height - tabletHeight) / 2, tabletWidth, tabletHeight);
+        int top = Math.max(0, Math.min((height - tabletHeight) / 2, height - below - PAD / 2 - tabletHeight));
+        tablet = new Bounds((width - tabletWidth) / 2, top, tabletWidth, tabletHeight);
         gridX = tablet.x() + PAD;
         gridY = tablet.y() + head + PAD;
     }
@@ -92,11 +103,16 @@ public class LineMapScreen extends Screen
         drawStops(graphics, time);
         drawKey(graphics);
 
+        for (int i = 0; i < whisper.size(); i++)
+            ResearchScreen.whisper(graphics, font, whisper.get(i), ResearchScreen.MUTED_COLOR, width / 2, height - (whisper.size() - 1 - i) * WHISPER_LINE);
+    }
+
+    private String whisperKey()
+    {
         boolean shut = true;
         for (int i = 0; i < chart.cells().length; i++)
             shut &= chart.cells()[i] != UnderwayLineChart.KIND_HUB;
-        var whisper = shut ? MODID + (opensOurs() ? ".line_map.whisper.shut_opened" : ".line_map.whisper.shut") : chart.atelier() >= 0 ? MODID + ".line_map.whisper.atelier" : MODID + ".line_map.whisper.crossing";
-        ResearchScreen.whisper(graphics, font, Component.translatable(whisper), ResearchScreen.MUTED_COLOR, width / 2, height);
+        return shut ? MODID + (opensOurs() ? ".line_map.whisper.shut_opened" : ".line_map.whisper.shut") : chart.atelier() >= 0 ? MODID + ".line_map.whisper.atelier" : MODID + ".line_map.whisper.crossing";
     }
 
     /** @return whether a gate thrown open leads out of the map's own sector */

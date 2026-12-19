@@ -103,20 +103,12 @@ public final class CoreTug
     /** @return where a core held there pulls: the nearest built atelier's hub hatch over the Underway, its lock in it, or null when none stands near */
     public static BlockPos toward(long seed, int x, int y, int z)
     {
-        var site = nearest(seed, x, z);
-        if (site == null)
-            return null;
-        if (y > UnderwayLevels.TOP_Y)
-        {
-            var fort = UnderwayPlans.fort(seed, site.hub());
-            int middle = HATCH_SIZE / 2;
-            return new BlockPos(fort.hatchX() + middle, UnderwayLevels.TOP_Y + 2, fort.hatchZ() + middle);
-        }
-        return new BlockPos(site.worldX(AtelierPlan.LOCK_X, AtelierPlan.LOCK_Z), UnderwayLevels.MIN_Y + AtelierPlan.LOCK_Y, site.worldZ(AtelierPlan.LOCK_X, AtelierPlan.LOCK_Z));
+        var site = nearest(seed, x, y, z);
+        return site == null ? null : target(seed, site, y);
     }
 
-    /** @return the built atelier whose hub lies nearest, among the regions round the one a place is in */
-    public static AtelierSite nearest(long seed, int x, int z)
+    /** @return the built atelier, among the regions round the one a place is in, whose hatch or lock a core held there would pull to nearest */
+    public static AtelierSite nearest(long seed, int x, int y, int z)
     {
         var district = DistrictPos.at(x, z);
         int regionX = Math.floorDiv(district.x(), UnderwayNetwork.REGION);
@@ -130,9 +122,8 @@ public final class CoreTug
                 var site = AtelierSite.ofRegion(seed, regionX + dx, regionZ + dz);
                 if (!Ateliers.isBuilt(site))
                     continue;
-                double hx = site.hub().originX() + DistrictPos.SIZE / 2.0 - x;
-                double hz = site.hub().originZ() + DistrictPos.SIZE / 2.0 - z;
-                double distance = hx * hx + hz * hz;
+                var target = target(seed, site, y);
+                double distance = Math.hypot(target.getX() + 0.5 - x, target.getZ() + 0.5 - z);
                 if (distance < bestDistance)
                 {
                     bestDistance = distance;
@@ -141,5 +132,17 @@ public final class CoreTug
             }
         }
         return best;
+    }
+
+    /** @return where an atelier pulls from a height: its hub's hatch over the Underway, its lock in it */
+    private static BlockPos target(long seed, AtelierSite site, int y)
+    {
+        if (y > UnderwayLevels.TOP_Y)
+        {
+            var fort = UnderwayPlans.fort(seed, site.hub());
+            int middle = HATCH_SIZE / 2;
+            return new BlockPos(fort.hatchX() + middle, UnderwayLevels.TOP_Y + 2, fort.hatchZ() + middle);
+        }
+        return new BlockPos(site.worldX(AtelierPlan.LOCK_X, AtelierPlan.LOCK_Z), UnderwayLevels.MIN_Y + AtelierPlan.LOCK_Y, site.worldZ(AtelierPlan.LOCK_X, AtelierPlan.LOCK_Z));
     }
 }

@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.world.underway;
 
 import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
+import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import org.junit.jupiter.api.Test;
 
@@ -30,13 +31,32 @@ class UnderwayGatesTest
                         case HUB -> 4;
                     };
                     assertThat(gates).as("the gates %s's levers reach", pos).hasSize(expected).doesNotHaveDuplicates();
+                    var sides = new java.util.HashSet<Integer>();
                     for (var gate : gates)
                     {
-                        boolean alongX = gate.alongX();
-                        int direction = alongX ? net.voxelindustry.voidheart.common.world.daedalus.Compass.EAST : net.voxelindustry.voidheart.common.world.daedalus.Compass.SOUTH;
-                        assertThat(UnderwayNetwork.linkFrom(seed, gate.from(), direction)).isEqualTo(UnderwayLink.GATED);
+                        // The gate's tunnel runs east or south from its district, on the fort's own line
+                        int along = gate.alongX() ? Compass.EAST : Compass.SOUTH;
+                        assertThat(UnderwayNetwork.linkFrom(seed, gate.from(), along)).isEqualTo(UnderwayLink.GATED);
+                        assertThat(gate.alongX() ? gate.z() : gate.x()).as("the gate %s on %s's line", gate, pos).isEqualTo(gate.alongX() ? pos.z() : pos.x());
                         assertThat(UnderwayGates.Gate.of(gate.pack())).isEqualTo(gate);
+                        // Which side of the fort it shuts, and nothing gated between them
+                        int fortAt = gate.alongX() ? pos.x() : pos.z();
+                        int gateAt = gate.alongX() ? gate.x() : gate.z();
+                        boolean ahead = gateAt >= fortAt;
+                        sides.add(ahead ? along : Compass.opposite(along));
+                        int from = ahead ? fortAt : gateAt + 1, to = ahead ? gateAt : fortAt;
+                        for (int step = from; step < to; step++)
+                        {
+                            var between = gate.alongX() ? new DistrictPos(step, pos.z()) : new DistrictPos(pos.x(), step);
+                            assertThat(UnderwayNetwork.linkFrom(seed, between, along)).as("the line between %s and its gate %s", pos, gate).isNotEqualTo(UnderwayLink.GATED);
+                        }
                     }
+                    var served = new java.util.HashSet<Integer>();
+                    if (node != UnderwayNode.POST && UnderwayNetwork.isLineRow(seed, z))
+                        served.addAll(java.util.List.of(Compass.EAST, Compass.WEST));
+                    if (node != UnderwayNode.POST && UnderwayNetwork.isLineColumn(seed, x))
+                        served.addAll(java.util.List.of(Compass.SOUTH, Compass.NORTH));
+                    assertThat(sides).as("the sides %s's levers serve", pos).isEqualTo(served);
                     checked += gates.size();
                 }
             }

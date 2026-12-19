@@ -85,8 +85,11 @@ public final class CoreTugClient
             toward = null;
             return;
         }
-        if (pulling(minecraft) && (hum == null || hum.isStopped()))
+        // The engine drops every sound when it reloads or the player changes level, so a hum it no longer plays is begun again
+        if (pulling(minecraft) && (hum == null || hum.isStopped() || !minecraft.getSoundManager().isActive(hum)))
         {
+            if (hum != null)
+                minecraft.getSoundManager().stop(hum);
             hum = new Hum(minecraft.level.getRandom());
             minecraft.getSoundManager().play(hum);
         }

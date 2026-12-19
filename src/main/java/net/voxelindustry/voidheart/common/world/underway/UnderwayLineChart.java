@@ -44,7 +44,9 @@ public record UnderwayLineChart(int minX, int minZ, int size, int here, byte[] c
     /** @param opened whether a gate, packed as {@link UnderwayGates.Gate#pack()}, was thrown open */
     public static UnderwayLineChart of(long seed, DistrictPos here, LongPredicate opened)
     {
-        var station = UnderwayNetwork.nodeAt(seed, here).isOnLine() ? here : UnderwayNetwork.stationOf(seed, here);
+        // Under an atelier, the map is of the sector of the hub its gallery leads from
+        var built = Ateliers.at(seed, here);
+        var station = built != null ? built.hub() : UnderwayNetwork.nodeAt(seed, here).isOnLine() ? here : UnderwayNetwork.stationOf(seed, here);
         var stations = UnderwayWayfinding.stations(seed, station);
         var posts = new HashSet<>(UnderwayWayfinding.posts(seed, stations));
         var site = UnderwayWayfinding.atelierOf(seed, stations);
@@ -63,8 +65,9 @@ public record UnderwayLineChart(int minX, int minZ, int size, int here, byte[] c
         }
         // A district round it all, to show the gates that close the sector and the lines beyond
         int size = Math.min(MOST, Math.max(maxX - minX, maxZ - minZ) + 3);
-        int left = Math.clamp((minX + maxX) / 2 - size / 2, here.x() - size + 1, here.x());
-        int top = Math.clamp((minZ + maxZ) / 2 - size / 2, here.z() - size + 1, here.z());
+        // The middle rounded up, so an odd extent keeps a district on each side
+        int left = Math.clamp(Math.floorDiv(minX + maxX + 1, 2) - size / 2, here.x() - size + 1, here.x());
+        int top = Math.clamp(Math.floorDiv(minZ + maxZ + 1, 2) - size / 2, here.z() - size + 1, here.z());
 
         var cells = new byte[size * size];
         var links = new byte[size * size * 2];

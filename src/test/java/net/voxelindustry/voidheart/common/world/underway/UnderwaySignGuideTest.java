@@ -51,7 +51,7 @@ class UnderwaySignGuideTest
     @Test
     void aSectorWithNoHubPointsAlongItsLineToTheNearerCrossing()
     {
-        int checked = 0;
+        int aheadNearer = 0, behindNearer = 0;
         for (long seed : SEEDS)
         {
             for (int x = -12; x <= 12; x++)
@@ -64,12 +64,38 @@ class UnderwaySignGuideTest
                     var way = UnderwayWayfinding.wayOut(seed, pos);
                     assertThat(way.lead()).isEqualTo(Lead.SHUT);
                     boolean alongX = UnderwayNetwork.isLineRow(seed, z);
-                    assertThat(way.direction()).isIn(alongX ? List.of(Compass.EAST, Compass.WEST) : List.of(Compass.NORTH, Compass.SOUTH));
-                    checked++;
+                    int ahead = alongX ? Compass.EAST : Compass.SOUTH;
+                    int behind = Compass.opposite(ahead);
+                    int toAhead = crossingFrom(seed, pos, ahead);
+                    int toBehind = crossingFrom(seed, pos, behind);
+                    assertThat(Math.min(toAhead, toBehind)).as("a crossing along the line from %s", pos).isLessThan(Integer.MAX_VALUE);
+                    if (toAhead == toBehind)
+                    {
+                        assertThat(way.direction()).isIn(ahead, behind);
+                        continue;
+                    }
+                    assertThat(way.direction()).as("the way from %s, crossings %d ahead and %d behind", pos, toAhead, toBehind)
+                            .isEqualTo(toAhead < toBehind ? ahead : behind);
+                    if (toAhead < toBehind)
+                        aheadNearer++;
+                    else
+                        behindNearer++;
                 }
             }
         }
-        assertThat(checked).isPositive();
+        assertThat(aheadNearer).isPositive();
+        assertThat(behindNearer).isPositive();
+    }
+
+    /** @return how many districts along the line the first crossing lies, or {@link Integer#MAX_VALUE} for none in reach */
+    private static int crossingFrom(long seed, DistrictPos from, int direction)
+    {
+        for (int steps = 1; steps <= 40; steps++)
+        {
+            if (UnderwayNetwork.nodeAt(seed, new DistrictPos(from.x() + Compass.dx(direction) * steps, from.z() + Compass.dz(direction) * steps)) == UnderwayNode.HUB)
+                return steps;
+        }
+        return Integer.MAX_VALUE;
     }
 
     @Test

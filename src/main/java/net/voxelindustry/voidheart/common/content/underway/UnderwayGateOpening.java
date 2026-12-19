@@ -55,9 +55,6 @@ public class UnderwayGateOpening extends SavedData
 
     /** How far the grind of a rising gate carries. */
     private static final float GRIND_VOLUME = 4.0F;
-    /** How far over or under its level's floor a unit of the section may stand, and how far past its post it may have walked, when looking for it. */
-    private static final int UNIT_DEPTH = 16;
-    private static final int UNIT_WANDER = 48;
 
     private final Map<Long, Long> opened = new HashMap<>();
     // How many rows of each gate still rising were drawn up, so each row is drawn once; unsaved, the first tick after a load draws them all again
@@ -119,11 +116,14 @@ public class UnderwayGateOpening extends SavedData
         return raised;
     }
 
-    /** Shuts a gate again, for review: its blocks are written back where its chunks are loaded. */
-    public boolean close(ServerLevel level, Gate gate)
+    /** Shuts a gate again, for review, once all of it is loaded so its blocks can be written back. */
+    public CloseResult close(ServerLevel level, Gate gate)
     {
-        if (opened.remove(gate.pack()) == null)
-            return false;
+        if (!opened.containsKey(gate.pack()))
+            return CloseResult.SHUT;
+        if (!level.hasChunksAt(gate.minX(), gate.minZ(), gate.maxX(), gate.maxZ()))
+            return CloseResult.UNLOADED;
+        opened.remove(gate.pack());
         drawn.remove(gate.pack());
         setDirty();
         var shut = VoidHeartBlocks.UNDERWAY_BLAST_GATE.defaultBlockState();
@@ -133,13 +133,16 @@ public class UnderwayGateOpening extends SavedData
             {
                 for (int z = gate.minZ(); z <= gate.maxZ(); z++)
                 {
-                    var pos = new BlockPos(x, y, z);
-                    if (level.isLoaded(pos))
-                        level.setBlock(pos, shut, Block.UPDATE_ALL);
+                    level.setBlock(new BlockPos(x, y, z), shut, Block.UPDATE_ALL);
                 }
             }
         }
-        return true;
+        return CloseResult.CLOSED;
+    }
+
+    public enum CloseResult
+    {
+        CLOSED, SHUT, UNLOADED
     }
 
     private void tick(ServerLevel level)
@@ -238,12 +241,12 @@ public class UnderwayGateOpening extends SavedData
     /**
      * Whether nothing of a section's security still stands, read from the world rather than the plan's count. A fort written before some of its units
      * were planned never posted those, so its count of wrecks never reaches today's plan; this lets its levers work once what was posted has fallen.
-     * Every chunk a unit of the section was posted in must have its entities loaded, or it cannot be told.
+     * Every chunk a unit of the section was posted in must have its entities loaded, or it cannot be told, and every loaded unit linked to it counts
+     * wherever it stands, so one led or thrown far from its post still holds the levers.
      */
     private static boolean isCleared(ServerLevel level, UnderwaySecurity.Key key, net.voxelindustry.voidheart.common.world.underway.UnderwayFort fort)
     {
         var frame = fort.frame();
-        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
         for (var unit : fort.units())
         {
             if (unit.section() != key.section())
@@ -252,16 +255,13 @@ public class UnderwayGateOpening extends SavedData
             int z = frame.z(unit.along(), unit.across());
             if (!level.areEntitiesLoaded(ChunkPos.pack(x >> 4, z >> 4)))
                 return false;
-            minX = Math.min(minX, x);
-            maxX = Math.max(maxX, x);
-            minZ = Math.min(minZ, z);
-            maxZ = Math.max(maxZ, z);
         }
-        if (minX > maxX)
-            return true;
-        var floor = key.section().floorY();
-        var around = new net.minecraft.world.phys.AABB(minX, floor - UNIT_DEPTH, minZ, maxX + 1, floor + UNIT_DEPTH, maxZ + 1).inflate(UNIT_WANDER, 0, UNIT_WANDER);
-        return level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, around, mob -> mob.isAlive() && key.equals(sectionOf(mob))).isEmpty();
+        for (var entity : level.getAllEntities())
+        {
+            if (entity instanceof net.minecraft.world.entity.Mob mob && mob.isAlive() && key.equals(sectionOf(mob)))
+                return false;
+        }
+        return true;
     }
 
     private static UnderwaySecurity.@Nullable Key sectionOf(net.minecraft.world.entity.Mob mob)
