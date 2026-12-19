@@ -25,15 +25,16 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 import net.voxelindustry.voidheart.mixin.client.LivingEntityRendererTitheInvoker;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -42,9 +43,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -80,10 +79,9 @@ public final class TitheBearer
     private static final int    SIZE_STEP        = 64;
     private static final int    MAX_SIZE         = 512;
     private static final int    WINDOW_MARGIN    = 3;
-    private static final int    RECEIVE_BELOW    = 3;
-    private static final int    RECEIVE_ABOVE    = 5;
     private static final double FLOOR_LEEWAY     = 0.55;
     private static final double UPSTREAM_LEEWAY  = 0.3;
+    private static final double UNDER_LEEWAY     = 0.5;
     private static final float  SHADE_LIFT       = 0.006F;
     private static final float  GLOW_LIFT        = 0.012F;
 
@@ -110,6 +108,7 @@ public final class TitheBearer
     private boolean primed;
     private @Nullable TitheGround light;
     private @Nullable TitheGround ground;
+    private @Nullable TitheDrape  drape;
     private @Nullable Features shoulders;
     private @Nullable ClampedTexture shade;
     private @Nullable ClampedTexture glow;
@@ -214,7 +213,7 @@ public final class TitheBearer
         if (light == null || age % LIGHT_EVERY == 0)
             light = lightFor(player);
         ground = ground == null ? light : ground.approach(light, LIGHT_TURN_SHARE);
-        ground = ground.withFloor(player.getY());
+        ground = ground.withFloor(floorUnder(player));
 
         if (!TitheTimeline.reaching(age))
             target = null;
@@ -231,6 +230,50 @@ public final class TitheBearer
     }
 
     /**
+     * The top of the ground the bearer stands on, or is in the air over, so the shadow leaves their feet as they jump.
+     */
+    private static double floorUnder(AbstractClientPlayer player)
+    {
+        // Standing, the feet are on the floor, even with the middle of the body over an edge
+        if (player.onGround())
+            return player.getY();
+        var found = TitheDrape.surfaceFrom(tops(player.level()), player.getBlockX(), player.getBlockZ(), player.getY(), player.getY());
+        return found == null ? player.getY() : found.top();
+    }
+
+    /**
+     * Where on the mask an entity's feet fall: on the cloth's ground where it lies over their column, along the light otherwise.
+     */
+    private double groundX(TitheGround ground, Entity entity)
+    {
+        int x = entity.getBlockX();
+        int z = entity.getBlockZ();
+        if (onDrape(x, z, entity))
+            return drape.groundX(x, z, entity.getX(), Math.max(0, entity.getY() - drape.surface(x, z)));
+        return ground.groundX(entity.getX(), entity.getY());
+    }
+
+    private double groundZ(TitheGround ground, Entity entity)
+    {
+        int x = entity.getBlockX();
+        int z = entity.getBlockZ();
+        if (onDrape(x, z, entity))
+            return drape.groundZ(x, z, entity.getZ(), Math.max(0, entity.getY() - drape.surface(x, z)));
+        return ground.groundZ(entity.getZ(), entity.getY());
+    }
+
+    /**
+     * Whether the cloth lies under the entity's feet in their column, rather than over their head on a roof or ledge it climbed.
+     */
+    private boolean onDrape(int x, int z, Entity entity)
+    {
+        if (drape == null)
+            return false;
+        double surface = drape.surface(x, z);
+        return !Double.isNaN(surface) && entity.getY() >= surface - UNDER_LEEWAY;
+    }
+
+    /**
      * Whether someone stands within a hand's length of the shoulder nearer them on the ground, where the arm has no room to reach and is better spent on
      * someone further.
      */
@@ -238,8 +281,8 @@ public final class TitheBearer
     {
         if (ground == null || shoulders == null)
             return false;
-        double x = ground.groundX(entity.getX(), entity.getY());
-        double z = ground.groundZ(entity.getZ(), entity.getY());
+        double x = groundX(ground, entity);
+        double z = groundZ(ground, entity);
         double nearer = Math.min(Mth.lengthSquared(x - shoulders.rightShoulderX, z - shoulders.rightShoulderZ),
                 Mth.lengthSquared(x - shoulders.leftShoulderX, z - shoulders.leftShoulderZ));
         return nearer <= TitheGesture.STOP_SHORT * TitheGesture.STOP_SHORT;
@@ -370,8 +413,8 @@ public final class TitheBearer
         double reachFromZ = reachSide > 0 ? feature.rightShoulderZ : feature.leftShoulderZ;
         if (target != null)
         {
-            double targetX = ground.groundX(target.getX(), target.getY());
-            double targetZ = ground.groundZ(target.getZ(), target.getY());
+            double targetX = groundX(ground, target);
+            double targetZ = groundZ(ground, target);
             if (reach.length() < 1.0E-3)
             {
                 double rightDistance = Mth.lengthSquared(targetX - feature.rightShoulderX, targetZ - feature.rightShoulderZ);
@@ -454,126 +497,151 @@ public final class TitheBearer
     }
 
     /**
-     * Gathers the faces the mask falls on: those turned to the light, past the bearer along it or level with their feet, open to the air, and with nothing
-     * between them and the bearer to stop the light first.
+     * Gathers the faces the mask falls on as {@link TitheDrape} lays it: each column's open top, and each wall turned to the light from the foot of the
+     * ground before it up to its own top.
      */
     private void gatherFaces(Level level, TitheGround ground)
     {
         faces.clear();
         if (canvas.width() == 0)
-            return;
-
-        int floorBlock = Mth.floor(ground.floorY());
-        Set<Long> tiles = new HashSet<>();
-        for (int row = 0; row < canvas.height(); row++)
-            for (int column = 0; column < canvas.width(); column++)
-            {
-                int px = canvas.originX() + column;
-                int pz = canvas.originZ() + row;
-                if (canvas.filled(px, pz) || canvas.markAt(px, pz) > 0)
-                    tiles.add(BlockPos.asLong(Math.floorDiv(px, TitheCanvas.PIXELS_PER_BLOCK), 0, Math.floorDiv(pz, TitheCanvas.PIXELS_PER_BLOCK)));
-            }
-
-        Set<Long> candidates = new HashSet<>();
-        for (long tile : tiles)
         {
-            int tx = BlockPos.getX(tile);
-            int tz = BlockPos.getZ(tile);
-            for (int dy = -RECEIVE_BELOW; dy <= RECEIVE_ABOVE; dy++)
-            {
-                int y = floorBlock + dy;
-                double shift = ground.run() * (y + 0.5 - ground.floorY());
-                for (double end = -0.5; end <= 0.5; end += 1)
-                {
-                    int cx = Mth.floor(tx + 0.5 - ground.alongX() * (shift + ground.run() * end));
-                    int cz = Mth.floor(tz + 0.5 - ground.alongZ() * (shift + ground.run() * end));
-                    for (int ox = -1; ox <= 1; ox++)
-                        for (int oz = -1; oz <= 1; oz++)
-                            candidates.add(BlockPos.asLong(cx + ox, y, cz + oz));
-                }
-            }
+            drape = null;
+            return;
         }
 
+        // The mask's window, and as far back toward the light as a column climbing to the top could take its part of it from
+        double fromX = (double) canvas.originX() / TitheCanvas.PIXELS_PER_BLOCK;
+        double fromZ = (double) canvas.originZ() / TitheCanvas.PIXELS_PER_BLOCK;
+        double toX = (double) (canvas.originX() + canvas.width()) / TitheCanvas.PIXELS_PER_BLOCK;
+        double toZ = (double) (canvas.originZ() + canvas.height()) / TitheCanvas.PIXELS_PER_BLOCK;
+        double backX = -ground.alongX() * ground.run() * TitheDrape.CLIMB;
+        double backZ = -ground.alongZ() * ground.run() * TitheDrape.CLIMB;
+        var tops = tops(level);
+        var laid = TitheDrape.walk(ground, tickX, tickZ, Mth.floor(Math.min(fromX, fromX + backX)) - 1, Mth.floor(Math.min(fromZ, fromZ + backZ)) - 1,
+                Mth.floor(Math.max(toX, toX + backX)) + 1, Mth.floor(Math.max(toZ, toZ + backZ)) + 1, tops);
+        drape = laid;
+
         var pos = new BlockPos.MutableBlockPos();
-        var neighbour = new BlockPos.MutableBlockPos();
-        for (long packed : candidates)
+        for (int z = laid.minZ(); z <= laid.maxZ(); z++)
+            for (int x = laid.minX(); x <= laid.maxX(); x++)
+            {
+                double top = laid.surface(x, z);
+                if (Double.isNaN(top))
+                    continue;
+                if (laid.open(x, z))
+                    layTop(level, laid, pos, x, z, top);
+                for (var side : Direction.Plane.HORIZONTAL)
+                {
+                    if (side.getStepX() * ground.alongX() + side.getStepZ() * ground.alongZ() >= 0)
+                        continue;
+                    int footX = x + side.getStepX();
+                    int footZ = z + side.getStepZ();
+                    double foot = laid.surface(footX, footZ);
+                    if (!Double.isNaN(foot) && top > foot + 1.0E-3)
+                        layWall(level, laid, pos, x, z, side, footX, footZ, foot, top);
+                }
+            }
+    }
+
+    private void layTop(Level level, TitheDrape laid, BlockPos.MutableBlockPos pos, int x, int z, double top)
+    {
+        pos.set(x, Mth.ceil(top - 1.0E-4) - 1, z);
+        for (var box : surfaceShape(level, pos, level.getBlockState(pos)).toAabbs())
         {
-            pos.set(BlockPos.getX(packed), BlockPos.getY(packed), BlockPos.getZ(packed));
-            var state = level.getBlockState(pos);
-            if (state.getRenderShape() == RenderShape.INVISIBLE)
-                continue;
-            var shape = state.getShape(level, pos);
-            if (shape.isEmpty())
-                continue;
-            for (var box : shape.toAabbs())
-                for (var side : Direction.values())
-                    receive(level, ground, pos, neighbour, box, side);
+            var corners = Face.corners(pos, box, Direction.UP);
+            var groundXs = new double[4];
+            var groundZs = new double[4];
+            for (int i = 0; i < 4; i++)
+            {
+                groundXs[i] = laid.groundX(x, z, corners[i * 3], 0);
+                groundZs[i] = laid.groundZ(x, z, corners[i * 3 + 2], 0);
+            }
+            keep(laid.ground(), corners, groundXs, groundZs, Direction.UP);
         }
     }
 
-    private void receive(Level level, TitheGround ground, BlockPos pos, BlockPos.MutableBlockPos neighbour, AABB box, Direction side)
+    /**
+     * A wall's faces from the foot of the ground before it to its top, each corner taking the mask the cloth climbs onto it from that foot.
+     */
+    private void layWall(Level level, TitheDrape laid, BlockPos.MutableBlockPos pos, int x, int z, Direction side, int footX, int footZ, double foot,
+                         double top)
     {
-        double facing = side.getStepX() * ground.alongX() * ground.run() - side.getStepY() + side.getStepZ() * ground.alongZ() * ground.run();
-        if (facing >= 0)
+        for (int y = Mth.floor(foot + 1.0E-4); y < Mth.ceil(top - 1.0E-4); y++)
+        {
+            pos.set(x, y, z);
+            for (var box : surfaceShape(level, pos, level.getBlockState(pos)).toAabbs())
+            {
+                double low = Math.max(box.minY, foot - y);
+                double high = Math.min(box.maxY, top - y);
+                if (high <= low + 1.0E-4)
+                    continue;
+                var corners = Face.corners(pos, box.setMinY(low).setMaxY(high), side);
+                var groundXs = new double[4];
+                var groundZs = new double[4];
+                for (int i = 0; i < 4; i++)
+                {
+                    double above = corners[i * 3 + 1] - foot;
+                    groundXs[i] = laid.groundX(footX, footZ, corners[i * 3], above);
+                    groundZs[i] = laid.groundZ(footX, footZ, corners[i * 3 + 2], above);
+                }
+                keep(laid.ground(), corners, groundXs, groundZs, side);
+            }
+        }
+    }
+
+    private void keep(TitheGround ground, double[] corners, double[] groundXs, double[] groundZs, Direction side)
+    {
+        // Nothing between the light and the bearer takes their shadow, but the floor they stand level with
+        double centerX = (corners[0] + corners[3] + corners[6] + corners[9]) / 4;
+        double centerY = (corners[1] + corners[4] + corners[7] + corners[10]) / 4;
+        double centerZ = (corners[2] + corners[5] + corners[8] + corners[11]) / 4;
+        if (ground.past(centerX, centerZ, tickX, tickZ) < -UPSTREAM_LEEWAY && !(side == Direction.UP && centerY <= ground.floorY() + FLOOR_LEEWAY))
             return;
 
-        boolean onBoundary = switch (side)
-        {
-            case UP -> box.maxY >= 1;
-            case DOWN -> box.minY <= 0;
-            case NORTH -> box.minZ <= 0;
-            case SOUTH -> box.maxZ >= 1;
-            case WEST -> box.minX <= 0;
-            case EAST -> box.maxX >= 1;
-        };
-        if (onBoundary)
-        {
-            neighbour.setWithOffset(pos, side);
-            if (level.getBlockState(neighbour).isSolidRender())
-                return;
-        }
-
-        var corners = Face.corners(pos, box, side);
-        double centerX = 0;
-        double centerY = 0;
-        double centerZ = 0;
         int minPixelX = Integer.MAX_VALUE;
         int minPixelZ = Integer.MAX_VALUE;
         int maxPixelX = Integer.MIN_VALUE;
         int maxPixelZ = Integer.MIN_VALUE;
-        var groundXs = new double[4];
-        var groundZs = new double[4];
         for (int i = 0; i < 4; i++)
         {
-            centerX += corners[i * 3] / 4;
-            centerY += corners[i * 3 + 1] / 4;
-            centerZ += corners[i * 3 + 2] / 4;
-            groundXs[i] = ground.groundX(corners[i * 3], corners[i * 3 + 1]);
-            groundZs[i] = ground.groundZ(corners[i * 3 + 2], corners[i * 3 + 1]);
             minPixelX = Math.min(minPixelX, (int) Math.floor(groundXs[i] * TitheCanvas.PIXELS_PER_BLOCK));
             maxPixelX = Math.max(maxPixelX, (int) Math.floor(groundXs[i] * TitheCanvas.PIXELS_PER_BLOCK));
             minPixelZ = Math.min(minPixelZ, (int) Math.floor(groundZs[i] * TitheCanvas.PIXELS_PER_BLOCK));
             maxPixelZ = Math.max(maxPixelZ, (int) Math.floor(groundZs[i] * TitheCanvas.PIXELS_PER_BLOCK));
         }
-        if (!covers(minPixelX, minPixelZ, maxPixelX, maxPixelZ))
-            return;
-
-        double past = ground.past(centerX, centerZ, tickX, tickZ);
-        boolean levelFloor = side == Direction.UP && centerY <= ground.floorY() + FLOOR_LEEWAY;
-        if (past < -UPSTREAM_LEEWAY && !levelFloor)
-            return;
-        if (past > UPSTREAM_LEEWAY && blockedFromBearer(level, ground, side, centerX, centerY, centerZ, past))
-            return;
-
-        faces.add(new Face(corners, groundXs, groundZs, side));
+        if (covers(minPixelX, minPixelZ, maxPixelX, maxPixelZ))
+            faces.add(new Face(corners, groundXs, groundZs, side));
     }
 
-    private boolean blockedFromBearer(Level level, TitheGround ground, Direction side, double x, double y, double z, double past)
+    /**
+     * What the cloth may lie on: the top of each block's collision, leaving out what nobody sees, so it never floats over grass, flowers or a barrier.
+     */
+    private static TitheDrape.Tops tops(Level level)
     {
-        var from = new Vec3(x + side.getStepX() * 0.05, y + side.getStepY() * 0.05, z + side.getStepZ() * 0.05);
-        var to = from.add(-ground.alongX() * past, past / ground.run(), -ground.alongZ() * past);
-        var hit = level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
-        return hit.getType() != HitResult.Type.MISS;
+        var pos = new BlockPos.MutableBlockPos();
+        return (x, y, z) ->
+        {
+            pos.set(x, y, z);
+            var state = level.getBlockState(pos);
+            var shape = surfaceShape(level, pos, state);
+            if (shape.isEmpty())
+                return Double.NaN;
+            var collision = state.getCollisionShape(level, pos);
+            return y + Math.max(shape.max(Direction.Axis.Y), collision.isEmpty() ? 0 : collision.max(Direction.Axis.Y));
+        };
+    }
+
+    /**
+     * The visible shape of what the cloth may lie on, so it lies on the top one sees: over soul sand, mud and snow, whose collision sits lower. Snow
+     * counts even a single layer, which has no collision at all.
+     */
+    private static VoxelShape surfaceShape(Level level, BlockPos pos, BlockState state)
+    {
+        if (state.getRenderShape() == RenderShape.INVISIBLE)
+            return Shapes.empty();
+        if (!(state.getBlock() instanceof SnowLayerBlock) && state.getCollisionShape(level, pos).isEmpty())
+            return Shapes.empty();
+        return state.getShape(level, pos);
     }
 
     private boolean covers(int minPixelX, int minPixelZ, int maxPixelX, int maxPixelZ)
@@ -663,7 +731,14 @@ public final class TitheBearer
 
     void close()
     {
-        var textures = Minecraft.getInstance().getTextureManager();
+        // A disconnect ends the curse off the render thread, where textures can't be released
+        var minecraft = Minecraft.getInstance();
+        if (!minecraft.isSameThread())
+        {
+            minecraft.execute(this::close);
+            return;
+        }
+        var textures = minecraft.getTextureManager();
         if (shade != null)
             textures.release(shadeId);
         if (glow != null)
