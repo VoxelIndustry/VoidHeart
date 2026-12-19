@@ -33,7 +33,9 @@ public enum ArmorModule implements StringRepresentable
     // A slate clamped to the chest, as wide as a battery, so every rune is uptime given up
     RUNE_MOUNT(ComponentShape.of("##", "##"), EnumSet.of(ArmorGridKind.CORE), null, 2, 0xE27FB5),
     // A flak cannon that takes the arm's place: its barrels along the top, its breech dropping to the shoulder
-    ASSAULT_STAFF(ComponentShape.of("###", "#.."), EnumSet.of(ArmorGridKind.LIMBS), null, true, 0xF0A35E);
+    ASSAULT_STAFF(ComponentShape.of("###", "#.."), EnumSet.of(ArmorGridKind.LIMBS), null, true, 0xF0A35E),
+    // A gill down the ribs that breathes the void in as charge; each one fitted breathes again, taking room a battery or an active module would have
+    VOID_INTAKE(ComponentShape.of("#", "#"), EnumSet.of(ArmorGridKind.CORE), null, ArmorBalance.INTAKE_LIMIT, 0x8F6BFF);
 
     public static final Codec<ArmorModule> CODEC = StringRepresentable.fromEnum(ArmorModule::values);
 

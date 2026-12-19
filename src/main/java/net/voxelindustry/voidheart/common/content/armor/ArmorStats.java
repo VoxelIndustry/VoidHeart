@@ -4,10 +4,17 @@ package net.voxelindustry.voidheart.common.content.armor;
  * What a frame gives with its working modules in place.
  *
  * @param runeReserve what its rune mounts and Assault Staff add to the capacity, sized to the runes set in them
+ * @param intakes     how many void intakes it breathes charge in through while worn
  */
 public record ArmorStats(int batteries, boolean nightVision, boolean spectralLens, int exoskeletons, boolean levitation, boolean inertialAnchor,
-                         boolean arcConductor, boolean walkingPylon, long runeReserve)
+                         boolean arcConductor, boolean walkingPylon, long runeReserve, int intakes)
 {
+    public ArmorStats(int batteries, boolean nightVision, boolean spectralLens, int exoskeletons, boolean levitation, boolean inertialAnchor,
+                      boolean arcConductor, boolean walkingPylon, long runeReserve)
+    {
+        this(batteries, nightVision, spectralLens, exoskeletons, levitation, inertialAnchor, arcConductor, walkingPylon, runeReserve, 0);
+    }
+
     public ArmorStats(int batteries, boolean nightVision, boolean spectralLens, int exoskeletons, boolean levitation)
     {
         this(batteries, nightVision, spectralLens, exoskeletons, levitation, false, false, false);

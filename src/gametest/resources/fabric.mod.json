@@ -140,6 +140,7 @@
       "net.voxelindustry.voidheart.gametest.SyntheticKernacianCoreClientTest",
       "net.voxelindustry.voidheart.gametest.SkinOfTheVoidClientTest",
       "net.voxelindustry.voidheart.gametest.VoidArmorLateModulesClientTest",
+      "net.voxelindustry.voidheart.gametest.VoidIntakeClientTest",
       "net.voxelindustry.voidheart.gametest.VoidArmorRuneClientTest",
       "net.voxelindustry.voidheart.gametest.VoidArmorAssaultStaffClientTest",
       "net.voxelindustry.voidheart.gametest.RecollectionClientTest",

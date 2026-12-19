@@ -881,6 +881,10 @@ public class RecipesProvider extends FabricRecipeProvider
             armorModule(ArmorModule.ASSAULT_STAFF, RuneContent.RUNE_STAFF,
                     VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.VOID_HARDENED_PLATE,
                     VoidHeartItems.MEMORIAM_SHARD, Items.GUNPOWDER, RuneContent.GRAVING_INK);
+            // A conduit draws its strength from the water round it; turned to the void and cased in plate, it breathes the frame's charge in
+            armorModule(ArmorModule.VOID_INTAKE, Items.CONDUIT,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_PEARL, VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
+                    VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD);
         }
 
         private void armorModule(ArmorModule module, ItemLike catalyst, ItemLike... ingredients)

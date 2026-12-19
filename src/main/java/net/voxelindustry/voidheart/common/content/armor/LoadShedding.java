@@ -2,7 +2,9 @@ package net.voxelindustry.voidheart.common.content.armor;
 
 /**
  * How a frame running low keeps itself going: it cuts what it powers one piece at a time, in a fixed order, until it has nothing left to cut and goes limp.
- * The stage follows the charge alone, and a worn frame's charge only falls, so a module once cut stays cut until the frame charges on its base again.
+ * The stage follows the charge alone. A worn frame's charge only falls but for what its void intakes breathe in, which never wake a cut module until
+ * they have banked enough to keep it awake a while ({@link VoidIntake#released}), so a module once cut stays cut until the frame charges on its base again
+ * or its intakes catch up.
  */
 public final class LoadShedding
 {
@@ -36,7 +38,8 @@ public final class LoadShedding
                 case ARC_CONDUCTOR, RUNE_MOUNT, ASSAULT_STAFF -> compareTo(NO_ARC) < 0;
                 // The anchor sits in the legs' own power, and goes with it
                 case INERTIAL_ANCHOR -> compareTo(NO_EXOSKELETON) < 0;
-                case BATTERY_CELL -> true;
+                // The batteries and intakes hold and gather charge rather than spend it, so there is nothing to save by cutting them
+                case BATTERY_CELL, VOID_INTAKE -> true;
             };
         }
 

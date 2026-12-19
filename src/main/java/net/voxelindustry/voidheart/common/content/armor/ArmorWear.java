@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.armor;
 
+import net.voxelindustry.voidheart.common.curse.VoidExposure;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
@@ -100,6 +101,12 @@ public final class ArmorWear
         double owed;
         /** Blocks run since the last puff of steam. */
         double stride;
+        /** What the intakes have breathed in and not yet given the frame. */
+        double gathered;
+        /** What the intakes breathe a tick where the wearer last stood, read again each second. */
+        double intakeRate;
+        long   intakeReadAt = -20;
+        net.minecraft.resources.@Nullable ResourceKey<net.minecraft.world.level.Level> intakeLevel;
         long   writtenAt;
         LoadShedding.@Nullable Stage stage;
     }
@@ -504,6 +511,7 @@ public final class ArmorWear
     {
         var wearer = wearer(player);
         var load = load(player);
+        breathe(player, wearer);
         draw(player, ArmorDrain.perTick(load));
         if (load.limp())
             wearer.owed = 0;
@@ -521,6 +529,52 @@ public final class ArmorWear
         }
         else if (wearer.drawn != 0 && player.level().getGameTime() - wearer.writtenAt >= ArmorBalance.CHARGE_SYNC)
             writeBack(player);
+    }
+
+    /**
+     * Gives the frame what its void intakes breathed in this tick, more the denser the void where the wearer stands. A limp frame, or one that cut a
+     * module, banks it until it can wake it with room to spare. Nothing is breathed while a reactor's pulse stalls the frame, nor past a full charge.
+     */
+    private static void breathe(ServerPlayer player, Wearer wearer)
+    {
+        var worn = worn(player);
+        if (worn == null || player.hasEffect(VoidHeartEffects.VOID_STALL))
+            return;
+        var stats = VoidArmorItem.stats(worn.frame());
+        if (stats.intakes() == 0)
+        {
+            wearer.gathered = 0;
+            return;
+        }
+        long time = player.level().getGameTime();
+        // Read again at once on reaching another level, so the old depth's pace doesn't carry over
+        if (time - wearer.intakeReadAt >= 20 || wearer.intakeLevel != player.level().dimension())
+        {
+            wearer.intakeReadAt = time;
+            wearer.intakeLevel = player.level().dimension();
+            var depth = VoidExposure.depthAt(player);
+            wearer.intakeRate = VoidIntake.perTick(stats.intakes(), depth);
+            if (player.level() instanceof ServerLevel level && charge(player) < stats.capacity())
+            {
+                // Motes drawn into the frame's ribs, thicker the denser the void it breathes
+                int motes = (int) Math.round(stats.intakes() * VoidIntake.density(depth));
+                level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + player.getBbHeight() * 0.6, player.getZ(), motes,
+                        player.getBbWidth() * 0.6, 0.35, player.getBbWidth() * 0.6, 0.01);
+            }
+        }
+        long charge = charge(player);
+        long room = stats.capacity() - charge;
+        if (room <= 0)
+        {
+            wearer.gathered = 0;
+            return;
+        }
+        wearer.gathered += wearer.intakeRate;
+        long released = VoidIntake.released(wearer.gathered, charge, stats.capacity());
+        if (released <= 0)
+            return;
+        wearer.gathered -= released;
+        wearer.drawn -= Math.min(released, room);
     }
 
     private static void shedSound(ServerPlayer player, LoadShedding.Stage stage)
