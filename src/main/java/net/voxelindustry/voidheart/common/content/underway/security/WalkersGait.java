@@ -35,6 +35,12 @@ public final class WalkersGait
             if (entity instanceof Player player && isUnit(source.getEntity()))
                 reveal(player);
         });
+        // A killing blow skips AFTER_DAMAGE, and the respawned wearer would pass at once
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
+        {
+            if (entity instanceof Player player && isUnit(source.getEntity()))
+                reveal(player);
+        });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> REVEALED.remove(handler.getPlayer().getUUID()));
     }
 

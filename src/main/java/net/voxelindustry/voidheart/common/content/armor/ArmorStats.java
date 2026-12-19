@@ -79,11 +79,12 @@ public record ArmorStats(int batteries, boolean nightVision, boolean spectralLen
     }
 
     /**
-     * What a fight costs a tick on average over this armour, whose helmet may run the sights for less.
+     * What a fight costs a tick on average over this armour, whose helmet may run the sights for less and whose limbs may carry some of the walking.
      */
     public long fightDrain(UnderFrame under)
     {
-        long drain = ArmorBalance.FIGHT_DRAIN;
+        long moving = ArmorBalance.FIGHT_DRAIN - ArmorBalance.STANDING_DRAIN;
+        long drain = ArmorBalance.STANDING_DRAIN + Math.round(moving * under.walkShare());
         drain += exoskeletons * ArmorBalance.EXOSKELETON_FIGHT_DRAIN;
         if (nightVision)
             drain += under.nightVisionDrain(ArmorBalance.NIGHT_VISION_DRAIN);

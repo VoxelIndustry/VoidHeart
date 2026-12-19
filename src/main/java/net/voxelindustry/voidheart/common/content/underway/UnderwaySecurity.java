@@ -357,6 +357,8 @@ public class UnderwaySecurity extends SavedData
     public void spot(ServerLevel level, Key key, Player player)
     {
         spotted.computeIfAbsent(key, any -> new HashMap<>()).put(player.getUUID(), level.getGameTime() + SecurityBalance.SPOTTED_TICKS);
+        // Reported, a wearer of Walker's gait loses their cover a while
+        WalkersGait.reveal(player);
         raiseAlarm(level, key);
     }
 

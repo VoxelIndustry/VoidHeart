@@ -212,6 +212,9 @@ public abstract class SecurityMob extends Monster
             buildPressure(level);
         if (reload > 0)
             reload--;
+        // Whoever it hunts who has come to pass for one of its walkers is let go, as canAttack keeps it from taking them up again
+        if (getTarget() instanceof Player hunted && WalkersGait.fools(this, hunted))
+            setTarget(null);
         if (isUnderPressure())
         {
             // Its section's Marshal marked someone: it turns on them and knows where they are, unless they stand past its leash

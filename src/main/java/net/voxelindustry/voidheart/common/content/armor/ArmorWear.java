@@ -192,9 +192,15 @@ public final class ArmorWear
      */
     public static long charge(Player player)
     {
-        var worn = worn(player);
         // A failed reactor's pulse stalls the frame: it runs as though empty until it wears off
-        if (worn == null || player.hasEffect(VoidHeartEffects.VOID_STALL))
+        return player.hasEffect(VoidHeartEffects.VOID_STALL) ? 0 : stored(player);
+    }
+
+    /** What the frame holds, less what was spent since it was last written, stalled or not. */
+    private static long stored(Player player)
+    {
+        var worn = worn(player);
+        if (worn == null)
             return 0;
         var wearer = player instanceof ServerPlayer ? WEARERS.get(player.getUUID()) : null;
         return Math.max(0, worn.charge() - (wearer == null ? 0 : wearer.drawn));
@@ -746,7 +752,7 @@ public final class ArmorWear
         if (worn == null)
             return;
         // A Firmament chestplate carries the charge through the death, as it carries itself; read before the wearer's spending is forgotten
-        long kept = UnderFrames.keptChargeAtDeath(player) ? charge(player) : 0;
+        long kept = UnderFrames.keptChargeAtDeath(player) ? stored(player) : 0;
         WEARERS.remove(player.getUUID());
         releaseHotbar(player);
         var frame = worn(player).frame().copy();

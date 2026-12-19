@@ -231,7 +231,8 @@ public class Backwash extends VoidMonster
             }
             case HOLDING ->
             {
-                if (held == null || !prey(held) || !inReach(held, 3) || stateTicks >= HOLD_TICKS || struckWhileHolding >= LET_GO)
+                // A frame whose wearer starts wading the tide as it falls slips the grip it was caught in
+                if (held == null || !prey(held) || !inReach(held, 3) || stateTicks >= HOLD_TICKS || struckWhileHolding >= LET_GO || TideStride.wading(held))
                 {
                     sink(level);
                     return;

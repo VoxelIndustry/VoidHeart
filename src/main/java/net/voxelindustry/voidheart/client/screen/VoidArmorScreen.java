@@ -687,8 +687,11 @@ public class VoidArmorScreen extends AbstractContainerScreen<VoidArmorMenu>
             lines.add(gift("clear_sight"));
         if (under.keptCharge())
             lines.add(gift("kept_charge"));
-        if (under.strideReach() > 0)
+        // Both limb pieces wade all but high water, one only while the tide is less than half in
+        if (under.strideReach() >= 1)
             lines.add(gift("tide_stride"));
+        else if (under.strideReach() > 0)
+            lines.add(gift("tide_stride.shallow"));
         if (under.heartline())
             lines.add(gift("heartline"));
         return lines;
