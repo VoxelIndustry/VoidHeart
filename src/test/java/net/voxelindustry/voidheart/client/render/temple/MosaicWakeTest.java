@@ -349,4 +349,28 @@ class MosaicWakeTest
             assertThat(Arrays.stream(reached).allMatch(point -> point[3] >= 1)).isTrue();
         }
     }
+
+    @Test
+    void theWayThroughStainsForAMomentOnceItIsOut()
+    {
+        assertThat(staredAt(MosaicWake.REACH_FULL - 1).doorStain(1)).isZero();
+        var wake = staredAt(MosaicWake.REACH_FULL);
+        assertThat(wake.doorStain(0)).isZero();
+        for (int i = 0; i < MosaicWake.STAIN_SPREAD; i++)
+            wake.tick(true);
+        assertThat(wake.doorStain(0)).isEqualTo(1);
+        for (int i = 0; i < MosaicWake.STAIN_HOLD + MosaicWake.STAIN_FADE; i++)
+            wake.tick(true);
+        // Still staring, it stays out, but the stain is gone until it comes out again
+        assertThat(wake.reach(1)).isEqualTo(1);
+        assertThat(wake.doorStain(0)).isZero();
+        while (wake.stareTicks() >= MosaicWake.REACH_FULL)
+            wake.tick(false);
+        assertThat(wake.doorStain(0)).isZero();
+        while (wake.stareTicks() < MosaicWake.REACH_FULL)
+            wake.tick(true);
+        for (int i = 0; i < MosaicWake.STAIN_SPREAD; i++)
+            wake.tick(true);
+        assertThat(wake.doorStain(0)).as("stains again the next time it comes out").isEqualTo(1);
+    }
 }

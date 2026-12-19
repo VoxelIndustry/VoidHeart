@@ -179,4 +179,81 @@ class UnderwayTempleTest
         }
         assertThat(checked).isPositive();
     }
+
+    /** @return the {w, d} of a place in a temple, or null when it is outside it */
+    private static int[] inTemple(UnderwayTemple temple, int along, int across)
+    {
+        for (int d = 0; d < UnderwayTemple.DEPTH; d++)
+        {
+            for (int w = 0; w < UnderwayTemple.WIDTH; w++)
+            {
+                if (temple.along(w, d) == along && temple.across(w, d) == across)
+                    return new int[] { w, d };
+            }
+        }
+        return null;
+    }
+
+    @Test
+    void theInkTrailRunsUnbrokenToTheFootOfTheDoor()
+    {
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var trail = FortFurnisher.inkTrail(side);
+            for (int k = 1; k < trail.size(); k++)
+            {
+                int[] from = trail.get(k - 1), to = trail.get(k);
+                assertThat(Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1]))).as("step %d of the trail on side %d", k, side).isLessThanOrEqualTo(2);
+            }
+            int[] last = trail.getLast();
+            int doorLow = UnderwayTemple.FIRST_COLUMN + MosaicDoor.FIRST_COLUMN - UnderwayTemple.AISLE;
+            assertThat(last[1]).isEqualTo(UnderwayTemple.DEPTH - 1);
+            assertThat(last[0]).as("the trail ends under the door").isBetween(doorLow, doorLow + MosaicDoor.COLUMNS - 1);
+        }
+    }
+
+    @Test
+    void inkLiesBesideTheAisleAndOnTheDaisNeverInTheWay()
+    {
+        int sealedTrails = 0;
+        for (var found : forts())
+        {
+            var temple = found.fort().temple();
+            if (temple == null)
+                continue;
+            boolean sealed = found.fort().ruin() == UnderwayRuin.SEALED;
+            int floor = temple.room().floorY() + 1;
+            boolean atDoor = false;
+            for (var spot : found.fort().props())
+            {
+                if (spot.prop() != UnderwayProp.INK_DRIPS && spot.prop() != UnderwayProp.INK_DRIPS_FADED)
+                    continue;
+                assertThat(spot.prop()).as("ink of the %s temple under %s", found.fort().ruin(), found.pos())
+                        .isEqualTo(sealed ? UnderwayProp.INK_DRIPS : UnderwayProp.INK_DRIPS_FADED);
+                int[] at = inTemple(temple, spot.along(), spot.across());
+                assertThat(at).as("ink at %d %d under %s lies in its temple", spot.along(), spot.across(), found.pos()).isNotNull();
+                int w = at[0], d = at[1];
+                // Off the runner, off the steps, and on the floor it lies on
+                assertThat(d).as("ink on the steps under %s", found.pos()).isNotEqualTo(FortBuilder.DAIS_FROM - 1);
+                if (d < FortBuilder.DAIS_FROM)
+                {
+                    assertThat(w).as("ink on the runner under %s", found.pos()).isNotEqualTo(UnderwayTemple.AISLE);
+                    assertThat(spot.y()).isEqualTo(floor);
+                }
+                else
+                    assertThat(spot.y()).isEqualTo(floor + 1);
+                // Never sharing a place with another prop
+                assertThat(found.fort().props()).filteredOn(other -> other.along() == spot.along() && other.across() == spot.across() && other.y() == spot.y()).hasSize(1);
+                if (d == UnderwayTemple.DEPTH - 1 && w == UnderwayTemple.AISLE)
+                    atDoor = true;
+            }
+            // A sealed temple lost nothing from its mosaic, so nothing lies where its ink ends
+            if (sealed)
+            {
+                assertThat(atDoor).as("ink at the foot of the door of the sealed temple under %s", found.pos()).isTrue();
+                sealedTrails++;
+            }
+        }
+        assertThat(sealedTrails).as("sealed temples checked").isPositive();
+    }
 }

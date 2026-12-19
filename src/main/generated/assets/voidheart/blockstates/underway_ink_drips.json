@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/underway_ink_drips",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "voidheart:block/underway_ink_drips"
+    },
+    "facing=south": {
+      "model": "voidheart:block/underway_ink_drips",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "voidheart:block/underway_ink_drips",
+      "y": 270
+    }
+  }
+}

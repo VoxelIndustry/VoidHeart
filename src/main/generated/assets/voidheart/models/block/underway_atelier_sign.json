@@ -1,0 +1,41 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#sign_atelier"
+        },
+        "east": {
+          "texture": "#sign_atelier"
+        },
+        "north": {
+          "texture": "#sign_atelier"
+        },
+        "south": {
+          "texture": "#sign_atelier"
+        },
+        "up": {
+          "texture": "#sign_atelier"
+        },
+        "west": {
+          "texture": "#sign_atelier"
+        }
+      },
+      "from": [
+        2,
+        2,
+        15
+      ],
+      "to": [
+        14,
+        14,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/underway/sign_atelier",
+    "sign_atelier": "voidheart:block/underway/sign_atelier"
+  }
+}

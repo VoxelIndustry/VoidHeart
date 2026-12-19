@@ -90,6 +90,10 @@ public class TempleMosaicWakeClientTest implements FabricClientGameTest
                 look(context, world, fort, left, 3, middle);
                 waitForStare(context, (MosaicWake.REACH_START + MosaicWake.REACH_FULL) / 2);
                 shot(context, "reaching");
+                // Out of the wall, the way through it stains black for a moment
+                waitForStare(context, MosaicWake.REACH_FULL + MosaicWake.STAIN_SPREAD);
+                expectClient(context, "The way through the mosaic did not stain once it was out", minecraft -> MosaicStare.wake().doorStain(0) > 0.9F);
+                shot(context, "door-stained");
                 waitForStare(context, MosaicWake.MOST);
                 shot(context, "reached");
                 // It was heard, and it draws the view in

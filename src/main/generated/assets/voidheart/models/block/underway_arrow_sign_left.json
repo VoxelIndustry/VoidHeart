@@ -1,0 +1,41 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#sign_arrow_left"
+        },
+        "east": {
+          "texture": "#sign_arrow_left"
+        },
+        "north": {
+          "texture": "#sign_arrow_left"
+        },
+        "south": {
+          "texture": "#sign_arrow_left"
+        },
+        "up": {
+          "texture": "#sign_arrow_left"
+        },
+        "west": {
+          "texture": "#sign_arrow_left"
+        }
+      },
+      "from": [
+        0,
+        4,
+        15
+      ],
+      "to": [
+        16,
+        12,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "voidheart:block/underway/sign_arrow",
+    "sign_arrow_left": "voidheart:block/underway/sign_arrow_left"
+  }
+}

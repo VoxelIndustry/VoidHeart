@@ -13,6 +13,7 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
+import net.voxelindustry.voidheart.common.world.underway.MosaicDoor;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayCanvas;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayFort;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayMaterial;
@@ -131,6 +132,11 @@ public class UnderwayTempleClientTest implements FabricClientGameTest
                                 && state.getValue(UnderwayMosaicBlock.CHIPPED) == canvas.isMosaicChipped(pos.getX(), pos.getY(), pos.getZ()),
                                 "Planned tile " + canvas.mosaicTile(pos.getX(), pos.getY(), pos.getZ()) + " at " + pos + ", found " + state);
                         tiles++;
+                        // The ink of the faithful lies on the way through alone, wet where the fort was sealed
+                        int tile = canvas.mosaicTile(pos.getX(), pos.getY(), pos.getZ());
+                        var ink = !MosaicDoor.holdsTile(tile) ? UnderwayMosaicBlock.Ink.NONE
+                                : fort.ruin() == UnderwayRuin.SEALED ? UnderwayMosaicBlock.Ink.FRESH : UnderwayMosaicBlock.Ink.FADED;
+                        expect(state.getValue(UnderwayMosaicBlock.INK) == ink, "Tile " + tile + " at " + pos + " should hold " + ink + " ink, found " + state);
                     }
                 }
             }
@@ -151,6 +157,7 @@ public class UnderwayTempleClientTest implements FabricClientGameTest
             }
             expect(props > 20, "Only " + props + " props in the temple under " + fort.pos());
             boolean lit = fort.ruin() == UnderwayRuin.SEALED;
+            expect(fort.props().stream().anyMatch(spot -> spot.prop() == (lit ? UnderwayProp.INK_DRIPS : UnderwayProp.INK_DRIPS_FADED)), "No ink dripped in the " + fort.ruin() + " temple");
             expect(fort.props().stream().anyMatch(spot -> spot.prop() == (lit ? UnderwayProp.BRAZIER_LIT : UnderwayProp.BRAZIER)), "No brazier in the " + fort.ruin() + " temple");
         });
     }

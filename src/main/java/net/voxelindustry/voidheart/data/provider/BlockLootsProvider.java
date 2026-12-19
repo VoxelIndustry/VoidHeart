@@ -121,6 +121,9 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
                         .add(LootItem.lootTableItem(block)
                                 .when(MatchBlock.blockMatches(this.blocks, block, StatePropertiesPredicate.Builder.properties()
                                         .hasProperty(UnderwayCellBlock.ARMED, false)))))));
+            // Ink on the floor scrapes away to nothing
+            else if (prop == UnderwayProp.INK_DRIPS || prop == UnderwayProp.INK_DRIPS_FADED)
+                this.add(VoidHeartBlocks.underwayProp(prop), noDrop());
             else
                 this.dropSelf(VoidHeartBlocks.underwayProp(prop));
         }

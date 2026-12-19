@@ -1,17 +1,32 @@
 {
   "variants": {
-    "facing=east": {
+    "facing=east,point=left": {
+      "model": "voidheart:block/underway_arrow_sign_left",
+      "y": 90
+    },
+    "facing=east,point=right": {
       "model": "voidheart:block/underway_arrow_sign",
       "y": 90
     },
-    "facing=north": {
+    "facing=north,point=left": {
+      "model": "voidheart:block/underway_arrow_sign_left"
+    },
+    "facing=north,point=right": {
       "model": "voidheart:block/underway_arrow_sign"
     },
-    "facing=south": {
+    "facing=south,point=left": {
+      "model": "voidheart:block/underway_arrow_sign_left",
+      "y": 180
+    },
+    "facing=south,point=right": {
       "model": "voidheart:block/underway_arrow_sign",
       "y": 180
     },
-    "facing=west": {
+    "facing=west,point=left": {
+      "model": "voidheart:block/underway_arrow_sign_left",
+      "y": 270
+    },
+    "facing=west,point=right": {
       "model": "voidheart:block/underway_arrow_sign",
       "y": 270
     }

@@ -47,6 +47,9 @@ final class FortFurnisher
     private static final int[] TEMPLE_BANNERS = { 2, 6 };
     /** How high over a temple's floor its banners hang from their rods. */
     private static final int TEMPLE_BANNER_HEIGHT = 6;
+    private static final long INK_SALT = 0x494E4BL;
+    /** Of the ink dripped down a ruined temple's aisle, how much in a hundred is left. */
+    private static final int INK_KEPT_PERCENT = 60;
 
     private static final EnumSet<UnderwayRoomKind> PASSAGES = EnumSet.of(UnderwayRoomKind.ENTRY_GALLERY, UnderwayRoomKind.RUNG, UnderwayRoomKind.CROSS_GALLERY,
             UnderwayRoomKind.ACCESS_GALLERY, UnderwayRoomKind.GALLERY, UnderwayRoomKind.MAGAZINE_GALLERY, UnderwayRoomKind.LOBBY);
@@ -1014,6 +1017,36 @@ final class FortFurnisher
             templeWall(temple, DEFACED_SIGN, middle + side * 5, floor + 2, 0, 0, 1, false);
             templeWall(temple, WALL_SCRAWL, middle + side * 3, floor + 3, 0, 0, 1, false);
         }
+        inkTrail(temple, lit);
+    }
+
+    /**
+     * Drips the wraith ink the faithful carried up to the mosaic's door: beside the runner up the aisle, round the altar on the dais and along the foot of
+     * the door, fresh in a sealed fort and dried elsewhere, where some of it wore away. Laid last, on whatever the temple left free, and from rolls of its
+     * own, so the rest of the fort is furnished as it was before.
+     */
+    private void inkTrail(UnderwayTemple temple, boolean fresh)
+    {
+        var random = new java.util.SplittableRandom(net.voxelindustry.voidheart.common.world.daedalus.DaedalusHash.mix(builder.seed, builder.pos.x(), builder.pos.z(), INK_SALT));
+        var drips = fresh ? INK_DRIPS : INK_DRIPS_FADED;
+        int floor = temple.room().floorY() + 1;
+        int middle = UnderwayTemple.AISLE;
+        int side = random.nextBoolean() ? 1 : -1;
+        for (int[] at : inkTrail(side))
+        {
+            boolean onDais = at[1] >= FortBuilder.DAIS_FROM;
+            if (fresh || onDais || random.nextInt(PERCENT) < INK_KEPT_PERCENT)
+                templeProp(temple, drips, middle + at[0], onDais ? floor + 1 : floor, at[1], random.nextBoolean() ? 1 : -1, true);
+        }
+    }
+
+    /** @return where a temple's ink lies, as {w from the aisle, d}, from its doorway up to the foot of the mosaic's door, on the side of the aisle given */
+    static List<int[]> inkTrail(int side)
+    {
+        int back = UnderwayTemple.DEPTH - 1;
+        int dais = FortBuilder.DAIS_FROM;
+        return List.of(new int[] { side, 1 }, new int[] { side, 3 }, new int[] { side, 4 }, new int[] { side, 6 },
+                new int[] { side * 2, dais }, new int[] { side * 2, dais + 1 }, new int[] { side, back }, new int[] { 0, back });
     }
 
     /**

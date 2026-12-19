@@ -34,6 +34,7 @@ import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.atelier.Ateliers;
 import net.voxelindustry.voidheart.common.world.daedalus.Compass;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
+import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 import net.voxelindustry.voidheart.common.world.daedalus.VoidDaedalus;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayLevels;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayNetwork;
@@ -93,6 +94,12 @@ final class UnderwayCommands
                         .then(literal("alarm").executes(context -> section(context, "alarm")))
                         .then(literal("reset").executes(context -> section(context, "reset"))))
                 .then(literal("head").executes(UnderwayCommands::head))
+                .then(literal("gate")
+                        .executes(context -> gate(context, "status"))
+                        .then(literal("cabin").executes(context -> gate(context, "cabin")))
+                        .then(literal("goto").executes(context -> gate(context, "goto")))
+                        .then(literal("open").executes(context -> gate(context, "open")))
+                        .then(literal("close").executes(context -> gate(context, "close"))))
                 .then(ConvoyCommands.node())
                 .then(literal("party")
                         .executes(context -> party(context, false))
@@ -293,6 +300,80 @@ final class UnderwayCommands
                 + (security.isSecured(level, key) ? ", secured" : "");
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;
+    }
+
+    /** Reviews the blast gates the levers of the fort the player stands over work: their state, the cabin, the nearest gate, or opens or shuts them. */
+    private static int gate(CommandContext<CommandSourceStack> context, String what) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = player.level();
+        var gates = net.voxelindustry.voidheart.common.content.underway.UnderwayGateOpening.of(level);
+        if (gates == null || !DistrictPos.isInsideDistrict(player.getBlockX(), player.getBlockZ()))
+        {
+            context.getSource().sendFailure(Component.literal("Not over a fort of the Underway"));
+            return 0;
+        }
+        var district = DistrictPos.at(player.getBlockX(), player.getBlockZ());
+        var fort = UnderwayPlans.fort(level.getSeed(), district);
+        var line = net.voxelindustry.voidheart.common.world.underway.UnderwayGates.ofLevers(level.getSeed(), district);
+        if (line.isEmpty())
+        {
+            context.getSource().sendFailure(Component.literal("This " + fort.node().name().toLowerCase(Locale.ROOT) + " stands on no line"));
+            return 0;
+        }
+        switch (what)
+        {
+            case "cabin" ->
+            {
+                for (var spot : fort.props())
+                {
+                    var at = new BlockPos(fort.frame().x(spot.along(), spot.across()), spot.y(), fort.frame().z(spot.along(), spot.across()));
+                    if (spot.prop() == UnderwayProp.LEVER_FRAME && net.voxelindustry.voidheart.common.world.underway.UnderwayGates.isLeverRoom(fort, at.getX(), at.getY(), at.getZ())
+                        && lookAt(player, level, at))
+                    {
+                        context.getSource().sendSuccess(() -> Component.literal("Before the levers at " + at.toShortString()), false);
+                        return 1;
+                    }
+                }
+                context.getSource().sendFailure(Component.literal("No levers to stand before"));
+                return 0;
+            }
+            case "goto" ->
+            {
+                var nearest = line.stream().min(java.util.Comparator.comparingDouble(gate -> Math.hypot(gate.centreX() - player.getX(), gate.centreZ() - player.getZ()))).orElseThrow();
+                // A few blocks back along the tunnel, on the side the player comes from
+                boolean before = nearest.alongX() ? player.getX() < nearest.centreX() : player.getZ() < nearest.centreZ();
+                double back = before ? -6 : 6;
+                double x = nearest.alongX() ? nearest.centreX() + back : nearest.centreX();
+                double z = nearest.alongX() ? nearest.centreZ() : nearest.centreZ() + back;
+                float yaw = (float) Math.toDegrees(Math.atan2(-(nearest.centreX() - x), nearest.centreZ() - z));
+                TeleportUtil.teleport(player, level, new Vec3(x, net.voxelindustry.voidheart.common.world.underway.UnderwayGates.Gate.minY(), z), yaw, -15);
+                context.getSource().sendSuccess(() -> Component.literal("Before the gate at " + (int) nearest.centreX() + " " + (int) nearest.centreZ()
+                        + (gates.isOpen(nearest) ? ", open" : ", shut")), false);
+                return 1;
+            }
+            case "open" ->
+            {
+                int raised = gates.open(level, line).size();
+                context.getSource().sendSuccess(() -> Component.literal(raised + " of the line's " + line.size() + " gates rise"), true);
+                return raised;
+            }
+            case "close" ->
+            {
+                int shut = 0;
+                for (var gate : line)
+                    shut += gates.close(level, gate) ? 1 : 0;
+                int closed = shut;
+                context.getSource().sendSuccess(() -> Component.literal(closed + " of the line's " + line.size() + " gates shut again"), true);
+                return closed;
+            }
+            default ->
+            {
+                for (var gate : line)
+                    context.getSource().sendSuccess(() -> Component.literal("Gate at " + (int) gate.centreX() + " " + (int) gate.centreZ() + (gates.isOpen(gate) ? ": open" : ": shut")), false);
+                return line.size();
+            }
+        }
     }
 
     /** Stands the player before the head unit of the fort they are in, and tells how it stands: asleep or awake, with power or banked, and its health. */
