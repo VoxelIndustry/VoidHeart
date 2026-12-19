@@ -18,6 +18,8 @@ public final class ArmorBalance
     public static final long ARC_RESERVE            = 60_000;
     /** Thirty pushes held. */
     public static final long ANCHOR_RESERVE         = 9_000;
+    /** Twenty points of blows taken by the plating. */
+    public static final long PLATING_RESERVE        = 30_000;
     /** Answers of its own rune each rune mount brings, as an armor piece holds, and casts the Assault Staff brings. */
     public static final int  MOUNT_RESERVE_ANSWERS  = 40;
     public static final int  ASSAULT_RESERVE_CASTS  = 30;
@@ -59,10 +61,14 @@ public final class ArmorBalance
     public static final double REGEN_DRAIN_PER_POINT = 40;
     /** How much faster the frame refills its socketed apparatus than the apparatus would alone. */
     public static final float  REGEN_BOOST           = 1.5F;
+    /** What of a blow the ablative plating leaves the wearer, in health, after armour, enchantments and the socketed apparatus. */
+    public static final float  PLATING_THRESHOLD      = 6;
+    /** Guess: what each point of a blow past the threshold costs the plating; a refitted cart's ram on Hard costs about 17k. */
+    public static final long   PLATING_DRAIN_PER_POINT = 1_500;
     /** Guess: 500 a heart of fall damage taken by the legs instead of the wearer. */
     public static final long   FALL_DRAIN_PER_POINT   = 250;
 
-    /** Shares of the capacity below which the frame warns, then cuts its wings, spectral lens, night vision, exoskeleton power and apparatus regen in turn. */
+    /** Shares of the capacity below which the frame warns, then cuts its wings, spectral lens, night vision, exoskeleton power with the anchor and plating, and apparatus regen in turn. */
     public static final double LOW               = 0.25;
     public static final double SHED_LEVITATION   = 0.20;
     public static final double SHED_PYLON        = 0.18;

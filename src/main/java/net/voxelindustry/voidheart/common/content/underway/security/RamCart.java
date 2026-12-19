@@ -184,7 +184,7 @@ public class RamCart extends SecurityMob
         double moved = Math.hypot(getX() - before.x, getZ() - before.z);
         if (tickCount % 3 == 0)
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.MINECART_RIDING, getSoundSource(), 0.8F, 1.2F);
-        for (var player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(0.25, 0, 0.25), EntitySelector.NO_CREATIVE_OR_SPECTATOR))
+        for (var player : UnderwayShots.bodiesIn(level, getBoundingBox().inflate(0.25, 0, 0.25)))
         {
             if (!struck.add(player.getUUID()))
                 continue;

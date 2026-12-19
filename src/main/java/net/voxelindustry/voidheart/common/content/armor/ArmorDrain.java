@@ -106,6 +106,23 @@ public final class ArmorDrain
     }
 
     /**
+     * How much of a blow the ablative plating takes: whatever lies past {@value ArmorBalance#PLATING_THRESHOLD} health, as far as the charge pays. The
+     * rest reaches the wearer.
+     */
+    public static float platingTaken(float damage, long charge)
+    {
+        float past = damage - ArmorBalance.PLATING_THRESHOLD;
+        if (past <= 0 || charge <= 0)
+            return 0;
+        return Math.min(past, charge / (float) ArmorBalance.PLATING_DRAIN_PER_POINT);
+    }
+
+    public static long platingCost(float taken)
+    {
+        return taken <= 0 ? 0 : (long) Math.ceil(taken * ArmorBalance.PLATING_DRAIN_PER_POINT);
+    }
+
+    /**
      * How fast the frame refills the shield of the apparatus in its socket: faster than the apparatus alone while it has the charge to spare, and not at all
      * once it has cut its regen or gone limp, since inside the frame the apparatus draws on nothing else.
      */

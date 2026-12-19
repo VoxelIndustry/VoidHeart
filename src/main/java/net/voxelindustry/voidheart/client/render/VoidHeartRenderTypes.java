@@ -9,7 +9,9 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.blockentity.AbstractEndPortalRenderer;
 import net.minecraft.client.renderer.oit.OitPipelineSet;
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
@@ -286,6 +288,31 @@ public class VoidHeartRenderTypes
     {
         return WRAITH_HUSK.computeIfAbsent(texture, key -> RenderType.create(MODID + "_wraith_husk",
                 RenderSetup.builder(WRAITH_HUSK_PIPELINE).withTexture("Sampler0", key).withTexture("DissolveMaskSampler", WraithInk.SMOKE).createRenderSetup()));
+    }
+
+    /**
+     * The channels of Chthonian and Firmament armour, see {@code armour_void.fsh}: the void held to the screen in them, and Firmament's power lines.
+     * Drawn over the armour's own pass on the same model, so it tests depth without writing it, and takes the armour's view offset so the two meet
+     * exactly. Opaque and lit by no world light; unculled, as armour is.
+     */
+    private static final RenderPipeline ARMOUR_VOID_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(MODID, "pipeline/armour_void"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(MODID, "core/armour_void"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(MODID, "core/armour_void"))
+            .withBindGroupLayout(BindGroupLayouts.DISSOLVE_MASK_SAMPLER)
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .build();
+
+    private static final Map<Identifier, RenderType> ARMOUR_VOID = new HashMap<>();
+
+    public static RenderType armourVoid(Identifier channels)
+    {
+        return ARMOUR_VOID.computeIfAbsent(channels, key -> RenderType.create(MODID + "_armour_void",
+                RenderSetup.builder(ARMOUR_VOID_PIPELINE).withTexture("Sampler0", key)
+                        .withTexture("DissolveMaskSampler", AbstractEndPortalRenderer.END_PORTAL_LOCATION)
+                        .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup()));
     }
 
     private static final Identifier SANCTUM_HALL = Identifier.fromNamespaceAndPath(MODID, "textures/misc/sanctum_window.png");

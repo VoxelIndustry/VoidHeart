@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -255,7 +254,7 @@ public class TurretWell extends MountedUnit
         level.sendParticles(ParticleTypes.CLOUD, middle.x, middle.y, middle.z, 16, 0.8, 0.2, 0.8, 0.05);
         level.playSound(null, middle.x, middle.y, middle.z, SoundEvents.GENERIC_EXPLODE.value(), getSoundSource(), 2.0F, 0.8F);
         double radius = SecurityBalance.WELL_BLAST_RADIUS;
-        for (var player : level.getEntitiesOfClass(Player.class, new AABB(middle, middle).inflate(radius + 1), EntitySelector.NO_CREATIVE_OR_SPECTATOR))
+        for (var player : UnderwayShots.bodiesIn(level, new AABB(middle, middle).inflate(radius + 1)))
         {
             double away = Math.hypot(player.getX() - at.x, player.getZ() - at.z);
             if (away > radius || Math.abs(player.getY() - at.y) > radius

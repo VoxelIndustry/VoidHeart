@@ -1,0 +1,39 @@
+{
+  "type": "voidheart:altar",
+  "aspects": {
+    "voidheart:offering": 6000
+  },
+  "inputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:chthonian_boots"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:vicious_orichalcum_ingot"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:pilgrim_cloth"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:pilgrim_cloth"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:black_blood"
+      }
+    ]
+  },
+  "outputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_transform_ingredient",
+        "item": "voidheart:firmament_boots"
+      }
+    ]
+  },
+  "time": 20
+}

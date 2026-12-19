@@ -1,0 +1,16 @@
+{
+  "tier": 3,
+  "constellation": "abominations",
+  "icon": "voidheart:bellowing_larynx",
+  "insight_cost": 26,
+  "knowledge_cost": 6000,
+  "knowledge_per_second": 2,
+  "strain": 20,
+  "requires": [
+    "voidheart:watchful_flesh",
+    "voidheart:second_rank"
+  ],
+  "grants": [
+    "voidheart:bellowing_larynx"
+  ]
+}

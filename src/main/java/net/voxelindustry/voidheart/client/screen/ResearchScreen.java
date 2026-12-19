@@ -36,6 +36,7 @@ import net.voxelindustry.voidheart.client.AvengingReachTooltip;
 import net.voxelindustry.voidheart.client.InsightMemory;
 import net.voxelindustry.voidheart.common.content.avengingreach.AvengingReach;
 import net.voxelindustry.voidheart.common.content.oil.Brew;
+import net.voxelindustry.voidheart.common.content.oil.Clotting;
 import net.voxelindustry.voidheart.common.content.oil.Elixirs;
 import net.voxelindustry.voidheart.common.content.levitation.LevitationBalance;
 import net.voxelindustry.voidheart.common.content.door.RiftKeys;
@@ -1082,6 +1083,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "belt_flight_cost" -> wholeNumber(LevitationBalance.FLIGHT_COST);
             case "wing_flight_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.LEVITATION_DRAIN);
             case "anchor_hold_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ANCHOR_HOLD_DRAIN);
+            case "plating_hearts" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.PLATING_THRESHOLD / 2);
+            case "plating_heart_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.PLATING_DRAIN_PER_POINT * 2);
             case "arc_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ARC_DRAIN);
             case "arc_reach" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ARC_REACH);
             case "arc_leap" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ARC_LEAP);
@@ -1120,6 +1123,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "stillwater_minutes" -> wholeNumber(Elixirs.STILLWATER_TICKS / 1200D);
             case "bulwark_seconds" -> wholeNumber(Elixirs.BULWARK_TICKS / 20D);
             case "bulwark_health" -> wholeNumber(4 * (Elixirs.BULWARK_AMPLIFIER + 1));
+            case "clotting_minutes" -> wholeNumber(Clotting.DRAUGHT_TICKS / 1200D);
+            case "clotting_percent" -> wholeNumber(Math.round(Clotting.SHARE[0] * 100));
+            case "clotting_seconds" -> wholeNumber(Clotting.FLOW_TICKS / 20D);
             case "insight_minutes" -> wholeNumber(Elixirs.INSIGHT_TICKS / 1200D);
             case "clarity_minutes" -> wholeNumber(Elixirs.CLARITY_TICKS / 1200D);
             case "cogitant_count" -> wholeNumber(snapshot.upgrades().countedCogitants());

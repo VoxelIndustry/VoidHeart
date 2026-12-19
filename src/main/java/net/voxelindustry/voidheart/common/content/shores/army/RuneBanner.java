@@ -2,6 +2,9 @@ package net.voxelindustry.voidheart.common.content.shores.army;
 
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -16,16 +19,20 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import org.jspecify.annotations.Nullable;
 
 /**
  * A Standard's rune banner planted in the ground: a tall pole under a pale cloth with a green rune on it. While it stands, every one of the army within
  * {@link #SHIELD_RADIUS} takes a fraction of the harm done to it ({@link #shields}), and a green thread runs from the banner to each one it shields as it is
- * struck. It goes down only to players' blows and shots and to explosions, and once broken it is gone for good.
+ * struck. It goes down only to players' blows and shots and to explosions, and once broken it is gone for good. A Covenant Banner standing within its ward
+ * of the rune snuffs it, planted or carried, until it is taken away.
  */
 public class RuneBanner extends Mob
 {
+    private static final EntityDataAccessor<Boolean> DATA_SNUFFED = SynchedEntityData.defineId(RuneBanner.class, EntityDataSerializers.BOOLEAN);
+
     public static final double SHIELD_RADIUS = 8;
     /** The share of harm a shielded one of the army still takes. */
     public static final float  SHIELDED      = 0.4F;
@@ -36,6 +43,8 @@ public class RuneBanner extends Mob
     private static final int    THREAD_DOTS  = 8;
     private static final int    SHIELD_GREEN = 0x5FD889;
     private static final int    TORN_SHREDS  = 30;
+    /** How often a rune looks for a Covenant Banner near enough to snuff it. */
+    static final int            SNUFF_CHECK_TICKS = 10;
 
     public RuneBanner(EntityType<? extends RuneBanner> type, Level level)
     {
@@ -51,9 +60,38 @@ public class RuneBanner extends Mob
                 .add(Attributes.MOVEMENT_SPEED, 0);
     }
 
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder)
+    {
+        super.defineSynchedData(builder);
+        builder.define(DATA_SNUFFED, false);
+    }
+
+    public boolean snuffed()
+    {
+        return entityData.get(DATA_SNUFFED);
+    }
+
+    @Override
+    public void tick()
+    {
+        super.tick();
+        if (level() instanceof ServerLevel level && isAlive() && tickCount % SNUFF_CHECK_TICKS == 0)
+            entityData.set(DATA_SNUFFED, snuffedAt(level, position().add(0, RUNE_HEIGHT, 0), snuffed()));
+    }
+
+    /** Whether a rune standing here is snuffed now; the Covenant Banner doing it shows it as it begins. */
+    static boolean snuffedAt(ServerLevel level, Vec3 rune, boolean was)
+    {
+        var snuffer = CovenantBanner.snuffing(level, rune);
+        if (snuffer != null && !was)
+            snuffer.showSnuff(level, rune);
+        return snuffer != null;
+    }
+
     /**
      * Whether a banner shields one of the army struck where it stands: a planted one within {@link #SHIELD_RADIUS}, or a Standard carrying its banner as
-     * near, itself included.
+     * near, itself included, so long as no Covenant Banner has snuffed it.
      */
     public static boolean shields(ServerLevel level, ArmyMob struck)
     {
@@ -64,12 +102,12 @@ public class RuneBanner extends Mob
     public static @Nullable Vec3 shieldAt(ServerLevel level, ArmyMob struck)
     {
         var box = new AABB(struck.blockPosition()).inflate(SHIELD_RADIUS);
-        for (var banner : level.getEntitiesOfClass(RuneBanner.class, box, RuneBanner::isAlive))
+        for (var banner : level.getEntitiesOfClass(RuneBanner.class, box, banner -> banner.isAlive() && !banner.snuffed()))
         {
             if (banner.distanceToSqr(struck) <= SHIELD_RADIUS * SHIELD_RADIUS)
                 return banner.position().add(0, RUNE_HEIGHT, 0);
         }
-        for (var standard : level.getEntitiesOfClass(Standard.class, box, standard -> standard.isAlive() && standard.carriesBanner()))
+        for (var standard : level.getEntitiesOfClass(Standard.class, box, standard -> standard.isAlive() && standard.carriesBanner() && !standard.bannerSnuffed()))
         {
             if (standard.distanceToSqr(struck) <= SHIELD_RADIUS * SHIELD_RADIUS)
                 return standard.position().add(0, Standard.RUNE_HEIGHT, 0);

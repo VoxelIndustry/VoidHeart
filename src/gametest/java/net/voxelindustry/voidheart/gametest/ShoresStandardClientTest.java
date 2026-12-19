@@ -12,6 +12,7 @@ import net.voxelindustry.voidheart.common.content.shores.army.MusterWaves;
 import net.voxelindustry.voidheart.common.content.shores.army.RuneBanner;
 import net.voxelindustry.voidheart.common.content.shores.army.Standard;
 import net.voxelindustry.voidheart.common.content.shores.army.Taken;
+import net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanners;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.world.shores.ShoresArmy;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
@@ -25,8 +26,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * A company's standard bearer on real blocks: it stands at its post before its company's front rank carrying its banner, plants it when a survival player
  * comes near, and takes it up again once the fight is over. While the banner stands, a Taken near it takes far less of a blow; broken by a player, which
- * nothing else can do, the banner is gone and the same blow lands whole. One killed with its banner in hand leaves it planted where it fell. Takes
- * pictures of the bearer at its post, its banner planted, a warded blow and a banner left standing over a fallen bearer.
+ * nothing else can do, the banner is gone and the same blow lands whole. A Covenant Banner planted near snuffs it as long as it stands. One killed with its banner in hand leaves it planted where it fell. Takes
+ * pictures of the bearer at its post, its banner planted, a warded blow, the banner snuffed and a banner left standing over a fallen bearer.
  */
 public class ShoresStandardClientTest implements FabricClientGameTest
 {
@@ -37,6 +38,8 @@ public class ShoresStandardClientTest implements FabricClientGameTest
     private static final int    RECOVER_TICKS       = 800;
     private static final int    LOST_TICKS          = 60;
     private static final int    THREAD_TICKS        = 3;
+    private static final int    SNUFF_TICKS         = 40;
+    private static final double SNUFF_ASIDE         = 2;
     private static final double POST_SEARCH         = 2;
     private static final float  BLOW                = 10;
     /** How far before the bearer, inland, and to its side the player stands to draw it into a fight. */
@@ -129,6 +132,41 @@ public class ShoresStandardClientTest implements FabricClientGameTest
                 context.waitTicks(THREAD_TICKS);
                 context.takeScreenshot("shores-standard-ward");
 
+                // A Covenant Banner planted near snuffs it: its rune goes to ash, and the same blow lands whole until the Covenant Banner is gone
+                int[] covenant = new int[1];
+                server.runOnServer(minecraft ->
+                {
+                    var level = VoidShores.level(minecraft);
+                    var banner = standardAt(minecraft, post, RECOVER_SEARCH).plantedBanner(level);
+                    var player = level.players().getFirst();
+                    var planted = VoidHeartEntities.COVENANT_BANNER.create(level, EntitySpawnReason.COMMAND);
+                    planted.snapTo(banner.getX() + SNUFF_ASIDE, banner.getY(), banner.getZ(), 0, 0);
+                    planted.setOwner(player.getUUID());
+                    CovenantBanners.get(minecraft).plant(player.getUUID(), planted.getUUID());
+                    level.addFreshEntity(planted);
+                    covenant[0] = planted.getId();
+                });
+                waitFor(context, server, SNUFF_TICKS, "A Covenant Banner planted near should snuff the rune banner", minecraft ->
+                        standardAt(minecraft, post, RECOVER_SEARCH).plantedBanner(VoidShores.level(minecraft)).snuffed());
+                waitForClient(context, SNUFF_TICKS, "The client should see the rune banner snuffed", minecraft ->
+                {
+                    var banners = minecraft.level.getEntitiesOfClass(RuneBanner.class,
+                            new AABB(BlockPos.containing(sx, post.y(), sz)).inflate(RECOVER_SEARCH), RuneBanner::isAlive);
+                    return !banners.isEmpty() && banners.stream().allMatch(RuneBanner::snuffed);
+                });
+                server.runOnServer(minecraft ->
+                {
+                    var level = VoidShores.level(minecraft);
+                    var taken = (Taken) level.getEntity(struck[0]);
+                    expect(RuneBanner.shieldAt(level, taken) == null, "A snuffed rune banner should shield no one");
+                    float whole = blow(minecraft, taken);
+                    expect(shielded[0] <= whole * SHIELDED_AT_MOST,
+                            "Near a snuffed banner a blow should land whole, " + whole + " against " + shielded[0] + " shielded");
+                    level.getEntity(covenant[0]).discard();
+                });
+                waitFor(context, server, SNUFF_TICKS, "The rune banner should light again once the Covenant Banner is gone", minecraft ->
+                        !standardAt(minecraft, post, RECOVER_SEARCH).plantedBanner(VoidShores.level(minecraft)).snuffed());
+
                 // Nothing but a player breaks the banner, and its bearer's shield is gone with it
                 server.runOnServer(minecraft ->
                 {
@@ -177,6 +215,23 @@ public class ShoresStandardClientTest implements FabricClientGameTest
                 server.runCommand("execute in " + VoidShores.WORLD_KEY.identifier() + " run tp @a " + aimedPose(fx - 3, fy + 1, fz - 3.5, fx, fy + 1.6, fz));
                 context.waitTicks(SETTLE_TICKS * 2);
                 context.takeScreenshot("shores-standard-fallen");
+
+                // The same lone banner snuffed by a Covenant Banner beside it: its rune gone to ash and unlit
+                server.runOnServer(minecraft ->
+                {
+                    var level = VoidShores.level(minecraft);
+                    var player = level.players().getFirst();
+                    var planted = VoidHeartEntities.COVENANT_BANNER.create(level, EntitySpawnReason.COMMAND);
+                    planted.snapTo(fx + SNUFF_ASIDE, fy, fz, 180, 0);
+                    planted.setOwner(player.getUUID());
+                    CovenantBanners.get(minecraft).plant(player.getUUID(), planted.getUUID());
+                    level.addFreshEntity(planted);
+                });
+                waitFor(context, server, SNUFF_TICKS, "A Covenant Banner beside a fallen bearer's banner should snuff it", minecraft ->
+                        VoidShores.level(minecraft).getEntitiesOfClass(RuneBanner.class, new AABB(BlockPos.containing(fx, fy, fz)).inflate(POST_SEARCH),
+                                RuneBanner::isAlive).stream().allMatch(RuneBanner::snuffed));
+                context.waitTicks(SETTLE_TICKS);
+                context.takeScreenshot("shores-standard-snuffed");
             }
             finally
             {

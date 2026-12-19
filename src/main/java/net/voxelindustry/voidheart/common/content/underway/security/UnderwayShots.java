@@ -14,11 +14,14 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.underway.SteamClouds;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayBlasts;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Predicate;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -80,7 +83,19 @@ public final class UnderwayShots
     }
 
     /**
-     * Fires one bullet from a point toward another, as far as the first block or the gun's reach. It strikes the first player whose body the line passes within {@code width} of.
+     * The bodies an Underway shot, shell or blast strikes in a box: players out of creative and spectating, and Abominations, which stand in for the players
+     * they serve and draw fire onto themselves.
+     */
+    public static List<LivingEntity> bodiesIn(ServerLevel level, AABB box)
+    {
+        var bodies = new ArrayList<LivingEntity>(level.getEntitiesOfClass(Player.class, box, EntitySelector.NO_CREATIVE_OR_SPECTATOR));
+        bodies.addAll(level.getEntitiesOfClass(Abomination.class, box, Abomination::isAlive));
+        return bodies;
+    }
+
+    /**
+     * Fires one bullet from a point toward another, as far as the first block or the gun's reach. It strikes the first body, a player's or an Abomination's,
+     * the line passes within {@code width} of.
      *
      * @return where the bullet stopped
      */
@@ -93,15 +108,15 @@ public final class UnderwayShots
         var wall = level.clip(new ClipContext(from, reach, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
         var end = wall.getLocation();
 
-        Player struck = null;
+        LivingEntity struck = null;
         double nearest = Double.MAX_VALUE;
-        for (var player : level.getEntitiesOfClass(Player.class, new AABB(from, end).inflate(1), EntitySelector.NO_CREATIVE_OR_SPECTATOR))
+        for (var body : bodiesIn(level, new AABB(from, end).inflate(1)))
         {
-            var hit = player.getBoundingBox().inflate(width).clip(from, end);
+            var hit = body.getBoundingBox().inflate(width).clip(from, end);
             if (hit.isPresent() && hit.get().distanceToSqr(from) < nearest)
             {
                 nearest = hit.get().distanceToSqr(from);
-                struck = player;
+                struck = body;
                 end = hit.get();
             }
         }

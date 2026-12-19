@@ -27,6 +27,9 @@ import net.voxelindustry.voidheart.common.content.apparatus.ApparatusGrid;
 import net.voxelindustry.voidheart.common.content.apparatus.ApparatusHolder;
 import net.voxelindustry.voidheart.common.content.apparatus.ShieldState;
 import net.voxelindustry.voidheart.common.content.apparatus.ShieldingApparatus;
+import net.voxelindustry.voidheart.common.content.underway.SteamClouds;
+import net.voxelindustry.voidheart.common.content.underway.security.UnderwayShots;
+import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import org.jspecify.annotations.Nullable;
 
@@ -40,7 +43,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.player;
  * cursor or into the inventory, and shift clicked into the first spot they fit, while the apparatus' own slot stays locked. Its grid opens from the hand,
  * from a right click in the inventory and from a right click on the slot it is worn in, and its tooltip lists what is set. Worn, it shows on the torso and
  * its shield fills after the wait, shown as rune shields over the armor row; it takes a blow before health with runes lit where it landed, breaks into
- * its Mending Core's heal and lets falls through.
+ * its Mending Core's heal and lets falls through. An Arrow Ward takes the Underway's bullets and an Ember Ward its steam at half.
  */
 public class ShieldingApparatusClientTest implements FabricClientGameTest
 {
@@ -52,6 +55,7 @@ public class ShieldingApparatusClientTest implements FabricClientGameTest
     private static final int    BANK_SLOT      = 10;
     private static final int    CELL_SLOT      = 11;
     private static final int    SPARE_SLOT     = 12;
+    private static final int    GREATER_SIZE   = 4;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -78,6 +82,7 @@ public class ShieldingApparatusClientTest implements FabricClientGameTest
             blockAHit(context, server);
             breakTheShield(server);
             letAFallThrough(server);
+            wardGunsAndSteam(context, server);
             unequip(context, server);
         }
     }
@@ -465,6 +470,49 @@ public class ShieldingApparatusClientTest implements FabricClientGameTest
             expect(ShieldingApparatus.state(player).points() == CAPACITY, "Expected a fall to leave the shield alone");
             expect(player.getHealth() == player.getMaxHealth() - 3, "Expected the fall to hurt, health is " + player.getHealth());
         });
+    }
+
+    /** The Underway's bullets are projectiles to an Arrow Ward and its scalding steam an ember's to an Ember Ward, so each costs the shield half. */
+    private static void wardGunsAndSteam(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runOnServer(minecraft ->
+        {
+            var grid = ApparatusGrid.EMPTY;
+            for (var ward : new ApparatusComponent[] { ApparatusComponent.ARROW_WARD, ApparatusComponent.EMBER_WARD })
+                grid = placeAnywhere(grid, ward);
+            // Two wards don't fit a Lesser grid
+            var apparatus = new ItemStack(VoidHeartItems.GREATER_SHIELDING_APPARATUS);
+            apparatus.set(VoidHeartDataComponents.APPARATUS_GRID, grid);
+            TrinketsApi.getAttachment(player(minecraft)).getInventory(SLOT).getOrCreateSlotAccess(0).set(apparatus);
+        });
+        context.waitTicks(3);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = minecraft.overworld();
+            float capacity = ShieldingApparatus.stats(ShieldingApparatus.equipped(player)).capacity();
+            player.setHealth(player.getMaxHealth());
+            player.setAttached(ShieldingApparatus.SHIELD, new ShieldState(capacity, capacity, 0));
+            player.damageCooldownTime = 0;
+            player.hurtServer(level, level.damageSources().source(UnderwayShots.DAMAGE), 2);
+            float afterBullet = ShieldingApparatus.state(player).points();
+            expect(afterBullet == capacity - 1, "Expected an Arrow Ward to take a 2 bullet for 1 point, shield went " + capacity + " -> " + afterBullet);
+            player.damageCooldownTime = 0;
+            player.hurtServer(level, level.damageSources().source(SteamClouds.SCALDING), 2);
+            float afterSteam = ShieldingApparatus.state(player).points();
+            expect(afterSteam == afterBullet - 1, "Expected an Ember Ward to take 2 scalding steam for 1 point, shield went " + afterBullet + " -> " + afterSteam);
+            expect(player.getHealth() == player.getMaxHealth(), "Expected the warded hits to stop at the shield, health is " + player.getHealth());
+        });
+    }
+
+    private static ApparatusGrid placeAnywhere(ApparatusGrid grid, ApparatusComponent component)
+    {
+        for (int rotation = 0; rotation < 4; rotation++)
+            for (int y = 0; y < GREATER_SIZE; y++)
+                for (int x = 0; x < GREATER_SIZE; x++)
+                    if (grid.canPlace(GREATER_SIZE, component, x, y, rotation))
+                        return grid.with(new ApparatusGrid.Placement(component, x, y, rotation));
+        throw new AssertionError("No room for " + component + " in a Greater grid");
     }
 
     private static void unequip(ClientGameTestContext context, TestServerContext server)

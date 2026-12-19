@@ -40,7 +40,12 @@ public enum BuiltInPart implements StringRepresentable
      * A strain of the Glebe rooted in the body, paid with its scion: its temper is the creature's trait while its feed is met where it stands, its yield
      * a side gift and its habit its look. One more weight for a heavy strain, see {@link GraftRules#weight}.
      */
-    GRAFT(PartFamily.GROWTH, 1);
+    GRAFT(PartFamily.GROWTH, 1),
+    /**
+     * A sac at the throat that bellows in a fight, drawing the monsters hunting its maker, a mate or their creatures, and the idle ones that see it, onto
+     * itself and holding them there. Taught by a research of its own after the senses and the second rank.
+     */
+    BELLOWS(PartFamily.SENSES, 2, "bellows");
 
     private final PartFamily family;
     private final int        weight;

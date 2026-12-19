@@ -40,6 +40,15 @@ public final class VoidHeartEffects
             Identifier.fromNamespaceAndPath(MODID, "stillwater"),
             new DisplayEffect(MobEffectCategory.BENEFICIAL, STILLWATER_COLOR));
 
+    private static final int CLOTTING_COLOR = 0x7A1A28;
+
+    /**
+     * Clotting: a share of each blow's lost health clots and flows back, and food heals nothing meanwhile.
+     */
+    public static final Holder<MobEffect> CLOTTING = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT,
+            Identifier.fromNamespaceAndPath(MODID, "clotting"),
+            new DisplayEffect(MobEffectCategory.BENEFICIAL, CLOTTING_COLOR));
+
     private static final int INSIGHT_COLOR = 0x8A3DF0;
     private static final int CLARITY_COLOR = 0x6BDBC0;
 

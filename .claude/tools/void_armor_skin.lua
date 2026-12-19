@@ -22,8 +22,10 @@ local RAMPS = {
   gold    = ramp({ "#33381A", "#454C21", "#59622A", "#6D7834", "#828E40", "#96A24E" }),
   piston  = ramp({ "#24212A", "#34303B", "#47424F", "#5B5565", "#706A7A", "#87818F" }),
 }
+-- The ablative plating is the plates' own metal, a shade darker
+RAMPS.plating = RAMPS.plate
 -- The shade each material sits at in its ramp, before the edges and speckle move it
-local BASE = { plate = 3, lacquer = 3, core = 2, gold = 3, piston = 3 }
+local BASE = { plate = 3, lacquer = 3, core = 2, gold = 3, piston = 3, plating = 2 }
 
 local CORD_DARK  = hex("#2E1752")
 local CORD_GLOW  = hex("#3A1670")
@@ -35,6 +37,9 @@ local SLIT_END   = hex("#6A2CC0")
 local VENT_SLAT  = hex("#0A070D")
 local VENT_GLOW  = hex("#3A1666")
 local GRILLE     = hex("#0A070D")
+-- The plating's seam: near black in the metal, a dull violet in the glow, which the frame dims at rest and flashes when a plate pays
+local SEAM_DARK  = hex("#1A0C2E")
+local SEAM_GLOW  = hex("#7A4FC0")
 
 local LENSES = {
   lens_night     = { dark = ramp({ "#08171A", "#0C2A22", "#145037", "#1E6A50" }), glow = hex("#145037"), core = hex("#36C5B0") },
@@ -179,6 +184,15 @@ for index, box in ipairs(layout.boxes) do
         end
       end
       for x = x0, x1 - 1 do skin:drawPixel(x, bottom, shade(RAMPS.gold, 3)) end
+    end
+
+    if material == "plating" and (face.front or face.kind == "top") and face.y1 - face.y0 >= 3 and x1 - x0 >= 4 then
+      -- One seam across the plate's broad faces, short of its edges
+      local row = math.floor((face.y0 + face.y1 - 1) / 2)
+      for x = x0 + 1, x1 - 2 do
+        skin:drawPixel(x, row, SEAM_DARK)
+        glow:drawPixel(x, row, SEAM_GLOW)
+      end
     end
 
     if face.kind == "side" and material == "vent" then

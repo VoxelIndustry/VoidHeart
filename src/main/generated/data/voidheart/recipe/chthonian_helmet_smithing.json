@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "voidheart:chthonian_plate",
+  "base": "minecraft:netherite_helmet",
+  "result": {
+    "id": "voidheart:chthonian_helmet"
+  },
+  "template": "voidheart:chthonian_upgrade_smithing_template"
+}

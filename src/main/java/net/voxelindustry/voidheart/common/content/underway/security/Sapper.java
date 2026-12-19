@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -116,7 +115,7 @@ public class Sapper extends SecurityMob
         level.sendParticles(ParticleTypes.CLOUD, middle.x, middle.y, middle.z, 24, 0.6, 0.3, 0.6, 0.08);
         level.playSound(null, middle.x, middle.y, middle.z, SoundEvents.GENERIC_EXPLODE.value(), getSoundSource(), 1.6F, 1.3F);
         double radius = SecurityBalance.SAPPER_BLAST_RADIUS;
-        for (var player : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(radius), EntitySelector.NO_CREATIVE_OR_SPECTATOR))
+        for (var player : UnderwayShots.bodiesIn(level, getBoundingBox().inflate(radius)))
         {
             double away = player.getBoundingBox().getCenter().distanceTo(middle);
             if (away > radius || level.clip(new ClipContext(middle, player.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS)

@@ -51,6 +51,8 @@ public final class ShieldingApparatus
 
     /** Hits the shield lets through untouched: starving, drowning, falling, the void and commands. */
     public static final TagKey<DamageType> BYPASSES = TagKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "bypasses_shielding_apparatus"));
+    /** What an Ember Ward takes at half: fire, and the scalding steam of the Underway and the atelier, which isn't fire. */
+    public static final TagKey<DamageType> EMBER_WARDED = TagKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(MODID, "ember_warded"));
 
     private static final double PULSE_RADIUS    = 4;
     private static final float  PULSE_DAMAGE    = 4;
@@ -212,7 +214,7 @@ public final class ShieldingApparatus
         {
             boolean match = switch (ward)
             {
-                case FIRE -> source.is(DamageTypeTags.IS_FIRE);
+                case FIRE -> source.is(EMBER_WARDED);
                 case PROJECTILE -> source.is(DamageTypeTags.IS_PROJECTILE);
                 case BLAST -> source.is(DamageTypeTags.IS_EXPLOSION);
                 case ARCANE -> source.is(MalignantBoulder.MAGIC);

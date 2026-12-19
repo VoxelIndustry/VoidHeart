@@ -273,6 +273,24 @@ public final class AbominationBalance
         };
     }
 
+    /** How far a bellow carries by size: the monsters it draws stand within it. */
+    public static double bellowsReach(FrameSize size)
+    {
+        return switch (size)
+        {
+            case SMALL -> 8;
+            case MEDIUM -> 12;
+            case LARGE -> 16;
+        };
+    }
+
+    /** Ticks between bellows while a foe is in reach, how often the monsters drawn are turned back onto it, and how far past its reach they get free. */
+    public static final int    BELLOWS_INTERVAL   = 40;
+    public static final int    BELLOWS_HOLD_EVERY = 5;
+    public static final double BELLOWS_LETS_GO    = 4;
+    /** Ticks a bellow's ring takes to run out to its reach, and the sac's swell. */
+    public static final int    BELLOWS_RING_TICKS = 10;
+
     public static final double CARAPACE_KNOCKBACK   = 0.5;
     public static final double CARAPACE_SPEED       = 0.92;
 

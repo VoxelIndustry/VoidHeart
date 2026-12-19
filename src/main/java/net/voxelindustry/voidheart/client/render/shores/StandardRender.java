@@ -11,7 +11,7 @@ import net.voxelindustry.voidheart.common.content.shores.army.Standard;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
-/** A standard bearer in its own colours, its banner's rune lit while it carries it. */
+/** A standard bearer in its own colours, its banner's rune lit while it carries it, gone to ash while a Covenant Banner snuffs it. */
 public class StandardRender extends MobRenderer<Standard, StandardRenderState, StandardModel>
 {
     private static final float      SHADOW   = 0.4F;
@@ -20,11 +20,12 @@ public class StandardRender extends MobRenderer<Standard, StandardRenderState, S
     private static final double     BANNER_OVER = 1.2;
     static final Identifier         TEXTURE  = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/standard.png");
     static final Identifier         GLOW     = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/standard_glow.png");
+    static final Identifier         SNUFFED  = Identifier.fromNamespaceAndPath(MODID, "textures/entity/shores/standard_snuffed.png");
 
     public StandardRender(EntityRendererProvider.Context context)
     {
         super(context, new StandardModel(context.bakeLayer(StandardModel.LAYER)), SHADOW);
-        addLayer(new VoidGlowLayer<>(this, GLOW));
+        addLayer(new VoidGlowLayer<>(this, GLOW, state -> !state.bannerSnuffed));
     }
 
     @Override
@@ -38,6 +39,7 @@ public class StandardRender extends MobRenderer<Standard, StandardRenderState, S
     {
         super.extractRenderState(standard, state, partialTicks);
         state.carriesBanner = standard.carriesBanner();
+        state.bannerSnuffed = state.carriesBanner && standard.bannerSnuffed();
         state.aggressive = standard.isAggressive();
         state.attack = standard.getSwingAnimation(partialTicks);
         state.atAttention = !state.aggressive && state.walkAnimationSpeed < STANDING;
@@ -53,6 +55,6 @@ public class StandardRender extends MobRenderer<Standard, StandardRenderState, S
     @Override
     public Identifier getTextureLocation(StandardRenderState state)
     {
-        return TEXTURE;
+        return state.bannerSnuffed ? SNUFFED : TEXTURE;
     }
 }

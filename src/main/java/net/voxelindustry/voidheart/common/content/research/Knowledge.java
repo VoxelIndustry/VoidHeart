@@ -189,6 +189,7 @@ public class Knowledge
                 BlessedContraptionItem.learn(player, Blueprints.WIDE_COFFERS);
                 BlessedContraptionItem.learn(player, Blueprints.IMPURE_REINCARNATION);
                 BlessedContraptionItem.learn(player, Blueprints.REVERSE_FIELD_FOLD);
+                BlessedContraptionItem.learn(player, Blueprints.CHTHONIAN_ARMOR);
             }
             // As above, for whoever walked the Daedalus before the Deities waited on it
             if (data.getDiscovered().contains(DiscoveryPlaces.DAEDALUS))
@@ -213,6 +214,8 @@ public class Knowledge
                     player.sendSystemMessage(Component.translatable(MODID + ".impure_reincarnation.found"));
                 if (place.equals(DiscoveryPlaces.UNDERWAY) && BlessedContraptionItem.learn(player, Blueprints.REVERSE_FIELD_FOLD))
                     player.sendSystemMessage(Component.translatable(MODID + ".reverse_field_fold.found"));
+                if (place.equals(DiscoveryPlaces.UNDERWAY) && BlessedContraptionItem.learn(player, Blueprints.CHTHONIAN_ARMOR))
+                    player.sendSystemMessage(Component.translatable(MODID + ".chthonian_armor.found"));
             });
             if (player.containerMenu instanceof KnowledgeRepositoryMenu)
             {

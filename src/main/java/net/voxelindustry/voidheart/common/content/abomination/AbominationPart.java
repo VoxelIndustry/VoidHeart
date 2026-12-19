@@ -46,6 +46,7 @@ public final class AbominationPart implements Comparable<AbominationPart>
     public static final AbominationPart EARS          = builtIn(BuiltInPart.EARS);
     public static final AbominationPart CARAPACE      = builtIn(BuiltInPart.CARAPACE);
     public static final AbominationPart GRAFT         = builtIn(BuiltInPart.GRAFT);
+    public static final AbominationPart BELLOWS       = builtIn(BuiltInPart.BELLOWS);
 
     /** An id, where one without a namespace is the mod's own, as saves name them. */
     public static final Codec<AbominationPart> CODEC = Codec.STRING.comapFlatMap(AbominationPart::read, AbominationPart::getSerializedName);

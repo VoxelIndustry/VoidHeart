@@ -45,6 +45,19 @@
         }
       ],
       "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "voidheart:knows_research",
+        "research": "voidheart:bellows"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:bellowing_larynx"
+        }
+      ],
+      "rolls": 1
     }
   ],
   "random_sequence": "voidheart:entities/crier"

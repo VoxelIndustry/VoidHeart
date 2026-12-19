@@ -22,6 +22,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.covenant.Covenants;
 import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
@@ -103,15 +104,38 @@ public class CovenantBanner extends Mob
 
     private void showWard(ServerLevel level, Entity struck)
     {
+        thread(level, struck.position().add(0, struck.getBbHeight() * 0.6, 0));
+        level.playSound(null, struck.getX(), struck.getY(), struck.getZ(), VoidHeartSounds.RUNE_BANNER_WARD, SoundSource.PLAYERS, 1, 1.25F);
+    }
+
+    /** The standing Covenant Banner whose ward reaches a rune banner's rune, which snuffs it, or null. */
+    public static @Nullable CovenantBanner snuffing(ServerLevel level, Vec3 rune)
+    {
+        var box = AABB.ofSize(rune, WARD_RADIUS * 2, WARD_RADIUS * 2, WARD_RADIUS * 2);
+        for (var banner : level.getEntitiesOfClass(CovenantBanner.class, box, CovenantBanner::isAlive))
+        {
+            if (banner.distanceToSqr(rune) <= WARD_RADIUS * WARD_RADIUS && banner.stands(level))
+                return banner;
+        }
+        return null;
+    }
+
+    /** Shows it snuffing a rune banner: a violet thread run once to its rune, and a muffled snap of cloth. */
+    public void showSnuff(ServerLevel level, Vec3 rune)
+    {
+        thread(level, rune);
+        level.playSound(null, rune.x, rune.y, rune.z, VoidHeartSounds.RUNE_BANNER_SNUFF, SoundSource.PLAYERS, 1, 1);
+    }
+
+    private void thread(ServerLevel level, Vec3 to)
+    {
         var from = position().add(0, RUNE_HEIGHT, 0);
-        var to = struck.position().add(0, struck.getBbHeight() * 0.6, 0);
         var dust = new DustParticleOptions(WARD_VIOLET, 1);
         for (int dot = 0; dot <= THREAD_DOTS; dot++)
         {
             var at = from.lerp(to, dot / (double) THREAD_DOTS);
             level.sendParticles(dust, at.x, at.y, at.z, 1, 0, 0, 0, 0);
         }
-        level.playSound(null, struck.getX(), struck.getY(), struck.getZ(), VoidHeartSounds.RUNE_BANNER_WARD, SoundSource.PLAYERS, 1, 1.25F);
     }
 
     /** Taken down whole: it drops as the banner it was, leaving a little dust where it stood. */
