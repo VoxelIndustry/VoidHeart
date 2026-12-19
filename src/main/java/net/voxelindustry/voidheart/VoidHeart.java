@@ -208,6 +208,8 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.abomination.bell.BellPayloads.register();
         net.voxelindustry.voidheart.common.content.abomination.organ.KeptPayloads.register();
         net.voxelindustry.voidheart.common.content.atelier.AtelierPayloads.register();
+        net.voxelindustry.voidheart.common.content.underway.LineMapPayloads.register();
+        net.voxelindustry.voidheart.common.content.atelier.CoreTug.register();
         RapierStrikes.register();
         net.voxelindustry.voidheart.common.content.blight.Seamstep.register();
         net.voxelindustry.voidheart.common.content.blight.BlightParticles.register();
@@ -435,6 +437,8 @@ public class VoidHeart implements ModInitializer
         });
         ServerTickEvents.END_LEVEL_TICK.register(UnderwaySecurity::tickLevel);
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> UnderwaySecurity.chunkLoaded(level, chunk.getPos()));
+        ServerTickEvents.END_LEVEL_TICK.register(net.voxelindustry.voidheart.common.content.underway.UnderwayGateOpening::tickLevel);
+        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> net.voxelindustry.voidheart.common.content.underway.UnderwayGateOpening.chunkLoaded(level, chunk.getPos()));
 
         ServerLifecycleEvents.SERVER_STOPPED.register(server ->
         {

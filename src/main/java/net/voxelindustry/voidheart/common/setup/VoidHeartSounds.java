@@ -487,6 +487,10 @@ public final class VoidHeartSounds
     public static final SoundEvent UNDERWAY_SURGE            = register("block.underway_surge_door.surge");
     public static final SoundEvent UNDERWAY_SURGE_CRASH      = register("block.underway_surge_door.crash");
     public static final SoundEvent UNDERWAY_SURGE_DRAIN      = register("block.underway_surge_door.drain");
+    public static final SoundEvent UNDERWAY_BLAST_GATE_GRIND  = register("block.underway_blast_gate.grind");
+    public static final SoundEvent UNDERWAY_BLAST_GATE_STOP   = register("block.underway_blast_gate.stop");
+    public static final SoundEvent UNDERWAY_LEVER_FRAME_THROW = register("block.underway_lever_frame.throw");
+    public static final SoundEvent UNDERWAY_LEVER_FRAME_JAM   = register("block.underway_lever_frame.jam");
     public static final SoundEvent STOKER_WHISTLE = register("entity.stoker.whistle");
     public static final SoundEvent ARMORED_CONVOY_WHISTLE     = register("entity.armored_convoy.whistle");
     public static final SoundEvent ARMORED_CONVOY_GRIND       = register("entity.armored_convoy.grind");
@@ -520,6 +524,8 @@ public final class VoidHeartSounds
     // The haze over the sea parting on the vision at the Precentor's fall, and closing again
     public static final SoundEvent SHORES_VISION         = register("ambient.shores.vision");
     public static final SoundEvent SHORES_VISION_CLOSE   = register("ambient.shores.vision_close");
+    /** A Kernacian Core held near the locks of those who made it, louder the nearer. */
+    public static final SoundEvent KERNACIAN_CORE_TUG    = register("item.kernacian_core.tug");
 
     private VoidHeartSounds()
     {

@@ -1,723 +1,2163 @@
 {
   "variants": {
-    "chipped=false,tile=0": {
+    "chipped=false,ink=faded,tile=0": {
       "model": "voidheart:block/underway_mosaic_0"
     },
-    "chipped=false,tile=1": {
+    "chipped=false,ink=faded,tile=1": {
       "model": "voidheart:block/underway_mosaic_1"
     },
-    "chipped=false,tile=10": {
+    "chipped=false,ink=faded,tile=10": {
       "model": "voidheart:block/underway_mosaic_10"
     },
-    "chipped=false,tile=100": {
+    "chipped=false,ink=faded,tile=100": {
       "model": "voidheart:block/underway_mosaic_100"
     },
-    "chipped=false,tile=101": {
+    "chipped=false,ink=faded,tile=101": {
       "model": "voidheart:block/underway_mosaic_101"
     },
-    "chipped=false,tile=102": {
+    "chipped=false,ink=faded,tile=102": {
       "model": "voidheart:block/underway_mosaic_102"
     },
-    "chipped=false,tile=103": {
+    "chipped=false,ink=faded,tile=103": {
       "model": "voidheart:block/underway_mosaic_103"
     },
-    "chipped=false,tile=104": {
+    "chipped=false,ink=faded,tile=104": {
       "model": "voidheart:block/underway_mosaic_104"
     },
-    "chipped=false,tile=105": {
+    "chipped=false,ink=faded,tile=105": {
       "model": "voidheart:block/underway_mosaic_105"
     },
-    "chipped=false,tile=106": {
+    "chipped=false,ink=faded,tile=106": {
       "model": "voidheart:block/underway_mosaic_106"
     },
-    "chipped=false,tile=107": {
+    "chipped=false,ink=faded,tile=107": {
       "model": "voidheart:block/underway_mosaic_107"
     },
-    "chipped=false,tile=108": {
+    "chipped=false,ink=faded,tile=108": {
       "model": "voidheart:block/underway_mosaic_108"
     },
-    "chipped=false,tile=109": {
+    "chipped=false,ink=faded,tile=109": {
       "model": "voidheart:block/underway_mosaic_109"
     },
-    "chipped=false,tile=11": {
+    "chipped=false,ink=faded,tile=11": {
       "model": "voidheart:block/underway_mosaic_11"
     },
-    "chipped=false,tile=110": {
+    "chipped=false,ink=faded,tile=110": {
       "model": "voidheart:block/underway_mosaic_110"
     },
-    "chipped=false,tile=111": {
-      "model": "voidheart:block/underway_mosaic_111"
+    "chipped=false,ink=faded,tile=111": {
+      "model": "voidheart:block/underway_mosaic_111_ink_faded"
     },
-    "chipped=false,tile=112": {
-      "model": "voidheart:block/underway_mosaic_112"
+    "chipped=false,ink=faded,tile=112": {
+      "model": "voidheart:block/underway_mosaic_112_ink_faded"
     },
-    "chipped=false,tile=113": {
-      "model": "voidheart:block/underway_mosaic_113"
+    "chipped=false,ink=faded,tile=113": {
+      "model": "voidheart:block/underway_mosaic_113_ink_faded"
     },
-    "chipped=false,tile=114": {
+    "chipped=false,ink=faded,tile=114": {
       "model": "voidheart:block/underway_mosaic_114"
     },
-    "chipped=false,tile=115": {
+    "chipped=false,ink=faded,tile=115": {
       "model": "voidheart:block/underway_mosaic_115"
     },
-    "chipped=false,tile=116": {
+    "chipped=false,ink=faded,tile=116": {
       "model": "voidheart:block/underway_mosaic_116"
     },
-    "chipped=false,tile=117": {
+    "chipped=false,ink=faded,tile=117": {
       "model": "voidheart:block/underway_mosaic_117"
     },
-    "chipped=false,tile=118": {
+    "chipped=false,ink=faded,tile=118": {
       "model": "voidheart:block/underway_mosaic_118"
     },
-    "chipped=false,tile=119": {
+    "chipped=false,ink=faded,tile=119": {
       "model": "voidheart:block/underway_mosaic_119"
     },
-    "chipped=false,tile=12": {
+    "chipped=false,ink=faded,tile=12": {
       "model": "voidheart:block/underway_mosaic_12"
     },
-    "chipped=false,tile=13": {
+    "chipped=false,ink=faded,tile=13": {
       "model": "voidheart:block/underway_mosaic_13"
     },
-    "chipped=false,tile=14": {
+    "chipped=false,ink=faded,tile=14": {
       "model": "voidheart:block/underway_mosaic_14"
     },
-    "chipped=false,tile=15": {
+    "chipped=false,ink=faded,tile=15": {
       "model": "voidheart:block/underway_mosaic_15"
     },
-    "chipped=false,tile=16": {
+    "chipped=false,ink=faded,tile=16": {
       "model": "voidheart:block/underway_mosaic_16"
     },
-    "chipped=false,tile=17": {
+    "chipped=false,ink=faded,tile=17": {
       "model": "voidheart:block/underway_mosaic_17"
     },
-    "chipped=false,tile=18": {
+    "chipped=false,ink=faded,tile=18": {
       "model": "voidheart:block/underway_mosaic_18"
     },
-    "chipped=false,tile=19": {
+    "chipped=false,ink=faded,tile=19": {
       "model": "voidheart:block/underway_mosaic_19"
     },
-    "chipped=false,tile=2": {
+    "chipped=false,ink=faded,tile=2": {
       "model": "voidheart:block/underway_mosaic_2"
     },
-    "chipped=false,tile=20": {
+    "chipped=false,ink=faded,tile=20": {
       "model": "voidheart:block/underway_mosaic_20"
     },
-    "chipped=false,tile=21": {
+    "chipped=false,ink=faded,tile=21": {
       "model": "voidheart:block/underway_mosaic_21"
     },
-    "chipped=false,tile=22": {
+    "chipped=false,ink=faded,tile=22": {
       "model": "voidheart:block/underway_mosaic_22"
     },
-    "chipped=false,tile=23": {
+    "chipped=false,ink=faded,tile=23": {
       "model": "voidheart:block/underway_mosaic_23"
     },
-    "chipped=false,tile=24": {
+    "chipped=false,ink=faded,tile=24": {
       "model": "voidheart:block/underway_mosaic_24"
     },
-    "chipped=false,tile=25": {
+    "chipped=false,ink=faded,tile=25": {
       "model": "voidheart:block/underway_mosaic_25"
     },
-    "chipped=false,tile=26": {
+    "chipped=false,ink=faded,tile=26": {
       "model": "voidheart:block/underway_mosaic_26"
     },
-    "chipped=false,tile=27": {
+    "chipped=false,ink=faded,tile=27": {
       "model": "voidheart:block/underway_mosaic_27"
     },
-    "chipped=false,tile=28": {
+    "chipped=false,ink=faded,tile=28": {
       "model": "voidheart:block/underway_mosaic_28"
     },
-    "chipped=false,tile=29": {
+    "chipped=false,ink=faded,tile=29": {
       "model": "voidheart:block/underway_mosaic_29"
     },
-    "chipped=false,tile=3": {
+    "chipped=false,ink=faded,tile=3": {
       "model": "voidheart:block/underway_mosaic_3"
     },
-    "chipped=false,tile=30": {
+    "chipped=false,ink=faded,tile=30": {
       "model": "voidheart:block/underway_mosaic_30"
     },
-    "chipped=false,tile=31": {
+    "chipped=false,ink=faded,tile=31": {
       "model": "voidheart:block/underway_mosaic_31"
     },
-    "chipped=false,tile=32": {
+    "chipped=false,ink=faded,tile=32": {
       "model": "voidheart:block/underway_mosaic_32"
     },
-    "chipped=false,tile=33": {
+    "chipped=false,ink=faded,tile=33": {
       "model": "voidheart:block/underway_mosaic_33"
     },
-    "chipped=false,tile=34": {
+    "chipped=false,ink=faded,tile=34": {
       "model": "voidheart:block/underway_mosaic_34"
     },
-    "chipped=false,tile=35": {
+    "chipped=false,ink=faded,tile=35": {
       "model": "voidheart:block/underway_mosaic_35"
     },
-    "chipped=false,tile=36": {
+    "chipped=false,ink=faded,tile=36": {
       "model": "voidheart:block/underway_mosaic_36"
     },
-    "chipped=false,tile=37": {
+    "chipped=false,ink=faded,tile=37": {
       "model": "voidheart:block/underway_mosaic_37"
     },
-    "chipped=false,tile=38": {
+    "chipped=false,ink=faded,tile=38": {
       "model": "voidheart:block/underway_mosaic_38"
     },
-    "chipped=false,tile=39": {
+    "chipped=false,ink=faded,tile=39": {
       "model": "voidheart:block/underway_mosaic_39"
     },
-    "chipped=false,tile=4": {
+    "chipped=false,ink=faded,tile=4": {
       "model": "voidheart:block/underway_mosaic_4"
     },
-    "chipped=false,tile=40": {
+    "chipped=false,ink=faded,tile=40": {
       "model": "voidheart:block/underway_mosaic_40"
     },
-    "chipped=false,tile=41": {
+    "chipped=false,ink=faded,tile=41": {
       "model": "voidheart:block/underway_mosaic_41"
     },
-    "chipped=false,tile=42": {
+    "chipped=false,ink=faded,tile=42": {
       "model": "voidheart:block/underway_mosaic_42"
     },
-    "chipped=false,tile=43": {
+    "chipped=false,ink=faded,tile=43": {
       "model": "voidheart:block/underway_mosaic_43"
     },
-    "chipped=false,tile=44": {
+    "chipped=false,ink=faded,tile=44": {
       "model": "voidheart:block/underway_mosaic_44"
     },
-    "chipped=false,tile=45": {
+    "chipped=false,ink=faded,tile=45": {
       "model": "voidheart:block/underway_mosaic_45"
     },
-    "chipped=false,tile=46": {
+    "chipped=false,ink=faded,tile=46": {
       "model": "voidheart:block/underway_mosaic_46"
     },
-    "chipped=false,tile=47": {
+    "chipped=false,ink=faded,tile=47": {
       "model": "voidheart:block/underway_mosaic_47"
     },
-    "chipped=false,tile=48": {
+    "chipped=false,ink=faded,tile=48": {
       "model": "voidheart:block/underway_mosaic_48"
     },
-    "chipped=false,tile=49": {
+    "chipped=false,ink=faded,tile=49": {
       "model": "voidheart:block/underway_mosaic_49"
     },
-    "chipped=false,tile=5": {
+    "chipped=false,ink=faded,tile=5": {
       "model": "voidheart:block/underway_mosaic_5"
     },
-    "chipped=false,tile=50": {
+    "chipped=false,ink=faded,tile=50": {
       "model": "voidheart:block/underway_mosaic_50"
     },
-    "chipped=false,tile=51": {
+    "chipped=false,ink=faded,tile=51": {
       "model": "voidheart:block/underway_mosaic_51"
     },
-    "chipped=false,tile=52": {
+    "chipped=false,ink=faded,tile=52": {
       "model": "voidheart:block/underway_mosaic_52"
     },
-    "chipped=false,tile=53": {
+    "chipped=false,ink=faded,tile=53": {
       "model": "voidheart:block/underway_mosaic_53"
     },
-    "chipped=false,tile=54": {
+    "chipped=false,ink=faded,tile=54": {
       "model": "voidheart:block/underway_mosaic_54"
     },
-    "chipped=false,tile=55": {
+    "chipped=false,ink=faded,tile=55": {
       "model": "voidheart:block/underway_mosaic_55"
     },
-    "chipped=false,tile=56": {
+    "chipped=false,ink=faded,tile=56": {
       "model": "voidheart:block/underway_mosaic_56"
     },
-    "chipped=false,tile=57": {
+    "chipped=false,ink=faded,tile=57": {
       "model": "voidheart:block/underway_mosaic_57"
     },
-    "chipped=false,tile=58": {
+    "chipped=false,ink=faded,tile=58": {
       "model": "voidheart:block/underway_mosaic_58"
     },
-    "chipped=false,tile=59": {
+    "chipped=false,ink=faded,tile=59": {
       "model": "voidheart:block/underway_mosaic_59"
     },
-    "chipped=false,tile=6": {
+    "chipped=false,ink=faded,tile=6": {
       "model": "voidheart:block/underway_mosaic_6"
     },
-    "chipped=false,tile=60": {
+    "chipped=false,ink=faded,tile=60": {
       "model": "voidheart:block/underway_mosaic_60"
     },
-    "chipped=false,tile=61": {
+    "chipped=false,ink=faded,tile=61": {
       "model": "voidheart:block/underway_mosaic_61"
     },
-    "chipped=false,tile=62": {
+    "chipped=false,ink=faded,tile=62": {
       "model": "voidheart:block/underway_mosaic_62"
     },
-    "chipped=false,tile=63": {
+    "chipped=false,ink=faded,tile=63": {
       "model": "voidheart:block/underway_mosaic_63"
     },
-    "chipped=false,tile=64": {
+    "chipped=false,ink=faded,tile=64": {
       "model": "voidheart:block/underway_mosaic_64"
     },
-    "chipped=false,tile=65": {
+    "chipped=false,ink=faded,tile=65": {
       "model": "voidheart:block/underway_mosaic_65"
     },
-    "chipped=false,tile=66": {
+    "chipped=false,ink=faded,tile=66": {
       "model": "voidheart:block/underway_mosaic_66"
     },
-    "chipped=false,tile=67": {
+    "chipped=false,ink=faded,tile=67": {
       "model": "voidheart:block/underway_mosaic_67"
     },
-    "chipped=false,tile=68": {
+    "chipped=false,ink=faded,tile=68": {
       "model": "voidheart:block/underway_mosaic_68"
     },
-    "chipped=false,tile=69": {
+    "chipped=false,ink=faded,tile=69": {
       "model": "voidheart:block/underway_mosaic_69"
     },
-    "chipped=false,tile=7": {
+    "chipped=false,ink=faded,tile=7": {
       "model": "voidheart:block/underway_mosaic_7"
     },
-    "chipped=false,tile=70": {
+    "chipped=false,ink=faded,tile=70": {
       "model": "voidheart:block/underway_mosaic_70"
     },
-    "chipped=false,tile=71": {
+    "chipped=false,ink=faded,tile=71": {
       "model": "voidheart:block/underway_mosaic_71"
     },
-    "chipped=false,tile=72": {
+    "chipped=false,ink=faded,tile=72": {
       "model": "voidheart:block/underway_mosaic_72"
     },
-    "chipped=false,tile=73": {
+    "chipped=false,ink=faded,tile=73": {
       "model": "voidheart:block/underway_mosaic_73"
     },
-    "chipped=false,tile=74": {
+    "chipped=false,ink=faded,tile=74": {
       "model": "voidheart:block/underway_mosaic_74"
     },
-    "chipped=false,tile=75": {
+    "chipped=false,ink=faded,tile=75": {
       "model": "voidheart:block/underway_mosaic_75"
     },
-    "chipped=false,tile=76": {
+    "chipped=false,ink=faded,tile=76": {
       "model": "voidheart:block/underway_mosaic_76"
     },
-    "chipped=false,tile=77": {
+    "chipped=false,ink=faded,tile=77": {
       "model": "voidheart:block/underway_mosaic_77"
     },
-    "chipped=false,tile=78": {
+    "chipped=false,ink=faded,tile=78": {
       "model": "voidheart:block/underway_mosaic_78"
     },
-    "chipped=false,tile=79": {
+    "chipped=false,ink=faded,tile=79": {
       "model": "voidheart:block/underway_mosaic_79"
     },
-    "chipped=false,tile=8": {
+    "chipped=false,ink=faded,tile=8": {
       "model": "voidheart:block/underway_mosaic_8"
     },
-    "chipped=false,tile=80": {
+    "chipped=false,ink=faded,tile=80": {
       "model": "voidheart:block/underway_mosaic_80"
     },
-    "chipped=false,tile=81": {
-      "model": "voidheart:block/underway_mosaic_81"
+    "chipped=false,ink=faded,tile=81": {
+      "model": "voidheart:block/underway_mosaic_81_ink_faded"
     },
-    "chipped=false,tile=82": {
-      "model": "voidheart:block/underway_mosaic_82"
+    "chipped=false,ink=faded,tile=82": {
+      "model": "voidheart:block/underway_mosaic_82_ink_faded"
     },
-    "chipped=false,tile=83": {
-      "model": "voidheart:block/underway_mosaic_83"
+    "chipped=false,ink=faded,tile=83": {
+      "model": "voidheart:block/underway_mosaic_83_ink_faded"
     },
-    "chipped=false,tile=84": {
+    "chipped=false,ink=faded,tile=84": {
       "model": "voidheart:block/underway_mosaic_84"
     },
-    "chipped=false,tile=85": {
+    "chipped=false,ink=faded,tile=85": {
       "model": "voidheart:block/underway_mosaic_85"
     },
-    "chipped=false,tile=86": {
+    "chipped=false,ink=faded,tile=86": {
       "model": "voidheart:block/underway_mosaic_86"
     },
-    "chipped=false,tile=87": {
+    "chipped=false,ink=faded,tile=87": {
       "model": "voidheart:block/underway_mosaic_87"
     },
-    "chipped=false,tile=88": {
+    "chipped=false,ink=faded,tile=88": {
       "model": "voidheart:block/underway_mosaic_88"
     },
-    "chipped=false,tile=89": {
+    "chipped=false,ink=faded,tile=89": {
       "model": "voidheart:block/underway_mosaic_89"
     },
-    "chipped=false,tile=9": {
+    "chipped=false,ink=faded,tile=9": {
       "model": "voidheart:block/underway_mosaic_9"
     },
-    "chipped=false,tile=90": {
+    "chipped=false,ink=faded,tile=90": {
       "model": "voidheart:block/underway_mosaic_90"
     },
-    "chipped=false,tile=91": {
+    "chipped=false,ink=faded,tile=91": {
       "model": "voidheart:block/underway_mosaic_91"
     },
-    "chipped=false,tile=92": {
+    "chipped=false,ink=faded,tile=92": {
       "model": "voidheart:block/underway_mosaic_92"
     },
-    "chipped=false,tile=93": {
+    "chipped=false,ink=faded,tile=93": {
       "model": "voidheart:block/underway_mosaic_93"
     },
-    "chipped=false,tile=94": {
+    "chipped=false,ink=faded,tile=94": {
       "model": "voidheart:block/underway_mosaic_94"
     },
-    "chipped=false,tile=95": {
+    "chipped=false,ink=faded,tile=95": {
       "model": "voidheart:block/underway_mosaic_95"
     },
-    "chipped=false,tile=96": {
-      "model": "voidheart:block/underway_mosaic_96"
+    "chipped=false,ink=faded,tile=96": {
+      "model": "voidheart:block/underway_mosaic_96_ink_faded"
     },
-    "chipped=false,tile=97": {
-      "model": "voidheart:block/underway_mosaic_97"
+    "chipped=false,ink=faded,tile=97": {
+      "model": "voidheart:block/underway_mosaic_97_ink_faded"
     },
-    "chipped=false,tile=98": {
-      "model": "voidheart:block/underway_mosaic_98"
+    "chipped=false,ink=faded,tile=98": {
+      "model": "voidheart:block/underway_mosaic_98_ink_faded"
     },
-    "chipped=false,tile=99": {
+    "chipped=false,ink=faded,tile=99": {
       "model": "voidheart:block/underway_mosaic_99"
     },
-    "chipped=true,tile=0": {
+    "chipped=false,ink=fresh,tile=0": {
+      "model": "voidheart:block/underway_mosaic_0"
+    },
+    "chipped=false,ink=fresh,tile=1": {
+      "model": "voidheart:block/underway_mosaic_1"
+    },
+    "chipped=false,ink=fresh,tile=10": {
+      "model": "voidheart:block/underway_mosaic_10"
+    },
+    "chipped=false,ink=fresh,tile=100": {
+      "model": "voidheart:block/underway_mosaic_100"
+    },
+    "chipped=false,ink=fresh,tile=101": {
+      "model": "voidheart:block/underway_mosaic_101"
+    },
+    "chipped=false,ink=fresh,tile=102": {
+      "model": "voidheart:block/underway_mosaic_102"
+    },
+    "chipped=false,ink=fresh,tile=103": {
+      "model": "voidheart:block/underway_mosaic_103"
+    },
+    "chipped=false,ink=fresh,tile=104": {
+      "model": "voidheart:block/underway_mosaic_104"
+    },
+    "chipped=false,ink=fresh,tile=105": {
+      "model": "voidheart:block/underway_mosaic_105"
+    },
+    "chipped=false,ink=fresh,tile=106": {
+      "model": "voidheart:block/underway_mosaic_106"
+    },
+    "chipped=false,ink=fresh,tile=107": {
+      "model": "voidheart:block/underway_mosaic_107"
+    },
+    "chipped=false,ink=fresh,tile=108": {
+      "model": "voidheart:block/underway_mosaic_108"
+    },
+    "chipped=false,ink=fresh,tile=109": {
+      "model": "voidheart:block/underway_mosaic_109"
+    },
+    "chipped=false,ink=fresh,tile=11": {
+      "model": "voidheart:block/underway_mosaic_11"
+    },
+    "chipped=false,ink=fresh,tile=110": {
+      "model": "voidheart:block/underway_mosaic_110"
+    },
+    "chipped=false,ink=fresh,tile=111": {
+      "model": "voidheart:block/underway_mosaic_111_ink"
+    },
+    "chipped=false,ink=fresh,tile=112": {
+      "model": "voidheart:block/underway_mosaic_112_ink"
+    },
+    "chipped=false,ink=fresh,tile=113": {
+      "model": "voidheart:block/underway_mosaic_113_ink"
+    },
+    "chipped=false,ink=fresh,tile=114": {
+      "model": "voidheart:block/underway_mosaic_114"
+    },
+    "chipped=false,ink=fresh,tile=115": {
+      "model": "voidheart:block/underway_mosaic_115"
+    },
+    "chipped=false,ink=fresh,tile=116": {
+      "model": "voidheart:block/underway_mosaic_116"
+    },
+    "chipped=false,ink=fresh,tile=117": {
+      "model": "voidheart:block/underway_mosaic_117"
+    },
+    "chipped=false,ink=fresh,tile=118": {
+      "model": "voidheart:block/underway_mosaic_118"
+    },
+    "chipped=false,ink=fresh,tile=119": {
+      "model": "voidheart:block/underway_mosaic_119"
+    },
+    "chipped=false,ink=fresh,tile=12": {
+      "model": "voidheart:block/underway_mosaic_12"
+    },
+    "chipped=false,ink=fresh,tile=13": {
+      "model": "voidheart:block/underway_mosaic_13"
+    },
+    "chipped=false,ink=fresh,tile=14": {
+      "model": "voidheart:block/underway_mosaic_14"
+    },
+    "chipped=false,ink=fresh,tile=15": {
+      "model": "voidheart:block/underway_mosaic_15"
+    },
+    "chipped=false,ink=fresh,tile=16": {
+      "model": "voidheart:block/underway_mosaic_16"
+    },
+    "chipped=false,ink=fresh,tile=17": {
+      "model": "voidheart:block/underway_mosaic_17"
+    },
+    "chipped=false,ink=fresh,tile=18": {
+      "model": "voidheart:block/underway_mosaic_18"
+    },
+    "chipped=false,ink=fresh,tile=19": {
+      "model": "voidheart:block/underway_mosaic_19"
+    },
+    "chipped=false,ink=fresh,tile=2": {
+      "model": "voidheart:block/underway_mosaic_2"
+    },
+    "chipped=false,ink=fresh,tile=20": {
+      "model": "voidheart:block/underway_mosaic_20"
+    },
+    "chipped=false,ink=fresh,tile=21": {
+      "model": "voidheart:block/underway_mosaic_21"
+    },
+    "chipped=false,ink=fresh,tile=22": {
+      "model": "voidheart:block/underway_mosaic_22"
+    },
+    "chipped=false,ink=fresh,tile=23": {
+      "model": "voidheart:block/underway_mosaic_23"
+    },
+    "chipped=false,ink=fresh,tile=24": {
+      "model": "voidheart:block/underway_mosaic_24"
+    },
+    "chipped=false,ink=fresh,tile=25": {
+      "model": "voidheart:block/underway_mosaic_25"
+    },
+    "chipped=false,ink=fresh,tile=26": {
+      "model": "voidheart:block/underway_mosaic_26"
+    },
+    "chipped=false,ink=fresh,tile=27": {
+      "model": "voidheart:block/underway_mosaic_27"
+    },
+    "chipped=false,ink=fresh,tile=28": {
+      "model": "voidheart:block/underway_mosaic_28"
+    },
+    "chipped=false,ink=fresh,tile=29": {
+      "model": "voidheart:block/underway_mosaic_29"
+    },
+    "chipped=false,ink=fresh,tile=3": {
+      "model": "voidheart:block/underway_mosaic_3"
+    },
+    "chipped=false,ink=fresh,tile=30": {
+      "model": "voidheart:block/underway_mosaic_30"
+    },
+    "chipped=false,ink=fresh,tile=31": {
+      "model": "voidheart:block/underway_mosaic_31"
+    },
+    "chipped=false,ink=fresh,tile=32": {
+      "model": "voidheart:block/underway_mosaic_32"
+    },
+    "chipped=false,ink=fresh,tile=33": {
+      "model": "voidheart:block/underway_mosaic_33"
+    },
+    "chipped=false,ink=fresh,tile=34": {
+      "model": "voidheart:block/underway_mosaic_34"
+    },
+    "chipped=false,ink=fresh,tile=35": {
+      "model": "voidheart:block/underway_mosaic_35"
+    },
+    "chipped=false,ink=fresh,tile=36": {
+      "model": "voidheart:block/underway_mosaic_36"
+    },
+    "chipped=false,ink=fresh,tile=37": {
+      "model": "voidheart:block/underway_mosaic_37"
+    },
+    "chipped=false,ink=fresh,tile=38": {
+      "model": "voidheart:block/underway_mosaic_38"
+    },
+    "chipped=false,ink=fresh,tile=39": {
+      "model": "voidheart:block/underway_mosaic_39"
+    },
+    "chipped=false,ink=fresh,tile=4": {
+      "model": "voidheart:block/underway_mosaic_4"
+    },
+    "chipped=false,ink=fresh,tile=40": {
+      "model": "voidheart:block/underway_mosaic_40"
+    },
+    "chipped=false,ink=fresh,tile=41": {
+      "model": "voidheart:block/underway_mosaic_41"
+    },
+    "chipped=false,ink=fresh,tile=42": {
+      "model": "voidheart:block/underway_mosaic_42"
+    },
+    "chipped=false,ink=fresh,tile=43": {
+      "model": "voidheart:block/underway_mosaic_43"
+    },
+    "chipped=false,ink=fresh,tile=44": {
+      "model": "voidheart:block/underway_mosaic_44"
+    },
+    "chipped=false,ink=fresh,tile=45": {
+      "model": "voidheart:block/underway_mosaic_45"
+    },
+    "chipped=false,ink=fresh,tile=46": {
+      "model": "voidheart:block/underway_mosaic_46"
+    },
+    "chipped=false,ink=fresh,tile=47": {
+      "model": "voidheart:block/underway_mosaic_47"
+    },
+    "chipped=false,ink=fresh,tile=48": {
+      "model": "voidheart:block/underway_mosaic_48"
+    },
+    "chipped=false,ink=fresh,tile=49": {
+      "model": "voidheart:block/underway_mosaic_49"
+    },
+    "chipped=false,ink=fresh,tile=5": {
+      "model": "voidheart:block/underway_mosaic_5"
+    },
+    "chipped=false,ink=fresh,tile=50": {
+      "model": "voidheart:block/underway_mosaic_50"
+    },
+    "chipped=false,ink=fresh,tile=51": {
+      "model": "voidheart:block/underway_mosaic_51"
+    },
+    "chipped=false,ink=fresh,tile=52": {
+      "model": "voidheart:block/underway_mosaic_52"
+    },
+    "chipped=false,ink=fresh,tile=53": {
+      "model": "voidheart:block/underway_mosaic_53"
+    },
+    "chipped=false,ink=fresh,tile=54": {
+      "model": "voidheart:block/underway_mosaic_54"
+    },
+    "chipped=false,ink=fresh,tile=55": {
+      "model": "voidheart:block/underway_mosaic_55"
+    },
+    "chipped=false,ink=fresh,tile=56": {
+      "model": "voidheart:block/underway_mosaic_56"
+    },
+    "chipped=false,ink=fresh,tile=57": {
+      "model": "voidheart:block/underway_mosaic_57"
+    },
+    "chipped=false,ink=fresh,tile=58": {
+      "model": "voidheart:block/underway_mosaic_58"
+    },
+    "chipped=false,ink=fresh,tile=59": {
+      "model": "voidheart:block/underway_mosaic_59"
+    },
+    "chipped=false,ink=fresh,tile=6": {
+      "model": "voidheart:block/underway_mosaic_6"
+    },
+    "chipped=false,ink=fresh,tile=60": {
+      "model": "voidheart:block/underway_mosaic_60"
+    },
+    "chipped=false,ink=fresh,tile=61": {
+      "model": "voidheart:block/underway_mosaic_61"
+    },
+    "chipped=false,ink=fresh,tile=62": {
+      "model": "voidheart:block/underway_mosaic_62"
+    },
+    "chipped=false,ink=fresh,tile=63": {
+      "model": "voidheart:block/underway_mosaic_63"
+    },
+    "chipped=false,ink=fresh,tile=64": {
+      "model": "voidheart:block/underway_mosaic_64"
+    },
+    "chipped=false,ink=fresh,tile=65": {
+      "model": "voidheart:block/underway_mosaic_65"
+    },
+    "chipped=false,ink=fresh,tile=66": {
+      "model": "voidheart:block/underway_mosaic_66"
+    },
+    "chipped=false,ink=fresh,tile=67": {
+      "model": "voidheart:block/underway_mosaic_67"
+    },
+    "chipped=false,ink=fresh,tile=68": {
+      "model": "voidheart:block/underway_mosaic_68"
+    },
+    "chipped=false,ink=fresh,tile=69": {
+      "model": "voidheart:block/underway_mosaic_69"
+    },
+    "chipped=false,ink=fresh,tile=7": {
+      "model": "voidheart:block/underway_mosaic_7"
+    },
+    "chipped=false,ink=fresh,tile=70": {
+      "model": "voidheart:block/underway_mosaic_70"
+    },
+    "chipped=false,ink=fresh,tile=71": {
+      "model": "voidheart:block/underway_mosaic_71"
+    },
+    "chipped=false,ink=fresh,tile=72": {
+      "model": "voidheart:block/underway_mosaic_72"
+    },
+    "chipped=false,ink=fresh,tile=73": {
+      "model": "voidheart:block/underway_mosaic_73"
+    },
+    "chipped=false,ink=fresh,tile=74": {
+      "model": "voidheart:block/underway_mosaic_74"
+    },
+    "chipped=false,ink=fresh,tile=75": {
+      "model": "voidheart:block/underway_mosaic_75"
+    },
+    "chipped=false,ink=fresh,tile=76": {
+      "model": "voidheart:block/underway_mosaic_76"
+    },
+    "chipped=false,ink=fresh,tile=77": {
+      "model": "voidheart:block/underway_mosaic_77"
+    },
+    "chipped=false,ink=fresh,tile=78": {
+      "model": "voidheart:block/underway_mosaic_78"
+    },
+    "chipped=false,ink=fresh,tile=79": {
+      "model": "voidheart:block/underway_mosaic_79"
+    },
+    "chipped=false,ink=fresh,tile=8": {
+      "model": "voidheart:block/underway_mosaic_8"
+    },
+    "chipped=false,ink=fresh,tile=80": {
+      "model": "voidheart:block/underway_mosaic_80"
+    },
+    "chipped=false,ink=fresh,tile=81": {
+      "model": "voidheart:block/underway_mosaic_81_ink"
+    },
+    "chipped=false,ink=fresh,tile=82": {
+      "model": "voidheart:block/underway_mosaic_82_ink"
+    },
+    "chipped=false,ink=fresh,tile=83": {
+      "model": "voidheart:block/underway_mosaic_83_ink"
+    },
+    "chipped=false,ink=fresh,tile=84": {
+      "model": "voidheart:block/underway_mosaic_84"
+    },
+    "chipped=false,ink=fresh,tile=85": {
+      "model": "voidheart:block/underway_mosaic_85"
+    },
+    "chipped=false,ink=fresh,tile=86": {
+      "model": "voidheart:block/underway_mosaic_86"
+    },
+    "chipped=false,ink=fresh,tile=87": {
+      "model": "voidheart:block/underway_mosaic_87"
+    },
+    "chipped=false,ink=fresh,tile=88": {
+      "model": "voidheart:block/underway_mosaic_88"
+    },
+    "chipped=false,ink=fresh,tile=89": {
+      "model": "voidheart:block/underway_mosaic_89"
+    },
+    "chipped=false,ink=fresh,tile=9": {
+      "model": "voidheart:block/underway_mosaic_9"
+    },
+    "chipped=false,ink=fresh,tile=90": {
+      "model": "voidheart:block/underway_mosaic_90"
+    },
+    "chipped=false,ink=fresh,tile=91": {
+      "model": "voidheart:block/underway_mosaic_91"
+    },
+    "chipped=false,ink=fresh,tile=92": {
+      "model": "voidheart:block/underway_mosaic_92"
+    },
+    "chipped=false,ink=fresh,tile=93": {
+      "model": "voidheart:block/underway_mosaic_93"
+    },
+    "chipped=false,ink=fresh,tile=94": {
+      "model": "voidheart:block/underway_mosaic_94"
+    },
+    "chipped=false,ink=fresh,tile=95": {
+      "model": "voidheart:block/underway_mosaic_95"
+    },
+    "chipped=false,ink=fresh,tile=96": {
+      "model": "voidheart:block/underway_mosaic_96_ink"
+    },
+    "chipped=false,ink=fresh,tile=97": {
+      "model": "voidheart:block/underway_mosaic_97_ink"
+    },
+    "chipped=false,ink=fresh,tile=98": {
+      "model": "voidheart:block/underway_mosaic_98_ink"
+    },
+    "chipped=false,ink=fresh,tile=99": {
+      "model": "voidheart:block/underway_mosaic_99"
+    },
+    "chipped=false,ink=none,tile=0": {
+      "model": "voidheart:block/underway_mosaic_0"
+    },
+    "chipped=false,ink=none,tile=1": {
+      "model": "voidheart:block/underway_mosaic_1"
+    },
+    "chipped=false,ink=none,tile=10": {
+      "model": "voidheart:block/underway_mosaic_10"
+    },
+    "chipped=false,ink=none,tile=100": {
+      "model": "voidheart:block/underway_mosaic_100"
+    },
+    "chipped=false,ink=none,tile=101": {
+      "model": "voidheart:block/underway_mosaic_101"
+    },
+    "chipped=false,ink=none,tile=102": {
+      "model": "voidheart:block/underway_mosaic_102"
+    },
+    "chipped=false,ink=none,tile=103": {
+      "model": "voidheart:block/underway_mosaic_103"
+    },
+    "chipped=false,ink=none,tile=104": {
+      "model": "voidheart:block/underway_mosaic_104"
+    },
+    "chipped=false,ink=none,tile=105": {
+      "model": "voidheart:block/underway_mosaic_105"
+    },
+    "chipped=false,ink=none,tile=106": {
+      "model": "voidheart:block/underway_mosaic_106"
+    },
+    "chipped=false,ink=none,tile=107": {
+      "model": "voidheart:block/underway_mosaic_107"
+    },
+    "chipped=false,ink=none,tile=108": {
+      "model": "voidheart:block/underway_mosaic_108"
+    },
+    "chipped=false,ink=none,tile=109": {
+      "model": "voidheart:block/underway_mosaic_109"
+    },
+    "chipped=false,ink=none,tile=11": {
+      "model": "voidheart:block/underway_mosaic_11"
+    },
+    "chipped=false,ink=none,tile=110": {
+      "model": "voidheart:block/underway_mosaic_110"
+    },
+    "chipped=false,ink=none,tile=111": {
+      "model": "voidheart:block/underway_mosaic_111"
+    },
+    "chipped=false,ink=none,tile=112": {
+      "model": "voidheart:block/underway_mosaic_112"
+    },
+    "chipped=false,ink=none,tile=113": {
+      "model": "voidheart:block/underway_mosaic_113"
+    },
+    "chipped=false,ink=none,tile=114": {
+      "model": "voidheart:block/underway_mosaic_114"
+    },
+    "chipped=false,ink=none,tile=115": {
+      "model": "voidheart:block/underway_mosaic_115"
+    },
+    "chipped=false,ink=none,tile=116": {
+      "model": "voidheart:block/underway_mosaic_116"
+    },
+    "chipped=false,ink=none,tile=117": {
+      "model": "voidheart:block/underway_mosaic_117"
+    },
+    "chipped=false,ink=none,tile=118": {
+      "model": "voidheart:block/underway_mosaic_118"
+    },
+    "chipped=false,ink=none,tile=119": {
+      "model": "voidheart:block/underway_mosaic_119"
+    },
+    "chipped=false,ink=none,tile=12": {
+      "model": "voidheart:block/underway_mosaic_12"
+    },
+    "chipped=false,ink=none,tile=13": {
+      "model": "voidheart:block/underway_mosaic_13"
+    },
+    "chipped=false,ink=none,tile=14": {
+      "model": "voidheart:block/underway_mosaic_14"
+    },
+    "chipped=false,ink=none,tile=15": {
+      "model": "voidheart:block/underway_mosaic_15"
+    },
+    "chipped=false,ink=none,tile=16": {
+      "model": "voidheart:block/underway_mosaic_16"
+    },
+    "chipped=false,ink=none,tile=17": {
+      "model": "voidheart:block/underway_mosaic_17"
+    },
+    "chipped=false,ink=none,tile=18": {
+      "model": "voidheart:block/underway_mosaic_18"
+    },
+    "chipped=false,ink=none,tile=19": {
+      "model": "voidheart:block/underway_mosaic_19"
+    },
+    "chipped=false,ink=none,tile=2": {
+      "model": "voidheart:block/underway_mosaic_2"
+    },
+    "chipped=false,ink=none,tile=20": {
+      "model": "voidheart:block/underway_mosaic_20"
+    },
+    "chipped=false,ink=none,tile=21": {
+      "model": "voidheart:block/underway_mosaic_21"
+    },
+    "chipped=false,ink=none,tile=22": {
+      "model": "voidheart:block/underway_mosaic_22"
+    },
+    "chipped=false,ink=none,tile=23": {
+      "model": "voidheart:block/underway_mosaic_23"
+    },
+    "chipped=false,ink=none,tile=24": {
+      "model": "voidheart:block/underway_mosaic_24"
+    },
+    "chipped=false,ink=none,tile=25": {
+      "model": "voidheart:block/underway_mosaic_25"
+    },
+    "chipped=false,ink=none,tile=26": {
+      "model": "voidheart:block/underway_mosaic_26"
+    },
+    "chipped=false,ink=none,tile=27": {
+      "model": "voidheart:block/underway_mosaic_27"
+    },
+    "chipped=false,ink=none,tile=28": {
+      "model": "voidheart:block/underway_mosaic_28"
+    },
+    "chipped=false,ink=none,tile=29": {
+      "model": "voidheart:block/underway_mosaic_29"
+    },
+    "chipped=false,ink=none,tile=3": {
+      "model": "voidheart:block/underway_mosaic_3"
+    },
+    "chipped=false,ink=none,tile=30": {
+      "model": "voidheart:block/underway_mosaic_30"
+    },
+    "chipped=false,ink=none,tile=31": {
+      "model": "voidheart:block/underway_mosaic_31"
+    },
+    "chipped=false,ink=none,tile=32": {
+      "model": "voidheart:block/underway_mosaic_32"
+    },
+    "chipped=false,ink=none,tile=33": {
+      "model": "voidheart:block/underway_mosaic_33"
+    },
+    "chipped=false,ink=none,tile=34": {
+      "model": "voidheart:block/underway_mosaic_34"
+    },
+    "chipped=false,ink=none,tile=35": {
+      "model": "voidheart:block/underway_mosaic_35"
+    },
+    "chipped=false,ink=none,tile=36": {
+      "model": "voidheart:block/underway_mosaic_36"
+    },
+    "chipped=false,ink=none,tile=37": {
+      "model": "voidheart:block/underway_mosaic_37"
+    },
+    "chipped=false,ink=none,tile=38": {
+      "model": "voidheart:block/underway_mosaic_38"
+    },
+    "chipped=false,ink=none,tile=39": {
+      "model": "voidheart:block/underway_mosaic_39"
+    },
+    "chipped=false,ink=none,tile=4": {
+      "model": "voidheart:block/underway_mosaic_4"
+    },
+    "chipped=false,ink=none,tile=40": {
+      "model": "voidheart:block/underway_mosaic_40"
+    },
+    "chipped=false,ink=none,tile=41": {
+      "model": "voidheart:block/underway_mosaic_41"
+    },
+    "chipped=false,ink=none,tile=42": {
+      "model": "voidheart:block/underway_mosaic_42"
+    },
+    "chipped=false,ink=none,tile=43": {
+      "model": "voidheart:block/underway_mosaic_43"
+    },
+    "chipped=false,ink=none,tile=44": {
+      "model": "voidheart:block/underway_mosaic_44"
+    },
+    "chipped=false,ink=none,tile=45": {
+      "model": "voidheart:block/underway_mosaic_45"
+    },
+    "chipped=false,ink=none,tile=46": {
+      "model": "voidheart:block/underway_mosaic_46"
+    },
+    "chipped=false,ink=none,tile=47": {
+      "model": "voidheart:block/underway_mosaic_47"
+    },
+    "chipped=false,ink=none,tile=48": {
+      "model": "voidheart:block/underway_mosaic_48"
+    },
+    "chipped=false,ink=none,tile=49": {
+      "model": "voidheart:block/underway_mosaic_49"
+    },
+    "chipped=false,ink=none,tile=5": {
+      "model": "voidheart:block/underway_mosaic_5"
+    },
+    "chipped=false,ink=none,tile=50": {
+      "model": "voidheart:block/underway_mosaic_50"
+    },
+    "chipped=false,ink=none,tile=51": {
+      "model": "voidheart:block/underway_mosaic_51"
+    },
+    "chipped=false,ink=none,tile=52": {
+      "model": "voidheart:block/underway_mosaic_52"
+    },
+    "chipped=false,ink=none,tile=53": {
+      "model": "voidheart:block/underway_mosaic_53"
+    },
+    "chipped=false,ink=none,tile=54": {
+      "model": "voidheart:block/underway_mosaic_54"
+    },
+    "chipped=false,ink=none,tile=55": {
+      "model": "voidheart:block/underway_mosaic_55"
+    },
+    "chipped=false,ink=none,tile=56": {
+      "model": "voidheart:block/underway_mosaic_56"
+    },
+    "chipped=false,ink=none,tile=57": {
+      "model": "voidheart:block/underway_mosaic_57"
+    },
+    "chipped=false,ink=none,tile=58": {
+      "model": "voidheart:block/underway_mosaic_58"
+    },
+    "chipped=false,ink=none,tile=59": {
+      "model": "voidheart:block/underway_mosaic_59"
+    },
+    "chipped=false,ink=none,tile=6": {
+      "model": "voidheart:block/underway_mosaic_6"
+    },
+    "chipped=false,ink=none,tile=60": {
+      "model": "voidheart:block/underway_mosaic_60"
+    },
+    "chipped=false,ink=none,tile=61": {
+      "model": "voidheart:block/underway_mosaic_61"
+    },
+    "chipped=false,ink=none,tile=62": {
+      "model": "voidheart:block/underway_mosaic_62"
+    },
+    "chipped=false,ink=none,tile=63": {
+      "model": "voidheart:block/underway_mosaic_63"
+    },
+    "chipped=false,ink=none,tile=64": {
+      "model": "voidheart:block/underway_mosaic_64"
+    },
+    "chipped=false,ink=none,tile=65": {
+      "model": "voidheart:block/underway_mosaic_65"
+    },
+    "chipped=false,ink=none,tile=66": {
+      "model": "voidheart:block/underway_mosaic_66"
+    },
+    "chipped=false,ink=none,tile=67": {
+      "model": "voidheart:block/underway_mosaic_67"
+    },
+    "chipped=false,ink=none,tile=68": {
+      "model": "voidheart:block/underway_mosaic_68"
+    },
+    "chipped=false,ink=none,tile=69": {
+      "model": "voidheart:block/underway_mosaic_69"
+    },
+    "chipped=false,ink=none,tile=7": {
+      "model": "voidheart:block/underway_mosaic_7"
+    },
+    "chipped=false,ink=none,tile=70": {
+      "model": "voidheart:block/underway_mosaic_70"
+    },
+    "chipped=false,ink=none,tile=71": {
+      "model": "voidheart:block/underway_mosaic_71"
+    },
+    "chipped=false,ink=none,tile=72": {
+      "model": "voidheart:block/underway_mosaic_72"
+    },
+    "chipped=false,ink=none,tile=73": {
+      "model": "voidheart:block/underway_mosaic_73"
+    },
+    "chipped=false,ink=none,tile=74": {
+      "model": "voidheart:block/underway_mosaic_74"
+    },
+    "chipped=false,ink=none,tile=75": {
+      "model": "voidheart:block/underway_mosaic_75"
+    },
+    "chipped=false,ink=none,tile=76": {
+      "model": "voidheart:block/underway_mosaic_76"
+    },
+    "chipped=false,ink=none,tile=77": {
+      "model": "voidheart:block/underway_mosaic_77"
+    },
+    "chipped=false,ink=none,tile=78": {
+      "model": "voidheart:block/underway_mosaic_78"
+    },
+    "chipped=false,ink=none,tile=79": {
+      "model": "voidheart:block/underway_mosaic_79"
+    },
+    "chipped=false,ink=none,tile=8": {
+      "model": "voidheart:block/underway_mosaic_8"
+    },
+    "chipped=false,ink=none,tile=80": {
+      "model": "voidheart:block/underway_mosaic_80"
+    },
+    "chipped=false,ink=none,tile=81": {
+      "model": "voidheart:block/underway_mosaic_81"
+    },
+    "chipped=false,ink=none,tile=82": {
+      "model": "voidheart:block/underway_mosaic_82"
+    },
+    "chipped=false,ink=none,tile=83": {
+      "model": "voidheart:block/underway_mosaic_83"
+    },
+    "chipped=false,ink=none,tile=84": {
+      "model": "voidheart:block/underway_mosaic_84"
+    },
+    "chipped=false,ink=none,tile=85": {
+      "model": "voidheart:block/underway_mosaic_85"
+    },
+    "chipped=false,ink=none,tile=86": {
+      "model": "voidheart:block/underway_mosaic_86"
+    },
+    "chipped=false,ink=none,tile=87": {
+      "model": "voidheart:block/underway_mosaic_87"
+    },
+    "chipped=false,ink=none,tile=88": {
+      "model": "voidheart:block/underway_mosaic_88"
+    },
+    "chipped=false,ink=none,tile=89": {
+      "model": "voidheart:block/underway_mosaic_89"
+    },
+    "chipped=false,ink=none,tile=9": {
+      "model": "voidheart:block/underway_mosaic_9"
+    },
+    "chipped=false,ink=none,tile=90": {
+      "model": "voidheart:block/underway_mosaic_90"
+    },
+    "chipped=false,ink=none,tile=91": {
+      "model": "voidheart:block/underway_mosaic_91"
+    },
+    "chipped=false,ink=none,tile=92": {
+      "model": "voidheart:block/underway_mosaic_92"
+    },
+    "chipped=false,ink=none,tile=93": {
+      "model": "voidheart:block/underway_mosaic_93"
+    },
+    "chipped=false,ink=none,tile=94": {
+      "model": "voidheart:block/underway_mosaic_94"
+    },
+    "chipped=false,ink=none,tile=95": {
+      "model": "voidheart:block/underway_mosaic_95"
+    },
+    "chipped=false,ink=none,tile=96": {
+      "model": "voidheart:block/underway_mosaic_96"
+    },
+    "chipped=false,ink=none,tile=97": {
+      "model": "voidheart:block/underway_mosaic_97"
+    },
+    "chipped=false,ink=none,tile=98": {
+      "model": "voidheart:block/underway_mosaic_98"
+    },
+    "chipped=false,ink=none,tile=99": {
+      "model": "voidheart:block/underway_mosaic_99"
+    },
+    "chipped=true,ink=faded,tile=0": {
       "model": "voidheart:block/underway_mosaic_0_chipped"
     },
-    "chipped=true,tile=1": {
+    "chipped=true,ink=faded,tile=1": {
       "model": "voidheart:block/underway_mosaic_1_chipped"
     },
-    "chipped=true,tile=10": {
+    "chipped=true,ink=faded,tile=10": {
       "model": "voidheart:block/underway_mosaic_10_chipped"
     },
-    "chipped=true,tile=100": {
+    "chipped=true,ink=faded,tile=100": {
       "model": "voidheart:block/underway_mosaic_100_chipped"
     },
-    "chipped=true,tile=101": {
+    "chipped=true,ink=faded,tile=101": {
       "model": "voidheart:block/underway_mosaic_101_chipped"
     },
-    "chipped=true,tile=102": {
+    "chipped=true,ink=faded,tile=102": {
       "model": "voidheart:block/underway_mosaic_102_chipped"
     },
-    "chipped=true,tile=103": {
+    "chipped=true,ink=faded,tile=103": {
       "model": "voidheart:block/underway_mosaic_103_chipped"
     },
-    "chipped=true,tile=104": {
+    "chipped=true,ink=faded,tile=104": {
       "model": "voidheart:block/underway_mosaic_104_chipped"
     },
-    "chipped=true,tile=105": {
+    "chipped=true,ink=faded,tile=105": {
       "model": "voidheart:block/underway_mosaic_105_chipped"
     },
-    "chipped=true,tile=106": {
+    "chipped=true,ink=faded,tile=106": {
       "model": "voidheart:block/underway_mosaic_106_chipped"
     },
-    "chipped=true,tile=107": {
+    "chipped=true,ink=faded,tile=107": {
       "model": "voidheart:block/underway_mosaic_107_chipped"
     },
-    "chipped=true,tile=108": {
+    "chipped=true,ink=faded,tile=108": {
       "model": "voidheart:block/underway_mosaic_108_chipped"
     },
-    "chipped=true,tile=109": {
+    "chipped=true,ink=faded,tile=109": {
       "model": "voidheart:block/underway_mosaic_109_chipped"
     },
-    "chipped=true,tile=11": {
+    "chipped=true,ink=faded,tile=11": {
       "model": "voidheart:block/underway_mosaic_11_chipped"
     },
-    "chipped=true,tile=110": {
+    "chipped=true,ink=faded,tile=110": {
       "model": "voidheart:block/underway_mosaic_110_chipped"
     },
-    "chipped=true,tile=111": {
-      "model": "voidheart:block/underway_mosaic_111_chipped"
+    "chipped=true,ink=faded,tile=111": {
+      "model": "voidheart:block/underway_mosaic_111_chipped_ink_faded"
     },
-    "chipped=true,tile=112": {
-      "model": "voidheart:block/underway_mosaic_112_chipped"
+    "chipped=true,ink=faded,tile=112": {
+      "model": "voidheart:block/underway_mosaic_112_chipped_ink_faded"
     },
-    "chipped=true,tile=113": {
-      "model": "voidheart:block/underway_mosaic_113_chipped"
+    "chipped=true,ink=faded,tile=113": {
+      "model": "voidheart:block/underway_mosaic_113_chipped_ink_faded"
     },
-    "chipped=true,tile=114": {
+    "chipped=true,ink=faded,tile=114": {
       "model": "voidheart:block/underway_mosaic_114_chipped"
     },
-    "chipped=true,tile=115": {
+    "chipped=true,ink=faded,tile=115": {
       "model": "voidheart:block/underway_mosaic_115_chipped"
     },
-    "chipped=true,tile=116": {
+    "chipped=true,ink=faded,tile=116": {
       "model": "voidheart:block/underway_mosaic_116_chipped"
     },
-    "chipped=true,tile=117": {
+    "chipped=true,ink=faded,tile=117": {
       "model": "voidheart:block/underway_mosaic_117_chipped"
     },
-    "chipped=true,tile=118": {
+    "chipped=true,ink=faded,tile=118": {
       "model": "voidheart:block/underway_mosaic_118_chipped"
     },
-    "chipped=true,tile=119": {
+    "chipped=true,ink=faded,tile=119": {
       "model": "voidheart:block/underway_mosaic_119_chipped"
     },
-    "chipped=true,tile=12": {
+    "chipped=true,ink=faded,tile=12": {
       "model": "voidheart:block/underway_mosaic_12_chipped"
     },
-    "chipped=true,tile=13": {
+    "chipped=true,ink=faded,tile=13": {
       "model": "voidheart:block/underway_mosaic_13_chipped"
     },
-    "chipped=true,tile=14": {
+    "chipped=true,ink=faded,tile=14": {
       "model": "voidheart:block/underway_mosaic_14_chipped"
     },
-    "chipped=true,tile=15": {
+    "chipped=true,ink=faded,tile=15": {
       "model": "voidheart:block/underway_mosaic_15_chipped"
     },
-    "chipped=true,tile=16": {
+    "chipped=true,ink=faded,tile=16": {
       "model": "voidheart:block/underway_mosaic_16_chipped"
     },
-    "chipped=true,tile=17": {
+    "chipped=true,ink=faded,tile=17": {
       "model": "voidheart:block/underway_mosaic_17_chipped"
     },
-    "chipped=true,tile=18": {
+    "chipped=true,ink=faded,tile=18": {
       "model": "voidheart:block/underway_mosaic_18_chipped"
     },
-    "chipped=true,tile=19": {
+    "chipped=true,ink=faded,tile=19": {
       "model": "voidheart:block/underway_mosaic_19_chipped"
     },
-    "chipped=true,tile=2": {
+    "chipped=true,ink=faded,tile=2": {
       "model": "voidheart:block/underway_mosaic_2_chipped"
     },
-    "chipped=true,tile=20": {
+    "chipped=true,ink=faded,tile=20": {
       "model": "voidheart:block/underway_mosaic_20_chipped"
     },
-    "chipped=true,tile=21": {
+    "chipped=true,ink=faded,tile=21": {
       "model": "voidheart:block/underway_mosaic_21_chipped"
     },
-    "chipped=true,tile=22": {
+    "chipped=true,ink=faded,tile=22": {
       "model": "voidheart:block/underway_mosaic_22_chipped"
     },
-    "chipped=true,tile=23": {
+    "chipped=true,ink=faded,tile=23": {
       "model": "voidheart:block/underway_mosaic_23_chipped"
     },
-    "chipped=true,tile=24": {
+    "chipped=true,ink=faded,tile=24": {
       "model": "voidheart:block/underway_mosaic_24_chipped"
     },
-    "chipped=true,tile=25": {
+    "chipped=true,ink=faded,tile=25": {
       "model": "voidheart:block/underway_mosaic_25_chipped"
     },
-    "chipped=true,tile=26": {
+    "chipped=true,ink=faded,tile=26": {
       "model": "voidheart:block/underway_mosaic_26_chipped"
     },
-    "chipped=true,tile=27": {
+    "chipped=true,ink=faded,tile=27": {
       "model": "voidheart:block/underway_mosaic_27_chipped"
     },
-    "chipped=true,tile=28": {
+    "chipped=true,ink=faded,tile=28": {
       "model": "voidheart:block/underway_mosaic_28_chipped"
     },
-    "chipped=true,tile=29": {
+    "chipped=true,ink=faded,tile=29": {
       "model": "voidheart:block/underway_mosaic_29_chipped"
     },
-    "chipped=true,tile=3": {
+    "chipped=true,ink=faded,tile=3": {
       "model": "voidheart:block/underway_mosaic_3_chipped"
     },
-    "chipped=true,tile=30": {
+    "chipped=true,ink=faded,tile=30": {
       "model": "voidheart:block/underway_mosaic_30_chipped"
     },
-    "chipped=true,tile=31": {
+    "chipped=true,ink=faded,tile=31": {
       "model": "voidheart:block/underway_mosaic_31_chipped"
     },
-    "chipped=true,tile=32": {
+    "chipped=true,ink=faded,tile=32": {
       "model": "voidheart:block/underway_mosaic_32_chipped"
     },
-    "chipped=true,tile=33": {
+    "chipped=true,ink=faded,tile=33": {
       "model": "voidheart:block/underway_mosaic_33_chipped"
     },
-    "chipped=true,tile=34": {
+    "chipped=true,ink=faded,tile=34": {
       "model": "voidheart:block/underway_mosaic_34_chipped"
     },
-    "chipped=true,tile=35": {
+    "chipped=true,ink=faded,tile=35": {
       "model": "voidheart:block/underway_mosaic_35_chipped"
     },
-    "chipped=true,tile=36": {
+    "chipped=true,ink=faded,tile=36": {
       "model": "voidheart:block/underway_mosaic_36_chipped"
     },
-    "chipped=true,tile=37": {
+    "chipped=true,ink=faded,tile=37": {
       "model": "voidheart:block/underway_mosaic_37_chipped"
     },
-    "chipped=true,tile=38": {
+    "chipped=true,ink=faded,tile=38": {
       "model": "voidheart:block/underway_mosaic_38_chipped"
     },
-    "chipped=true,tile=39": {
+    "chipped=true,ink=faded,tile=39": {
       "model": "voidheart:block/underway_mosaic_39_chipped"
     },
-    "chipped=true,tile=4": {
+    "chipped=true,ink=faded,tile=4": {
       "model": "voidheart:block/underway_mosaic_4_chipped"
     },
-    "chipped=true,tile=40": {
+    "chipped=true,ink=faded,tile=40": {
       "model": "voidheart:block/underway_mosaic_40_chipped"
     },
-    "chipped=true,tile=41": {
+    "chipped=true,ink=faded,tile=41": {
       "model": "voidheart:block/underway_mosaic_41_chipped"
     },
-    "chipped=true,tile=42": {
+    "chipped=true,ink=faded,tile=42": {
       "model": "voidheart:block/underway_mosaic_42_chipped"
     },
-    "chipped=true,tile=43": {
+    "chipped=true,ink=faded,tile=43": {
       "model": "voidheart:block/underway_mosaic_43_chipped"
     },
-    "chipped=true,tile=44": {
+    "chipped=true,ink=faded,tile=44": {
       "model": "voidheart:block/underway_mosaic_44_chipped"
     },
-    "chipped=true,tile=45": {
+    "chipped=true,ink=faded,tile=45": {
       "model": "voidheart:block/underway_mosaic_45_chipped"
     },
-    "chipped=true,tile=46": {
+    "chipped=true,ink=faded,tile=46": {
       "model": "voidheart:block/underway_mosaic_46_chipped"
     },
-    "chipped=true,tile=47": {
+    "chipped=true,ink=faded,tile=47": {
       "model": "voidheart:block/underway_mosaic_47_chipped"
     },
-    "chipped=true,tile=48": {
+    "chipped=true,ink=faded,tile=48": {
       "model": "voidheart:block/underway_mosaic_48_chipped"
     },
-    "chipped=true,tile=49": {
+    "chipped=true,ink=faded,tile=49": {
       "model": "voidheart:block/underway_mosaic_49_chipped"
     },
-    "chipped=true,tile=5": {
+    "chipped=true,ink=faded,tile=5": {
       "model": "voidheart:block/underway_mosaic_5_chipped"
     },
-    "chipped=true,tile=50": {
+    "chipped=true,ink=faded,tile=50": {
       "model": "voidheart:block/underway_mosaic_50_chipped"
     },
-    "chipped=true,tile=51": {
+    "chipped=true,ink=faded,tile=51": {
       "model": "voidheart:block/underway_mosaic_51_chipped"
     },
-    "chipped=true,tile=52": {
+    "chipped=true,ink=faded,tile=52": {
       "model": "voidheart:block/underway_mosaic_52_chipped"
     },
-    "chipped=true,tile=53": {
+    "chipped=true,ink=faded,tile=53": {
       "model": "voidheart:block/underway_mosaic_53_chipped"
     },
-    "chipped=true,tile=54": {
+    "chipped=true,ink=faded,tile=54": {
       "model": "voidheart:block/underway_mosaic_54_chipped"
     },
-    "chipped=true,tile=55": {
+    "chipped=true,ink=faded,tile=55": {
       "model": "voidheart:block/underway_mosaic_55_chipped"
     },
-    "chipped=true,tile=56": {
+    "chipped=true,ink=faded,tile=56": {
       "model": "voidheart:block/underway_mosaic_56_chipped"
     },
-    "chipped=true,tile=57": {
+    "chipped=true,ink=faded,tile=57": {
       "model": "voidheart:block/underway_mosaic_57_chipped"
     },
-    "chipped=true,tile=58": {
+    "chipped=true,ink=faded,tile=58": {
       "model": "voidheart:block/underway_mosaic_58_chipped"
     },
-    "chipped=true,tile=59": {
+    "chipped=true,ink=faded,tile=59": {
       "model": "voidheart:block/underway_mosaic_59_chipped"
     },
-    "chipped=true,tile=6": {
+    "chipped=true,ink=faded,tile=6": {
       "model": "voidheart:block/underway_mosaic_6_chipped"
     },
-    "chipped=true,tile=60": {
+    "chipped=true,ink=faded,tile=60": {
       "model": "voidheart:block/underway_mosaic_60_chipped"
     },
-    "chipped=true,tile=61": {
+    "chipped=true,ink=faded,tile=61": {
       "model": "voidheart:block/underway_mosaic_61_chipped"
     },
-    "chipped=true,tile=62": {
+    "chipped=true,ink=faded,tile=62": {
       "model": "voidheart:block/underway_mosaic_62_chipped"
     },
-    "chipped=true,tile=63": {
+    "chipped=true,ink=faded,tile=63": {
       "model": "voidheart:block/underway_mosaic_63_chipped"
     },
-    "chipped=true,tile=64": {
+    "chipped=true,ink=faded,tile=64": {
       "model": "voidheart:block/underway_mosaic_64_chipped"
     },
-    "chipped=true,tile=65": {
+    "chipped=true,ink=faded,tile=65": {
       "model": "voidheart:block/underway_mosaic_65_chipped"
     },
-    "chipped=true,tile=66": {
+    "chipped=true,ink=faded,tile=66": {
       "model": "voidheart:block/underway_mosaic_66_chipped"
     },
-    "chipped=true,tile=67": {
+    "chipped=true,ink=faded,tile=67": {
       "model": "voidheart:block/underway_mosaic_67_chipped"
     },
-    "chipped=true,tile=68": {
+    "chipped=true,ink=faded,tile=68": {
       "model": "voidheart:block/underway_mosaic_68_chipped"
     },
-    "chipped=true,tile=69": {
+    "chipped=true,ink=faded,tile=69": {
       "model": "voidheart:block/underway_mosaic_69_chipped"
     },
-    "chipped=true,tile=7": {
+    "chipped=true,ink=faded,tile=7": {
       "model": "voidheart:block/underway_mosaic_7_chipped"
     },
-    "chipped=true,tile=70": {
+    "chipped=true,ink=faded,tile=70": {
       "model": "voidheart:block/underway_mosaic_70_chipped"
     },
-    "chipped=true,tile=71": {
+    "chipped=true,ink=faded,tile=71": {
       "model": "voidheart:block/underway_mosaic_71_chipped"
     },
-    "chipped=true,tile=72": {
+    "chipped=true,ink=faded,tile=72": {
       "model": "voidheart:block/underway_mosaic_72_chipped"
     },
-    "chipped=true,tile=73": {
+    "chipped=true,ink=faded,tile=73": {
       "model": "voidheart:block/underway_mosaic_73_chipped"
     },
-    "chipped=true,tile=74": {
+    "chipped=true,ink=faded,tile=74": {
       "model": "voidheart:block/underway_mosaic_74_chipped"
     },
-    "chipped=true,tile=75": {
+    "chipped=true,ink=faded,tile=75": {
       "model": "voidheart:block/underway_mosaic_75_chipped"
     },
-    "chipped=true,tile=76": {
+    "chipped=true,ink=faded,tile=76": {
       "model": "voidheart:block/underway_mosaic_76_chipped"
     },
-    "chipped=true,tile=77": {
+    "chipped=true,ink=faded,tile=77": {
       "model": "voidheart:block/underway_mosaic_77_chipped"
     },
-    "chipped=true,tile=78": {
+    "chipped=true,ink=faded,tile=78": {
       "model": "voidheart:block/underway_mosaic_78_chipped"
     },
-    "chipped=true,tile=79": {
+    "chipped=true,ink=faded,tile=79": {
       "model": "voidheart:block/underway_mosaic_79_chipped"
     },
-    "chipped=true,tile=8": {
+    "chipped=true,ink=faded,tile=8": {
       "model": "voidheart:block/underway_mosaic_8_chipped"
     },
-    "chipped=true,tile=80": {
+    "chipped=true,ink=faded,tile=80": {
       "model": "voidheart:block/underway_mosaic_80_chipped"
     },
-    "chipped=true,tile=81": {
-      "model": "voidheart:block/underway_mosaic_81_chipped"
+    "chipped=true,ink=faded,tile=81": {
+      "model": "voidheart:block/underway_mosaic_81_chipped_ink_faded"
     },
-    "chipped=true,tile=82": {
-      "model": "voidheart:block/underway_mosaic_82_chipped"
+    "chipped=true,ink=faded,tile=82": {
+      "model": "voidheart:block/underway_mosaic_82_chipped_ink_faded"
     },
-    "chipped=true,tile=83": {
-      "model": "voidheart:block/underway_mosaic_83_chipped"
+    "chipped=true,ink=faded,tile=83": {
+      "model": "voidheart:block/underway_mosaic_83_chipped_ink_faded"
     },
-    "chipped=true,tile=84": {
+    "chipped=true,ink=faded,tile=84": {
       "model": "voidheart:block/underway_mosaic_84_chipped"
     },
-    "chipped=true,tile=85": {
+    "chipped=true,ink=faded,tile=85": {
       "model": "voidheart:block/underway_mosaic_85_chipped"
     },
-    "chipped=true,tile=86": {
+    "chipped=true,ink=faded,tile=86": {
       "model": "voidheart:block/underway_mosaic_86_chipped"
     },
-    "chipped=true,tile=87": {
+    "chipped=true,ink=faded,tile=87": {
       "model": "voidheart:block/underway_mosaic_87_chipped"
     },
-    "chipped=true,tile=88": {
+    "chipped=true,ink=faded,tile=88": {
       "model": "voidheart:block/underway_mosaic_88_chipped"
     },
-    "chipped=true,tile=89": {
+    "chipped=true,ink=faded,tile=89": {
       "model": "voidheart:block/underway_mosaic_89_chipped"
     },
-    "chipped=true,tile=9": {
+    "chipped=true,ink=faded,tile=9": {
       "model": "voidheart:block/underway_mosaic_9_chipped"
     },
-    "chipped=true,tile=90": {
+    "chipped=true,ink=faded,tile=90": {
       "model": "voidheart:block/underway_mosaic_90_chipped"
     },
-    "chipped=true,tile=91": {
+    "chipped=true,ink=faded,tile=91": {
       "model": "voidheart:block/underway_mosaic_91_chipped"
     },
-    "chipped=true,tile=92": {
+    "chipped=true,ink=faded,tile=92": {
       "model": "voidheart:block/underway_mosaic_92_chipped"
     },
-    "chipped=true,tile=93": {
+    "chipped=true,ink=faded,tile=93": {
       "model": "voidheart:block/underway_mosaic_93_chipped"
     },
-    "chipped=true,tile=94": {
+    "chipped=true,ink=faded,tile=94": {
       "model": "voidheart:block/underway_mosaic_94_chipped"
     },
-    "chipped=true,tile=95": {
+    "chipped=true,ink=faded,tile=95": {
       "model": "voidheart:block/underway_mosaic_95_chipped"
     },
-    "chipped=true,tile=96": {
+    "chipped=true,ink=faded,tile=96": {
+      "model": "voidheart:block/underway_mosaic_96_chipped_ink_faded"
+    },
+    "chipped=true,ink=faded,tile=97": {
+      "model": "voidheart:block/underway_mosaic_97_chipped_ink_faded"
+    },
+    "chipped=true,ink=faded,tile=98": {
+      "model": "voidheart:block/underway_mosaic_98_chipped_ink_faded"
+    },
+    "chipped=true,ink=faded,tile=99": {
+      "model": "voidheart:block/underway_mosaic_99_chipped"
+    },
+    "chipped=true,ink=fresh,tile=0": {
+      "model": "voidheart:block/underway_mosaic_0_chipped"
+    },
+    "chipped=true,ink=fresh,tile=1": {
+      "model": "voidheart:block/underway_mosaic_1_chipped"
+    },
+    "chipped=true,ink=fresh,tile=10": {
+      "model": "voidheart:block/underway_mosaic_10_chipped"
+    },
+    "chipped=true,ink=fresh,tile=100": {
+      "model": "voidheart:block/underway_mosaic_100_chipped"
+    },
+    "chipped=true,ink=fresh,tile=101": {
+      "model": "voidheart:block/underway_mosaic_101_chipped"
+    },
+    "chipped=true,ink=fresh,tile=102": {
+      "model": "voidheart:block/underway_mosaic_102_chipped"
+    },
+    "chipped=true,ink=fresh,tile=103": {
+      "model": "voidheart:block/underway_mosaic_103_chipped"
+    },
+    "chipped=true,ink=fresh,tile=104": {
+      "model": "voidheart:block/underway_mosaic_104_chipped"
+    },
+    "chipped=true,ink=fresh,tile=105": {
+      "model": "voidheart:block/underway_mosaic_105_chipped"
+    },
+    "chipped=true,ink=fresh,tile=106": {
+      "model": "voidheart:block/underway_mosaic_106_chipped"
+    },
+    "chipped=true,ink=fresh,tile=107": {
+      "model": "voidheart:block/underway_mosaic_107_chipped"
+    },
+    "chipped=true,ink=fresh,tile=108": {
+      "model": "voidheart:block/underway_mosaic_108_chipped"
+    },
+    "chipped=true,ink=fresh,tile=109": {
+      "model": "voidheart:block/underway_mosaic_109_chipped"
+    },
+    "chipped=true,ink=fresh,tile=11": {
+      "model": "voidheart:block/underway_mosaic_11_chipped"
+    },
+    "chipped=true,ink=fresh,tile=110": {
+      "model": "voidheart:block/underway_mosaic_110_chipped"
+    },
+    "chipped=true,ink=fresh,tile=111": {
+      "model": "voidheart:block/underway_mosaic_111_chipped_ink"
+    },
+    "chipped=true,ink=fresh,tile=112": {
+      "model": "voidheart:block/underway_mosaic_112_chipped_ink"
+    },
+    "chipped=true,ink=fresh,tile=113": {
+      "model": "voidheart:block/underway_mosaic_113_chipped_ink"
+    },
+    "chipped=true,ink=fresh,tile=114": {
+      "model": "voidheart:block/underway_mosaic_114_chipped"
+    },
+    "chipped=true,ink=fresh,tile=115": {
+      "model": "voidheart:block/underway_mosaic_115_chipped"
+    },
+    "chipped=true,ink=fresh,tile=116": {
+      "model": "voidheart:block/underway_mosaic_116_chipped"
+    },
+    "chipped=true,ink=fresh,tile=117": {
+      "model": "voidheart:block/underway_mosaic_117_chipped"
+    },
+    "chipped=true,ink=fresh,tile=118": {
+      "model": "voidheart:block/underway_mosaic_118_chipped"
+    },
+    "chipped=true,ink=fresh,tile=119": {
+      "model": "voidheart:block/underway_mosaic_119_chipped"
+    },
+    "chipped=true,ink=fresh,tile=12": {
+      "model": "voidheart:block/underway_mosaic_12_chipped"
+    },
+    "chipped=true,ink=fresh,tile=13": {
+      "model": "voidheart:block/underway_mosaic_13_chipped"
+    },
+    "chipped=true,ink=fresh,tile=14": {
+      "model": "voidheart:block/underway_mosaic_14_chipped"
+    },
+    "chipped=true,ink=fresh,tile=15": {
+      "model": "voidheart:block/underway_mosaic_15_chipped"
+    },
+    "chipped=true,ink=fresh,tile=16": {
+      "model": "voidheart:block/underway_mosaic_16_chipped"
+    },
+    "chipped=true,ink=fresh,tile=17": {
+      "model": "voidheart:block/underway_mosaic_17_chipped"
+    },
+    "chipped=true,ink=fresh,tile=18": {
+      "model": "voidheart:block/underway_mosaic_18_chipped"
+    },
+    "chipped=true,ink=fresh,tile=19": {
+      "model": "voidheart:block/underway_mosaic_19_chipped"
+    },
+    "chipped=true,ink=fresh,tile=2": {
+      "model": "voidheart:block/underway_mosaic_2_chipped"
+    },
+    "chipped=true,ink=fresh,tile=20": {
+      "model": "voidheart:block/underway_mosaic_20_chipped"
+    },
+    "chipped=true,ink=fresh,tile=21": {
+      "model": "voidheart:block/underway_mosaic_21_chipped"
+    },
+    "chipped=true,ink=fresh,tile=22": {
+      "model": "voidheart:block/underway_mosaic_22_chipped"
+    },
+    "chipped=true,ink=fresh,tile=23": {
+      "model": "voidheart:block/underway_mosaic_23_chipped"
+    },
+    "chipped=true,ink=fresh,tile=24": {
+      "model": "voidheart:block/underway_mosaic_24_chipped"
+    },
+    "chipped=true,ink=fresh,tile=25": {
+      "model": "voidheart:block/underway_mosaic_25_chipped"
+    },
+    "chipped=true,ink=fresh,tile=26": {
+      "model": "voidheart:block/underway_mosaic_26_chipped"
+    },
+    "chipped=true,ink=fresh,tile=27": {
+      "model": "voidheart:block/underway_mosaic_27_chipped"
+    },
+    "chipped=true,ink=fresh,tile=28": {
+      "model": "voidheart:block/underway_mosaic_28_chipped"
+    },
+    "chipped=true,ink=fresh,tile=29": {
+      "model": "voidheart:block/underway_mosaic_29_chipped"
+    },
+    "chipped=true,ink=fresh,tile=3": {
+      "model": "voidheart:block/underway_mosaic_3_chipped"
+    },
+    "chipped=true,ink=fresh,tile=30": {
+      "model": "voidheart:block/underway_mosaic_30_chipped"
+    },
+    "chipped=true,ink=fresh,tile=31": {
+      "model": "voidheart:block/underway_mosaic_31_chipped"
+    },
+    "chipped=true,ink=fresh,tile=32": {
+      "model": "voidheart:block/underway_mosaic_32_chipped"
+    },
+    "chipped=true,ink=fresh,tile=33": {
+      "model": "voidheart:block/underway_mosaic_33_chipped"
+    },
+    "chipped=true,ink=fresh,tile=34": {
+      "model": "voidheart:block/underway_mosaic_34_chipped"
+    },
+    "chipped=true,ink=fresh,tile=35": {
+      "model": "voidheart:block/underway_mosaic_35_chipped"
+    },
+    "chipped=true,ink=fresh,tile=36": {
+      "model": "voidheart:block/underway_mosaic_36_chipped"
+    },
+    "chipped=true,ink=fresh,tile=37": {
+      "model": "voidheart:block/underway_mosaic_37_chipped"
+    },
+    "chipped=true,ink=fresh,tile=38": {
+      "model": "voidheart:block/underway_mosaic_38_chipped"
+    },
+    "chipped=true,ink=fresh,tile=39": {
+      "model": "voidheart:block/underway_mosaic_39_chipped"
+    },
+    "chipped=true,ink=fresh,tile=4": {
+      "model": "voidheart:block/underway_mosaic_4_chipped"
+    },
+    "chipped=true,ink=fresh,tile=40": {
+      "model": "voidheart:block/underway_mosaic_40_chipped"
+    },
+    "chipped=true,ink=fresh,tile=41": {
+      "model": "voidheart:block/underway_mosaic_41_chipped"
+    },
+    "chipped=true,ink=fresh,tile=42": {
+      "model": "voidheart:block/underway_mosaic_42_chipped"
+    },
+    "chipped=true,ink=fresh,tile=43": {
+      "model": "voidheart:block/underway_mosaic_43_chipped"
+    },
+    "chipped=true,ink=fresh,tile=44": {
+      "model": "voidheart:block/underway_mosaic_44_chipped"
+    },
+    "chipped=true,ink=fresh,tile=45": {
+      "model": "voidheart:block/underway_mosaic_45_chipped"
+    },
+    "chipped=true,ink=fresh,tile=46": {
+      "model": "voidheart:block/underway_mosaic_46_chipped"
+    },
+    "chipped=true,ink=fresh,tile=47": {
+      "model": "voidheart:block/underway_mosaic_47_chipped"
+    },
+    "chipped=true,ink=fresh,tile=48": {
+      "model": "voidheart:block/underway_mosaic_48_chipped"
+    },
+    "chipped=true,ink=fresh,tile=49": {
+      "model": "voidheart:block/underway_mosaic_49_chipped"
+    },
+    "chipped=true,ink=fresh,tile=5": {
+      "model": "voidheart:block/underway_mosaic_5_chipped"
+    },
+    "chipped=true,ink=fresh,tile=50": {
+      "model": "voidheart:block/underway_mosaic_50_chipped"
+    },
+    "chipped=true,ink=fresh,tile=51": {
+      "model": "voidheart:block/underway_mosaic_51_chipped"
+    },
+    "chipped=true,ink=fresh,tile=52": {
+      "model": "voidheart:block/underway_mosaic_52_chipped"
+    },
+    "chipped=true,ink=fresh,tile=53": {
+      "model": "voidheart:block/underway_mosaic_53_chipped"
+    },
+    "chipped=true,ink=fresh,tile=54": {
+      "model": "voidheart:block/underway_mosaic_54_chipped"
+    },
+    "chipped=true,ink=fresh,tile=55": {
+      "model": "voidheart:block/underway_mosaic_55_chipped"
+    },
+    "chipped=true,ink=fresh,tile=56": {
+      "model": "voidheart:block/underway_mosaic_56_chipped"
+    },
+    "chipped=true,ink=fresh,tile=57": {
+      "model": "voidheart:block/underway_mosaic_57_chipped"
+    },
+    "chipped=true,ink=fresh,tile=58": {
+      "model": "voidheart:block/underway_mosaic_58_chipped"
+    },
+    "chipped=true,ink=fresh,tile=59": {
+      "model": "voidheart:block/underway_mosaic_59_chipped"
+    },
+    "chipped=true,ink=fresh,tile=6": {
+      "model": "voidheart:block/underway_mosaic_6_chipped"
+    },
+    "chipped=true,ink=fresh,tile=60": {
+      "model": "voidheart:block/underway_mosaic_60_chipped"
+    },
+    "chipped=true,ink=fresh,tile=61": {
+      "model": "voidheart:block/underway_mosaic_61_chipped"
+    },
+    "chipped=true,ink=fresh,tile=62": {
+      "model": "voidheart:block/underway_mosaic_62_chipped"
+    },
+    "chipped=true,ink=fresh,tile=63": {
+      "model": "voidheart:block/underway_mosaic_63_chipped"
+    },
+    "chipped=true,ink=fresh,tile=64": {
+      "model": "voidheart:block/underway_mosaic_64_chipped"
+    },
+    "chipped=true,ink=fresh,tile=65": {
+      "model": "voidheart:block/underway_mosaic_65_chipped"
+    },
+    "chipped=true,ink=fresh,tile=66": {
+      "model": "voidheart:block/underway_mosaic_66_chipped"
+    },
+    "chipped=true,ink=fresh,tile=67": {
+      "model": "voidheart:block/underway_mosaic_67_chipped"
+    },
+    "chipped=true,ink=fresh,tile=68": {
+      "model": "voidheart:block/underway_mosaic_68_chipped"
+    },
+    "chipped=true,ink=fresh,tile=69": {
+      "model": "voidheart:block/underway_mosaic_69_chipped"
+    },
+    "chipped=true,ink=fresh,tile=7": {
+      "model": "voidheart:block/underway_mosaic_7_chipped"
+    },
+    "chipped=true,ink=fresh,tile=70": {
+      "model": "voidheart:block/underway_mosaic_70_chipped"
+    },
+    "chipped=true,ink=fresh,tile=71": {
+      "model": "voidheart:block/underway_mosaic_71_chipped"
+    },
+    "chipped=true,ink=fresh,tile=72": {
+      "model": "voidheart:block/underway_mosaic_72_chipped"
+    },
+    "chipped=true,ink=fresh,tile=73": {
+      "model": "voidheart:block/underway_mosaic_73_chipped"
+    },
+    "chipped=true,ink=fresh,tile=74": {
+      "model": "voidheart:block/underway_mosaic_74_chipped"
+    },
+    "chipped=true,ink=fresh,tile=75": {
+      "model": "voidheart:block/underway_mosaic_75_chipped"
+    },
+    "chipped=true,ink=fresh,tile=76": {
+      "model": "voidheart:block/underway_mosaic_76_chipped"
+    },
+    "chipped=true,ink=fresh,tile=77": {
+      "model": "voidheart:block/underway_mosaic_77_chipped"
+    },
+    "chipped=true,ink=fresh,tile=78": {
+      "model": "voidheart:block/underway_mosaic_78_chipped"
+    },
+    "chipped=true,ink=fresh,tile=79": {
+      "model": "voidheart:block/underway_mosaic_79_chipped"
+    },
+    "chipped=true,ink=fresh,tile=8": {
+      "model": "voidheart:block/underway_mosaic_8_chipped"
+    },
+    "chipped=true,ink=fresh,tile=80": {
+      "model": "voidheart:block/underway_mosaic_80_chipped"
+    },
+    "chipped=true,ink=fresh,tile=81": {
+      "model": "voidheart:block/underway_mosaic_81_chipped_ink"
+    },
+    "chipped=true,ink=fresh,tile=82": {
+      "model": "voidheart:block/underway_mosaic_82_chipped_ink"
+    },
+    "chipped=true,ink=fresh,tile=83": {
+      "model": "voidheart:block/underway_mosaic_83_chipped_ink"
+    },
+    "chipped=true,ink=fresh,tile=84": {
+      "model": "voidheart:block/underway_mosaic_84_chipped"
+    },
+    "chipped=true,ink=fresh,tile=85": {
+      "model": "voidheart:block/underway_mosaic_85_chipped"
+    },
+    "chipped=true,ink=fresh,tile=86": {
+      "model": "voidheart:block/underway_mosaic_86_chipped"
+    },
+    "chipped=true,ink=fresh,tile=87": {
+      "model": "voidheart:block/underway_mosaic_87_chipped"
+    },
+    "chipped=true,ink=fresh,tile=88": {
+      "model": "voidheart:block/underway_mosaic_88_chipped"
+    },
+    "chipped=true,ink=fresh,tile=89": {
+      "model": "voidheart:block/underway_mosaic_89_chipped"
+    },
+    "chipped=true,ink=fresh,tile=9": {
+      "model": "voidheart:block/underway_mosaic_9_chipped"
+    },
+    "chipped=true,ink=fresh,tile=90": {
+      "model": "voidheart:block/underway_mosaic_90_chipped"
+    },
+    "chipped=true,ink=fresh,tile=91": {
+      "model": "voidheart:block/underway_mosaic_91_chipped"
+    },
+    "chipped=true,ink=fresh,tile=92": {
+      "model": "voidheart:block/underway_mosaic_92_chipped"
+    },
+    "chipped=true,ink=fresh,tile=93": {
+      "model": "voidheart:block/underway_mosaic_93_chipped"
+    },
+    "chipped=true,ink=fresh,tile=94": {
+      "model": "voidheart:block/underway_mosaic_94_chipped"
+    },
+    "chipped=true,ink=fresh,tile=95": {
+      "model": "voidheart:block/underway_mosaic_95_chipped"
+    },
+    "chipped=true,ink=fresh,tile=96": {
+      "model": "voidheart:block/underway_mosaic_96_chipped_ink"
+    },
+    "chipped=true,ink=fresh,tile=97": {
+      "model": "voidheart:block/underway_mosaic_97_chipped_ink"
+    },
+    "chipped=true,ink=fresh,tile=98": {
+      "model": "voidheart:block/underway_mosaic_98_chipped_ink"
+    },
+    "chipped=true,ink=fresh,tile=99": {
+      "model": "voidheart:block/underway_mosaic_99_chipped"
+    },
+    "chipped=true,ink=none,tile=0": {
+      "model": "voidheart:block/underway_mosaic_0_chipped"
+    },
+    "chipped=true,ink=none,tile=1": {
+      "model": "voidheart:block/underway_mosaic_1_chipped"
+    },
+    "chipped=true,ink=none,tile=10": {
+      "model": "voidheart:block/underway_mosaic_10_chipped"
+    },
+    "chipped=true,ink=none,tile=100": {
+      "model": "voidheart:block/underway_mosaic_100_chipped"
+    },
+    "chipped=true,ink=none,tile=101": {
+      "model": "voidheart:block/underway_mosaic_101_chipped"
+    },
+    "chipped=true,ink=none,tile=102": {
+      "model": "voidheart:block/underway_mosaic_102_chipped"
+    },
+    "chipped=true,ink=none,tile=103": {
+      "model": "voidheart:block/underway_mosaic_103_chipped"
+    },
+    "chipped=true,ink=none,tile=104": {
+      "model": "voidheart:block/underway_mosaic_104_chipped"
+    },
+    "chipped=true,ink=none,tile=105": {
+      "model": "voidheart:block/underway_mosaic_105_chipped"
+    },
+    "chipped=true,ink=none,tile=106": {
+      "model": "voidheart:block/underway_mosaic_106_chipped"
+    },
+    "chipped=true,ink=none,tile=107": {
+      "model": "voidheart:block/underway_mosaic_107_chipped"
+    },
+    "chipped=true,ink=none,tile=108": {
+      "model": "voidheart:block/underway_mosaic_108_chipped"
+    },
+    "chipped=true,ink=none,tile=109": {
+      "model": "voidheart:block/underway_mosaic_109_chipped"
+    },
+    "chipped=true,ink=none,tile=11": {
+      "model": "voidheart:block/underway_mosaic_11_chipped"
+    },
+    "chipped=true,ink=none,tile=110": {
+      "model": "voidheart:block/underway_mosaic_110_chipped"
+    },
+    "chipped=true,ink=none,tile=111": {
+      "model": "voidheart:block/underway_mosaic_111_chipped"
+    },
+    "chipped=true,ink=none,tile=112": {
+      "model": "voidheart:block/underway_mosaic_112_chipped"
+    },
+    "chipped=true,ink=none,tile=113": {
+      "model": "voidheart:block/underway_mosaic_113_chipped"
+    },
+    "chipped=true,ink=none,tile=114": {
+      "model": "voidheart:block/underway_mosaic_114_chipped"
+    },
+    "chipped=true,ink=none,tile=115": {
+      "model": "voidheart:block/underway_mosaic_115_chipped"
+    },
+    "chipped=true,ink=none,tile=116": {
+      "model": "voidheart:block/underway_mosaic_116_chipped"
+    },
+    "chipped=true,ink=none,tile=117": {
+      "model": "voidheart:block/underway_mosaic_117_chipped"
+    },
+    "chipped=true,ink=none,tile=118": {
+      "model": "voidheart:block/underway_mosaic_118_chipped"
+    },
+    "chipped=true,ink=none,tile=119": {
+      "model": "voidheart:block/underway_mosaic_119_chipped"
+    },
+    "chipped=true,ink=none,tile=12": {
+      "model": "voidheart:block/underway_mosaic_12_chipped"
+    },
+    "chipped=true,ink=none,tile=13": {
+      "model": "voidheart:block/underway_mosaic_13_chipped"
+    },
+    "chipped=true,ink=none,tile=14": {
+      "model": "voidheart:block/underway_mosaic_14_chipped"
+    },
+    "chipped=true,ink=none,tile=15": {
+      "model": "voidheart:block/underway_mosaic_15_chipped"
+    },
+    "chipped=true,ink=none,tile=16": {
+      "model": "voidheart:block/underway_mosaic_16_chipped"
+    },
+    "chipped=true,ink=none,tile=17": {
+      "model": "voidheart:block/underway_mosaic_17_chipped"
+    },
+    "chipped=true,ink=none,tile=18": {
+      "model": "voidheart:block/underway_mosaic_18_chipped"
+    },
+    "chipped=true,ink=none,tile=19": {
+      "model": "voidheart:block/underway_mosaic_19_chipped"
+    },
+    "chipped=true,ink=none,tile=2": {
+      "model": "voidheart:block/underway_mosaic_2_chipped"
+    },
+    "chipped=true,ink=none,tile=20": {
+      "model": "voidheart:block/underway_mosaic_20_chipped"
+    },
+    "chipped=true,ink=none,tile=21": {
+      "model": "voidheart:block/underway_mosaic_21_chipped"
+    },
+    "chipped=true,ink=none,tile=22": {
+      "model": "voidheart:block/underway_mosaic_22_chipped"
+    },
+    "chipped=true,ink=none,tile=23": {
+      "model": "voidheart:block/underway_mosaic_23_chipped"
+    },
+    "chipped=true,ink=none,tile=24": {
+      "model": "voidheart:block/underway_mosaic_24_chipped"
+    },
+    "chipped=true,ink=none,tile=25": {
+      "model": "voidheart:block/underway_mosaic_25_chipped"
+    },
+    "chipped=true,ink=none,tile=26": {
+      "model": "voidheart:block/underway_mosaic_26_chipped"
+    },
+    "chipped=true,ink=none,tile=27": {
+      "model": "voidheart:block/underway_mosaic_27_chipped"
+    },
+    "chipped=true,ink=none,tile=28": {
+      "model": "voidheart:block/underway_mosaic_28_chipped"
+    },
+    "chipped=true,ink=none,tile=29": {
+      "model": "voidheart:block/underway_mosaic_29_chipped"
+    },
+    "chipped=true,ink=none,tile=3": {
+      "model": "voidheart:block/underway_mosaic_3_chipped"
+    },
+    "chipped=true,ink=none,tile=30": {
+      "model": "voidheart:block/underway_mosaic_30_chipped"
+    },
+    "chipped=true,ink=none,tile=31": {
+      "model": "voidheart:block/underway_mosaic_31_chipped"
+    },
+    "chipped=true,ink=none,tile=32": {
+      "model": "voidheart:block/underway_mosaic_32_chipped"
+    },
+    "chipped=true,ink=none,tile=33": {
+      "model": "voidheart:block/underway_mosaic_33_chipped"
+    },
+    "chipped=true,ink=none,tile=34": {
+      "model": "voidheart:block/underway_mosaic_34_chipped"
+    },
+    "chipped=true,ink=none,tile=35": {
+      "model": "voidheart:block/underway_mosaic_35_chipped"
+    },
+    "chipped=true,ink=none,tile=36": {
+      "model": "voidheart:block/underway_mosaic_36_chipped"
+    },
+    "chipped=true,ink=none,tile=37": {
+      "model": "voidheart:block/underway_mosaic_37_chipped"
+    },
+    "chipped=true,ink=none,tile=38": {
+      "model": "voidheart:block/underway_mosaic_38_chipped"
+    },
+    "chipped=true,ink=none,tile=39": {
+      "model": "voidheart:block/underway_mosaic_39_chipped"
+    },
+    "chipped=true,ink=none,tile=4": {
+      "model": "voidheart:block/underway_mosaic_4_chipped"
+    },
+    "chipped=true,ink=none,tile=40": {
+      "model": "voidheart:block/underway_mosaic_40_chipped"
+    },
+    "chipped=true,ink=none,tile=41": {
+      "model": "voidheart:block/underway_mosaic_41_chipped"
+    },
+    "chipped=true,ink=none,tile=42": {
+      "model": "voidheart:block/underway_mosaic_42_chipped"
+    },
+    "chipped=true,ink=none,tile=43": {
+      "model": "voidheart:block/underway_mosaic_43_chipped"
+    },
+    "chipped=true,ink=none,tile=44": {
+      "model": "voidheart:block/underway_mosaic_44_chipped"
+    },
+    "chipped=true,ink=none,tile=45": {
+      "model": "voidheart:block/underway_mosaic_45_chipped"
+    },
+    "chipped=true,ink=none,tile=46": {
+      "model": "voidheart:block/underway_mosaic_46_chipped"
+    },
+    "chipped=true,ink=none,tile=47": {
+      "model": "voidheart:block/underway_mosaic_47_chipped"
+    },
+    "chipped=true,ink=none,tile=48": {
+      "model": "voidheart:block/underway_mosaic_48_chipped"
+    },
+    "chipped=true,ink=none,tile=49": {
+      "model": "voidheart:block/underway_mosaic_49_chipped"
+    },
+    "chipped=true,ink=none,tile=5": {
+      "model": "voidheart:block/underway_mosaic_5_chipped"
+    },
+    "chipped=true,ink=none,tile=50": {
+      "model": "voidheart:block/underway_mosaic_50_chipped"
+    },
+    "chipped=true,ink=none,tile=51": {
+      "model": "voidheart:block/underway_mosaic_51_chipped"
+    },
+    "chipped=true,ink=none,tile=52": {
+      "model": "voidheart:block/underway_mosaic_52_chipped"
+    },
+    "chipped=true,ink=none,tile=53": {
+      "model": "voidheart:block/underway_mosaic_53_chipped"
+    },
+    "chipped=true,ink=none,tile=54": {
+      "model": "voidheart:block/underway_mosaic_54_chipped"
+    },
+    "chipped=true,ink=none,tile=55": {
+      "model": "voidheart:block/underway_mosaic_55_chipped"
+    },
+    "chipped=true,ink=none,tile=56": {
+      "model": "voidheart:block/underway_mosaic_56_chipped"
+    },
+    "chipped=true,ink=none,tile=57": {
+      "model": "voidheart:block/underway_mosaic_57_chipped"
+    },
+    "chipped=true,ink=none,tile=58": {
+      "model": "voidheart:block/underway_mosaic_58_chipped"
+    },
+    "chipped=true,ink=none,tile=59": {
+      "model": "voidheart:block/underway_mosaic_59_chipped"
+    },
+    "chipped=true,ink=none,tile=6": {
+      "model": "voidheart:block/underway_mosaic_6_chipped"
+    },
+    "chipped=true,ink=none,tile=60": {
+      "model": "voidheart:block/underway_mosaic_60_chipped"
+    },
+    "chipped=true,ink=none,tile=61": {
+      "model": "voidheart:block/underway_mosaic_61_chipped"
+    },
+    "chipped=true,ink=none,tile=62": {
+      "model": "voidheart:block/underway_mosaic_62_chipped"
+    },
+    "chipped=true,ink=none,tile=63": {
+      "model": "voidheart:block/underway_mosaic_63_chipped"
+    },
+    "chipped=true,ink=none,tile=64": {
+      "model": "voidheart:block/underway_mosaic_64_chipped"
+    },
+    "chipped=true,ink=none,tile=65": {
+      "model": "voidheart:block/underway_mosaic_65_chipped"
+    },
+    "chipped=true,ink=none,tile=66": {
+      "model": "voidheart:block/underway_mosaic_66_chipped"
+    },
+    "chipped=true,ink=none,tile=67": {
+      "model": "voidheart:block/underway_mosaic_67_chipped"
+    },
+    "chipped=true,ink=none,tile=68": {
+      "model": "voidheart:block/underway_mosaic_68_chipped"
+    },
+    "chipped=true,ink=none,tile=69": {
+      "model": "voidheart:block/underway_mosaic_69_chipped"
+    },
+    "chipped=true,ink=none,tile=7": {
+      "model": "voidheart:block/underway_mosaic_7_chipped"
+    },
+    "chipped=true,ink=none,tile=70": {
+      "model": "voidheart:block/underway_mosaic_70_chipped"
+    },
+    "chipped=true,ink=none,tile=71": {
+      "model": "voidheart:block/underway_mosaic_71_chipped"
+    },
+    "chipped=true,ink=none,tile=72": {
+      "model": "voidheart:block/underway_mosaic_72_chipped"
+    },
+    "chipped=true,ink=none,tile=73": {
+      "model": "voidheart:block/underway_mosaic_73_chipped"
+    },
+    "chipped=true,ink=none,tile=74": {
+      "model": "voidheart:block/underway_mosaic_74_chipped"
+    },
+    "chipped=true,ink=none,tile=75": {
+      "model": "voidheart:block/underway_mosaic_75_chipped"
+    },
+    "chipped=true,ink=none,tile=76": {
+      "model": "voidheart:block/underway_mosaic_76_chipped"
+    },
+    "chipped=true,ink=none,tile=77": {
+      "model": "voidheart:block/underway_mosaic_77_chipped"
+    },
+    "chipped=true,ink=none,tile=78": {
+      "model": "voidheart:block/underway_mosaic_78_chipped"
+    },
+    "chipped=true,ink=none,tile=79": {
+      "model": "voidheart:block/underway_mosaic_79_chipped"
+    },
+    "chipped=true,ink=none,tile=8": {
+      "model": "voidheart:block/underway_mosaic_8_chipped"
+    },
+    "chipped=true,ink=none,tile=80": {
+      "model": "voidheart:block/underway_mosaic_80_chipped"
+    },
+    "chipped=true,ink=none,tile=81": {
+      "model": "voidheart:block/underway_mosaic_81_chipped"
+    },
+    "chipped=true,ink=none,tile=82": {
+      "model": "voidheart:block/underway_mosaic_82_chipped"
+    },
+    "chipped=true,ink=none,tile=83": {
+      "model": "voidheart:block/underway_mosaic_83_chipped"
+    },
+    "chipped=true,ink=none,tile=84": {
+      "model": "voidheart:block/underway_mosaic_84_chipped"
+    },
+    "chipped=true,ink=none,tile=85": {
+      "model": "voidheart:block/underway_mosaic_85_chipped"
+    },
+    "chipped=true,ink=none,tile=86": {
+      "model": "voidheart:block/underway_mosaic_86_chipped"
+    },
+    "chipped=true,ink=none,tile=87": {
+      "model": "voidheart:block/underway_mosaic_87_chipped"
+    },
+    "chipped=true,ink=none,tile=88": {
+      "model": "voidheart:block/underway_mosaic_88_chipped"
+    },
+    "chipped=true,ink=none,tile=89": {
+      "model": "voidheart:block/underway_mosaic_89_chipped"
+    },
+    "chipped=true,ink=none,tile=9": {
+      "model": "voidheart:block/underway_mosaic_9_chipped"
+    },
+    "chipped=true,ink=none,tile=90": {
+      "model": "voidheart:block/underway_mosaic_90_chipped"
+    },
+    "chipped=true,ink=none,tile=91": {
+      "model": "voidheart:block/underway_mosaic_91_chipped"
+    },
+    "chipped=true,ink=none,tile=92": {
+      "model": "voidheart:block/underway_mosaic_92_chipped"
+    },
+    "chipped=true,ink=none,tile=93": {
+      "model": "voidheart:block/underway_mosaic_93_chipped"
+    },
+    "chipped=true,ink=none,tile=94": {
+      "model": "voidheart:block/underway_mosaic_94_chipped"
+    },
+    "chipped=true,ink=none,tile=95": {
+      "model": "voidheart:block/underway_mosaic_95_chipped"
+    },
+    "chipped=true,ink=none,tile=96": {
       "model": "voidheart:block/underway_mosaic_96_chipped"
     },
-    "chipped=true,tile=97": {
+    "chipped=true,ink=none,tile=97": {
       "model": "voidheart:block/underway_mosaic_97_chipped"
     },
-    "chipped=true,tile=98": {
+    "chipped=true,ink=none,tile=98": {
       "model": "voidheart:block/underway_mosaic_98_chipped"
     },
-    "chipped=true,tile=99": {
+    "chipped=true,ink=none,tile=99": {
       "model": "voidheart:block/underway_mosaic_99_chipped"
     }
   }

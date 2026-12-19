@@ -86,6 +86,7 @@ public final class Ateliers
         oldRegions = Set.copyOf(regions);
         noneBuilt = none;
         UnderwayPlans.clear();
+        net.voxelindustry.voidheart.common.world.underway.UnderwaySignGuide.clear();
         DistrictPlans.clear();
     }
 

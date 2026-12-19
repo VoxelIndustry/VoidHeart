@@ -369,6 +369,22 @@ put(img, 13, 7, TEAL) put(img, 13, 8, TEAL)
 speckle(img, { 88, 146, 122 }, 0.03, 133)
 save(img, "sign_arrow")
 
+-- The same arrow pointing the other way, for signs whose way out lies to the reader's left.
+local mirrored = Image(S, S, ColorMode.RGB)
+for y = 0, S - 1 do for x = 0, S - 1 do mirrored:drawPixel(x, y, img:getPixel(S - 1 - x, y)) end end
+save(mirrored, "sign_arrow_left")
+
+-- The plate by the mouth of a hub's gallery to its atelier: an astrolabe, a ring round a star with a rule across it, on the sign's enamel.
+img = base(PLATE, 3, 134)
+for i = 2, 13 do put(img, i, 2, BRASS_LIGHT) put(img, 2, i, BRASS_LIGHT) put(img, i, 13, BRASS_DARK) put(img, 13, i, BRASS_DARK) end
+for _, p in ipairs({ { 6, 4 }, { 7, 4 }, { 8, 4 }, { 9, 4 }, { 5, 5 }, { 10, 5 }, { 4, 6 }, { 11, 6 }, { 4, 7 }, { 11, 7 }, { 4, 8 }, { 11, 8 }, { 4, 9 }, { 11, 9 },
+                     { 5, 10 }, { 10, 10 }, { 6, 11 }, { 7, 11 }, { 8, 11 }, { 9, 11 } }) do put(img, p[1], p[2], BRASS_LIGHT) end
+for i = 5, 10 do put(img, i, 15 - i, BRASS) end
+put(img, 7, 7, TEAL) put(img, 8, 8, TEAL) put(img, 7, 8, TEAL_DIM) put(img, 8, 7, TEAL_DIM)
+put(img, 7, 3, BRASS_DARK) put(img, 8, 3, BRASS_DARK)
+speckle(img, { 88, 146, 122 }, 0.02, 135)
+save(img, "sign_atelier")
+
 -- Rows of tins on a shelf, seen from the front.
 img = base({ 30, 32, 36 }, 2, 136)
 for row = 0, 2 do

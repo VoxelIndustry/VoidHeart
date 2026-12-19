@@ -1327,6 +1327,9 @@ public class VoidHeartBlocks
             else if (net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock.isMain(prop))
                 UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new net.voxelindustry.voidheart.common.content.underway.UnderwayMainBlock(blockProperties, prop),
                         properties.strength(-1.0F, 6.0F), true));
+            else if (prop == UnderwayProp.ARROW_SIGN)
+                UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new net.voxelindustry.voidheart.common.content.underway.UnderwayArrowSignBlock(blockProperties, prop),
+                        properties, true));
             // What looks like it holds something does, a little
             else if (net.voxelindustry.voidheart.common.content.underway.UnderwayStash.of(prop) != null)
                 UNDERWAY_PROPS.put(prop, registerBlock(prop.id(), blockProperties -> new net.voxelindustry.voidheart.common.content.underway.UnderwayStashBlock(blockProperties, prop), properties, true));

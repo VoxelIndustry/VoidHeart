@@ -1,0 +1,137 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#ink_faded"
+        },
+        "east": {
+          "texture": "#ink_faded"
+        },
+        "north": {
+          "texture": "#ink_faded"
+        },
+        "south": {
+          "texture": "#ink_faded"
+        },
+        "up": {
+          "texture": "#ink_faded"
+        },
+        "west": {
+          "texture": "#ink_faded"
+        }
+      },
+      "from": [
+        3,
+        0,
+        2
+      ],
+      "to": [
+        5,
+        1,
+        4
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ink_faded"
+        },
+        "east": {
+          "texture": "#ink_faded"
+        },
+        "north": {
+          "texture": "#ink_faded"
+        },
+        "south": {
+          "texture": "#ink_faded"
+        },
+        "up": {
+          "texture": "#ink_faded"
+        },
+        "west": {
+          "texture": "#ink_faded"
+        }
+      },
+      "from": [
+        9,
+        0,
+        7
+      ],
+      "to": [
+        12,
+        1,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ink_faded"
+        },
+        "east": {
+          "texture": "#ink_faded"
+        },
+        "north": {
+          "texture": "#ink_faded"
+        },
+        "south": {
+          "texture": "#ink_faded"
+        },
+        "up": {
+          "texture": "#ink_faded"
+        },
+        "west": {
+          "texture": "#ink_faded"
+        }
+      },
+      "from": [
+        6,
+        0,
+        10
+      ],
+      "to": [
+        7,
+        1,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#ink_faded"
+        },
+        "east": {
+          "texture": "#ink_faded"
+        },
+        "north": {
+          "texture": "#ink_faded"
+        },
+        "south": {
+          "texture": "#ink_faded"
+        },
+        "up": {
+          "texture": "#ink_faded"
+        },
+        "west": {
+          "texture": "#ink_faded"
+        }
+      },
+      "from": [
+        10,
+        0,
+        12
+      ],
+      "to": [
+        11,
+        1,
+        13
+      ]
+    }
+  ],
+  "textures": {
+    "ink_faded": "voidheart:block/underway/ink_faded",
+    "particle": "voidheart:block/underway/ink_faded"
+  }
+}

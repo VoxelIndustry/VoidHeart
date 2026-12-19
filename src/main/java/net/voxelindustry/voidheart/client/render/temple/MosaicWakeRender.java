@@ -16,7 +16,9 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.render.WraithInk;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
+import net.voxelindustry.voidheart.common.world.underway.MosaicDoor;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayTemple;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -33,6 +35,9 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * Nothing lies in the wall's plane: flat pixels sit {@value #FLAT_LIFT} of a pixel off it. Per frame at full reach: about two thousand runs of tessera faces
  * and their cracks, five thousand short sides, a hundred and fifty tendril boxes, a hundred and fifty wheel boxes with thirty eye panels, and the hood's two
  * hundred drawn pixels, about twelve thousand quads, rebuilt only while a mosaic is awake and near.
+ * <p>
+ * Once it has come all the way out, the way through it stains black for a moment as a Wraith Veil's mark would ({@link MosaicWake#doorStain}): the veil's own
+ * ink, {@value #STAIN_GAP} off the wall, in front of the flat picture and of the faint mark a veil in hand shows there, one quad.
  */
 public final class MosaicWakeRender
 {
@@ -63,6 +68,11 @@ public final class MosaicWakeRender
     private static final float HOOD_FROM = 0.85F;
     private static final float HOOD_DEPTH = 12F;
     private static final float HOOD_HOLLOW = 0.15F;
+
+    /** How far off the wall the stain over the way through lies: past the flat pixels and the veil's own faint mark, under what stands proud. */
+    private static final double STAIN_GAP = 0.04;
+    /** How brightly the stain's spreading fronts glow. */
+    private static final float STAIN_GLOW = 0.6F;
 
     private static final MosaicPicture picture = new MosaicPicture();
 
@@ -111,6 +121,25 @@ public final class MosaicWakeRender
             if (reach > 0)
                 drawHood(out, art, wall, reach, viewer, light);
         });
+        float stain = wake.doorStain(partialTicks);
+        if (stain > 0)
+            drawStain(context, level, new MosaicDoor(wall.tile(0, 0), wall.facing()), camera, stain);
+    }
+
+    /** Stains the way through the picture with the veil's ink, spread as far as given from 0 to 1. */
+    private static void drawStain(LevelRenderContext context, ClientLevel level, MosaicDoor door, Vec3 camera, float stain)
+    {
+        var face = door.facing();
+        var center = door.center();
+        float halfU = MosaicDoor.COLUMNS / 2F, halfV = MosaicDoor.ROWS / 2F;
+        var at = center.add(face.getUnitVec3().scale(STAIN_GAP)).subtract(camera);
+        var poseStack = context.poseStack();
+        poseStack.pushPose();
+        poseStack.translate((float) at.x, (float) at.y, (float) at.z);
+        WraithInk.submit(poseStack, context.submitNodeCollector(), face, halfU, halfV, WraithInk.variant(face, center, halfU, halfV),
+                WraithInk.color(stain * WraithInk.SPREAD_FULL, 0, STAIN_GLOW, WraithInk.Mode.MARK), LightCoordsUtil.FULL_BRIGHT,
+                WraithInk.holding(level, face, center, halfU, halfV));
+        poseStack.popPose();
     }
 
     private static void drawPicture(Out out, MosaicWall wall, int[] light)

@@ -6,6 +6,7 @@ import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ModelLocationUtils;
+import net.minecraft.client.data.models.model.ModelTemplate;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
@@ -13,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayArrowSignBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayCellBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayEmbrasureBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayHatchBlock;
@@ -21,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.underway.UnderwayMosaicBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwaySurgeDoorBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayTrackBlock;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
+import net.voxelindustry.voidheart.common.world.underway.MosaicDoor;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayBalance;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayPropBox;
@@ -28,6 +31,7 @@ import net.voxelindustry.voidheart.common.world.underway.UnderwayPropBox;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeSet;
 
 import static net.minecraft.client.data.models.BlockModelGenerators.plainVariant;
@@ -46,6 +50,10 @@ final class UnderwayPropModels
             "rubrum", new Glow("rubrum_hot", 15));
     private static final Map<Character, String> SIDES = Map.of('n', "north", 's', "south", 'e', "east", 'w', "west", 'u', "up", 'd', "down");
     private static final String TEXTURES = MODID + ":block/underway/";
+    private static final TextureSlot MOSAIC_INK = TextureSlot.create("ink");
+    /** A tile of the mosaic with ink laid over it, hand-written in assets/voidheart/models/block. */
+    private static final ModelTemplate MOSAIC_INKED = new ModelTemplate(Optional.of(Identifier.fromNamespaceAndPath(MODID, "block/template_mosaic_inked")), Optional.empty(),
+            TextureSlot.ALL, MOSAIC_INK);
     /** The tile of the mosaic its item shows: the eye down the gullet. */
     private static final int MOSAIC_ICON = 15 + 7;
 
@@ -114,6 +122,15 @@ final class UnderwayPropModels
             }
             else if (UnderwayMainBlock.isMain(prop))
                 main(generator, prop, block, model);
+            else if (prop == UnderwayProp.ARROW_SIGN)
+            {
+                // Its arrow drawn the other way round for a way out to the reader's left
+                var left = ModelLocationUtils.getModelLocation(block, "_left");
+                generator.modelOutput.accept(left, () -> model(prop, Map.of("sign_arrow", new Glow("sign_arrow_left", 0))));
+                generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(PropertyDispatch.initial(UnderwayArrowSignBlock.POINT)
+                        .select(UnderwayArrowSignBlock.Point.RIGHT, plainVariant(model)).select(UnderwayArrowSignBlock.Point.LEFT, plainVariant(left)))
+                        .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+            }
             else
                 generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(model)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
             generator.registerSimpleItemModel(block, model);
@@ -174,11 +191,15 @@ final class UnderwayPropModels
         return boxes;
     }
 
-    /** Every tile of a temple's mosaic, whole and chipped, each a cube showing its own piece of the picture, and the bed left where tiles fell. Its item shows the tile at the picture's heart. */
+    /**
+     * Every tile of a temple's mosaic, whole and chipped, each a cube showing its own piece of the picture, and the bed left where tiles fell. The door's tiles
+     * also come with the wraith ink left on them laid over, fresh or faded; any other tile shows no ink whatever its state says. Its item shows the tile at the
+     * picture's heart.
+     */
     private static void mosaic(BlockModelGenerators generator)
     {
         var mosaic = VoidHeartBlocks.UNDERWAY_MOSAIC;
-        var dispatch = PropertyDispatch.initial(UnderwayMosaicBlock.TILE, UnderwayMosaicBlock.CHIPPED);
+        var dispatch = PropertyDispatch.initial(UnderwayMosaicBlock.TILE, UnderwayMosaicBlock.CHIPPED, UnderwayMosaicBlock.INK);
         Identifier icon = null;
         for (int tile = 0; tile < UnderwayMosaicBlock.TILES; tile++)
         {
@@ -187,7 +208,19 @@ final class UnderwayPropModels
                 var name = "_" + tile + (chipped ? "_chipped" : "");
                 var texture = new Material(Identifier.parse(TEXTURES + "mosaic/tile" + name));
                 var model = ModelTemplates.CUBE_ALL.createWithSuffix(mosaic, name, TextureMapping.cube(texture), generator.modelOutput);
-                dispatch.select(tile, chipped, plainVariant(model));
+                for (var ink : UnderwayMosaicBlock.Ink.values())
+                {
+                    if (ink == UnderwayMosaicBlock.Ink.NONE || !MosaicDoor.holdsTile(tile))
+                    {
+                        dispatch.select(tile, chipped, ink, plainVariant(model));
+                        continue;
+                    }
+                    var suffix = ink == UnderwayMosaicBlock.Ink.FADED ? "_faded" : "";
+                    var inkTexture = new Material(Identifier.parse(TEXTURES + "mosaic/ink_" + tile + suffix));
+                    var inked = MOSAIC_INKED.createWithSuffix(mosaic, name + "_ink" + suffix, new TextureMapping().put(TextureSlot.ALL, texture).put(MOSAIC_INK, inkTexture),
+                            generator.modelOutput);
+                    dispatch.select(tile, chipped, ink, plainVariant(inked));
+                }
                 if (tile == MOSAIC_ICON && !chipped)
                     icon = model;
             }

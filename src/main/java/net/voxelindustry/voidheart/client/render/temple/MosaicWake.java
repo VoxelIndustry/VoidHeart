@@ -19,11 +19,20 @@ public final class MosaicWake
     /** Staring adds no more past this, so looking away starts the withdrawal soon even after a long stare. */
     public static final int MOST = 440;
     public static final int WITHDRAW = 8;
+    /**
+     * Once it has come out of the wall, the way through it stains black as a Wraith Veil's mark would, for a moment: spreading over these ticks, held, then
+     * drawn back in.
+     */
+    public static final int STAIN_SPREAD = 16;
+    public static final int STAIN_HOLD = 24;
+    public static final int STAIN_FADE = 40;
 
     private int stare;
     private int previous;
     private boolean noticed;
     private int sinceNotice;
+    /** Ticks since it came all the way out of the wall, counted afresh each time it does; -1 while it is not out. */
+    private int sinceOut = -1;
 
     public void tick(boolean staring)
     {
@@ -33,6 +42,7 @@ public final class MosaicWake
             noticed = true;
         if (noticed)
             sinceNotice++;
+        sinceOut = stare >= REACH_FULL ? sinceOut + 1 : -1;
     }
 
     /** Lets it all go, as when the player leaves the temple. */
@@ -42,6 +52,7 @@ public final class MosaicWake
         previous = 0;
         noticed = false;
         sinceNotice = 0;
+        sinceOut = -1;
     }
 
     public float stare(float partialTicks)
@@ -64,6 +75,19 @@ public final class MosaicWake
     public float reach(float partialTicks)
     {
         return ease(stare(partialTicks), REACH_START, REACH_FULL);
+    }
+
+    /** @return from 0 to 1, how far the stain over the way through it has spread: once each time it comes out of the wall, for a moment */
+    public float doorStain(float partialTicks)
+    {
+        if (sinceOut < 0)
+            return 0;
+        float t = sinceOut + partialTicks;
+        if (t < STAIN_SPREAD)
+            return ease(t, 0, STAIN_SPREAD);
+        if (t < STAIN_SPREAD + STAIN_HOLD)
+            return 1;
+        return 1 - ease(t, STAIN_SPREAD + STAIN_HOLD, STAIN_SPREAD + STAIN_HOLD + STAIN_FADE);
     }
 
     public boolean noticed()
