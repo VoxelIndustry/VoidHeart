@@ -77,7 +77,8 @@
     "MixinStableLifecycle",
     "MixinThrownEnderpearlDungeon",
     "MixinThrownTridentVoidArmor",
-    "MixinThrownTridentSin"
+    "MixinThrownTridentSin",
+    "MixinAnvilBlockSinWear"
   ],
   "client": [
     "client.MixinParticleGroupStillAir",

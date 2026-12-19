@@ -327,6 +327,12 @@ public class VoidHeartBlocks
     public static Block CUT_SEETHING_STEEL_STAIRS;
     public static Block CUT_SEETHING_STEEL_SLAB;
     public static Block CUT_SEETHING_STEEL_WALL;
+    public static Block ARROGANT_IRON_ANVIL;
+    public static Block CHIPPED_ARROGANT_IRON_ANVIL;
+    public static Block DAMAGED_ARROGANT_IRON_ANVIL;
+    public static Block SEETHING_STEEL_ANVIL;
+    public static Block CHIPPED_SEETHING_STEEL_ANVIL;
+    public static Block DAMAGED_SEETHING_STEEL_ANVIL;
 
     public static Block COVETOUS_COPPER_BLOCK;
     public static Block CUT_COVETOUS_COPPER;
@@ -966,6 +972,12 @@ public class VoidHeartBlocks
                         .sound(SoundType.METAL)
                         .lightLevel(state -> 4)
                         .requiresCorrectToolForDrops().strength(4F, 10.0F), true);
+        DAMAGED_ARROGANT_IRON_ANVIL = registerSinAnvil("damaged_arrogant_iron_anvil", MapColor.COLOR_PURPLE, net.voxelindustry.voidheart.common.content.anvil.AnvilWear.ARROGANT_IRON_RESILIENCE, 0, null);
+        CHIPPED_ARROGANT_IRON_ANVIL = registerSinAnvil("chipped_arrogant_iron_anvil", MapColor.COLOR_PURPLE, net.voxelindustry.voidheart.common.content.anvil.AnvilWear.ARROGANT_IRON_RESILIENCE, 0, DAMAGED_ARROGANT_IRON_ANVIL);
+        ARROGANT_IRON_ANVIL = registerSinAnvil("arrogant_iron_anvil", MapColor.COLOR_PURPLE, net.voxelindustry.voidheart.common.content.anvil.AnvilWear.ARROGANT_IRON_RESILIENCE, 0, CHIPPED_ARROGANT_IRON_ANVIL);
+        DAMAGED_SEETHING_STEEL_ANVIL = registerSinAnvil("damaged_seething_steel_anvil", MapColor.COLOR_RED, net.voxelindustry.voidheart.common.content.anvil.AnvilWear.SEETHING_STEEL_RESILIENCE, 4, null);
+        CHIPPED_SEETHING_STEEL_ANVIL = registerSinAnvil("chipped_seething_steel_anvil", MapColor.COLOR_RED, net.voxelindustry.voidheart.common.content.anvil.AnvilWear.SEETHING_STEEL_RESILIENCE, 4, DAMAGED_SEETHING_STEEL_ANVIL);
+        SEETHING_STEEL_ANVIL = registerSinAnvil("seething_steel_anvil", MapColor.COLOR_RED, net.voxelindustry.voidheart.common.content.anvil.AnvilWear.SEETHING_STEEL_RESILIENCE, 4, CHIPPED_SEETHING_STEEL_ANVIL);
         COVETOUS_COPPER_BLOCK = registerBlock("covetous_copper_block", Block::new, BlockBehaviour.Properties.of()
                         .mapColor(MapColor.COLOR_ORANGE)
                         .instrument(NoteBlockInstrument.IRON_XYLOPHONE)
@@ -1692,6 +1704,19 @@ public class VoidHeartBlocks
             MINEABLE_BLOCKS.add(block);
 
         return block;
+    }
+
+    /** A sin metal anvil stage, built as vanilla's anvils are, wearing into {@code worn} and glowing as its metal's block does. */
+    private static Block registerSinAnvil(String name, MapColor color, float resilience, int light, @org.jspecify.annotations.Nullable Block worn)
+    {
+        return registerBlock(name, properties -> new net.voxelindustry.voidheart.common.content.anvil.SinAnvilBlock(properties, resilience, worn),
+                BlockBehaviour.Properties.of()
+                        .mapColor(color)
+                        .lightLevel(state -> light)
+                        .requiresCorrectToolForDrops()
+                        .strength(5.0F, 1200.0F)
+                        .sound(SoundType.ANVIL)
+                        .pushReaction(PushReaction.IMMOVEABLE), true);
     }
 
     /** A Marionette's painted wooden head, worn or set down like a vanilla head. */
