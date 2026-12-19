@@ -268,6 +268,7 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
     {
         int batteries = 0;
         int exoskeletons = 0;
+        int intakes = 0;
         boolean nightVision = false, spectral = false, levitation = false, anchor = false, arc = false, pylon = false;
         long runeReserve = 0;
         for (var placements : valid().values())
@@ -282,10 +283,11 @@ public record ArmorGrids(List<Placement> helm, List<Placement> core, List<Placem
                     case INERTIAL_ANCHOR -> anchor = true;
                     case ARC_CONDUCTOR -> arc = true;
                     case WALKING_PYLON -> pylon = true;
+                    case VOID_INTAKE -> intakes++;
                     // A mount's rune is read by the hotbar and the frame's answers; here it only sizes the reserve the mount brings
                     case RUNE_MOUNT -> runeReserve += ArmorDrain.mountReserve(placement.rune());
                     case ASSAULT_STAFF -> runeReserve += ArmorDrain.assaultReserve(placement.rune());
                 }
-        return new ArmorStats(batteries, nightVision, spectral, exoskeletons, levitation, anchor, arc, pylon, runeReserve);
+        return new ArmorStats(batteries, nightVision, spectral, exoskeletons, levitation, anchor, arc, pylon, runeReserve, intakes);
     }
 }

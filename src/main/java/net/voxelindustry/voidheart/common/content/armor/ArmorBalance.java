@@ -102,6 +102,20 @@ public final class ArmorBalance
     /** Guess: about an iron sword's hit on each mob struck. */
     public static final float  ARC_DAMAGE         = 7;
     public static final int    ARC_COOLDOWN_TICKS = 20;
+    /** How many void intakes a frame takes. */
+    public static final int    INTAKE_LIMIT       = 3;
+    /** Guess: what one intake breathes in a tick out of the void's reach, a sixth of what the frame costs standing, so three never keep it standing. */
+    public static final double INTAKE_PER_TICK    = 2;
+    /**
+     * How much more an intake breathes at the deepest place in the void than out of it: its pace climbs with the depth's corruption ceiling, so three
+     * intakes at the deepest outbreathe a frame standing still, but never one fighting.
+     */
+    public static final double INTAKE_DEPTH_BONUS = 2;
+    /**
+     * Guess: what a limp frame's intakes bank before it stirs again, or a frame's before they wake a module it cut, a minute of standing, so it doesn't
+     * stir and fall back, nor the module flicker, every tick.
+     */
+    public static final long   INTAKE_RESTART     = STANDING_DRAIN * 1200;
     /** The walking pylon's field around its wearer. */
     public static final int    WALKING_PYLON_RADIUS = 6;
 
