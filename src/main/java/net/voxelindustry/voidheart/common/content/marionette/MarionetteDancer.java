@@ -130,6 +130,9 @@ public class MarionetteDancer extends Marionette
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             if (cooldown > 0)
                 cooldown--;
             if (spinTicks >= 0)

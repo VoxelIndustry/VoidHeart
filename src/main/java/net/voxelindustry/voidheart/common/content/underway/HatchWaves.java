@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.underway;
 
+import net.voxelindustry.voidheart.common.content.fight.FightParty;
 import net.voxelindustry.voidheart.common.energy.siphon.SiphonWaves;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusMob;
 import net.voxelindustry.voidheart.common.world.daedalus.DistrictPos;
@@ -33,10 +34,10 @@ public final class HatchWaves
         return HatchBalance.WAVE_SIZE + wave / HatchBalance.WAVE_GROWTH_EVERY;
     }
 
-    /** @return how many mobs that wave brings against that many players defending the key: one more for each past the first */
+    /** @return how many mobs that wave brings against that many players defending the key: a share more for each past the first */
     public static int size(int wave, int defenders)
     {
-        return size(wave) + Math.max(0, defenders - 1);
+        return (int) Math.round(size(wave) * FightParty.healthMultiplier(defenders, HatchBalance.WAVE_PER_MATE));
     }
 
     /**

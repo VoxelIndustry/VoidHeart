@@ -18,6 +18,7 @@ import net.voxelindustry.voidheart.common.content.fight.FightParty;
 import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
@@ -140,6 +141,17 @@ public class KernacianDragoon extends Automaton implements PartyBoss
     private int climbCooldown;
     /** The party its speed was last set for. */
     private int pacedFor;
+    /** Kicks thrown in a row with no beam or vent between, and how long its kick rests once that winds it. */
+    private int kickStreak;
+    private int windedTicks;
+    private int ventCooldown;
+    private int ventTicks;
+    /** Whom it chases and since when, when it last chased or beamed each player, and until when it keeps after one it turned to. */
+    private java.util.@Nullable UUID chased;
+    private long chasedSince;
+    private long focusUntil;
+    private final java.util.Map<java.util.UUID, Long> lastChased = new java.util.HashMap<>();
+    private final java.util.Map<java.util.UUID, Long> lastBeamed = new java.util.HashMap<>();
 
     public int closingTicks = CLOSE_TICKS;
     private int lastBeamTicks;
@@ -200,6 +212,12 @@ public class KernacianDragoon extends Automaton implements PartyBoss
     public int kickTicks()
     {
         return entityData.get(DATA_KICK);
+    }
+
+    /** Whether it is bracing to vent, or venting, at a party crowding it. */
+    public boolean isVenting()
+    {
+        return ventTicks > 0;
     }
 
     public boolean isClimbing()
@@ -265,6 +283,7 @@ public class KernacianDragoon extends Automaton implements PartyBoss
     protected void registerGoals()
     {
         goalSelector.addGoal(1, new KickGoal());
+        goalSelector.addGoal(1, new VentGoal());
         goalSelector.addGoal(2, new BeamGoal());
         goalSelector.addGoal(2, new ClimbGoal());
         goalSelector.addGoal(3, new AdvanceGoal());
@@ -535,6 +554,10 @@ public class KernacianDragoon extends Automaton implements PartyBoss
             kickCooldown--;
         if (climbCooldown > 0)
             climbCooldown--;
+        if (windedTicks > 0)
+            windedTicks--;
+        if (ventCooldown > 0)
+            ventCooldown--;
         FightParties.tick(this);
         pace();
         weighThreat(level);
@@ -582,16 +605,50 @@ public class KernacianDragoon extends Automaton implements PartyBoss
     private void weighThreat(ServerLevel level)
     {
         var current = getTarget();
-        if (current == null || beamTicks() > 0 || kickTicks() > 0)
+        long now = level.getGameTime();
+        if (current == null)
+        {
+            chased = null;
+            lastChased.clear();
+            lastBeamed.clear();
+            return;
+        }
+        if (!current.getUUID().equals(chased))
+        {
+            chased = current.getUUID();
+            chasedSince = now;
+        }
+        lastChased.put(chased, now);
+        if (beamTicks() > 0 || kickTicks() > 0 || ventTicks > 0)
             return;
         double reach = getAttributeValue(Attributes.FOLLOW_RANGE);
         var players = new java.util.ArrayList<LivingEntity>();
         if (current.isAlive() && canAttack(current))
             players.add(current);
+        var others = new java.util.ArrayList<LivingEntity>();
         for (var player : foes(reach))
         {
             if (player != current && hasLineOfSight(player))
-                players.add(player);
+                others.add(player);
+        }
+        players.addAll(others);
+        if (now < focusUntil && players.contains(current))
+            return;
+        // It never chases one of a party for long: it turns to whoever it has chased least lately
+        if (players.contains(current) && DragoonTactics.tiresOfQuarry(now - chasedSince, party(), others.size()))
+        {
+            var chasedAt = new long[others.size()];
+            var distances = new double[others.size()];
+            for (int index = 0; index < chasedAt.length; index++)
+            {
+                chasedAt[index] = lastChased.getOrDefault(others.get(index).getUUID(), Long.MIN_VALUE);
+                distances[index] = distanceTo(others.get(index));
+            }
+            var quarry = others.get(DragoonTactics.nextQuarry(chasedAt, distances));
+            setTarget(quarry);
+            fightParty.threat().follow(quarry.getUUID(), now);
+            focusUntil = now + DragoonTactics.QUARRY_FOCUS_TICKS;
+            return;
         }
         var chosen = FightParties.target(this, players);
         if (chosen != null && chosen != current)
@@ -720,7 +777,8 @@ public class KernacianDragoon extends Automaton implements PartyBoss
 
     private final class BeamGoal extends Goal
     {
-        /** Whom the beam turns to from its target, against a party. */
+        /** Whom the beam opens on, its target or another standing off when its target is too close, and whom it turns to after, against a party. */
+        private @Nullable LivingEntity mark;
         private @Nullable LivingEntity sweepMark;
         private boolean swept;
 
@@ -733,10 +791,40 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         public boolean canUse()
         {
             var target = getTarget();
-            if (target == null || !target.isAlive() || !canAttack(target) || beamCooldown > 0)
+            if (target == null || !target.isAlive() || !canAttack(target) || beamCooldown > 0 || ventTicks > 0)
                 return false;
-            double distance = distanceTo(target);
-            return distance >= BEAM_MIN_RANGE && distance <= BEAM_RANGE && getSensing().hasLineOfSight(target);
+            mark = pickMark(target);
+            return mark != null;
+        }
+
+        private boolean inBand(LivingEntity foe)
+        {
+            double distance = distanceTo(foe);
+            return distance >= BEAM_MIN_RANGE && distance <= BEAM_RANGE;
+        }
+
+        /** Its target if it stands in the beam's band, else whoever else does that it has beamed least lately. */
+        private @Nullable LivingEntity pickMark(LivingEntity target)
+        {
+            boolean targetInBand = inBand(target) && getSensing().hasLineOfSight(target);
+            var others = new java.util.ArrayList<Player>();
+            if (!targetInBand && DragoonPace.fightsParty(party()))
+            {
+                for (var player : foes(BEAM_RANGE))
+                {
+                    if (player != target && inBand(player) && hasLineOfSight(player))
+                        others.add(player);
+                }
+            }
+            var beamedAt = new long[others.size()];
+            var distances = new double[others.size()];
+            for (int index = 0; index < beamedAt.length; index++)
+            {
+                beamedAt[index] = lastBeamed.getOrDefault(others.get(index).getUUID(), Long.MIN_VALUE);
+                distances[index] = distanceTo(others.get(index));
+            }
+            int chosen = DragoonTactics.beamMark(targetInBand, beamedAt, distances);
+            return chosen == -1 ? target : chosen < 0 ? null : others.get(chosen);
         }
 
         @Override
@@ -764,6 +852,9 @@ public class KernacianDragoon extends Automaton implements PartyBoss
             entityData.set(DATA_BEAM, 1);
             sweepMark = null;
             swept = false;
+            kickStreak = 0;
+            if (mark != null)
+                lastBeamed.put(mark.getUUID(), level().getGameTime());
             playSound(VoidHeartSounds.DRAGOON_OPEN, 2, 1);
             playSound(VoidHeartSounds.DRAGOON_CHARGE, 2, 1);
         }
@@ -774,17 +865,23 @@ public class KernacianDragoon extends Automaton implements PartyBoss
             entityData.set(DATA_BEAM, 0);
             beamCooldown = DragoonPace.beamCooldown(BEAM_COOLDOWN_TICKS, party());
             sweepMark = null;
+            mark = null;
         }
 
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so a beam already spent must not fire on
+            if (beamTicks() == 0 || beamTicks() > BEAM_CHARGE_TICKS + BEAM_FIRE_TICKS)
+                return;
             getNavigation().stop();
             var level = (ServerLevel) level();
             int ticks = beamTicks() + 1;
             entityData.set(DATA_BEAM, ticks);
 
-            var target = getTarget();
+            if (mark != null && (!mark.isAlive() || !canAttack(mark)))
+                mark = null;
+            var target = mark != null ? mark : getTarget();
             var from = beamOrigin(1);
             if (!swept && DragoonPace.fightsParty(party()) && DragoonPace.sweepsAt(ticks))
             {
@@ -818,7 +915,7 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         /** Another player in its beam's reach and sight, furthest round from where it fires within its widest sweep. */
         private @Nullable LivingEntity sweepMark(Vec3 from)
         {
-            var target = getTarget();
+            var target = mark != null ? mark : getTarget();
             var marks = new java.util.ArrayList<Player>();
             for (var player : foes(BEAM_RANGE))
             {
@@ -852,7 +949,7 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         public boolean canUse()
         {
             var target = getTarget();
-            return target != null && target.isAlive() && canAttack(target) && kickCooldown == 0 && beamTicks() == 0
+            return target != null && target.isAlive() && canAttack(target) && kickCooldown == 0 && windedTicks == 0 && beamTicks() == 0 && ventTicks == 0
                     && (inKickReach(target) || DragoonPace.fightsParty(party()) && !kickVictims().isEmpty());
         }
 
@@ -885,6 +982,9 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so a kick already over must not start another past its cooldown
+            if (kickTicks() == 0)
+                return;
             getNavigation().stop();
             advanceKick();
         }
@@ -930,6 +1030,15 @@ public class KernacianDragoon extends Automaton implements PartyBoss
                 struck.addAll(kickVictims());
             if (!struck.isEmpty())
                 playSound(VoidHeartSounds.DRAGOON_KICK, 2, 1);
+            // A party crowding it winds it after a few kicks in a row, so its beam and vent come round
+            // Alone its kicks never wind it, so a streak kicked alone must not wind it at once when a second player joins
+            if (!DragoonPace.fightsParty(party()))
+                kickStreak = 0;
+            else if (DragoonTactics.winds(++kickStreak, party()))
+            {
+                kickStreak = 0;
+                windedTicks = DragoonTactics.WINDED_TICKS;
+            }
             for (var victim : struck)
                 kick((ServerLevel) level(), victim);
         }
@@ -992,6 +1101,106 @@ public class KernacianDragoon extends Automaton implements PartyBoss
     }
 
     /**
+     * Winded by its kicks with a party crowding it, it braces, hisses and blasts steam out of every vent, throwing back whoever stands round it, and its
+     * beam comes round at once on the foes it threw.
+     */
+    private final class VentGoal extends Goal
+    {
+        private VentGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            var target = getTarget();
+            if (target == null || !target.isAlive() || ventCooldown > 0 || beamTicks() > 0 || kickTicks() > 0 || isClimbing())
+                return false;
+            return DragoonTactics.vents(party(), ventFoes().size(), windedTicks > 0, distanceTo(target) < BEAM_MIN_RANGE);
+        }
+
+        /** The players round it its steam reaches, never through a wall or a floor. */
+        private java.util.List<Player> ventFoes()
+        {
+            return foes(DragoonTactics.VENT_REACH).stream()
+                    .filter(player -> distanceTo(player) <= DragoonTactics.VENT_REACH && hasLineOfSight(player))
+                    .toList();
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return ventTicks > 0;
+        }
+
+        @Override
+        public boolean isInterruptable()
+        {
+            return false;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick()
+        {
+            return true;
+        }
+
+        @Override
+        public void start()
+        {
+            getNavigation().stop();
+            ventTicks = 1;
+            playSound(SoundEvents.FIRE_EXTINGUISH, 2, 0.5F);
+        }
+
+        @Override
+        public void stop()
+        {
+            ventTicks = 0;
+        }
+
+        @Override
+        public void tick()
+        {
+            // Running goals tick between the checks that would stop them, so a vent already spent must not brace again
+            if (ventTicks == 0)
+                return;
+            getNavigation().stop();
+            var level = (ServerLevel) level();
+            int ticks = ventTicks++;
+            if (ticks < DragoonTactics.VENT_WINDUP_TICKS)
+            {
+                // Steam gathers at its vents and joints, more as it braces
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var vent = at(BACK_VENT[0] * side, BACK_VENT[1], BACK_VENT[2]);
+                    level.sendParticles(ParticleTypes.WHITE_SMOKE, vent.x, vent.y, vent.z, 1 + ticks / 3, 0.1, 0.1, 0.1, 0.02);
+                }
+                var joint = at(JOINTS[random.nextInt(JOINTS.length)]);
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, joint.x, joint.y, joint.z, 2, 0.1, 0.1, 0.1, 0.1);
+                return;
+            }
+
+            var center = position().add(0, 1.2, 0);
+            level.sendParticles(ParticleTypes.CLOUD, center.x, center.y, center.z, 60, 1.6, 0.8, 1.6, 0.25);
+            level.sendParticles(ParticleTypes.WHITE_SMOKE, center.x, getY() + 0.2, center.z, 40, 2.2, 0.1, 2.2, 0.15);
+            playSound(SoundEvents.FIRE_EXTINGUISH, 3, 0.3F);
+            playSound(VoidHeartSounds.DRAGOON_KICK, 2, 0.6F);
+            for (var foe : ventFoes())
+            {
+                foe.hurtServer(level, damageSources().mobAttack(KernacianDragoon.this), DragoonTactics.VENT_DAMAGE);
+                foe.knockback(DragoonTactics.VENT_POWER, getX() - foe.getX(), getZ() - foe.getZ(), damageSources().mobAttack(KernacianDragoon.this),
+                        DragoonTactics.VENT_DAMAGE);
+            }
+            kickStreak = 0;
+            ventCooldown = DragoonTactics.VENT_COOLDOWN_TICKS;
+            beamCooldown = Math.min(beamCooldown, DragoonTactics.BEAM_AFTER_VENT);
+            ventTicks = 0;
+        }
+    }
+
+    /**
      * Climbs after a target it can't walk to, so that no pillar, pile or ledge keeps a player out of its reach, and strikes from the wall at what is on the edge
      * above it. It holds on by moving itself each tick, so gravity never takes it while it climbs.
      */
@@ -1011,7 +1220,7 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         public boolean canUse()
         {
             var target = getTarget();
-            if (target == null || !target.isAlive() || climbCooldown > 0 || beamTicks() > 0 || kickTicks() > 0 || !getNavigation().isDone())
+            if (target == null || !target.isAlive() || climbCooldown > 0 || beamTicks() > 0 || kickTicks() > 0 || ventTicks > 0 || !getNavigation().isDone())
                 return false;
             var path = getNavigation().getPath();
             if (!DragoonClimb.wantsToClimb(target.getY() - getY(), path != null && path.canReach()))
@@ -1068,7 +1277,8 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         @Override
         public void tick()
         {
-            if (face == null)
+            // Running goals tick between the checks that would stop them, so a climb already over must not climb on or swipe
+            if (face == null || last == Step.DONE || last == Step.LET_GO || last == Step.STUCK)
                 return;
             ticks++;
             getNavigation().stop();
@@ -1152,7 +1362,7 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, an extra tick only turns or moves it
         {
             var target = getTarget();
             if (target == null)
@@ -1208,7 +1418,7 @@ public class KernacianDragoon extends Automaton implements PartyBoss
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, an extra tick only turns or moves it
         {
             if (post == null)
                 return;

@@ -138,7 +138,7 @@ public class UnderwayKeyEntity extends Mob
         if (level.getDifficulty() == Difficulty.PEACEFUL)
             return;
         var district = DistrictPos.at(getBlockX(), getBlockZ());
-        // A mob more for each player past the first standing by the key
+        // A share of the wave more for each player past the first standing by the key
         int defenders = (int) level.players().stream()
                 .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator() && player.distanceToSqr(this) < HatchBalance.PLAYER_RANGE * HatchBalance.PLAYER_RANGE)
                 .count();

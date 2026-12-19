@@ -101,6 +101,57 @@ def block_items_without_register(source):
     return count
 
 
+GOAL_HEADER = re.compile(r"\bclass\s+\w+[^{;]*?\bextends\s+(?:\w+\s*\.\s*)*Goal\b[^{;]*\{")
+EVERY_TICK = re.compile(r"\bboolean\s+requiresUpdateEveryTick\s*\(\s*\)\s*\{\s*return\s+true\s*;")
+TICK_OPEN = re.compile(r"\bvoid\s+tick\s*\(\s*\)\s*\{")
+
+
+def body(source, start):
+    """The text of a block opened just before start, nested blocks included"""
+    depth = 1
+    for index in range(start, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start:index]
+    return source[start:]
+
+
+def opens_with_guard(code):
+    """Whether a method body's first statement is an if whose statement is a bare return"""
+    match = re.match(r"\s*if\s*\(", code)
+    if not match:
+        return False
+    depth, index = 1, match.end()
+    while index < len(code) and depth:
+        depth += {"(": 1, ")": -1}.get(code[index], 0)
+        index += 1
+    # A null check alone lets the extra tick act on a target already dead, so it doesn't count as a guard
+    only_null = re.fullmatch(r"\s*[\w.()]+\s*==\s*null\s*", code[match.end():index - 1])
+    return not only_null and re.match(r"\s*(?:\{\s*)?return\s*;", code[index:]) is not None
+
+
+def unguarded_every_tick_goals(source):
+    """How many goals ticked every tick open tick() with anything but a guard. Between the checks that would stop it, the
+    goal selector still ticks such a goal, so a tick() that steps a move on from where it ended starts it again"""
+    code = blank_comments_and_literals(source)
+    count = 0
+    for header in GOAL_HEADER.finditer(code):
+        members = body(code, header.end())
+        tick = TICK_OPEN.search(members)
+        if not EVERY_TICK.search(members) or not tick:
+            continue
+        line_start = source.rfind("\n", 0, header.end() + tick.start()) + 1
+        line_end = source.find("\n", header.end() + tick.start())
+        if "java_guard: ok" in source[line_start:line_end if line_end >= 0 else len(source)]:
+            continue
+        if not opens_with_guard(body(code, header.end() + tick.end())):
+            count += 1
+    return count
+
+
 def added(check, tool_input, text, after):
     """Whether the edit brought in a problem the file-wide check counts. An Edit is compared with the file before it,
     rebuilt by putting its new string back to the old one; a deletion, which leaves nothing to find, counts when what
@@ -116,7 +167,11 @@ def added(check, tool_input, text, after):
         starts = [match.start() for match in re.finditer(re.escape(new), after)]
         return any(check(after) > check(after[:start] + old + after[start + len(new):]) for start in starts)
     touched = text + old
-    return ("BlockItem" in touched or "registerBlocks" in touched) and check(after) > 0
+    if check is block_items_without_register:
+        return ("BlockItem" in touched or "registerBlocks" in touched) and check(after) > 0
+    # A goal's guard taken out leaves only its if and return in what was removed
+    return (any(word in touched for word in ("tick", "requiresUpdateEveryTick", "Goal")) or re.search(r"\bif\b[\s\S]*\breturn\b", old)) \
+        and check(after) > 0
 
 
 # Rules about a whole class, counted on the file as it stands after any edit and as it stood before, since an edit
@@ -124,6 +179,12 @@ def added(check, tool_input, text, after):
 # is reported when the edit adds to its count, so editing a file that already had one, such as a block's only item,
 # doesn't report it
 FILE_WIDE_BUGS = [
+    (unguarded_every_tick_goals,
+     "goal ticked every tick whose tick() doesn't open with a guard. On every other tick the goal selector ticks running "
+     "goals that ask for it without first asking canContinueToUse(), so tick() runs once more after its move ended: "
+     "stepping a counter on from 0 starts the move again past its cooldown, and it can chain for good, as the Dragoon's "
+     "kick and the Boulder's slam did. Open tick() with a guard such as if (kickTicks() == 0) return; or "
+     "if (!canContinueToUse()) return;. If an extra tick is harmless, end the tick() line with // java_guard: ok."),
     (block_items_without_register,
      "BlockItem subclass without registerBlocks. Every BlockItem registers itself as its block's item, so a second "
      "item for a block that already has one, such as a filled or upgraded variant, takes over block.asItem() and "

@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.common.content.research.DiscoveryPlaces;
 
 import java.util.Optional;
 
@@ -39,7 +40,24 @@ public class BiomeVisitTrigger extends SimpleCriterionTrigger<BiomeVisitTrigger.
             player.level().getBiome(player.blockPosition()).unwrapKey()
                     .map(key -> key.identifier())
                     .filter(biome -> biome.getNamespace().equals(MODID))
+                    .filter(biome -> standsIn(player, biome))
                     .ifPresent(biome -> VoidHeart.BIOME_VISIT_TRIGGER.trigger(player, biome));
+    }
+
+    /**
+     * Biome lookups blur across 4-block cells, so the biomes under the Daedalus answer a player standing on its floor, and the maze's answer one at the
+     * top of the Underway. Those are only counted where the visit discoveries place the player too.
+     */
+    private static boolean standsIn(ServerPlayer player, Identifier biome)
+    {
+        var path = biome.getPath();
+        var place = switch (path)
+        {
+            case "underway" -> DiscoveryPlaces.UNDERWAY;
+            case "atelier" -> DiscoveryPlaces.ATELIER;
+            default -> path.startsWith("daedalus_") ? DiscoveryPlaces.DAEDALUS : null;
+        };
+        return place == null || DiscoveryPlaces.at(player).contains(place);
     }
 
     public void trigger(ServerPlayer player, Identifier biome)

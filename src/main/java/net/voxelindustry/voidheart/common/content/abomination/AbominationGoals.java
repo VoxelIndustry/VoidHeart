@@ -213,6 +213,9 @@ final class AbominationGoals
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             if (body.level() instanceof ServerLevel level)
                 body.labour().tick(level);
         }
@@ -277,6 +280,9 @@ final class AbominationGoals
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             if (pasture == null || !(body.level() instanceof ServerLevel level))
                 return;
             body.getLookControl().setLookAt(pasture.getX() + 0.5, pasture.getY() + 0.5, pasture.getZ() + 0.5);
@@ -604,6 +610,9 @@ final class AbominationGoals
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             ticks++;
             if (ticks <= AbominationBalance.RAM_WINDUP)
             {

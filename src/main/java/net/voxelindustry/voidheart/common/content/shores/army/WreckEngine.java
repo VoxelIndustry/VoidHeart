@@ -308,7 +308,7 @@ public class WreckEngine extends ArmyMob
         }
 
         @Override
-        public void tick()
+        public void tick() // java_guard: ok, it only slams while heaving, which keeps it going
         {
             var target = getTarget();
             if (target != null && act() == HEAVING)
@@ -397,6 +397,9 @@ public class WreckEngine extends ArmyMob
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             var target = getTarget();
             if (target != null && act() == WINDING)
             {

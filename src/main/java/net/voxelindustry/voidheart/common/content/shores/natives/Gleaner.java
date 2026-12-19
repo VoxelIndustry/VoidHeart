@@ -415,6 +415,9 @@ public class Gleaner extends VoidMonster
         @Override
         public void tick()
         {
+            // Running goals tick between the checks that would stop them, so nothing may start once this goal is due to stop
+            if (!canContinueToUse())
+                return;
             left--;
             var ahead = position().add(Vec3.directionFromRotation(0, yBodyRot).scale(0.6));
             getLookControl().setLookAt(ahead.x, getY(), ahead.z);
