@@ -51,7 +51,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Putting the Void Armor on, wearing it and taking it off. A worn frame lives on its wearer, who keeps moving and fighting as themselves: the frame only
- * changes their size, speed, reach, jump and hit through attribute modifiers, put back every tick so they survive a relog. Holding sneak steps out, onto an
+ * changes their size, speed, reach, jump and hit through attribute modifiers, put back every tick so they survive a relog. Holding sneak standing still steps out, onto an
  * empty base if the wearer stands on one, otherwise leaving the frame parked where they stood. On a real death the frame goes back to the last base it
  * docked on.
  * <p>
@@ -87,6 +87,8 @@ public final class ArmorWear
 
     /** A step longer than this in one move is a correction or a teleport, not walking. */
     private static final double MOST_STEP = 2;
+    /** A step shorter than this is standing still, for holding sneak to step out. */
+    private static final double STILL_STEP = 0.01;
 
     /**
      * What the server keeps about a wearer between ticks and doesn't save.
@@ -457,8 +459,12 @@ public final class ArmorWear
             {
                 spend(player);
                 var wearer = wearer(player);
-                // Only held standing on something: in the air sneak sinks a flying wearer, and a fading lift is no place to open the frame
-                wearer.sneak = player.isShiftKeyDown() && player.onGround() && !player.getAbilities().flying ? wearer.sneak + 1 : 0;
+                // Only held standing on something: in the air sneak sinks a flying wearer, and a fading lift is no place to open the frame. Sneaking
+                // also crouches the frame, so it counts only standing still (onMoved starts it over) with room to stand: a crouch through a low
+                // passage never opens it
+                boolean holding = player.isShiftKeyDown() && player.onGround() && !player.getAbilities().flying
+                        && player.level().noCollision(player, wearerBox(player.position()));
+                wearer.sneak = holding ? wearer.sneak + 1 : 0;
                 if (wearer.sneak >= ArmorBalance.STEP_OUT_HOLD_TICKS)
                 {
                     wearer.sneak = 0;
@@ -624,6 +630,9 @@ public final class ArmorWear
         if (blocks > MOST_STEP)
             return;
         var wearer = wearer(player);
+        // Sneak held while crouching along is a crouch, not a wish to step out
+        if (blocks > STILL_STEP)
+            wearer.sneak = 0;
         wearer.owed += ArmorDrain.walking(blocks, player.isSprinting());
         // Heavy steps vent a puff of steam now and then, more often at a run
         if (player.isSprinting() && !limp(player))
