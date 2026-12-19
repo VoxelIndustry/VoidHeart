@@ -1,0 +1,20 @@
+{
+  "tier": 3,
+  "constellation": "travel",
+  "icon": "voidheart:reckoning_bag",
+  "insight_cost": 35,
+  "knowledge_cost": 5000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:hoard_bag"
+  ],
+  "hidden_until": [
+    "voidheart:officiants"
+  ],
+  "unlocks": [
+    "voidheart:reckoning_bag"
+  ],
+  "recipes": [
+    "voidheart:altar/reckoning_bag"
+  ]
+}
