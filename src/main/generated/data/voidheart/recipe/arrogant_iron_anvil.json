@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "voidheart:arrogant_iron_block",
+    "I": "voidheart:arrogant_iron_ingot"
+  },
+  "pattern": [
+    "BBB",
+    " I ",
+    "III"
+  ],
+  "result": {
+    "id": "voidheart:arrogant_iron_anvil"
+  }
+}

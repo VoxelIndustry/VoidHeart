@@ -39,6 +39,11 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         for (var block : java.util.List.of(MonasteryContent.GALLERY_PLANKS, MonasteryContent.GALLERY_BEAM, MonasteryContent.GALLERY_FENCE,
                 MonasteryContent.ICON_PANEL, MonasteryContent.BELL_YOKE))
             axeMineable.add(block.builtInRegistryHolder().key());
+        // The anvil menu and a falling anvil's blow both go by this tag
+        var anvils = builder(BlockTags.ANVIL).setReplace(false);
+        for (var anvil : java.util.List.of(VoidHeartBlocks.ARROGANT_IRON_ANVIL, VoidHeartBlocks.CHIPPED_ARROGANT_IRON_ANVIL, VoidHeartBlocks.DAMAGED_ARROGANT_IRON_ANVIL,
+                VoidHeartBlocks.SEETHING_STEEL_ANVIL, VoidHeartBlocks.CHIPPED_SEETHING_STEEL_ANVIL, VoidHeartBlocks.DAMAGED_SEETHING_STEEL_ANVIL))
+            anvils.add(anvil.builtInRegistryHolder().key());
         builder(BlockTags.WOODEN_FENCES).setReplace(false).add(MonasteryContent.GALLERY_FENCE.builtInRegistryHolder().key());
         builder(BlockTags.PLANKS).setReplace(false).add(MonasteryContent.GALLERY_PLANKS.builtInRegistryHolder().key());
         for (var timber : java.util.List.of(TheatreContent.STAGE_BOARDS, TheatreContent.STAGE_BOARD_STAIRS, TheatreContent.STAGE_BOARD_SLAB, TheatreContent.STAGE_TRAP,

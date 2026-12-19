@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "voidheart:block/damaged_seething_steel_anvil",
+      "y": 270
+    },
+    "facing=north": {
+      "model": "voidheart:block/damaged_seething_steel_anvil",
+      "y": 180
+    },
+    "facing=south": {
+      "model": "voidheart:block/damaged_seething_steel_anvil"
+    },
+    "facing=west": {
+      "model": "voidheart:block/damaged_seething_steel_anvil",
+      "y": 90
+    }
+  }
+}

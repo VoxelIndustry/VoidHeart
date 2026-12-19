@@ -133,6 +133,9 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
             this.dropSelf(block);
         this.add(VoidHeartBlocks.UNDERWAY_DOOR, this::createDoorTable);
 
+        for (var anvil : List.of(VoidHeartBlocks.ARROGANT_IRON_ANVIL, VoidHeartBlocks.CHIPPED_ARROGANT_IRON_ANVIL, VoidHeartBlocks.DAMAGED_ARROGANT_IRON_ANVIL,
+                VoidHeartBlocks.SEETHING_STEEL_ANVIL, VoidHeartBlocks.CHIPPED_SEETHING_STEEL_ANVIL, VoidHeartBlocks.DAMAGED_SEETHING_STEEL_ANVIL))
+            this.dropSelf(anvil);
         dropMetalFamily(VoidHeartBlocks.SEETHING_STEEL_BLOCK, VoidHeartBlocks.CUT_SEETHING_STEEL,
                 VoidHeartBlocks.CUT_SEETHING_STEEL_STAIRS, VoidHeartBlocks.CUT_SEETHING_STEEL_SLAB, VoidHeartBlocks.CUT_SEETHING_STEEL_WALL);
         dropMetalFamily(VoidHeartBlocks.COVETOUS_COPPER_BLOCK, VoidHeartBlocks.CUT_COVETOUS_COPPER,
