@@ -1074,6 +1074,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.WRAITH_PALL, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.LEVITATION_BELT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.hoard.HoardContent.HOARD_BAG, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.hoard.HoardContent.RECKONING_BAG, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(RuneContent.LESSER_SLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(RuneContent.GREATER_SLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(RuneContent.GRAVEN_TABLET, ModelTemplates.FLAT_ITEM);

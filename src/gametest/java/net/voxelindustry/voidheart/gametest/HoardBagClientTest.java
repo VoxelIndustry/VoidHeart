@@ -24,7 +24,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
 /**
  * The Hoard Bag: used in hand it opens its holder's hoard with no Fold near, the view closes once the bag leaves them, worn in its slot the bag key opens
- * it, and standing in the Underway teaches its blueprint.
+ * it, standing in the Underway teaches its blueprint, and a Reckoning Bag opens the hoard as a Reckoning, in hand or worn, closing once only a plain bag
+ * is left.
  */
 public class HoardBagClientTest implements FabricClientGameTest
 {
@@ -54,6 +55,7 @@ public class HoardBagClientTest implements FabricClientGameTest
             checkUsedInHand(context, server);
             checkClosesWithoutBag(context, server);
             checkKeyWhenWorn(context, server);
+            checkReckoningBag(context, server);
             checkUnderwayTeaches(context, server);
         }
     }
@@ -104,6 +106,33 @@ public class HoardBagClientTest implements FabricClientGameTest
         context.getInput().pressKey(InputConstants.KEY_B);
         context.waitFor(minecraft -> minecraft.gui.screen() instanceof HoardScreen, 40);
         expect(server.computeOnServer(minecraft -> player(minecraft).containerMenu instanceof HoardMenu), "The bag key should open the hoard on the server");
+        context.setScreen(() -> null);
+        context.waitTicks(5);
+    }
+
+    private static void checkReckoningBag(ClientGameTestContext context, TestServerContext server)
+    {
+        // In hand, with the plain bag still worn, it opens as a Reckoning
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(HoardContent.RECKONING_BAG)));
+        context.waitFor(minecraft -> minecraft.player.getMainHandItem().is(HoardContent.RECKONING_BAG), 40);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitFor(minecraft -> minecraft.gui.screen() instanceof HoardScreen screen && screen.getMenu().isWorks(), 40);
+        expect(server.computeOnServer(minecraft -> player(minecraft).containerMenu instanceof HoardMenu menu && menu.session() != null),
+                "The Reckoning Bag should open a Reckoning on the server");
+        context.waitTicks(10);
+        context.takeScreenshot("reckoning-bag-view");
+
+        // Only the plain bag left, the Reckoning closes
+        server.runOnServer(minecraft -> player(minecraft).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+        waitFor(context, server, 20, "The Reckoning should close once only a plain bag is on the player",
+                minecraft -> !(player(minecraft).containerMenu instanceof HoardMenu));
+        context.waitFor(minecraft -> !(minecraft.gui.screen() instanceof HoardScreen), 20);
+
+        // Worn in the bag's slot, the key opens it as a Reckoning
+        server.runOnServer(minecraft -> TrinketsApi.getAttachment(player(minecraft)).getInventory(SLOT).setItem(0, new ItemStack(HoardContent.RECKONING_BAG)));
+        context.waitFor(minecraft -> TrinketsApi.getAttachment(minecraft.player).getInventory(SLOT).getItem(0).is(HoardContent.RECKONING_BAG), 40);
+        context.getInput().pressKey(InputConstants.KEY_B);
+        context.waitFor(minecraft -> minecraft.gui.screen() instanceof HoardScreen screen && screen.getMenu().isWorks(), 40);
         context.setScreen(() -> null);
         context.waitTicks(5);
     }

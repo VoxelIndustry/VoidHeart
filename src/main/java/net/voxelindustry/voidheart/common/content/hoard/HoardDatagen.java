@@ -66,6 +66,10 @@ public final class HoardDatagen
         recipes.altar("hoard_bag", HoardContent.HOARD_BAG, net.minecraft.world.item.Items.LEATHER,
                 HoardContent.FOLD, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT,
                 VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.ENDER_SHARD, VoidHeartItems.ENDER_SHARD);
+        // The bag lined with a Memoriam Lens, which reckons as the table it would have been set in
+        recipes.altar("reckoning_bag", HoardContent.RECKONING_BAG, HoardContent.HOARD_BAG,
+                net.voxelindustry.voidheart.common.content.works.WorksContent.MEMORIAM_LENS, VoidHeartItems.MEMORIAM_SHARD, VoidHeartItems.MEMORIAM_SHARD,
+                VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.COVETOUS_COPPER_INGOT, VoidHeartItems.VOID_PEARL);
     }
 
     public static void loot(BlockLootSubProvider loot)

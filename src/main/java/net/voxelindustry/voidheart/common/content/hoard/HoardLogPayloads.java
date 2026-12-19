@@ -124,7 +124,7 @@ public final class HoardLogPayloads
 
         static void handle(Ask ask, ServerPlayNetworking.Context context)
         {
-            if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == ask.containerId())
+            if (context.player().containerMenu instanceof HoardMenu menu && menu.containerId == ask.containerId() && menu.log() != null)
                 menu.log().ask(ask.cursor().orElse(null));
         }
     }
