@@ -153,6 +153,7 @@ public class ModelsProvider extends FabricModelProvider
         registerPillar(VoidHeartBlocks.LEY_MENHIR);
         registerShroudGate();
         registerMausoleum();
+        registerSinAnvils();
 
         CrystalDatagen.bundleModels(generator);
         net.voxelindustry.voidheart.common.content.allicium.AlliciumDatagen.blockModels(generator);
@@ -993,6 +994,32 @@ public class ModelsProvider extends FabricModelProvider
         var skin = new TextureMapping().put(FLASK_SKIN, new Material(Identifier.fromNamespaceAndPath(MODID, "item/flask/" + BuiltInRegistries.ITEM.getKey(item).getPath())));
         var solid = ItemModelUtils.plainModel(template.create(item, skin, generator.modelOutput));
         generator.itemModelOutput.accept(item, ItemModelUtils.select(new DisplayContext(), solid, ItemModelUtils.when(ItemDisplayContext.GUI, flat)));
+    }
+
+    private static final TextureSlot ANVIL_BODY = TextureSlot.create("body");
+    private static final ModelTemplate SIN_ANVIL_TEMPLATE = new ModelTemplate(Optional.of(Identifier.withDefaultNamespace("block/template_anvil")), Optional.empty(),
+            TextureSlot.TOP, ANVIL_BODY, TextureSlot.PARTICLE);
+
+    /** Vanilla's anvil shape, its body and worn tops recast in each sin metal. */
+    private void registerSinAnvils()
+    {
+        registerSinAnvil(VoidHeartBlocks.ARROGANT_IRON_ANVIL, "arrogant_iron", "");
+        registerSinAnvil(VoidHeartBlocks.CHIPPED_ARROGANT_IRON_ANVIL, "arrogant_iron", "chipped_");
+        registerSinAnvil(VoidHeartBlocks.DAMAGED_ARROGANT_IRON_ANVIL, "arrogant_iron", "damaged_");
+        registerSinAnvil(VoidHeartBlocks.SEETHING_STEEL_ANVIL, "seething_steel", "");
+        registerSinAnvil(VoidHeartBlocks.CHIPPED_SEETHING_STEEL_ANVIL, "seething_steel", "chipped_");
+        registerSinAnvil(VoidHeartBlocks.DAMAGED_SEETHING_STEEL_ANVIL, "seething_steel", "damaged_");
+    }
+
+    private void registerSinAnvil(Block block, String metal, String wear)
+    {
+        var body = new Material(Identifier.fromNamespaceAndPath(MODID, "block/" + metal + "_anvil"));
+        var mapping = new TextureMapping()
+                .put(TextureSlot.TOP, new Material(Identifier.fromNamespaceAndPath(MODID, "block/" + wear + metal + "_anvil_top")))
+                .put(ANVIL_BODY, body)
+                .put(TextureSlot.PARTICLE, body);
+        var model = SIN_ANVIL_TEMPLATE.create(block, mapping, generator.modelOutput);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, plainVariant(model)).with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING_ALT));
     }
 
     @Override

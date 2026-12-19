@@ -67,6 +67,7 @@
     "MixinPlayerBloodWading",
     "MixinPlayerShieldingApparatus",
     "ExperienceOrbAccessor",
+    "MixinAvatarVoidArmor",
     "MixinPlayerVoidArmor",
     "MixinPlayerWallPassage",
     "MixinServerLevelWorldgenEntityId",
@@ -77,7 +78,8 @@
     "MixinStableLifecycle",
     "MixinThrownEnderpearlDungeon",
     "MixinThrownTridentVoidArmor",
-    "MixinThrownTridentSin"
+    "MixinThrownTridentSin",
+    "MixinAnvilBlockSinWear"
   ],
   "client": [
     "client.MixinParticleGroupStillAir",
@@ -152,7 +154,6 @@
     "client.MixinHumanoidModelKleinStaff",
     "client.MixinKeyboardInputSecondHeart",
     "client.MixinLocalPlayerJumpIntent",
-    "client.MixinLocalPlayerVoidArmor",
     "client.MixinLivingEntityRendererElite",
     "client.MixinLivingEntityRendererSecondHeart",
     "client.MixinFirstPersonHandsSecondHeart",

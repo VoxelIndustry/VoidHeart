@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "voidheart:arrogant_iron_anvil",
+    "voidheart:chipped_arrogant_iron_anvil",
+    "voidheart:damaged_arrogant_iron_anvil",
+    "voidheart:seething_steel_anvil",
+    "voidheart:chipped_seething_steel_anvil",
+    "voidheart:damaged_seething_steel_anvil"
+  ]
+}

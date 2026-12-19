@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.armor;
 
+import net.voxelindustry.voidheart.common.curse.VoidExposure;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
@@ -50,7 +51,7 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Putting the Void Armor on, wearing it and taking it off. A worn frame lives on its wearer, who keeps moving and fighting as themselves: the frame only
- * changes their size, speed, reach, jump and hit through attribute modifiers, put back every tick so they survive a relog. Holding sneak steps out, onto an
+ * changes their size, speed, reach, jump and hit through attribute modifiers, put back every tick so they survive a relog. Holding sneak standing still steps out, onto an
  * empty base if the wearer stands on one, otherwise leaving the frame parked where they stood. On a real death the frame goes back to the last base it
  * docked on.
  * <p>
@@ -86,6 +87,8 @@ public final class ArmorWear
 
     /** A step longer than this in one move is a correction or a teleport, not walking. */
     private static final double MOST_STEP = 2;
+    /** A step shorter than this is standing still, for holding sneak to step out. */
+    private static final double STILL_STEP = 0.01;
 
     /**
      * What the server keeps about a wearer between ticks and doesn't save.
@@ -100,6 +103,12 @@ public final class ArmorWear
         double owed;
         /** Blocks run since the last puff of steam. */
         double stride;
+        /** What the intakes have breathed in and not yet given the frame. */
+        double gathered;
+        /** What the intakes breathe a tick where the wearer last stood, read again each second. */
+        double intakeRate;
+        long   intakeReadAt = -20;
+        net.minecraft.resources.@Nullable ResourceKey<net.minecraft.world.level.Level> intakeLevel;
         long   writtenAt;
         LoadShedding.@Nullable Stage stage;
     }
@@ -450,8 +459,12 @@ public final class ArmorWear
             {
                 spend(player);
                 var wearer = wearer(player);
-                // Only held standing on something: in the air sneak sinks a flying wearer, and a fading lift is no place to open the frame
-                wearer.sneak = player.isShiftKeyDown() && player.onGround() && !player.getAbilities().flying ? wearer.sneak + 1 : 0;
+                // Only held standing on something: in the air sneak sinks a flying wearer, and a fading lift is no place to open the frame. Sneaking
+                // also crouches the frame, so it counts only standing still (onMoved starts it over) with room to stand: a crouch through a low
+                // passage never opens it
+                boolean holding = player.isShiftKeyDown() && player.onGround() && !player.getAbilities().flying
+                        && player.level().noCollision(player, wearerBox(player.position()));
+                wearer.sneak = holding ? wearer.sneak + 1 : 0;
                 if (wearer.sneak >= ArmorBalance.STEP_OUT_HOLD_TICKS)
                 {
                     wearer.sneak = 0;
@@ -504,6 +517,7 @@ public final class ArmorWear
     {
         var wearer = wearer(player);
         var load = load(player);
+        breathe(player, wearer);
         draw(player, ArmorDrain.perTick(load));
         if (load.limp())
             wearer.owed = 0;
@@ -521,6 +535,52 @@ public final class ArmorWear
         }
         else if (wearer.drawn != 0 && player.level().getGameTime() - wearer.writtenAt >= ArmorBalance.CHARGE_SYNC)
             writeBack(player);
+    }
+
+    /**
+     * Gives the frame what its void intakes breathed in this tick, more the denser the void where the wearer stands. A limp frame, or one that cut a
+     * module, banks it until it can wake it with room to spare. Nothing is breathed while a reactor's pulse stalls the frame, nor past a full charge.
+     */
+    private static void breathe(ServerPlayer player, Wearer wearer)
+    {
+        var worn = worn(player);
+        if (worn == null || player.hasEffect(VoidHeartEffects.VOID_STALL))
+            return;
+        var stats = VoidArmorItem.stats(worn.frame());
+        if (stats.intakes() == 0)
+        {
+            wearer.gathered = 0;
+            return;
+        }
+        long time = player.level().getGameTime();
+        // Read again at once on reaching another level, so the old depth's pace doesn't carry over
+        if (time - wearer.intakeReadAt >= 20 || wearer.intakeLevel != player.level().dimension())
+        {
+            wearer.intakeReadAt = time;
+            wearer.intakeLevel = player.level().dimension();
+            var depth = VoidExposure.depthAt(player);
+            wearer.intakeRate = VoidIntake.perTick(stats.intakes(), depth);
+            if (player.level() instanceof ServerLevel level && charge(player) < stats.capacity())
+            {
+                // Motes drawn into the frame's ribs, thicker the denser the void it breathes
+                int motes = (int) Math.round(stats.intakes() * VoidIntake.density(depth));
+                level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + player.getBbHeight() * 0.6, player.getZ(), motes,
+                        player.getBbWidth() * 0.6, 0.35, player.getBbWidth() * 0.6, 0.01);
+            }
+        }
+        long charge = charge(player);
+        long room = stats.capacity() - charge;
+        if (room <= 0)
+        {
+            wearer.gathered = 0;
+            return;
+        }
+        wearer.gathered += wearer.intakeRate;
+        long released = VoidIntake.released(wearer.gathered, charge, stats.capacity());
+        if (released <= 0)
+            return;
+        wearer.gathered -= released;
+        wearer.drawn -= Math.min(released, room);
     }
 
     private static void shedSound(ServerPlayer player, LoadShedding.Stage stage)
@@ -570,6 +630,9 @@ public final class ArmorWear
         if (blocks > MOST_STEP)
             return;
         var wearer = wearer(player);
+        // Sneak held while crouching along is a crouch, not a wish to step out
+        if (blocks > STILL_STEP)
+            wearer.sneak = 0;
         wearer.owed += ArmorDrain.walking(blocks, player.isSprinting());
         // Heavy steps vent a puff of steam now and then, more often at a run
         if (player.isSprinting() && !limp(player))

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/template_anvil",
+  "textures": {
+    "body": "voidheart:block/seething_steel_anvil",
+    "particle": "voidheart:block/seething_steel_anvil",
+    "top": "voidheart:block/chipped_seething_steel_anvil_top"
+  }
+}

@@ -162,6 +162,17 @@ public class RecipesProvider extends FabricRecipeProvider
                     .save(output);
         }
 
+        /** Laid out as vanilla's anvil is, in a sin metal's blocks and ingots. */
+        private void sinAnvil(Block anvil, Block metalBlock, Item ingot)
+        {
+            shaped(RecipeCategory.DECORATIONS, anvil)
+                    .pattern("BBB").pattern(" I ").pattern("III")
+                    .define('B', metalBlock)
+                    .define('I', ingot)
+                    .unlockedBy(getHasName(ingot), has(ingot))
+                    .save(output);
+        }
+
         private void inlaid(Block inlaid, Item metal)
         {
             shaped(RecipeCategory.BUILDING_BLOCKS, inlaid, 8)
@@ -267,6 +278,8 @@ public class RecipesProvider extends FabricRecipeProvider
             nineBlockStorageRecipes(RecipeCategory.MISC, VoidHeartItems.RAVENOUS_GOLD_INGOT, RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.RAVENOUS_GOLD_BLOCK);
             nineBlockStorageRecipes(RecipeCategory.MISC, VoidHeartItems.ARROGANT_IRON_INGOT, RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.ARROGANT_IRON_BLOCK);
             nineBlockStorageRecipes(RecipeCategory.MISC, VoidHeartItems.SEETHING_STEEL_INGOT, RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.SEETHING_STEEL_BLOCK);
+            sinAnvil(VoidHeartBlocks.ARROGANT_IRON_ANVIL, VoidHeartBlocks.ARROGANT_IRON_BLOCK, VoidHeartItems.ARROGANT_IRON_INGOT);
+            sinAnvil(VoidHeartBlocks.SEETHING_STEEL_ANVIL, VoidHeartBlocks.SEETHING_STEEL_BLOCK, VoidHeartItems.SEETHING_STEEL_INGOT);
             nineBlockStorageRecipes(RecipeCategory.MISC, VoidHeartItems.COVETOUS_COPPER_INGOT, RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.COVETOUS_COPPER_BLOCK);
             nineBlockStorageRecipes(RecipeCategory.MISC, VoidHeartItems.LISTLESS_LEAD_INGOT, RecipeCategory.BUILDING_BLOCKS, VoidHeartBlocks.LISTLESS_LEAD_BLOCK);
             // Spilled ore from the Salt Pits' carts gives nuggets, nine to an ingot
@@ -868,6 +881,10 @@ public class RecipesProvider extends FabricRecipeProvider
             armorModule(ArmorModule.ASSAULT_STAFF, RuneContent.RUNE_STAFF,
                     VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.SEETHING_STEEL_INGOT, VoidHeartItems.VOID_HARDENED_PLATE,
                     VoidHeartItems.MEMORIAM_SHARD, Items.GUNPOWDER, RuneContent.GRAVING_INK);
+            // A conduit draws its strength from the water round it; turned to the void and cased in plate, it breathes the frame's charge in
+            armorModule(ArmorModule.VOID_INTAKE, Items.CONDUIT,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_PEARL, VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
+                    VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD);
         }
 
         private void armorModule(ArmorModule module, ItemLike catalyst, ItemLike... ingredients)

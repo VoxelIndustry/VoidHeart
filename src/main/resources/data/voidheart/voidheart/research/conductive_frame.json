@@ -13,10 +13,12 @@
   ],
   "unlocks": [
     "voidheart:armor_arc_conductor",
-    "voidheart:armor_walking_pylon"
+    "voidheart:armor_walking_pylon",
+    "voidheart:armor_void_intake"
   ],
   "recipes": [
     "voidheart:altar/armor_arc_conductor",
-    "voidheart:altar/armor_walking_pylon"
+    "voidheart:altar/armor_walking_pylon",
+    "voidheart:altar/armor_void_intake"
   ]
 }

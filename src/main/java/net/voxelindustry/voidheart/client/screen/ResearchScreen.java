@@ -1088,6 +1088,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case "arc_targets" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ARC_TARGETS);
             case "pylon_radius" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.WALKING_PYLON_RADIUS);
             case "pylon_cost" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.WALKING_PYLON_DRAIN);
+            case "intake_rate" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.INTAKE_PER_TICK);
+            case "intake_depth" -> wholeNumber(1 + net.voxelindustry.voidheart.common.content.armor.ArmorBalance.INTAKE_DEPTH_BONUS);
+            case "intake_limit" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.INTAKE_LIMIT);
             case "rune_mount_drain" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.RUNE_DRAIN_PER_CHARGE);
             case "assault_discount" -> wholeNumber(Math.round(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ASSAULT_DISCOUNT * 100));
             case "assault_windup" -> wholeNumber(net.voxelindustry.voidheart.common.content.armor.ArmorBalance.ASSAULT_WINDUP);

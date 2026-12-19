@@ -102,12 +102,29 @@ public final class ArmorBalance
     /** Guess: about an iron sword's hit on each mob struck. */
     public static final float  ARC_DAMAGE         = 7;
     public static final int    ARC_COOLDOWN_TICKS = 20;
+    /** How many void intakes a frame takes. */
+    public static final int    INTAKE_LIMIT       = 3;
+    /** Guess: what one intake breathes in a tick out of the void's reach, a sixth of what the frame costs standing, so three never keep it standing. */
+    public static final double INTAKE_PER_TICK    = 2;
+    /**
+     * How much more an intake breathes at the deepest place in the void than out of it: its pace climbs with the depth's corruption ceiling, so three
+     * intakes at the deepest outbreathe a frame standing still, but never one fighting.
+     */
+    public static final double INTAKE_DEPTH_BONUS = 2;
+    /**
+     * Guess: what a limp frame's intakes bank before it stirs again, or a frame's before they wake a module it cut, a minute of standing, so it doesn't
+     * stir and fall back, nor the module flicker, every tick.
+     */
+    public static final long   INTAKE_RESTART     = STANDING_DRAIN * 1200;
     /** The walking pylon's field around its wearer. */
     public static final int    WALKING_PYLON_RADIUS = 6;
 
     public static final float  SCALE             = 1.5F;
     public static final double WEARER_WIDTH      = 0.6 * SCALE;
     public static final double WEARER_HEIGHT     = 1.8 * SCALE;
+    /** Before the frame's scale: crouched, it stands under 2 blocks, so it gets through the Underway's and most doorways' two-high passages. */
+    public static final float  CROUCH_HEIGHT     = 1.3F;
+    public static final float  CROUCH_EYE        = 1.1F;
     /** Added to vanilla's 0.6, so the frame walks up full blocks. */
     public static final double STEP_HEIGHT_BONUS = 0.4;
     public static final double SAFE_FALL_BONUS   = 3;
