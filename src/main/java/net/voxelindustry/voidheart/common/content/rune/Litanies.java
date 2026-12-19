@@ -100,16 +100,27 @@ public final class Litanies
         registries.lookup(REGISTRY).ifPresent(lookup -> lookup.listElements().forEach(entry -> found.put(entry.key().identifier(), entry.value())));
         arrangements = Map.copyOf(found);
         for (var clash : clashes(found))
-            LOGGER.warning("Litanies " + clash + " are one arrangement; only the first answers");
+            LOGGER.warning("Litanies " + clash + " hold the same glyphs; only the first answers");
+        for (var id : unjoined(found))
+            LOGGER.warning("Litany " + id + "'s touches leave some of its glyphs apart; laid as its page shows, it never answers");
     }
 
     /**
-     * Litanies sharing one arrangement, each group in the order they are matched, for warning of all but the first never answering.
+     * Litanies whose touches don't join all their glyphs, sorted, for warning that the arrangement their page shows and the table lays is no litany.
+     */
+    static List<Identifier> unjoined(Map<Identifier, Litany> litanies)
+    {
+        return litanies.entrySet().stream().filter(entry -> !entry.getValue().touchesJoinAll()).map(Map.Entry::getKey).sorted(Litanies::byId).toList();
+    }
+
+    /**
+     * Litanies holding the same glyphs, each group in the order they are matched, for warning of all but the first never answering: a rune answers by its
+     * glyphs alone, however they touch.
      */
     static List<List<Identifier>> clashes(Map<Identifier, Litany> litanies)
     {
-        var byArrangement = new java.util.LinkedHashMap<Litany, List<Identifier>>();
-        litanies.keySet().stream().sorted(Litanies::byId).forEach(id -> byArrangement.computeIfAbsent(litanies.get(id), any -> new java.util.ArrayList<>()).add(id));
+        var byArrangement = new java.util.LinkedHashMap<java.util.Set<Glyph>, List<Identifier>>();
+        litanies.keySet().stream().sorted(Litanies::byId).forEach(id -> byArrangement.computeIfAbsent(litanies.get(id).glyphs(), any -> new java.util.ArrayList<>()).add(id));
         return byArrangement.values().stream().filter(ids -> ids.size() > 1).toList();
     }
 
@@ -174,7 +185,7 @@ public final class Litanies
         var lookup = registries.lookup(REGISTRY);
         if (lookup.isEmpty())
             return null;
-        // In a fixed order, the mod's own first, so two addons' litanies of one arrangement always settle the same way
+        // In a fixed order, the mod's own first, so two addons' litanies of the same glyphs always settle the same way
         for (var entry : lookup.get().listElements().sorted(Litanies::byId).toList())
         {
             var id = entry.key().identifier();
