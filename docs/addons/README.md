@@ -220,6 +220,8 @@ A litany's arrangement is data, at `data/<modid>/voidheart/litany/<path>.json`:
 }
 ```
 
+A rune answers as the litany when it holds exactly its glyphs, triggers aside, all joined into one piece, on a slate of any size. `touches` is the arrangement its page shows and the Graving Table lays, a guide rather than a demand, so two litanies of the same glyphs clash and only the first answers.
+
 What it does is a `LitanyCast`, bound to the litany of the same id:
 
 ```java

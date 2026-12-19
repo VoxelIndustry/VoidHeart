@@ -53,16 +53,35 @@ class LitanyTest
     }
 
     @Test
-    void movingATemperToAnotherNeighbourBreaksTheMatch()
+    void movingATemperToAnotherNeighbourStillMatches()
     {
-        // Still now runs down the left edge, touching the Contravoid as well as the Burst
+        // Still now runs down the left edge, touching the Contravoid as well as the Burst: the glyphs are still one piece
         var moved = new Rune(SlateSize.GREATER, List.of(
                 new Placement(CONTRAVOID, 0, 0, 0),
                 new Placement(DEEP, 1, 0, 0),
                 new Placement(BURST, 1, 2, 0),
                 new Placement(STILL, 0, 2, 1)));
         assertThat(RuneGrammar.reads(moved, RuneCarrier.STAFF)).isTrue();
-        assertThat(KLEIN_LITANY.matches(moved)).isFalse();
+        assertThat(KLEIN_LITANY.matches(moved)).isTrue();
+    }
+
+    @Test
+    void aGlyphLyingApartBreaksTheMatch()
+    {
+        // On a Supreme slate the Still stands off in the far column, touching nothing
+        var apart = new Rune(SlateSize.SUPREME, List.of(
+                new Placement(CONTRAVOID, 0, 0, 0),
+                new Placement(DEEP, 1, 0, 0),
+                new Placement(BURST, 1, 2, 0),
+                new Placement(STILL, 5, 2, 1)));
+        assertThat(KLEIN_LITANY.matches(apart)).isFalse();
+    }
+
+    @Test
+    void aGlyphMissingBreaksTheMatch()
+    {
+        var missing = new Rune(SlateSize.GREATER, KLEIN_STAR.placements().subList(0, 3));
+        assertThat(KLEIN_LITANY.matches(missing)).isFalse();
     }
 
     @Test
