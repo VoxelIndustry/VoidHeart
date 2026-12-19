@@ -4,8 +4,11 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTeleportLock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -91,7 +94,7 @@ public class VoidKeyItem extends Item
                         player.sendOverlayMessage(Component.translatable(VoidHeart.MODID + ".void_key.not_your_pocket"));
                     return InteractionResult.FAIL;
                 }
-                setDoor(stack, world, pos);
+                setDoor(stack, (ServerLevel) world, pos, player);
             }
         }
         else if (state.getBlock() instanceof DoorBlock)
@@ -113,14 +116,17 @@ public class VoidKeyItem extends Item
         return !stack.has(VoidHeartDataComponents.DOOR_LINK);
     }
 
-    private void setDoor(ItemStack stack, Level world, BlockPos pos)
+    private void setDoor(ItemStack stack, ServerLevel world, BlockPos pos, Player player)
     {
-        VoidDoorTile door = (VoidDoorTile) world.getBlockEntity(pos);
-
-        if (door == null)
+        if (!(world.getBlockEntity(pos) instanceof VoidDoorTile door))
             return;
 
         stack.set(VoidHeartDataComponents.DOOR_LINK, new VoidHeartDataComponents.DoorLink(pos, door.getId()));
+
+        // The door's void breathes out up both halves as the key takes it in
+        world.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 40, 0.25, 0.6, 0.25, 0.05);
+        world.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1F, 0.7F);
+        player.sendOverlayMessage(Component.translatable(VoidHeart.MODID + ".void_key.bound"));
     }
 
     private void linkDoor(ItemStack stack, ServerLevel world, BlockPos pos, @Nullable Player player, net.minecraft.world.phys.Vec3 touch)
@@ -139,6 +145,8 @@ public class VoidKeyItem extends Item
         VoidDoorLinks.get(world.getServer()).link(GlobalPos.of(world.dimension(), pos), link.doorPos());
         DoorSights.scanSoon();
         DoorGuises.linked(world, pos, touch);
+        world.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1F, 0.5F);
+        world.playSound(null, pos, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, 0.25F, 1.6F);
 
         if (player != null)
             player.sendOverlayMessage(Component.translatable(VoidHeart.MODID + ".void_door_linked"));

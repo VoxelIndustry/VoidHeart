@@ -1272,6 +1272,7 @@
   "voidheart.void_door_missing": "The void door bound to this key no longer exists",
   "voidheart.rift_key.bound": "The key now opens onto this door",
   "voidheart.rift_key.not_your_pocket": "The key only binds to a void door of your own pocket",
+  "voidheart.void_key.bound": "The key is bound to this void door",
   "voidheart.void_key.not_your_pocket": "The key only binds to a void door of your own pocket",
   "voidheart.rift_key.in_pocket": "The key cannot open a rift inside the pockets",
   "voidheart.rift_key.door_missing": "The void door bound to this key no longer exists",
