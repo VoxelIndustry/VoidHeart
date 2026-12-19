@@ -41,9 +41,10 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
 
 /**
  * Inside the Void Armor, with every module fitted. The frame spends its charge standing, faster with its sights on, by the block walked and by the powered
- * jump, and its wearer doesn't tire from moving. Sneak neither crouches nor holds the wearer at an edge. The frame sinks in water and walks the bottom,
+ * jump, and its wearer doesn't tire from moving. Sneak crouches the frame low enough for a two-high tunnel, but never holds the wearer at an edge,
+ * and held still under the tunnel's roof never lets them out. The frame sinks in water and walks the bottom,
  * rides nothing, lies in no bed and won't glide, and its legs take a fall out of its battery. Run low, it cuts its spectral lens, night vision and
- * exoskeleton power in turn, then goes limp: very slow, no jump, no sprint. Holding sneak still lets the wearer out.
+ * exoskeleton power in turn, then goes limp: very slow, no jump, no sprint. Holding sneak standing still lets the wearer out.
  */
 public class VoidArmorBodyClientTest implements FabricClientGameTest
 {
@@ -83,7 +84,7 @@ public class VoidArmorBodyClientTest implements FabricClientGameTest
                 expect(Math.abs(speed - expectedSpeed) < 1.0E-6 && jump > 0.42, "Expected the wearer free to move once stepped in, speed " + speed + ", jump " + jump);
 
                 drains(context, server);
-                sneakNeitherCrouchesNorHolds(context, server);
+                sneakCrouchesThroughLowTunnels(context, server);
                 movingFeedsOnCharge(context, server);
                 sinksInWater(context, server);
                 ridesAndSleepsNowhere(context, server);
@@ -134,23 +135,54 @@ public class VoidArmorBodyClientTest implements FabricClientGameTest
     }
 
     /**
-     * Sneak held for less than it takes to step out walks the wearer over the edge of a pit, standing.
+     * Sneak crouches the frame under 2 blocks, so it walks a two-high, one-wide tunnel end to end; held still under the roof it stays on, since there is no
+     * room to stand. Sneak held for less than it takes to step out walks the wearer over the edge of a pit.
      */
-    private static void sneakNeitherCrouchesNorHolds(ClientGameTestContext context, TestServerContext server)
+    private static void sneakCrouchesThroughLowTunnels(ClientGameTestContext context, TestServerContext server)
     {
+        int z = -20;
+        server.runCommand("fill 20 " + FLAT_FEET + " " + (z - 1) + " 32 " + (FLAT_FEET + 2) + " " + (z + 1) + " stone");
+        server.runCommand("fill 20 " + FLAT_FEET + " " + z + " 32 " + (FLAT_FEET + 1) + " " + z + " air");
+        server.runCommand("tp @a 18.5 " + FLAT_FEET + " " + (z + 0.5) + " -90 0");
+        context.waitTicks(5);
+        context.getInput().holdKey(options -> options.keyShift);
+        context.waitTicks(3);
+        double height = context.computeOnClient(minecraft -> minecraft.player.getBoundingBox().getYsize());
+        boolean crouching = context.computeOnClient(minecraft -> minecraft.player.isCrouching());
+        var pose = server.computeOnServer(minecraft -> player(minecraft).getPose());
+        expect(crouching && pose == Pose.CROUCHING && height < 2, "Expected sneak to crouch the frame under 2 blocks, crouching " + crouching + ", pose " + pose
+                + ", height " + height);
+
+        context.getInput().holdKey(options -> options.keyUp);
+        waitFor(context, server, 400, "the crouched frame to reach the middle of the tunnel", minecraft -> player(minecraft).getX() > 26);
+        context.getInput().releaseKey(options -> options.keyUp);
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        context.waitTicks(ArmorBalance.STEP_OUT_HOLD_TICKS * 2);
+        context.takeScreenshot("void-armor-crouched-tunnel");
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+        expect(phase(server) == WornArmor.Phase.WORN, "Expected sneak held still under a low roof to keep the frame on, got " + phase(server));
+
+        context.getInput().releaseKey(options -> options.keyShift);
+        context.waitTicks(3);
+        var under = server.computeOnServer(minecraft -> player(minecraft).getPose());
+        expect(under == Pose.CROUCHING, "Expected the frame to stay crouched under a low roof with sneak let go, pose " + under);
+        context.getInput().holdKey(options -> options.keyUp);
+        waitFor(context, server, 400, "the frame to come out of the tunnel's far end", minecraft -> player(minecraft).getX() > 33.5);
+        context.getInput().releaseKey(options -> options.keyUp);
+        context.waitTicks(5);
+        var out = server.computeOnServer(minecraft -> player(minecraft).getPose());
+        expect(out == Pose.STANDING, "Expected the frame to stand again out of the tunnel, pose " + out);
+
         server.runCommand("fill 3 " + (FLAT_FEET - 3) + " -1 5 " + (FLAT_FEET - 1) + " 1 air");
-        server.runCommand("tp @a 2.5 " + FLAT_FEET + " 0.5 -90 0");
+        // Close to the edge: sneak now crouches the frame, so it walks under a block in the 10 ticks held
+        server.runCommand("tp @a 2.9 " + FLAT_FEET + " 0.5 -90 0");
         context.waitTicks(5);
         context.getInput().holdKey(options -> options.keyShift);
         context.getInput().holdKey(options -> options.keyUp);
-        context.waitTicks(6);
-        boolean crouching = context.computeOnClient(minecraft -> minecraft.player.isCrouching());
-        var pose = server.computeOnServer(minecraft -> player(minecraft).getPose());
-        context.waitTicks(4);
+        context.waitTicks(10);
         context.getInput().releaseKey(options -> options.keyUp);
         context.getInput().releaseKey(options -> options.keyShift);
         context.waitTicks(10);
-        expect(!crouching && pose == Pose.STANDING, "Expected sneak not to crouch the wearer, crouching " + crouching + ", pose " + pose);
         double y = server.computeOnServer(minecraft -> player(minecraft).getY());
         expect(y < FLAT_FEET - 1, "Expected sneak not to hold the wearer at the edge, feet at " + y);
         expect(phase(server) == WornArmor.Phase.WORN, "Expected a sneak shorter than the hold to keep the frame on, got " + phase(server));

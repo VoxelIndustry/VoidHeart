@@ -3,7 +3,6 @@ package net.voxelindustry.voidheart.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// A Void Armor wearer's sneak only counts toward stepping out, so it neither crouches nor holds them at an edge, and the frame can't glide or swim. Its
+// A Void Armor wearer's sneak crouches the frame low (MixinAvatarVoidArmor) but never holds them at an edge, and the frame can't glide or swim. Its
 // racks never drop with its wearer's inventory
 @Mixin(Player.class)
 public abstract class MixinPlayerVoidArmor
@@ -20,12 +19,6 @@ public abstract class MixinPlayerVoidArmor
     private boolean voidheart$noEdgeHold(boolean staying)
     {
         return staying && !ArmorWear.wearing((Player) (Object) this);
-    }
-
-    @ModifyReturnValue(method = "getDesiredPose", at = @At("RETURN"))
-    private Pose voidheart$noCrouch(Pose pose)
-    {
-        return pose == Pose.CROUCHING && ArmorWear.wearing((Player) (Object) this) ? Pose.STANDING : pose;
     }
 
     @ModifyReturnValue(method = "canGlide", at = @At("RETURN"))

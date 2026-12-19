@@ -122,6 +122,9 @@ public final class ArmorBalance
     public static final float  SCALE             = 1.5F;
     public static final double WEARER_WIDTH      = 0.6 * SCALE;
     public static final double WEARER_HEIGHT     = 1.8 * SCALE;
+    /** Before the frame's scale: crouched, it stands under 2 blocks, so it gets through the Underway's and most doorways' two-high passages. */
+    public static final float  CROUCH_HEIGHT     = 1.3F;
+    public static final float  CROUCH_EYE        = 1.1F;
     /** Added to vanilla's 0.6, so the frame walks up full blocks. */
     public static final double STEP_HEIGHT_BONUS = 0.4;
     public static final double SAFE_FALL_BONUS   = 3;
