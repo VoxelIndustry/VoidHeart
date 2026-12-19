@@ -64,11 +64,26 @@ public final class ChthonianContent
 
         for (var type : PIECES)
             CHTHONIAN_ARMOR.put(type, VoidHeartItems.registerItem("chthonian_" + type.getName(),
-                    properties -> new LoreItem(properties.humanoidArmor(CHTHONIAN, type).fireResistant().rarity(Rarity.RARE), MODID + ".chthonian_armor.lore")));
+                    properties -> new ChthonianArmorItem(properties.humanoidArmor(CHTHONIAN, type).fireResistant().rarity(Rarity.RARE))));
         for (var type : PIECES)
             FIRMAMENT_ARMOR.put(type, VoidHeartItems.registerItem("firmament_" + type.getName(),
                     properties -> new LoreItem(properties.humanoidArmor(FIRMAMENT, type).fireResistant().rarity(Rarity.EPIC)
                             .component(DataComponents.UNBREAKABLE, Unit.INSTANCE), MODID + ".firmament_armor.lore")));
+    }
+
+    /** Whether the stack is a Chthonian piece, which wears down to nothing and stays rather than break. */
+    public static boolean isChthonian(ItemStack stack)
+    {
+        return CHTHONIAN_ARMOR.containsValue(stack.getItem());
+    }
+
+    /**
+     * Whether the stack is a Chthonian piece worn to nothing. It guards nothing, as vanilla leaves a broken piece's attributes off its wearer, and its
+     * enchantments and rune sleep, until it is mended.
+     */
+    public static boolean wornOut(ItemStack stack)
+    {
+        return isChthonian(stack) && stack.isBroken();
     }
 
     /** Whether the stack is a Firmament piece. */

@@ -23,6 +23,8 @@ import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
@@ -48,7 +50,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * The armour past netherite. Salvaged Plating falls from Underway walkers only for a killer who knows Chthonian Armor, and always from a head unit. The
  * smithing table refuses the Chthonian Upgrade until it is studied, then raises netherite keeping its enchantments, name, trim and rune; the altar raises
- * Chthonian to Firmament the same way. Firmament never wears where Chthonian does, slows corruption by half as a set, feeds its rune in the void, and is
+ * Chthonian to Firmament the same way. A Chthonian piece worn to nothing stays on, guarding nothing until mended. Firmament never wears where Chthonian does, slows corruption by half as a set, feeds its rune in the void, and is
  * on its wearer again after death while a Chthonian piece drops. Armour stands show netherite, Chthonian and Firmament side by side.
  */
 public class ChthonianArmorClientTest implements FabricClientGameTest
@@ -83,6 +85,7 @@ public class ChthonianArmorClientTest implements FabricClientGameTest
                 salvage(server, true);
                 firmamentRite(server);
                 wear(context, server);
+                wornOut(context, server);
                 corruption(server);
                 runeFeed(context, server);
                 death(context, server);
@@ -234,6 +237,67 @@ public class ChthonianArmorClientTest implements FabricClientGameTest
                 player.setItemSlot(slot, ItemStack.EMPTY);
         });
         server.runCommand("difficulty peaceful");
+    }
+
+    /**
+     * A Chthonian piece worn to nothing stays on its wearer: blows land on it without taking it, it gives no armour, its Protection sleeps and its
+     * tooltip says so, and mended it guards again.
+     */
+    private static void wornOut(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("difficulty normal");
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var chest = new ItemStack(ChthonianContent.CHTHONIAN_ARMOR.get(ArmorType.CHESTPLATE));
+            chest.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.PROTECTION), 4);
+            chest.setDamageValue(chest.getMaxDamage() - 1);
+            player(minecraft).setItemSlot(EquipmentSlot.CHEST, chest);
+        });
+        context.waitTicks(2);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var player = player(minecraft);
+            expectGuards(level, player, true, "a Chthonian chestplate one blow from worn out");
+            var zombie = spawn(minecraft, EntityTypes.ZOMBIE, 3.5, FLAT_FEET, 0.5);
+            for (int blow = 0; blow < 3; blow++)
+            {
+                player.damageCooldownTime = 0;
+                player.hurtServer(level, level.damageSources().mobAttack(zombie), 3);
+            }
+            zombie.discard();
+            player.setHealth(player.getMaxHealth());
+            var chest = player.getItemBySlot(EquipmentSlot.CHEST);
+            expect(ChthonianContent.wornOut(chest), "Expected blows to wear the chestplate to nothing and leave it on, found " + chest + " at "
+                                                    + chest.getDamageValue() + " of " + chest.getMaxDamage());
+        });
+        context.waitTicks(2);
+        server.runOnServer(minecraft -> expectGuards(minecraft.overworld(), player(minecraft), false, "a worn-out Chthonian chestplate"));
+        var worn = Component.translatable(VoidHeart.MODID + ".chthonian_armor.worn_out").getString();
+        var told = context.computeOnClient(minecraft -> minecraft.player.getItemBySlot(EquipmentSlot.CHEST)
+                .getTooltipLines(Item.TooltipContext.of(minecraft.level), minecraft.player, TooltipFlag.NORMAL).stream().map(Component::getString).toList());
+        expect(told.contains(worn), "Expected a worn-out piece's tooltip to say so, says " + told);
+
+        server.runOnServer(minecraft -> player(minecraft).getItemBySlot(EquipmentSlot.CHEST).setDamageValue(0));
+        context.waitTicks(2);
+        server.runOnServer(minecraft ->
+        {
+            expectGuards(minecraft.overworld(), player(minecraft), true, "a mended Chthonian chestplate");
+            player(minecraft).setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        });
+        server.runCommand("difficulty peaceful");
+    }
+
+    private static void expectGuards(ServerLevel level, ServerPlayer player, boolean guards, String piece)
+    {
+        int armour = player.getArmorValue();
+        float protection = EnchantmentHelper.getDamageProtection(level, player, level.damageSources().generic());
+        if (guards)
+            expect(armour == ChthonianBalance.CHESTPLATE_ARMOR && protection > 0,
+                    "Expected " + piece + " to give its armour and Protection, gives " + armour + " armour and " + protection + " protection");
+        else
+            expect(armour == 0 && protection == 0, "Expected " + piece + " to give nothing, gives " + armour + " armour and " + protection + " protection");
     }
 
     /** The whole Firmament set halves what corruption climbs; without it the climb is whole. */

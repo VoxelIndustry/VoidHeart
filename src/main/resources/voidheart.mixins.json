@@ -18,6 +18,8 @@
     "MixinFoodPropertiesPickyEater",
     "MixinItemStackAppetiteSlot",
     "MixinItemStackTempered",
+    "MixinItemStackWornOut",
+    "MixinEnchantmentHelperWornOut",
     "MixinBlockBehaviourPathfinding",
     "MixinServerExplosionFiredamp",
     "MixinPlayerRuneFall",
