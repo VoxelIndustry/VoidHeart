@@ -6,8 +6,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -22,7 +25,9 @@ import net.voxelindustry.voidheart.common.content.rune.RuneHolders;
 import net.voxelindustry.voidheart.common.content.rune.SlateSize;
 import net.voxelindustry.voidheart.common.curse.Corruption;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
+import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
+import java.util.List;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.common.content.rune.Glyph.*;
@@ -55,6 +60,7 @@ public class ProfaneGlyphClientTest implements FabricClientGameTest
             taught(server);
             hunger(context, server);
             teeth(context, server);
+            bloodless(context, server);
             gullet(context, server);
             glut(context, server);
         }
@@ -108,6 +114,37 @@ public class ProfaneGlyphClientTest implements FabricClientGameTest
         castAt(context, server, 0.5, Y + 1.2, 3);
         expect(server.computeOnServer(minecraft -> living(minecraft, zombie).isOnFire()), "A toothed Fiery Touch should still set the zombie alight");
         expect(server.computeOnServer(minecraft -> living(minecraft, zombie).hasEffect(RuneContent.BLEEDING)), "Teeth should leave the zombie bleeding");
+        reset(context, server);
+    }
+
+    // (c') Nothing without blood bleeds, however toothed the wound
+
+    private static void bloodless(ClientGameTestContext context, TestServerContext server)
+    {
+        UUID golem = server.computeOnServer(minecraft ->
+        {
+            var spawned = spawn(minecraft, EntityTypes.IRON_GOLEM, 0.5, Y, 3);
+            spawned.setNoAi(true);
+            spawned.setPersistenceRequired();
+            return spawned.getUUID();
+        });
+        giveStaff(server, staffRune(FIERY, TOUCH, TEETH));
+        castAt(context, server, 0.5, Y + 1.2, 3);
+        expect(server.computeOnServer(minecraft -> living(minecraft, golem).isOnFire() || living(minecraft, golem).getHealth() < living(minecraft, golem).getMaxHealth()),
+                "A toothed Fiery Touch should still harm the iron golem");
+        expect(!server.computeOnServer(minecraft -> living(minecraft, golem).hasEffect(RuneContent.BLEEDING)), "An iron golem has no blood to bleed");
+        for (EntityType<? extends Mob> type : List.<EntityType<? extends Mob>>of(VoidHeartEntities.AUTOMATON, VoidHeartEntities.LEGIONARY, VoidHeartEntities.KERNACIAN_DRAGOON, VoidHeartEntities.VOID_SKELETON))
+        {
+            boolean bled = server.computeOnServer(minecraft ->
+            {
+                var spawned = spawn(minecraft, type, 4.5, Y, 6);
+                spawned.setNoAi(true);
+                boolean took = spawned.addEffect(new MobEffectInstance(RuneContent.BLEEDING, 100, 0));
+                spawned.discard();
+                return took;
+            });
+            expect(!bled, type.toShortString() + " has no blood to bleed");
+        }
         reset(context, server);
     }
 

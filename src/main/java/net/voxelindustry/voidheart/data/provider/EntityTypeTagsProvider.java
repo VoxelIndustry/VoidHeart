@@ -111,6 +111,23 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
         tag(VoidHeartTags.DEAF_TO_CHEWING).add(vanilla("warden")).add(vanilla("wither")).add(vanilla("ender_dragon")).addTag(VoidHeartTags.RUNE_BOSSES);
         // The same bosses stand fast against the spear blight's hole
         tag(ThrownBlightSpear.UNPULLABLE).addTag(HarvestWraith.UNHARVESTABLE);
+        // Nothing without blood bleeds: automatons, engines, statues and things of stone, glass, wood or wreck, bones and spirits
+        tag(VoidHeartTags.BLOODLESS, VOID_SKELETON, MALEFICENT_WISP, KERNACIAN_DRAGOON, KERNACIAN_MESS, CONDUCTOR, CRIER, DIVER, REGISTRAR, PENDULUM,
+                ARMORED_CONVOY, SENTINEL_EYE, TURRET_CUPOLA, EMBRASURE_GUN, AUTOMATON, TRIPWIRE, TURRET_WELL, SEARCHLIGHT, MANTLET, RAM_CART, SAPPER,
+                FITTER, STOKER, MARSHAL, GUNLAYER, SENTINEL_STATUE, FOREMAN, SANDCLAD, UNDERSTUDY, UNDERTOW, PEACOCK, WRECK_ENGINE, WRECKBOUND, BACKWASH,
+                KEEP_BALLISTA, KEEP_TURRET, KEEP_SIEGE_RAM, WYVERN, SENESCHAL, TREANT, HARVEST_WRAITH)
+                .addTag(VoidHeartTags.MOBS_CONSTRUCTS)
+                .addTag(VoidHeartTags.MOBS_WRAITHS)
+                .addOptionalTag(EntityTypeTags.SKELETONS)
+                .add(vanilla("iron_golem"))
+                .add(vanilla("snow_golem"))
+                .add(vanilla("copper_golem"))
+                .add(vanilla("creaking"))
+                .add(vanilla("shulker"))
+                .add(vanilla("blaze"))
+                .add(vanilla("breeze"))
+                .add(vanilla("vex"))
+                .add(vanilla("allay"));
         // What flies into the warp spear's hole without being a projectile
         tag(ThrownBlightSpear.SWALLOWED, WRECK_DEBRIS, BALLISTA_BOLT);
     }
