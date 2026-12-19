@@ -606,6 +606,10 @@ public class RecipesProvider extends FabricRecipeProvider
             offerAthanorRecipe("bulwark_elixir", new ItemStack(VoidHeartItems.BULWARK_ELIXIR), Items.GLASS_BOTTLE, 240,
                     Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.FIERY, 200),
                     VoidHeartItems.QUICKSILVER, VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.OBSIDIAN_SHARD);
+            // Black blood is its own base, so no other brew shares it
+            offerAthanorRecipe("clotting_draught", new ItemStack(VoidHeartItems.CLOTTING_DRAUGHT), VoidHeartItems.BLACK_BLOOD, 240,
+                    Map.of(EssenceRegistry.SUFFERING, 300),
+                    VoidHeartItems.QUICKSILVER, Items.GLISTERING_MELON_SLICE);
             offerAthanorRecipe("insight_elixir", new ItemStack(VoidHeartItems.INSIGHT_ELIXIR), Items.GLASS_BOTTLE, 240,
                     Map.of(EssenceRegistry.STILLNESS, 200, EssenceRegistry.FIERY, 200),
                     VoidHeartItems.QUICKSILVER, VoidHeartItems.WRIGGLING_BRAIN, Items.SPIDER_EYE);
@@ -885,6 +889,10 @@ public class RecipesProvider extends FabricRecipeProvider
             armorModule(ArmorModule.VOID_INTAKE, Items.CONDUIT,
                     VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_PEARL, VoidHeartItems.AZURIUM_SHARD, VoidHeartItems.AZURIUM_SHARD,
                     VoidHeartItems.RUBRUM_SHARD, VoidHeartItems.RUBRUM_SHARD);
+            // A netherite breastplate cut into hanging plates, wired to the battery with lead and steadied with Stillness so they give up charge, not ground
+            armorModule(ArmorModule.ABLATIVE_PLATING, Items.NETHERITE_CHESTPLATE,
+                    VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE, VoidHeartItems.VOID_HARDENED_PLATE,
+                    VoidHeartItems.LISTLESS_LEAD_INGOT, VoidHeartItems.LISTLESS_LEAD_INGOT);
         }
 
         private void armorModule(ArmorModule module, ItemLike catalyst, ItemLike... ingredients)

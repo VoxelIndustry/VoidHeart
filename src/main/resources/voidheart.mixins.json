@@ -65,6 +65,7 @@
     "MixinLivingEntitySnufferShade",
     "MixinLivingEntityBatonBeat",
     "MixinPlayerBloodWading",
+    "MixinPlayerClotting",
     "MixinPlayerShieldingApparatus",
     "ExperienceOrbAccessor",
     "MixinAvatarVoidArmor",

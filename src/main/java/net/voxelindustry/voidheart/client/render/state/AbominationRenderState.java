@@ -13,6 +13,8 @@ public class AbominationRenderState extends LivingEntityRenderState
     public float                       wingSpread;
     public boolean                     ramming;
     public float                       bristle;
+    /** How far its bellows' sacs balloon with a call, from 0 to 1. */
+    public float                       bellow;
     public int                         wounds;
     public int                         patched;
     /** The colour of each Graven Mark cut into its hide, oldest first, by its element. */

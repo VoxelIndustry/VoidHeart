@@ -133,6 +133,7 @@ public final class ArmorWear
         });
         ArcConductor.register();
         InertialAnchor.register();
+        AblativePlating.register();
         net.voxelindustry.voidheart.common.content.rune.AssaultStaff.register();
         ServerLivingEntityEvents.AFTER_DEATH.register(ArmorWear::onDeath);
         ServerLivingEntityEvents.AFTER_DAMAGE.register(ArmorWear::onHurt);

@@ -75,6 +75,7 @@ public final class AbominationContent
     public static Item ACRID_GLAND;
     public static Item UNLIDDED_EYE;
     public static Item WHORLED_COCHLEA;
+    public static Item BELLOWING_LARYNX;
     public static Item TARNISHED_SCUTE;
     public static Item KNITTED_FLESH;
     public static Item KNEADED_EARTH;
@@ -194,6 +195,7 @@ public final class AbominationContent
         UNLIDDED_EYE = VoidHeartItems.registerItem("unlidded_eye", properties -> new ReagentItem(properties, AbominationPart.EYES));
         WHORLED_COCHLEA = VoidHeartItems.registerItem("whorled_cochlea", properties -> new ReagentItem(properties, AbominationPart.EARS));
         TARNISHED_SCUTE = VoidHeartItems.registerItem("tarnished_scute", properties -> new ReagentItem(properties, AbominationPart.CARAPACE));
+        BELLOWING_LARYNX = VoidHeartItems.registerItem("bellowing_larynx", properties -> new ReagentItem(properties, AbominationPart.BELLOWS));
         KNITTED_FLESH = VoidHeartItems.registerItem("knitted_flesh", Item::new);
         KNEADED_EARTH = VoidHeartItems.registerItem("kneaded_earth", Item::new);
         VOID_CLOT = VoidHeartItems.registerItem("void_clot", Item::new);

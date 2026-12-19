@@ -108,7 +108,7 @@ public final class EliteMobs
     public static float modifyOutgoing(DamageSource source, float amount)
     {
         var attacker = source.getEntity();
-        return attacker != null && isElite(attacker) ? (float) (amount * DungeonBalance.ELITE_DAMAGE) : amount;
+        return attacker != null && isElite(attacker) ? DungeonBalance.eliteBlow(amount) : amount;
     }
 
     private static boolean beforeDamage(LivingEntity entity, DamageSource source, float amount)

@@ -42,7 +42,7 @@ final class AltarDraughts
         stillness(3_000, "azurium_spike", "fouled_azurium_spike", "armor_levitation",
                 "wrought_anchor", "armor_rune_mount", "armor_assault_staff");
         stillness(4_000, "deep_siphon", "rift_key", "boundless_vessel", "armor_inertial_anchor", "armor_walking_pylon", "reverse_field_fold",
-                "armor_void_intake");
+                "armor_void_intake", "armor_ablative_plating");
         // A veil woven wide enough to part the stone round a frame
         stillness(3_000, "wraith_pall");
         // What settles void energy into essence is primed with the first thing it settles into

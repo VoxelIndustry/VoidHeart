@@ -87,6 +87,7 @@ public final class VoidHeartSounds
     public static final SoundEvent ABOMINATION_BITE = register("entity.abomination.bite");
     public static final SoundEvent ABOMINATION_RAM  = register("entity.abomination.ram");
     public static final SoundEvent ABOMINATION_SPIT = register("entity.abomination.spit");
+    public static final SoundEvent ABOMINATION_BELLOW = register("entity.abomination.bellow");
     public static final MobSounds KERNACIAN_DRAGOON = mob("kernacian_dragoon");
     public static final MobSounds TREANT            = mob("treant");
     public static final MobSounds WRAITH_SCARAB     = mob("wraith_scarab");
@@ -299,6 +300,8 @@ public final class VoidHeartSounds
     public static final SoundEvent RUNE_BANNER_HURT      = register("entity.rune_banner.hurt");
     public static final SoundEvent RUNE_BANNER_BREAK     = register("entity.rune_banner.break");
     public static final SoundEvent RUNE_BANNER_WARD      = register("entity.rune_banner.ward");
+    public static final SoundEvent RUNE_BANNER_SNUFF     = register("entity.rune_banner.snuff");
+    public static final SoundEvent ABLATIVE_PLATING      = register("armor.ablative_plating");
     public static final MobSounds  NOVICE                = mob("novice");
     public static final SoundEvent NOVICE_MEND           = register("entity.novice.mend");
     public static final SoundEvent NOVICE_RUNE           = register("entity.novice.rune");

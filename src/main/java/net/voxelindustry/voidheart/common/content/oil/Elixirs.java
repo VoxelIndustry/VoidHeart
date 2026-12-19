@@ -69,6 +69,11 @@ public final class Elixirs
         return drink(properties, new MobEffectInstance(VoidHeartEffects.STILLWATER, STILLWATER_TICKS));
     }
 
+    public static Item.Properties clotting(Item.Properties properties)
+    {
+        return drink(properties, new MobEffectInstance(VoidHeartEffects.CLOTTING, Clotting.DRAUGHT_TICKS));
+    }
+
     public static Item.Properties bulwark(Item.Properties properties)
     {
         return drink(properties, new MobEffectInstance(MobEffects.ABSORPTION, BULWARK_TICKS, BULWARK_AMPLIFIER));

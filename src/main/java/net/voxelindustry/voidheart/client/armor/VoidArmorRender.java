@@ -40,7 +40,9 @@ public final class VoidArmorRender
     /** How far each band's breath trails the one above it, in radians. */
     private static final float BAND_LAG      = 0.85F;
     /** Each band's own pace, a little off the others', so they drift in and out of step. */
-    private static final float[] BAND_PACE   = { 1F, 0.97F, 1.04F, 0.93F, 1.06F, 0.99F, 0.95F, 1.02F };
+    private static final float[] BAND_PACE   = { 1F, 0.97F, 1.04F, 0.93F, 1.06F, 0.99F, 0.95F, 1.02F, 0.96F, 1F };
+    /** How lit the plating's seams sit beside the rest of the glow, so they read as a dull line until a plate pays. */
+    private static final float PLATING_REST  = 0.45F;
     private static final float BREATH_MILLIS = 3200;
     /** A living thing's renderer stands its model this far down from its pivot, so its feet meet the ground. */
     private static final float MODEL_DROP    = 1.501F;
@@ -106,8 +108,13 @@ public final class VoidArmorRender
         float beat = Util.getMillis() / BREATH_MILLIS * Mth.TWO_PI;
         for (int band = 0; band < glow.length; band++)
         {
+            if (band >= VoidArmorModel.PLATING && !look.platingLit())
+                continue;
+            if (band == VoidArmorModel.FLASH && look.platingFlash() <= 0)
+                continue;
             float breath = 1 - BREATH_DEPTH * (0.5F + 0.5F * Mth.sin(beat * BAND_PACE[band] - band * BAND_LAG));
-            float level = look.glow() * breath;
+            float level = band == VoidArmorModel.FLASH ? look.glow() * look.platingFlash()
+                          : look.glow() * breath * (band == VoidArmorModel.PLATING ? PLATING_REST : 1);
             collector.submitModel(glow[band], state, poseStack, GLOW_TYPE, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     ARGB.colorFromFloat(1, level, level, level), null, 0);
         }

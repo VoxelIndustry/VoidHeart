@@ -77,6 +77,8 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
     private final List<ModelPart> tubes;
     private final ModelPart rightCannon;
     private final ModelPart leftCannon;
+    /** The ablative plating's chest plate, then its right and left shoulder plates, as {@code PlatingPlate} numbers them. */
+    private final List<ModelPart> plates;
 
     /** The band of the frame this glow draws, or -1 for all of it. */
     private final int band;
@@ -119,6 +121,7 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
         tubes = List.of(body.getChild("tube_0"), body.getChild("tube_1"), body.getChild("tube_2"));
         rightCannon = rightArm.getChild("cannon");
         leftCannon = leftArm.getChild("cannon");
+        plates = List.of(rows.get(0).getChild("plating"), rightGuard.getChild("plating"), leftGuard.getChild("plating"));
     }
 
     public static LayerDefinition createLayer()
@@ -176,6 +179,7 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
         // Last, so the boxes before it keep their place in the skin
         assaultStaff(rightArm, skin, "right_arm", 1);
         assaultStaff(leftArm, skin, "left_arm", -1);
+        plating(body, rightArm, leftArm, skin);
         return new Built(mesh, skin);
     }
 
@@ -338,6 +342,21 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
         cannon.addOrReplaceChild("cell", box(skin, CubeListBuilder.create(), part, side, TUBE, -1.75F, 8.3F, 0.9F, 1.1F, 6.8F, 1.4F), PartPose.ZERO);
     }
 
+    // The ablative plating
+
+    /**
+     * A flat plate hung over the top chest row, so it rises with the row as the frame opens, and one laid over each shoulder guard's cap.
+     */
+    private static void plating(PartDefinition body, PartDefinition rightArm, PartDefinition leftArm, ArmorSkin skin)
+    {
+        body.getChild("row_0").addOrReplaceChild("plating",
+                skin.box(CubeListBuilder.create(), "body", Material.PLATING, -3.6F, 0.35F, -1.8F, 7.2F, 2.3F, 0.4F), PartPose.ZERO);
+        rightArm.getChild("guard").addOrReplaceChild("plating",
+                box(skin, CubeListBuilder.create(), "right_arm", 1, Material.PLATING, -3.5F, -1, -2.9F, 4.4F, 0.5F, 5.8F), PartPose.ZERO);
+        leftArm.getChild("guard").addOrReplaceChild("plating",
+                box(skin, CubeListBuilder.create(), "left_arm", -1, Material.PLATING, -3.5F, -1, -2.9F, 4.4F, 0.5F, 5.8F), PartPose.ZERO);
+    }
+
     // The legs
 
     private static CubeListBuilder leg(ArmorSkin skin, String part, int side)
@@ -425,6 +444,8 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
             piston.visible = look.exoskeleton() && !glow;
         for (int i = 0; i < tubes.size(); i++)
             tubes.get(i).visible = i < (glow ? look.litTubes() : look.tubes());
+        for (var plate : plates)
+            plate.visible = look.plating() && (!glow || look.platingLit());
 
         // Raised, the cannon takes the main arm's place and aims where the wearer looks; its recoil cell glows only as it winds up and fires
         boolean right = state.mainArm == HumanoidArm.RIGHT;
@@ -450,23 +471,25 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
         }
 
         if (band >= 0)
-            showBand();
+            showBand(look);
     }
 
     // The glow's bands
 
-    /** The helm, each chest row, the rest of the torso with the arms and battery tubes, the skirt, and the legs. */
-    public static final int HELM  = 0;
-    public static final int ROW   = 1;
-    public static final int TORSO = ROW + ROWS;
-    public static final int SKIRT = TORSO + 1;
-    public static final int LEGS  = SKIRT + 1;
-    public static final int BANDS = LEGS + 1;
+    /** The helm, each chest row, the rest of the torso with the arms and battery tubes, the skirt, the legs, the plating's seams and the plate flashing. */
+    public static final int HELM    = 0;
+    public static final int ROW     = 1;
+    public static final int TORSO   = ROW + ROWS;
+    public static final int SKIRT   = TORSO + 1;
+    public static final int LEGS    = SKIRT + 1;
+    public static final int PLATING = LEGS + 1;
+    public static final int FLASH   = PLATING + 1;
+    public static final int BANDS   = FLASH + 1;
 
     /**
      * Keeps only this glow's band of the frame, so each band can breathe on a beat of its own.
      */
-    private void showBand()
+    private void showBand(VoidArmorLook look)
     {
         head.visible = band == HELM;
         boolean torso = band == TORSO;
@@ -486,6 +509,30 @@ public class VoidArmorModel extends HumanoidModel<AvatarRenderState>
         leftArm.visible = torso;
         rightLeg.visible = band == LEGS;
         leftLeg.visible = band == LEGS;
+
+        // The plates' seams draw on their own, through the row and guards they hang from, and the struck one again as it flashes
+        boolean plating = band == PLATING || band == FLASH;
+        if (!plating)
+        {
+            for (var plate : plates)
+                plate.visible = false;
+            return;
+        }
+        body.visible = true;
+        body.skipDraw = true;
+        rows.getFirst().visible = true;
+        rows.getFirst().skipDraw = true;
+        rightArm.visible = true;
+        leftArm.visible = true;
+        rightArm.skipDraw = true;
+        leftArm.skipDraw = true;
+        rightGuard.skipDraw = true;
+        leftGuard.skipDraw = true;
+        rightCannon.visible = false;
+        leftCannon.visible = false;
+        if (band == FLASH)
+            for (int i = 0; i < plates.size(); i++)
+                plates.get(i).visible &= i == look.struckPlate();
     }
 
     /**

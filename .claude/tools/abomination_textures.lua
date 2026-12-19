@@ -17,7 +17,7 @@
 --   item/small_flesh_frame.png, small_earth_frame.png, small_metal_frame.png, listless_lead_nugget.png, hollow_femur.png,
 --        severed_chela.png, ghoul_jaw.png, alms_sac.png, clutching_hand.png, the medium and large frames, knitted_flesh.png,
 --        kneaded_earth.png, hooked_dactyl.png, fanned_cirrus.png, flitting_membrane.png, wraith_withers.png, knurled_horn.png,
---        barbed_elytron.png, acrid_gland.png, unlidded_eye.png, whorled_cochlea.png, tarnished_scute.png
+--        barbed_elytron.png, acrid_gland.png, unlidded_eye.png, whorled_cochlea.png, tarnished_scute.png, bellowing_larynx.png
 --   entity/acid_gob.png   a creature's spit in flight
 --   entity/abomination/<form>_quickened.png, <form>_ichor.png   each sheet with the bottled bloods' veins over HIDE and LIMB
 --   entity/abomination/ichor_glow.png   clear but for Ichor's veins, the glow pass laid over them
@@ -2739,6 +2739,30 @@ do
     img:drawPixel(6, 4, hex("#D4B888"))
   end)
   save(img, "item/tarnished_scute.png")
+end
+
+-- Bellowing larynx: a knot of pale cartilage, its glottis a dark slit, a red sac of throat membrane swelling off it and the windpipe leaving it
+-- at the lower left, ringed
+do
+  local CARTILAGE = ramp("#4A2E30", "#7A5052", "#A6787A", "#C8A0A0", "#E4C8C4")
+  local SAC = ramp("#3A0E14", "#5C1A22", "#7E2A30", "#A04048", "#C0606A")
+  local img = sdfItem({
+    { sd = function(x, y) return sdCircle(x, y, 8.2, 8.0, 3.6) end, mat = "cartilage" },
+    { sd = function(x, y) return sdCircle(x, y, 11.0, 4.8, 3.6) end, mat = "sac" },
+    { sd = function(x, y) return sdCapsule(x, y, 7.6, 9.6, 3.9, 13.6, 2.0, 1.6) end, mat = "cartilage" },
+  }, { cartilage = CARTILAGE, sac = SAC }, hex("#1E1012"), hex("#12080A"), function(img, solid)
+    -- The windpipe's rings across it
+    for _, p in ipairs({ { 6, 11 }, { 7, 10 }, { 5, 12 }, { 4, 13 } }) do
+      if solid(p[1], p[2]) and solid(p[1] - 1, p[2] - 1) then img:drawPixel(p[1] - 1, p[2] - 1, CARTILAGE[2]) end
+    end
+    for _, p in ipairs({ { 6, 12 }, { 4, 14 } }) do if solid(p[1], p[2]) then img:drawPixel(p[1], p[2], CARTILAGE[2]) end end
+    -- The glottis, and veins across the sac
+    for _, p in ipairs({ { 7, 8 }, { 8, 9 }, { 8, 10 } }) do img:drawPixel(p[1], p[2], hex("#2A1418")) end
+    for _, p in ipairs({ { 10, 3 }, { 11, 4 }, { 12, 5 }, { 11, 6 }, { 13, 4 } }) do if solid(p[1], p[2]) then img:drawPixel(p[1], p[2], SAC[2]) end end
+    img:drawPixel(10, 2, hex("#D8848C"))
+    img:drawPixel(6, 6, CARTILAGE[5])
+  end)
+  save(img, "item/bellowing_larynx.png")
 end
 
 -- The spit in flight: a gob of acid lit at its core, froth on it and a few flat steps of haze around, a texel to a world pixel

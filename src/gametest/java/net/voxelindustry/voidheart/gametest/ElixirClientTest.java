@@ -12,14 +12,16 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.Items;
 import net.voxelindustry.voidheart.common.content.depths.SmokerCycle;
 import net.voxelindustry.voidheart.common.content.mob.MalignantBoulder;
+import net.voxelindustry.voidheart.common.content.oil.Clotting;
 import net.voxelindustry.voidheart.common.content.oil.Elixirs;
+import net.voxelindustry.voidheart.common.curse.Corruption;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 
 /**
  * Each elixir is drunk with the use key and leaves its bottle: Ember Draught halves the Dragoon's void fire, Stillwater cools a smoker's jet to a
- * quarter, and Bulwark's absorption takes a whole Boulder slam.
+ * quarter, Bulwark's absorption takes a whole Boulder slam, and the Clotting Draught gives back a share of a blow while food heals nothing.
  */
 public class ElixirClientTest implements FabricClientGameTest
 {
@@ -30,6 +32,8 @@ public class ElixirClientTest implements FabricClientGameTest
      */
     private static final int DRINK_TICKS = 40;
     private static final float JET_HIT = 4;
+    private static final float CLOT_BLOW = 10;
+    private static final int   NATURAL_HEAL_WAIT = 60;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -69,6 +73,36 @@ public class ElixirClientTest implements FabricClientGameTest
                 player.hurtServer(level, player.damageSources().source(MalignantBoulder.DAMAGE, boulder), MalignantBoulder.SLAM_DAMAGE);
                 expect(player.getHealth() == player.getMaxHealth(), "Expected the absorption to take the whole slam, health is " + player.getHealth());
                 boulder.discard();
+            });
+
+            drink(context, server, "clotting_draught");
+            int corruptionBefore = server.computeOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                expect(player.hasEffect(VoidHeartEffects.CLOTTING), "Expected the Clotting Draught to give Clotting");
+                player.setAbsorptionAmount(0);
+                player.setHealth(player.getMaxHealth());
+                player.getFoodData().setFoodLevel(20);
+                int before = Corruption.get(player);
+                player.damageCooldownTime = 0;
+                player.hurtServer(minecraft.overworld(), player.damageSources().generic(), CLOT_BLOW);
+                return before;
+            });
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+            context.waitTicks(Clotting.FLOW_TICKS / 4);
+            context.takeScreenshot("elixir-clotting-drops");
+            context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+            // Past the flow, and long enough that full food would have healed if Clotting let it
+            context.waitTicks(Clotting.FLOW_TICKS + NATURAL_HEAL_WAIT);
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                float expected = player.getMaxHealth() - CLOT_BLOW + CLOT_BLOW * Clotting.share(0);
+                expect(Math.abs(player.getHealth() - expected) < 0.05F,
+                        "Expected " + Clotting.share(0) + " of the blow to clot back and food to heal nothing, health " + player.getHealth() + " not " + expected);
+                expect(Corruption.get(player) == corruptionBefore + Clotting.CORRUPTION_PER_CLOT,
+                        "Expected the clot to draw corruption, " + corruptionBefore + " -> " + Corruption.get(player));
+                player.setHealth(player.getMaxHealth());
             });
 
             context.getInput().pressKey(options -> options.keyInventory);

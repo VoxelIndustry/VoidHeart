@@ -1172,6 +1172,7 @@ public class ModelsProvider extends FabricModelProvider
         generateFlask(generator, VoidHeartItems.EMBER_DRAUGHT, "elixir");
         generateFlask(generator, VoidHeartItems.STILLWATER, "elixir");
         generateFlask(generator, VoidHeartItems.BULWARK_ELIXIR, "elixir");
+        generateFlask(generator, VoidHeartItems.CLOTTING_DRAUGHT, "elixir");
         generateFlask(generator, VoidHeartItems.INSIGHT_ELIXIR, "elixir");
         generateFlask(generator, VoidHeartItems.CLARITY_DRAUGHT, "elixir");
         generator.generateFlatItem(VoidHeartItems.VOID_VEIN, ModelTemplates.FLAT_ITEM);
@@ -1199,6 +1200,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(AbominationContent.ACRID_GLAND, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.UNLIDDED_EYE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.WHORLED_COCHLEA, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.BELLOWING_LARYNX, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.TARNISHED_SCUTE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.KNITTED_FLESH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.KNEADED_EARTH, ModelTemplates.FLAT_ITEM);

@@ -35,7 +35,9 @@ public enum ArmorModule implements StringRepresentable
     // A flak cannon that takes the arm's place: its barrels along the top, its breech dropping to the shoulder
     ASSAULT_STAFF(ComponentShape.of("###", "#.."), EnumSet.of(ArmorGridKind.LIMBS), null, true, 0xF0A35E),
     // A gill down the ribs that breathes the void in as charge; each one fitted breathes again, taking room a battery or an active module would have
-    VOID_INTAKE(ComponentShape.of("#", "#"), EnumSet.of(ArmorGridKind.CORE), null, ArmorBalance.INTAKE_LIMIT, 0x8F6BFF);
+    VOID_INTAKE(ComponentShape.of("#", "#"), EnumSet.of(ArmorGridKind.CORE), null, ArmorBalance.INTAKE_LIMIT, 0x8F6BFF),
+    // Plates hung over the chest and shoulders, as wide as a battery, so the charge it spends on blows is charge it doesn't hold
+    ABLATIVE_PLATING(ComponentShape.of("##", "##"), EnumSet.of(ArmorGridKind.CORE), null, true, 0x9A86B0);
 
     public static final Codec<ArmorModule> CODEC = StringRepresentable.fromEnum(ArmorModule::values);
 

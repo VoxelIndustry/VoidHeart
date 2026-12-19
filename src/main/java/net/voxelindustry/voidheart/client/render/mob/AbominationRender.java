@@ -290,6 +290,7 @@ public class AbominationRender extends MobRenderer<Abomination, AbominationRende
         state.attackTime = abomination.getSwingAnimation(partialTicks);
         state.wingSpread = abomination.wingSpread(partialTicks);
         state.ramming = abomination.isRamming();
+        state.bellow = abomination.bellow(partialTicks);
         state.wounds = Wounds.stage(abomination.getHealth(), abomination.getMaxHealth());
         state.patched = abomination.patched();
         state.graven = gravenColours(abomination);

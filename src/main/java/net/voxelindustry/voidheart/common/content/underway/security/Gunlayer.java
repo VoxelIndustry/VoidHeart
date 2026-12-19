@@ -14,6 +14,7 @@ import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -420,14 +421,14 @@ public class Gunlayer extends SecurityMob implements PartyBoss
         var source = damageSources().mobAttack(this);
         Vec3 end = flight.end();
         int legs = points.size() - 1;
-        Player struck = null;
+        LivingEntity struck = null;
         int glances = 0;
         for (int leg = 0; leg < legs && struck == null; leg++)
         {
             var from = points.get(leg);
             var to = points.get(leg + 1);
             double nearest = Double.MAX_VALUE;
-            for (var player : level.getEntitiesOfClass(Player.class, new AABB(from, to).inflate(1), EntitySelector.NO_CREATIVE_OR_SPECTATOR))
+            for (var player : UnderwayShots.bodiesIn(level, new AABB(from, to).inflate(1)))
             {
                 var hit = player.getBoundingBox().inflate(ROUND_WIDTH).clip(from, to);
                 if (hit.isPresent() && hit.get().distanceToSqr(from) < nearest)

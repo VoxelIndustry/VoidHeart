@@ -6,13 +6,13 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.voxelindustry.voidheart.client.render.state.RuneBannerRenderState;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /** A standard bearer's banner planted in the ground: {@link StandardModel#banner}'s pieces, the pole's foot sunk a little into the ground, its cloth stirring. */
-public class RuneBannerModel extends EntityModel<LivingEntityRenderState>
+public class RuneBannerModel extends EntityModel<RuneBannerRenderState>
 {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(Identifier.fromNamespaceAndPath(MODID, "rune_banner"), "main");
 
@@ -38,7 +38,7 @@ public class RuneBannerModel extends EntityModel<LivingEntityRenderState>
     }
 
     @Override
-    public void setupAnim(LivingEntityRenderState state)
+    public void setupAnim(RuneBannerRenderState state)
     {
         super.setupAnim(state);
         float lean = StandardModel.clothLean(state.ageInTicks, 0);
