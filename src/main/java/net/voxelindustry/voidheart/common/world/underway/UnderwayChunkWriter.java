@@ -18,6 +18,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.voxelindustry.voidheart.common.content.glebe.GlebeContent;
 import net.voxelindustry.voidheart.common.content.glebe.PlaceGrowth;
+import net.voxelindustry.voidheart.common.content.underway.UnderwayArrowSignBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayCrateBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayLockerBlock;
 import net.voxelindustry.voidheart.common.content.underway.UnderwayEmbrasureBlock;
@@ -110,7 +111,7 @@ public final class UnderwayChunkWriter
                     {
                         for (int x = 0; x < SECTION; x++)
                         {
-                            var state = state(canvas, minX + x, baseY + y, minZ + z, collapsed);
+                            var state = state(canvas, minX + x, baseY + y, minZ + z, collapsed, sealed, seed);
                             if (state == null)
                                 continue;
                             section.setBlockState(x, y, z, state, false);
@@ -158,7 +159,7 @@ public final class UnderwayChunkWriter
     }
 
     /** @return the block at a place of the canvas, or null for air */
-    private static BlockState state(UnderwayCanvas canvas, int x, int y, int z, boolean collapsed)
+    private static BlockState state(UnderwayCanvas canvas, int x, int y, int z, boolean collapsed, boolean sealed, long seed)
     {
         var material = canvas.get(x, y, z);
         return switch (material)
@@ -169,6 +170,8 @@ public final class UnderwayChunkWriter
                 if (prop != null)
                 {
                     var written = props[prop.ordinal() * FACING.length + canvas.propFacing(x, y, z)];
+                    if (prop == UnderwayProp.ARROW_SIGN)
+                        yield UnderwayArrowSignBlock.written(written, UnderwaySignGuide.at(seed, x, y, z));
                     // A fort's cell cases are armed, but not those the flood has reached
                     if (UnderwayCellBlock.isCell(prop) && isFlooded(canvas, x, y, z))
                         yield written.setValue(UnderwayCellBlock.ARMED, false);
@@ -206,7 +209,13 @@ public final class UnderwayChunkWriter
                 int row = canvas.get(x, y - 1, z) != UnderwayMaterial.SURGE_DOOR ? 0 : canvas.get(x, y - 2, z) != UnderwayMaterial.SURGE_DOOR ? 1 : 2;
                 yield surgeDoors[facing * 2 + (canvas.surgeSweepsClockwise(x, y, z) ? 1 : 0)].setValue(UnderwaySurgeDoorBlock.LEAF, right ? 1 : 0).setValue(UnderwaySurgeDoorBlock.ROW, row);
             }
-            case MOSAIC -> mosaic[canvas.mosaicTile(x, y, z) * 2 + (canvas.isMosaicChipped(x, y, z) ? 1 : 0)];
+            case MOSAIC ->
+            {
+                int tile = canvas.mosaicTile(x, y, z);
+                var written = mosaic[tile * 2 + (canvas.isMosaicChipped(x, y, z) ? 1 : 0)];
+                // The faithful left their ink on the way through: still wet where the fort was sealed, dried and worn where it fell
+                yield MosaicDoor.holdsTile(tile) ? written.setValue(UnderwayMosaicBlock.INK, sealed ? UnderwayMosaicBlock.Ink.FRESH : UnderwayMosaicBlock.Ink.FADED) : written;
+            }
             case EMBRASURE ->
             {
                 boolean alongX = canvas.get(x - 1, y, z).isOpen() || canvas.get(x + 1, y, z).isOpen();

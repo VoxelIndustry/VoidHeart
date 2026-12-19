@@ -25,6 +25,14 @@ public record MosaicDoor(BlockPos origin, Direction facing)
     public static final int BOTTOM_ROW = UnderwayTemple.ROWS;
     public static final int ROWS = BOTTOM_ROW - TOP_ROW + 1;
 
+    /** @return whether a tile of the picture, counted row by row from its top left, lies in the door */
+    public static boolean holdsTile(int tile)
+    {
+        int column = tile % UnderwayTemple.COLUMNS;
+        int row = tile / UnderwayTemple.COLUMNS;
+        return column >= FIRST_COLUMN && column < FIRST_COLUMN + COLUMNS && row >= TOP_ROW && row < UnderwayTemple.ROWS;
+    }
+
     /**
      * Finds the mosaic around a block of it, or of the wall just below it, seen from the side it shows.
      *

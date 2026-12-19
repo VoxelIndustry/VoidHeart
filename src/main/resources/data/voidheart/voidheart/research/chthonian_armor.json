@@ -1,0 +1,28 @@
+{
+  "tier": 3,
+  "constellation": "artifices",
+  "icon": "voidheart:chthonian_chestplate",
+  "insight_cost": 34,
+  "knowledge_cost": 8000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:warding_lattice"
+  ],
+  "blueprint": "voidheart:chthonian_armor",
+  "unlocks": [
+    "voidheart:chthonian_helmet",
+    "voidheart:chthonian_chestplate",
+    "voidheart:chthonian_leggings",
+    "voidheart:chthonian_boots",
+    "voidheart:chthonian_plate",
+    "voidheart:chthonian_upgrade_smithing_template"
+  ],
+  "recipes": [
+    "voidheart:altar/chthonian_upgrade_smithing_template",
+    "voidheart:shatterforge/chthonian_plate",
+    "voidheart:chthonian_helmet_smithing",
+    "voidheart:chthonian_chestplate_smithing",
+    "voidheart:chthonian_leggings_smithing",
+    "voidheart:chthonian_boots_smithing"
+  ]
+}

@@ -35,7 +35,8 @@ import java.util.UUID;
  */
 public class Standard extends ArmyMob
 {
-    private static final EntityDataAccessor<Byte> DATA_BANNER = SynchedEntityData.defineId(Standard.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte>    DATA_BANNER  = SynchedEntityData.defineId(Standard.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> DATA_SNUFFED = SynchedEntityData.defineId(Standard.class, EntityDataSerializers.BOOLEAN);
 
     public static final byte CARRIED = 0, PLANTED = 1, LOST = 2;
 
@@ -81,6 +82,7 @@ public class Standard extends ArmyMob
     {
         super.defineSynchedData(builder);
         builder.define(DATA_BANNER, CARRIED);
+        builder.define(DATA_SNUFFED, false);
     }
 
     @Override
@@ -104,6 +106,12 @@ public class Standard extends ArmyMob
         return bannerState() == CARRIED;
     }
 
+    /** Whether a Covenant Banner has snuffed the banner it carries. */
+    public boolean bannerSnuffed()
+    {
+        return entityData.get(DATA_SNUFFED);
+    }
+
     /** Its banner standing planted, or null if it carries it or lost it. */
     public @Nullable RuneBanner plantedBanner(ServerLevel level)
     {
@@ -114,6 +122,8 @@ public class Standard extends ArmyMob
     protected void customServerAiStep(ServerLevel level)
     {
         super.customServerAiStep(level);
+        if (tickCount % RuneBanner.SNUFF_CHECK_TICKS == 0)
+            entityData.set(DATA_SNUFFED, carriesBanner() && RuneBanner.snuffedAt(level, position().add(0, RUNE_HEIGHT, 0), bannerSnuffed()));
         var target = getTarget();
         if (target != null)
             lastFight = level.getGameTime();

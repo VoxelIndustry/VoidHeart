@@ -38,6 +38,8 @@ public final class SectionState
     private CrystalHabit cellHabit = CrystalHabit.NONE;
     private Wake wake = Wake.NONE;
     private int alarm;
+    // How long a blown fuse keeps its board dead
+    private int blown;
     private final Set<Integer> destroyed = new TreeSet<>();
     // The wrecks already stripped for their rubrum, once the section was secured
     private final Set<Integer> stripped = new TreeSet<>();
@@ -110,10 +112,43 @@ public final class SectionState
         return List.copyOf(destroyed);
     }
 
-    /** @return whether a cell with charge left powers it */
+    /** @return whether a cell with charge left powers it, its fuse whole */
     public boolean isLive()
     {
-        return cell && charge > 0;
+        return cell && charge > 0 && blown == 0;
+    }
+
+    /** @return whether a blown fuse holds its board dead */
+    public boolean isBlown()
+    {
+        return blown > 0;
+    }
+
+    public int blown()
+    {
+        return blown;
+    }
+
+    /**
+     * Blows its board out for a while: the alarm and lockdown drop and nothing it powers runs, the cell left as it was. What woke stays awake.
+     *
+     * @return whether it blew, which a board already blown doesn't
+     */
+    public boolean blow(int ticks)
+    {
+        if (blown > 0 || ticks <= 0)
+            return false;
+        blown = ticks;
+        alarm = 0;
+        return true;
+    }
+
+    /** @return whether the board just came back */
+    public boolean tickBlown()
+    {
+        if (blown == 0)
+            return false;
+        return --blown == 0;
     }
 
     /** Sets a cell in its cabinet. With any charge in it the whole section wakes, for good. */
@@ -127,10 +162,12 @@ public final class SectionState
         cell = true;
         charge = Math.max(0, cellCharge);
         cellHabit = habit;
-        if (isLive())
+        // A cell set in while the board is blown still wakes everything, but a dead board sounds nothing
+        if (charge > 0)
         {
             wake = Wake.ALL;
-            alarm = SecurityBalance.ALARM_TICKS;
+            if (blown == 0)
+                alarm = SecurityBalance.ALARM_TICKS;
         }
     }
 
@@ -166,9 +203,11 @@ public final class SectionState
         return charge == 0;
     }
 
-    /** Sounds the alarm: without power it wakes the emergency circuit, and it never puts anything back to sleep. */
+    /** Sounds the alarm: without power it wakes the emergency circuit, and it never puts anything back to sleep. A blown board sounds nothing. */
     public void raiseAlarm()
     {
+        if (blown > 0)
+            return;
         alarm = SecurityBalance.ALARM_TICKS;
         if (wake == Wake.NONE)
             wake = Wake.POST;
@@ -262,6 +301,6 @@ public final class SectionState
     /** @return whether it holds nothing worth saving */
     public boolean isBlank()
     {
-        return !cell && wake == Wake.NONE && alarm == 0 && destroyed.isEmpty() && party.isBlank();
+        return !cell && wake == Wake.NONE && alarm == 0 && blown == 0 && destroyed.isEmpty() && party.isBlank();
     }
 }

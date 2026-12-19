@@ -189,7 +189,7 @@ public final class HoardPayloads
         {
             var player = context.player();
             if (HoardBagItem.wearing(player) && !(player.containerMenu instanceof HoardMenu))
-                HoardBagItem.open(player);
+                HoardBagItem.open(player, HoardBagItem.wearing(player, true));
         }
     }
 

@@ -37,7 +37,9 @@ public final class ArmorSkin
         LENS_APPARATUS,
         VENT,
         TUBE,
-        PISTON;
+        PISTON,
+        /** The ablative plating: the plates' dark metal, cut across by a seam that glows a dull violet while it can pay. */
+        PLATING;
 
         public String key()
         {

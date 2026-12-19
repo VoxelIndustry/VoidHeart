@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.armor.AblativePlating;
 import net.voxelindustry.voidheart.common.content.armor.ArcConductor;
 import net.voxelindustry.voidheart.common.content.armor.ArmorBalance;
 import net.voxelindustry.voidheart.common.content.armor.ArmorGrids;
@@ -21,7 +22,9 @@ import net.voxelindustry.voidheart.common.content.armor.ArmorGrids.Placement;
 import net.voxelindustry.voidheart.common.content.armor.ArmorModule;
 import net.voxelindustry.voidheart.common.content.armor.ArmorWear;
 import net.voxelindustry.voidheart.common.content.armor.InertialAnchor;
+import net.voxelindustry.voidheart.common.content.armor.PlatingPlate;
 import net.voxelindustry.voidheart.common.content.armor.VoidArmorContent;
+import net.voxelindustry.voidheart.common.content.armor.VoidArmorItem;
 import net.voxelindustry.voidheart.common.content.armor.WornArmor;
 import net.voxelindustry.voidheart.common.content.mob.DragoonAdaptation;
 import net.voxelindustry.voidheart.common.content.mob.KernacianDragoon;
@@ -50,12 +53,15 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.waitFor;
  * a blast that throws a husk beside it, paying for each, and shows a ripple at its feet. The arc, thrown from the hotbar at the first of six husks in a
  * row, strikes five of them at once and not the sixth, costs its charge, waits out its cooldown, throws nothing at the empty sky, and is magic to the
  * Kernacian Dragoon. The walking pylon, switched on from the hotbar, runs a void furnace beside its wearer from the frame's charge, which a frame's base
- * can't draw on, and stops when switched off. Captures show the arc forming and breaking, a sweep around it held still, the ripple and the field's ring.
+ * can't draw on, and stops when switched off. The ablative plating pays for a heavy blow past its threshold, flashing the plate on the side it came from,
+ * lets a light one through and pays nothing once the frame has shed it. Captures show the arc forming and breaking, a sweep around it held still, the ripple and the field's ring.
  */
 public class VoidArmorLateModulesClientTest implements FabricClientGameTest
 {
     private static final Vec3     STAND   = new Vec3(0.5, FLAT_FEET, 0.5);
     private static final BlockPos FURNACE = new BlockPos(3, FLAT_FEET, -2);
+    private static final float    HEAVY_BLOW = 16;
+    private static final float    LIGHT_BLOW = 4;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -78,6 +84,7 @@ public class VoidArmorLateModulesClientTest implements FabricClientGameTest
 
             stepIn(context, server);
             anchorHolds(context, server);
+            platingPays(context, server);
             arcStrikes(context, server);
             pylonRuns(context, server);
             clearScene(server);
@@ -96,9 +103,11 @@ public class VoidArmorLateModulesClientTest implements FabricClientGameTest
                 .with(LIMBS, new Placement(ArmorModule.INERTIAL_ANCHOR, 0, 3, 0))
                 .with(LIMBS, new Placement(ArmorModule.ARC_CONDUCTOR, 2, 0, 0))
                 .with(CORE, new Placement(ArmorModule.BATTERY_CELL, 0, 0, 0))
-                .with(CORE, new Placement(ArmorModule.WALKING_PYLON, 1, 3, 0));
+                .with(CORE, new Placement(ArmorModule.WALKING_PYLON, 1, 3, 0))
+                .with(CORE, new Placement(ArmorModule.ABLATIVE_PLATING, 3, 0, 0));
         var stats = grids.stats();
-        expect(stats.inertialAnchor() && stats.arcConductor() && stats.walkingPylon() && stats.exoskeletons() == 1 && stats.batteries() == 1,
+        expect(stats.inertialAnchor() && stats.arcConductor() && stats.walkingPylon() && stats.ablativePlating() && stats.exoskeletons() == 1
+               && stats.batteries() == 1,
                 "The test frame should hold every module, holds " + stats);
         var frame = new ItemStack(VoidArmorContent.VOID_ARMOR);
         frame.set(VoidArmorContent.ARMOR_GRIDS, grids);
@@ -154,6 +163,81 @@ public class VoidArmorLateModulesClientTest implements FabricClientGameTest
         server.runCommand("kill @e[type=husk]");
         server.runCommand("kill @e[type=pig]");
         server.runCommand("kill @e[type=item]");
+    }
+
+    // The ablative plating
+
+    private static void platingPays(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("difficulty normal");
+        var husk = server.computeOnServer(minecraft -> husk(minecraft, new Vec3(-3.5, FLAT_FEET, 0.5)).getId());
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        hideGui(context, true);
+
+        // A heavy blow from the frame's right: the wearer takes the threshold, the battery the rest, and the right shoulder's plate takes it
+        var heavy = server.computeOnServer(minecraft -> blow(minecraft, husk, HEAVY_BLOW));
+        expect(Math.abs(heavy[0] - ArmorBalance.PLATING_THRESHOLD) < 0.01F, "The plating should leave the wearer its threshold, took " + heavy[0]);
+        long paid = (long) heavy[1];
+        long expected = (long) ((HEAVY_BLOW - ArmorBalance.PLATING_THRESHOLD) * ArmorBalance.PLATING_DRAIN_PER_POINT);
+        expect(paid >= expected && paid <= expected + ArmorBalance.ANCHOR_HOLD_DRAIN, "The plating should pay " + expected + " for the blow, paid " + paid);
+        int plate = server.computeOnServer(minecraft -> player(minecraft).getAttached(AblativePlating.STRUCK).plate());
+        expect(plate == PlatingPlate.RIGHT_SHOULDER, "A blow from the right should strike the right shoulder's plate, struck " + plate);
+        context.waitFor(minecraft ->
+        {
+            var struck = minecraft.player.getAttached(AblativePlating.STRUCK);
+            return struck != null && struck.plate() == PlatingPlate.RIGHT_SHOULDER;
+        }, 20);
+
+        // A light blow costs nothing
+        var light = server.computeOnServer(minecraft -> blow(minecraft, husk, LIGHT_BLOW));
+        expect(Math.abs(light[0] - LIGHT_BLOW) < 0.01F && light[1] <= ArmorBalance.ANCHOR_HOLD_DRAIN,
+                "A blow under the threshold should pass the plating whole and cost it nothing, took " + light[0] + " and " + light[1]);
+
+        // Run low enough that the frame has shed its exoskeleton power, the plating pays nothing more
+        long full = charge(server);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            ArmorWear.setCharge(player, (long) (VoidArmorItem.stats(ArmorWear.worn(player).frame()).capacity() * (ArmorBalance.SHED_EXOSKELETON - 0.01)));
+        });
+        var shed = server.computeOnServer(minecraft -> blow(minecraft, husk, HEAVY_BLOW));
+        expect(Math.abs(shed[0] - HEAVY_BLOW) < 0.01F && shed[1] == 0, "Shed plating should let a blow through whole, took " + shed[0] + " and " + shed[1]);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            ArmorWear.setCharge(player, full);
+            player.setHealth(player.getMaxHealth());
+            player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 20 * 60 * 5, 4));
+        });
+        server.runCommand("kill @e[type=husk]");
+
+        // Once the blows have settled, the plates at rest and the chest's flashing, shown without a blow's red
+        context.waitTicks(40);
+        context.takeScreenshot("void-armor-plating-rest");
+        server.runOnServer(minecraft -> player(minecraft).setAttached(AblativePlating.STRUCK,
+                new AblativePlating.Struck(minecraft.overworld().getGameTime(), PlatingPlate.CHEST)));
+        context.waitTicks(2);
+        context.takeScreenshot("void-armor-plating-flash");
+        hideGui(context, false);
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+        server.runCommand("kill @e[type=husk]");
+    }
+
+    /**
+     * Strikes the wearer at full health and without Resistance.
+     *
+     * @return the health it took and the charge it cost
+     */
+    private static float[] blow(MinecraftServer minecraft, int attacker, float damage)
+    {
+        var player = player(minecraft);
+        player.removeEffect(MobEffects.RESISTANCE);
+        player.setHealth(player.getMaxHealth());
+        player.setAbsorptionAmount(0);
+        player.damageCooldownTime = 0;
+        long before = ArmorWear.charge(player);
+        player.hurtServer(minecraft.overworld(), minecraft.overworld().damageSources().mobAttack((Husk) minecraft.overworld().getEntity(attacker)), damage);
+        return new float[] { player.getMaxHealth() - player.getHealth(), before - ArmorWear.charge(player) };
     }
 
     private static void expectStill(ClientGameTestContext context, TestServerContext server, String what)

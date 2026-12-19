@@ -87,6 +87,7 @@ public final class VoidHeartSounds
     public static final SoundEvent ABOMINATION_BITE = register("entity.abomination.bite");
     public static final SoundEvent ABOMINATION_RAM  = register("entity.abomination.ram");
     public static final SoundEvent ABOMINATION_SPIT = register("entity.abomination.spit");
+    public static final SoundEvent ABOMINATION_BELLOW = register("entity.abomination.bellow");
     public static final MobSounds KERNACIAN_DRAGOON = mob("kernacian_dragoon");
     public static final MobSounds TREANT            = mob("treant");
     public static final MobSounds WRAITH_SCARAB     = mob("wraith_scarab");
@@ -299,6 +300,8 @@ public final class VoidHeartSounds
     public static final SoundEvent RUNE_BANNER_HURT      = register("entity.rune_banner.hurt");
     public static final SoundEvent RUNE_BANNER_BREAK     = register("entity.rune_banner.break");
     public static final SoundEvent RUNE_BANNER_WARD      = register("entity.rune_banner.ward");
+    public static final SoundEvent RUNE_BANNER_SNUFF     = register("entity.rune_banner.snuff");
+    public static final SoundEvent ABLATIVE_PLATING      = register("armor.ablative_plating");
     public static final MobSounds  NOVICE                = mob("novice");
     public static final SoundEvent NOVICE_MEND           = register("entity.novice.mend");
     public static final SoundEvent NOVICE_RUNE           = register("entity.novice.rune");
@@ -484,6 +487,10 @@ public final class VoidHeartSounds
     public static final SoundEvent UNDERWAY_SURGE            = register("block.underway_surge_door.surge");
     public static final SoundEvent UNDERWAY_SURGE_CRASH      = register("block.underway_surge_door.crash");
     public static final SoundEvent UNDERWAY_SURGE_DRAIN      = register("block.underway_surge_door.drain");
+    public static final SoundEvent UNDERWAY_BLAST_GATE_GRIND  = register("block.underway_blast_gate.grind");
+    public static final SoundEvent UNDERWAY_BLAST_GATE_STOP   = register("block.underway_blast_gate.stop");
+    public static final SoundEvent UNDERWAY_LEVER_FRAME_THROW = register("block.underway_lever_frame.throw");
+    public static final SoundEvent UNDERWAY_LEVER_FRAME_JAM   = register("block.underway_lever_frame.jam");
     public static final SoundEvent STOKER_WHISTLE = register("entity.stoker.whistle");
     public static final SoundEvent ARMORED_CONVOY_WHISTLE     = register("entity.armored_convoy.whistle");
     public static final SoundEvent ARMORED_CONVOY_GRIND       = register("entity.armored_convoy.grind");
@@ -517,6 +524,8 @@ public final class VoidHeartSounds
     // The haze over the sea parting on the vision at the Precentor's fall, and closing again
     public static final SoundEvent SHORES_VISION         = register("ambient.shores.vision");
     public static final SoundEvent SHORES_VISION_CLOSE   = register("ambient.shores.vision_close");
+    /** A Kernacian Core held near the locks of those who made it, louder the nearer. */
+    public static final SoundEvent KERNACIAN_CORE_TUG    = register("item.kernacian_core.tug");
 
     private VoidHeartSounds()
     {

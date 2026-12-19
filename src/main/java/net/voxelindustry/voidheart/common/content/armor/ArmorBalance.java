@@ -18,6 +18,8 @@ public final class ArmorBalance
     public static final long ARC_RESERVE            = 60_000;
     /** Thirty pushes held. */
     public static final long ANCHOR_RESERVE         = 9_000;
+    /** Twenty points of blows taken by the plating. */
+    public static final long PLATING_RESERVE        = 30_000;
     /** Answers of its own rune each rune mount brings, as an armor piece holds, and casts the Assault Staff brings. */
     public static final int  MOUNT_RESERVE_ANSWERS  = 40;
     public static final int  ASSAULT_RESERVE_CASTS  = 30;
@@ -59,10 +61,14 @@ public final class ArmorBalance
     public static final double REGEN_DRAIN_PER_POINT = 40;
     /** How much faster the frame refills its socketed apparatus than the apparatus would alone. */
     public static final float  REGEN_BOOST           = 1.5F;
+    /** What of a blow the ablative plating leaves the wearer, in health, after armour, enchantments and the socketed apparatus. */
+    public static final float  PLATING_THRESHOLD      = 6;
+    /** Guess: what each point of a blow past the threshold costs the plating; a refitted cart's ram on Hard costs about 17k. */
+    public static final long   PLATING_DRAIN_PER_POINT = 1_500;
     /** Guess: 500 a heart of fall damage taken by the legs instead of the wearer. */
     public static final long   FALL_DRAIN_PER_POINT   = 250;
 
-    /** Shares of the capacity below which the frame warns, then cuts its wings, spectral lens, night vision, exoskeleton power and apparatus regen in turn. */
+    /** Shares of the capacity below which the frame warns, then cuts its wings, spectral lens, night vision, exoskeleton power with the anchor and plating, and apparatus regen in turn. */
     public static final double LOW               = 0.25;
     public static final double SHED_LEVITATION   = 0.20;
     public static final double SHED_PYLON        = 0.18;
@@ -138,6 +144,25 @@ public final class ArmorBalance
     /** Guess: most a base puts into its frame a tick, from the pylon field first, then its own cell: a frame on two batteries with wings and the other active modules fills from empty in over five minutes. */
     public static final long BASE_INTAKE   = 240;
     public static final int  BASE_SYNC     = 10;
+
+    // Chthonian and Firmament worn under the frame (UnderFrame)
+    /** The Fire-control link: the share of the spectral lens's drain a Chthonian helmet leaves. */
+    public static final double LINKED_SPECTRAL_SHARE         = 0.5;
+    /** Guess: the Lining's cost a point caught, a third under the bare plating's. */
+    public static final long   LINED_PLATING_DRAIN_PER_POINT = 1_000;
+    /** The Underframe: the share of walking's and sprinting's cost both limb pieces take off. */
+    public static final double UNDERFRAME_WALK_CUT           = 0.25;
+    /** The Underframe: how much a limp frame slows its wearer on both limb pieces. */
+    public static final double UNDERFRAME_LIMP_SLOW          = 0.30;
+    /** Ticks after the wearer last struck or was struck by one of the Underway's units before the Walker's gait fools them again. */
+    public static final int    GAIT_REVEALED_TICKS           = 400;
+    /**
+     * Tide-stride: how far in the tide may have come, from 0 at low water to 1 at high, for each Firmament limb piece, while the frame wades it. Both
+     * pieces wade it rising and falling, never at high water; one wades it only while it is less than half in.
+     */
+    public static final float  STRIDE_REACH_PER_PIECE        = 0.5F;
+    /** Guess: what wading the tide costs a tick, about the frame's own standing drain again. */
+    public static final long   STRIDE_DRAIN                  = 12;
 
     public static final int RACKS        = 4;
     public static final int SOCKET_SLOT  = RACKS;

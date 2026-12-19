@@ -230,13 +230,20 @@ public enum UnderwayProp
     TENDRIL_COIL_CORNER(FLOOR, CLOTH, "0 0 0 5 5 11 tendril|0 0 11 16 5 16 tendril|5 1 6 6 3 7 tendril"),
 
     // The steam mains under a living level's vaults, run by run: clamped to the wall where it meets the ceiling, a gauge and a valve wheel to each run, ends
-    // bolted to a flange. Kept last, since the canvas keeps props by their place in this list.
+    // bolted to a flange. Kept after the rest, since the canvas keeps props by their place in this list.
     MAIN(WALL, METAL, "0 9 10 7 15 16 copper|9 9 10 16 15 16 copper|7 8 9 9 16 16 steel_dark"),
     MAIN_GAUGE(WALL, METAL, Parts.MAIN_PIPE + "|7 6 11 9 9 13 brass|4 0 11 12 6 13 brass|5 0 10 11 6 11 brass n=dials@1,1"),
     MAIN_VALVE(WALL, METAL, Parts.MAIN_PIPE + "|7 4 11 9 9 13 steel_dark|5 5 10 11 6 11 paint_red|5 0 10 11 1 11 paint_red|5 1 10 6 5 11 paint_red|10 1 10 11 5 11 paint_red"
             + "|7 1 10 9 5 11 paint_red|6 2 10 7 4 11 paint_red|9 2 10 10 4 11 paint_red"),
     MAIN_END_WEST(WALL, METAL, "5 9 10 16 15 16 copper|5 15 10 11 16 16 copper|4 8 9 5 16 16 steel_dark"),
-    MAIN_END_EAST(WALL, METAL, "0 9 10 11 15 16 copper|5 15 10 11 16 16 copper|11 8 9 12 16 16 steel_dark");
+    MAIN_END_EAST(WALL, METAL, "0 9 10 11 15 16 copper|5 15 10 11 16 16 copper|11 8 9 12 16 16 steel_dark"),
+
+    // Wraith ink the faithful dripped on their way up the aisle to the mosaic's door, still wet in a sealed fort and dried to a crust elsewhere. Kept after the
+    // mains, so no prop before them moves in the list.
+    INK_DRIPS(FLOOR, CLOTH, "3 0 2 5 1 4 ink|7 0 5 8 1 6 ink|9 0 7 12 1 9 ink|12 0 9 13 1 10 ink|6 0 10 7 1 11 ink|10 0 12 12 1 14 ink|4 0 13 5 1 14 ink"),
+    INK_DRIPS_FADED(FLOOR, CLOTH, "3 0 2 5 1 4 ink_faded|9 0 7 12 1 9 ink_faded|6 0 10 7 1 11 ink_faded|10 0 12 11 1 13 ink_faded"),
+    /** Beside the mouth of a hub's gallery to its atelier: an enamel plate with the astrolabe of those who built it. */
+    ATELIER_SIGN(WALL, METAL, "2 2 15 14 14 16 sign_atelier");
 
     public enum Mount
     {

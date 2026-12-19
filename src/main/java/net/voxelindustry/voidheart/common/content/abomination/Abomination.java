@@ -76,8 +76,10 @@ import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.minecraft.world.entity.monster.Enemy;
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -163,6 +165,11 @@ public class Abomination extends PathfinderMob implements OwnableEntity
     /** Ticks left of a ram its player drove it into, along {@link #drivenHeading}. */
     private int                                   drivenRam;
     private Vec3                                  drivenHeading = Vec3.ZERO;
+    /** Ticks until its bellows may sound again, and the monsters its bellows hold. Not saved: a reload lets them go. */
+    int                                           bellowCooldown;
+    private final Set<Integer>                    bellowHeld = new HashSet<>();
+    /** On a client, the tick it last bellowed, for the sac's swell and the ring running out. */
+    private int                                   bellowedAt = Integer.MIN_VALUE / 2;
 
     /** On a client, the creature its player looks out of, whose view turns with their mouse rather than with the server. */
     public interface View
@@ -861,7 +868,53 @@ public class Abomination extends PathfinderMob implements OwnableEntity
         }
         if (tickCount % AbominationBalance.SENSE_INTERVAL == 0 && (stats.hearRange() > 0 || design.has(AbominationPart.EYES)))
             senseAround(level);
+        if (design.has(AbominationPart.BELLOWS))
+            Bellows.tick(this, level, bellowHeld);
     }
+
+    /** Whether its player looks out of it and drives it. */
+    boolean indwelt()
+    {
+        return indweller != null;
+    }
+
+    @Override
+    public void handleEntityEvent(byte event)
+    {
+        if (event == Bellows.EVENT)
+            bellowedAt = tickCount;
+        else
+            super.handleEntityEvent(event);
+    }
+
+    /**
+     * On a client, how far its throat sac swells with a bellow, from 0 at rest to 1 at the height of the call.
+     */
+    public float bellow(float partialTicks)
+    {
+        float age = tickCount - bellowedAt + partialTicks;
+        if (age < 0 || age > AbominationBalance.BELLOWS_RING_TICKS)
+            return 0;
+        return Mth.sin(age / AbominationBalance.BELLOWS_RING_TICKS * Mth.PI);
+    }
+
+    /** On a client, the dull red ring a bellow sends out along the ground to the bellows' reach. */
+    private void bellowRing()
+    {
+        int age = tickCount - bellowedAt;
+        if (age < 0 || age > AbominationBalance.BELLOWS_RING_TICKS || age % 2 != 0)
+            return;
+        double radius = AbominationBalance.bellowsReach(design.size()) * age / AbominationBalance.BELLOWS_RING_TICKS;
+        int points = Math.max(10, (int) (radius * 4));
+        double turn = random.nextDouble() * Mth.TWO_PI;
+        for (int i = 0; i < points; i++)
+        {
+            double angle = turn + i * Mth.TWO_PI / points;
+            level().addParticle(BELLOW_RING, getX() + Math.cos(angle) * radius, getY() + 0.1, getZ() + Math.sin(angle) * radius, 0, 0.01, 0);
+        }
+    }
+
+    private static final net.minecraft.core.particles.DustParticleOptions BELLOW_RING = new net.minecraft.core.particles.DustParticleOptions(0x7A2228, 1.5F);
 
     /** Ridden, a horned mount rams what it is sprinted into, and a spitter spits at what its rider strikes. */
     private void ridden(ServerLevel level, Player rider)
@@ -1116,6 +1169,8 @@ public class Abomination extends PathfinderMob implements OwnableEntity
             && random.nextInt(4) == 0)
             level().addParticle(ParticleTypes.GLOW, getRandomX(0.6), getY() + getBbHeight() * (0.6 + random.nextDouble() * 0.4), getRandomZ(0.6),
                     0, 0.02, 0);
+        if (level().isClientSide())
+            bellowRing();
         if (level().isClientSide() && isStunned() && random.nextInt(2) == 0)
             level().addParticle(ParticleTypes.ELECTRIC_SPARK, getRandomX(0.7), getY() + random.nextDouble() * getBbHeight(), getRandomZ(0.7),
                     (random.nextDouble() - 0.5) * 0.2, random.nextDouble() * 0.15, (random.nextDouble() - 0.5) * 0.2);

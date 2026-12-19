@@ -5375,6 +5375,26 @@
       }
     ]
   },
+  "armor.ablative_plating": {
+    "subtitle": "subtitles.voidheart.armor.ablative_plating",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.damage",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.rune_banner.snuff": {
+    "subtitle": "subtitles.voidheart.entity.rune_banner.snuff",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_leather",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
   "entity.novice.ambient": {
     "subtitle": "subtitles.voidheart.entity.novice.ambient",
     "sounds": [
@@ -6689,6 +6709,16 @@
         "type": "event",
         "pitch": 0.5,
         "volume": 0.4
+      }
+    ]
+  },
+  "item.kernacian_core.tug": {
+    "subtitle": "subtitles.voidheart.item.kernacian_core.tug",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.ambient",
+        "type": "event",
+        "pitch": 0.6
       }
     ]
   },
@@ -8531,6 +8561,17 @@
       }
     ]
   },
+  "entity.abomination.bellow": {
+    "subtitle": "subtitles.voidheart.entity.abomination.bellow",
+    "sounds": [
+      {
+        "name": "minecraft:entity.camel.ambient",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.4
+      }
+    ]
+  },
   "entity.abomination.spit": {
     "subtitle": "subtitles.voidheart.entity.abomination.spit",
     "sounds": [
@@ -9401,6 +9442,68 @@
         "pitch": 0.5,
         "volume": 0.25,
         "weight": 1
+      }
+    ]
+  },
+  "block.underway_blast_gate.grind": {
+    "subtitle": "subtitles.voidheart.block.underway_blast_gate.grind",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.piston.contract",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.6
+      }
+    ]
+  },
+  "block.underway_blast_gate.stop": {
+    "subtitle": "subtitles.voidheart.block.underway_blast_gate.stop",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.netherite_block.place",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "block.underway_lever_frame.throw": {
+    "subtitle": "subtitles.voidheart.block.underway_lever_frame.throw",
+    "sounds": [
+      {
+        "name": "minecraft:block.lever.click",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "block.underway_lever_frame.jam": {
+    "subtitle": "subtitles.voidheart.block.underway_lever_frame.jam",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.hit",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.lever.click",
+        "type": "event",
+        "pitch": 0.4,
+        "volume": 0.5
       }
     ]
   }

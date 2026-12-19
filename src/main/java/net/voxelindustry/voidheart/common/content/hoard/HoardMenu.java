@@ -176,11 +176,12 @@ public class HoardMenu extends AbstractContainerMenu
     /**
      * Opens the player's own hoard from a Hoard Bag they carry.
      *
+     * @param works whether it is a Reckoning Bag, which also plans works
      * @return whether it opened
      */
-    static boolean openCarried(ServerPlayer player)
+    static boolean openCarried(ServerPlayer player, boolean works)
     {
-        return open(player, HoardKey.personal(player.getUUID()), new Opening(player.blockPosition(), false, true));
+        return open(player, HoardKey.personal(player.getUUID()), new Opening(player.blockPosition(), works, true));
     }
 
     private static void open(ServerPlayer player, @Nullable HoardKey key, BlockPos source, boolean works)
@@ -281,11 +282,12 @@ public class HoardMenu extends AbstractContainerMenu
     }
 
     /**
-     * @return the covenant's log for this screen, on the server
+     * @return the covenant's log for this screen, on the server; null for a hoard carried in a bag, which has none
      */
+    @Nullable
     HoardLogSession log()
     {
-        return java.util.Objects.requireNonNull(log);
+        return log;
     }
 
     /**
@@ -721,7 +723,7 @@ public class HoardMenu extends AbstractContainerMenu
     {
         if (!player.isAlive() || HoardReach.forbidden(player.level()))
             return false;
-        if (carried ? !HoardBagItem.carries(player) : player.distanceToSqr(Vec3.atCenterOf(source)) > REACH_SQR)
+        if (carried ? !HoardBagItem.carries(player, works) : player.distanceToSqr(Vec3.atCenterOf(source)) > REACH_SQR)
             return false;
         if (key != null && player instanceof ServerPlayer serverPlayer && !foldStillOpens(serverPlayer))
             return false;

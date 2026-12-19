@@ -24,14 +24,22 @@ public final class ArmorDrain
      */
     public static long perTick(ArmorLoad load)
     {
+        return perTick(load, UnderFrame.NONE);
+    }
+
+    /**
+     * The steady cost of a tick worn over this armour, whose helmet may run the sights for less.
+     */
+    public static long perTick(ArmorLoad load, UnderFrame under)
+    {
         if (load.limp())
             return 0;
         long drain = ArmorBalance.STANDING_DRAIN;
         drain += load.exoskeletons() * ArmorBalance.EXOSKELETON_DRAIN;
         if (load.nightVision())
-            drain += ArmorBalance.NIGHT_VISION_DRAIN;
+            drain += under.nightVisionDrain(ArmorBalance.NIGHT_VISION_DRAIN);
         if (load.spectral())
-            drain += ArmorBalance.SPECTRAL_DRAIN;
+            drain += under.spectralDrain(ArmorBalance.SPECTRAL_DRAIN);
         if (load.walkingPylon())
             drain += ArmorBalance.WALKING_PYLON_DRAIN;
         return drain;
@@ -87,7 +95,13 @@ public final class ArmorDrain
 
     public static double walking(double blocks, boolean sprinting)
     {
-        return Math.max(0, blocks) * (sprinting ? ArmorBalance.SPRINT_DRAIN_PER_BLOCK : ArmorBalance.WALK_DRAIN_PER_BLOCK);
+        return walking(blocks, sprinting, UnderFrame.NONE);
+    }
+
+    /** What walking costs over this armour, whose limb pieces carry a share of it. */
+    public static double walking(double blocks, boolean sprinting, UnderFrame under)
+    {
+        return Math.max(0, blocks) * (sprinting ? ArmorBalance.SPRINT_DRAIN_PER_BLOCK : ArmorBalance.WALK_DRAIN_PER_BLOCK) * under.walkShare();
     }
 
     /**
@@ -103,6 +117,34 @@ public final class ArmorDrain
     public static long fallCost(int taken)
     {
         return taken * ArmorBalance.FALL_DRAIN_PER_POINT;
+    }
+
+    /**
+     * How much of a blow the ablative plating takes: whatever lies past {@value ArmorBalance#PLATING_THRESHOLD} health, as far as the charge pays. The
+     * rest reaches the wearer.
+     */
+    public static float platingTaken(float damage, long charge)
+    {
+        return platingTaken(damage, charge, UnderFrame.NONE);
+    }
+
+    /** How much of a blow the plating takes over this armour, whose chestplate lines it so each point costs less. */
+    public static float platingTaken(float damage, long charge, UnderFrame under)
+    {
+        float past = damage - ArmorBalance.PLATING_THRESHOLD;
+        if (past <= 0 || charge <= 0)
+            return 0;
+        return Math.min(past, charge / (float) under.platingDrainPerPoint());
+    }
+
+    public static long platingCost(float taken)
+    {
+        return platingCost(taken, UnderFrame.NONE);
+    }
+
+    public static long platingCost(float taken, UnderFrame under)
+    {
+        return taken <= 0 ? 0 : (long) Math.ceil(taken * under.platingDrainPerPoint());
     }
 
     /**

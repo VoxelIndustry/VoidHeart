@@ -1,5 +1,8 @@
 package net.voxelindustry.voidheart.client.armor;
 
+import net.minecraft.client.renderer.fog.FogData;
+import net.voxelindustry.voidheart.common.content.armor.UnderFrames;
+import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -45,8 +48,13 @@ public final class ArmorSight
     /** Each living thing's silhouette as a colour with its strength in alpha, 0 for none. */
     public static final RenderStateDataKey<Integer> SPECTRAL = RenderStateDataKey.create(() -> "voidheart:spectral_silhouette");
 
+    /** How much further the Shores' haze stands back from a Firmament helmet's sights: its fog ends this many times further, up to the render distance. */
+    public static final float CLEAR_HAZE = 1.8F;
+
     private static float nightVision;
     private static float nightVisionBefore;
+    private static float clear;
+    private static float clearBefore;
     private static float spectral;
     private static float spectralBefore;
 
@@ -65,6 +73,12 @@ public final class ArmorSight
         spectralBefore = spectral;
         nightVision = approach(nightVision, load != null && load.nightVision());
         spectral = approach(spectral, load != null && load.spectral());
+        // A Firmament helmet's sights see through the Shores' fogs while one of them is on; off the Shores there is nothing to lift, and no other fog may be
+        if (player == null || player.level().dimension() != VoidShores.WORLD_KEY)
+            clear = 0;
+        clearBefore = clear;
+        clear = approach(clear, load != null && (load.nightVision() || load.spectral()) && player != null && player.level().dimension() == VoidShores.WORLD_KEY
+                                && UnderFrames.of(player).clearSight());
 
         if (spectral <= 0 || minecraft.level == null)
         {
@@ -105,6 +119,40 @@ public final class ArmorSight
     public static float spectral(float partialTicks)
     {
         return Mth.lerp(partialTicks, spectralBefore, spectral);
+    }
+
+    /**
+     * How far a Firmament helmet's sights see through the Shores' fogs this frame, 0 for not at all. The Weeping's and the incense's fogs lift, and the
+     * coast's haze stands back; the Armored Convoy's dark is laid after and never lifts.
+     */
+    public static float clearSight(float partialTicks)
+    {
+        return Mth.lerp(partialTicks, clearBefore, clear);
+    }
+
+    /**
+     * Lifts the fogs laid over the fog as it stood before them, by how clear the sights see, and stands the haze back.
+     */
+    public static void clearFog(FogData fog, float startBefore, float endBefore, float renderDistance, float partialTicks)
+    {
+        float clear = clearSight(partialTicks);
+        if (clear <= 0)
+            return;
+        fog.environmentalStart = Mth.lerp(clear, fog.environmentalStart, startBefore);
+        fog.environmentalEnd = Mth.lerp(clear, fog.environmentalEnd, endBefore);
+        float end = Math.min(renderDistance, fog.environmentalEnd * CLEAR_HAZE);
+        float start = Math.min(end * 0.9F, fog.environmentalStart * CLEAR_HAZE);
+        fog.environmentalEnd = Math.max(fog.environmentalEnd, Mth.lerp(clear, fog.environmentalEnd, end));
+        fog.environmentalStart = Math.max(fog.environmentalStart, Mth.lerp(clear, fog.environmentalStart, start));
+    }
+
+    /** Takes the fogs' tint back off the fog's colour as far as the sights see through them. */
+    public static Vector3fc clearTint(Vector3fc before, Vector3fc tinted, float partialTicks)
+    {
+        float clear = clearSight(partialTicks);
+        if (clear <= 0)
+            return tinted;
+        return new Vector3f(Mth.lerp(clear, tinted.x(), before.x()), Mth.lerp(clear, tinted.y(), before.y()), Mth.lerp(clear, tinted.z(), before.z()));
     }
 
     /**

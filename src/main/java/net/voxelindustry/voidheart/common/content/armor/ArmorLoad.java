@@ -9,11 +9,12 @@ import java.util.Set;
  * @param anchor       the inertial anchor holds against pushes, paying for each one it holds
  * @param arc          the arc conductor can be thrown, paying for each throw
  * @param walkingPylon the frame is a pylon field around its wearer
+ * @param plating      the ablative plating pays for the heavy part of each blow, by the point it takes
  */
 public record ArmorLoad(int exoskeletons, boolean nightVision, boolean spectral, boolean levitation, boolean anchor, boolean arc, boolean walkingPylon,
-                        boolean limp)
+                        boolean limp, boolean plating)
 {
-    public static final ArmorLoad NONE = new ArmorLoad(0, false, false, false, false, false, false, false);
+    public static final ArmorLoad NONE = new ArmorLoad(0, false, false, false, false, false, false, false, false);
 
     public boolean exoskeleton()
     {
@@ -30,6 +31,7 @@ public record ArmorLoad(int exoskeletons, boolean nightVision, boolean spectral,
                 stats.inertialAnchor() && stage.keeps(ArmorModule.INERTIAL_ANCHOR),
                 stats.arcConductor() && stage.keeps(ArmorModule.ARC_CONDUCTOR),
                 stats.walkingPylon() && on.contains(ArmorModule.WALKING_PYLON) && stage.keeps(ArmorModule.WALKING_PYLON),
-                stage.limp());
+                stage.limp(),
+                stats.ablativePlating() && stage.keeps(ArmorModule.ABLATIVE_PLATING));
     }
 }

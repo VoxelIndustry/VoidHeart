@@ -1074,6 +1074,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(VoidHeartItems.WRAITH_PALL, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(VoidHeartItems.LEVITATION_BELT, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.hoard.HoardContent.HOARD_BAG, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.hoard.HoardContent.RECKONING_BAG, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(RuneContent.LESSER_SLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(RuneContent.GREATER_SLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(RuneContent.GRAVEN_TABLET, ModelTemplates.FLAT_ITEM);
@@ -1172,6 +1173,7 @@ public class ModelsProvider extends FabricModelProvider
         generateFlask(generator, VoidHeartItems.EMBER_DRAUGHT, "elixir");
         generateFlask(generator, VoidHeartItems.STILLWATER, "elixir");
         generateFlask(generator, VoidHeartItems.BULWARK_ELIXIR, "elixir");
+        generateFlask(generator, VoidHeartItems.CLOTTING_DRAUGHT, "elixir");
         generateFlask(generator, VoidHeartItems.INSIGHT_ELIXIR, "elixir");
         generateFlask(generator, VoidHeartItems.CLARITY_DRAUGHT, "elixir");
         generator.generateFlatItem(VoidHeartItems.VOID_VEIN, ModelTemplates.FLAT_ITEM);
@@ -1199,6 +1201,20 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(AbominationContent.ACRID_GLAND, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.UNLIDDED_EYE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.WHORLED_COCHLEA, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(AbominationContent.BELLOWING_LARYNX, ModelTemplates.FLAT_ITEM);
+
+        // The armour past netherite, trimmable like netherite
+        var chthonian = net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_ARMOR;
+        var firmament = net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.FIRMAMENT_ARMOR;
+        generator.generateTrimmableArmorSet(chthonian.get(net.minecraft.world.item.equipment.ArmorType.HELMET), chthonian.get(net.minecraft.world.item.equipment.ArmorType.CHESTPLATE),
+                chthonian.get(net.minecraft.world.item.equipment.ArmorType.LEGGINGS), chthonian.get(net.minecraft.world.item.equipment.ArmorType.BOOTS), false, java.util.Map.of());
+        generator.generateTrimmableArmorSet(firmament.get(net.minecraft.world.item.equipment.ArmorType.HELMET), firmament.get(net.minecraft.world.item.equipment.ArmorType.CHESTPLATE),
+                firmament.get(net.minecraft.world.item.equipment.ArmorType.LEGGINGS), firmament.get(net.minecraft.world.item.equipment.ArmorType.BOOTS), false, java.util.Map.of());
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.SALVAGED_PLATING, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.BREAKER_FUSE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.JAMMING_SPOOL, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_PLATE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_UPGRADE_SMITHING_TEMPLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.TARNISHED_SCUTE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.KNITTED_FLESH, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.KNEADED_EARTH, ModelTemplates.FLAT_ITEM);

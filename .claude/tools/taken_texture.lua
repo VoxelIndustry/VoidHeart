@@ -1,7 +1,7 @@
 -- Draws the Taken: the same pale hood, mantle and tattered tabard over the gear of the world each was taken from, one texture per origin, and its spawn egg;
 -- and in each origin's free corner the bare head and wrist cord of its captives, who wear the same gear under no hood, with their spawn egg.
 -- Run with Aseprite: --script-param "out=src/main/resources/assets/voidheart/textures" --script this file.
--- Writes entity/taken/<origin>.png for every TakenOrigin, entity/shores/herald.png, entity/shores/standard.png and standard_glow.png, and
+-- Writes entity/taken/<origin>.png for every TakenOrigin, entity/shores/herald.png, entity/shores/standard.png, standard_glow.png and standard_snuffed.png, and
 -- item/taken_spawn_egg.png, item/captive_spawn_egg.png, item/herald_spawn_egg.png and item/standard_spawn_egg.png. Each box of TakenModel is painted
 -- where its texOffs unwraps it:
 -- top and bottom side by side, then right, front, left and back in a row. Only the tabard, a flat plate, may hold clear texels.
@@ -34,6 +34,8 @@ local CORD = hex("4A3C2E")
 -- The shielding rune: a green cut into the cloth, and the light it gives
 local RUNE = hex("3E9C7A")
 local RUNE_LIGHT = hex("8AF0BC")
+-- The same rune snuffed by a Covenant Banner: gone to ash in the cloth, unlit
+local RUNE_ASH = hex("6A665E")
 -- The rune on a banner's 9-wide cloth, by row from its top: an eye over a stave forking at its foot
 local BANNER_RUNE = {
   [3] = "....#....", [4] = "...#.#...", [5] = "..#...#..", [6] = "...#.#...", [7] = "....#....", [8] = "....#....",
@@ -325,6 +327,15 @@ local function paint(origin)
     app.fs.makeAllDirectories(out .. "/entity/shores")
     img:saveAs(out .. "/entity/shores/" .. origin.id .. ".png")
     glow:saveAs(out .. "/entity/shores/" .. origin.id .. "_glow.png")
+    for side = 0, 1 do
+      local x0 = 96 + side * 9
+      for row, line in pairs(BANNER_RUNE) do
+        for k = 1, 9 do
+          if line:sub(k, k) == "#" then put(x0 + k - 1, row, shade(RUNE_ASH, math.floor((hash(x0 + k, row, 103) - 0.5) * 14))) end
+        end
+      end
+    end
+    img:saveAs(out .. "/entity/shores/" .. origin.id .. "_snuffed.png")
     return
   end
 

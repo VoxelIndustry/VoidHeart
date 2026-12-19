@@ -22,11 +22,11 @@ Don't promise or attempt these through the API. If an addon needs one, ask for i
 
 - **It opens these alone:** essences, constellations and research, glyphs and rune effects, rune carriers, litanies, abomination parts and frame forms. There is nothing for machines, energy, dungeons and their mobs, the Daedalus, the Underway, the Shores, pockets, the hoard, curses or corruption.
 - **It can't change VoidHeart's own content.** An addon adds beside it. It can't alter a built-in glyph, part, form, essence or research, or take one away.
-- **Room is shared and small.** VoidHeart holds at most 64 glyphs, forty-four of them its own, and 64 abomination parts, seventeen its own. Every addon a player installs shares what is left, so register only what your addon needs. Frame forms go up to 256.
+- **Room is shared and small.** VoidHeart holds at most 64 glyphs, forty-four of them its own, and 64 abomination parts, eighteen its own. Every addon a player installs shares what is left, so register only what your addon needs. Frame forms go up to 256.
 - **Synced registries mean matching installs.** Essences, glyphs, carriers, parts and forms sync to clients by number. A server and its clients must run the same addons, and a client missing one can't join. Don't make an addon optional on one side.
 - **Rune effects are a fixed set plus your own handlers.** A glyph lands the effects `RuneEffect` lists, or a `RuneEffect.Custom` that names a handler you registered. There is no way to change how a built-in effect applies.
 - **Addon carriers answer only to their own triggers.** VoidHeart never fires an addon's carrier for its own triggers, such as a weapon's strike. The addon calls `VoidHeartApi.runes().fire` when its trigger happens.
-- **Litanies don't override.** When two litanies share an arrangement, VoidHeart's own answers first, then the one whose id sorts first, and a warning is logged. Pick an arrangement no built-in litany uses.
+- **Litanies don't override.** A rune answers as a litany by its glyphs alone, joined into one piece however they touch, so two litanies of the same glyphs clash: VoidHeart's own answers first, then the one whose id sorts first, and a warning is logged. Pick a set of glyphs no built-in litany uses, and `touches` that join them all, or the arrangement its page shows never answers.
 - **Research has no position.** The research map places every research from the tree alone. You choose only what it requires. A research with very many branches is hung as a bunch, so a flat fan of dozens of research items under one parent makes the map hard to read.
 - **Organ scores come from your jar.** They are never read from a datapack, so a server and its clients always play the same notes.
 - **Frames need your recipes.** VoidHeart registers your form's frame items, but your addon ships their models, names and the altar recipes that bind them.
@@ -39,7 +39,7 @@ VoidHeart has rules it holds its own content to. An addon that keeps them feels 
 ### Cost and upkeep
 
 - **No tedious upkeep.** Nothing decays and needs tending, and nothing needs repairing or topping up on a timer. Put a thing's cost in what it takes to build, the fuel it burns, the risk of getting it, or a trade-off in using it.
-- **Gear changes how you play.** It doesn't add another material tier with bigger numbers. A part, glyph or form should do something different, not the same thing harder.
+- **Gear changes how you play.** It doesn't add another material tier with bigger numbers. VoidHeart's Chthonian armour over netherite is the one exception, and an addon adds none. A part, glyph or form should do something different, not the same thing harder.
 - **No hidden progression shown as numbers.** No XP bars, levels or percentages in tooltips or the HUD. Show progress through lore lines that change in stages, sounds or looks.
 - **No two recipes in one machine share a catalyst.** A player always picks the craft by what they put in. Before choosing an essence's catalyst tag, an altar recipe's catalyst or a frame's binding recipe, check it isn't one VoidHeart or another addon already uses there. Move a shared item onto the pillars instead.
 

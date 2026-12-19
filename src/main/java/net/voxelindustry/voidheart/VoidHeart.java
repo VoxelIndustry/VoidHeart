@@ -197,6 +197,8 @@ public class VoidHeart implements ModInitializer
         AvengingReach.register();
         net.voxelindustry.voidheart.common.content.essence.DirectFeed.register();
         ShieldingApparatus.register();
+        net.voxelindustry.voidheart.common.content.oil.Clots.register();
+        net.voxelindustry.voidheart.common.content.chthonian.Firmament.register();
         FuneraryFire.register();
         LevitationBelts.register();
         ShieldPayloads.register();
@@ -206,6 +208,8 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.abomination.bell.BellPayloads.register();
         net.voxelindustry.voidheart.common.content.abomination.organ.KeptPayloads.register();
         net.voxelindustry.voidheart.common.content.atelier.AtelierPayloads.register();
+        net.voxelindustry.voidheart.common.content.underway.LineMapPayloads.register();
+        net.voxelindustry.voidheart.common.content.atelier.CoreTug.register();
         RapierStrikes.register();
         net.voxelindustry.voidheart.common.content.blight.Seamstep.register();
         net.voxelindustry.voidheart.common.content.blight.BlightParticles.register();
@@ -349,6 +353,7 @@ public class VoidHeart implements ModInitializer
         Ateliers.register();
         net.voxelindustry.voidheart.common.world.underway.ArmedForts.register();
         net.voxelindustry.voidheart.common.content.underway.security.MachineRefits.register();
+        net.voxelindustry.voidheart.common.content.underway.security.WalkersGait.register();
         net.voxelindustry.voidheart.common.content.underway.SteamClouds.register();
         net.voxelindustry.voidheart.common.content.underway.SurgeWaves.register();
         net.voxelindustry.voidheart.common.content.underway.convoy.ConvoyHauntings.register();
@@ -432,6 +437,8 @@ public class VoidHeart implements ModInitializer
         });
         ServerTickEvents.END_LEVEL_TICK.register(UnderwaySecurity::tickLevel);
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> UnderwaySecurity.chunkLoaded(level, chunk.getPos()));
+        ServerTickEvents.END_LEVEL_TICK.register(net.voxelindustry.voidheart.common.content.underway.UnderwayGateOpening::tickLevel);
+        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> net.voxelindustry.voidheart.common.content.underway.UnderwayGateOpening.chunkLoaded(level, chunk.getPos()));
 
         ServerLifecycleEvents.SERVER_STOPPED.register(server ->
         {

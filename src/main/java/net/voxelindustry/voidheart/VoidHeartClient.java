@@ -413,6 +413,8 @@ public class VoidHeartClient implements ClientModInitializer
         net.voxelindustry.voidheart.client.shores.ShoresClient.register();
         net.voxelindustry.voidheart.client.rune.SwingChainClient.register();
         net.voxelindustry.voidheart.client.underway.ConvoyClient.register();
+        net.voxelindustry.voidheart.client.underway.UnderwaySignReading.register();
+        net.voxelindustry.voidheart.client.underway.CoreTugClient.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.MonasteryFog::tick);
         net.voxelindustry.voidheart.client.SingingSway.register();
         ClientTickEvents.END_CLIENT_TICK.register(net.voxelindustry.voidheart.client.SingingSway::tick);
@@ -428,6 +430,8 @@ public class VoidHeartClient implements ClientModInitializer
                 (payload, context) -> net.voxelindustry.voidheart.client.screen.TendingBellScreen.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.atelier.AtelierPayloads.Read.TYPE,
                 (payload, context) -> net.voxelindustry.voidheart.client.screen.LeafScreen.open(payload.leaf()));
+        ClientPlayNetworking.registerGlobalReceiver(net.voxelindustry.voidheart.common.content.underway.LineMapPayloads.Show.TYPE,
+                (payload, context) -> net.voxelindustry.voidheart.client.screen.LineMapScreen.open(payload.chart()));
         ClientTickEvents.END_CLIENT_TICK.register(ShieldHits::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(ShieldRuneRender::collectSubmits);
         HudElementRegistry.attachElementAfter(VanillaHudElements.ARMOR_BAR, Identifier.fromNamespaceAndPath(VoidHeart.MODID, "shield"), ShieldHud::extract);

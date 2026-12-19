@@ -27,7 +27,7 @@ public record RuneTempering(float strength, float duration, float range, float r
     public static final RuneTempering PLAIN = new RuneTempering(1, 1, 1, 1, 1, true, false, 0, false, 0);
 
     /**
-     * @param inVoid whether the rune acts in the void: the pockets, the dungeons or the Daedalus
+     * @param inVoid whether the rune acts in the void: the pockets, the dungeons, the Daedalus or the Shores
      */
     public static RuneTempering of(Set<Glyph> tempers, boolean inVoid)
     {

@@ -10,7 +10,8 @@ import java.util.Set;
 
 /**
  * A named arrangement of glyphs whose effect is more than the grammar gives: which glyphs it holds and which of them touch. Triggers are left out, since the
- * carrier supplies them, so where each glyph lies and how it is turned don't matter, only its neighbours.
+ * carrier supplies them. A rune answers as it when it holds just its glyphs, all joined into one piece on a slate of any size that holds them; the touches
+ * are the arrangement its page shows and the table lays, a guide rather than a demand.
  */
 public record Litany(Set<Glyph> glyphs, Set<Touch> touches)
 {
@@ -58,15 +59,62 @@ public record Litany(Set<Glyph> glyphs, Set<Touch> touches)
     }
 
     /**
-     * Whether a rune is this arrangement, in any rotation or place on its slate. A rune repeating a glyph never matches.
+     * Whether a rune is this litany: just its glyphs, on a slate of any size, each joined to the rest through glyphs it touches, however they lie. A rune
+     * repeating a glyph never matches.
      */
     public boolean matches(Rune rune)
     {
         var laid = arranged(rune);
         if (laid.size() != glyphs.size())
             return false;
-        var held = of(rune);
-        return held.glyphs.equals(glyphs) && held.touches.equals(touches);
+        if (!laid.stream().map(Rune.Placement::glyph).collect(java.util.stream.Collectors.toSet()).equals(glyphs))
+            return false;
+        return joined(laid);
+    }
+
+    /** Whether the glyphs laid make one piece, each reached from the first through glyphs sharing an edge. */
+    private static boolean joined(List<Rune.Placement> laid)
+    {
+        if (laid.isEmpty())
+            return true;
+        var reached = new HashSet<Rune.Placement>();
+        var frontier = new java.util.ArrayDeque<Rune.Placement>();
+        reached.add(laid.getFirst());
+        frontier.add(laid.getFirst());
+        while (!frontier.isEmpty())
+        {
+            var next = frontier.poll();
+            for (var other : laid)
+                if (!reached.contains(other) && next.touches(other))
+                {
+                    reached.add(other);
+                    frontier.add(other);
+                }
+        }
+        return reached.size() == laid.size();
+    }
+
+    /** Whether the touches join every glyph into one piece, so the arrangement its page shows and the table lays answers. */
+    public boolean touchesJoinAll()
+    {
+        if (glyphs.isEmpty())
+            return true;
+        var reached = new HashSet<Glyph>();
+        var frontier = new java.util.ArrayDeque<Glyph>();
+        var first = glyphs.iterator().next();
+        reached.add(first);
+        frontier.add(first);
+        while (!frontier.isEmpty())
+        {
+            var next = frontier.poll();
+            for (var touch : touches)
+            {
+                var other = touch.first() == next ? touch.second() : touch.second() == next ? touch.first() : null;
+                if (other != null && glyphs.contains(other) && reached.add(other))
+                    frontier.add(other);
+            }
+        }
+        return reached.size() == glyphs.size();
     }
 
     public int weight()

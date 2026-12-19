@@ -19,6 +19,14 @@
     "minecraft:netherite_helmet",
     "minecraft:netherite_chestplate",
     "minecraft:netherite_leggings",
-    "minecraft:netherite_boots"
+    "minecraft:netherite_boots",
+    "voidheart:chthonian_helmet",
+    "voidheart:chthonian_chestplate",
+    "voidheart:chthonian_leggings",
+    "voidheart:chthonian_boots",
+    "voidheart:firmament_helmet",
+    "voidheart:firmament_chestplate",
+    "voidheart:firmament_leggings",
+    "voidheart:firmament_boots"
   ]
 }

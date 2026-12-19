@@ -1,0 +1,7 @@
+{
+  "parent": "voidheart:block/template_mosaic_inked",
+  "textures": {
+    "all": "voidheart:block/underway/mosaic/tile_82_chipped",
+    "ink": "voidheart:block/underway/mosaic/ink_82_faded"
+  }
+}

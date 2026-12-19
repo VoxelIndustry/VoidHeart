@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_hoard_bag": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:hoard_bag"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/reckoning_bag"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_hoard_bag"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/reckoning_bag"
+    ]
+  }
+}

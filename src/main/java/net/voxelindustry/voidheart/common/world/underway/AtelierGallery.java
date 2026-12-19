@@ -26,6 +26,8 @@ public final class AtelierGallery
     private static final int STEP_OUT   = LAST - 3;
     private static final int CHASM      = DistrictPos.SIZE + DistrictPos.CHASM / 2;
     private static final int LAMP_EVERY = 12;
+    private static final int SIGN_GAP = 2;
+    private static final int SIGN_HEIGHT = 3;
 
     public record Leg(int x0, int z0, int x1, int z1)
     {
@@ -81,6 +83,16 @@ public final class AtelierGallery
         return step > 0 ? from : LAST - from;
     }
 
+    /** Hangs an astrolabe sign each side of the gallery's mouth, on the atrium's wall facing the platform. */
+    private static void signs(AtelierSite site, UnderwayCanvas canvas)
+    {
+        var mouth = legs(site).getFirst();
+        int inward = site.district().z() > site.hub().z() ? -1 : 1;
+        int facing = inward < 0 ? Compass.NORTH : Compass.SOUTH;
+        for (int side : new int[] { -1, 1 })
+            canvas.setProp(mouth.x0() + side * (HALF + SIGN_GAP), PLATFORM_FLOOR + SIGN_HEIGHT, mouth.z0() + inward, UnderwayProp.ATELIER_SIGN, facing);
+    }
+
     /** Draws the part of the gallery the canvas holds: an armoured tube with a concrete floor and lamps down its middle. */
     static void paint(AtelierSite site, UnderwayCanvas canvas)
     {
@@ -95,6 +107,7 @@ public final class AtelierGallery
             canvas.fill(x0, PLATFORM_FLOOR + 1, z0, x1, ceiling, z1, UnderwayMaterial.STEEL);
             canvas.fill(x0, PLATFORM_FLOOR + 1, z0, x1, ceiling, z1, UnderwayMaterial.AIR);
         }
+        signs(site, canvas);
         for (var leg : legs(site))
         {
             int length = Math.abs(leg.x1() - leg.x0()) + Math.abs(leg.z1() - leg.z0());

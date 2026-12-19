@@ -55,6 +55,13 @@ public final class UnitLink
         return !posted || security == null || security.isAwake(level, key(), emergency);
     }
 
+    /** @return whether a blown fuse holds its section's board dead */
+    public boolean isBlown(ServerLevel level)
+    {
+        var security = UnderwaySecurity.of(level);
+        return posted && security != null && security.isBlown(key());
+    }
+
     /** @return whether its section has power. A unit nobody posted has none. */
     public boolean isLive(ServerLevel level)
     {
@@ -106,18 +113,19 @@ public final class UnitLink
         return posted && security != null && key != null ? security.marked(level, key) : null;
     }
 
-    /** @return the nearest to that place of those a searchlight of its section caught lately */
-    public @Nullable Player spotted(ServerLevel level, net.minecraft.world.phys.Vec3 near)
+    /** @return the nearest to that place of those a searchlight of its section caught lately whom the unit isn't fooled by */
+    public @Nullable Player spotted(ServerLevel level, net.minecraft.world.entity.Entity unit, net.minecraft.world.phys.Vec3 near)
     {
         var security = UnderwaySecurity.of(level);
-        return posted && security != null ? security.spotted(level, key(), near) : null;
+        return posted && security != null ? security.spotted(level, key(), near, player -> !WalkersGait.fools(unit, player)) : null;
     }
 
     /** @return the nearest to that place of those a searchlight of its section caught lately who pass the filter */
-    public @Nullable Player spotted(ServerLevel level, net.minecraft.world.phys.Vec3 near, java.util.function.Predicate<Player> filter)
+    public @Nullable Player spotted(ServerLevel level, net.minecraft.world.entity.Entity unit, net.minecraft.world.phys.Vec3 near,
+                                    java.util.function.Predicate<Player> filter)
     {
         var security = UnderwaySecurity.of(level);
-        return posted && security != null ? security.spotted(level, key(), near, filter) : null;
+        return posted && security != null ? security.spotted(level, key(), near, filter.and(player -> !WalkersGait.fools(unit, player))) : null;
     }
 
     public void destroyed(ServerLevel level)

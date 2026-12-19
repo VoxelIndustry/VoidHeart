@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.shores.natives;
 
+import net.voxelindustry.voidheart.common.content.armor.TideStride;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -56,7 +57,7 @@ public final class BackwashSurf
             return;
         for (var player : level.players())
         {
-            if (player.isCreative() || player.isSpectator() || !player.isAlive() || !BackwashRise.reaches(time, -player.getZ()))
+            if (player.isCreative() || player.isSpectator() || !player.isAlive() || !BackwashRise.reaches(time, -player.getZ()) || TideStride.wading(player))
                 continue;
             if (now - LAST_RISE.getOrDefault(player.getUUID(), Long.MIN_VALUE / 2) < RISE_GAP)
                 continue;

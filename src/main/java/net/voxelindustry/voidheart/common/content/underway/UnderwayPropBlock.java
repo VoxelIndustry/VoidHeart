@@ -46,6 +46,25 @@ public class UnderwayPropBlock extends Block
     protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
             net.minecraft.world.phys.BlockHitResult hit)
     {
+        if (prop == UnderwayProp.LINE_MAP)
+        {
+            if (!(level instanceof net.minecraft.server.level.ServerLevel server))
+                return net.minecraft.world.InteractionResult.SUCCESS;
+            return player instanceof net.minecraft.server.level.ServerPlayer reader && LineMapPayloads.read(server, pos, reader)
+                    ? net.minecraft.world.InteractionResult.SUCCESS : net.minecraft.world.InteractionResult.PASS;
+        }
+        if (prop == UnderwayProp.LEVER_FRAME)
+        {
+            if (!(level instanceof net.minecraft.server.level.ServerLevel server))
+                return net.minecraft.world.InteractionResult.SUCCESS;
+            if (!(player instanceof net.minecraft.server.level.ServerPlayer puller))
+                return net.minecraft.world.InteractionResult.PASS;
+            var answer = UnderwayGateOpening.pull(server, pos, puller);
+            if (answer == null)
+                return net.minecraft.world.InteractionResult.PASS;
+            puller.sendOverlayMessage(answer);
+            return net.minecraft.world.InteractionResult.SUCCESS;
+        }
         if (!UnderwaySalvage.isHousing(prop))
             return net.minecraft.world.InteractionResult.PASS;
         if (!(level instanceof net.minecraft.server.level.ServerLevel server))

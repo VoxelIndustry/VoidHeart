@@ -29,12 +29,16 @@ import net.voxelindustry.voidheart.client.abomination.SensedFoes;
 import net.voxelindustry.voidheart.common.content.abomination.Abomination;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationBalance;
 import net.voxelindustry.voidheart.common.content.abomination.AbominationContent;
+import net.voxelindustry.voidheart.common.content.abomination.CombatStance;
 import net.voxelindustry.voidheart.common.content.abomination.FrameSize;
+import net.voxelindustry.voidheart.common.content.abomination.MovementStance;
+import net.voxelindustry.voidheart.common.content.underway.security.UnderwayShots;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEffects;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -44,7 +48,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * Spit is a gob that hurts and corrodes armour, and a ridden spitter spits at what its rider strikes. Spines prick a monster that strikes the body but
  * never its maker. Ears hear a sprinting monster through a wall and show it to the maker as a silhouette; eyes see an invisible one in plain view. A
  * carapace adds armour and holds against knockback. Ferocity and Vigil turn on a monster unbidden, and a struck companion's cry brings its fellow
- * companions but not a labourer. Every new part is drawn on each form, and their reagents drop for killers who know their research.
+ * companions but not a labourer. Bellows draw monsters hunting the maker's side onto the body. Every new part is drawn on each form, and their reagents
+ * drop for killers who know their research.
  */
 public class AbominationPartsClientTest implements FabricClientGameTest
 {
@@ -55,6 +60,7 @@ public class AbominationPartsClientTest implements FabricClientGameTest
     private static final double RIDE_X   = 320.5;
     private static final double LOOKS_X  = 360.5;
     private static final double STOPS_X  = 400.5;
+    private static final double BELLOW_X = 470.5;
     private static final double SCENE_Z  = 0.5;
 
     @Override
@@ -102,6 +108,7 @@ public class AbominationPartsClientTest implements FabricClientGameTest
         stops(context, server);
         ridden(context, server);
         looks(context, server);
+        bellows(context, server);
         reagents(context, server);
     }
 
@@ -438,9 +445,96 @@ public class AbominationPartsClientTest implements FabricClientGameTest
     }
 
     /**
+     * A Medium body's bellows draw onto it a husk hunting its fellow creature and an idle husk that sees it, and turn the hunter back when it looks away;
+     * a husk past its reach and an elder guardian, a boss, stay as they were. Made passive, it lets go of them. An Underway bolt strikes the body in its way.
+     */
+    private static void bellows(ClientGameTestContext context, TestServerContext server)
+    {
+        var reach = AbominationBalance.bellowsReach(FrameSize.MEDIUM);
+        aimFrom(context, server, BELLOW_X + 3, FLAT_FEET + 1, SCENE_Z + 6, BELLOW_X, FLAT_FEET + 1.4, SCENE_Z);
+        place(context, server, "small flesh", FrameSize.SMALL, BELLOW_X + 6, SCENE_Z - 4);
+        place(context, server, "medium flesh bellows", FrameSize.MEDIUM, BELLOW_X, SCENE_Z);
+        server.runOnServer(minecraft ->
+        {
+            body(minecraft, FrameSize.MEDIUM).setMovement(MovementStance.STAY);
+            body(minecraft, FrameSize.SMALL).setMovement(MovementStance.STAY);
+            var hunter = unharmed(foe(minecraft, BELLOW_X + 9, SCENE_Z - 4));
+            hunter.setTarget(body(minecraft, FrameSize.SMALL));
+            unharmed(foe(minecraft, BELLOW_X - 8, SCENE_Z));
+            unharmed(foe(minecraft, BELLOW_X - reach - 6, SCENE_Z));
+            var boss = unharmed(spawn(minecraft, EntityTypes.ELDER_GUARDIAN, BELLOW_X - 3, FLAT_FEET, SCENE_Z - 6));
+            boss.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20000, 9, false, false));
+            boss.setPersistenceRequired();
+        });
+        waitFor(context, server, AbominationBalance.BELLOWS_INTERVAL + 20, "Expected the bellows to draw the hunter and the idle husk onto the body",
+                minecraft -> husksOn(minecraft, body(minecraft, FrameSize.MEDIUM)) == 2);
+
+        boolean swelling = false;
+        for (int tick = 0; tick < AbominationBalance.BELLOWS_INTERVAL + 10 && !swelling; tick++)
+        {
+            context.waitTicks(1);
+            swelling = context.computeOnClient(minecraft -> clientBody(minecraft, FrameSize.MEDIUM).bellow(0) > 0.7F);
+        }
+        expect(swelling, "Expected the client to see the throat sacs swell with a bellow");
+        context.takeScreenshot("abomination-parts-bellow");
+
+        server.runOnServer(minecraft ->
+        {
+            var body = body(minecraft, FrameSize.MEDIUM);
+            var far = nearestHusk(minecraft, BELLOW_X - reach - 6, SCENE_Z);
+            expect(far.getTarget() == null, "Expected a husk past the bellows' reach to stay idle, it hunts " + far.getTarget());
+            var boss = minecraft.overworld().getEntities(EntityTypes.ELDER_GUARDIAN, LivingEntity::isAlive).getFirst();
+            expect(boss.getTarget() != body, "Expected the bellows to leave a boss be");
+            nearestHusk(minecraft, BELLOW_X + 9, SCENE_Z - 4).setTarget(body(minecraft, FrameSize.SMALL));
+        });
+        waitFor(context, server, AbominationBalance.BELLOWS_HOLD_EVERY * 2 + 2, "Expected the bellows to turn the hunter back onto the body",
+                minecraft -> nearestHusk(minecraft, BELLOW_X + 9, SCENE_Z - 4).getTarget() == body(minecraft, FrameSize.MEDIUM));
+
+        server.runOnServer(minecraft -> body(minecraft, FrameSize.MEDIUM).setCombat(CombatStance.PASSIVE));
+        waitFor(context, server, 10, "Expected a passive body to let go of what its bellows drew",
+                minecraft -> husksOn(minecraft, body(minecraft, FrameSize.MEDIUM)) == 0);
+
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var body = body(minecraft, FrameSize.MEDIUM);
+            body.damageCooldownTime = 0;
+            float before = body.getHealth();
+            var shooter = nearestHusk(minecraft, BELLOW_X - 8, SCENE_Z);
+            UnderwayShots.fire(level, shooter, new Vec3(BELLOW_X, FLAT_FEET + 1, SCENE_Z + 8), body.position().add(0, 1, 0), 16, 0.1, 6);
+            expect(body.getHealth() < before, "Expected an Underway bolt to strike the body in its way, health " + before + " -> " + body.getHealth());
+        });
+        clearHusks(server);
+        server.runOnServer(minecraft ->
+        {
+            for (var guardian : minecraft.overworld().getEntities(EntityTypes.ELDER_GUARDIAN, LivingEntity::isAlive))
+                guardian.discard();
+        });
+        discardBodies(server);
+    }
+
+    private static <T extends LivingEntity> T unharmed(T mob)
+    {
+        mob.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 20000, 4, false, false));
+        return mob;
+    }
+
+    private static int husksOn(MinecraftServer minecraft, LivingEntity body)
+    {
+        return minecraft.overworld().getEntities(EntityTypes.HUSK, husk -> husk.isAlive() && husk.getTarget() == body).size();
+    }
+
+    private static Husk nearestHusk(MinecraftServer minecraft, double x, double z)
+    {
+        var at = new Vec3(x, FLAT_FEET, z);
+        return minecraft.overworld().getEntities(EntityTypes.HUSK, LivingEntity::isAlive).stream()
+                .min(Comparator.comparingDouble(husk -> husk.position().distanceToSqr(at))).orElseThrow();
+    }
+
+    /**
      * For a killer who knows Tooth and Talon, the Aurochs always gives up a Knurled Horn and the Cap Mother an Acrid Gland, and Wraith Scarabs now and
      * then a Barbed Elytron; the Sandclad's Tarnished Scute waits for Watchful Flesh, after which the Crier always gives up a Whorled Cochlea and Arcane
-     * Eyes now and then an Unlidded Eye.
+     * Eyes now and then an Unlidded Eye, and once Bellows is known a Bellowing Larynx.
      */
     private static void reagents(ClientGameTestContext context, TestServerContext server)
     {
@@ -462,6 +556,10 @@ public class AbominationPartsClientTest implements FabricClientGameTest
             always(minecraft, level, player, VoidHeartEntities.CRIER, at, AbominationContent.WHORLED_COCHLEA, 1);
             int eyes = sometimes(minecraft, level, player, VoidHeartEntities.ARCANE_EYE, at, AbominationContent.UNLIDDED_EYE, 40);
             expect(eyes > 0 && eyes < 40, "Expected Arcane Eyes to give up an Unlidded Eye now and then, gave " + eyes + " from 40");
+
+            always(minecraft, level, player, VoidHeartEntities.CRIER, at, AbominationContent.BELLOWING_LARYNX, 0);
+            knowledge(minecraft).grant(id("bellows"));
+            always(minecraft, level, player, VoidHeartEntities.CRIER, at, AbominationContent.BELLOWING_LARYNX, 1);
         });
     }
 
