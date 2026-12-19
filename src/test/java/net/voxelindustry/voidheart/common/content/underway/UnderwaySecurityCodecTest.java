@@ -65,4 +65,19 @@ class UnderwaySecurityCodecTest
         assertThat(again.cellHabit(new UnderwaySecurity.Key(1, 1, UnderwaySection.LIVING)))
                 .isEqualTo(net.voxelindustry.voidheart.common.content.crystal.CrystalHabit.SEARING);
     }
+
+    @Test
+    void aBlownBoardStaysBlownOverASave()
+    {
+        var saved = """
+                {"sections": [{"x": 1, "z": 1, "section": 2, "cell": true, "charge": 9000, "wake": 2, "alarm": 0, "destroyed": [], "blown": 120}]}""";
+        var loaded = UnderwaySecurity.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(saved)).getOrThrow();
+        var again = UnderwaySecurity.CODEC.parse(JsonOps.INSTANCE, UnderwaySecurity.CODEC.encodeStart(JsonOps.INSTANCE, loaded).getOrThrow()).getOrThrow();
+        var rail = new UnderwaySecurity.Key(1, 1, UnderwaySection.RAIL);
+        assertThat(loaded.isBlown(rail)).isTrue();
+        assertThat(again.isBlown(rail)).isTrue();
+        assertThat(again.charge(rail)).isEqualTo(9000);
+        var resaved = UnderwaySecurity.CODEC.encodeStart(JsonOps.INSTANCE, again).getOrThrow().getAsJsonObject().getAsJsonArray("sections").get(0).getAsJsonObject();
+        assertThat(resaved.get("blown").getAsInt()).as("how long the board stays blown, kept through two saves").isEqualTo(120);
+    }
 }

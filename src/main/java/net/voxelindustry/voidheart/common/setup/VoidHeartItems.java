@@ -221,6 +221,7 @@ public class VoidHeartItems
         ASCENDED_ORICHALCUM_INGOT = registerItem("ascended_orichalcum_ingot", properties -> new LoreItem(properties.rarity(net.minecraft.world.item.Rarity.EPIC),
                 "voidheart.ascended_orichalcum_ingot.lore"));
         net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.registerItems();
+        net.voxelindustry.voidheart.common.content.underway.UnderwayTools.registerItems();
         WRIGGLING_BRAIN = registerItem("wriggling_brain", Item::new);
         HEARTWOOD_KNOT = registerItem("heartwood_knot", Item::new);
         BANKED_EMBER = registerItem("banked_ember", Item::new);
