@@ -148,10 +148,12 @@ public class ShoresStandardClientTest implements FabricClientGameTest
                 });
                 waitFor(context, server, SNUFF_TICKS, "A Covenant Banner planted near should snuff the rune banner", minecraft ->
                         standardAt(minecraft, post, RECOVER_SEARCH).plantedBanner(VoidShores.level(minecraft)).snuffed());
-                context.waitTicks(THREAD_TICKS);
-                boolean seenSnuffed = context.computeOnClient(minecraft -> minecraft.level.getEntitiesOfClass(RuneBanner.class,
-                        new AABB(BlockPos.containing(sx, post.y(), sz)).inflate(RECOVER_SEARCH), RuneBanner::isAlive).stream().allMatch(RuneBanner::snuffed));
-                expect(seenSnuffed, "The client should see the rune banner snuffed");
+                waitForClient(context, SNUFF_TICKS, "The client should see the rune banner snuffed", minecraft ->
+                {
+                    var banners = minecraft.level.getEntitiesOfClass(RuneBanner.class,
+                            new AABB(BlockPos.containing(sx, post.y(), sz)).inflate(RECOVER_SEARCH), RuneBanner::isAlive);
+                    return !banners.isEmpty() && banners.stream().allMatch(RuneBanner::snuffed);
+                });
                 server.runOnServer(minecraft ->
                 {
                     var level = VoidShores.level(minecraft);

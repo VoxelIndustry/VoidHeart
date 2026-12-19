@@ -32,7 +32,7 @@ public final class PlatingPlate
         double ahead = dx * -Mth.sin(yaw) + dz * Mth.cos(yaw);
         double right = dx * -Mth.cos(yaw) + dz * -Mth.sin(yaw);
         boolean above = dy > height * ABOVE_SHARE;
-        if (!above && Math.abs(right) <= Math.abs(ahead) * SIDE_SHARE && ahead >= 0)
+        if (!above && Math.abs(right) <= Math.abs(ahead) * SIDE_SHARE)
             return CHEST;
         if (Math.abs(right) < 1E-6)
             return CHEST;

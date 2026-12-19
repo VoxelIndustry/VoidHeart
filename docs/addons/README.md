@@ -252,7 +252,7 @@ registrar.abominationPart("barnacle_crust", PartDefinition.of(1, Identifier.from
 - **`PartStats`:** health, damage and speed factors, plus added armour and knockback resistance. These are applied after everything else.
 - **`PartAbilities` (optional):** acts each tick, and after each of the body's blows lands.
 
-**Limits and text:** VoidHeart holds at most 64 parts, its own seventeen included. A part is named by `<modid>.abomination.part.<path>`.
+**Limits and text:** VoidHeart holds at most 64 parts, its own eighteen included. A part is named by `<modid>.abomination.part.<path>`.
 
 **Its look** is registered on the client, as boxes laid on the torso or head:
 

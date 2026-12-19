@@ -73,8 +73,10 @@ class AblativePlatingTest
         // Facing east, along +x: the wearer's right is south
         assertThat(PlatingPlate.facing(-90, 3, 0, 0, HEIGHT)).isEqualTo(PlatingPlate.CHEST);
         assertThat(PlatingPlate.facing(-90, 0, 0, 3, HEIGHT)).isEqualTo(PlatingPlate.RIGHT_SHOULDER);
-        // From high over the frame, a shoulder takes it, and from straight behind the chest's plate still does
+        // From high over the frame, a shoulder takes it, and from behind, a little to either side, the chest's plate still does
         assertThat(PlatingPlate.facing(0, -0.3, HEIGHT, 1, HEIGHT)).isEqualTo(PlatingPlate.RIGHT_SHOULDER);
         assertThat(PlatingPlate.facing(0, 0, 0, -3, HEIGHT)).isEqualTo(PlatingPlate.CHEST);
+        assertThat(PlatingPlate.facing(0, 0.5, 0, -3, HEIGHT)).isEqualTo(PlatingPlate.CHEST);
+        assertThat(PlatingPlate.facing(0, -0.5, 0, -3, HEIGHT)).isEqualTo(PlatingPlate.CHEST);
     }
 }
