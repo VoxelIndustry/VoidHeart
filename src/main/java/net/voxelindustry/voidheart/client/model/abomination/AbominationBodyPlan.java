@@ -94,6 +94,8 @@ public final class AbominationBodyPlan
         SPINE,
         GLAND,
         EAR,
+        /** A bellows' sac at the side of the throat, swelling as it calls. */
+        THROAT_SAC,
         CARAPACE,
         /** A graft's growth: a mantle, a trail, a frond or a crown, held still. */
         GROWTH
@@ -184,6 +186,9 @@ public final class AbominationBodyPlan
             ears(random, bones, head);
         if (design.has(AbominationPart.SPIT))
             gland(random, bones, head);
+        // From a random of its own, so the parts laid after keep the look they had without it
+        if (design.has(AbominationPart.BELLOWS))
+            throatSacs(new Random(design.seed() ^ BELLOWS_SALT), bones, head);
         // How far past the flanks the sacs reach, so folded wings lie over them
         float flank = width / 2;
         if (design.has(AbominationPart.POUCH))
@@ -429,6 +434,24 @@ public final class AbominationBodyPlan
         float bottom = head.top() + head.height();
         bones.add(new Bone("gland", "head", Role.GLAND, 0.07F, bottom - 0.7F, 1 - head.depth() * 0.45F, 0,
                 List.of(new Cube(Region.GLAND, -across / 2, 0, -along / 2, across, hang, along)), 0, 0));
+    }
+
+    private static final long BELLOWS_SALT = 0xB3_770F_5ACL;
+
+    /**
+     * The bellows: a sac either side of the throat, hung from the head's flanks near its back and sunk into them, bulging out past them and sagging below
+     * the jaw line. Each pivots at its inner top back corner, so it swells outward, forward and down.
+     */
+    private static void throatSacs(Random random, List<Bone> bones, Head head)
+    {
+        // Odd fractions keep its faces off the head's, the torso's and the collar's planes
+        float across = Math.clamp(Math.round(head.width() * vary(random, 0.25F, 0.35F)), 1, 3) + 0.27F;
+        float hang = Math.clamp(Math.round(head.height() * vary(random, 0.45F, 0.6F)), 2, 5) + 0.21F;
+        float along = Math.clamp(Math.round(head.depth() * vary(random, 0.35F, 0.5F)), 2, 4) + 0.33F;
+        float top = head.top() + Math.round(head.height() * 0.4F) + 0.13F;
+        for (int side = -1; side <= 1; side += 2)
+            bones.add(new Bone(side < 0 ? "throat_sac_left" : "throat_sac_right", "head", Role.THROAT_SAC, side * (head.width() / 2 - 0.35F), top, 0.37F, 0,
+                    List.of(new Cube(Region.SAC, side > 0 ? 0 : -across, 0, -along, across, hang, along)), 0, side));
     }
 
     private static final long GROWTH_SALT = 0x5EED_6A4FL;

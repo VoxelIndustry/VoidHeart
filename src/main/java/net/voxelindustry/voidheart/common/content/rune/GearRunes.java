@@ -23,6 +23,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.blight.ChargedSwings;
+import net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent;
 import net.voxelindustry.voidheart.common.content.rune.mark.GravenMarks;
 import net.voxelindustry.voidheart.common.content.rune.mark.MarkRules;
 import net.voxelindustry.voidheart.common.content.secondheart.SecondHeart;
@@ -272,7 +273,7 @@ public final class GearRunes
         for (int i = 0; i < ARMOR_SLOTS.length; i++)
         {
             var piece = wearer.getItemBySlot(ARMOR_SLOTS[i]);
-            if (RuneHolders.carrierOf(piece) != RuneCarrier.ARMOR || !GearTriggers.rested(now, state.readyAt[i]))
+            if (RuneHolders.carrierOf(piece) != RuneCarrier.ARMOR || ChthonianContent.wornOut(piece) || !GearTriggers.rested(now, state.readyAt[i]))
                 continue;
             var rune = RuneHolders.rune(piece);
             if (rune == null)
@@ -338,7 +339,7 @@ public final class GearRunes
         for (int i = 0; i < ARMOR_SLOTS.length; i++)
         {
             var piece = wearer.getItemBySlot(ARMOR_SLOTS[i]);
-            if (RuneHolders.carrierOf(piece) != RuneCarrier.ARMOR || !GearTriggers.rested(now, state.readyAt[i]))
+            if (RuneHolders.carrierOf(piece) != RuneCarrier.ARMOR || ChthonianContent.wornOut(piece) || !GearTriggers.rested(now, state.readyAt[i]))
                 continue;
             var rune = RuneHolders.rune(piece);
             if (rune == null)

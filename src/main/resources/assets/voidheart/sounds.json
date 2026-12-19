@@ -5375,6 +5375,26 @@
       }
     ]
   },
+  "armor.ablative_plating": {
+    "subtitle": "subtitles.voidheart.armor.ablative_plating",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.damage",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ]
+  },
+  "entity.rune_banner.snuff": {
+    "subtitle": "subtitles.voidheart.entity.rune_banner.snuff",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_leather",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
   "entity.novice.ambient": {
     "subtitle": "subtitles.voidheart.entity.novice.ambient",
     "sounds": [
@@ -8528,6 +8548,17 @@
         "type": "event",
         "volume": 0.8,
         "pitch": 1.0
+      }
+    ]
+  },
+  "entity.abomination.bellow": {
+    "subtitle": "subtitles.voidheart.entity.abomination.bellow",
+    "sounds": [
+      {
+        "name": "minecraft:entity.camel.ambient",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 1.4
       }
     ]
   },

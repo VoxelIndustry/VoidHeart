@@ -234,6 +234,21 @@ class MobModelGeometryTest
                     kits.add(new Model("abomination_mouth_%s_%s_%d".formatted(size.getSerializedName(), form.getSerializedName(), seed),
                             () -> AbominationModel.layer(plan), "abomination/" + form.getSerializedName()));
                 }
+        // The bellows' sacs on their own seeds, beside everything else on the head and the throat
+        var bellowsSets = List.of(List.of(AbominationPart.BELLOWS),
+                List.of(AbominationPart.BELLOWS, AbominationPart.SPIT, AbominationPart.EARS, AbominationPart.HORNS, AbominationPart.EYES),
+                List.of(AbominationPart.BELLOWS, AbominationPart.MAW, AbominationPart.CARAPACE, AbominationPart.CLAWS),
+                List.of(AbominationPart.BELLOWS, AbominationPart.FEEDING_MOUTH, AbominationPart.WINGS, AbominationPart.SADDLE_BACK));
+        for (var size : FrameSize.values())
+            for (var form : FrameForm.values())
+                for (int seed = 0; seed < bellowsSets.size() * 6; seed++)
+                {
+                    var design = new AbominationDesign(size, form, BloodTier.MAKER, bellowsSets.get(seed % bellowsSets.size()), Set.of(), Calling.COMPANION,
+                            seed * 130363L + size.ordinal() * 19 + form.index() + 3);
+                    var plan = AbominationBodyPlan.of(design);
+                    kits.add(new Model("abomination_bellows_%s_%s_%d".formatted(size.getSerializedName(), form.getSerializedName(), seed),
+                            () -> AbominationModel.layer(plan), "abomination/" + form.getSerializedName()));
+                }
         // An addon's part, its boxes laid on the grid the body's own keep to and set proud of it, on every size, form and many seeds
         var crest = net.voxelindustry.voidheart.common.content.abomination.FakeParts.CREST;
         net.voxelindustry.voidheart.client.model.abomination.BodyContributors.registerForTests(crest, (frame, random, body) ->

@@ -36,8 +36,8 @@ public final class LoadShedding
                 case LEVITATION -> compareTo(NO_LEVITATION) < 0;
                 case WALKING_PYLON -> compareTo(NO_PYLON) < 0;
                 case ARC_CONDUCTOR, RUNE_MOUNT, ASSAULT_STAFF -> compareTo(NO_ARC) < 0;
-                // The anchor sits in the legs' own power, and goes with it
-                case INERTIAL_ANCHOR -> compareTo(NO_EXOSKELETON) < 0;
+                // The anchor sits in the legs' own power, and goes with it, as the plating does with the joints it hangs from
+                case INERTIAL_ANCHOR, ABLATIVE_PLATING -> compareTo(NO_EXOSKELETON) < 0;
                 // The batteries and intakes hold and gather charge rather than spend it, so there is nothing to save by cutting them
                 case BATTERY_CELL, VOID_INTAKE -> true;
             };

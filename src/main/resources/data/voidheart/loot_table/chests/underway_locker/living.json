@@ -25,7 +25,7 @@
       ],
       "condition": {
         "type": "minecraft:random_chance",
-        "chance": 0.04
+        "chance": 0.05
       }
     },
     {
@@ -55,6 +55,67 @@
       }
     },
     {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:breaker_fuse"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.4
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:jamming_spool",
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            },
+            "add": false
+          }
+        }
+      ],
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.3
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "voidheart:contravoid_ampoule"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.5
+      }
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:netherite_scrap"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.08
+      }
+    },
+    {
       "rolls": {
         "type": "minecraft:uniform",
         "min": 5,
@@ -64,7 +125,7 @@
         {
           "type": "minecraft:item",
           "name": "voidheart:rubrum_shard",
-          "weight": 10,
+          "weight": 5,
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -78,7 +139,7 @@
         {
           "type": "minecraft:item",
           "name": "voidheart:azurium_shard",
-          "weight": 6,
+          "weight": 3,
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -92,7 +153,7 @@
         {
           "type": "minecraft:item",
           "name": "voidheart:ender_shard",
-          "weight": 4,
+          "weight": 3,
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -106,13 +167,13 @@
         {
           "type": "minecraft:item",
           "name": "voidheart:memoriam_shard",
-          "weight": 2,
+          "weight": 3,
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
               "type": "minecraft:uniform",
               "min": 1,
-              "max": 2
+              "max": 3
             },
             "add": false
           }
@@ -120,7 +181,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:experience_bottle",
-          "weight": 4,
+          "weight": 3,
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -133,8 +194,26 @@
         },
         {
           "type": "minecraft:item",
+          "name": "voidheart:salvaged_plating",
+          "weight": 4,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 3
+            },
+            "add": false
+          },
+          "condition": {
+            "type": "voidheart:opener_knows_research",
+            "research": "voidheart:chthonian_armor"
+          }
+        },
+        {
+          "type": "minecraft:item",
           "name": "voidheart:rubrum_cell",
-          "weight": 1,
+          "weight": 4,
           "modifier": {
             "type": "minecraft:set_components",
             "components": {

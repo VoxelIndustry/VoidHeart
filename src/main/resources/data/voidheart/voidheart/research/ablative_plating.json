@@ -1,0 +1,20 @@
+{
+  "tier": 3,
+  "constellation": "artifices",
+  "icon": "voidheart:armor_ablative_plating",
+  "insight_cost": 30,
+  "knowledge_cost": 3500,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:void_armor"
+  ],
+  "unlocks": [
+    "voidheart:armor_ablative_plating"
+  ],
+  "recipes": [
+    "voidheart:altar/armor_ablative_plating"
+  ],
+  "hidden_until": [
+    "voidheart:underway_key"
+  ]
+}

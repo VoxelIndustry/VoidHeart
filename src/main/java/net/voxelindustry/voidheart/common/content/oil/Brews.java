@@ -105,7 +105,7 @@ public final class Brews
         // Pride brooks no other brew beside it, so they go before its own takes hold
         if (brew.in(SinVessel.ARROGANT_IRON))
             effects.add(new RemoveStatusEffectsConsumeEffect(HolderSet.direct(VoidHeartEffects.EMBER_WARD, VoidHeartEffects.STILLWATER, VoidHeartEffects.INSIGHT,
-                    VoidHeartEffects.CLARITY, VoidHeartEffects.RECOLLECTION)));
+                    VoidHeartEffects.CLARITY, VoidHeartEffects.RECOLLECTION, VoidHeartEffects.CLOTTING)));
 
         int longest = 0;
         for (var effect : consumable.onConsumeEffects())

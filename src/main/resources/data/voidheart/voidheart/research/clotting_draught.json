@@ -1,0 +1,20 @@
+{
+  "tier": 3,
+  "constellation": "rites",
+  "icon": "voidheart:clotting_draught",
+  "insight_cost": 34,
+  "knowledge_cost": 4000,
+  "knowledge_per_second": 1.5,
+  "requires": [
+    "voidheart:quicksilver_rite"
+  ],
+  "hidden_until": [
+    "voidheart:the_shores"
+  ],
+  "unlocks": [
+    "voidheart:clotting_draught"
+  ],
+  "recipes": [
+    "voidheart:athanor/clotting_draught"
+  ]
+}

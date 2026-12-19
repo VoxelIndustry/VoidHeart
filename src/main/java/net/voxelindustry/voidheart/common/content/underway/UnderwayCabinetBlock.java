@@ -19,7 +19,7 @@ import net.voxelindustry.voidheart.common.energy.storage.RubrumContent;
 import net.voxelindustry.voidheart.common.world.underway.UnderwayProp;
 
 /**
- * The breaker cabinet at the threshold of a section. A rubrum cell set in it powers the section until the cell runs dry, and wakes all of its security. The cell and its charge are kept by {@link UnderwaySecurity}, not by the block, which only shows them.
+ * The breaker cabinet at the threshold of a section. A rubrum cell set in it powers the section until the cell runs dry, and wakes all of its security. A Breaker Fuse set across a live one blows its board out for a while. The cell and its charge are kept by {@link UnderwaySecurity}, not by the block, which only shows them.
  */
 public class UnderwayCabinetBlock extends UnderwayPropBlock
 {
@@ -31,6 +31,8 @@ public class UnderwayCabinetBlock extends UnderwayPropBlock
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
     {
+        if (stack.is(UnderwayTools.BREAKER_FUSE))
+            return blowFuse(stack, level, pos, player);
         if (!stack.is(RubrumContent.RUBRUM_CELL))
             return stack.isEmpty() ? InteractionResult.TRY_WITH_EMPTY_HAND : InteractionResult.PASS;
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer visitor))
@@ -57,6 +59,26 @@ public class UnderwayCabinetBlock extends UnderwayPropBlock
         security.insertCell(server, key, charge, habit);
         if (!wasLive && security.isLive(server, key))
             Milestone.SECTION_RESTORED.reach(visitor);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** Sets a Breaker Fuse across a live section's board, which blows it out for a while, the fuse with it. */
+    private static InteractionResult blowFuse(ItemStack stack, Level level, BlockPos pos, Player player)
+    {
+        if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer visitor))
+            return InteractionResult.SUCCESS;
+        var security = UnderwaySecurity.of(server);
+        var key = UnderwaySecurity.Key.at(pos);
+        var refusal = security == null || key == null ? "unwired" : security.blowFuse(server, key);
+        if (refusal != null)
+        {
+            visitor.sendOverlayMessage(Component.translatable("voidheart.underway_cabinet." + refusal));
+            return InteractionResult.SUCCESS;
+        }
+        stack.consume(1, player);
+        server.playSound(null, pos, net.minecraft.sounds.SoundEvents.GLASS_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.4F);
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 16, 0.3, 0.3, 0.3, 0.2);
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.02);
         return InteractionResult.SUCCESS;
     }
 

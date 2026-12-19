@@ -31,6 +31,16 @@
       },
       "trigger": "minecraft:inventory_changed"
     },
+    "clotting_draught": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:clotting_draught"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
     "concussive_oil": {
       "conditions": {
         "items": [
@@ -125,7 +135,8 @@
       "stillwater",
       "bulwark_elixir",
       "insight_elixir",
-      "clarity_draught"
+      "clarity_draught",
+      "clotting_draught"
     ]
   ],
   "sends_telemetry_event": true

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "voidheart:chthonian_plate",
+  "base": "minecraft:netherite_leggings",
+  "result": {
+    "id": "voidheart:chthonian_leggings"
+  },
+  "template": "voidheart:chthonian_upgrade_smithing_template"
+}

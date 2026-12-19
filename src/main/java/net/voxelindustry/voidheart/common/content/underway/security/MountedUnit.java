@@ -30,6 +30,8 @@ public abstract class MountedUnit extends Mob
     private static final EntityDataAccessor<Boolean> DATA_AWAKE = SynchedEntityData.defineId(MountedUnit.class, EntityDataSerializers.BOOLEAN);
 
     private final UnitLink link = new UnitLink();
+    // Whether a blown fuse holds its section's board dead, as of its last tick
+    private boolean blownOut;
 
     protected MountedUnit(EntityType<? extends MountedUnit> type, Level level)
     {
@@ -38,6 +40,12 @@ public abstract class MountedUnit extends Mob
         setNoAi(true);
         setPersistenceRequired();
         noPhysics = true;
+    }
+
+    /** @return whether a blown fuse holds its section's board dead this tick */
+    protected boolean isBlownOut()
+    {
+        return blownOut;
     }
 
     public UnitLink link()
@@ -77,7 +85,9 @@ public abstract class MountedUnit extends Mob
             discard();
             return;
         }
-        boolean awake = link.isAwake(level);
+        // Wired into the section's board, it stands idle and blind while a blown fuse holds the board dead
+        blownOut = link.isBlown(level);
+        boolean awake = !blownOut && link.isAwake(level);
         entityData.set(DATA_AWAKE, awake);
         if (isAlive())
         {

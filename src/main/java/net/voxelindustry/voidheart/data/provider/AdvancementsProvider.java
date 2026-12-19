@@ -101,7 +101,7 @@ public class AdvancementsProvider extends FabricAdvancementProvider
         task(altar, "avenging_reach", VoidHeartItems.AVENGING_REACH[3], GOAL, has(VoidHeartItems.AVENGING_REACH[3]));
         anyOf(altar, "alchemy", VoidHeartBlocks.ATHANOR, TASK, VoidHeartItems.SEARING_OIL, VoidHeartItems.CONCUSSIVE_OIL, VoidHeartItems.ARCANE_OIL, VoidHeartItems.ROOTING_OIL,
                 VoidHeartItems.KERNACIAN_OIL, VoidHeartItems.EMBER_DRAUGHT, VoidHeartItems.STILLWATER, VoidHeartItems.BULWARK_ELIXIR,
-                VoidHeartItems.INSIGHT_ELIXIR, VoidHeartItems.CLARITY_DRAUGHT);
+                VoidHeartItems.INSIGHT_ELIXIR, VoidHeartItems.CLARITY_DRAUGHT, VoidHeartItems.CLOTTING_DRAUGHT);
 
         var amalgam = kept(altar, "amalgam", "got_altar", VoidHeartItems.VOID_AMALGAM, false, has(VoidHeartItems.VOID_AMALGAM));
         kept(amalgam, "eye_bottle", "got_eye_bottle", VoidHeartBlocks.EYE_BOTTLE, false, has(VoidHeartBlocks.EYE_BOTTLE));

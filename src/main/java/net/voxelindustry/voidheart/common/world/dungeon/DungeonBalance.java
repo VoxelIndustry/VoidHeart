@@ -12,6 +12,11 @@ public final class DungeonBalance
     public static final double[] ELITE_SHARE = { 0, 0.05, 0.08, 0.12, 0.18 };
     public static final double ELITE_HEALTH = 2;
     public static final double ELITE_DAMAGE = 1.5;
+    /**
+     * The hardest an elite's bonus lifts a blow, once the difficulty has scaled it: a refitted ram cart's run-over on Normal. Normal is never clipped,
+     * and on Hard a refit's bonus stops short of killing Protection IV netherite from full health.
+     */
+    public static final float ELITE_BLOW_CEILING = 66;
     /** Times an elite's loot table is rolled again on top of its usual drops. */
     public static final int ELITE_EXTRA_LOOT_ROLLS = 1;
 
@@ -50,6 +55,14 @@ public final class DungeonBalance
         if (difficulty < FIRST_CARVING_DIFFICULTY)
             return 0;
         return CARVING_FRAGMENTS[size.ordinal()] + (difficulty >= BONUS_CARVING_DIFFICULTY ? 1 : 0);
+    }
+
+    /**
+     * An elite's blow: half again as hard, its bonus never lifting it past {@link #ELITE_BLOW_CEILING} nor taking from one already past it.
+     */
+    public static float eliteBlow(float amount)
+    {
+        return (float) Math.min(amount * ELITE_DAMAGE, Math.max(amount, ELITE_BLOW_CEILING));
     }
 
     private DungeonBalance()

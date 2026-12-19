@@ -40,6 +40,9 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
     private static final float BRISTLE      = 0.8F;
     private static final float GLAND_SWELL  = 0.08F;
     private static final float EAR_FLICK    = 0.35F;
+    /** How far the bellows' sacs breathe at rest, and how far past their size they balloon at the height of a call. */
+    private static final float SAC_BREATH   = 0.04F;
+    private static final float SAC_SWELL    = 0.9F;
 
     private record Posed(ModelPart part, AbominationBodyPlan.Bone bone)
     {
@@ -57,6 +60,7 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
     private final List<Posed> spines = new ArrayList<>();
     private final List<Posed> glands = new ArrayList<>();
     private final List<Posed> ears   = new ArrayList<>();
+    private final List<Posed> throatSacs = new ArrayList<>();
 
     private AbominationModel(ModelPart root, AbominationBodyPlan.Plan plan)
     {
@@ -82,6 +86,7 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
                 case SPINE -> spines.add(posed);
                 case GLAND -> glands.add(posed);
                 case EAR -> ears.add(posed);
+                case THROAT_SAC -> throatSacs.add(posed);
                 default ->
                 {
                 }
@@ -159,6 +164,14 @@ public class AbominationModel extends EntityModel<AbominationRenderState>
             gland.part().xScale = swell;
             gland.part().yScale = swell;
             gland.part().zScale = swell;
+        }
+        // The bellows' sacs breathe a little, and balloon out as it calls
+        float breathe = SAC_BREATH * Mth.sin(state.ageInTicks * 0.09F);
+        for (var sac : throatSacs)
+        {
+            sac.part().xScale = 1 + breathe + SAC_SWELL * state.bellow;
+            sac.part().zScale = 1 + breathe + SAC_SWELL * state.bellow;
+            sac.part().yScale = 1 + breathe + SAC_SWELL * 0.5F * state.bellow;
         }
         // Now and then an ear flicks, each on its own beat
         for (var ear : ears)

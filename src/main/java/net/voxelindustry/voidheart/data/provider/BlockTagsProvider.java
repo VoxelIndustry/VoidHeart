@@ -150,17 +150,10 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
 
         EnergyDatagen.tags(this::builder);
 
-        // A breach's flesh: heightmaps only see blocks in this tag since 26.3, and the breach plans its pools on them
+        // Heightmaps only see blocks in this tag since 26.3, so every solid block of ours is swept in below: a breach's flesh,
+        // the seared ground that replaces the overworld's surface, the Shores' land
         var motion = builder(BlockTags.BLOCKS_MOTION_NO_LEAVES).setReplace(false);
-        for (var block : java.util.List.of(InvasionContent.BREACH_FLESH, InvasionContent.BREACH_GRISTLE, InvasionContent.BREACH_BONE,
-                InvasionContent.BREACH_MEMBRANE, InvasionContent.BREACH_BLOAT, InvasionContent.RIB_SINEW, InvasionContent.RIB_BONE, InvasionContent.BREACH_TENTACLE,
-                InvasionContent.HARVESTED_GROUND))
-            motion.add(block.builtInRegistryHolder().key());
         builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false).add(InvasionContent.HARVESTED_GROUND.builtInRegistryHolder().key());
-        // Seared ground is the overworld's surface, so rain, snow and spawning should stand on it as on the soil it replaced
-        for (var block : java.util.List.of(VoidHeartBlocks.LEY_SEARED_SOIL, VoidHeartBlocks.LEY_SEARED_STONE, VoidHeartBlocks.LEY_SEARED_SAND,
-                VoidHeartBlocks.LEY_VEINED_STONE))
-            motion.add(block.builtInRegistryHolder().key());
         // The Underway's ribs, plate, pillars, gates, shutters, hatches and armoured doors, off which a Gunlayer banks its rounds
         var ricochets = builder(VoidHeartTags.RICOCHETS);
         for (var block : java.util.List.of(VoidHeartBlocks.UNDERWAY_ARMOUR, VoidHeartBlocks.UNDERWAY_HAZARD_ARMOUR, VoidHeartBlocks.UNDERWAY_BLAST_GATE,
@@ -212,12 +205,14 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         pickaxeMineable.add(ShoresContent.BLACK_GLASS.builtInRegistryHolder().key());
         pickaxeMineable.add(ShoresContent.TIDE_GLASS.builtInRegistryHolder().key());
         pickaxeMineable.add(ShoresContent.TIDE_GLASS_PANE.builtInRegistryHolder().key());
-        for (var block : java.util.List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS_PANE, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
-                ShoresContent.PALE_ASHLAR, ShoresContent.PALE_ASHLAR_STAIRS, ShoresContent.BLED_ASHLAR, ShoresContent.RUNE_CUT_ASHLAR, ShoresContent.PALE_FLAGSTONE,
-                ShoresContent.PALE_NICHE, ShoresContent.PALE_RELIEF, ShoresContent.CITADEL_ASHLAR, ShoresContent.CITADEL_ASHLAR_STAIRS, ShoresContent.CITADEL_BLED_ASHLAR,
-                ShoresContent.CITADEL_RUNE_ASHLAR, ShoresContent.CITADEL_FLAGSTONE, ShoresContent.CITADEL_NICHE, ShoresContent.FIELD_CANVAS,
-                ShoresContent.FIELD_CANVAS_STAIRS, ShoresContent.FIELD_CANVAS_SLAB))
-            motion.add(block.builtInRegistryHolder().key());
+        // Since 26.3 blocks_motion is a tag, not a property: every solid block of ours must be in it, or suffocation,
+        // teleport targets, rain, snow and heightmaps pass through it. A block counts if any of its states is solid, not only
+        // its default, and a dynamic shape is never solid by state, so the sinking sand is named
+        net.minecraft.core.registries.BuiltInRegistries.BLOCK.listElements()
+                .filter(holder -> holder.key().identifier().getNamespace().equals(VoidHeart.MODID))
+                .filter(holder -> holder.value() == VoidHeartBlocks.SINKING_SAND
+                        || holder.value().getStateDefinition().getPossibleStates().stream().anyMatch(net.minecraft.world.level.block.state.BlockState::isSolid))
+                .forEach(holder -> motion.add(holder.key()));
         pickaxeMineable.add(SaltPitsContent.SALT_CHANDELIER.builtInRegistryHolder().key());
         var hoe = builder(BlockTags.MINEABLE_WITH_HOE).setReplace(false);
         for (var block : java.util.List.of(InvasionContent.BREACH_FLESH, InvasionContent.BREACH_MEMBRANE, InvasionContent.BREACH_BLOAT, InvasionContent.RIB_SINEW,

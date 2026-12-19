@@ -11,6 +11,12 @@ public final class SecurityBalance
     public static final long DRAIN_PER_TICK = RubrumBalance.CELL_CAPACITY / (10 * 60 * SECOND);
     /** How long the klaxon keeps sounding after the last sighting. */
     public static final int ALARM_TICKS = 20 * SECOND;
+    /** How long a Breaker Fuse set in a live section's cabinet holds its board dead before the power comes back. */
+    public static final int FUSE_BLOWN_TICKS = 30 * SECOND;
+    /** How far round where it lands a Jamming Spool's chaff blinds the section's eyes and hides from its Marshal's mark. */
+    public static final double JAM_RADIUS = 8;
+    /** How long its chaff hangs in the air. */
+    public static final int JAM_TICKS = 20 * SECOND;
 
     public static final float EYE_HEALTH = 12;
     public static final double EYE_RANGE = 12;

@@ -23,51 +23,82 @@ import java.util.function.Consumer;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * Opens its holder's own hoard from wherever they stand, used in hand or, worn in its trinket slot, by a key.
+ * Opens its holder's own hoard from wherever they stand, used in hand or, worn in its trinket slot, by a key. A Reckoning Bag opens it as a Reckoning,
+ * with the works beside it.
  */
 public class HoardBagItem extends Item implements TrinketCallback
 {
+    /** Whether it opens the hoard as a Reckoning. */
+    private final boolean reckons;
+
     public HoardBagItem(Properties properties)
     {
-        super(properties.rarity(Rarity.UNCOMMON).stacksTo(1));
+        this(properties, false);
+    }
+
+    public HoardBagItem(Properties properties, boolean reckons)
+    {
+        super(properties.rarity(reckons ? Rarity.RARE : Rarity.UNCOMMON).stacksTo(1));
+        this.reckons = reckons;
     }
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand)
     {
         if (player instanceof ServerPlayer serverPlayer)
-            open(serverPlayer);
+            open(serverPlayer, reckons);
         return InteractionResult.SUCCESS;
     }
 
-    public static void open(ServerPlayer player)
+    /**
+     * @param reckons whether it opens as a Reckoning
+     */
+    public static void open(ServerPlayer player, boolean reckons)
     {
         if (!VoidPocketState.getVoidPocketState(player.level()).hasPocket(player.getUUID()))
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".hoard_bag.no_pocket"));
             return;
         }
-        if (HoardMenu.openCarried(player))
+        if (HoardMenu.openCarried(player, reckons))
             player.level().playSound(null, player.blockPosition(), SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 0.6F, 0.7F);
     }
 
     public static boolean wearing(Player player)
     {
-        var attachment = TrinketsApi.getAttachment(player);
-        return attachment != null && attachment.isEquipped(stack -> stack.getItem() instanceof HoardBagItem, true);
+        return wearing(player, false);
     }
 
-    /** Whether the player holds a bag anywhere on them, on the cursor included, which a carried hoard needs to stay open. */
-    public static boolean carries(Player player)
+    /**
+     * @param reckoning whether only a Reckoning Bag counts
+     */
+    public static boolean wearing(Player player, boolean reckoning)
     {
-        return wearing(player) || player.getInventory().contains(stack -> stack.getItem() instanceof HoardBagItem)
-               || player.containerMenu.getCarried().getItem() instanceof HoardBagItem;
+        var attachment = TrinketsApi.getAttachment(player);
+        return attachment != null && attachment.isEquipped(stack -> is(stack, reckoning), true);
+    }
+
+    /**
+     * Whether the player holds a bag anywhere on them, on the cursor included, which a carried hoard needs to stay open.
+     *
+     * @param reckoning whether only a Reckoning Bag counts, as a carried Reckoning needs one
+     */
+    public static boolean carries(Player player, boolean reckoning)
+    {
+        return wearing(player, reckoning) || player.getInventory().contains(stack -> is(stack, reckoning))
+               || is(player.containerMenu.getCarried(), reckoning);
+    }
+
+    private static boolean is(ItemStack stack, boolean reckoning)
+    {
+        return stack.getItem() instanceof HoardBagItem bag && (!reckoning || bag.reckons);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag)
     {
-        tooltip.accept(Component.translatable(MODID + ".hoard_bag.lore").withStyle(ChatFormatting.GRAY));
-        tooltip.accept(Component.translatable(MODID + ".hoard_bag.use").withStyle(ChatFormatting.DARK_GRAY));
+        var name = reckons ? ".reckoning_bag" : ".hoard_bag";
+        tooltip.accept(Component.translatable(MODID + name + ".lore").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable(MODID + name + ".use").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

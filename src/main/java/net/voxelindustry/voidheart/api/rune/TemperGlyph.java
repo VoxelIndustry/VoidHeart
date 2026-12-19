@@ -7,7 +7,7 @@ package net.voxelindustry.voidheart.api.rune;
 public non-sealed interface TemperGlyph extends GlyphBehaviour
 {
     /**
-     * @param inVoid whether the rune acts in the void: a pocket, a dungeon or the Daedalus
+     * @param inVoid whether the rune acts in the void: a pocket, a dungeon, the Daedalus or the Shores
      */
     Tempering temper(Tempering tempering, boolean inVoid);
 

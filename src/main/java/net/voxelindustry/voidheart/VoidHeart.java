@@ -197,6 +197,8 @@ public class VoidHeart implements ModInitializer
         AvengingReach.register();
         net.voxelindustry.voidheart.common.content.essence.DirectFeed.register();
         ShieldingApparatus.register();
+        net.voxelindustry.voidheart.common.content.oil.Clots.register();
+        net.voxelindustry.voidheart.common.content.chthonian.Firmament.register();
         FuneraryFire.register();
         LevitationBelts.register();
         ShieldPayloads.register();

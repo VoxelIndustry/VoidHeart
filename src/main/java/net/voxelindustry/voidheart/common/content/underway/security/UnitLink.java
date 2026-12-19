@@ -55,6 +55,13 @@ public final class UnitLink
         return !posted || security == null || security.isAwake(level, key(), emergency);
     }
 
+    /** @return whether a blown fuse holds its section's board dead */
+    public boolean isBlown(ServerLevel level)
+    {
+        var security = UnderwaySecurity.of(level);
+        return posted && security != null && security.isBlown(key());
+    }
+
     /** @return whether its section has power. A unit nobody posted has none. */
     public boolean isLive(ServerLevel level)
     {

@@ -1,0 +1,36 @@
+{
+  "type": "voidheart:shatter_forge",
+  "aspects": {
+    "voidheart:fiery": 4,
+    "voidheart:stillness": 6,
+    "voidheart:void": 4
+  },
+  "draw": 6000,
+  "inputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:salvaged_plating"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "minecraft:netherite_ingot"
+      },
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:void_hardened_plate"
+      }
+    ]
+  },
+  "monolithCount": 7,
+  "outputs": {
+    "minecraft:itemstack": [
+      {
+        "identifier": "steamlayer:itemstack_ingredient",
+        "item": "voidheart:chthonian_plate"
+      }
+    ]
+  },
+  "power": 32,
+  "time": 200
+}

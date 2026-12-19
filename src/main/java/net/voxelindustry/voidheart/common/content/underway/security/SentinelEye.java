@@ -89,7 +89,7 @@ public class SentinelEye extends MountedUnit
     /** @return whether it looks at all, given whether its section has woken it. An eye always does. */
     protected boolean watches(boolean awake)
     {
-        return true;
+        return !isBlownOut();
     }
 
     /** @return how long it has had someone in its cone, up to {@link #noticeTicks()} */
@@ -134,6 +134,9 @@ public class SentinelEye extends MountedUnit
             var to = player.getBoundingBox().getCenter().subtract(lens);
             double distance = to.length();
             if (distance > range() || distance < 0.01 || player.isInvisible() || to.dot(gaze) / distance < cosCone)
+                continue;
+            // Chaff hanging between them hides whoever stands in or behind it
+            if (net.voxelindustry.voidheart.common.content.underway.JamFields.blinds(level, lens, player.getBoundingBox().getCenter()))
                 continue;
             if (UnderwayShots.isClear(level, this, lens, player))
                 return player;
