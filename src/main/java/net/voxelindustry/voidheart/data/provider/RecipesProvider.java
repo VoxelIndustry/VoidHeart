@@ -358,6 +358,7 @@ public class RecipesProvider extends FabricRecipeProvider
             // Altar: the catalyst sits on the altar, each ingredient on one of the eight pillars
             shieldingApparatus();
             voidArmor();
+            chthonianArmor();
             sinInfusion();
             offerAltarRecipe("armillary_core", VoidHeartBlocks.ARMILLARY_CORE, Items.COMPASS,
                     VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT, VoidHeartItems.RAVENOUS_GOLD_INGOT,
@@ -956,6 +957,38 @@ public class RecipesProvider extends FabricRecipeProvider
         private void offerTierRecipe(String name, ItemLike output, ItemLike catalyst, ItemLike... ingredients)
         {
             saveAltarRecipe(new AltarRecipe(altarRecipeId(name), ItemStackTransformIngredient.transmuting(output.asItem()), ingredient(catalyst), ALTAR_TIME, ingredients(ingredients)), catalyst);
+        }
+
+        /**
+         * The armour past netherite. Netherite is raised to Chthonian at the smithing table, with a template and a plate made from what the Underway's walkers
+         * leave; Chthonian is raised to Firmament at the altar with the Shores' matter. Every step keeps everything set in the piece.
+         */
+        private void chthonianArmor()
+        {
+            var salvaged = net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.SALVAGED_PLATING;
+            var plate = net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_PLATE;
+            var template = net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_UPGRADE_SMITHING_TEMPLATE;
+            // The plating listed first, since no other forge recipe takes it: netherite and a void-hardened plate beaten into what the walkers wore
+            offerShatterForgeRecipe("chthonian_plate", List.of(salvaged, Items.NETHERITE_INGOT, VoidHeartItems.VOID_HARDENED_PLATE), plate, 1, 200, 7, 6000,
+                    Map.of(EssenceRegistry.STILLNESS, 6, EssenceRegistry.FIERY, 4, EssenceRegistry.VOID, 4));
+            offerAltarRecipe("chthonian_upgrade_smithing_template", template, salvaged, salvaged, salvaged, VoidHeartItems.SEETHING_STEEL_INGOT,
+                    VoidHeartItems.SEETHING_STEEL_INGOT);
+
+            var netherite = Map.of(net.minecraft.world.item.equipment.ArmorType.HELMET, Items.NETHERITE_HELMET,
+                    net.minecraft.world.item.equipment.ArmorType.CHESTPLATE, Items.NETHERITE_CHESTPLATE,
+                    net.minecraft.world.item.equipment.ArmorType.LEGGINGS, Items.NETHERITE_LEGGINGS,
+                    net.minecraft.world.item.equipment.ArmorType.BOOTS, Items.NETHERITE_BOOTS);
+            for (var type : net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.PIECES)
+            {
+                var chthonian = net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_ARMOR.get(type);
+                var firmament = net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.FIRMAMENT_ARMOR.get(type);
+                net.minecraft.data.recipes.SmithingTransformRecipeBuilder.smithing(Ingredient.of(template), Ingredient.of(netherite.get(type)), Ingredient.of(plate),
+                                RecipeCategory.COMBAT, chthonian)
+                        .unlocks(getHasName(plate), has(plate))
+                        .save(output, MODID + ":chthonian_" + type.getName() + "_smithing");
+                offerTierRecipe("firmament_" + type.getName(), firmament, chthonian, VoidHeartItems.VICIOUS_ORICHALCUM_INGOT, VoidHeartItems.PILGRIM_CLOTH,
+                        VoidHeartItems.PILGRIM_CLOTH, VoidHeartItems.BLACK_BLOOD);
+            }
         }
 
         /**

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_chthonian_chestplate": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:chthonian_chestplate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/firmament_chestplate"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_chthonian_chestplate"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/firmament_chestplate"
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_chthonian_plate": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:chthonian_plate"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:chthonian_chestplate_smithing"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_chthonian_plate"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:chthonian_chestplate_smithing"
+    ]
+  }
+}

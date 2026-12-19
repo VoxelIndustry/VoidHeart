@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "voidheart:chthonian"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "voidheart:chthonian"
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "voidheart:chthonian_plate",
+  "base": "minecraft:netherite_chestplate",
+  "result": {
+    "id": "voidheart:chthonian_chestplate"
+  },
+  "template": "voidheart:chthonian_upgrade_smithing_template"
+}

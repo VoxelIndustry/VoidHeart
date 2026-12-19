@@ -39,7 +39,7 @@ VoidHeart has rules it holds its own content to. An addon that keeps them feels 
 ### Cost and upkeep
 
 - **No tedious upkeep.** Nothing decays and needs tending, and nothing needs repairing or topping up on a timer. Put a thing's cost in what it takes to build, the fuel it burns, the risk of getting it, or a trade-off in using it.
-- **Gear changes how you play.** It doesn't add another material tier with bigger numbers. A part, glyph or form should do something different, not the same thing harder.
+- **Gear changes how you play.** It doesn't add another material tier with bigger numbers. VoidHeart's Chthonian armour over netherite is the one exception, and an addon adds none. A part, glyph or form should do something different, not the same thing harder.
 - **No hidden progression shown as numbers.** No XP bars, levels or percentages in tooltips or the HUD. Show progress through lore lines that change in stages, sounds or looks.
 - **No two recipes in one machine share a catalyst.** A player always picks the craft by what they put in. Before choosing an essence's catalyst tag, an altar recipe's catalyst or a frame's binding recipe, check it isn't one VoidHeart or another addon already uses there. Move a shared item onto the pillars instead.
 

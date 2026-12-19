@@ -289,7 +289,10 @@ public abstract class SecurityMob extends Monster
     {
         super.die(source);
         if (level() instanceof ServerLevel level)
+        {
             wreck(level);
+            net.voxelindustry.voidheart.common.content.chthonian.Salvage.wrecked(level, this, source);
+        }
     }
 
     /** Counts it as a wreck of its section, in sparks and a last breath of steam. */

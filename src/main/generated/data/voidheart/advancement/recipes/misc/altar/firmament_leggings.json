@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_chthonian_leggings": {
+      "conditions": {
+        "items": [
+          {
+            "items": "voidheart:chthonian_leggings"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "voidheart:altar/firmament_leggings"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_chthonian_leggings"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "voidheart:altar/firmament_leggings"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "voidheart:firmament"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "voidheart:firmament"
+      }
+    ]
+  }
+}

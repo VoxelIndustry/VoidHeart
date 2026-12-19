@@ -77,6 +77,9 @@ final class AltarDraughts
         contravoid(3_000, "supreme_slate");
         // The fused sins are raised as an offering is made: what they took is given up
         offering(8_000, "ascended_orichalcum_ingot");
+        // Raised past netherite: the template on the walkers' own stillness, each Firmament piece on what the Shores were offered
+        stillness(3_000, "chthonian_upgrade_smithing_template");
+        offering(6_000, "firmament_helmet", "firmament_chestplate", "firmament_leggings", "firmament_boots");
 
         // Fifteen levels of experience, 315 points, priced as Offering
         offering((int) OfferingHarvest.priceOf(315), "ravenous_digging", "sin_infusion_pride", "sin_infusion_wrath", "sin_infusion_gluttony", "sin_infusion_sloth", "sin_infusion_greed");
