@@ -166,4 +166,47 @@ class SectionStateTest
         assertThat(loaded.wake()).isEqualTo(SectionState.Wake.ALL);
         assertThat(loaded.isAlarmed()).isFalse();
     }
+
+    @Test
+    void aBlownFuseDarkensTheBoardForAWhileWithoutPuttingAnythingToSleep()
+    {
+        var state = new SectionState();
+        state.insert(RubrumBalance.CELL_CAPACITY);
+        assertThat(state.isLockedDown()).isTrue();
+
+        assertThat(state.blow(SecurityBalance.FUSE_BLOWN_TICKS)).isTrue();
+        assertThat(state.isLive()).isFalse();
+        assertThat(state.isAlarmed()).as("the alarm dies with the board").isFalse();
+        assertThat(state.isLockedDown()).isFalse();
+        assertThat(state.isAwake(false)).as("what woke stays awake").isTrue();
+        assertThat(state.blow(SecurityBalance.FUSE_BLOWN_TICKS)).as("a board already blown").isFalse();
+
+        state.raiseAlarm();
+        assertThat(state.isAlarmed()).as("a dead board sounds nothing").isFalse();
+        long charge = state.charge();
+        assertThat(state.drain()).isFalse();
+        assertThat(state.charge()).as("a dead board draws nothing from its cell").isEqualTo(charge);
+        assertThat(state.isBlank()).isFalse();
+
+        for (int tick = 1; tick < SecurityBalance.FUSE_BLOWN_TICKS; tick++)
+            assertThat(state.tickBlown()).isFalse();
+        assertThat(state.tickBlown()).as("the board comes back on its last tick").isTrue();
+        assertThat(state.isLive()).isTrue();
+        assertThat(state.isAlarmed()).as("the alarm waits to be raised again").isFalse();
+    }
+
+    @Test
+    void aCellSetInWhileTheBoardIsBlownStillWakesEverything()
+    {
+        var state = new SectionState();
+        state.insert(RubrumBalance.CELL_CAPACITY);
+        state.blow(SecurityBalance.FUSE_BLOWN_TICKS);
+        state.remove();
+        var fresh = new SectionState();
+        fresh.blow(10);
+        fresh.insert(RubrumBalance.CELL_CAPACITY);
+        assertThat(fresh.isAwake(false)).isTrue();
+        assertThat(fresh.isLive()).isFalse();
+        assertThat(fresh.isAlarmed()).as("a dead board sounds nothing").isFalse();
+    }
 }

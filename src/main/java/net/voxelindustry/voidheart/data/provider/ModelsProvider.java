@@ -1211,6 +1211,8 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateTrimmableArmorSet(firmament.get(net.minecraft.world.item.equipment.ArmorType.HELMET), firmament.get(net.minecraft.world.item.equipment.ArmorType.CHESTPLATE),
                 firmament.get(net.minecraft.world.item.equipment.ArmorType.LEGGINGS), firmament.get(net.minecraft.world.item.equipment.ArmorType.BOOTS), false, java.util.Map.of());
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.SALVAGED_PLATING, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.BREAKER_FUSE, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.JAMMING_SPOOL, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_PLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_UPGRADE_SMITHING_TEMPLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.TARNISHED_SCUTE, ModelTemplates.FLAT_ITEM);

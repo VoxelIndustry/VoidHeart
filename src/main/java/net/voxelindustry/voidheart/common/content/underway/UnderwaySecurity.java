@@ -82,7 +82,7 @@ public class UnderwaySecurity extends SavedData
     }
 
     private record Entry(int x, int z, int section, boolean cell, long charge, CrystalHabit cellHabit, int wake, int alarm, List<Integer> destroyed, List<Integer> stripped,
-                         UnderwayParty party)
+                         UnderwayParty party, int blown)
     {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.INT.fieldOf("x").forGetter(Entry::x),
@@ -95,7 +95,8 @@ public class UnderwaySecurity extends SavedData
                 Codec.INT.fieldOf("alarm").forGetter(Entry::alarm),
                 Codec.INT.listOf().fieldOf("destroyed").forGetter(Entry::destroyed),
                 Codec.INT.listOf().optionalFieldOf("stripped", List.of()).forGetter(Entry::stripped),
-                UnderwayParty.CODEC.optionalFieldOf("party", UnderwayParty.NONE).forGetter(Entry::party)
+                UnderwayParty.CODEC.optionalFieldOf("party", UnderwayParty.NONE).forGetter(Entry::party),
+                Codec.INT.optionalFieldOf("blown", 0).forGetter(Entry::blown)
         ).apply(instance, Entry::new));
     }
 
@@ -135,9 +136,10 @@ public class UnderwaySecurity extends SavedData
         {
             if (entry.section() < 0 || entry.section() >= SECTIONS)
                 continue;
-            sections.put(new Key(entry.x(), entry.z(), UnderwaySection.of(entry.section())),
-                    new SectionState(entry.cell(), entry.charge(), entry.cellHabit(), SectionState.Wake.of(entry.wake()), entry.alarm(), entry.destroyed(), entry.stripped(),
-                            entry.party()));
+            var state = new SectionState(entry.cell(), entry.charge(), entry.cellHabit(), SectionState.Wake.of(entry.wake()), entry.alarm(), entry.destroyed(),
+                    entry.stripped(), entry.party());
+            state.blow(entry.blown());
+            sections.put(new Key(entry.x(), entry.z(), UnderwaySection.of(entry.section())), state);
         }
     }
 
@@ -148,7 +150,7 @@ public class UnderwaySecurity extends SavedData
             var key = entry.getKey();
             var state = entry.getValue();
             return new Entry(key.x(), key.z(), key.section().ordinal(), state.hasCell(), state.charge(), state.cellHabit(), state.wake().ordinal(), state.alarm(), state.destroyed(),
-                    state.stripped(), state.party());
+                    state.stripped(), state.party(), state.blown());
         }).toList();
     }
 
@@ -201,7 +203,36 @@ public class UnderwaySecurity extends SavedData
 
     public boolean isLive(ServerLevel level, Key key)
     {
-        return peek(key).isLive() || fort(level, key).ruin() == UnderwayRuin.SEALED;
+        var state = peek(key);
+        return state.isLive() || !state.isBlown() && fort(level, key).ruin() == UnderwayRuin.SEALED;
+    }
+
+    /** @return whether a blown fuse holds the section's board dead, so its mounted machinery stands idle and its eyes are blind */
+    public boolean isBlown(Key key)
+    {
+        return peek(key).isBlown();
+    }
+
+    /**
+     * Blows a Breaker Fuse in the section's cabinet: the power goes for {@link SecurityBalance#FUSE_BLOWN_TICKS}, its alarm and lockdown drop and whoever a
+     * searchlight caught is lost. The walking units that woke stay awake.
+     *
+     * @return why it was refused, or null once it blew
+     */
+    public @Nullable String blowFuse(ServerLevel level, Key key)
+    {
+        // A sealed fort's board was never wired to fuse, its power its own
+        if (fort(level, key).ruin() == UnderwayRuin.SEALED)
+            return "sealed_fuse";
+        if (peek(key).isBlown())
+            return "blown";
+        if (!isLive(level, key))
+            return "dark_fuse";
+        touch(key).blow(SecurityBalance.FUSE_BLOWN_TICKS);
+        spotted.remove(key);
+        refresh(level, key, null);
+        tell(level, key, "blown", SoundEvents.BEACON_DEACTIVATE, 0.4F);
+        return null;
     }
 
     public boolean isAlarmed(Key key)
@@ -331,7 +362,8 @@ public class UnderwaySecurity extends SavedData
     /** Sounds a section's alarm, or keeps it sounding. It wakes the emergency circuit, and locks down a section with power. Nothing answers in a section already secured. */
     public void raiseAlarm(ServerLevel level, Key key)
     {
-        if (isSecured(level, key))
+        // A blown board has nothing left to sound with
+        if (isSecured(level, key) || peek(key).isBlown())
             return;
         var state = touch(key);
         boolean wasAlarmed = state.isAlarmed();
@@ -362,17 +394,26 @@ public class UnderwaySecurity extends SavedData
         raiseAlarm(level, key);
     }
 
-    /** A section's Marshal marks whom it signalled: the whole section turns on them. */
-    public void mark(ServerLevel level, Key key, Player player)
+    /**
+     * A section's Marshal marks whom it signalled: the whole section turns on them.
+     *
+     * @return whether it marked them, which chaff round them prevents
+     */
+    public boolean mark(ServerLevel level, Key key, Player player)
     {
+        if (JamFields.hides(level, player))
+            return false;
         marks.put(key, marks.getOrDefault(key, MarshalMark.NONE).signalled(player.getUUID(), level.getGameTime()));
         WalkersGait.reveal(player);
         raiseAlarm(level, key);
+        return true;
     }
 
     /** The mark passes to whoever struck the section's Marshal. */
     public void markStruck(ServerLevel level, Key key, Player player)
     {
+        if (JamFields.hides(level, player))
+            return;
         marks.put(key, marks.getOrDefault(key, MarshalMark.NONE).struck(player.getUUID(), level.getGameTime()));
         WalkersGait.reveal(player);
     }
@@ -381,7 +422,7 @@ public class UnderwaySecurity extends SavedData
     public void markSeen(ServerLevel level, Key key, Player player)
     {
         var mark = marks.get(key);
-        if (mark != null)
+        if (mark != null && !JamFields.hides(level, player))
         {
             marks.put(key, mark.seen(player.getUUID(), level.getGameTime()));
             WalkersGait.reveal(player);
@@ -406,7 +447,8 @@ public class UnderwaySecurity extends SavedData
             return null;
         }
         var player = level.getPlayerByUUID(mark.marked());
-        return player != null && player.isAlive() && !player.isCreative() && !player.isSpectator() ? player : null;
+        // Chaff round them hides them from the mark while it hangs
+        return player != null && player.isAlive() && !player.isCreative() && !player.isSpectator() && !JamFields.hides(level, player) ? player : null;
     }
 
     /**
@@ -587,6 +629,16 @@ public class UnderwaySecurity extends SavedData
         for (var entry : sections.entrySet())
         {
             var state = entry.getValue();
+            if (state.isBlown())
+            {
+                setDirty();
+                if (state.tickBlown())
+                {
+                    refresh(level, entry.getKey(), null);
+                    if (isLive(level, entry.getKey()))
+                        tell(level, entry.getKey(), "restored", SoundEvents.BEACON_ACTIVATE, 0.8F);
+                }
+            }
             if (state.isAlarmed())
             {
                 state.tick();

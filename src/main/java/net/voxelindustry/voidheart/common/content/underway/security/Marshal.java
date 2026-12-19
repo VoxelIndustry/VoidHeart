@@ -242,9 +242,8 @@ public class Marshal extends SecurityMob implements PartyBoss
             entityData.set(DATA_SIGNAL, left);
             return;
         }
-        if (hasLineOfSight(target))
+        if (hasLineOfSight(target) && security.mark(level, key, target))
         {
-            security.mark(level, key, target);
             level.playSound(null, target.getX(), target.getY(), target.getZ(), VoidHeartSounds.MARSHAL_MARK, getSoundSource(), 1.5F, 1.0F);
             answer(level, key);
         }

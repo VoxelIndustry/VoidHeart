@@ -87,6 +87,13 @@ public class Tripwire extends MountedUnit
     protected void guard(ServerLevel level, boolean awake)
     {
         var lens = lens();
+        // Its beam goes out with the board
+        if (isBlownOut())
+        {
+            entityData.set(DATA_ARMED, false);
+            quiet = Math.max(quiet, 1);
+            return;
+        }
         if (tickCount % MEASURE_EVERY == 1 || reach() <= 0)
         {
             var far = lens.add(facing().scale(SecurityBalance.TRIPWIRE_REACH));
