@@ -287,7 +287,10 @@ final class UnderwayCommands
             {
                 var refusal = security.blowFuse(level, key);
                 if (refusal != null)
+                {
                     context.getSource().sendFailure(Component.translatable("voidheart.underway_cabinet." + refusal));
+                    return 0;
+                }
             }
             default ->
             {

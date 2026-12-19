@@ -77,5 +77,7 @@ class UnderwaySecurityCodecTest
         assertThat(loaded.isBlown(rail)).isTrue();
         assertThat(again.isBlown(rail)).isTrue();
         assertThat(again.charge(rail)).isEqualTo(9000);
+        var resaved = UnderwaySecurity.CODEC.encodeStart(JsonOps.INSTANCE, again).getOrThrow().getAsJsonObject().getAsJsonArray("sections").get(0).getAsJsonObject();
+        assertThat(resaved.get("blown").getAsInt()).as("how long the board stays blown, kept through two saves").isEqualTo(120);
     }
 }

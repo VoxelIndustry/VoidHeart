@@ -701,7 +701,7 @@ public class UnderwaySecurityClientTest implements FabricClientGameTest
             var level = VoidDaedalus.level(minecraft);
             var security = UnderwaySecurity.of(level);
             expect(eyeAt(minecraft, eye).notice() == 0 && !eyeAt(minecraft, eye).hasNoticed(), "The eye made out a player standing in chaff");
-            security.mark(level, key, player(minecraft));
+            expect(!security.mark(level, key, player(minecraft)), "The Marshal's mark took on a player standing in chaff");
             expect(security.marked(level, key) == null, "The Marshal marked a player standing in chaff");
         });
         server.runCommand("gamemode creative @a");
@@ -850,7 +850,7 @@ public class UnderwaySecurityClientTest implements FabricClientGameTest
             }
             return found;
         });
-        expect(spots.size() >= 3, "The entry level holds only " + spots.size() + " stash props");
+        expect(spots.size() >= 4, "The entry level holds only " + spots.size() + " stash props");
         var tables = java.util.Arrays.stream(net.voxelindustry.voidheart.common.content.underway.UnderwayStash.values()).map(stash -> stash.table()).toList();
         for (var path : tables)
             server.runOnServer(minecraft ->
@@ -898,7 +898,7 @@ public class UnderwaySecurityClientTest implements FabricClientGameTest
         {
             var level = VoidDaedalus.level(minecraft);
             int items = 0;
-            for (var spot : spots.subList(1, spots.size()))
+            for (var spot : spots.subList(1, spots.size() - 1))
             {
                 var box = new net.minecraft.world.phys.AABB(spot.block()).inflate(1.5);
                 level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).forEach(Entity::discard);
@@ -909,17 +909,47 @@ public class UnderwaySecurityClientTest implements FabricClientGameTest
             }
             return items;
         });
-        expect(spilled > 0, "Breaking " + (spots.size() - 1) + " untouched stashes spilled nothing at all");
+        expect(spilled > 0, "Breaking " + (spots.size() - 2) + " untouched stashes spilled nothing at all");
 
-        // Set down by a player, it holds nothing
+        // Blown apart untouched, one spills what it held too: the blast brings up its block entity before it goes
+        var blasted = spots.getLast();
+        int blown = server.computeOnServer(minecraft ->
+        {
+            var level = VoidDaedalus.level(minecraft);
+            var prop = level.getBlockState(blasted.block()).getBlock().asItem();
+            var box = new net.minecraft.world.phys.AABB(blasted.block()).inflate(2.5);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).forEach(Entity::discard);
+            var middle = blasted.middle();
+            var table = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, net.minecraft.resources.Identifier.fromNamespaceAndPath(net.voxelindustry.voidheart.VoidHeart.MODID,
+                    "chests/" + net.voxelindustry.voidheart.common.content.underway.UnderwayStash.of(((net.voxelindustry.voidheart.common.content.underway.UnderwayStashBlock) level.getBlockState(blasted.block()).getBlock()).prop()).table()));
+            // What its table deals it, worked out beforehand from the same seed
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, middle)
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            int dealt = minecraft.reloadableRegistries().getLootTable(table).getRandomItems(params, level.getSeed() ^ blasted.block().asLong() * 31).size();
+            level.explode(null, middle.x, middle.y, middle.z, 3.0F, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
+            expect(!(level.getBlockState(blasted.block()).getBlock() instanceof net.voxelindustry.voidheart.common.content.underway.UnderwayStashBlock), "The blast left the stash standing");
+            int spilt = (int) level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).stream().filter(entity -> !entity.getItem().is(prop)).count();
+            expect(dealt == 0 || spilt > 0, "A stash blown apart untouched spilled nothing, where its table deals it " + dealt + " stacks");
+            return dealt;
+        });
+
+        // Set down by a player's own hand, it holds nothing
+        var floor = spots.get(1);
+        server.runOnServer(minecraft ->
+        {
+            player(minecraft).getInventory().setSelectedSlot(0);
+            player(minecraft).getInventory().setItem(0, new ItemStack(VoidHeartBlocks.underwayProp(UnderwayProp.FOOTLOCKER)));
+        });
+        var placeFrom = near(canvas, floor.x(), FEET, floor.z(), 1, 3);
+        aim(context, server, placeFrom.x() + 0.5, FEET, placeFrom.z() + 0.5, floor.x() + 0.5, FLOOR + 1.0, floor.z() + 0.5);
+        rightClick(context);
+        context.waitTicks(3);
         server.runOnServer(minecraft ->
         {
             var level = VoidDaedalus.level(minecraft);
-            var pos = spots.get(1).block();
-            var block = VoidHeartBlocks.underwayProp(UnderwayProp.FOOTLOCKER);
-            var state = block.defaultBlockState();
-            level.setBlock(pos, state, 3);
-            block.setPlacedBy(level, pos, state, player(minecraft), new ItemStack(block));
+            var pos = floor.block().atY(FEET);
+            expect(level.getBlockState(pos).is(VoidHeartBlocks.underwayProp(UnderwayProp.FOOTLOCKER)), "The footlocker was not set down at " + pos + ": " + level.getBlockState(pos)
+                    + " (blast test dealt " + blown + ")");
             var tile = (net.voxelindustry.voidheart.common.content.underway.UnderwayStashTile) level.getBlockEntity(pos);
             expect(tile.isEmpty(), "A footlocker a player set down rolled loot");
             level.removeBlock(pos, false);
