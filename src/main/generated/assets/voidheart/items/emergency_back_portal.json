@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "component": "voidheart:back_portal_mark",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "voidheart:item/emergency_back_portal"
+    },
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "voidheart:item/emergency_back_portal_bound"
+    },
+    "property": "minecraft:has_component"
+  }
+}

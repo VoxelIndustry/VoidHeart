@@ -98,6 +98,9 @@ public final class SecondHeart
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !(entity instanceof Player player) || !unhurtable(player, source));
         ServerTickEvents.END_SERVER_TICK.register(SecondHeart::tickServer);
         ServerPlayerEvents.LEAVE.register(SecondHeart::onLeave);
+        // Remembered ground is a spot in the level it was stood on
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(
+                (player, origin, destination) -> LAST_SAFE.remove(player.getUUID()));
 
         UseItemCallback.EVENT.register((player, level, hand) -> held(player) ? InteractionResult.FAIL : InteractionResult.PASS);
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> held(player) ? InteractionResult.FAIL : InteractionResult.PASS);
@@ -345,7 +348,7 @@ public final class SecondHeart
         // The world may have changed under remembered ground since it was safe
         var lastSafe = LAST_SAFE.get(player.getUUID());
         var lastHazards = lastSafe == null ? SafeSpot.Hazards.NONE : hazards(player, lastSafe);
-        var spot = SafeSpot.choose(anchor, hazards(player, anchor), lastSafe, lastHazards, fallback(level, anchor));
+        var spot = SafeSpot.choose(anchor, hazards(player, anchor), lastSafe, lastHazards, () -> fallback(player, level, anchor));
         if (!spot.equals(anchor))
         {
             sequence = sequence.movedTo(spot);
@@ -396,7 +399,27 @@ public final class SecondHeart
 
     static SafeSpot.Hazards hazards(Player player, Vec3 at)
     {
-        var level = player.level();
+        return hazards(player, player.level(), at);
+    }
+
+    /** Where the player last stood on safe ground, if anywhere since they last left. */
+    public static @Nullable Vec3 lastSafe(Player player)
+    {
+        return LAST_SAFE.get(player.getUUID());
+    }
+
+    /**
+     * Where the player may stand at a spot in a level without it killing them again, as a second heart would reform them there: the spot itself, else the
+     * given safe ground near it, else the top of the world over it.
+     */
+    public static Vec3 safeSpot(Player player, ServerLevel level, Vec3 at, @Nullable Vec3 lastSafe)
+    {
+        var lastHazards = lastSafe == null ? SafeSpot.Hazards.NONE : hazards(player, level, lastSafe);
+        return SafeSpot.choose(at, hazards(player, level, at), lastSafe, lastHazards, () -> fallback(player, level, at));
+    }
+
+    private static SafeSpot.Hazards hazards(Player player, Level level, Vec3 at)
+    {
         var box = player.getDimensions(player.getPose()).makeBoundingBox(at).deflate(1.0E-3);
         boolean belowWorld = at.y < level.getMinY();
         boolean inLava = BlockPos.betweenClosedStream(box).anyMatch(pos -> level.getFluidState(pos).is(FluidTags.LAVA));
@@ -416,7 +439,46 @@ public final class SecondHeart
         return true;
     }
 
-    private static Vec3 fallback(ServerLevel level, Vec3 at)
+    private static final java.util.List<int[]> NEARBY = SafeSpot.nearby();
+
+    /**
+     * Where to stand when neither the spot nor the last safe ground will do: the nearest ground round it, else under a ceiling the nearest safe height
+     * of its column below the roof, else the top of the world over it.
+     */
+    private static Vec3 fallback(Player player, ServerLevel level, Vec3 at)
+    {
+        var base = BlockPos.containing(at);
+        for (var offset : NEARBY)
+        {
+            var spot = Vec3.atBottomCenterOf(base.offset(offset[0], offset[1], offset[2]));
+            if (standable(player, level, spot))
+                return spot;
+        }
+        if (level.dimensionType().hasCeiling())
+        {
+            // The roof's top lies at the logical height, so stop two under it
+            int highest = level.getMinY() + level.dimensionType().logicalHeight() - 2;
+            for (int y : SafeSpot.column(base.getY(), level.getMinY() + 1, highest))
+            {
+                var spot = new Vec3(base.getX() + 0.5, y, base.getZ() + 0.5);
+                if (standable(player, level, spot))
+                    return spot;
+            }
+        }
+        // Over the roof or at the spawn beats the lava or void the spot itself holds
+        return top(level, at);
+    }
+
+    /** A floor right under it, so the search lands on ground rather than in the air over it, and nothing there to kill the player. */
+    private static boolean standable(Player player, ServerLevel level, Vec3 spot)
+    {
+        if (spot.y <= level.getMinY() || spot.y >= level.getMaxY())
+            return false;
+        var below = BlockPos.containing(spot.x, spot.y - 0.5, spot.z);
+        return !level.getBlockState(below).getCollisionShape(level, below).isEmpty() && hazards(player, level, spot).safe();
+    }
+
+    private static Vec3 top(ServerLevel level, Vec3 at)
     {
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(at.x), (int) Math.floor(at.z));
         if (top > level.getMinY())

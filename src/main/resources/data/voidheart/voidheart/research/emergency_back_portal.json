@@ -1,0 +1,18 @@
+{
+  "tier": 3,
+  "constellation": "travel",
+  "icon": "voidheart:emergency_back_portal",
+  "insight_cost": 30,
+  "knowledge_cost": 5000,
+  "knowledge_per_second": 2,
+  "requires": [
+    "voidheart:daedalus"
+  ],
+  "blueprint": "voidheart:emergency_back_portal",
+  "unlocks": [
+    "voidheart:emergency_back_portal"
+  ],
+  "recipes": [
+    "voidheart:altar/emergency_back_portal"
+  ]
+}
