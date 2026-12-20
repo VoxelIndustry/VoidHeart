@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "ChunkMapAccessor",
+    "ForgeJadeSeenMixin",
     "GameOptionsMixin",
     "GlebeJadeSeenMixin",
     "JadeClockMixin",

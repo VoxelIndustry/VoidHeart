@@ -78,6 +78,7 @@ public final class BeamResolver
         private final List<FormationFault> faults = new ArrayList<>();
         private final List<BeamResolution.Focus> foci = new ArrayList<>();
         private final List<BeamResolution.Input> idleInputs = new ArrayList<>();
+        private final List<BeamResolution.Input> strayFoci = new ArrayList<>();
         private final Set<BlockPos> beamPaths = new HashSet<>();
         private final Set<BlockPos> claimedCollectors = new HashSet<>();
         private int totalPairs = 0;
@@ -116,6 +117,7 @@ public final class BeamResolver
             }
             if (itemSources.size() > 1 && !frame.manyIngredients())
                 fault(FormationFault.at(FormationError.MULTIPLE_ITEM_SOURCES, itemSources.get(1), BeamNodeKind.PILLAR));
+            walkStrayFoci();
             if (!faults.isEmpty() || track == null)
                 return failed();
 
@@ -130,6 +132,21 @@ public final class BeamResolver
                     frame,
                     List.copyOf(foci),
                     List.copyOf(idleInputs));
+        }
+
+        /**
+         * Looks over the inputs of each focus standing near a track's end rather than on it, as one out of place along the line already is. Left until
+         * every track is walked, so a focus some other track ends at is reached by that one first and not taken for a loop, and so the item sources
+         * of branches that do not yet feed the forge are never counted.
+         */
+        private void walkStrayFoci()
+        {
+            while (!strayFoci.isEmpty())
+            {
+                var stray = strayFoci.removeFirst();
+                if (!visitedFoci.contains(stray.focus()))
+                    resolveFocus(stray.focus(), stray.face());
+            }
         }
 
         private BeamResolution failed()
@@ -228,7 +245,11 @@ public final class BeamResolver
             {
                 var fault = TrackFaults.noEmitter(view, frame, origin, d, optional);
                 if (fault != null)
+                {
                     fault(fault);
+                    if (fault.subject() == BeamNodeKind.FOCUS && fault.at() != null)
+                        strayFoci.add(new BeamResolution.Input(fault.at(), d));
+                }
                 else
                     idleInputs.add(new BeamResolution.Input(origin.immutable(), d));
                 return null;

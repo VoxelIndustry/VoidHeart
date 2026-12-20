@@ -50,7 +50,9 @@ public class ShatterForgeFaultsClientTest implements FabricClientGameTest
     private static final BlockPos MULTI_COLUMN = MULTI.north(FRAME.pitch()).east(2).above();
     private static final BlockPos MULTI_EAST   = ShatterForgeLayout.endSlot(MULTI_FOCUS, Direction.EAST, 1, FRAME);
 
-    private static final int JADE_SETTLE_TICKS = 20;
+    /** Once Jade has drawn from the server's data, the frames it takes its box to settle. */
+    private static final int JADE_DRAWN_TICKS  = 2;
+    private static final int SWEEP_STEPS       = 8;
     private static final int CHECK_TICKS       = 80;
 
     @Override
@@ -186,13 +188,13 @@ public class ShatterForgeFaultsClientTest implements FabricClientGameTest
                 "the branch's pillar should be told too far, the faults are " + faults);
         waitForClient(context, 40, "the client's forge should hold the server's faults " + faults,
                 minecraft -> minecraft.level.getBlockEntity(MULTI) instanceof ShatterForgeTile tile && tile.getFormationFaults().equals(faults));
-        var lines = context.computeOnClient(minecraft -> ForgeFaultText.lines(faults, FRAME).size());
-        expect(lines == 2, "Jade should tell each fault on a line of its own, it has " + lines);
         var idle = context.computeOnClient(minecraft -> net.voxelindustry.voidheart.common.content.beam.BeamResolver.resolve(minecraft.level, MULTI).idleInputs());
         expect(idle.equals(java.util.List.of(new net.voxelindustry.voidheart.common.content.beam.BeamResolution.Input(MULTI_FOCUS, Direction.WEST))),
                 "the focus's west input should be left idle, the idle inputs are " + idle);
 
         jade(context, server, MULTI, "forge-fault-multi-jade");
+        var told = JadeSeen.forgeErrors;
+        expect(told.size() == 2, "Jade should tell each fault on a line of its own, it tells " + told);
         hideGui(context, true);
         aimFrom(context, server, MULTI.getX() + 6.5, FEET + 7, MULTI.getZ() + 1.5, MULTI.getX() + 1.5, FEET, MULTI_FOCUS.getZ() + 0.5, 3);
         context.takeScreenshot("forge-fault-multi");
@@ -206,7 +208,30 @@ public class ShatterForgeFaultsClientTest implements FabricClientGameTest
         // From the north-west, past the pairs' columns, close on the idle input and its ghost
         aimFrom(context, server, MULTI_FOCUS.getX() - 4.5, FEET + 2.5, MULTI_FOCUS.getZ() - 2.5, MULTI_FOCUS.getX() - 0.5, FEET + 0.5, MULTI_FOCUS.getZ() + 0.5, 3);
         context.takeScreenshot("forge-fault-multi-preview-idle");
+        sweep(context, server);
         hideGui(context, false);
+    }
+
+    /**
+     * The game held still while the camera steps along the branch past the focus, where the fault marks and the preview's ghosts overlap, so a frame
+     * that differs from its neighbours shows flicker rather than motion.
+     */
+    private static void sweep(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("tick freeze");
+        try
+        {
+            for (var step = 0; step < SWEEP_STEPS; step++)
+            {
+                aimFrom(context, server, MULTI_FOCUS.getX() + 2.5 + step * 0.05, FEET + 4.5, MULTI_FOCUS.getZ() + 2.5 + step * 0.08,
+                        MULTI_EAST.getX() + 0.5, FEET + 0.5, MULTI_EAST.getZ() + 0.5, 2);
+                context.takeScreenshot("forge-fault-multi-sweep-" + step);
+            }
+        }
+        finally
+        {
+            server.runCommand("tick unfreeze");
+        }
     }
 
     /**
@@ -245,14 +270,18 @@ public class ShatterForgeFaultsClientTest implements FabricClientGameTest
     }
 
     /**
-     * From two blocks south, the forge in the crosshair, once Jade has asked the server.
+     * From two blocks south, the forge in the crosshair, once Jade has drawn its faults from the server's data.
      */
     private static void jade(ClientGameTestContext context, TestServerContext server, BlockPos forge, String name)
     {
+        JadeSeen.forge = null;
+        JadeSeen.forgeErrors = java.util.List.of();
         aimFrom(context, server, forge.getX() + 0.5, FEET, forge.getZ() + 2.5, forge.getX() + 0.5, forge.getY() + 0.5, forge.getZ() + 0.5, 2);
         waitForClient(context, 40, "the forge should be in the crosshair",
                 minecraft -> minecraft.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(forge));
-        context.waitTicks(JADE_SETTLE_TICKS);
+        waitForClient(context, 400, "Jade should draw the forge's faults from the server's data",
+                minecraft -> forge.equals(JadeSeen.forge) && !JadeSeen.forgeErrors.isEmpty());
+        context.waitTicks(JADE_DRAWN_TICKS);
         context.takeScreenshot(name);
     }
 

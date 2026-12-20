@@ -1591,7 +1591,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                 forge.markSourcePillar(completionResolution);
                 if (completionResolution.error().isPresent())
                 {
-                    forge.updateBeamState(List.of(), BeamComposition.EMPTY, completionResolution.error().get());
+                    forge.updateBeamState(List.of(), BeamComposition.EMPTY, completionResolution.faults(), List.of());
                     forge.failCrafting();
                     return;
                 }

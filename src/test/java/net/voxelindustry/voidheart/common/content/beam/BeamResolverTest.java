@@ -500,6 +500,46 @@ class BeamResolverTest
     }
 
     @Test
+    void resolve_givenFocusBesideItsSlot_thenItsBranchesAreStillLookedOver()
+    {
+        var focus = FORGE.north(4).west();
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.focus(focus, Direction.SOUTH);
+        view.track(focus, Direction.WEST, 1);
+        var west = view.emitter(focus, Direction.WEST, 5, BeamNodeKind.PILLAR);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.faults()).extracting(FormationFault::error).containsExactly(FormationError.END_BESIDE, FormationError.END_TOO_FAR);
+        assertThat(resolution.faults()).extracting(FormationFault::at).containsExactly(focus, west);
+        assertThat(resolution.foci()).containsExactly(new BeamResolution.Focus(focus, Direction.SOUTH));
+    }
+
+    @Test
+    void resolve_givenTrackEndingBesideAFocusAnotherTrackEnds_thenOnlyTheNearMiss()
+    {
+        // The first focus's north input leads nowhere, and its near miss is the focus its east input reaches through a third
+        var first = FORGE.north(4);
+        var third = first.east();
+        var second = third.north(4);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.focus(first, Direction.SOUTH);
+        view.track(first, Direction.NORTH, 1);
+        view.track(first, Direction.EAST, 0);
+        view.focus(third, Direction.WEST);
+        view.track(third, Direction.NORTH, 1);
+        view.focus(second, Direction.SOUTH);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.faults()).extracting(FormationFault::error).containsExactly(FormationError.END_BESIDE);
+        assertThat(resolution.faults()).extracting(FormationFault::at).containsExactly(second);
+        assertThat(resolution.foci()).extracting(BeamResolution.Focus::pos).containsExactlyInAnyOrder(first, third, second);
+    }
+
+    @Test
     void resolve_givenStructureFaultAndNoItemSource_thenOnlyTheStructureFault()
     {
         view.forge(FORGE);
