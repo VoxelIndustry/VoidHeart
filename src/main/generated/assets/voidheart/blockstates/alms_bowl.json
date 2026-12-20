@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "heaped=false": {
+      "model": "voidheart:block/alms_bowl_empty"
+    },
+    "heaped=true": {
+      "model": "voidheart:block/alms_bowl"
+    }
+  }
+}

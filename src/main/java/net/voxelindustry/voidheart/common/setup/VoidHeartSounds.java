@@ -351,6 +351,12 @@ public final class VoidHeartSounds
     public static final MobSounds  WRECKBOUND            = mob("wreckbound");
     public static final SoundEvent WRECKBOUND_BIND       = register("entity.wreckbound.bind");
     public static final SoundEvent WRECKBOUND_LOOSE      = register("entity.wreckbound.loose");
+    public static final MobSounds  UNRAISED_HUSK         = mob("unraised_husk");
+    public static final SoundEvent UNRAISED_HUSK_RISE    = register("entity.unraised_husk.rise");
+    public static final SoundEvent UNRAISED_HUSK_TELL    = register("entity.unraised_husk.tell");
+    public static final SoundEvent UNRAISED_HUSK_VEIL    = register("entity.unraised_husk.veil");
+    public static final SoundEvent UNRAISED_HUSK_EMERGE  = register("entity.unraised_husk.emerge");
+    public static final SoundEvent UNRAISED_HUSK_SHIELD  = register("entity.unraised_husk.shield");
     public static final MobSounds  PILGRIM               = mob("pilgrim");
     public static final SoundEvent PILGRIM_WAKE          = register("entity.pilgrim.wake");
     public static final SoundEvent PILGRIM_RUNE_BREAK    = register("entity.pilgrim.rune_break");
@@ -360,6 +366,9 @@ public final class VoidHeartSounds
     public static final SoundEvent BLOOD_VEIL_LIFT       = register("block.blood_veil.lift");
     public static final SoundEvent PRECENTOR_GRILLE_MOVE = register("block.precentor_grille.move");
     public static final SoundEvent PRECENTOR_GRILLE_SHUT = register("block.precentor_grille.shut");
+    public static final SoundEvent GREAT_BELL_TOLL       = register("block.great_bell.toll");
+    public static final SoundEvent GREAT_BELL_HUM        = register("block.great_bell.hum");
+    public static final SoundEvent BELL_ROPE_TAUT        = register("block.bell_rope.taut");
     public static final SoundEvent WEEPER_WEEP           = register("entity.weeper.weep");
     public static final SoundEvent WEEPER_TEAR           = register("entity.weeper.tear");
     public static final SoundEvent WEEPERS_VEIL_SPILL    = register("item.weepers_veil.spill");
@@ -549,6 +558,14 @@ public final class VoidHeartSounds
     public static final SoundEvent SHORES_GUST           = register("ambient.shores.gust");
     public static final SoundEvent SHORES_BELLS          = register("ambient.shores.bells");
     public static final SoundEvent SHORES_DRUMS          = register("ambient.shores.drums");
+    // Each dominion's own air over the coast's, from its pilgrim's work, borrowing no hazard's or pilgrim's warning; the sealed dominion has none
+    public static final SoundEvent SHORES_WEEPER         = register("ambient.shores.weeper");
+    public static final SoundEvent SHORES_FERRYMAN       = register("ambient.shores.ferryman");
+    public static final SoundEvent SHORES_LAMPLIGHTER    = register("ambient.shores.lamplighter");
+    public static final SoundEvent SHORES_TALLYMAN       = register("ambient.shores.tallyman");
+    public static final SoundEvent SHORES_ALMONER        = register("ambient.shores.almoner");
+    public static final SoundEvent SHORES_THURIFER       = register("ambient.shores.thurifer");
+    public static final SoundEvent SHORES_PRECENTOR      = register("ambient.shores.precentor");
     // The haze over the sea parting on the vision at the Precentor's fall, and closing again
     public static final SoundEvent SHORES_VISION         = register("ambient.shores.vision");
     public static final SoundEvent SHORES_VISION_CLOSE   = register("ambient.shores.vision_close");

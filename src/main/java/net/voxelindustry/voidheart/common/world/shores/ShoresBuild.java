@@ -39,7 +39,33 @@ public enum ShoresBuild
     LECTERN,
     RELIEF,
     /** A block of the sealed dominion's camp, which the camp itself says the block of. */
-    CAMP;
+    CAMP,
+    /** A link of a mooring's chain, which the chain itself says the shape of. */
+    CHAIN,
+    /** A block of a world moored offshore, which the world itself says the block of. */
+    MOORED,
+    /** The trodden ash of a drove road. */
+    TRACK,
+    /** A half of a sarcophagus in a tomb's niche, which the tomb itself says the half and facing of. */
+    SARCOPHAGUS,
+    /** A block of one of a mark's menhirs, which the mark itself says the face and look of. */
+    MENHIR,
+    /** The dry crust of a tarn's hollow, where the black blood fills it while the Weeping falls. */
+    CRUST,
+    /** A mark's pale urn, holding a little of its pilgrim's. */
+    URN,
+    /** A carved piece of one of the Ferryman's barques, the stair into its hold or a stone oar, which the barque itself says the shape and facing of. */
+    BARQUE,
+    /** A piece of one of the Lamplighter's lamp-posts, its shaft, the shaft's head or its lamp, which the avenue itself says. */
+    AVENUE,
+    /** A course of one of the Tallyman's stelae or its ledger stone, which the field itself says the piece, face and notches of. */
+    STELA,
+    /** A block of one of the Almoner's alms tables or a bowl on it, which the shrine itself says the piece and facing of. */
+    ALMS,
+    /** A step of one of the Thurifer's censer courts' stairs, its censer or the censer's chain, which the court itself says. */
+    CENSER,
+    /** A step up onto one of the Precentor's bell frames, its bell or its rope, which the frame itself says. */
+    BELL;
 
     private static final ShoresBuild[] VALUES = values();
 

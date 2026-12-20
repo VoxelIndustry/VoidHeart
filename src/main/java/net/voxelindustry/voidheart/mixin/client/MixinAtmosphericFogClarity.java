@@ -11,6 +11,8 @@ import net.voxelindustry.voidheart.client.ClarityFog;
 import net.voxelindustry.voidheart.client.armor.ArmorSight;
 import net.voxelindustry.voidheart.client.MonasteryFog;
 import net.voxelindustry.voidheart.client.render.invasion.OvercastClient;
+import net.voxelindustry.voidheart.client.render.shores.CenserSmokeRender;
+import net.voxelindustry.voidheart.client.render.shores.FretRender;
 import net.voxelindustry.voidheart.client.render.shores.IncenseRender;
 import net.voxelindustry.voidheart.client.render.shores.ShoresSkyRender;
 import net.voxelindustry.voidheart.client.shores.WeepingWeather;
@@ -22,8 +24,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * The Windward Monastery's cloud drifts thick and thin, a gathering breach's overcast closes in warm and bruised, the Shores' Weeping closes in dark and red and the Thurifer's incense pale, a Firmament helmet's sights see through the last two,
- * then Clarity thins the air's fog once every other rule has set it. On the Shores, whose sky is turned so the low sun stands in the south, the fog warms looking south rather than west.
+ * The Windward Monastery's cloud drifts thick and thin, a gathering breach's overcast closes in warm and bruised, the Shores' Weeping closes in dark and red, the Thurifer's incense and the sea-fret pale, a censer court's smoke warm,
+ * a Firmament helmet's sights see through the Shores' four, then Clarity thins the air's fog once every other rule has set it. On the Shores, whose sky is turned so the low sun stands in the south, the fog warms looking south rather than west.
  */
 @Mixin(AtmosphericFogEnvironment.class)
 public class MixinAtmosphericFogClarity
@@ -37,6 +39,8 @@ public class MixinAtmosphericFogClarity
         WeepingWeather.fog(fog, level, partialTicks);
         OvercastClient.fog(fog, level, partialTicks);
         IncenseRender.fog(fog, camera, level);
+        FretRender.fog(fog, camera, level);
+        CenserSmokeRender.fog(fog, camera, level);
         ArmorSight.clearFog(fog, startBefore, endBefore, renderDistance, partialTicks);
         ClarityFog.apply(fog, renderDistance, partialTicks);
     }
@@ -45,7 +49,8 @@ public class MixinAtmosphericFogClarity
     private void voidheart$weepingTint(ClientLevel level, Camera camera, int renderDistance, float partialTicks, CallbackInfoReturnable<Vector3fc> callback)
     {
         var overcast = OvercastClient.fogColor(callback.getReturnValue(), level, partialTicks);
-        var tinted = IncenseRender.tint(WeepingWeather.tint(overcast, level, partialTicks), camera, level);
+        var tinted = CenserSmokeRender.tint(FretRender.tint(IncenseRender.tint(WeepingWeather.tint(overcast, level, partialTicks), camera, level), camera, level),
+                camera, level);
         callback.setReturnValue(ArmorSight.clearTint(overcast, tinted, partialTicks));
     }
 

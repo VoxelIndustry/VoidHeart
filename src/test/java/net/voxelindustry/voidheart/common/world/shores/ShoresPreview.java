@@ -17,7 +17,8 @@ import static net.voxelindustry.voidheart.common.world.shores.ShoresTerrain.*;
 /**
  * Draws the coast to review it without starting a game: the whole coast from above, one dominion at a block a pixel, cuts from the sea to the headlands
  * and along a border, a citadel from above, along its way and across its hall, a muster from above, along its road and across each kiln, and a strand's
- * wrecks from above with each kind cut both ways. Run with {@code DUNGEON_PREVIEW=true}, images go to build/shores-preview.
+ * wrecks from above with each kind cut both ways, a dominion's moorings from above and cut along their chains, and the Weeper's marks over its dominion
+ * and close. Run with {@code DUNGEON_PREVIEW=true}, images go to build/shores-preview.
  */
 @EnabledIfEnvironmentVariable(named = "DUNGEON_PREVIEW", matches = "true")
 class ShoresPreview
@@ -84,6 +85,9 @@ class ShoresPreview
 
         int west = VoidShores.dominionWest(dominion);
         ImageIO.write(planView(west, west + VoidShores.DOMINION_WIDTH, 0, STRAND, STRAND_TOP), "png", new File(FOLDER, "wrecks_dominion_" + dominion + ".png"));
+        // The drove roads from its moorings to its muster's road, with their cairns
+        ImageIO.write(planView(west, west + VoidShores.DOMINION_WIDTH, ShoresDroves.SEA_EDGE - 8, ShoresMuster.CAMP_START + 24, STRAND_TOP), "png",
+                new File(FOLDER, "droves_dominion_" + dominion + ".png"));
         var drawn = new HashSet<String>();
         for (int shown = 0; shown < ShoresPlan.DOMINIONS; shown++)
         {
@@ -99,6 +103,274 @@ class ShoresPreview
         }
     }
 
+    @Test
+    void drawMoorings() throws IOException
+    {
+        FOLDER.mkdirs();
+        var drawn = new HashSet<String>();
+        for (int dominion = 0; dominion < ShoresPlan.DOMINIONS; dominion++)
+        {
+            for (var mooring : PLAN.moorings(dominion).moorings())
+            {
+                String name = mooring.world() == null ? "snapped" : mooring.world().kind().name().toLowerCase(Locale.ROOT);
+                if (!drawn.add(name))
+                    continue;
+                ImageIO.write(mooringCut(mooring), "png", new File(FOLDER, "mooring_" + name + "_cut.png"));
+                if (mooring.world() != null)
+                {
+                    ImageIO.write(wreckPlan(mooring.world()), "png", new File(FOLDER, "mooring_" + name + "_plan.png"));
+                    ImageIO.write(wreckCut(mooring.world(), true), "png", new File(FOLDER, "mooring_" + name + "_world_cut_x.png"));
+                }
+            }
+        }
+        int west = VoidShores.dominionWest(2);
+        ImageIO.write(planView(west, west + VoidShores.DOMINION_WIDTH, -160, STRAND, STRAND_TOP), "png", new File(FOLDER, "moorings_dominion_2.png"));
+    }
+
+    @Test
+    void drawTombs() throws IOException
+    {
+        FOLDER.mkdirs();
+        var drawn = new HashSet<String>();
+        for (int dominion = 0; dominion < ShoresPlan.DOMINIONS; dominion++)
+        {
+            for (var tomb : PLAN.tombs(dominion).tombs())
+            {
+                String name = tomb.approach().name().toLowerCase(Locale.ROOT) + "_" + tomb.chambers().size();
+                if (!drawn.add(name))
+                    continue;
+                int x = tomb.x();
+                int feet = tomb.feet();
+                int back = -tomb.bounds()[2] + 8;
+                int near = Math.min(tomb.front() - ShoresTomb.LEDGE, tomb.stairEnd().inland()) - 8;
+                int far = Math.max(back, tomb.stairEnd().inland() + 8);
+                ImageIO.write(tombSlice(far - near, feet + 30 - (feet - 30), (a, b) -> new int[] { x, feet + 30 - b, -(near + a) }), "png",
+                        new File(FOLDER, "tomb_" + name + "_cut_inland.png"));
+                ImageIO.write(tombSlice(60, 60, (a, b) -> new int[] { x - 30 + a, feet + 30 - b, -tomb.front() }), "png",
+                        new File(FOLDER, "tomb_" + name + "_front.png"));
+                ImageIO.write(tombSlice(60, far - near, (a, b) -> new int[] { x - 30 + a, feet + 1, -(far - b) }), "png",
+                        new File(FOLDER, "tomb_" + name + "_plan.png"));
+            }
+        }
+    }
+
+    @Test
+    void drawMarks() throws IOException
+    {
+        FOLDER.mkdirs();
+        for (var pilgrim : new ShoresPilgrim[] { ShoresPilgrim.WEEPER, ShoresPilgrim.FERRYMAN, ShoresPilgrim.LAMPLIGHTER, ShoresPilgrim.TALLYMAN,
+                                                     ShoresPilgrim.ALMONER, ShoresPilgrim.THURIFER, ShoresPilgrim.PRECENTOR })
+        {
+            int dominion = PLAN.dominionOf(pilgrim);
+            var marks = PLAN.marks(dominion).marks();
+            int west = VoidShores.dominionWest(dominion);
+            int from = STRAND - 16;
+            int to = WAY + 16;
+            // The muster and way bands from above, each mark ringed by the land it counts as covering
+            var image = planView(west, west + VoidShores.DOMINION_WIDTH, from, to, STRAND_TOP);
+            var graphics = image.createGraphics();
+            graphics.setColor(new Color(0xC8, 0xB8, 0x90, 0x90));
+            int cover = (int) ShoresMarks.COVER * PLAN_SCALE;
+            for (var mark : marks)
+            {
+                int px = (mark.x() - west) * PLAN_SCALE;
+                int py = (to - 1 + mark.z()) * PLAN_SCALE;
+                graphics.drawOval(px - cover, py - cover, cover * 2, cover * 2);
+                graphics.fillOval(px - 6, py - 6, 12, 12);
+            }
+            graphics.dispose();
+            ImageIO.write(image, "png", new File(FOLDER, "marks_dominion_" + dominion + ".png"));
+            // The first few close: from above, the higher a block the paler, and cut through the tallest stone's eyes toward the hollow, or along a
+            // barque's keel
+            String name = pilgrim.getSerializedName();
+            for (int index = 0; index < Math.min(3, marks.size()); index++)
+            {
+                var mark = marks.get(index);
+                int x = mark.x();
+                int z = mark.z();
+                int feet = mark.feet();
+                int r = mark.reach();
+                ImageIO.write(markTop(mark), "png", new File(FOLDER, "mark_" + name + "_" + index + "_plan.png"));
+                boolean alongX;
+                int cutX = x, cutZ = z;
+                if (mark instanceof BellFrame frame)
+                {
+                    // Along its piers and wings, through the urn, the rope and the bell
+                    alongX = frame.head().getAxis() != net.minecraft.core.Direction.Axis.X;
+                    cutX = frame.urn()[0];
+                    cutZ = frame.urn()[2];
+                }
+                else if (mark instanceof WeepingStones stones)
+                {
+                    int[] eye = stones.tallest().eye();
+                    alongX = stones.tallest().face().getAxis() == net.minecraft.core.Direction.Axis.X;
+                    cutX = eye[0];
+                    cutZ = eye[2];
+                }
+                else if (mark instanceof CenserCourt court)
+                {
+                    // Down its stair, through the urn on its step and the censer hung over it
+                    alongX = court.head().getAxis() == net.minecraft.core.Direction.Axis.X;
+                    cutX = court.urn()[0];
+                    cutZ = court.urn()[2];
+                }
+                else if (mark instanceof AlmsShrine shrine)
+                {
+                    // Up its flight, over the table and through the urn under its lintel to the back wall
+                    alongX = shrine.head().getAxis() == net.minecraft.core.Direction.Axis.X;
+                    cutX = shrine.urn()[0];
+                    cutZ = shrine.urn()[2];
+                }
+                else if (mark instanceof TallyField field)
+                {
+                    // Along the field, through the ledger and the urn
+                    alongX = field.head().getAxis() == net.minecraft.core.Direction.Axis.X;
+                    cutX = field.urn()[0];
+                    cutZ = field.urn()[2];
+                }
+                else if (mark instanceof LampAvenue avenue)
+                {
+                    // Along one row of its posts, through the shrine's piers on that side
+                    alongX = avenue.head().getAxis() == net.minecraft.core.Direction.Axis.X;
+                    cutX = x + LampAvenue.ROW * avenue.head().getClockWise().getStepX();
+                    cutZ = z + LampAvenue.ROW * avenue.head().getClockWise().getStepZ();
+                }
+                else
+                    alongX = ((StoneBarque) mark).bow().getAxis() == net.minecraft.core.Direction.Axis.X;
+                int atX = cutX, atZ = cutZ;
+                int over = mark instanceof BellFrame ? 10 : 7;
+                ImageIO.write(tombSlice(r * 2 + 1, over + 5, (a, b) -> alongX ? new int[] { x - r + a, feet + over - b, atZ } : new int[] { atX, feet + over - b, z - r + a }),
+                        "png", new File(FOLDER, "mark_" + name + "_" + index + "_cut.png"));
+            }
+        }
+    }
+
+    /** A mark from above, six pixels a block, each column the colour of its highest written block, darker the lower it lies. */
+    private static BufferedImage markTop(ShoresMark mark)
+    {
+        final int scale = 6;
+        int r = mark.reach();
+        int size = r * 2 + 1;
+        var image = new BufferedImage(size * scale, size * scale, BufferedImage.TYPE_INT_RGB);
+        for (int a = 0; a < size; a++)
+        {
+            for (int b = 0; b < size; b++)
+            {
+                int x = mark.x() - r + a;
+                int z = mark.z() - r + b;
+                int color = VOID;
+                for (int y = mark.feet() + Math.max(WeepingStones.TALLEST, StoneBarque.POST_MOST) + 1; y >= mark.feet() - 3; y--)
+                {
+                    int written = writtenColor(x, y, z);
+                    if (written != VOID)
+                    {
+                        color = scale(written, 0.6F + (y - mark.feet()) * 0.1F);
+                        break;
+                    }
+                }
+                for (int da = 0; da < scale; da++)
+                    for (int db = 0; db < scale; db++)
+                        image.setRGB(a * scale + da, b * scale + db, (da == 0 || db == 0) && color != VOID ? scale(color, 0.85F) : color);
+            }
+        }
+        return image;
+    }
+
+    /** A slice through the coast as it is written, six pixels a block, each pixel's block given by where it falls on the slice. */
+    private static BufferedImage tombSlice(int across, int down, java.util.function.BiFunction<Integer, Integer, int[]> block)
+    {
+        final int scale = 6;
+        var image = new BufferedImage(across * scale, down * scale, BufferedImage.TYPE_INT_RGB);
+        for (int a = 0; a < across; a++)
+        {
+            for (int b = 0; b < down; b++)
+            {
+                int[] at = block.apply(a, b);
+                int color = writtenColor(at[0], at[1], at[2]);
+                for (int da = 0; da < scale; da++)
+                    for (int db = 0; db < scale; db++)
+                        image.setRGB(a * scale + da, b * scale + db, (da == 0 || db == 0) && color != VOID ? scale(color, 0.85F) : color);
+            }
+        }
+        return image;
+    }
+
+    /** What the chunk writer puts at a block: the last structure over the others, else the levelled land. */
+    private static int writtenColor(int x, int y, int z)
+    {
+        var structures = PLAN.structures(dominionNear(x));
+        int land = top(PLAN, x, z);
+        for (int index = structures.size() - 1; index >= 0; index--)
+        {
+            var span = structures.get(index).builtSpan(x, z);
+            if (span == null || y < span[0] || y > span[1])
+                continue;
+            var build = structures.get(index).at(x, y, z, land);
+            if (build != ShoresBuild.EMPTY)
+                return build == ShoresBuild.AIR ? VOID : color(build);
+        }
+        int surface = surface(PLAN, x, z);
+        if (surface == NONE || y > surface || y < bottom(SEED, x, z, surface))
+            return VOID;
+        return y == surface ? 0x4A3D56 : 0x3A2F44;
+    }
+
+    /**
+     * A cut along a mooring's chain from its tower out to the far side of its world, each block four pixels, the chain's links drawn from their boxes so its
+     * half-block steps and hanging rings show.
+     */
+    private static BufferedImage mooringCut(ShoresMooring mooring)
+    {
+        final int scale = 4;
+        var chain = mooring.chain();
+        var world = mooring.world();
+        int x = mooring.x();
+        int from = -(mooring.south() + ShoresMooring.TOWER_LENGTH + 8);
+        int to = world == null ? chain.lastZ() + 8 : world.maxZ() + 4;
+        int low = (world == null ? chain.bottom(chain.cells() - 1) : world.minY()) - 4;
+        int high = mooring.deck() + ShoresMooring.ROOF + 6;
+        var image = new BufferedImage((to - from + 1) * scale, (high - low + 1) * scale, BufferedImage.TYPE_INT_RGB);
+        for (int z = from; z <= to; z++)
+        {
+            int land = top(PLAN, x, z);
+            int surface = surface(PLAN, x, z);
+            for (int y = low; y <= high; y++)
+            {
+                int color = VOID;
+                var build = mooring.at(x, y, z);
+                if (build == ShoresBuild.MOORED)
+                    color = wreckColor(world, world.code(x, y, z));
+                else if (build != ShoresBuild.EMPTY && build != ShoresBuild.CHAIN)
+                    color = build == ShoresBuild.AIR ? VOID : color(build);
+                else if (build == ShoresBuild.EMPTY)
+                {
+                    var wreck = PLAN.wrecks(dominionNear(x)).wreckAt(x, z);
+                    if (wreck != null && wreck.code(x, y, z) != 0)
+                        color = wreckColor(wreck, wreck.code(x, y, z));
+                    else if (surface != NONE && y <= surface && y >= bottom(SEED, x, z, surface))
+                        color = y > surface - 2 ? 0xCFC3A4 : 0x3A2F44;
+                }
+                if (y == (int) Math.ceil(ShoresTide.SURFACE) - 1 && color == VOID && land != NONE && -z < ShoresTerrain.TIDE)
+                    color = 0x241A40;
+                for (int dz = 0; dz < scale; dz++)
+                    for (int dy = 0; dy < scale; dy++)
+                        image.setRGB((z - from) * scale + dz, (high - y) * scale + dy, color);
+                var piece = chain.at(x, y, z);
+                if (piece != null)
+                {
+                    for (var box : MooringChain.boxes(piece.shape()))
+                    {
+                        for (int bz = box.z0(); bz < box.z1(); bz += 16 / scale)
+                            for (int by = box.y0(); by < box.y1(); by += 16 / scale)
+                                image.setRGB((z - from) * scale + bz * scale / 16, (high - y) * scale + scale - 1 - by * scale / 16,
+                                        piece.shape().joint() ? 0x7A4A30 : 0x5A5660);
+                    }
+                }
+            }
+        }
+        return image;
+    }
+
     /** A wreck's box from above, its highest block in each column shaded by its height over the land, chests red and stairs blue. */
     private static BufferedImage wreckPlan(ShoresWreck wreck)
     {
@@ -109,8 +381,9 @@ class ShoresPreview
         {
             for (int x = wreck.minX(); x <= wreck.maxX(); x++)
             {
-                int land = wreck.land(x, z);
-                int color = scale(0xCFC3A4, 0.8F);
+                // A moored world brought its own ground, and shades from it
+                int land = wreck.moored() ? wreck.entry()[1] - 1 : wreck.land(x, z);
+                int color = wreck.moored() ? VOID : scale(0xCFC3A4, 0.8F);
                 var span = wreck.span(x, z);
                 if (span != null)
                 {
@@ -257,6 +530,19 @@ class ShoresPreview
             case LECTERN -> 0x5A3E2A;
             case RELIEF -> 0xE8DFC4;
             case CAMP -> 0x8A7C64;
+            case CHAIN -> 0x2C2A30;
+            case MOORED -> 0xC08E5A;
+            case TRACK -> 0x4A4650;
+            case SARCOPHAGUS -> 0x9A8A6A;
+            case MENHIR -> 0xD8D2C0;
+            case CRUST -> 0x1E1218;
+            case URN -> 0xF4E6B0;
+            case BARQUE -> 0xB8B0A0;
+            case AVENUE -> 0x5A5248;
+            case STELA -> 0xCBC4B0;
+            case ALMS -> 0xC9A447;
+            case CENSER -> 0x5A4A3E;
+            case BELL -> 0x7A5A30;
             case EMPTY, AIR -> VOID;
         };
     }

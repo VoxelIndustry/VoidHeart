@@ -1,0 +1,236 @@
+{
+  "variants": {
+    "facing=east,part=book_0": {
+      "model": "voidheart:block/ledger_stone_book_0",
+      "y": 90
+    },
+    "facing=east,part=book_1": {
+      "model": "voidheart:block/ledger_stone_book_1",
+      "y": 90
+    },
+    "facing=east,part=book_2": {
+      "model": "voidheart:block/ledger_stone_book_2",
+      "y": 90
+    },
+    "facing=east,part=book_3": {
+      "model": "voidheart:block/ledger_stone_book_3",
+      "y": 90
+    },
+    "facing=east,part=book_4": {
+      "model": "voidheart:block/ledger_stone_book_4",
+      "y": 90
+    },
+    "facing=east,part=book_5": {
+      "model": "voidheart:block/ledger_stone_book_5",
+      "y": 90
+    },
+    "facing=east,part=crown": [
+      {
+        "model": "voidheart:block/ledger_stone_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/ledger_stone_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/ledger_stone_2",
+        "weight": 3
+      }
+    ],
+    "facing=east,part=left": {
+      "model": "voidheart:block/ledger_stone_left",
+      "y": 90
+    },
+    "facing=east,part=plain": [
+      {
+        "model": "voidheart:block/ledger_stone_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/ledger_stone_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/ledger_stone_2",
+        "weight": 3
+      }
+    ],
+    "facing=east,part=right": {
+      "model": "voidheart:block/ledger_stone_right",
+      "y": 90
+    },
+    "facing=north,part=book_0": {
+      "model": "voidheart:block/ledger_stone_book_0"
+    },
+    "facing=north,part=book_1": {
+      "model": "voidheart:block/ledger_stone_book_1"
+    },
+    "facing=north,part=book_2": {
+      "model": "voidheart:block/ledger_stone_book_2"
+    },
+    "facing=north,part=book_3": {
+      "model": "voidheart:block/ledger_stone_book_3"
+    },
+    "facing=north,part=book_4": {
+      "model": "voidheart:block/ledger_stone_book_4"
+    },
+    "facing=north,part=book_5": {
+      "model": "voidheart:block/ledger_stone_book_5"
+    },
+    "facing=north,part=crown": [
+      {
+        "model": "voidheart:block/ledger_stone_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/ledger_stone_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/ledger_stone_2",
+        "weight": 3
+      }
+    ],
+    "facing=north,part=left": {
+      "model": "voidheart:block/ledger_stone_left"
+    },
+    "facing=north,part=plain": [
+      {
+        "model": "voidheart:block/ledger_stone_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/ledger_stone_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/ledger_stone_2",
+        "weight": 3
+      }
+    ],
+    "facing=north,part=right": {
+      "model": "voidheart:block/ledger_stone_right"
+    },
+    "facing=south,part=book_0": {
+      "model": "voidheart:block/ledger_stone_book_0",
+      "y": 180
+    },
+    "facing=south,part=book_1": {
+      "model": "voidheart:block/ledger_stone_book_1",
+      "y": 180
+    },
+    "facing=south,part=book_2": {
+      "model": "voidheart:block/ledger_stone_book_2",
+      "y": 180
+    },
+    "facing=south,part=book_3": {
+      "model": "voidheart:block/ledger_stone_book_3",
+      "y": 180
+    },
+    "facing=south,part=book_4": {
+      "model": "voidheart:block/ledger_stone_book_4",
+      "y": 180
+    },
+    "facing=south,part=book_5": {
+      "model": "voidheart:block/ledger_stone_book_5",
+      "y": 180
+    },
+    "facing=south,part=crown": [
+      {
+        "model": "voidheart:block/ledger_stone_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/ledger_stone_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/ledger_stone_2",
+        "weight": 3
+      }
+    ],
+    "facing=south,part=left": {
+      "model": "voidheart:block/ledger_stone_left",
+      "y": 180
+    },
+    "facing=south,part=plain": [
+      {
+        "model": "voidheart:block/ledger_stone_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/ledger_stone_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/ledger_stone_2",
+        "weight": 3
+      }
+    ],
+    "facing=south,part=right": {
+      "model": "voidheart:block/ledger_stone_right",
+      "y": 180
+    },
+    "facing=west,part=book_0": {
+      "model": "voidheart:block/ledger_stone_book_0",
+      "y": 270
+    },
+    "facing=west,part=book_1": {
+      "model": "voidheart:block/ledger_stone_book_1",
+      "y": 270
+    },
+    "facing=west,part=book_2": {
+      "model": "voidheart:block/ledger_stone_book_2",
+      "y": 270
+    },
+    "facing=west,part=book_3": {
+      "model": "voidheart:block/ledger_stone_book_3",
+      "y": 270
+    },
+    "facing=west,part=book_4": {
+      "model": "voidheart:block/ledger_stone_book_4",
+      "y": 270
+    },
+    "facing=west,part=book_5": {
+      "model": "voidheart:block/ledger_stone_book_5",
+      "y": 270
+    },
+    "facing=west,part=crown": [
+      {
+        "model": "voidheart:block/ledger_stone_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/ledger_stone_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/ledger_stone_2",
+        "weight": 3
+      }
+    ],
+    "facing=west,part=left": {
+      "model": "voidheart:block/ledger_stone_left",
+      "y": 270
+    },
+    "facing=west,part=plain": [
+      {
+        "model": "voidheart:block/ledger_stone_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/ledger_stone_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/ledger_stone_2",
+        "weight": 3
+      }
+    ],
+    "facing=west,part=right": {
+      "model": "voidheart:block/ledger_stone_right",
+      "y": 270
+    }
+  }
+}

@@ -197,6 +197,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Gleaner> GLEANER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Backwash> BACKWASH;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound> WRECKBOUND;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.tomb.UnraisedHusk> UNRAISED_HUSK;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.Weeper> WEEPER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperTear> WEEPER_TEAR;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.pilgrim.WeeperSweep> WEEPER_SWEEP;
@@ -421,6 +422,11 @@ public class VoidHeartEntities
                 .eyeHeight(1.9F)
                 .clientTrackingRange(10));
         FabricDefaultAttributeRegistry.register(WRECKBOUND, net.voxelindustry.voidheart.common.content.shores.natives.Wreckbound.createAttributes());
+        UNRAISED_HUSK = register("unraised_husk", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.tomb.UnraisedHusk::new, MobCategory.MONSTER)
+                .sized(0.6F, 1.95F)
+                .eyeHeight(1.62F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(UNRAISED_HUSK, net.voxelindustry.voidheart.common.content.shores.tomb.UnraisedHusk.createAttributes());
         WEEPER = register("weeper", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.pilgrim.Weeper::new, MobCategory.MONSTER)
                 .sized(1.2F, 3.5F)
                 .eyeHeight(3.0F)

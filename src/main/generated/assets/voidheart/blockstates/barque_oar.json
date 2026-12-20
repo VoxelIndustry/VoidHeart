@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,part=blade": {
+      "model": "voidheart:block/barque_oar_blade",
+      "y": 90
+    },
+    "facing=east,part=loom": {
+      "model": "voidheart:block/barque_oar_loom",
+      "y": 90
+    },
+    "facing=north,part=blade": {
+      "model": "voidheart:block/barque_oar_blade"
+    },
+    "facing=north,part=loom": {
+      "model": "voidheart:block/barque_oar_loom"
+    },
+    "facing=south,part=blade": {
+      "model": "voidheart:block/barque_oar_blade",
+      "y": 180
+    },
+    "facing=south,part=loom": {
+      "model": "voidheart:block/barque_oar_loom",
+      "y": 180
+    },
+    "facing=west,part=blade": {
+      "model": "voidheart:block/barque_oar_blade",
+      "y": 270
+    },
+    "facing=west,part=loom": {
+      "model": "voidheart:block/barque_oar_loom",
+      "y": 270
+    }
+  }
+}

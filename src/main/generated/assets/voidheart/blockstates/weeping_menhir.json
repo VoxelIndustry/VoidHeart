@@ -1,0 +1,121 @@
+{
+  "variants": {
+    "facing=east,mark=eye": {
+      "model": "voidheart:block/weeping_menhir_eye",
+      "y": 90
+    },
+    "facing=east,mark=foot": {
+      "model": "voidheart:block/weeping_menhir_foot",
+      "y": 90
+    },
+    "facing=east,mark=plain": [
+      {
+        "model": "voidheart:block/weeping_menhir_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/weeping_menhir_1",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/weeping_menhir_2",
+        "weight": 5
+      },
+      {
+        "model": "voidheart:block/weeping_menhir_3",
+        "weight": 3
+      }
+    ],
+    "facing=east,mark=runnel": {
+      "model": "voidheart:block/weeping_menhir_runnel",
+      "y": 90
+    },
+    "facing=north,mark=eye": {
+      "model": "voidheart:block/weeping_menhir_eye"
+    },
+    "facing=north,mark=foot": {
+      "model": "voidheart:block/weeping_menhir_foot"
+    },
+    "facing=north,mark=plain": [
+      {
+        "model": "voidheart:block/weeping_menhir_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/weeping_menhir_1",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/weeping_menhir_2",
+        "weight": 5
+      },
+      {
+        "model": "voidheart:block/weeping_menhir_3",
+        "weight": 3
+      }
+    ],
+    "facing=north,mark=runnel": {
+      "model": "voidheart:block/weeping_menhir_runnel"
+    },
+    "facing=south,mark=eye": {
+      "model": "voidheart:block/weeping_menhir_eye",
+      "y": 180
+    },
+    "facing=south,mark=foot": {
+      "model": "voidheart:block/weeping_menhir_foot",
+      "y": 180
+    },
+    "facing=south,mark=plain": [
+      {
+        "model": "voidheart:block/weeping_menhir_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/weeping_menhir_1",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/weeping_menhir_2",
+        "weight": 5
+      },
+      {
+        "model": "voidheart:block/weeping_menhir_3",
+        "weight": 3
+      }
+    ],
+    "facing=south,mark=runnel": {
+      "model": "voidheart:block/weeping_menhir_runnel",
+      "y": 180
+    },
+    "facing=west,mark=eye": {
+      "model": "voidheart:block/weeping_menhir_eye",
+      "y": 270
+    },
+    "facing=west,mark=foot": {
+      "model": "voidheart:block/weeping_menhir_foot",
+      "y": 270
+    },
+    "facing=west,mark=plain": [
+      {
+        "model": "voidheart:block/weeping_menhir_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/weeping_menhir_1",
+        "weight": 8
+      },
+      {
+        "model": "voidheart:block/weeping_menhir_2",
+        "weight": 5
+      },
+      {
+        "model": "voidheart:block/weeping_menhir_3",
+        "weight": 3
+      }
+    ],
+    "facing=west,mark=runnel": {
+      "model": "voidheart:block/weeping_menhir_runnel",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "voidheart:block/shores/weeping_menhir_foot",
+    "side": "voidheart:block/shores/weeping_menhir_0",
+    "top": "voidheart:block/shores/weeping_menhir_top"
+  }
+}

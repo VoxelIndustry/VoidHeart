@@ -1,0 +1,549 @@
+{
+  "variants": {
+    "facing=east,notches=0,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=0,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=0,shoulder=square": [
+      {
+        "model": "voidheart:block/tally_stela_0",
+        "weight": 10,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/tally_stela_1",
+        "weight": 6,
+        "y": 90
+      },
+      {
+        "model": "voidheart:block/tally_stela_2",
+        "weight": 3,
+        "y": 90
+      }
+    ],
+    "facing=east,notches=1,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=1,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=1,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_1",
+      "y": 90
+    },
+    "facing=east,notches=10,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=10,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=10,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_10",
+      "y": 90
+    },
+    "facing=east,notches=2,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=2,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=2,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_2",
+      "y": 90
+    },
+    "facing=east,notches=3,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=3,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=3,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_3",
+      "y": 90
+    },
+    "facing=east,notches=4,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=4,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=4,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_4",
+      "y": 90
+    },
+    "facing=east,notches=5,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=5,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=5,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_5",
+      "y": 90
+    },
+    "facing=east,notches=6,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=6,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=6,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_6",
+      "y": 90
+    },
+    "facing=east,notches=7,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=7,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=7,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_7",
+      "y": 90
+    },
+    "facing=east,notches=8,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=8,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=8,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_8",
+      "y": 90
+    },
+    "facing=east,notches=9,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=9,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 90
+    },
+    "facing=east,notches=9,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_9",
+      "y": 90
+    },
+    "facing=north,notches=0,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=0,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=0,shoulder=square": [
+      {
+        "model": "voidheart:block/tally_stela_0",
+        "weight": 10
+      },
+      {
+        "model": "voidheart:block/tally_stela_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/tally_stela_2",
+        "weight": 3
+      }
+    ],
+    "facing=north,notches=1,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=1,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=1,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_1"
+    },
+    "facing=north,notches=10,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=10,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=10,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_10"
+    },
+    "facing=north,notches=2,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=2,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=2,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_2"
+    },
+    "facing=north,notches=3,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=3,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=3,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_3"
+    },
+    "facing=north,notches=4,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=4,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=4,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_4"
+    },
+    "facing=north,notches=5,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=5,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=5,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_5"
+    },
+    "facing=north,notches=6,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=6,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=6,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_6"
+    },
+    "facing=north,notches=7,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=7,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=7,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_7"
+    },
+    "facing=north,notches=8,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=8,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=8,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_8"
+    },
+    "facing=north,notches=9,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=9,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head"
+    },
+    "facing=north,notches=9,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_9"
+    },
+    "facing=south,notches=0,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=0,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=0,shoulder=square": [
+      {
+        "model": "voidheart:block/tally_stela_0",
+        "weight": 10,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/tally_stela_1",
+        "weight": 6,
+        "y": 180
+      },
+      {
+        "model": "voidheart:block/tally_stela_2",
+        "weight": 3,
+        "y": 180
+      }
+    ],
+    "facing=south,notches=1,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=1,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=1,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_1",
+      "y": 180
+    },
+    "facing=south,notches=10,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=10,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=10,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_10",
+      "y": 180
+    },
+    "facing=south,notches=2,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=2,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=2,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_2",
+      "y": 180
+    },
+    "facing=south,notches=3,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=3,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=3,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_3",
+      "y": 180
+    },
+    "facing=south,notches=4,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=4,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=4,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_4",
+      "y": 180
+    },
+    "facing=south,notches=5,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=5,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=5,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_5",
+      "y": 180
+    },
+    "facing=south,notches=6,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=6,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=6,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_6",
+      "y": 180
+    },
+    "facing=south,notches=7,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=7,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=7,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_7",
+      "y": 180
+    },
+    "facing=south,notches=8,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=8,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=8,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_8",
+      "y": 180
+    },
+    "facing=south,notches=9,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=9,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 180
+    },
+    "facing=south,notches=9,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_9",
+      "y": 180
+    },
+    "facing=west,notches=0,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=0,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=0,shoulder=square": [
+      {
+        "model": "voidheart:block/tally_stela_0",
+        "weight": 10,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/tally_stela_1",
+        "weight": 6,
+        "y": 270
+      },
+      {
+        "model": "voidheart:block/tally_stela_2",
+        "weight": 3,
+        "y": 270
+      }
+    ],
+    "facing=west,notches=1,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=1,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=1,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_1",
+      "y": 270
+    },
+    "facing=west,notches=10,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=10,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=10,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_10",
+      "y": 270
+    },
+    "facing=west,notches=2,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=2,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=2,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_2",
+      "y": 270
+    },
+    "facing=west,notches=3,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=3,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=3,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_3",
+      "y": 270
+    },
+    "facing=west,notches=4,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=4,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=4,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_4",
+      "y": 270
+    },
+    "facing=west,notches=5,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=5,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=5,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_5",
+      "y": 270
+    },
+    "facing=west,notches=6,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=6,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=6,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_6",
+      "y": 270
+    },
+    "facing=west,notches=7,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=7,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=7,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_7",
+      "y": 270
+    },
+    "facing=west,notches=8,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=8,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=8,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_8",
+      "y": 270
+    },
+    "facing=west,notches=9,shoulder=left": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=9,shoulder=right": {
+      "model": "voidheart:block/tally_stela_head",
+      "y": 270
+    },
+    "facing=west,notches=9,shoulder=square": {
+      "model": "voidheart:block/tally_stela_notches_9",
+      "y": 270
+    }
+  }
+}

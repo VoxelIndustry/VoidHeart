@@ -39,6 +39,10 @@ public final class ShoresPlan
     private final ShoresWrecks[] wrecks = new ShoresWrecks[DOMINIONS];
     private final ShoresArmy[] armies = new ShoresArmy[DOMINIONS];
     private final ShoresNatives[] natives = new ShoresNatives[DOMINIONS];
+    private final ShoresMoorings[] moorings = new ShoresMoorings[DOMINIONS];
+    private final ShoresDroves[]   droves   = new ShoresDroves[DOMINIONS];
+    private final ShoresTombs[]    tombs    = new ShoresTombs[DOMINIONS];
+    private final ShoresMarks[]    marks    = new ShoresMarks[DOMINIONS];
     private volatile ShoresCamp camp;
     @SuppressWarnings("unchecked")
     private final List<ShoresStructure>[] levelling = new List[DOMINIONS];
@@ -254,22 +258,117 @@ public final class ShoresPlan
         return laid;
     }
 
-    /** What levels a dominion's land, in order: its muster or the sealed dominion's camp, then its way and citadel. */
+    /** The moorings along a dominion's strand, laid out on first use, clear of its wrecks. */
+    public ShoresMoorings moorings(int dominion)
+    {
+        var laid = moorings[dominion];
+        if (laid == null)
+        {
+            wrecks(dominion);
+            synchronized (moorings)
+            {
+                laid = moorings[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresMoorings(this, dominion);
+                    moorings[dominion] = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
+    /** The drove roads from a dominion's moorings to its muster, laid out on first use over the land its muster, way and moorings levelled. */
+    public ShoresDroves droves(int dominion)
+    {
+        var laid = droves[dominion];
+        if (laid == null)
+        {
+            var before = levellingBeforeDroves(dominion);
+            wrecks(dominion);
+            synchronized (droves)
+            {
+                laid = droves[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresDroves(this, dominion, before);
+                    droves[dominion] = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
+    /** The Unraised's tombs in a dominion's escarpment, laid out on first use. */
+    public ShoresTombs tombs(int dominion)
+    {
+        var laid = tombs[dominion];
+        if (laid == null)
+        {
+            synchronized (tombs)
+            {
+                laid = tombs[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresTombs(this, dominion);
+                    tombs[dominion] = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
+    /** A pilgrim's marks on its dominion's open land, laid out on first use over the land every other work has levelled. */
+    public ShoresMarks marks(int dominion)
+    {
+        var laid = marks[dominion];
+        if (laid == null)
+        {
+            var before = new ArrayList<>(levellingBeforeDroves(dominion));
+            before.add(droves(dominion));
+            before.add(tombs(dominion));
+            var others = List.<ShoresStructure>of(wrecks(dominion));
+            synchronized (marks)
+            {
+                laid = marks[dominion];
+                if (laid == null)
+                {
+                    laid = new ShoresMarks(this, dominion, before, others);
+                    marks[dominion] = laid;
+                }
+            }
+        }
+        return laid;
+    }
+
+    private List<ShoresStructure> levellingBeforeDroves(int dominion)
+    {
+        ShoresStructure first = dominion == ShoresLanding.SEALED ? camp(dominion) : muster(dominion);
+        return first == null ? List.of(citadel(dominion), moorings(dominion)) : List.of(first, citadel(dominion), moorings(dominion));
+    }
+
+    /**
+     * What levels a dominion's land, in order: its muster or the sealed dominion's camp, then its way and citadel, then its moorings' towers, then its
+     * drove roads, then the rock of its tombs, then its pilgrim's marks.
+     */
     public List<ShoresStructure> levelling(int dominion)
     {
         var levels = levelling[dominion];
         if (levels == null)
         {
-            ShoresStructure first = dominion == ShoresLanding.SEALED ? camp(dominion) : muster(dominion);
-            levels = first == null ? List.of(citadel(dominion)) : List.of(first, citadel(dominion));
+            var all = new ArrayList<>(levellingBeforeDroves(dominion));
+            all.add(droves(dominion));
+            all.add(tombs(dominion));
+            all.add(marks(dominion));
+            levels = List.copyOf(all);
             levelling[dominion] = levels;
         }
         return levels;
     }
 
     /**
-     * What stands on a dominion, in the order it levels the land: its muster or the sealed dominion's camp, then its way and citadel, then the wrecks on
-     * its strand, which level nothing.
+     * What stands on a dominion, in the order it levels the land: its muster or the sealed dominion's camp, then its way and citadel, then its moorings,
+     * then its drove roads, then its tombs, then its marks, then the wrecks on its strand, which level nothing.
      */
     public List<ShoresStructure> structures(int dominion)
     {

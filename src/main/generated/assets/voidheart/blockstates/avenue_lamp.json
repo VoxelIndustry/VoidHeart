@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "flame=0": {
+      "model": "voidheart:block/avenue_lamp_0"
+    },
+    "flame=1": {
+      "model": "voidheart:block/avenue_lamp_1"
+    },
+    "flame=2": {
+      "model": "voidheart:block/avenue_lamp_2"
+    }
+  }
+}

@@ -5769,6 +5769,100 @@
       }
     ]
   },
+  "entity.unraised_husk.ambient": {
+    "subtitle": "subtitles.voidheart.entity.unraised_husk.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.husk.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.unraised_husk.hurt": {
+    "subtitle": "subtitles.voidheart.entity.unraised_husk.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.husk.hurt",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.unraised_husk.death": {
+    "subtitle": "subtitles.voidheart.entity.unraised_husk.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.husk.death",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.unraised_husk.step": {
+    "subtitle": "subtitles.voidheart.entity.unraised_husk.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.husk.step",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.unraised_husk.rise": {
+    "subtitle": "subtitles.voidheart.entity.unraised_husk.rise",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.unraised_husk.tell": {
+    "subtitle": "subtitles.voidheart.entity.unraised_husk.tell",
+    "sounds": [
+      {
+        "name": "minecraft:block.enchantment_table.use",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "entity.unraised_husk.veil": {
+    "subtitle": "subtitles.voidheart.entity.unraised_husk.veil",
+    "sounds": [
+      {
+        "name": "minecraft:block.sculk.spread",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "entity.unraised_husk.emerge": {
+    "subtitle": "subtitles.voidheart.entity.unraised_husk.emerge",
+    "sounds": [
+      {
+        "name": "minecraft:entity.squid.squirt",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.unraised_husk.shield": {
+    "subtitle": "subtitles.voidheart.entity.unraised_husk.shield",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event",
+        "pitch": 1.0
+      }
+    ]
+  },
   "block.void_altar.ignite": {
     "subtitle": "subtitles.voidheart.block.void_altar.ignite",
     "sounds": [
@@ -8729,6 +8823,157 @@
       }
     ]
   },
+  "ambient.shores.weeper": {
+    "subtitle": "subtitles.voidheart.ambient.shores.weeper",
+    "sounds": [
+      {
+        "name": "minecraft:block.pointed_dripstone.drip_water",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.5,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block.pointed_dripstone.drip_water_into_cauldron",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.4,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:ambient.cave",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.15
+      }
+    ]
+  },
+  "ambient.shores.ferryman": {
+    "subtitle": "subtitles.voidheart.ambient.shores.ferryman",
+    "sounds": [
+      {
+        "name": "minecraft:entity.boat.paddle_water",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.4,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block.water.ambient",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block.wooden_trapdoor.open",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.15
+      }
+    ]
+  },
+  "ambient.shores.lamplighter": {
+    "subtitle": "subtitles.voidheart.ambient.shores.lamplighter",
+    "sounds": [
+      {
+        "name": "minecraft:block.lantern.hit",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.2,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block.lantern.step",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.2
+      }
+    ]
+  },
+  "ambient.shores.tallyman": {
+    "subtitle": "subtitles.voidheart.ambient.shores.tallyman",
+    "sounds": [
+      {
+        "name": "minecraft:item.book.page_turn",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block.wooden_button.click_on",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 0.2,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block.wooden_button.click_off",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 0.2,
+        "weight": 2
+      }
+    ]
+  },
+  "ambient.shores.almoner": {
+    "subtitle": "subtitles.voidheart.ambient.shores.almoner",
+    "sounds": [
+      {
+        "name": "minecraft:block.decorated_pot.insert",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.3,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:item.bundle.insert",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.3,
+        "weight": 2
+      }
+    ]
+  },
+  "ambient.shores.thurifer": {
+    "subtitle": "subtitles.voidheart.ambient.shores.thurifer",
+    "sounds": [
+      {
+        "name": "minecraft:block.conduit.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.25,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:item.armor.equip_chain",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.2,
+        "weight": 2
+      }
+    ]
+  },
+  "ambient.shores.precentor": {
+    "subtitle": "subtitles.voidheart.ambient.shores.precentor",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.3,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "pitch": 0.5,
+        "volume": 0.3,
+        "weight": 2
+      }
+    ]
+  },
   "entity.pilgrim.ambient": {
     "subtitle": "subtitles.voidheart.entity.pilgrim.ambient",
     "sounds": [
@@ -9155,6 +9400,38 @@
         "type": "event",
         "pitch": 1.0,
         "volume": 1.0
+      }
+    ]
+  },
+  "block.great_bell.toll": {
+    "subtitle": "subtitles.voidheart.block.great_bell.toll",
+    "sounds": [
+      {
+        "name": "minecraft:block/bell/bell_use01",
+        "pitch": 0.32
+      },
+      {
+        "name": "minecraft:block/bell/bell_use02",
+        "pitch": 0.32
+      }
+    ]
+  },
+  "block.great_bell.hum": {
+    "subtitle": "subtitles.voidheart.block.great_bell.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block/bell/resonate",
+        "pitch": 0.38
+      }
+    ]
+  },
+  "block.bell_rope.taut": {
+    "subtitle": "subtitles.voidheart.block.bell_rope.taut",
+    "sounds": [
+      {
+        "name": "minecraft:item.lead.tied",
+        "type": "event",
+        "pitch": 0.6
       }
     ]
   },

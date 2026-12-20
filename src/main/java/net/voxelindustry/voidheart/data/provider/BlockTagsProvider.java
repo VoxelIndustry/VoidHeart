@@ -201,7 +201,9 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         // The Shores: sand and ash to a shovel, glass fastest to a pickaxe though any tool breaks it, and all of it ground heightmaps stand on
         builder(BlockTags.MINEABLE_WITH_SHOVEL).setReplace(false)
                 .add(ShoresContent.BONE_SAND.builtInRegistryHolder().key())
-                .add(ShoresContent.ASH_SOIL.builtInRegistryHolder().key());
+                .add(ShoresContent.ASH_SOIL.builtInRegistryHolder().key())
+                .add(ShoresContent.TRODDEN_ASH.builtInRegistryHolder().key())
+                .add(ShoresContent.TARN_CRUST.builtInRegistryHolder().key());
         pickaxeMineable.add(ShoresContent.BLACK_GLASS.builtInRegistryHolder().key());
         pickaxeMineable.add(ShoresContent.TIDE_GLASS.builtInRegistryHolder().key());
         pickaxeMineable.add(ShoresContent.TIDE_GLASS_PANE.builtInRegistryHolder().key());

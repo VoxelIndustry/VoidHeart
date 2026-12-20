@@ -362,6 +362,7 @@ public class VoidHeartItems
         registerSpawnEgg("gleaner", VoidHeartEntities.GLEANER);
         registerSpawnEgg("backwash", VoidHeartEntities.BACKWASH);
         registerSpawnEgg("wreckbound", VoidHeartEntities.WRECKBOUND);
+        registerSpawnEgg("unraised_husk", VoidHeartEntities.UNRAISED_HUSK);
     }
 
     private static void registerSpawnEgg(String mob, EntityType<?> type)
