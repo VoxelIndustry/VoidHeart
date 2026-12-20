@@ -14,6 +14,8 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
+import net.minecraft.world.item.crafting.SmithingTransformRecipe;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.altar.AltarIngredients;
@@ -95,6 +97,7 @@ public final class WorksCatalogue
         catalogue.addTable(server, owner);
         catalogue.addFurnace(server, owner);
         catalogue.addStonecutter(server, owner);
+        catalogue.addSmithing(server, owner, hoard);
         catalogue.addAthanor(server, owner);
         catalogue.addGlebe(server, owner);
         return catalogue;
@@ -231,7 +234,7 @@ public final class WorksCatalogue
     }
 
     /**
-     * @return the station's own recipe behind an id: an {@link AltarRecipe}, a {@link ShatterForgeRecipe}, or a crafting, smelting or stonecutting {@link RecipeHolder}
+     * @return the station's own recipe behind an id: an {@link AltarRecipe}, a {@link ShatterForgeRecipe}, or a crafting, smelting, stonecutting or smithing {@link RecipeHolder}
      */
     public @Nullable Object source(String id)
     {
@@ -419,6 +422,85 @@ public final class WorksCatalogue
             add(new WorksRecipe<>(id.toString(), StationKind.STONECUTTER, List.of(new WorksRecipe.Stack<>(ItemVariant.of(result), result.getCount())),
                     List.of(new WorksRecipe.Ingredient<>(options, 1)), List.of(), Map.of()), holder);
         }
+    }
+
+    /**
+     * Every smithing upgrade the owner may use, its template, base and addition each one ingredient in that order, those the recipe has. The plain base
+     * is offered as a crafting table's input is, and each piece held that the upgrade takes, such as worn or enchanted armour, is offered once as an altar
+     * rite's catalyst is, since the upgrade keeps all it carries. Trims are left to players.
+     */
+    private void addSmithing(MinecraftServer server, UUID owner, Map<ItemVariant, Long> hoard)
+    {
+        for (var holder : server.getRecipeManager().getRecipes())
+        {
+            if (!(holder.value() instanceof SmithingTransformRecipe smithing))
+                continue;
+            var id = holder.id().identifier();
+            if (!usable(server, owner, id))
+                continue;
+
+            var template = smithing.templateIngredient().map(WorksCatalogue::optionsOf).orElse(null);
+            var addition = smithing.additionIngredient().map(WorksCatalogue::optionsOf).orElse(null);
+            var bases = optionsOf(smithing.baseIngredient());
+            if (bases.isEmpty() || (template != null && template.isEmpty()) || (addition != null && addition.isEmpty()))
+                continue;
+            sources.putIfAbsent(id.toString(), holder);
+
+            addSmithing(id.toString(), smithing, template, bases, addition, holder);
+            for (var held : hoard.keySet())
+            {
+                if (!bases.contains(held) && smithing.baseIngredient().test(held.toStack()))
+                    addSmithing(id.toString(), smithing, template, List.of(held), addition, holder);
+            }
+        }
+    }
+
+    private void addSmithing(String id, SmithingTransformRecipe smithing, @Nullable List<ItemVariant> template, List<ItemVariant> bases,
+                             @Nullable List<ItemVariant> addition, RecipeHolder<?> holder)
+    {
+        var first = new ArrayList<ItemStack>();
+        if (template != null)
+            first.add(template.getFirst().toStack());
+        first.add(bases.getFirst().toStack());
+        if (addition != null)
+            first.add(addition.getFirst().toStack());
+        var input = smithingInput(smithing, first);
+        if (input == null)
+            return;
+        var result = smithing.assemble(input);
+        if (result.isEmpty())
+            return;
+
+        var ingredients = new ArrayList<WorksRecipe.Ingredient<ItemVariant>>();
+        if (template != null)
+            ingredients.add(new WorksRecipe.Ingredient<>(template, 1));
+        ingredients.add(new WorksRecipe.Ingredient<>(bases, 1));
+        if (addition != null)
+            ingredients.add(new WorksRecipe.Ingredient<>(addition, 1));
+        add(new WorksRecipe<>(id, StationKind.SMITHING, List.of(new WorksRecipe.Stack<>(ItemVariant.of(result), result.getCount())), ingredients, List.of(),
+                Map.of()), holder);
+    }
+
+    private static List<ItemVariant> optionsOf(Ingredient ingredient)
+    {
+        return ingredient.items().map(item -> ItemVariant.of(item.value())).distinct().toList();
+    }
+
+    /**
+     * Lays a smithing upgrade's slots out from its ingredients in the catalogue's order, template, base and addition, those the recipe has, one of each.
+     *
+     * @return null when too few are given
+     */
+    static @Nullable SmithingRecipeInput smithingInput(SmithingTransformRecipe recipe, List<ItemStack> ingredients)
+    {
+        int needed = 1 + (recipe.templateIngredient().isPresent() ? 1 : 0) + (recipe.additionIngredient().isPresent() ? 1 : 0);
+        if (ingredients.size() < needed)
+            return null;
+        int index = 0;
+        var template = recipe.templateIngredient().isPresent() ? ingredients.get(index++).copyWithCount(1) : ItemStack.EMPTY;
+        var base = ingredients.get(index++).copyWithCount(1);
+        var addition = recipe.additionIngredient().isPresent() ? ingredients.get(index).copyWithCount(1) : ItemStack.EMPTY;
+        return new SmithingRecipeInput(template, base, addition);
     }
 
     /**

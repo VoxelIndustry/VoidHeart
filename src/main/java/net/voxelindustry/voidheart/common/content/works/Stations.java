@@ -7,6 +7,7 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.crafting.SmithingTransformRecipe;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -29,8 +30,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The stations an Officiant can stand under: a Void Altar, the source pillar of a Shatter Forge, a crafting table, a stonecutter, a Void Furnace, or an
- * athanor's aspect intake.
+ * The stations an Officiant can stand under: a Void Altar, the source pillar of a Shatter Forge, a crafting table, a stonecutter, a smithing table, a Void
+ * Furnace, or an athanor's aspect intake.
  */
 final class Stations
 {
@@ -83,6 +84,8 @@ final class Stations
             return new Table(level, top);
         if (level.getBlockState(top).is(Blocks.STONECUTTER))
             return new Stonecutter(level, top);
+        if (level.getBlockState(top).is(Blocks.SMITHING_TABLE))
+            return new Smithing(level, top);
         if (level.getBlockEntity(top) instanceof VoidFurnaceTile furnace && level instanceof ServerLevel serverLevel)
             return new Furnace(serverLevel, furnace);
         if (level.getBlockState(top).is(VoidHeartBlocks.ASPECT_INTAKE) && level.getBlockEntity(top.above()) instanceof AthanorTile athanor)
@@ -856,6 +859,98 @@ final class Stations
             // The blade shows the stone it cuts in the middle of the fold's grid
             var grid = new ArrayList<ItemStack>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
             grid.set(4, batch.copyWithCount(1));
+            return new Laid(true, back, grid);
+        }
+
+        @Override
+        public Outcome poll(Object source, int waited, @Nullable UUID ticket)
+        {
+            return waited < TABLE_REST_TICKS ? Outcome.RUNNING : Outcome.done(List.of());
+        }
+    }
+
+    /**
+     * A smithing table upgrades at once: the template, base and addition are set in its slots and the result goes straight back, keeping what the base
+     * carried. It then rests a moment, as a crafting table does, so the fold showing the result can close.
+     */
+    private record Smithing(Level level, BlockPos pos) implements OfficiantStation
+    {
+        @Override
+        public StationKind kind()
+        {
+            return StationKind.SMITHING;
+        }
+
+        @Override
+        public boolean canRun(Object source)
+        {
+            return source instanceof RecipeHolder<?> holder && holder.value() instanceof SmithingTransformRecipe;
+        }
+
+        @Override
+        public boolean isFree()
+        {
+            return true;
+        }
+
+        @Override
+        public boolean canSupply(Object source)
+        {
+            return true;
+        }
+
+        @Override
+        public List<ItemStack> clear()
+        {
+            return List.of();
+        }
+
+        @Override
+        public int steps(List<ItemStack> ingredients)
+        {
+            return 1;
+        }
+
+        @Override
+        public Fold foldOf(int step, int steps)
+        {
+            return resultFold();
+        }
+
+        @Override
+        public Fold resultFold()
+        {
+            return new Fold(pos, TABLE_REST);
+        }
+
+        @Override
+        public boolean ready(int step, int steps)
+        {
+            return true;
+        }
+
+        /**
+         * Upgrades by the recipe ordered. Slots the recipe doesn't take are not smithed, and stay the Officiant's.
+         */
+        @Override
+        public Laid lay(int step, UUID owner, String recipeId, Object source, List<ItemStack> ingredients, @Nullable UUID ticket)
+        {
+            if (!(source instanceof RecipeHolder<?> holder) || !(holder.value() instanceof SmithingTransformRecipe recipe))
+                return new Laid(false, List.of());
+            var input = WorksCatalogue.smithingInput(recipe, ingredients);
+            if (input == null || !recipe.matches(input, level))
+                return new Laid(false, List.of());
+
+            var back = new ArrayList<ItemStack>();
+            back.add(recipe.assemble(input));
+            for (var stack : ingredients)
+                if (stack.getCount() > 1)
+                    back.add(stack.copyWithCount(stack.getCount() - 1));
+            // The fold shows the three slots across its middle row
+            var grid = new ArrayList<ItemStack>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
+            grid.set(3, input.template());
+            grid.set(4, input.base());
+            grid.set(5, input.addition());
             return new Laid(true, back, grid);
         }
 
