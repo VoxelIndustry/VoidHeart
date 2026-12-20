@@ -4,7 +4,9 @@ import net.voxelindustry.voidheart.common.content.beam.BeamComposition;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolution;
 import net.voxelindustry.voidheart.common.content.beam.BeamResolver;
 import net.voxelindustry.voidheart.common.content.beam.BeamSegment;
+import net.voxelindustry.voidheart.common.content.beam.BeamNodeKind;
 import net.voxelindustry.voidheart.common.content.beam.FormationError;
+import net.voxelindustry.voidheart.common.content.beam.FormationFault;
 import net.voxelindustry.voidheart.common.content.beam.LevelBeamWorldView;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -124,7 +126,10 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     private int warmProgress;
 
     private final List<BlockPos> connectedBlocks = new ArrayList<>();
-    private FormationError formationError;
+    /**
+     * Why the build doesn't form or run and where, every fault the walk met in order, empty while it does.
+     */
+    private List<FormationFault> formationFaults = List.of();
     /**
      * While short of essence, the aspects its collectors and the relays linked to them cannot gather enough of.
      */
@@ -515,15 +520,15 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
         var resolution = BeamResolver.resolve(level, worldPosition);
         markSourcePillar(resolution);
-        if (resolution.error().isPresent())
+        if (!resolution.isValid())
         {
-            updateBeamState(List.of(), BeamComposition.EMPTY, resolution.error().get());
+            updateBeamState(List.of(), BeamComposition.EMPTY, resolution.faults(), List.of());
             return false;
         }
 
         if (resolution.itemSources().isEmpty() || resolution.itemSources().stream().noneMatch(source -> level.getBlockEntity(source) instanceof VoidPillarTile))
         {
-            updateBeamState(List.of(), BeamComposition.EMPTY, FormationError.NO_PILLAR_AT_END);
+            updateBeamState(List.of(), BeamComposition.EMPTY, FormationError.NO_ITEM_SOURCE);
             return false;
         }
 
@@ -535,15 +540,17 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         var matching = found.stream().filter(recipe -> mayForgeAll(recipe, sources)).toList();
         if (!found.isEmpty() && matching.isEmpty())
         {
+            FormationFault locked = FormationFault.of(FormationError.RESEARCH_LOCKED);
             for (var source : sources)
             {
                 if (!mayForge(found.getFirst(), source.getPlacer()))
                 {
                     tellLocked(source.getPlacer(), found.getFirst());
+                    locked = FormationFault.at(FormationError.RESEARCH_LOCKED, source.getBlockPos(), BeamNodeKind.PILLAR);
                     break;
                 }
             }
-            updateBeamState(resolution.segments(), resolution.result(), FormationError.RESEARCH_LOCKED);
+            updateBeamState(resolution.segments(), resolution.result(), locked);
             return false;
         }
         toldPlacer = null;
@@ -551,7 +558,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
 
         if (matching.isEmpty())
         {
-            updateBeamState(resolution.segments(), resolution.result(), null);
+            updateBeamState(resolution.segments(), resolution.result(), (FormationFault) null);
             return false;
         }
 
@@ -564,12 +571,14 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         if (selected == null)
         {
             var unpaid = choice.unpaid();
-            updateBeamState(resolution.segments(), resolution.result(), choice.error(),
+            var fault = choice.error() == FormationError.TOO_SHORT ? FormationFault.tooShort(choice.pairs(), resolution.totalPairs() + 1)
+                    : FormationFault.of(choice.error());
+            updateBeamState(resolution.segments(), resolution.result(), fault,
                     unpaid == null ? List.of() : unreachedAspects(unpaid, resolution.collectorContributions(), resolution.result()));
             return false;
         }
 
-        updateBeamState(segmentsFor(selected, attunedSegments(resolution, beam)), beam, null);
+        updateBeamState(segmentsFor(selected, attunedSegments(resolution, beam)), beam, (FormationFault) null);
         collectLitBlocks(resolution.structureBlocks());
         updateDrainingCollectors(selected, resolution.collectorContributions());
         requestCollectorFeeds(selected, resolution.collectorContributions());
@@ -588,31 +597,34 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
     {
         var resolution = BeamResolver.resolve(level, worldPosition);
         markSourcePillar(resolution);
-        if (resolution.error().isPresent())
+        if (!resolution.isValid())
         {
-            updateBeamState(List.of(), BeamComposition.EMPTY, resolution.error().get());
+            updateBeamState(List.of(), BeamComposition.EMPTY, resolution.faults(), List.of());
             return false;
         }
 
         var linked = getPillars();
-        if (linked.isEmpty() || linked.stream().anyMatch(pillar -> !resolution.itemSources().contains(pillar.getBlockPos())))
+        var left = linked.stream().filter(pillar -> !resolution.itemSources().contains(pillar.getBlockPos())).findFirst();
+        if (linked.isEmpty() || left.isPresent())
         {
-            updateBeamState(List.of(), BeamComposition.EMPTY, FormationError.NO_PILLAR_AT_END);
+            updateBeamState(List.of(), BeamComposition.EMPTY, left.map(pillar -> FormationFault.at(FormationError.PILLAR_LEFT, pillar.getBlockPos(), BeamNodeKind.PILLAR))
+                    .orElseGet(() -> FormationFault.of(FormationError.PILLAR_LEFT)));
             return false;
         }
 
         var beam = beamFor(resolution.result(), currentRecipe);
-        FormationError error = null;
+        FormationFault fault = null;
         if (resolution.totalPairs() + 1 < currentRecipe.getMonolithCount())
-            error = FormationError.TOO_FEW_MONOLITH;
+            fault = FormationFault.tooShort(currentRecipe.getMonolithCount(), resolution.totalPairs() + 1);
         else if (!beam.satisfies(currentRecipe.getAspects()))
-            error = FormationError.MISSING_ASPECTS;
+            fault = FormationFault.of(FormationError.MISSING_ASPECTS);
         else if (!essencePaid() && !paidFor(currentRecipe, resolution.collectorContributions(), resolution.result()))
-            error = FormationError.NOT_ENOUGH_ESSENCE;
+            fault = FormationFault.of(FormationError.NOT_ENOUGH_ESSENCE);
 
-        updateBeamState(segmentsFor(currentRecipe, attunedSegments(resolution, beam)), beam, error,
-                error == FormationError.NOT_ENOUGH_ESSENCE ? unreachedAspects(currentRecipe, resolution.collectorContributions(), resolution.result()) : List.of());
-        if (error != null)
+        updateBeamState(segmentsFor(currentRecipe, attunedSegments(resolution, beam)), beam, fault,
+                fault != null && fault.error() == FormationError.NOT_ENOUGH_ESSENCE
+                        ? unreachedAspects(currentRecipe, resolution.collectorContributions(), resolution.result()) : List.of());
+        if (fault != null)
             return false;
 
         connectedMonolithCount = resolution.totalPairs();
@@ -1011,19 +1023,29 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                 .toList();
     }
 
-    private void updateBeamState(List<BeamSegment> segments, BeamComposition composition, FormationError error)
+    private void updateBeamState(List<BeamSegment> segments, BeamComposition composition, @Nullable FormationError error)
     {
-        updateBeamState(segments, composition, error, List.of());
+        updateBeamState(segments, composition, FormationFault.of(error), List.of());
     }
 
-    private void updateBeamState(List<BeamSegment> segments, BeamComposition composition, FormationError error, List<EssenceType> unreached)
+    private void updateBeamState(List<BeamSegment> segments, BeamComposition composition, @Nullable FormationFault fault)
     {
-        var changed = !segments.equals(beamSegments) || !composition.equals(beamComposition) || error != formationError
+        updateBeamState(segments, composition, fault, List.of());
+    }
+
+    private void updateBeamState(List<BeamSegment> segments, BeamComposition composition, @Nullable FormationFault fault, List<EssenceType> unreached)
+    {
+        updateBeamState(segments, composition, fault == null ? List.of() : List.of(fault), unreached);
+    }
+
+    private void updateBeamState(List<BeamSegment> segments, BeamComposition composition, List<FormationFault> faults, List<EssenceType> unreached)
+    {
+        var changed = !segments.equals(beamSegments) || !composition.equals(beamComposition) || !faults.equals(formationFaults)
                 || !unreached.equals(unreachedAspects);
 
         beamSegments = segments;
         beamComposition = composition;
-        formationError = error;
+        formationFaults = List.copyOf(faults);
         unreachedAspects = unreached;
 
         if (changed && isServer())
@@ -1078,9 +1100,25 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         return beamComposition;
     }
 
-    public FormationError getFormationError()
+    public @Nullable FormationError getFormationError()
     {
-        return formationError;
+        return formationFaults.isEmpty() ? null : formationFaults.getFirst().error();
+    }
+
+    /**
+     * @return why the build doesn't form or run and where, null while it does
+     */
+    public @Nullable FormationFault getFormationFault()
+    {
+        return formationFaults.isEmpty() ? null : formationFaults.getFirst();
+    }
+
+    /**
+     * @return every fault of the build in the order it was walked, the first the one told first; empty while it forms and runs
+     */
+    public List<FormationFault> getFormationFaults()
+    {
+        return formationFaults;
     }
 
     /**
@@ -1515,8 +1553,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                 if (shatterResolution.error().isPresent()
                         || !forge.paidFor(forge.currentRecipe, shatterResolution.collectorContributions(), shatterResolution.result()))
                 {
-                    var error = shatterResolution.error().orElse(FormationError.NOT_ENOUGH_ESSENCE);
-                    forge.updateBeamState(List.of(), BeamComposition.EMPTY, error, shatterResolution.error().isPresent() ? List.of()
+                    var faults = shatterResolution.isValid() ? List.of(FormationFault.of(FormationError.NOT_ENOUGH_ESSENCE)) : shatterResolution.faults();
+                    forge.updateBeamState(List.of(), BeamComposition.EMPTY, faults, !shatterResolution.isValid() ? List.of()
                             : forge.unreachedAspects(forge.currentRecipe, shatterResolution.collectorContributions(), shatterResolution.result()));
                     forge.failCrafting();
                     forge.sync();
@@ -1553,7 +1591,7 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
                 forge.markSourcePillar(completionResolution);
                 if (completionResolution.error().isPresent())
                 {
-                    forge.updateBeamState(List.of(), BeamComposition.EMPTY, completionResolution.error().get());
+                    forge.updateBeamState(List.of(), BeamComposition.EMPTY, completionResolution.faults(), List.of());
                     forge.failCrafting();
                     return;
                 }
@@ -1592,7 +1630,14 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         beamSegments = tag.read("beamSegments", BeamSegment.CODEC.listOf()).orElse(List.of());
         beamComposition = tag.read("beamComposition", BeamComposition.CODEC).orElse(BeamComposition.EMPTY);
         drainingCollectors = tag.read("drainingCollectors", BlockPos.CODEC.listOf()).orElse(List.of());
-        formationError = tag.getStringOr("formationError", "").isEmpty() ? null : parseError(tag.getStringOr("formationError", ""));
+        // Forges saved before they kept every fault kept the first alone, and before faults were placed the error's name alone
+        formationFaults = tag.read("formationFaults", FormationFault.CODEC.listOf())
+                .or(() -> tag.read("formationFault", FormationFault.CODEC).map(List::of))
+                .orElseGet(() ->
+        {
+            var legacy = FormationFault.of(parseError(tag.getStringOr("formationError", "")));
+            return legacy == null ? List.of() : List.of(legacy);
+        });
         unreachedAspects = tag.read("unreachedAspects", EssenceRegistry.ASPECT_CODEC.listOf()).orElse(List.of());
         isCrafting = tag.getBooleanOr("isCrafting", false);
         hasOutputtedResult = tag.getBooleanOr("hasOutputtedResult", false);
@@ -1643,7 +1688,8 @@ public class ShatterForgeTile extends TileBase implements PillarLinkedTile, Part
         tag.store("beamSegments", BeamSegment.CODEC.listOf(), beamSegments);
         tag.store("beamComposition", BeamComposition.CODEC, beamComposition);
         tag.store("drainingCollectors", BlockPos.CODEC.listOf(), drainingCollectors);
-        tag.putString("formationError", formationError == null ? "" : formationError.name());
+        if (!formationFaults.isEmpty())
+            tag.store("formationFaults", FormationFault.CODEC.listOf(), formationFaults);
         tag.store("unreachedAspects", EssenceRegistry.ASPECT_CODEC.listOf(), unreachedAspects);
         tag.putBoolean("isCrafting", isCrafting);
         tag.putInt("connectedMonolithCount", connectedMonolithCount);

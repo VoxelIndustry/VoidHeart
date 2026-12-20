@@ -84,17 +84,33 @@ public final class ShatterForgeLayout
     {
         var out = new ArrayList<Expected>();
         addPair(out, forge, d, 0, frame);
+        addTrack(out, forge, d, trackPairs, frame);
+        return out;
+    }
 
+    /**
+     * Every block of a track leaving a focus by one of its inputs with the given number of pairs, ending with the source pillar. The conduit under
+     * the input comes first, even with no pair.
+     */
+    public static List<Expected> branch(BlockPos focus, Direction d, int pairs, ForgeFrame frame)
+    {
+        var out = new ArrayList<Expected>();
+        if (pairs == 0)
+            out.add(new Expected(at(focus, d, 1, 0, -1), Part.CONDUIT, BeamNodeKind.CONDUIT));
+        addTrack(out, focus, d, pairs, frame);
+        return out;
+    }
+
+    private static void addTrack(List<Expected> out, BlockPos origin, Direction d, int pairs, ForgeFrame frame)
+    {
         var pitch = frame.pitch();
-        for (var i = 0; i < trackPairs; i++)
+        for (var i = 0; i < pairs; i++)
         {
             for (var f = pitch * i + 1; f < pitch * (i + 1); f++)
-                out.add(new Expected(at(forge, d, f, 0, -1), Part.CONDUIT, BeamNodeKind.CONDUIT));
-            addPair(out, forge, d, pitch * (i + 1), frame);
+                out.add(new Expected(at(origin, d, f, 0, -1), Part.CONDUIT, BeamNodeKind.CONDUIT));
+            addPair(out, origin, d, pitch * (i + 1), frame);
         }
-
-        out.add(new Expected(endSlot(forge, d, trackPairs, frame), Part.PILLAR, BeamNodeKind.PILLAR));
-        return out;
+        out.add(new Expected(endSlot(origin, d, pairs, frame), Part.PILLAR, BeamNodeKind.PILLAR));
     }
 
     /**
