@@ -131,7 +131,27 @@ public class RunePedestalClientTest implements FabricClientGameTest
             context.waitTicks(3);
         }
 
-        // An empty hand takes it back, charged
+        // Laying a second sword on the occupied pedestal swaps them, the charged one coming back
+        server.runOnServer(minecraft ->
+        {
+            var inventory = player(minecraft).getInventory();
+            inventory.setItem(2, charged(new ItemStack(Items.DIAMOND_SWORD), rune, 0));
+            inventory.setSelectedSlot(2);
+        });
+        aimAt(context, server, PEDESTAL);
+        rightClick(context);
+        server.runOnServer(minecraft ->
+        {
+            expect(pedestal(minecraft, PEDESTAL).getHeld().is(Items.DIAMOND_SWORD), "The second sword should replace the first on the pedestal");
+            var inventory = player(minecraft).getInventory();
+            boolean back = false;
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++)
+                back |= inventory.getItem(slot).is(Items.IRON_SWORD) && RuneHolders.charge(inventory.getItem(slot)) > 0;
+            expect(back, "The charged first sword should come back to the inventory");
+            expect(inventory.getItem(2).isEmpty(), "The second sword should leave the hand");
+        });
+
+        // An empty hand takes it back
         server.runOnServer(minecraft -> player(minecraft).getInventory().setSelectedSlot(1));
         aimAt(context, server, PEDESTAL);
         rightClick(context);

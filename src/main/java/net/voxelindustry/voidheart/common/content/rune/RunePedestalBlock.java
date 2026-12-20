@@ -24,8 +24,8 @@ import org.jspecify.annotations.Nullable;
 import static net.minecraft.world.level.block.BaseEntityBlock.createTickerHelper;
 
 /**
- * A low pedestal that holds one staff, weapon or armor piece floating over it and charges its rune. A tool that carries a rune is laid on it by hand, and an
- * empty hand takes it back.
+ * A low pedestal that holds one staff, weapon or armor piece floating over it and charges its rune. A tool that carries a rune is laid on it by hand, swapping
+ * with the one already there, and an empty hand takes it back.
  */
 public class RunePedestalBlock extends Block implements EntityBlock
 {
@@ -44,12 +44,14 @@ public class RunePedestalBlock extends Block implements EntityBlock
     {
         if (stack.isEmpty())
             return InteractionResult.TRY_WITH_EMPTY_HAND;
-        if (RuneHolders.rune(stack) == null || !RuneHolders.keepsCharge(stack) || !(level.getBlockEntity(pos) instanceof RunePedestalTile pedestal)
-                || !pedestal.getHeld().isEmpty())
+        if (RuneHolders.rune(stack) == null || !RuneHolders.keepsCharge(stack) || !(level.getBlockEntity(pos) instanceof RunePedestalTile pedestal))
             return InteractionResult.PASS;
         if (!level.isClientSide())
         {
+            var previous = pedestal.getHeld().isEmpty() ? ItemStack.EMPTY : pedestal.take();
             pedestal.hold(stack.split(1));
+            if (!previous.isEmpty() && !player.getInventory().add(previous))
+                Block.popResource(level, pos.above(), previous);
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8F, 1.2F);
         }
         return InteractionResult.SUCCESS;
