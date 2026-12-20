@@ -12,6 +12,7 @@ import net.voxelindustry.voidheart.common.content.trawler.AnchorCharge;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlAnchorEntity;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlAnchorItem;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlHauls;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Visitation;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
@@ -68,6 +69,11 @@ final class TrawlerCommands
                 .then(literal("site").executes(TrawlerCommands::site))
                 .then(literal("set").executes(TrawlerCommands::set))
                 .then(literal("wave").executes(TrawlerCommands::wave))
+                .then(literal("visitation").executes(context -> visitation(context, null))
+                        .then(argument("power", StringArgumentType.word())
+                                .suggests((context, suggestions) -> SharedSuggestionProvider.suggest(
+                                        Arrays.stream(Visitation.values()).map(Visitation::getSerializedName), suggestions))
+                                .executes(context -> visitation(context, StringArgumentType.getString(context, "power")))))
                 .then(literal("skip")
                         .then(argument("percent", IntegerArgumentType.integer(0, 100)).executes(TrawlerCommands::skip)))
                 .then(literal("strike").executes(TrawlerCommands::strike))
@@ -160,6 +166,29 @@ final class TrawlerCommands
         var anchor = nearestAnchor(context);
         anchor.callWave();
         context.getSource().sendSuccess(() -> Component.literal("Called wave " + anchor.wavesSent()), false);
+        return 1;
+    }
+
+    /** Brings the nearest anchor's visitation now, its theme's or the named power's. */
+    private static int visitation(CommandContext<CommandSourceStack> context, @Nullable String name) throws CommandSyntaxException
+    {
+        var anchor = nearestAnchor(context);
+        var address = DungeonAddress.at(anchor.getBlockX(), anchor.getBlockZ());
+        if (address == null)
+        {
+            context.getSource().sendFailure(Component.literal("The anchor stands outside a bubble"));
+            return 0;
+        }
+        var power = name == null
+                    ? Visitation.of(address.theme())
+                    : Arrays.stream(Visitation.values()).filter(value -> value.getSerializedName().equals(name)).findFirst()
+                            .orElseThrow(() -> new SimpleCommandExceptionType(Component.literal("No power " + name)).create());
+        if (!anchor.callVisitation(power))
+        {
+            context.getSource().sendFailure(Component.literal("The " + power.getSerializedName() + " visitation has no head yet"));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal("Called the " + power.getSerializedName() + " visitation"), false);
         return 1;
     }
 

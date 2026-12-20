@@ -71,6 +71,10 @@ import net.voxelindustry.voidheart.common.content.mob.VoidSkeleton;
 import net.voxelindustry.voidheart.common.content.mob.Wraith;
 import net.voxelindustry.voidheart.common.content.mob.WraithStain;
 import net.voxelindustry.voidheart.common.content.shouldereye.ShoulderEyeEntity;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Glutton;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Gyre;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Usher;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Votary;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -110,6 +114,10 @@ public class VoidHeartEntities
     public static EntityType<ArcaneEye> ARCANE_EYE;
     public static EntityType<ArcaneBolt> ARCANE_BOLT;
     public static EntityType<LesserShoggoth> LESSER_SHOGGOTH;
+    public static EntityType<Glutton> GLUTTON;
+    public static EntityType<Gyre> GYRE;
+    public static EntityType<Votary> VOTARY;
+    public static EntityType<Usher> USHER;
     public static EntityType<VileFleshMass> VILE_FLESH_MASS;
     public static EntityType<Dullahan> DULLAHAN;
     public static EntityType<MaleficentWisp> MALEFICENT_WISP;
@@ -702,7 +710,32 @@ public class VoidHeartEntities
         registerEyes();
         registerDaedalusMobs();
         registerSanctum();
+        registerVisitations();
         registerMarionettes();
+    }
+
+    private static void registerVisitations()
+    {
+        GLUTTON = register("glutton", EntityType.Builder.of(Glutton::new, MobCategory.MONSTER)
+                .sized(Glutton.WIDTH, Glutton.HEIGHT)
+                .eyeHeight(1.9F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(GLUTTON, Glutton.createAttributes());
+        GYRE = register("gyre", EntityType.Builder.of(Gyre::new, MobCategory.MONSTER)
+                .sized(Gyre.WIDTH, Gyre.HEIGHT)
+                .eyeHeight(Gyre.HEIGHT / 2)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(GYRE, Gyre.createAttributes());
+        VOTARY = register("votary", EntityType.Builder.of(Votary::new, MobCategory.MONSTER)
+                .sized(Votary.WIDTH, Votary.HEIGHT)
+                .eyeHeight(2.0F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(VOTARY, Votary.createAttributes());
+        USHER = register("usher", EntityType.Builder.of(Usher::new, MobCategory.MONSTER)
+                .sized(Usher.WIDTH, Usher.HEIGHT)
+                .eyeHeight(2.55F)
+                .clientTrackingRange(10));
+        FabricDefaultAttributeRegistry.register(USHER, Usher.createAttributes());
     }
 
     private static void registerSanctum()
