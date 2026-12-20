@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.shores.army;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -15,8 +16,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.shores.mark.BellTolls;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
+import net.voxelindustry.voidheart.common.world.shores.BellFrame;
+import net.voxelindustry.voidheart.common.world.shores.BellToll;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.jspecify.annotations.Nullable;
@@ -26,7 +30,8 @@ import java.util.UUID;
 /**
  * A muster's lookout, posted on its camp's seaward wall with a long horn slung on its back. Once it sees someone, it raises the horn and, if nobody kills it
  * first, sounds it, and its muster sends its next wave to where they stood ({@link MusterWaves#call}), sooner than for its throne's sight and inside the camp
- * too. It never fights, and goes down to a few blows.
+ * too. A Precentor's bell tolled near it turns it to the bell a while, watching only round the bell's way ({@link BellTolls}). It never fights, and goes
+ * down to a few blows.
  */
 public class Herald extends ArmyMob
 {
@@ -114,13 +119,17 @@ public class Herald extends ArmyMob
     {
         super.customServerAiStep(level);
         long now = level.getGameTime();
+        // A bell tolled near it holds its eyes a while, turned to it
+        var bell = BellTolls.lure(this, now);
+        if (bell != null && winding == 0)
+            getLookControl().setLookAt(bell.getX() + 0.5, bell.getY() - BellFrame.BELL + 1, bell.getZ() + 0.5);
         if (winding > 0)
         {
             var player = heard == null ? null : level.getPlayerByUUID(heard);
             if (player != null)
             {
                 getLookControl().setLookAt(player);
-                if (distanceToSqr(player) < SIGHT * SIGHT && hasLineOfSight(player))
+                if (distanceToSqr(player) < SIGHT * SIGHT && hasLineOfSight(player) && seenThroughHaze(this, player))
                     seenAt = player.position();
             }
             if (--winding == 0)
@@ -131,13 +140,13 @@ public class Herald extends ArmyMob
             entityData.set(DATA_CALLING, false);
         if (level.dimension() != VoidShores.WORLD_KEY || now - lastCall < CALL_EVERY || tickCount % LOOK_EVERY != 0)
             return;
-        var seen = nearestSeen(level);
+        var seen = nearestSeen(level, bell);
         if (seen != null)
             raise(level, seen);
     }
 
-    /** The nearest player in survival or adventure it can see, if any. */
-    private @Nullable Player nearestSeen(ServerLevel level)
+    /** The nearest player in survival or adventure it can see, if any, only round a bell's way while one holds its eyes. */
+    private @Nullable Player nearestSeen(ServerLevel level, @Nullable BlockPos bell)
     {
         Player nearest = null;
         double best = SIGHT * SIGHT;
@@ -145,8 +154,10 @@ public class Herald extends ArmyMob
         {
             if (player.isSpectator() || player.isCreative())
                 continue;
+            if (bell != null && !BellToll.watches(getX(), getZ(), bell.getX() + 0.5, bell.getZ() + 0.5, player.getX(), player.getZ()))
+                continue;
             double distance = distanceToSqr(player);
-            if (distance < best && hasLineOfSight(player))
+            if (distance < best && hasLineOfSight(player) && seenThroughHaze(this, player))
             {
                 best = distance;
                 nearest = player;

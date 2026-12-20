@@ -78,6 +78,23 @@ public class WraithStain extends Entity
     }
 
     /**
+     * A mark spreading on a wall's face round a point on it, without whispers, such as the one an Unraised husk sinks into and steps out of.
+     */
+    public static WraithStain onFace(ServerLevel level, Vec3 center, Direction face, float halfU, float halfV, int growTicks, int lingerTicks)
+    {
+        var stain = new WraithStain(VoidHeartEntities.WRAITH_STAIN, level);
+        stain.entityData.set(DATA_FACE, face);
+        stain.entityData.set(DATA_HALF_U, halfU);
+        stain.entityData.set(DATA_HALF_V, halfV);
+        stain.entityData.set(DATA_GROW, Math.max(1, growTicks));
+        stain.entityData.set(DATA_LINGER, Math.max(0, lingerTicks));
+        stain.whispers = false;
+        stain.setPos(center.x + face.getStepX() * WALL_GAP, center.y + face.getStepY() * WALL_GAP, center.z + face.getStepZ() * WALL_GAP);
+        level.addFreshEntity(stain);
+        return stain;
+    }
+
+    /**
      * A Wraith Veil's mark, sized to the mouth of its tunnel.
      */
     public static WraithStain at(ServerLevel level, WallPassagePlan.Mark mark, int growTicks, int lingerTicks)

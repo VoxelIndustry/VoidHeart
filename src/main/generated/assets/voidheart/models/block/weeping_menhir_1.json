@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "voidheart:block/shores/weeping_menhir_top",
+    "side": "voidheart:block/shores/weeping_menhir_1"
+  }
+}

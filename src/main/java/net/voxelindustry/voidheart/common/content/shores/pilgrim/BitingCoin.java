@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.content.oil.OilCoating;
 import net.voxelindustry.voidheart.common.content.shores.army.ArmyMob;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+import net.voxelindustry.voidheart.common.world.shores.AlmsGreed;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
@@ -31,8 +32,9 @@ import org.jspecify.annotations.Nullable;
  * A coin the Almoner flung: it flies from its purse in an arc to where it lands, lies glinting on the floor, then opens a mouth of teeth and snaps shut on
  * whoever stands on it, hurting them and holding them near still a moment while it chews; whoever steps off it in time is spared. Landed in a drift of
  * gold, it sinks out of sight and shows only as it opens. Its timings and bite are
- * {@link AlmonerPattern}'s. It stands where it lands from the first, its throw drawn on the client from where it left the purse. Nothing strikes it and it is
- * never saved.
+ * {@link AlmonerPattern}'s. An alms bowl flings them too, at someone greedy at an alms table ({@code AlmsShrines}): those lie a little shorter, bite
+ * more gently, and stay until they snap. It stands where it lands from the first, its throw drawn on the client from where it left the purse. Nothing
+ * strikes it and it is never saved.
  */
 public class BitingCoin extends Entity
 {
@@ -57,6 +59,8 @@ public class BitingCoin extends Entity
     private static final double SEEN   = 64;
 
     private @Nullable Pilgrim keeper;
+    /** Whether an alms bowl flung it rather than the Almoner. */
+    private boolean           alms;
 
     public BitingCoin(EntityType<? extends BitingCoin> type, Level level)
     {
@@ -72,6 +76,15 @@ public class BitingCoin extends Entity
         coin.keeper = keeper;
         coin.entityData.set(DATA_HIDDEN, hidden);
         coin.launch(level, lands, purse, flight, AlmonerPattern.snapsAt(flight), AlmonerPattern.OPENS);
+        return coin;
+    }
+
+    /** Flings a coin from an alms bowl at a place to land on, flying so many ticks, to lie {@link AlmsGreed#LIES} and bite gently. */
+    public static BitingCoin alms(ServerLevel level, Vec3 lands, Vec3 bowl, int flight)
+    {
+        var coin = new BitingCoin(VoidHeartEntities.BITING_COIN, level);
+        coin.alms = true;
+        coin.launch(level, lands, bowl, flight, flight + AlmsGreed.LIES, AlmonerPattern.OPENS);
         return coin;
     }
 
@@ -190,10 +203,10 @@ public class BitingCoin extends Entity
         serverTick(level);
     }
 
-    /** Whether it stays: the Almoner's coins go once it falls or sleeps. */
+    /** Whether it stays: the Almoner's coins go once it falls or sleeps, an alms bowl's only once they have snapped. */
     protected boolean stays()
     {
-        return keeper != null && keeper.isAlive() && keeper.isAwake();
+        return alms || keeper != null && keeper.isAlive() && keeper.isAwake();
     }
 
     /** It lands, creaks open, snaps and goes, each on its tick. */
@@ -229,6 +242,12 @@ public class BitingCoin extends Entity
         return AlmonerPattern.BITE_REACH;
     }
 
+    /** How hard it bites. */
+    protected float biteDamage()
+    {
+        return alms ? AlmsGreed.BITE : AlmonerPattern.BITE_DAMAGE;
+    }
+
     /** Who its bite is from: the Almoner, or nobody once it is gone. */
     protected DamageSource biteSource(ServerLevel level)
     {
@@ -253,7 +272,7 @@ public class BitingCoin extends Entity
             if (!AlmonerPattern.bites(getX(), getY(), getZ(), living.getX(), living.getY(), living.getZ(), reach()))
                 continue;
             // A purse coin bites in its carrier's name, not with the weapon in their hand
-            OilCoating.bladeless(() -> living.hurtServer(level, source, AlmonerPattern.BITE_DAMAGE));
+            OilCoating.bladeless(() -> living.hurtServer(level, source, biteDamage()));
             living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, AlmonerPattern.HELD, AlmonerPattern.HELD_LEVEL), biter());
             bit = true;
         }

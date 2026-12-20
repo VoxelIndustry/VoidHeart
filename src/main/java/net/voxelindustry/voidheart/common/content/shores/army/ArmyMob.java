@@ -5,8 +5,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -15,6 +17,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
+import net.voxelindustry.voidheart.common.content.shores.mark.CenserSmokes;
+import net.voxelindustry.voidheart.common.content.shores.mark.AvenueLamps;
 import net.voxelindustry.voidheart.common.world.shores.ShoresMarch;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -25,7 +29,7 @@ import java.util.EnumSet;
 /**
  * What every one of a muster's army shares. One placed at a post stands there, turning only its head, and walks back to it once it has nobody left to
  * fight. One sent out in a wave goes where {@link MusterWaves} orders it, and walks back to its camp's gate and in once its wave is over or lost. None of
- * them go near the tide of nothing while it is in.
+ * them go near the tide of nothing while it is in, nor into the light of a lamp burning on one of the Lamplighter's avenues ({@link AvenueLamps}).
  */
 public abstract class ArmyMob extends VoidMonster
 {
@@ -46,6 +50,8 @@ public abstract class ArmyMob extends VoidMonster
     private static final int    BEFORE_GATE = 14;
     /** How far it walks in one leg toward a place too far to find a path to at once. */
     private static final double LEG         = 20;
+    /** How far the army sees whoever stands deep in the sea-fret, or out of it from inside. */
+    public static final double  FRET_SIGHT  = 12;
 
     private @Nullable BlockPos post;
     private float              postYaw;
@@ -64,6 +70,7 @@ public abstract class ArmyMob extends VoidMonster
     protected void addArmyGoals(int tide, int orders)
     {
         goalSelector.addGoal(tide, new KeepClearOfTideGoal());
+        goalSelector.addGoal(tide, new KeepOutOfLampLightGoal());
         goalSelector.addGoal(orders, new ReturnToPostGoal());
         goalSelector.addGoal(orders, new FollowOrderGoal());
     }
@@ -191,6 +198,23 @@ public abstract class ArmyMob extends VoidMonster
         return gate == null && super.restsUnwatched();
     }
 
+    /** It won't step into a burning avenue lamp's light, but turns along its edge, though it may always step out of it. */
+    @Override
+    public void move(MoverType type, Vec3 delta)
+    {
+        if (type == MoverType.SELF && (delta.x != 0 || delta.z != 0) && level() instanceof ServerLevel level && level.dimension() == VoidShores.WORLD_KEY)
+            delta = AvenueLamps.keepOut(level, this, delta);
+        super.move(type, delta);
+    }
+
+    /** The burning avenue lamp whose light it stands in, or null. */
+    private double @Nullable [] inLampLight()
+    {
+        if (!(level() instanceof ServerLevel level) || level.dimension() != VoidShores.WORLD_KEY)
+            return null;
+        return AvenueLamps.lightAround(level, getX(), getZ());
+    }
+
     /** How far in the tide of nothing has come, or 0 off the Shores or with the tide out. */
     protected double tideLine()
     {
@@ -199,11 +223,30 @@ public abstract class ArmyMob extends VoidMonster
         return ShoresTide.line(level.getGameTime() + ShoresClocks.get(level.getServer()).tideShift());
     }
 
-    /** Nobody near the tide is its to fight, whether seen there, struck from there or followed into it, so it goes back to its post or orders. */
+    /**
+     * Nobody near the tide is its to fight, whether seen there, struck from there or followed into it, so it goes back to its post or orders; nor anyone
+     * the sea-fret or a censer court's smoke hides from it.
+     */
     @Override
     public boolean canAttack(LivingEntity target)
     {
-        return super.canAttack(target) && !ShoresMarch.nearTide(-target.getZ(), tideLine());
+        return super.canAttack(target) && !ShoresMarch.nearTide(-target.getZ(), tideLine()) && seenThroughHaze(this, target);
+    }
+
+    /** Whether neither the sea-fret nor a censer court's smoke hides someone from a looker. */
+    public static boolean seenThroughHaze(Entity looker, Entity target)
+    {
+        return seenThroughFret(looker, target) && CenserSmokes.seenThrough(looker, target);
+    }
+
+    /** Whether the sea-fret leaves someone in sight of a looker: near enough, or with neither of them deep in it. */
+    public static boolean seenThroughFret(Entity looker, Entity target)
+    {
+        if (looker.distanceToSqr(target) <= FRET_SIGHT * FRET_SIGHT)
+            return true;
+        var level = looker.level();
+        return !ShoresClocks.inFret(level, target.getX(), target.getEyeY(), target.getZ())
+               && !ShoresClocks.inFret(level, looker.getX(), looker.getEyeY(), looker.getZ());
     }
 
     /** Walks toward a place, a leg at a time when it is too far to find a path to in one. */
@@ -350,6 +393,66 @@ public abstract class ArmyMob extends VoidMonster
             double inland = tideLine() + ShoresMarch.KEEP_CLEAR + 2;
             int x = getBlockX();
             int z = Mth.floor(-inland);
+            travel(new Vec3(x + 0.5, level().getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z + 0.5), CHASE_SPEED);
+        }
+
+        @Override
+        public void stop()
+        {
+            getNavigation().stop();
+        }
+    }
+
+    /** Out of a burning avenue lamp's light, should one be kindled round it, whatever else it was about. */
+    private final class KeepOutOfLampLightGoal extends Goal
+    {
+        /** How far past the light's edge it walks before turning back to whatever it was about. */
+        private static final double CLEAR = 2;
+
+        private int                 repath;
+        private double @Nullable [] lamp;
+
+        KeepOutOfLampLightGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            lamp = inLampLight();
+            return lamp != null;
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            lamp = inLampLight();
+            return lamp != null;
+        }
+
+        @Override
+        public void start()
+        {
+            repath = 0;
+        }
+
+        @Override
+        public void tick()
+        {
+            if (lamp == null || --repath > 0 && !getNavigation().isDone())
+                return;
+            repath = 10;
+            double dx = getX() - lamp[0], dz = getZ() - lamp[1];
+            double away = Math.hypot(dx, dz);
+            if (away < 0.01)
+            {
+                dx = 1;
+                dz = 0;
+                away = 1;
+            }
+            double out = lamp[2] + CLEAR;
+            int x = Mth.floor(lamp[0] + dx / away * out), z = Mth.floor(lamp[1] + dz / away * out);
             travel(new Vec3(x + 0.5, level().getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z + 0.5), CHASE_SPEED);
         }
 

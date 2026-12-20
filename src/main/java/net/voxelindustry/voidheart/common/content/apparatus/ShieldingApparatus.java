@@ -232,20 +232,30 @@ public final class ShieldingApparatus
 
     private static void sendHit(ServerPlayer player, DamageSource source, float strength, boolean broke)
     {
-        var center = center(player);
+        showHit(player, source, strength, broke);
+    }
+
+    /**
+     * Lights the runes of a shield round any creature where a blow struck it, as strongly as the share of the shield the blow took, for everyone who sees
+     * it, the creature too if a player.
+     */
+    public static void showHit(LivingEntity struck, DamageSource source, float strength, boolean broke)
+    {
+        var center = center(struck);
         // The middle of what struck, so a blow from a mob lands at its height rather than at its feet
         var direct = source.getDirectEntity();
-        var from = direct != null && direct != player ? direct.getBoundingBox().getCenter() : source.getSourcePosition();
+        var from = direct != null && direct != struck ? direct.getBoundingBox().getCenter() : source.getSourcePosition();
         Vector3f offset;
         if (from == null || from.distanceToSqr(center) < 0.01)
-            offset = new Vector3f((float) player.getLookAngle().x, 0, (float) player.getLookAngle().z);
+            offset = new Vector3f((float) struck.getLookAngle().x, 0, (float) struck.getLookAngle().z);
         else
             offset = from.subtract(center).toVector3f();
 
-        var payload = new ShieldPayloads.Hit(player.getId(), offset, Math.min(1, strength), broke);
-        ServerPlayNetworking.send(player, payload);
-        for (var watcher : PlayerLookup.tracking(player))
-            if (watcher != player)
+        var payload = new ShieldPayloads.Hit(struck.getId(), offset, Math.min(1, strength), broke);
+        if (struck instanceof ServerPlayer player)
+            ServerPlayNetworking.send(player, payload);
+        for (var watcher : PlayerLookup.tracking(struck))
+            if (watcher != struck)
                 ServerPlayNetworking.send(watcher, payload);
     }
 

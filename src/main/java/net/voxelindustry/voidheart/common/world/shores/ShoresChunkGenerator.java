@@ -72,6 +72,7 @@ public final class ShoresChunkGenerator extends EmptyChunkGenerator
     {
         ShoresArmySpawner.spawn(region);
         ShoresNativesSpawner.spawn(region);
+        ShoresMooringsSpawner.spawn(region);
     }
 
     @Override

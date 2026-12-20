@@ -7,6 +7,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -19,8 +20,10 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.rune.RuneAct;
+import net.voxelindustry.voidheart.common.content.shores.mark.TallyFields;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
+import net.voxelindustry.voidheart.common.world.shores.FieldCount;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -31,6 +34,9 @@ import org.jspecify.annotations.Nullable;
  * <p>
  * The Tallyman's Ledger keeps its count of its carrier's blows the same way ({@link TallymansLedger}): over the foe they strike, a stroke a blow, the line
  * drawn across at the fifth before it strikes again.
+ * <p>
+ * The Tallyman's stelae fields count whoever lingers among them with it too ({@link TallyFields}): the same count, fading once its player leaves the
+ * field, and run out, telling the dominion's muster where they stood rather than falling.
  */
 public class TallyMark extends Entity
 {
@@ -53,6 +59,9 @@ public class TallyMark extends Entity
     private static final double HEAD_ABOVE = 0.7;
 
     private @Nullable Tallyman keeper;
+    /** For a field's count, whether it is one, and how long its player has stood off the field. */
+    private boolean            field;
+    private int                offField;
     /** For a litany's count, the rune that laid it, which judges whom its blow reaches and how hard it lands. */
     private @Nullable RuneAct  litany;
     /** For a ledger's count, whose it is, when their last counted blow landed, and when and how hard its fifth strikes again. */
@@ -100,6 +109,25 @@ public class TallyMark extends Entity
         mark.setPos(foe.getX(), foe.getY(), foe.getZ());
         level.addFreshEntity(mark);
         return mark;
+    }
+
+    /** A stelae field's count on a player lingering among its stelae, a whole count over their head. */
+    public static TallyMark field(ServerLevel level, Player target)
+    {
+        var mark = new TallyMark(VoidHeartEntities.TALLY_MARK, level);
+        mark.field = true;
+        mark.entityData.set(DATA_TARGET, target.getId());
+        mark.strokeIn = FieldCount.STROKE_TICKS;
+        mark.setPos(target.getX(), target.getY(), target.getZ());
+        level.addFreshEntity(mark);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(), VoidHeartSounds.TALLYMAN_MARK, SoundSource.HOSTILE, 1, 1.1F);
+        return mark;
+    }
+
+    /** Whether it is a stelae field's count rather than the Tallyman's own mark; known on the server only. */
+    public boolean isField()
+    {
+        return field;
     }
 
     /** The Tallyman's Count, a litany's mark on any creature: its count runs down on its own, then its blow falls from the caster's rune. */
@@ -250,6 +278,11 @@ public class TallyMark extends Entity
             tickLitany(level);
             return;
         }
+        if (field)
+        {
+            tickField(level);
+            return;
+        }
         if (keeper == null || !keeper.isAlive() || !keeper.isAwake())
         {
             discard();
@@ -313,6 +346,36 @@ public class TallyMark extends Entity
             level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.TALLY_STROKE, SoundSource.PLAYERS, 0.9F, 1.6F - strokes * 0.08F);
         else
             fall(level);
+    }
+
+    /** A field's count rides its player while they stay on the field and fades once they leave it a moment; run out, it tells the muster of them. */
+    private void tickField(ServerLevel level)
+    {
+        if (!(target() instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator() || player.isCreative())
+        {
+            discard();
+            return;
+        }
+        setPos(player.getX(), player.getY(), player.getZ());
+        offField = TallyFields.among(level, player) ? 0 : offField + 1;
+        if (offField >= FieldCount.FADE_TICKS)
+        {
+            level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.TALLY_STRUCK, SoundSource.HOSTILE, 0.6F, 0.7F);
+            discard();
+            return;
+        }
+        if (--strokeIn > 0)
+            return;
+        int strokes = strokes() - 1;
+        entityData.set(DATA_STROKES, strokes);
+        strokeIn = FieldCount.STROKE_TICKS;
+        if (strokes > 0)
+        {
+            level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.TALLY_STROKE, SoundSource.HOSTILE, 1, 1.4F - strokes * 0.08F);
+            return;
+        }
+        TallyFields.tallied(level, player);
+        discard();
     }
 
     /** A ledger's count rides its foe until it lapses, or its fifth strikes again and it stays a moment closed. */
