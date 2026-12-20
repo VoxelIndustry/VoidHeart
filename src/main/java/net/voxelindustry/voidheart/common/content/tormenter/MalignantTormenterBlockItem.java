@@ -93,6 +93,11 @@ public class MalignantTormenterBlockItem extends BlockItem
         }
 
         tooltip.accept(souls.type().getDescription().copy().withStyle(ChatFormatting.RED));
+        if (!TormenterSouls.takes(souls.type()))
+        {
+            tooltip.accept(Component.translatable(MODID + ".jade.tormenter.refused", souls.type().getDescription()).withStyle(ChatFormatting.GRAY));
+            return;
+        }
         tooltip.accept(souls.isComplete()
                 ? Component.translatable(MODID + ".tormenter.tooltip.sated").withStyle(ChatFormatting.GRAY)
                 : Component.translatable(MODID + ".tormenter.tooltip.souls", souls.souls(), TormenterSouls.REQUIRED).withStyle(ChatFormatting.GRAY));
