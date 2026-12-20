@@ -132,7 +132,7 @@ public class CorruptionDepthClientTest implements FabricClientGameTest
         expectRolled(context, server, Corruption.MAX, EnumSet.of(CurseKind.STIGMA), "the top of the gauge by day in the light");
         expectRolled(context, server, 0, EnumSet.of(CurseKind.ECHO, CurseKind.KNELL, CurseKind.HOMILY), "the bottom of the gauge");
         for (int roll = 0; roll < 4; roll++)
-            expectRolled(context, server, 70, EnumSet.of(CurseKind.ALMS, CurseKind.REQUIEM, CurseKind.HYMN, CurseKind.VIGIL, CurseKind.CREED),
+            expectRolled(context, server, 70, EnumSet.of(CurseKind.ALMS, CurseKind.REQUIEM, CurseKind.HYMN, CurseKind.VIGIL),
                     "between two grades by day");
 
         server.runCommand("execute as @a run voidheart corruption get");
