@@ -131,9 +131,13 @@ public class MalignantTormenterClientTest implements FabricClientGameTest
             stray.hurtServer(level(minecraft), level(minecraft).damageSources().generic(), Float.MAX_VALUE);
             expectSouls(player, 1, EntityTypes.ZOMBIE, 1);
 
-            // A refused mob takes nothing either
+            // A refused mob takes nothing either, even with an empty tormenter waiting
+            inventory.setItem(2, tormenter());
             kill(minecraft, EntityTypes.WITHER, player);
-            expect(player.getInventory().getItem(2).isEmpty(), "a refused mob took a tormenter");
+            expect(inventory.getItem(2).get(VoidHeartDataComponents.TORMENTER_SOULS) == null, "a refused mob took a tormenter");
+            // Nor does one left off the list for its loot, like the evoker and its totem
+            kill(minecraft, EntityTypes.EVOKER, player);
+            expect(inventory.getItem(2).get(VoidHeartDataComponents.TORMENTER_SOULS) == null, "an evoker took a tormenter");
 
             // Only one of a stack feeds, it comes out of it and the rest stays empty
             inventory.clearContent();

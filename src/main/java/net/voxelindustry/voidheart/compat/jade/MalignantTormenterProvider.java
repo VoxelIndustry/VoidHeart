@@ -33,7 +33,10 @@ public class MalignantTormenterProvider implements IServerDataProvider<BlockAcce
             var souls = tormenter.souls();
             tag.putInt("tormenterSouls", souls == null ? 0 : souls.souls());
             if (souls != null)
+            {
                 tag.putString("tormenterMob", souls.type().getDescriptionId());
+                tag.putBoolean("tormenterRefused", !TormenterSouls.takes(souls.type()));
+            }
             tag.putBoolean("tormenterStarved", tormenter.isStarved());
         }
     }
@@ -55,6 +58,11 @@ public class MalignantTormenterProvider implements IServerDataProvider<BlockAcce
             }
 
             var mob = Component.translatable(data.getStringOr("tormenterMob", ""));
+            if (data.getBooleanOr("tormenterRefused", false))
+            {
+                tooltip.add(Component.translatable(MODID + ".jade.tormenter.refused", mob).withStyle(ChatFormatting.RED));
+                return;
+            }
             tooltip.add(souls >= TormenterSouls.REQUIRED
                     ? Component.translatable(MODID + ".jade.tormenter.sated", mob)
                     : Component.translatable(MODID + ".jade.tormenter.hungering", mob, souls, TormenterSouls.REQUIRED));

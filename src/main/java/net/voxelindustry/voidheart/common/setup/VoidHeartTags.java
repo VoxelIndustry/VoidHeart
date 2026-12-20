@@ -96,7 +96,7 @@ public class VoidHeartTags
     public static final TagKey<EntityType<?>> DEAF_TO_CHEWING = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "deaf_to_chewing"));
     /** What has no blood to lose, so never bleeds: automatons, engines, statues, bones and spirits. */
     public static final TagKey<EntityType<?>> BLOODLESS = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "bloodless"));
-    public static final TagKey<EntityType<?>> TORMENTER_REFUSES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "tormenter_refuses"));
+    public static final TagKey<EntityType<?>> TORMENTER_TAKES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "tormenter_takes"));
 
     /**
      * Every hostile mob of the mod, without projectiles, stains or the shoulder eye.
