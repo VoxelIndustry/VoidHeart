@@ -200,7 +200,7 @@ public class Votary extends VoidMonster implements PartyBoss
         if (--glyphCooldown > 0)
             return;
         var players = level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(VotaryUnwinding.GLYPH_REACH), EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(
-                player -> hasLineOfSight(player)));
+                player -> hasLineOfSight(player) && !UsherSeats.isSeated(player)));
         if (players.isEmpty())
         {
             glyphCooldown = VotaryUnwinding.GLYPH_INTERVAL / 4;
@@ -289,7 +289,7 @@ public class Votary extends VoidMonster implements PartyBoss
             double angle = random.nextDouble() * Mth.TWO_PI;
             double radius = VotaryUnwinding.KEEP_MIN + random.nextDouble() * (VotaryUnwinding.KEEP_MAX - VotaryUnwinding.KEEP_MIN);
             var spot = standingSpot(level, around.x + Math.cos(angle) * radius, around.y, around.z + Math.sin(angle) * radius);
-            if (spot == null || spot.distanceToSqr(from) < 9)
+            if (spot == null || spot.distanceToSqr(from) < 9 || !mayGoTo(spot))
                 continue;
             level.sendParticles(ParticleTypes.WITCH, from.x, from.y + 1.1, from.z, 24, 0.3, 0.7, 0.3, 0.05);
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, from.x, from.y + 1.1, from.z, 30, 0.3, 0.7, 0.3, 0.05);

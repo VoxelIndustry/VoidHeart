@@ -68,9 +68,6 @@ public class UsherRender extends MobRenderer<Usher, UsherRenderState, UsherModel
     /** Ticks a column takes to rise out of the floor, and to sink back into it as its seat runs out. */
     private static final float COLUMN_RISE     = 8;
 
-    /** How far past its reach its ring and columns may lie, for culling. */
-    private static final double CULL_REACH = UsherSeating.REACH + 3;
-
     public UsherRender(EntityRendererProvider.Context context)
     {
         super(context, new UsherModel(context.bakeLayer(UsherModel.LAYER), UsherModel.Shown.DARK), SHADOW);
@@ -137,9 +134,20 @@ public class UsherRender extends MobRenderer<Usher, UsherRenderState, UsherModel
     @Override
     protected AABB getBoundingBoxForCulling(Usher usher, float partialTicks)
     {
-        // Its ring and the columns of those it seated lie within its reach
+        // Its ring and the columns of those it seated, wherever it has walked off to since
         var box = super.getBoundingBoxForCulling(usher, partialTicks);
-        return usher.offeredId() >= 0 || !usher.seatedPlayers().isEmpty() ? box.inflate(CULL_REACH) : box;
+        if (usher.offeredId() >= 0)
+        {
+            var at = usher.offerAt();
+            double radius = UsherSeating.RING_OPEN;
+            box = box.minmax(new AABB(at.x() - radius, at.y(), at.z() - radius, at.x() + radius, at.y() + 0.5, at.z() + radius));
+        }
+        for (var player : usher.seatedPlayers())
+        {
+            var at = player.getPosition(partialTicks);
+            box = box.minmax(new AABB(at.x - COLUMN_RADIUS, at.y, at.z - COLUMN_RADIUS, at.x + COLUMN_RADIUS, at.y + COLUMN_HEIGHT, at.z + COLUMN_RADIUS));
+        }
+        return box;
     }
 
     @Override

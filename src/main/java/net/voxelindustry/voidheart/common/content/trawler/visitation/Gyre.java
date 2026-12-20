@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.trawler.visitation;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
@@ -33,11 +34,12 @@ import net.voxelindustry.voidheart.common.content.mob.LargeEyeMaw;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds.MobSounds;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -66,6 +68,10 @@ public class Gyre extends FloatingEye implements PartyBoss
     private static final double ORBIT_SHARE = 0.35;
     private static final double TURN_RATE = 0.05;
     private static final double WALL_REACH = 1.2;
+    /** Ticks between looks at where its brood has gone. */
+    private static final int BROOD_LOOK_TICKS = 20;
+
+    private static final Codec<Map<UUID, Long>> BROOD_CODEC = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG);
 
     public static final byte EVENT_FLARE = 73;
     public static final byte EVENT_BUD   = 74;
@@ -74,7 +80,8 @@ public class Gyre extends FloatingEye implements PartyBoss
     private static final EntityDataAccessor<Integer> DATA_THREAD = SynchedEntityData.defineId(Gyre.class, EntityDataSerializers.INT);
 
     private final FightParty fightParty = new FightParty();
-    private final List<UUID> brood = new ArrayList<>();
+    // Its brood, each by the chunk it was last seen in, so one only unloaded still counts and one gone from a loaded chunk doesn't
+    private final Map<UUID, Long> brood = new LinkedHashMap<>();
     private int depth = 1;
     private int blessCooldown = GyreBrood.FIRST_TICKS;
     private int threadTicks;
@@ -152,10 +159,18 @@ public class Gyre extends FloatingEye implements PartyBoss
         return threadTicks > 0;
     }
 
-    /** @return how many of its brood still live */
+    /** @return how many of its brood still live, counting those only unloaded */
     public int aliveBrood(ServerLevel level)
     {
-        brood.removeIf(id -> !(level.getEntity(id) instanceof Mob mob) || !mob.isAlive());
+        brood.entrySet().removeIf(member ->
+        {
+            if (level.getEntity(member.getKey()) instanceof Mob mob)
+            {
+                member.setValue(mob.chunkPosition().pack());
+                return !mob.isAlive();
+            }
+            return level.areEntitiesLoaded(member.getValue());
+        });
         return brood.size();
     }
 
@@ -164,6 +179,8 @@ public class Gyre extends FloatingEye implements PartyBoss
     {
         super.customServerAiStep(level);
         FightParties.tick(this);
+        if (tickCount % BROOD_LOOK_TICKS == 0)
+            aliveBrood(level);
         var target = getTarget();
         if (target != null && !stillHunted(target))
         {
@@ -217,7 +234,7 @@ public class Gyre extends FloatingEye implements PartyBoss
     private @Nullable Mob followerInSight(ServerLevel level)
     {
         return level.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(GyreBrood.REACH), mob -> mob.isAlive() && isFollower(mob)
-                                                                                                      && !brood.contains(mob.getUUID())
+                                                                                                      && !brood.containsKey(mob.getUUID())
                                                                                                       && distanceTo(mob) <= GyreBrood.REACH
                                                                                                       && hasLineOfSight(mob))
                 .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
@@ -263,7 +280,7 @@ public class Gyre extends FloatingEye implements PartyBoss
             maw.setTarget(prey);
         maw.setDeltaMovement((random.nextDouble() - 0.5) * 0.3, 0.15, (random.nextDouble() - 0.5) * 0.3);
         level.addFreshEntity(maw);
-        brood.add(maw.getUUID());
+        brood.put(maw.getUUID(), maw.chunkPosition().pack());
         level.broadcastEntityEvent(this, EVENT_BUD);
         level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 14, 0.25, 0.25, 0.25, 0.05);
         level.playSound(null, at.x, at.y, at.z, VoidHeartSounds.GYRE_BUD, SoundSource.HOSTILE, 1.2F, 0.9F + random.nextFloat() * 0.2F);
@@ -418,16 +435,27 @@ public class Gyre extends FloatingEye implements PartyBoss
 
     private void witherBrood(ServerLevel level)
     {
-        for (var id : List.copyOf(brood))
+        var address = DungeonAddress.at(getBlockX(), getBlockZ());
+        for (var member : brood.entrySet())
         {
-            if (level.getEntity(id) instanceof Mob mob && mob.isAlive())
+            if (level.getEntity(member.getKey()) instanceof Mob mob)
             {
-                var at = mob.getBoundingBox().getCenter();
-                level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 10, 0.2, 0.2, 0.2, 0.02);
-                mob.kill(level);
+                if (mob.isAlive())
+                    wither(level, mob);
             }
+            // Away in a chunk not loaded, it withers once it loads
+            else if (!level.areEntitiesLoaded(member.getValue()) && address != null)
+                VisitationLedger.get(level).wither(member.getKey(), address);
         }
         brood.clear();
+    }
+
+    /** A maw of a fallen Gyre's brood withers away. */
+    static void wither(ServerLevel level, Mob maw)
+    {
+        var at = maw.getBoundingBox().getCenter();
+        level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 10, 0.2, 0.2, 0.2, 0.02);
+        maw.kill(level);
     }
 
     /** It hangs in the air on its own, so nothing it stands on matters. */
@@ -441,7 +469,7 @@ public class Gyre extends FloatingEye implements PartyBoss
     protected void addAdditionalSaveData(ValueOutput output)
     {
         super.addAdditionalSaveData(output);
-        output.store("Brood", UUIDUtil.CODEC.listOf(), brood);
+        output.store("Brood", BROOD_CODEC, brood);
         output.putInt("Depth", depth);
         output.putInt("BlessCooldown", blessCooldown);
         output.store("Party", FightParty.CODEC, fightParty);
@@ -452,7 +480,7 @@ public class Gyre extends FloatingEye implements PartyBoss
     {
         super.readAdditionalSaveData(input);
         brood.clear();
-        input.read("Brood", UUIDUtil.CODEC.listOf()).ifPresent(brood::addAll);
+        input.read("Brood", BROOD_CODEC).ifPresent(brood::putAll);
         depth = input.getIntOr("Depth", 1);
         blessCooldown = input.getIntOr("BlessCooldown", GyreBrood.FIRST_TICKS);
         input.read("Party", FightParty.CODEC).ifPresent(fightParty::copyFrom);

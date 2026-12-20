@@ -185,8 +185,11 @@ public class TrawlGyreClientTest implements FabricClientGameTest
             var stage = stage(minecraft, bubble);
             return (stage.getX() + 1.2) + " " + stage.getY() + " " + (stage.getZ() + 0.5);
         }));
+        var stood = server.computeOnServer(minecraft -> player(minecraft).position());
         waitFor(context, server, 120, "the Gyre's flare should strike the player under it",
                 minecraft -> player(minecraft).getHealth() < player(minecraft).getMaxHealth());
+        waitFor(context, server, 40, () -> "the Gyre's flare should throw the player out from under it, from " + stood,
+                minecraft -> player(minecraft).position().multiply(1, 0, 1).distanceTo(stood.multiply(1, 0, 1)) > 1.5);
         server.runCommand("gamemode creative @a");
         server.runOnServer(minecraft -> player(minecraft).setHealth(player(minecraft).getMaxHealth()));
     }

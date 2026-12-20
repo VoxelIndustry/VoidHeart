@@ -181,18 +181,23 @@ public class Usher extends VoidMonster implements PartyBoss
             rodCooldown--;
         tickSeated(level);
         var anchor = anchor(level);
-        var defender = defender(level, anchor);
-        tickOffer(level, defender);
-        approach(defender, anchor);
+        tickOffer(level, anchor);
+        approach(defender(level, anchor, false), anchor);
         strike(level);
     }
 
-    /** The defender standing nearest the anchor, or nearest it with no anchor, that it could still seat. */
-    private @Nullable Player defender(ServerLevel level, @Nullable TrawlAnchorEntity anchor)
+    /**
+     * The defender standing nearest the anchor, or nearest it with no anchor, that it could still seat. A rider is passed over, since nothing holds their
+     * mount still.
+     *
+     * @param offering whether only those it could offer a seat now count, within its reach and in sight; otherwise any it could walk to
+     */
+    private @Nullable Player defender(ServerLevel level, @Nullable TrawlAnchorEntity anchor, boolean offering)
     {
         var from = anchor != null ? anchor.position() : position();
-        return level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(FOLLOW), EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(
-                        player -> player.isAlive() && !UsherSeats.isSeated(player)))
+        return level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(offering ? UsherSeating.REACH : FOLLOW), EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(
+                        player -> player.isAlive() && !player.isPassenger() && !UsherSeats.isSeated(player)
+                                  && (!offering || distanceTo(player) <= UsherSeating.REACH && hasLineOfSight(player))))
                 .stream()
                 .min(Comparator.comparingDouble(player -> player.distanceToSqr(from)))
                 .orElse(null);
@@ -220,13 +225,14 @@ public class Usher extends VoidMonster implements PartyBoss
     }
 
     /** Offers a seat when it may, and follows the one it offers: refused if they step out of the ring, taken once it has closed. */
-    private void tickOffer(ServerLevel level, @Nullable Player defender)
+    private void tickOffer(ServerLevel level, @Nullable TrawlAnchorEntity anchor)
     {
         if (offeredTo == null)
         {
             if (--offerCooldown > 0)
                 return;
-            if (defender != null && distanceTo(defender) <= UsherSeating.REACH && hasLineOfSight(defender))
+            var defender = defender(level, anchor, true);
+            if (defender != null)
                 offer(level, defender);
             else
                 offerCooldown = REPATH_TICKS;

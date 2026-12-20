@@ -38,6 +38,7 @@ import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.Glutton;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.Visitation;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.VisitationLedger;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.Visitations;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.Visitor;
 import net.voxelindustry.voidheart.common.content.trawler.visitation.UsherSeats;
@@ -125,6 +126,8 @@ public class TrawlAnchorEntity extends Mob
     // Steers since the head was last found, so one taken out of the world without dying still gives back what it swallowed
     private int headMissing;
     private boolean visited;
+    // The charge when its visitation came, which no unwinding goes back past, or -1 before one came
+    private int visitedAt = -1;
     private @Nullable List<int[]> spots;
 
     /** Kept by the client for show: ticks since a rib or the anchor was last hit while a rib is down. */
@@ -298,7 +301,7 @@ public class TrawlAnchorEntity extends Mob
     {
         if (isLocked())
             return false;
-        int next = VotaryUnwinding.unwound(charge(), ticks, VotaryUnwinding.floor(bubbleDepth()));
+        int next = VotaryUnwinding.unwound(charge(), ticks, visitedAt >= 0 ? visitedAt : VotaryUnwinding.floor(bubbleDepth()));
         if (next == charge())
             return false;
         setCharge(next);
@@ -364,6 +367,9 @@ public class TrawlAnchorEntity extends Mob
             discard();
             return;
         }
+        // Its visitation's head was slain while it lay unloaded
+        if (VisitationLedger.get(level).takeSlain(getUUID()))
+            headSlain(level);
         var haul = TrawlHauls.get(level.getServer()).haul(address);
         if (haul == null && anchor != null && !AnchorSerials.get(level.getServer()).isCurrent(anchor))
         {
@@ -435,11 +441,11 @@ public class TrawlAnchorEntity extends Mob
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAID_HORN.value(), getSoundSource(), 6, 0.5F);
     }
 
-    /** The players standing by it, at least one. */
+    /** The players standing by it, at least one, none of them seated by the dark's head. */
     private int defenders(ServerLevel level)
     {
         return Math.max(1, (int) level.players().stream()
-                .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator()
+                .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator() && !UsherSeats.isSeated(player)
                                   && player.distanceToSqr(this) < TrawlBalance.SET_PLAYER_RANGE * TrawlBalance.SET_PLAYER_RANGE)
                 .count());
     }
@@ -464,6 +470,8 @@ public class TrawlAnchorEntity extends Mob
         if (!power.comes())
             return;
         visitors.addAll(power.compose(address.difficulty(), defenders, RandomSource.create(level.getRandom().nextLong())));
+        if (visitedAt < 0)
+            visitedAt = charge();
         Visitations.announce(level, this, address, power);
     }
 
@@ -765,6 +773,7 @@ public class TrawlAnchorEntity extends Mob
         if (visitHead != null)
             output.store("VisitHead", UUIDUtil.CODEC, visitHead);
         output.putBoolean("Visited", visited);
+        output.putInt("VisitedAt", visitedAt);
     }
 
     @Override
@@ -790,6 +799,7 @@ public class TrawlAnchorEntity extends Mob
         visitors.addAll(input.read("Visitors", VISITOR_CODEC.listOf()).orElse(List.of()));
         visitHead = input.read("VisitHead", UUIDUtil.CODEC).orElse(null);
         visited = input.getBooleanOr("Visited", false);
+        visitedAt = input.getIntOr("VisitedAt", -1);
     }
 
     @Override

@@ -174,6 +174,11 @@ final class TrawlerCommands
     {
         var anchor = nearestAnchor(context);
         var address = DungeonAddress.at(anchor.getBlockX(), anchor.getBlockZ());
+        if (address == null)
+        {
+            context.getSource().sendFailure(Component.literal("The anchor stands outside a bubble"));
+            return 0;
+        }
         var power = name == null
                     ? Visitation.of(address.theme())
                     : Arrays.stream(Visitation.values()).filter(value -> value.getSerializedName().equals(name)).findFirst()

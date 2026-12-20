@@ -294,7 +294,8 @@ public class Glutton extends VoidMonster implements PartyBoss
             if (--repath > 0)
                 return;
             repath = REPATH_TICKS;
-            if (reaches(target, BITE_REACH * 0.6))
+            // Its bite needs sight, so prey just behind a wall is walked round to rather than stood at
+            if (reaches(target, BITE_REACH * 0.6) && hasLineOfSight(target))
                 getNavigation().stop();
             else
                 getNavigation().moveTo(target, CHASE_SPEED);

@@ -3,6 +3,9 @@ package net.voxelindustry.voidheart.common.content.trawler.visitation;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
@@ -24,8 +27,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.voxelindustry.voidheart.common.content.armillary.ArmillaryConnections;
 import net.voxelindustry.voidheart.common.content.fight.PartyBoss;
 import net.voxelindustry.voidheart.common.content.mob.EliteMobs;
+import net.voxelindustry.voidheart.common.content.mob.EyeMaw;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlAnchorEntity;
 import net.voxelindustry.voidheart.common.content.trawler.TrawlHauls;
 import net.voxelindustry.voidheart.common.setup.VoidHeartEntities;
@@ -33,8 +38,12 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartItems;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.util.VoidVoice;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonAddress;
+import net.voxelindustry.voidheart.common.world.dungeon.VoidDungeons;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -53,6 +62,11 @@ public final class Visitations
     private static final Identifier DAMAGE_MODIFIER = Identifier.fromNamespaceAndPath(MODID, "visitation_damage");
     /** How far from the anchor players hear the visitation called and are told whose it is. */
     private static final double ANNOUNCE_RANGE = 64;
+    /** Ticks between looks for what the ledger keeps in bubbles that have closed. */
+    private static final int FORGET_INTERVAL = 200;
+
+    // Maws loaded since the last tick, looked up in the ledger once the level ticks rather than while it loads them
+    private static final List<EyeMaw> LOADED = new ArrayList<>();
 
     private Visitations()
     {
@@ -61,6 +75,17 @@ public final class Visitations
     public static void register()
     {
         ServerLivingEntityEvents.AFTER_DEATH.register(Visitations::onDeath);
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) ->
+        {
+            if (entity instanceof EyeMaw maw && maw.wasSpat() && level.dimension() == VoidDungeons.WORLD_KEY)
+                LOADED.add(maw);
+        });
+        ServerTickEvents.END_LEVEL_TICK.register(level ->
+        {
+            if (level.dimension() == VoidDungeons.WORLD_KEY)
+                settle(level);
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> LOADED.clear());
         UsherSeats.register();
     }
 
@@ -161,7 +186,7 @@ public final class Visitations
             return;
         // Fallen out of the world or put out by a command, it was lost rather than slain, whoever struck it before
         boolean lost = source.is(DamageTypes.FELL_OUT_OF_WORLD) || source.is(DamageTypes.GENERIC_KILL);
-        var fought = !lost && entity instanceof PartyBoss boss ? boss.fightParty().participants() : java.util.Set.<UUID>of();
+        var fought = !lost && entity instanceof PartyBoss boss ? boss.fightParty().participants() : Set.<UUID>of();
         for (var id : fought)
         {
             var player = level.getServer().getPlayerList().getPlayer(id);
@@ -177,10 +202,34 @@ public final class Visitations
         }
         else if (!fought.isEmpty())
         {
-            // Its anchor already gone into the haul it called, the haul itself still swells
+            // Its anchor already gone into the haul it called, the haul itself still swells; with none yet, the anchor only lies unloaded and is told
+            // once it loads
             var address = DungeonAddress.at(entity.getBlockX(), entity.getBlockZ());
-            if (address != null)
-                TrawlHauls.get(level.getServer()).visit(address);
+            if (address != null && !TrawlHauls.get(level.getServer()).visit(address))
+                VisitationLedger.get(level).slainAway(anchorId, address);
+        }
+    }
+
+    /** Withers the maws of a fallen Gyre's brood as they load, and now and then forgets what was left in bubbles that have closed. */
+    private static void settle(ServerLevel level)
+    {
+        if (LOADED.isEmpty() && level.getGameTime() % FORGET_INTERVAL != 0)
+            return;
+        var ledger = VisitationLedger.get(level);
+        if (!LOADED.isEmpty())
+        {
+            var loaded = List.copyOf(LOADED);
+            LOADED.clear();
+            for (var maw : loaded)
+            {
+                if (maw.isAlive() && maw.level() == level && ledger.takeWithering(maw.getUUID()))
+                    Gyre.wither(level, maw);
+            }
+        }
+        if (!ledger.isEmpty() && level.getGameTime() % FORGET_INTERVAL == 0)
+        {
+            var connections = ArmillaryConnections.get(level.getServer());
+            ledger.forgetClosed(address -> connections.get(address) != null);
         }
     }
 
