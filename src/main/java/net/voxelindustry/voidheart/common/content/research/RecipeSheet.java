@@ -9,6 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.SmithingTransformRecipe;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.voxelindustry.steamlayer.recipe.ingredient.ItemStackTransformIngredient;
 import net.voxelindustry.steamlayer.recipe.ingredient.ItemTagRecipeIngredient;
@@ -65,7 +66,9 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
         ALTAR,
         FORGE,
         CRAFTING,
-        ATHANOR
+        ATHANOR,
+        /** The smithing table's upgrade: the template, the base and the addition, in the table's order. */
+        SMITHING
     }
 
     public record Part(Identifier item, int count)
@@ -126,6 +129,8 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
                 sheets.add(athanorSheet(recipe, research));
             else if (holder.value() instanceof CraftingRecipe recipe)
                 craftingSheet(server, recipe, research).filter(sheet -> withPages.contains(sheet.output().map(Part::item).orElse(null))).ifPresent(sheets::add);
+            else if (holder.value() instanceof SmithingTransformRecipe recipe)
+                smithingSheet(server, recipe, research).filter(sheet -> withPages.contains(sheet.output().map(Part::item).orElse(null))).ifPresent(sheets::add);
         }
         return sheets;
     }
@@ -201,6 +206,24 @@ public record RecipeSheet(Kind kind, List<Part> inputs, Optional<Part> output, i
                 pattern.add(cell.flatMap(ingredient -> ingredient.items().findFirst()).map(item -> BuiltInRegistries.ITEM.getKey(item.value())));
         }
         return Optional.of(new RecipeSheet(Kind.CRAFTING, merged(inputs, 0), result.isEmpty() ? Optional.empty() : Optional.of(partOf(result)), 0, research, pattern, patternWidth));
+    }
+
+    /**
+     * An upgrade at the smithing table, its three slots kept apart and in order, an empty one left out.
+     */
+    private static Optional<RecipeSheet> smithingSheet(MinecraftServer server, SmithingTransformRecipe recipe, Optional<Identifier> research)
+    {
+        var inputs = java.util.stream.Stream.of(recipe.templateIngredient(), Optional.of(recipe.baseIngredient()), recipe.additionIngredient())
+                .flatMap(Optional::stream)
+                .flatMap(ingredient -> ingredient.items().findFirst().stream())
+                .map(item -> new Part(BuiltInRegistries.ITEM.getKey(item.value()), 1))
+                .toList();
+
+        var displays = recipe.display();
+        if (displays.isEmpty() || inputs.isEmpty())
+            return Optional.empty();
+        var result = displays.getFirst().result().resolveForFirstStack(SlotDisplayContext.fromLevel(server.overworld()));
+        return result.isEmpty() ? Optional.empty() : Optional.of(new RecipeSheet(Kind.SMITHING, inputs, Optional.of(partOf(result)), 0, research));
     }
 
     /**

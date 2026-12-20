@@ -26,6 +26,11 @@ public class AthanorPageClientTest implements FabricClientGameTest
     private static final Identifier ROCK_SALT = id("rock_salt");
     private static final Identifier SULFUR = Identifier.withDefaultNamespace("sulfur");
     private static final Identifier GUNPOWDER = Identifier.withDefaultNamespace("gunpowder");
+    private static final Identifier CHTHONIAN_ARMOR = id("chthonian_armor");
+    private static final Identifier CHTHONIAN_HELMET = id("chthonian_helmet");
+    private static final Identifier FIRMAMENT_ARMOR = id("firmament_armor");
+    private static final Identifier FIRMAMENT_HELMET = id("firmament_helmet");
+    private static final Identifier NETHERITE_HELMET = Identifier.withDefaultNamespace("netherite_helmet");
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -47,6 +52,8 @@ public class AthanorPageClientTest implements FabricClientGameTest
                 knowledge(minecraft).grant(KINDRED_OILS);
                 knowledge(minecraft).grant(TRIA_PRIMA);
                 knowledge(minecraft).grant(SALT_RITE);
+                knowledge(minecraft).grant(CHTHONIAN_ARMOR);
+                knowledge(minecraft).grant(FIRMAMENT_ARMOR);
                 Knowledge.sendSnapshot(player(minecraft));
             });
             waitForClient(context, 40, "The snapshot should know both researches",
@@ -69,6 +76,23 @@ public class AthanorPageClientTest implements FabricClientGameTest
                             .anyMatch(sheet -> sheet.kind() == RecipeSheet.Kind.FORGE && sheet.inputs().stream().anyMatch(input -> input.item().equals(ROCK_SALT))));
             open(context, SALT);
             context.takeScreenshot("athanor-page-salt");
+            leave(context);
+
+            // The smithing table's upgrade reads as its three slots, template, base and plate
+            expectClient(context, "The Chthonian helmet should be upgraded from a netherite helmet at the smithing table",
+                    client -> RecipeSheet.making(ResearchScreen.recipeSheets, CHTHONIAN_HELMET, ResearchScreen.snapshot.completed()).stream()
+                            .anyMatch(sheet -> sheet.kind() == RecipeSheet.Kind.SMITHING && sheet.inputs().size() == 3
+                                    && sheet.inputs().get(1).item().equals(NETHERITE_HELMET)));
+            open(context, CHTHONIAN_HELMET);
+            context.takeScreenshot("smithing-page-chthonian-helmet");
+            leave(context);
+
+            // Its raising at the altar reads from the card, so its text no longer names the offerings
+            expectClient(context, "The Firmament helmet should be raised from a Chthonian helmet at the altar",
+                    client -> RecipeSheet.making(ResearchScreen.recipeSheets, FIRMAMENT_HELMET, ResearchScreen.snapshot.completed()).stream()
+                            .anyMatch(sheet -> sheet.kind() == RecipeSheet.Kind.ALTAR && sheet.inputs().getFirst().item().equals(CHTHONIAN_HELMET)));
+            open(context, FIRMAMENT_HELMET);
+            context.takeScreenshot("altar-page-firmament-helmet");
             leave(context);
 
             open(context, SULFUR);
