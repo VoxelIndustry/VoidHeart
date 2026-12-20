@@ -90,8 +90,8 @@ public final class ShoresFret
 
     /**
      * The bank lying over a dominion at a time, or null for none. Review may have called one from {@code from} to {@code until}, its fade included, or
-     * ended one there: within that window review's fret lies in place of the clock's, and a fret of the clock's that would overlap the window doesn't come
-     * at all, so a stopped fret stays stopped. With {@code until} at or before {@code from}, the clock alone decides, held off until {@code calmUntil}.
+     * ended one there: within that window review's fret lies in place of the clock's, and a fret of the clock's that would overlap the window, or starts
+     * as it ends, doesn't come at all, so a stopped fret stays stopped, even one calm hid as it was stopped. With {@code until} at or before {@code from}, the clock alone decides, held off until {@code calmUntil}.
      */
     public static @Nullable Bank bank(long key, int dominion, double time, long from, long until, long calmUntil)
     {
@@ -101,7 +101,7 @@ public final class ShoresFret
         if (time < calmUntil)
             return null;
         var fret = current(key, dominion, (long) Math.floor(time));
-        if (fret == null || called && fret[0] < until && fret[1] > from)
+        if (fret == null || called && fret[0] <= until && fret[1] > from)
             return null;
         return new Bank(time - fret[0], salt(key, dominion, fret[0]), 1);
     }

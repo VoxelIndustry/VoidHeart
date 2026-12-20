@@ -1513,9 +1513,10 @@ final class ShoresModels
             lid.add("from", decimals(0.5, SARCOPHAGUS_RIM, head ? 0.5 : 0));
             lid.add("to", decimals(15.5, SARCOPHAGUS_LID, head ? 16 : 15.5));
             var faces = new JsonObject();
+            // The foot's lid leaves off the end it lays against the head's; the head's keeps its end, which shows once the foot's is pushed off
             for (var face : Direction.values())
             {
-                if (face == (head ? Direction.SOUTH : Direction.NORTH))
+                if (!head && face == Direction.NORTH)
                     continue;
                 var json = new JsonObject();
                 json.addProperty("texture", face == Direction.UP ? "#lid" : "#side");

@@ -122,8 +122,9 @@ public final class ArmorSight
     }
 
     /**
-     * How far a Firmament helmet's sights see through the Shores' fogs this frame, 0 for not at all. The Weeping's and the incense's fogs lift, and the
-     * coast's haze stands back; the Armored Convoy's dark is laid after and never lifts.
+     * How far a Firmament helmet's sights see through the Shores' fogs this frame, 0 for not at all. The Weeping's, the incense's, the sea-fret's and the
+     * censer courts' smoke's fogs lift, the fret's and the smoke's puffs thinning with them, and the coast's haze stands back; the Armored Convoy's dark is
+     * laid after and never lifts.
      */
     public static float clearSight(float partialTicks)
     {

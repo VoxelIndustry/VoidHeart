@@ -551,11 +551,11 @@ public class UnraisedHusk extends VoidMonster
             level().playSound(null, getX(), getY() + 1, getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 1, 0.6F);
     }
 
-    /** Nothing carries it out of its tomb, though it may always step back in. */
+    /** Nothing carries it out of its tomb, its own steps, blows or a piston, though it may always step back in. */
     @Override
     public void move(MoverType type, Vec3 delta)
     {
-        if (bounds != null && type == MoverType.SELF && !noPhysics)
+        if (bounds != null && !noPhysics)
             delta = new Vec3(keptIn(getX(), delta.x, bounds[0], bounds[3] + 1), delta.y, keptIn(getZ(), delta.z, bounds[2], bounds[5] + 1));
         super.move(type, delta);
     }

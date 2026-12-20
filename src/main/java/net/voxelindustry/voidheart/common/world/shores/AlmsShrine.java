@@ -224,7 +224,7 @@ public final class AlmsShrine implements ShoresMark
         var places = new ArrayList<Integer>();
         for (int across = -tableHalf; across <= tableHalf; across++)
             places.add(across);
-        for (int bowl = 0; bowl < Math.min(bowlCount, places.size()); bowl++)
+        for (int bowl = 0; bowl < bowlCount && !places.isEmpty(); bowl++)
         {
             int across = places.remove(random.nextInt(places.size()));
             carve(TABLE_ROW, across, floor + 1, BOWL << 2 | front);

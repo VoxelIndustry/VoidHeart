@@ -114,36 +114,40 @@ public final class ShoresMarks implements ShoresStructure
             boolean covering = false;
             for (int cell = 0; cell < size; cell++)
                 covering |= uncovered[cell];
-            for (int cell = 0; cell < size; cell++)
+            // A first pass by the open land each would cover, while some lies uncovered; then, while too few stand, by how far each lies from any site
+            for (int pass = covering ? 0 : 1; pass < 2 && best < 0; pass++)
             {
-                if (!candidate[cell] || tried[cell] || !gridded(cell, columns))
-                    continue;
-                double score;
-                if (covering)
+                for (int cell = 0; cell < size; cell++)
                 {
-                    int count = 0;
-                    int column = cell % columns;
-                    int row = cell / columns;
-                    for (int[] offset : offsets)
-                    {
-                        int c = column + offset[0];
-                        int r = row + offset[1];
-                        if (c >= 0 && c < columns && r >= 0 && r < rows && uncovered[r * columns + c])
-                            count++;
-                    }
-                    if (count == 0)
+                    if (!candidate[cell] || tried[cell] || !gridded(cell, columns))
                         continue;
-                    score = count + jitter[cell] / JITTER;
-                }
-                // Once the land is covered, the marks still wanted go where it lies furthest from any site
-                else if (marks.size() < LEAST)
-                    score = distance[cell] + jitter[cell];
-                else
-                    continue;
-                if (score > bestScore)
-                {
-                    bestScore = score;
-                    best = cell;
+                    double score;
+                    if (pass == 0)
+                    {
+                        int count = 0;
+                        int column = cell % columns;
+                        int row = cell / columns;
+                        for (int[] offset : offsets)
+                        {
+                            int c = column + offset[0];
+                            int r = row + offset[1];
+                            if (c >= 0 && c < columns && r >= 0 && r < rows && uncovered[r * columns + c])
+                                count++;
+                        }
+                        if (count == 0)
+                            continue;
+                        score = count + jitter[cell] / JITTER;
+                    }
+                    // Once the land is covered, or no site left would cover more, the marks still wanted go where it lies furthest from any site
+                    else if (marks.size() < LEAST)
+                        score = distance[cell] + jitter[cell];
+                    else
+                        continue;
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        best = cell;
+                    }
                 }
             }
             if (best < 0)

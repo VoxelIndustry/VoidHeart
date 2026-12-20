@@ -36,8 +36,8 @@ public interface ShoresMark
     /** Whether a column lies within its reach. */
     default boolean covers(int x, int z)
     {
-        int dx = x - x();
-        int dz = z - z();
-        return dx * dx + dz * dz <= reach() * reach();
+        long dx = (long) x - x();
+        long dz = (long) z - z();
+        return dx * dx + dz * dz <= (long) reach() * reach();
     }
 }

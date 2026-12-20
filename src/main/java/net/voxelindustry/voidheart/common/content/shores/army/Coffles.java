@@ -78,13 +78,18 @@ public final class Coffles
         final UUID[]              captives;
         final UUID[]              drivers;
         final long                sent;
+        // Where its road starts, and whether review sent it, so it forms whether or not anybody watches there
+        final int[]               start;
+        final boolean             review;
         double                    head;
         Phase                     phase = Phase.FORMING;
         long                      closedUp;
         final List<UUID>          entering = new ArrayList<>();
 
-        Coffle(int dominion, int mooring, ShoresCoffle.Route route, int size, long sent)
+        Coffle(int dominion, int mooring, ShoresCoffle.Route route, int size, long sent, int[] start, boolean review)
         {
+            this.start = start;
+            this.review = review;
             this.dominion = dominion;
             this.mooring = mooring;
             this.route = route;
@@ -274,7 +279,7 @@ public final class Coffles
         if (size <= 0)
             return 0;
         state.send(dominion, drove.mooring(), size);
-        var coffle = new Coffle(dominion, drove.mooring(), ShoresCoffle.route(muster, drove), size, now);
+        var coffle = new Coffle(dominion, drove.mooring(), ShoresCoffle.route(muster, drove), size, now, drove.walk().getFirst(), review);
         COFFLES[dominion] = coffle;
         holdLoaded(level, coffle);
         return size;
@@ -313,13 +318,11 @@ public final class Coffles
             living++;
             captive.discard();
         }
+        // Those the pens had no room for were given back as they reached the gate
         for (var id : coffle.entering)
         {
             if (level.getEntity(id) instanceof Captive captive)
-            {
-                living++;
                 captive.discard();
-            }
         }
         for (var driver : drivers(level, coffle))
             driver.discard();
@@ -431,6 +434,9 @@ public final class Coffles
             if (!level.isPositionEntityTicking(BlockPos.containing(driverPlace(plan, coffle, index))))
                 return true;
         }
+        // Somebody come near its road's start while its chunks loaded: it waits for them to go, as long as it would for the chunks
+        if (!coffle.review && level.getNearestPlayer(coffle.start[0] + 0.5, coffle.start[1], coffle.start[2] + 0.5, FORM_UNSEEN, false) != null)
+            return true;
         var muster = plan.muster(coffle.dominion);
         var moored = plan.moorings(coffle.dominion).moorings().get(coffle.mooring).world();
         var origin = moored == null ? TakenOrigin.OVERWORLD : TakenOrigin.ofWreck(moored);

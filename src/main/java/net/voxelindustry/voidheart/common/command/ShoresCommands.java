@@ -1042,9 +1042,10 @@ final class ShoresCommands
     /** The tomb the player stands in, or the nearest to them within a few dozen blocks. */
     private static @Nullable ShoresTomb tombNear(ServerLevel level, ServerPlayer player)
     {
-        if (player.level() != level)
+        int dominion = player.level() == level ? VoidShores.dominionAt(player.getBlockX()) : -1;
+        if (dominion < 0)
             return null;
-        var tombs = ShoresPlan.of(level.getSeed()).tombs(VoidShores.dominionAt(player.getBlockX()));
+        var tombs = ShoresPlan.of(level.getSeed()).tombs(dominion);
         var holding = tombs.holding(player.getX(), player.getY(), player.getZ());
         if (holding != null)
             return holding;
@@ -1103,6 +1104,11 @@ final class ShoresCommands
             return 0;
         }
         int dominion = player.level() == level ? VoidShores.dominionAt(player.getBlockX()) : 0;
+        if (dominion < 0)
+        {
+            context.getSource().sendFailure(Component.literal("Not within any dominion"));
+            return 0;
+        }
         var tombs = ShoresPlan.of(level.getSeed()).tombs(dominion).tombs();
         var lines = new StringBuilder("Dominion " + dominion + " tombs:");
         for (int index = 0; index < tombs.size(); index++)
@@ -1249,9 +1255,10 @@ final class ShoresCommands
 
     private static @Nullable ShoresMark markNear(ServerLevel level, ServerPlayer player)
     {
-        if (player.level() != level)
+        int dominion = player.level() == level ? VoidShores.dominionAt(player.getBlockX()) : -1;
+        if (dominion < 0)
             return null;
-        return ShoresPlan.of(level.getSeed()).marks(VoidShores.dominionAt(player.getBlockX())).near(player.getX(), player.getZ(), MARK_REACH);
+        return ShoresPlan.of(level.getSeed()).marks(dominion).near(player.getX(), player.getZ(), MARK_REACH);
     }
 
     /** Lists the marks of the player's dominion: where each stands and where its urn is. */
@@ -1265,6 +1272,11 @@ final class ShoresCommands
             return 0;
         }
         int dominion = player.level() == level ? VoidShores.dominionAt(player.getBlockX()) : 0;
+        if (dominion < 0)
+        {
+            context.getSource().sendFailure(Component.literal("Not within any dominion"));
+            return 0;
+        }
         var marks = ShoresPlan.of(level.getSeed()).marks(dominion).marks();
         var lines = new StringBuilder("Dominion " + dominion + " marks:");
         for (int index = 0; index < marks.size(); index++)
@@ -1488,6 +1500,7 @@ final class ShoresCommands
             boolean near = onShores && dominion == here;
             mooring = plan.moorings(dominion).moorings().stream()
                     .filter(choice::takes)
+                    .filter(each -> place != MooringPlace.WORLD || each.world() != null)
                     .min(Comparator.comparingDouble(each -> near ? Math.abs(player.getX() - each.x()) : 0))
                     .orElse(null);
             if (asked >= 0)

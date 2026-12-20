@@ -125,7 +125,7 @@ class ShoresFretTest
         assertThat(stopping.fade()).isBetween(0.4F, 0.6F);
         assertThat(ShoresFret.bank(KEY, 2, stop[1] + 1, stop[0], stop[1], 0)).isNull();
 
-        // Calm holds the clock's fret off
+        // Calm holds the clock's fret off, and one stopped as calm hides it, even on the tick it starts, stays stopped once calm ends
         for (long spell = 0; spell < 40; spell++)
         {
             var fret = ShoresFret.fret(KEY, 2, spell);
@@ -134,6 +134,11 @@ class ShoresFretTest
             long mid = (fret[0] + fret[1]) / 2;
             assertThat(ShoresFret.bank(KEY, 2, mid, 0, 0, 0)).isNotNull();
             assertThat(ShoresFret.bank(KEY, 2, mid, 0, 0, mid + 1)).isNull();
+            for (long at : new long[] { fret[0], mid })
+            {
+                var hidden = ShoresFret.stop(KEY, 2, at, 0, 0, mid + 1);
+                assertThat(ShoresFret.bank(KEY, 2, mid + 2, hidden[0], hidden[1], mid + 1)).as("stopped at %d", at).isNull();
+            }
             return;
         }
     }

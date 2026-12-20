@@ -129,7 +129,9 @@ public class Herald extends ArmyMob
             if (player != null)
             {
                 getLookControl().setLookAt(player);
-                if (distanceToSqr(player) < SIGHT * SIGHT && hasLineOfSight(player) && seenThroughHaze(this, player))
+                // While a bell holds its eyes it keeps track of them only round the bell's way, as it saw them there
+                if (distanceToSqr(player) < SIGHT * SIGHT && hasLineOfSight(player) && seenThroughHaze(this, player)
+                    && (bell == null || BellToll.watches(getX(), getZ(), bell.getX() + 0.5, bell.getZ() + 0.5, player.getX(), player.getZ())))
                     seenAt = player.position();
             }
             if (--winding == 0)

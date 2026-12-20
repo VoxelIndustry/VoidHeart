@@ -226,6 +226,8 @@ public class ShoresBarqueClientTest implements FabricClientGameTest
                         urn.getX() + 0.5, feet + 0.3, urn.getZ() + 0.5));
                 context.waitTicks(SETTLE_TICKS);
                 context.takeScreenshot("shores-barque-flooded-near");
+                // Held still while the camera sweeps, so frames differ only by where it looks from
+                server.runCommand("tick freeze");
                 for (int step = 0; step < 4; step++)
                 {
                     double sweepX = midX + beam.getStepX() * (1.2 + step * 0.15) + bow.getStepX() * (2 - step * 0.3);
@@ -234,6 +236,7 @@ public class ShoresBarqueClientTest implements FabricClientGameTest
                     context.waitTicks(3);
                     context.takeScreenshot("shores-barque-flooded-sweep-" + step);
                 }
+                server.runCommand("tick unfreeze");
 
                 // It draws a loose stack, a beast and a player standing in it toward the stern
                 server.runCommand("gamemode creative @a");

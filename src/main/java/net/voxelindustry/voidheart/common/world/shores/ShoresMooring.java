@@ -99,22 +99,25 @@ public final class ShoresMooring
     /** The vanilla creatures of a piece of overworld land: its night's monsters, and the farmstead's beasts. */
     public enum Beast
     {
-        ZOMBIE(4, true),
-        SKELETON(3, true),
-        SPIDER(2, true),
-        CREEPER(1, true),
-        COW(3, false),
-        SHEEP(3, false),
-        PIG(2, false),
-        CHICKEN(2, false);
+        ZOMBIE(4, true, false),
+        SKELETON(3, true, false),
+        SPIDER(2, true, true),
+        CREEPER(1, true, false),
+        COW(3, false, false),
+        SHEEP(3, false, false),
+        PIG(2, false, false),
+        CHICKEN(2, false, false);
 
         public final int     weight;
         public final boolean hostile;
+        /** Wider than a block, so it only stands where nothing solid lies round its spot. */
+        public final boolean wide;
 
-        Beast(int weight, boolean hostile)
+        Beast(int weight, boolean hostile, boolean wide)
         {
             this.weight = weight;
             this.hostile = hostile;
+            this.wide = wide;
         }
     }
 
@@ -732,7 +735,7 @@ public final class ShoresMooring
             else
             {
                 boolean hostile = hostiles > 0 && (beasts == 0 || random.nextBoolean());
-                mob = pickBeast(hostile, random).ordinal();
+                mob = pickBeast(hostile, roomy(world, spot), random).ordinal();
                 if (hostile)
                     hostiles--;
                 else
@@ -755,9 +758,23 @@ public final class ShoresMooring
         return roster.getFirst();
     }
 
-    private static Beast pickBeast(boolean hostile, SplittableRandom random)
+    /** Whether nothing solid stands round a spot at its height, so a creature wider than a block standing in its middle is clear of every wall. */
+    private static boolean roomy(ShoresWreck world, int[] spot)
     {
-        var beasts = java.util.Arrays.stream(Beast.values()).filter(beast -> beast.hostile == hostile).toList();
+        for (int dz = -1; dz <= 1; dz++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (world.solidAt(spot[0] + dx, spot[1], spot[2] + dz))
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    private static Beast pickBeast(boolean hostile, boolean roomy, SplittableRandom random)
+    {
+        var beasts = java.util.Arrays.stream(Beast.values()).filter(beast -> beast.hostile == hostile && (roomy || !beast.wide)).toList();
         int roll = random.nextInt(beasts.stream().mapToInt(beast -> beast.weight).sum());
         for (var beast : beasts)
         {

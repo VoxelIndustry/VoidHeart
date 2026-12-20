@@ -167,11 +167,12 @@ public class ShoresBellClientTest implements FabricClientGameTest
                 server.runCommand("gamemode spectator @a");
                 server.runCommand(IN_SHORES + "tp @a " + aimedPose(midX - head.getStepX() * 6 + right.getStepX() * 6, floor + 3, midZ - head.getStepZ() * 6
                                                                     + right.getStepZ() * 6, midX, bell.getY() - 0.4, midZ));
-                waitForClient(context, BellToll.LENGTH, "The client should see the bell swing out",
-                        minecraft -> minecraft.level.getGameTime() >= clientTolled(minecraft, bell) + BellToll.FIRST);
+                // Timed from the toll the client was sent, once it has it
+                waitForClient(context, BellToll.LENGTH, "The client should see the bell swing out", minecraft -> clientTolled(minecraft, bell) == tolled
+                        && minecraft.level.getGameTime() >= tolled + BellToll.FIRST);
                 context.takeScreenshot("shores-bell-swing-out");
-                waitForClient(context, BellToll.LENGTH, "The client should see the bell swing back",
-                        minecraft -> minecraft.level.getGameTime() >= clientTolled(minecraft, bell) + BellToll.FIRST + BellToll.STROKE_EVERY);
+                waitForClient(context, BellToll.LENGTH, "The client should see the bell swing back", minecraft -> clientTolled(minecraft, bell) == tolled
+                        && minecraft.level.getGameTime() >= tolled + BellToll.FIRST + BellToll.STROKE_EVERY);
                 context.takeScreenshot("shores-bell-swing-back");
 
                 // Pulled again, it hangs still

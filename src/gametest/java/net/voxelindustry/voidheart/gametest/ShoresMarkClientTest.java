@@ -137,7 +137,7 @@ public class ShoresMarkClientTest implements FabricClientGameTest
                     expect(level.getBlockState(urn).getValue(PaleUrnBlock.OPEN), "An urn opened should stand with its lid off");
                     var tile = (PaleUrnTile) Objects.requireNonNull(level.getBlockEntity(urn));
                     int stacks = 0;
-                    boolean blood = false;
+                    boolean blood = false, crystal = false;
                     for (int slot = 0; slot < tile.getContainerSize(); slot++)
                     {
                         var stack = tile.getItem(slot);
@@ -145,9 +145,11 @@ public class ShoresMarkClientTest implements FabricClientGameTest
                             continue;
                         stacks++;
                         blood |= stack.is(VoidHeartItems.BLACK_BLOOD);
+                        crystal |= stack.is(VoidHeartItems.AZURIUM_SHARD) || stack.is(VoidHeartItems.RUBRUM_SHARD) || stack.is(VoidHeartItems.MEMORIAM_SHARD);
                     }
                     expect(stacks >= 2, "The Weeper's urn should hold crystal and black blood, not " + stacks + " stacks");
                     expect(blood, "The Weeper's urn should hold its pilgrim's black blood");
+                    expect(crystal, "The Weeper's urn should hold azurium, rubrum or memoriam shards");
                     player.closeContainer();
                 });
                 server.runCommand("gamemode spectator @a");

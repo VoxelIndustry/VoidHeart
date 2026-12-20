@@ -297,6 +297,7 @@ public final class ShoresDroves implements ShoresStructure
         dilate(grid, hard, near, CLEAR);
         // A road laid earlier is joined where they meet, its cairns and their pads walked round
         boolean[] trodden = new boolean[grid.size()];
+        int[] trackTop = new int[grid.size()];
         for (int in = south; in <= north; in++)
         {
             for (int x = west; x <= east; x++)
@@ -306,7 +307,10 @@ public final class ShoresDroves implements ShoresStructure
                 if (own[cell] || cairnColumns.containsKey(key) || pads.containsKey(key))
                     hard[cell] = true;
                 else if (track.containsKey(key))
+                {
                     trodden[cell] = true;
+                    trackTop[cell] = track.get(key);
+                }
             }
         }
         // A cairn needs only the room for its pad and the shoulder round it
@@ -322,15 +326,15 @@ public final class ShoresDroves implements ShoresStructure
             return null;
 
         long meanderSeed = plan.seed() ^ MEANDER_SALT ^ index * 0x51_7CC1L;
-        int[] path = search(grid, hard, near, trodden, ground, start, end, startX, startIn, endX, join, meanderSeed);
+        int[] path = search(grid, hard, near, trodden, trackTop, ground, start, end, startX, startIn, endX, join, meanderSeed);
         if (path == null)
         {
             near = new boolean[grid.size()];
-            path = search(grid, hard, near, trodden, ground, start, end, startX, startIn, endX, join, meanderSeed);
+            path = search(grid, hard, near, trodden, trackTop, ground, start, end, startX, startIn, endX, join, meanderSeed);
             if (path == null)
                 return null;
         }
-        path = straighten(grid, hard, near, ground, path, startX, startIn, endX, join);
+        path = straighten(grid, hard, near, trodden, trackTop, ground, path, startX, startIn, endX, join);
 
         // Feet along the way, within a block of the land and of each other, pinned to the tower's floor, the muster road's and a road it joins
         int[] feet = new int[path.length];
@@ -383,9 +387,12 @@ public final class ShoresDroves implements ShoresStructure
         return NONE;
     }
 
-    /** A cheapest way across the land from one cell to the other, by eight ways from each, or null if there is none. */
-    private static int @Nullable [] search(Grid grid, boolean[] hard, boolean[] near, boolean[] trodden, Ground ground, int start, int end, int startX,
-                                           int startIn, int endX, int endIn, long meanderSeed)
+    /**
+     * A cheapest way across the land from one cell to the other, by eight ways from each, or null if there is none. It never steps between two cells of
+     * roads laid earlier whose tracks lie more than a block apart, as across the outside of a road's bend, since the way keeps to their heights there.
+     */
+    private static int @Nullable [] search(Grid grid, boolean[] hard, boolean[] near, boolean[] trodden, int[] trackTop, Ground ground, int start, int end,
+                                           int startX, int startIn, int endX, int endIn, long meanderSeed)
     {
         float[] cost = new float[grid.size()];
         Arrays.fill(cost, Float.MAX_VALUE);
@@ -420,6 +427,8 @@ public final class ShoresDroves implements ShoresStructure
                         continue;
                     // A diagonal step may not cut a corner past what stands in the way
                     if (dx != 0 && din != 0 && (hard[grid.cell(x + dx, in)] || hard[grid.cell(x, in + din)]))
+                        continue;
+                    if (trodden[cell] && trodden[other] && Math.abs(trackTop[other] - trackTop[cell]) > 1)
                         continue;
                     int otherTop = ground.top(nx, -nin);
                     float step = (dx != 0 && din != 0 ? 1.4142F : 1) + Math.abs(otherTop - top) * SLOPE_COST
@@ -456,7 +465,8 @@ public final class ShoresDroves implements ShoresStructure
     }
 
     /** Pulls a way's stair-stepped bends into straight stretches where every block of the stretch, and the room round it, is free. */
-    private static int[] straighten(Grid grid, boolean[] hard, boolean[] near, Ground ground, int[] path, int startX, int startIn, int endX, int endIn)
+    private static int[] straighten(Grid grid, boolean[] hard, boolean[] near, boolean[] trodden, int[] trackTop, Ground ground, int[] path, int startX,
+                                    int startIn, int endX, int endIn)
     {
         var out = new ArrayList<Integer>();
         out.add(path[0]);
@@ -480,7 +490,8 @@ public final class ShoresDroves implements ShoresStructure
                     int px = grid.x(previous);
                     int pin = grid.in(previous);
                     boolean corner = x != px && in != pin && (hard[grid.cell(x, pin)] || hard[grid.cell(px, in)]);
-                    if (hard[cell] || near[cell] && !nearEnds(x, in, startX, startIn, endX, endIn) || Math.abs(top - last) > 1 || corner)
+                    boolean tracks = trodden[cell] && trodden[previous] && Math.abs(trackTop[cell] - trackTop[previous]) > 1;
+                    if (hard[cell] || near[cell] && !nearEnds(x, in, startX, startIn, endX, endIn) || Math.abs(top - last) > 1 || corner || tracks)
                     {
                         free = false;
                         break;

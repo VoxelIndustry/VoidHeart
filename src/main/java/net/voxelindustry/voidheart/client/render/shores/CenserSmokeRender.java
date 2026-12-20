@@ -19,6 +19,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.armor.ArmorSight;
 import net.voxelindustry.voidheart.common.content.shores.mark.CenserSmokes;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.joml.Vector3f;
@@ -53,6 +54,8 @@ public final class CenserSmokeRender
     private static final float  ALPHA       = 0.8F;
     private static final int    TINT        = 0xEADBC6;
     private static final int    LEAST_LIGHT = 9;
+    /** How much of the smoke's puffs a Firmament helmet's sights see through at their clearest, as they lift its fog. */
+    private static final float  SIGHTS_THIN = 0.7F;
     /** How close to the eye a puff fades away, so it never covers the view, and over how far. */
     private static final double NEAR        = 0.8;
     private static final double NEAR_FADE   = 1.2;
@@ -112,6 +115,7 @@ public final class CenserSmokeRender
         var right = orientation.transform(new Vector3f(HALF, 0, 0));
         var up = orientation.transform(new Vector3f(0, HALF, 0));
         double sway = (level.getGameTime() + partialTicks) * SWAY_SPEED;
+        float sights = 1 - ArmorSight.clearSight(partialTicks) * SIGHTS_THIN;
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), TYPE, (pose, buffer) ->
         {
             for (int row = 0; row < side; row++)
@@ -133,7 +137,7 @@ public final class CenserSmokeRender
                         if (y < ground + CLEAR_TOP)
                             continue;
                         double near = Math.sqrt((px - camera.x) * (px - camera.x) + (y - camera.y) * (y - camera.y) + (pz - camera.z) * (pz - camera.z));
-                        float alpha = ALPHA * (float) Math.clamp((near - NEAR) / NEAR_FADE, 0, 1);
+                        float alpha = ALPHA * sights * (float) Math.clamp((near - NEAR) / NEAR_FADE, 0, 1);
                         if (alpha <= 0)
                             continue;
                         int variant = hash >>> (layer * 2) & 3;

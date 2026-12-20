@@ -142,12 +142,13 @@ public final class BarqueHolds
                 continue;
             for (var mark : plan.marks(dominion).marks())
             {
-                if (!(mark instanceof StoneBarque barque) || !touched.add(barque))
+                if (!(mark instanceof StoneBarque barque) || touched.contains(barque))
                     continue;
                 double dx = mark.x() + 0.5 - player.getX();
                 double dz = mark.z() + 0.5 - player.getZ();
                 if (dx * dx + dz * dz > REACH * REACH)
                     continue;
+                touched.add(barque);
                 var cells = barque.holdCells().stream().map(cell -> new BlockPos(cell[0], barque.feet(), cell[1])).toList();
                 draw(level, Hold.of(level, new BlockPos(mark.urn()[0], mark.urn()[1], mark.urn()[2]), cells, barque.feet(), barque.stern()), tideTime);
             }

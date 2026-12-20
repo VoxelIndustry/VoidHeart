@@ -43,6 +43,9 @@ public class ShoresCenserCourtClientTest implements FabricClientGameTest
     private static final int CHUNK_TIMEOUT_TICKS = 1200;
     private static final int SETTLE_TICKS        = 20;
     private static final int LOOK_TICKS          = 60;
+    /** How many frames the frozen sweep over the smoke takes, and how far the camera moves between them. */
+    private static final int    SWEEP_STEPS      = 6;
+    private static final double SWEEP_STEP       = 0.15;
     /** How near a Taken stands on the floor when it can make out the player through the smoke. */
     private static final int NEAR                = 3;
     /** A share of the way through the light's sweep, a little short of where it falls on the player. */
@@ -71,10 +74,35 @@ public class ShoresCenserCourtClientTest implements FabricClientGameTest
                     expect(each instanceof CenserCourt, "Every mark of the Thurifer's should be a censer court, not " + each);
                 var eye = server.computeOnServer(minecraft -> ShoresClocks.get(minecraft).times(minecraft).eye(dominion));
                 expect(eye != null, "Dominion " + dominion + "'s throne should keep watch");
-                // The court the eye looks down into most steeply, so its light reaches the floor over the kerb
-                var court = (CenserCourt) marks.stream().max(Comparator.comparingDouble(each -> (eye.getY() - each.feet())
-                                                                                                 / Math.hypot(eye.getX() - each.x(), eye.getZ() - each.z())))
-                        .orElseThrow();
+                long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
+                // The first court, those the eye looks down into most steeply first, with a place on its floor and land beside it both in the eye's line
+                var courts = marks.stream().map(CenserCourt.class::cast)
+                        .sorted(Comparator.comparingDouble((CenserCourt each) -> (eye.getY() - each.feet())
+                                                                                 / Math.hypot(eye.getX() - each.x(), eye.getZ() - each.z())).reversed())
+                        .toList();
+                server.runCommand("gamemode spectator @a");
+                CenserCourt found = null;
+                int[] hidden = null, land = null;
+                var tried = new StringBuilder();
+                for (var each : courts)
+                {
+                    server.runCommand("execute as @a run voidheart shores mark " + dominion + " " + marks.indexOf(each));
+                    context.waitTicks(SETTLE_TICKS);
+                    world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                    hidden = server.computeOnServer(minecraft -> clearOfTheEye(minecraft, each, eye));
+                    land = server.computeOnServer(minecraft -> landInSight(minecraft, each, eye));
+                    if (hidden != null && land != null)
+                    {
+                        found = each;
+                        break;
+                    }
+                    tried.append(" court ").append(marks.indexOf(each)).append(" at ").append(each.x()).append(", ").append(each.z())
+                            .append(hidden == null ? " has no floor" : " has no land").append(" in the eye's line;");
+                }
+                if (found == null)
+                    throw new AssertionError("No censer court of dominion " + dominion + " on seed " + seed + " has both a place on its floor and land beside it in"
+                                             + " the line of the eye at " + eye + ":" + tried);
+                var court = found;
                 int index = marks.indexOf(court);
                 int floor = court.court();
                 var head = court.head();
@@ -85,10 +113,6 @@ public class ShoresCenserCourtClientTest implements FabricClientGameTest
                 int[] before = court.beforeUrn();
                 System.out.println("[ShoresCenserCourt] court " + index + " of dominion " + dominion + ", " + (court.half() * 2 + 1) + " wide sunk " + court.depth());
 
-                server.runCommand("gamemode spectator @a");
-                server.runCommand("execute as @a run voidheart shores mark " + dominion + " " + index);
-                context.waitTicks(SETTLE_TICKS);
-                world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
                 server.runCommand("execute as @a run voidheart shores fret stop");
                 server.runCommand("voidheart shores tide low");
                 server.runCommand("voidheart curse stop @a");
@@ -133,6 +157,17 @@ public class ShoresCenserCourtClientTest implements FabricClientGameTest
                         midZ + head.getStepZ() * back + right.getStepZ() * 2, midX - head.getStepX() * 2, floor + 1, midZ - head.getStepZ() * 2));
                 context.waitTicks(SETTLE_TICKS);
                 context.takeScreenshot("shores-censer-court-back");
+                // Held still while the camera sweeps over the smoke, so frames differ only by where it looks from
+                server.runCommand("tick freeze");
+                for (int step = 0; step < SWEEP_STEPS; step++)
+                {
+                    double across = 2 - step * SWEEP_STEP * 2;
+                    server.runCommand(IN_SHORES + "tp @a " + aimedPose(midX + head.getStepX() * (back - step * SWEEP_STEP) + right.getStepX() * across, court.feet() + 2.6,
+                            midZ + head.getStepZ() * (back - step * SWEEP_STEP) + right.getStepZ() * across, midX, floor + 1, midZ));
+                    context.waitTicks(3);
+                    context.takeScreenshot("shores-censer-court-smoke-sweep-" + step);
+                }
+                server.runCommand("tick unfreeze");
 
                 // On its floor in survival: the smoke hides them, and their fog closes round them
                 String onFloor = IN_SHORES + "tp @a " + aimedPose(before[0] + 0.5, before[1], before[2] + 0.5, censer.getX() + 0.5, censer.getY() + 0.5,
@@ -152,30 +187,18 @@ public class ShoresCenserCourtClientTest implements FabricClientGameTest
                 context.takeScreenshot("shores-censer-court-inside");
 
                 // The throne's light passes over them on the floor where nothing else hides them, and catches them on the land by the court
-                var hidden = server.computeOnServer(minecraft -> clearOfTheEye(minecraft, court, eye));
-                if (hidden == null)
-                    System.out.println("[ShoresCenserCourt] no place on the floor is in the eye's line, so the light isn't checked there");
-                else
-                {
-                    server.runCommand(IN_SHORES + "tp @a " + aimedPose(hidden[0] + 0.5, hidden[1], hidden[2] + 0.5, eye.getX() + 0.5, eye.getY(), eye.getZ() + 0.5));
-                    context.waitTicks(2);
-                    expect(server.computeOnServer(minecraft -> CenserSmokes.hides(player(minecraft))), "The place in the eye's line should be in the smoke");
-                    long smoked = setSight(server, towardPlace(hidden, eye));
-                    context.waitTicks(ThroneSight.SWEEP);
-                    expect(!server.computeOnServer(minecraft -> seenSince(dominion, smoked)), "The light should pass over a player in a court's smoke");
-                }
-                var land = server.computeOnServer(minecraft -> landInSight(minecraft, court, eye));
-                if (land == null)
-                    System.out.println("[ShoresCenserCourt] no land round the court is in the eye's line, so the light isn't checked there");
-                else
-                {
-                    server.runCommand(IN_SHORES + "tp @a " + aimedPose(land[0] + 0.5, land[1], land[2] + 0.5, eye.getX() + 0.5, eye.getY(), eye.getZ() + 0.5));
-                    context.waitTicks(2);
-                    long open = setSight(server, towardPlace(land, eye));
-                    waitFor(context, server, ThroneSight.SWEEP, "The light should catch a player on the land beside the court",
-                            minecraft -> seenSince(dominion, open));
-                    server.runCommand("execute as @a run voidheart shores sight 100");
-                }
+                server.runCommand(IN_SHORES + "tp @a " + aimedPose(hidden[0] + 0.5, hidden[1], hidden[2] + 0.5, eye.getX() + 0.5, eye.getY(), eye.getZ() + 0.5));
+                context.waitTicks(2);
+                expect(server.computeOnServer(minecraft -> CenserSmokes.hides(player(minecraft))), "The place in the eye's line should be in the smoke");
+                long smoked = setSight(server, towardPlace(hidden, eye));
+                context.waitTicks(ThroneSight.SWEEP);
+                expect(!server.computeOnServer(minecraft -> seenSince(dominion, smoked)), "The light should pass over a player in a court's smoke");
+                server.runCommand(IN_SHORES + "tp @a " + aimedPose(land[0] + 0.5, land[1], land[2] + 0.5, eye.getX() + 0.5, eye.getY(), eye.getZ() + 0.5));
+                context.waitTicks(2);
+                long open = setSight(server, towardPlace(land, eye));
+                waitFor(context, server, ThroneSight.SWEEP, "The light should catch a player on the land beside the court",
+                        minecraft -> seenSince(dominion, open));
+                server.runCommand("execute as @a run voidheart shores sight 100");
 
                 // A Taken across the court can't make them out through the smoke, but one near can
                 int side = court.half();

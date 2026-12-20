@@ -106,12 +106,13 @@ public final class WeepingTarns
             if (WeepingTarn.fillsAfter(cell[2], cell[0], cell[1]) > tarn.wet)
                 continue;
             var pos = new BlockPos(cell[0], stones.feet(), cell[1]);
-            if (!level.isLoaded(pos) || !tarn.laid.add(pos.asLong()) || !level.getBlockState(pos).isAir())
+            // A cell is kept once its pool is laid, so bottling the pool doesn't fill it again this Weeping; one blocked is tried again
+            if (!level.isLoaded(pos) || tarn.laid.contains(pos.asLong()) || !level.getBlockState(pos).isAir())
                 continue;
             var state = pool.placed(level, pos);
-            if (state == null)
+            if (state == null || !level.setBlock(pos, state, Block.UPDATE_ALL))
                 continue;
-            level.setBlock(pos, state, Block.UPDATE_ALL);
+            tarn.laid.add(pos.asLong());
             laid++;
         }
         return laid;

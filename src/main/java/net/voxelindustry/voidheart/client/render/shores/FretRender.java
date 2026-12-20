@@ -20,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.client.armor.ArmorSight;
 import net.voxelindustry.voidheart.client.shores.ShoresClient;
 import net.voxelindustry.voidheart.common.world.shores.ShoresFret;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
@@ -64,6 +65,8 @@ public final class FretRender
     private static final float  MID_STACK    = 4F;
     /** The least block light a puff takes, since the Shores have no sky light and a fog lit only by the dark reads as smoke. */
     private static final int    LEAST_LIGHT  = 11;
+    /** How much of the bank's puffs a Firmament helmet's sights see through at their clearest, as they lift its fog. */
+    private static final float  SIGHTS_THIN  = 0.7F;
     /** How far each puff strays from its place in the grid, a share of the spacing. */
     private static final double STRAY        = 0.35;
     /** How close to the eye a puff fades away, so it never covers the view, and over how far. */
@@ -118,9 +121,10 @@ public final class FretRender
         Vec3 camera = levelState.cameraRenderState.pos;
         var orientation = levelState.cameraRenderState.orientation;
         double sway = now * SWAY_SPEED;
+        float sights = 1 - ArmorSight.clearSight(levelState.worldPartialTicks) * SIGHTS_THIN;
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), TYPE, (pose, buffer) ->
         {
-            var ring = new Ring(level, bank, camera, orientation, sway, pose, buffer);
+            var ring = new Ring(level, bank, camera, orientation, sway, sights, pose, buffer);
             ring.lay(0, NEAR_REACH, NEAR_SPACING, NEAR_HALF, NEAR_COLOR, NEAR_ALPHA, NEAR_STACK, false);
             ring.lay(NEAR_REACH, MID_REACH, MID_SPACING, MID_HALF, MID_COLOR, MID_ALPHA, MID_STACK, false);
             ring.lay(MID_REACH, FAR_REACH, FAR_SPACING, FAR_HALF, FAR_COLOR, FAR_ALPHA, 0, true);
@@ -128,8 +132,8 @@ public final class FretRender
     }
 
     /** Lays the puffs of one ring of the grid round the eye. */
-    private record Ring(ClientLevel level, ShoresFret.Field bank, Vec3 camera, org.joml.Quaternionfc orientation, double sway, PoseStack.Pose pose,
-                        VertexConsumer buffer)
+    private record Ring(ClientLevel level, ShoresFret.Field bank, Vec3 camera, org.joml.Quaternionfc orientation, double sway, float sights,
+                        PoseStack.Pose pose, VertexConsumer buffer)
     {
         void lay(double from, double to, int spacing, float half, int rgb, float strength, float stack, boolean topOnly)
         {
@@ -170,7 +174,7 @@ public final class FretRender
                             break;
                         float thick = bank.at(px, y, pz);
                         double near = Math.sqrt((px - camera.x) * (px - camera.x) + (y - camera.y) * (y - camera.y) + (pz - camera.z) * (pz - camera.z));
-                        float alpha = thick * strength * (float) Math.clamp((near - NEAR) / NEAR_FADE, 0, 1);
+                        float alpha = thick * strength * sights * (float) Math.clamp((near - NEAR) / NEAR_FADE, 0, 1);
                         if (alpha <= 0.02F)
                             continue;
                         int variant = hash >>> (layer * 2) & 3;

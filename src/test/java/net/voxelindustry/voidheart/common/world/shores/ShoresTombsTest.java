@@ -152,8 +152,9 @@ class ShoresTombsTest
                 for (int[] step : around)
                 {
                     int x = at[0] + step[0], y = at[1] + step[1], z = at[2] + step[2];
-                    // Out through the door onto the ledge is the way out
-                    if (z > -tomb.front())
+                    // Out through the door onto the ledge is the way out; out through the front anywhere else is a leak, followed on
+                    int u = at[0] - door[0], h = at[1] - door[1];
+                    if (z > -tomb.front() && Math.abs(u) <= 1 && h >= 0 && h <= ShoresTomb.DOOR_SPRING - Math.abs(u))
                         continue;
                     if (solid(plan, x, y, z) || !seen.add(key(x, y, z)))
                         continue;

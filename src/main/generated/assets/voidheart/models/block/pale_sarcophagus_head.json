@@ -135,6 +135,9 @@
         "north": {
           "texture": "#side"
         },
+        "south": {
+          "texture": "#side"
+        },
         "up": {
           "texture": "#lid"
         },

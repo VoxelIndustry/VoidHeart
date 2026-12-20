@@ -21,6 +21,7 @@ import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
@@ -40,8 +41,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 /**
  * What a pale urn holds: a hopper's worth, rolled from its pilgrim's table the first time anything reaches in, when its lid comes off. The chunk writer
  * names the table. An urn in a Ferryman's barque also keeps the barque's hold, which it sends to clients alone, for its tide to be drawn there and draw
- * them ({@link BarqueHolds}). An urn on an Almoner's alms table tells {@link AlmsShrines} of each take from it by whoever has it open, and gives nothing to
- * a hopper, so its greed can't be got round. An urn in a Thurifer's censer court keeps the court's smoke, which it sends to clients for it to be drawn
+ * them ({@link BarqueHolds}). An urn on an Almoner's alms table tells {@link AlmsShrines} of each take from it by whoever took it, a swap for as many of
+ * something else included, and gives nothing to a hopper, so its greed can't be got round. An urn in a Thurifer's censer court keeps the court's smoke, which it sends to clients for it to be drawn
  * and close their fog ({@link CenserSmokes}).
  */
 public class PaleUrnTile extends RandomizableContainerBlockEntity
@@ -54,10 +55,8 @@ public class PaleUrnTile extends RandomizableContainerBlockEntity
     private int[]                  hold  = new int[0];
     private int                    holdFloor;
     private @Nullable Direction    stern;
-    // Whether it stands on an alms table; who has it open, and how many items it held when last looked at
+    // Whether it stands on an alms table
     private boolean                alms;
-    private final List<ServerPlayer> openers = new ArrayList<>();
-    private int                    counted = -1;
     // The smoke of the court it stands in, if it stands in one: half the court's floor, the height those in it stand at and the land's top round it
     private int                    smokeHalf;
     private int                    smokeFloor;
@@ -125,27 +124,16 @@ public class PaleUrnTile extends RandomizableContainerBlockEntity
         return alms;
     }
 
-    /** How many items it holds in all. */
-    private int total()
+    /** Whether anything of what a slot held before has left it: fewer of it, or something else in its place. */
+    private boolean took(ItemStack[] before)
     {
-        int total = 0;
-        for (var stack : items)
-            total += stack.getCount();
-        return total;
-    }
-
-    /** On an alms table, each time what it holds goes down while someone has it open is a take of theirs. */
-    @Override
-    public void setChanged()
-    {
-        super.setChanged();
-        if (!alms || !(level instanceof ServerLevel server))
-            return;
-        int total = total();
-        openers.removeIf(player -> player.isRemoved() || player.containerMenu == player.inventoryMenu);
-        if (counted >= 0 && total < counted && !openers.isEmpty())
-            AlmsShrines.took(server, getBlockPos(), openers.getFirst());
-        counted = total;
+        for (int slot = 0; slot < SIZE; slot++)
+        {
+            var now = items.get(slot);
+            if (!before[slot].isEmpty() && (!ItemStack.isSameItemSameComponents(before[slot], now) || now.getCount() < before[slot].getCount()))
+                return true;
+        }
+        return false;
     }
 
     /** A hopper takes nothing from an alms table's urn. */
@@ -302,7 +290,27 @@ public class PaleUrnTile extends RandomizableContainerBlockEntity
     @Override
     protected AbstractContainerMenu createMenu(int containerId, Inventory inventory)
     {
-        return new HopperMenu(containerId, inventory, this);
+        return alms ? new AlmsMenu(containerId, inventory) : new HopperMenu(containerId, inventory, this);
+    }
+
+    /** An alms urn's menu: every click that takes from the urn is a take of the player who clicked. */
+    private final class AlmsMenu extends HopperMenu
+    {
+        AlmsMenu(int containerId, Inventory inventory)
+        {
+            super(containerId, inventory, PaleUrnTile.this);
+        }
+
+        @Override
+        public void clicked(int slot, int button, ContainerInput input, Player player)
+        {
+            var before = new ItemStack[SIZE];
+            for (int index = 0; index < SIZE; index++)
+                before[index] = items.get(index).copy();
+            super.clicked(slot, button, input, player);
+            if (player instanceof ServerPlayer taker && level instanceof ServerLevel server && took(before))
+                AlmsShrines.took(server, getBlockPos(), taker);
+        }
     }
 
     @Override
@@ -310,16 +318,5 @@ public class PaleUrnTile extends RandomizableContainerBlockEntity
     {
         if (!remove && !user.getLivingEntity().isSpectator() && level != null)
             level.playSound(null, getBlockPos(), SoundEvents.DECORATED_POT_INSERT, SoundSource.BLOCKS, 0.4F, 0.7F);
-        if (alms && user.getLivingEntity() instanceof ServerPlayer player && !openers.contains(player))
-        {
-            openers.add(player);
-            counted = total();
-        }
-    }
-
-    @Override
-    public void stopOpen(ContainerUser user)
-    {
-        openers.remove(user.getLivingEntity());
     }
 }
