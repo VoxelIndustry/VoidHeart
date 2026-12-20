@@ -29,6 +29,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -391,6 +392,14 @@ public final class ArmorWear
     }
 
     /**
+     * The box a wearer fills crouching at a spot, at the frame's size, low enough for a two-high passage.
+     */
+    public static AABB crouchedBox(Vec3 feet)
+    {
+        return wearerBox(feet).setMaxY(feet.y + ArmorBalance.CROUCH_HEIGHT * ArmorBalance.SCALE);
+    }
+
+    /**
      * Why the player can't step into the frame standing at a spot, or null when they can.
      */
     public static @Nullable Component refusal(ServerPlayer player, ItemStack frame, Vec3 feet)
@@ -401,7 +410,8 @@ public final class ArmorWear
         // Fitted to a body, it is lent only within that wearer's covenant
         if (owner != null && !net.voxelindustry.voidheart.common.content.covenant.Allies.allied(player, owner))
             return Component.translatable(MODID + ".void_armor.fitted_to_another");
-        if (!player.level().noCollision(player, wearerBox(feet)))
+        // Where it can't stand, as before a two-high door, it closes crouched
+        if (!player.level().noCollision(player, crouchedBox(feet)))
             return Component.translatable(MODID + ".void_armor.no_room");
         return null;
     }
@@ -419,6 +429,8 @@ public final class ArmorWear
         player.teleportTo(player.level(), feet.x, feet.y, feet.z, Set.of(), player.getYRot(), player.getXRot(), true);
         player.setDeltaMovement(Vec3.ZERO);
         player.setAttached(WORN, new WornArmor(fitted, WornArmor.Phase.STEPPING_IN, player.level().getGameTime()));
+        if (!player.level().noCollision(player, wearerBox(feet)))
+            player.setPose(Pose.CROUCHING);
         WEARERS.remove(player.getUUID());
         restartShield(player);
         applyModifiers(player, player.getAttached(WORN));
