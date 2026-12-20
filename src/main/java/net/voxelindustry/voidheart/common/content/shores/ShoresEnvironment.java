@@ -50,9 +50,14 @@ public final class ShoresEnvironment
         ServerTickEvents.END_SERVER_TICK.register(ThroneWatch::tickServer);
         net.voxelindustry.voidheart.common.content.shores.army.MusterWaves.register();
         net.voxelindustry.voidheart.common.content.shores.army.Coffles.register();
+        net.voxelindustry.voidheart.common.content.shores.army.MusterStirring.register();
         net.voxelindustry.voidheart.common.content.shores.natives.Gleaner.register();
         FolioSites.register();
         net.voxelindustry.voidheart.common.content.shores.natives.BackwashSurf.register();
+        net.voxelindustry.voidheart.common.content.shores.natives.GullFlocks.register();
+        net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTides.register();
+        net.voxelindustry.voidheart.common.content.shores.dredge.Dredging.register();
+        net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds.register();
         ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.shores.pilgrim.PilgrimHalls::tickServer);
         ServerTickEvents.END_SERVER_TICK.register(net.voxelindustry.voidheart.common.content.shores.pilgrim.PrecentorGate::tickServer);
         net.voxelindustry.voidheart.common.content.shores.pilgrim.WeepersVeil.register();

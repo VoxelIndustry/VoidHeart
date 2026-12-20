@@ -23,6 +23,7 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWeeping;
 import net.voxelindustry.voidheart.common.world.shores.ThroneSight;
+import net.voxelindustry.voidheart.common.world.shores.HauledWorld;
 import net.voxelindustry.voidheart.common.world.shores.ThroneVision;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.jspecify.annotations.Nullable;
@@ -35,7 +36,8 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * What review has done to the Shores' clocks, which otherwise run from the game time alone: how far the coast's tide is shifted, a Weeping or sea-fret
- * called over a dominion out of turn, and how far each dominion's throne sight is shifted; and when the vision over the sea last opened. Every client holds a copy, since they draw the tide, the rain, the light and the sky from the same clocks.
+ * called over a dominion out of turn, how far each dominion's throne sight is shifted and how far the world hauled in on the horizon is; and when the
+ * vision over the sea last opened. Every client holds a copy, since they draw the tide, the rain, the light and the sky from the same clocks.
  */
 public final class ShoresClocks extends SavedData
 {
@@ -48,7 +50,8 @@ public final class ShoresClocks extends SavedData
             Codec.LONG.listOf().optionalFieldOf("sight_held", List.of()).forGetter(clocks -> List.copyOf(clocks.sightHeld)),
             Codec.LONG.optionalFieldOf("vision_from", ThroneVision.NONE).forGetter(clocks -> clocks.visionFrom),
             Codec.LONG.listOf().optionalFieldOf("fret_from", List.of()).forGetter(clocks -> List.copyOf(clocks.fretFrom)),
-            Codec.LONG.listOf().optionalFieldOf("fret_until", List.of()).forGetter(clocks -> List.copyOf(clocks.fretUntil))
+            Codec.LONG.listOf().optionalFieldOf("fret_until", List.of()).forGetter(clocks -> List.copyOf(clocks.fretUntil)),
+            Codec.LONG.optionalFieldOf("haul_shift", 0L).forGetter(clocks -> clocks.haulShift)
     ).apply(instance, ShoresClocks::new));
 
     /** A throne sight that has never halted, and a dominion whose throne has no sight. */
@@ -67,6 +70,7 @@ public final class ShoresClocks extends SavedData
     private long             visionFrom = ThroneVision.NONE;
     private final List<Long> fretFrom   = new ArrayList<>(Collections.nCopies(VoidShores.DOMINIONS, 0L));
     private final List<Long> fretUntil  = new ArrayList<>(Collections.nCopies(VoidShores.DOMINIONS, 0L));
+    private long             haulShift;
     // The Weeping's key, worked out from the seed once, and the sea-fret as it lay at the last tick it was asked of
     private long               key;
     private boolean            keyKnown;
@@ -80,8 +84,9 @@ public final class ShoresClocks extends SavedData
     }
 
     private ShoresClocks(long tideShift, List<Long> weepFrom, List<Long> weepUntil, List<Long> sightShift, long calmUntil, List<Long> sightHeld,
-                         long visionFrom, List<Long> fretFrom, List<Long> fretUntil)
+                         long visionFrom, List<Long> fretFrom, List<Long> fretUntil, long haulShift)
     {
+        this.haulShift = haulShift;
         this.tideShift = tideShift;
         this.calmUntil = calmUntil;
         this.visionFrom = visionFrom;
@@ -182,7 +187,7 @@ public final class ShoresClocks extends SavedData
         var level = VoidShores.level(server);
         long key = level == null ? 0 : ShoresWeeping.key(level.getSeed());
         return new Times(tideShift, key, List.copyOf(weepFrom), List.copyOf(weepUntil), List.copyOf(sightShift), calmUntil, List.copyOf(sightHeld),
-                eyes(level), PilgrimState.get(server).fallenMask(), visionFrom, List.copyOf(fretFrom), List.copyOf(fretUntil));
+                eyes(level), PilgrimState.get(server).fallenMask(), visionFrom, List.copyOf(fretFrom), List.copyOf(fretUntil), haulShift);
     }
 
     private List<Long> eyes(@Nullable ServerLevel level)
@@ -262,6 +267,13 @@ public final class ShoresClocks extends SavedData
         changed(server);
     }
 
+    /** Shifts the clock of the world hauled in on the horizon, see {@link HauledWorld#shiftTo}. */
+    public void setHaul(MinecraftServer server, long shift)
+    {
+        haulShift = shift;
+        changed(server);
+    }
+
     /** Sends every player the clocks again, after something they read from changed, such as a pilgrim falling or re-forming. */
     public void sync(MinecraftServer server)
     {
@@ -296,14 +308,15 @@ public final class ShoresClocks extends SavedData
      * @param visionFrom when the vision over the sea last opened, see {@link ThroneVision}
      * @param fretFrom   per dominion, when a sea-fret called by review began, see {@link ShoresFret#bank}
      * @param fretUntil  per dominion, when it ends, at or before {@code fretFrom} for none
+     * @param haulShift  how far review has shifted the clock of the world hauled in on the horizon, see {@link HauledWorld}
      */
     public record Times(long tideShift, long weepKey, List<Long> weepFrom, List<Long> weepUntil, List<Long> sightShift, long calmUntil,
-                        List<Long> sightHeld, List<Long> eyes, int fallen, long visionFrom, List<Long> fretFrom, List<Long> fretUntil)
+                        List<Long> sightHeld, List<Long> eyes, int fallen, long visionFrom, List<Long> fretFrom, List<Long> fretUntil, long haulShift)
     {
         public static final Times NONE = new Times(0, 0, Collections.nCopies(VoidShores.DOMINIONS, 0L), Collections.nCopies(VoidShores.DOMINIONS, 0L),
                 Collections.nCopies(VoidShores.DOMINIONS, 0L), 0, Collections.nCopies(VoidShores.DOMINIONS, NOT_HELD),
                 Collections.nCopies(VoidShores.DOMINIONS, NO_EYE), 0, ThroneVision.NONE, Collections.nCopies(VoidShores.DOMINIONS, 0L),
-                Collections.nCopies(VoidShores.DOMINIONS, 0L));
+                Collections.nCopies(VoidShores.DOMINIONS, 0L), 0);
 
         static final StreamCodec<RegistryFriendlyByteBuf, Times> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_LONG, Times::tideShift,
@@ -318,12 +331,19 @@ public final class ShoresClocks extends SavedData
                 ByteBufCodecs.LONG, Times::visionFrom,
                 ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list()), Times::fretFrom,
                 ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list()), Times::fretUntil,
+                ByteBufCodecs.VAR_LONG, Times::haulShift,
                 Times::new);
 
         /** The time the tide reads, the coast's game time shifted. */
         public double tide(double time)
         {
             return time + tideShift;
+        }
+
+        /** The world hauled in on the horizon at a game time, or null while none is seen. */
+        public HauledWorld.@Nullable Pose hauled(double time)
+        {
+            return HauledWorld.at(time, haulShift);
         }
 
         /** How hard the Weeping falls over a dominion, by its clock or by review. */

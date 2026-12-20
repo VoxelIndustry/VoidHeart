@@ -47,7 +47,8 @@ import java.util.Map;
  * A native of the coast that picks over the wrecks: stooped under a bundle of salvage, wrapped in sailcloth and net, a pale mask for a face, long arms ending
  * in hooks. It keeps to its wreck, wandering its ring and stopping to rummage, and leaves everyone be until someone opens a chest or the like near it
  * ({@link #alarm}), or strikes one of its kind. Then it and every Gleaner near hook at them, and each hook may snatch a stack from their pack, after which it
- * scuttles back to its wreck a while before coming on again. It gives back all it took when it dies.
+ * scuttles back to its wreck a while before coming on again. As the tide falls it comes down to whatever the tide left near its wreck that nobody has opened
+ * ({@code FlotsamTides}), tears it open and carries what it held back home. It gives back all it took when it dies.
  */
 public class Gleaner extends VoidMonster
 {
@@ -75,6 +76,11 @@ public class Gleaner extends VoidMonster
     /** How long it rummages, and the chance a tick it starts to when idle. */
     private static final int    RUMMAGE_TICKS = 60;
     private static final float  RUMMAGE_CHANCE = 1 / 200F;
+    /** How often it looks for flotsam left near its wreck, how near it comes to tear one open, and how long it picks at it first. */
+    private static final int    GLEAN_LOOK     = 40;
+    private static final double GLEAN_NEAR     = 1.6;
+    private static final int    GLEAN_TICKS    = 40;
+    private static final double GLEAN_SPEED    = 1.0;
 
     private @Nullable BlockPos home;
     private final List<ItemStack> held = new ArrayList<>();
@@ -174,9 +180,10 @@ public class Gleaner extends VoidMonster
         addIdleGoals(7);
         goalSelector.addGoal(1, new FleeHomeGoal());
         goalSelector.addGoal(2, new MeleeAttackGoal(this, CHASE_SPEED, false));
-        goalSelector.addGoal(3, new GoHomeGoal());
-        goalSelector.addGoal(4, new RummageGoal());
-        goalSelector.addGoal(5, new WanderGoal());
+        goalSelector.addGoal(3, new GleanGoal());
+        goalSelector.addGoal(4, new GoHomeGoal());
+        goalSelector.addGoal(5, new RummageGoal());
+        goalSelector.addGoal(6, new WanderGoal());
     }
 
     @Override
@@ -318,6 +325,97 @@ public class Gleaner extends VoidMonster
         public void stop()
         {
             getNavigation().stop();
+        }
+    }
+
+    /** Down to an unopened bundle the tide left near its wreck, which it tears open, taking all it held. */
+    private final class GleanGoal extends Goal
+    {
+        private @Nullable BlockPos bundle;
+        private int               look;
+        private int               picking;
+        private int               repath;
+
+        GleanGoal()
+        {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse()
+        {
+            if (getTarget() != null || home == null || level().getGameTime() < fleeUntil || !(level() instanceof ServerLevel level))
+                return false;
+            if (--look > 0)
+                return false;
+            look = GLEAN_LOOK;
+            bundle = net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTides.claim(level, Gleaner.this, home);
+            return bundle != null;
+        }
+
+        @Override
+        public boolean canContinueToUse()
+        {
+            return bundle != null && getTarget() == null && level().getBlockEntity(bundle) instanceof net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTile tile
+                    && tile.sealed();
+        }
+
+        @Override
+        public void start()
+        {
+            picking = 0;
+            repath = 0;
+            getNavigation().setRequiredPathLength((float) net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTides.GLEAN_REACH + KEEP * 2);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick()
+        {
+            return true;
+        }
+
+        @Override
+        public void tick()
+        {
+            if (!canContinueToUse() || !(level() instanceof ServerLevel level))
+                return;
+            var at = Vec3.atBottomCenterOf(bundle);
+            getLookControl().setLookAt(at.x, at.y + 0.3, at.z);
+            if (position().distanceToSqr(at) > GLEAN_NEAR * GLEAN_NEAR)
+            {
+                picking = 0;
+                entityData.set(DATA_RUMMAGING, false);
+                if (--repath <= 0)
+                {
+                    repath = 20;
+                    getNavigation().moveTo(at.x, at.y, at.z, GLEAN_SPEED);
+                }
+                return;
+            }
+            getNavigation().stop();
+            entityData.set(DATA_RUMMAGING, true);
+            if (picking++ % 10 == 0)
+                level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.GLEANER_RUMMAGE, SoundSource.HOSTILE, 0.7F, 0.9F);
+            if (picking < GLEAN_TICKS || !(level.getBlockEntity(bundle) instanceof net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTile tile))
+                return;
+            var state = level.getBlockState(bundle);
+            var taken = tile.glean(level);
+            held.addAll(taken);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), at.x, at.y + 0.3, at.z, 16, 0.3, 0.2, 0.3, 0.05);
+            level.playSound(null, getX(), getY(), getZ(), VoidHeartSounds.GLEANER_SNATCH, SoundSource.HOSTILE, 1, 0.9F);
+            stop();
+            bundle = null;
+        }
+
+        @Override
+        public void stop()
+        {
+            if (bundle != null)
+                net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTides.release(bundle, Gleaner.this);
+            entityData.set(DATA_RUMMAGING, false);
+            getNavigation().stop();
+            getNavigation().setRequiredPathLength(16);
+            look = GLEAN_LOOK;
         }
     }
 

@@ -47,6 +47,7 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresLanding;
 import net.voxelindustry.voidheart.common.world.shores.ShoresMooring;
 import net.voxelindustry.voidheart.common.world.shores.ShoresMuster;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPilgrim;
+import net.voxelindustry.voidheart.common.world.shores.MusterDrill;
 import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.shores.tomb.UnraisedHusk;
@@ -64,6 +65,8 @@ import net.voxelindustry.voidheart.common.content.shores.mark.PaleUrnTile;
 import net.voxelindustry.voidheart.common.content.shores.mark.AlmsBowlBlock;
 import net.voxelindustry.voidheart.common.content.shores.mark.AlmsShrines;
 import net.voxelindustry.voidheart.common.content.shores.mark.BellTolls;
+import net.voxelindustry.voidheart.common.content.shores.natives.GullFlocks;
+import net.voxelindustry.voidheart.common.world.shores.GullFlight;
 import net.voxelindustry.voidheart.common.content.shores.mark.GreatBellTile;
 import net.voxelindustry.voidheart.common.content.shores.mark.WeepingTarns;
 import net.voxelindustry.voidheart.common.content.shores.ShoresWeepingEffects;
@@ -74,6 +77,7 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWeeping;
 import net.voxelindustry.voidheart.common.world.shores.ShoresWreck;
 import net.voxelindustry.voidheart.common.world.shores.ThroneSight;
+import net.voxelindustry.voidheart.common.world.shores.HauledWorld;
 import net.voxelindustry.voidheart.common.world.shores.ThroneVision;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
@@ -118,7 +122,12 @@ final class ShoresCommands
                 .then(place("muster", Place.MUSTER)
                         .then(literal("mend").executes(context -> mend(context, -1))
                                 .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
-                                        .executes(context -> mend(context, IntegerArgumentType.getInteger(context, "dominion"))))))
+                                        .executes(context -> mend(context, IntegerArgumentType.getInteger(context, "dominion")))))
+                        .then(literal("drill").executes(context -> drill(context, -1))
+                                .then(literal("calm").then(argument("minutes", IntegerArgumentType.integer(0))
+                                        .executes(context -> calmDrills(context, IntegerArgumentType.getInteger(context, "minutes")))))
+                                .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                                        .executes(context -> drill(context, IntegerArgumentType.getInteger(context, "dominion"))))))
                 .then(place("kiln", Place.KILN))
                 .then(place("army", Place.ARMY))
                 .then(place("pen", Place.PEN))
@@ -138,6 +147,12 @@ final class ShoresCommands
                 .then(mooring())
                 .then(tomb())
                 .then(mark())
+                .then(flock())
+                .then(flotsam())
+                .then(border())
+                .then(survey())
+                .then(islet())
+                .then(dredge())
                 .then(coffle())
                 .then(tide())
                 .then(literal("sight").executes(context -> sight(context, -1))
@@ -155,6 +170,13 @@ final class ShoresCommands
                         .then(argument("percent", IntegerArgumentType.integer(0, 100))
                                 .executes(context -> fret(context, IntegerArgumentType.getInteger(context, "percent"))))
                         .then(literal("stop").executes(context -> fret(context, -1))))
+                .then(literal("haul").executes(context -> haul(context, 0, -1))
+                        .then(argument("percent", IntegerArgumentType.integer(0, 100))
+                                .executes(context -> haul(context, IntegerArgumentType.getInteger(context, "percent"), -1))
+                                .then(argument("world", IntegerArgumentType.integer(0, HauledWorld.WORLDS - 1))
+                                        .executes(context -> haul(context, IntegerArgumentType.getInteger(context, "percent"),
+                                                IntegerArgumentType.getInteger(context, "world")))))
+                        .then(literal("stop").executes(context -> haul(context, -1, -1))))
                 .then(literal("vision").executes(context -> vision(context, true))
                         .then(literal("stop").executes(context -> vision(context, false))))
                 .then(pilgrim())
@@ -216,6 +238,34 @@ final class ShoresCommands
         return 1;
     }
 
+    /**
+     * Shifts the clock of the world hauled in on the horizon for review, so one stands a share of the way through its haul now, of a given world or the
+     * one its haul falls to, or ends the one showing.
+     */
+    private static int haul(CommandContext<CommandSourceStack> context, int percent, int world)
+    {
+        var server = context.getSource().getServer();
+        var level = VoidShores.level(server);
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        long now = level.getGameTime();
+        long age = percent < 0 ? HauledWorld.LENGTH : Math.min(HauledWorld.LENGTH - 1, (long) HauledWorld.LENGTH * percent / 100);
+        var clocks = ShoresClocks.get(server);
+        clocks.setHaul(server, world < 0 ? HauledWorld.shiftTo(now, age) : HauledWorld.shiftTo(now, age, world));
+        if (percent < 0)
+            context.getSource().sendSuccess(() -> Component.literal("The world on the horizon fades"), true);
+        else
+        {
+            var pose = clocks.times(server).hauled(now);
+            context.getSource().sendSuccess(() -> Component.literal("A world is hauled in on the horizon, " + percent + "% of the way, world "
+                    + (pose == null ? "none" : pose.world()) + (pose == null ? "" : String.format(" at %.1f degrees", pose.bearing()))), true);
+        }
+        return 1;
+    }
+
     private static int dominionOf(ServerPlayer player, ServerLevel level)
     {
         return player.level() == level ? VoidShores.dominionAt(player.getBlockX()) : 0;
@@ -244,6 +294,40 @@ final class ShoresCommands
         }
         context.getSource().sendSuccess(() -> Component.literal("Dominion " + dominion + "'s muster is mended, " + placed + " captives and crucibles put back"),
                 true);
+        return 1;
+    }
+
+    /** Has a dominion's drums call its muster's drill now. */
+    private static int drill(CommandContext<CommandSourceStack> context, int asked) throws CommandSyntaxException
+    {
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        int dominion = asked >= 0 ? asked : dominionOf(context.getSource().getPlayerOrException(), level);
+        if (dominion < 0 || ShoresPlan.of(level.getSeed()).army(dominion) == null)
+        {
+            context.getSource().sendFailure(Component.literal("No muster drills there"));
+            return 0;
+        }
+        net.voxelindustry.voidheart.common.content.shores.army.MusterStirring.drillNow(level, dominion);
+        context.getSource().sendSuccess(() -> Component.literal("Dominion " + dominion + "'s drums call its drill, " + MusterDrill.LENGTH / 20 + " s long"), true);
+        return 1;
+    }
+
+    /** Holds every muster off its drill for a while. */
+    private static int calmDrills(CommandContext<CommandSourceStack> context, int minutes)
+    {
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        net.voxelindustry.voidheart.common.content.shores.army.MusterStirring.calm(level, minutes * 60 * 20);
+        context.getSource().sendSuccess(() -> Component.literal("Every muster holds off its drill for " + minutes + " minutes"), true);
         return 1;
     }
 
@@ -1120,6 +1204,465 @@ final class ShoresCommands
         }
         context.getSource().sendSuccess(() -> Component.literal(lines.toString()), false);
         return tombs.size();
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> flock()
+    {
+        return literal("flock")
+                .executes(context -> goToFlock(context, -1))
+                .then(argument("dominion", IntegerArgumentType.integer(0, ShoresLanding.DOMINIONS - 1))
+                        .executes(context -> goToFlock(context, IntegerArgumentType.getInteger(context, "dominion"))))
+                .then(literal("startle").executes(ShoresCommands::startleFlock))
+                .then(literal("settle").executes(ShoresCommands::settleFlocks))
+                .then(literal("where").executes(ShoresCommands::whereFlocks));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> survey()
+    {
+        return literal("survey").executes(context -> toSurvey(context, -1))
+                .then(argument("mark", IntegerArgumentType.integer(0)).executes(context -> toSurvey(context, IntegerArgumentType.getInteger(context, "mark"))));
+    }
+
+    /** Onto the sealed dominion's landing facing the survey's first cairn, or beside one of its marks facing it. */
+    private static int toSurvey(CommandContext<CommandSourceStack> context, int index) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+            return 0;
+        var survey = ShoresPlan.of(level.getSeed()).survey();
+        var marks = survey.marks();
+        if (index < 0)
+        {
+            VoidShores.arrive(player, ShoresLanding.SEALED);
+            context.getSource().sendSuccess(() -> Component.literal("On the sealed landing; the survey runs " + marks.size() + " marks to the camp"), true);
+            return 1;
+        }
+        if (index >= marks.size())
+        {
+            context.getSource().sendFailure(Component.literal("The survey has only " + marks.size() + " marks"));
+            return 0;
+        }
+        var mark = marks.get(index);
+        level.getChunk(mark.x() >> 4, mark.z() >> 4);
+        // Two blocks east of it, looking west at it
+        int x = mark.x() + 2;
+        int top = ShoresTerrain.writtenTop(ShoresPlan.of(level.getSeed()), x, mark.z());
+        TeleportUtil.teleport(player, level, new Vec3(x + 0.5, top + 1, mark.z() + 0.5), 90, 10);
+        context.getSource().sendSuccess(() -> Component.literal("Beside the survey's " + (mark.cairn() ? "cairn" : "stake") + " " + index + " of " + marks.size()
+                                                                 + " at " + mark.x() + " " + mark.y() + " " + mark.z()), true);
+        return 1;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> islet()
+    {
+        return literal("islet")
+                .then(literal("west").executes(context -> toIslet(context, true, false))
+                        .then(literal("top").executes(context -> toIslet(context, true, true))))
+                .then(literal("east").executes(context -> toIslet(context, false, false))
+                        .then(literal("top").executes(context -> toIslet(context, false, true))));
+    }
+
+    /** Before the door of the snapped tower on the last islet off one end, or on its top looking down its chain. */
+    private static int toIslet(CommandContext<CommandSourceStack> context, boolean west, boolean top) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+            return 0;
+        var tower = ShoresPlan.of(level.getSeed()).isletTower(west);
+        if (tower == null)
+        {
+            context.getSource().sendFailure(Component.literal("No islet off the " + (west ? "west" : "east") + " end holds a tower"));
+            return 0;
+        }
+        var mooring = tower.mooring();
+        level.getChunk(mooring.x() >> 4, -mooring.south() >> 4);
+        if (top)
+            TeleportUtil.teleport(player, level, new Vec3(mooring.x() + 0.5, mooring.deck(), mooring.chain().firstZ() - 0.5), 0, 30);
+        else
+        {
+            int[] door = mooring.door();
+            TeleportUtil.teleport(player, level, new Vec3(door[0] + 0.5, door[1], door[2] - 2.5), 0, 0);
+        }
+        context.getSource().sendSuccess(() -> Component.literal("At the snapped tower off the " + (west ? "west" : "east") + " end, at " + mooring.x() + " "
+                                                                 + -mooring.south()), true);
+        return 1;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> dredge()
+    {
+        return literal("dredge").executes(context -> toDredge(context, false))
+                .then(literal("chain").executes(context -> toDredge(context, true)))
+                .then(literal("forget").executes(context ->
+                {
+                    net.voxelindustry.voidheart.common.content.shores.dredge.Dredging.forget();
+                    context.getSource().sendSuccess(() -> Component.literal("Every stretch of the drift gives again"), true);
+                    return 1;
+                }));
+    }
+
+    /**
+     * To the strand's last row of land in the dominion the player stands in, facing out over the sea, or onto the first of its moorings' chains holding a
+     * world, out over the sea; and a grapnel to dredge with, for whoever holds none.
+     */
+    private static int toDredge(CommandContext<CommandSourceStack> context, boolean chain) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+            return 0;
+        var plan = ShoresPlan.of(level.getSeed());
+        int dominion = player.level() == level ? Math.max(0, VoidShores.dominionAt(player.getBlockX())) : ShoresLanding.SEALED;
+        Vec3 at = null;
+        if (chain)
+        {
+            for (var mooring : plan.moorings(dominion).moorings())
+            {
+                var links = mooring.chain();
+                for (int cell = 0; cell < links.cells() && at == null; cell++)
+                {
+                    int z = links.firstZ() + cell;
+                    if (mooring.world() != null && ShoresTerrain.top(plan, links.x(), z) == ShoresTerrain.NONE)
+                    {
+                        int out = Math.min(cell + 4, links.cells() - 1);
+                        at = new Vec3(links.x() + 0.5, links.halves(out) / 2.0 + 0.05, links.firstZ() + out + 0.5);
+                    }
+                }
+                if (at != null)
+                    break;
+            }
+        }
+        else
+        {
+            int x = VoidShores.landing(dominion).getX() + 24;
+            for (int inland = -16; inland < 40 && at == null; inland++)
+            {
+                if (ShoresTerrain.top(plan, x, -inland) != ShoresTerrain.NONE)
+                    at = new Vec3(x + 0.5, ShoresTerrain.writtenTop(plan, x, -inland) + 1, -inland + 0.5);
+            }
+        }
+        if (at == null)
+        {
+            context.getSource().sendFailure(Component.literal("Found nowhere to dredge from in dominion " + dominion));
+            return 0;
+        }
+        level.getChunk(BlockPos.containing(at));
+        TeleportUtil.teleport(player, level, at, 0, 30);
+        boolean holds = player.getInventory().contains(stack -> stack.is(net.voxelindustry.voidheart.common.setup.VoidHeartItems.GRAPNEL));
+        if (!holds)
+            player.getInventory().add(new net.minecraft.world.item.ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartItems.GRAPNEL));
+        var where = at;
+        context.getSource().sendSuccess(() -> Component.literal((chain ? "On a mooring's chain" : "At the strand's edge") + " over the sea at "
+                                                                 + (int) where.x + " " + (int) where.y + " " + (int) where.z), true);
+        return 1;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> border()
+    {
+        return literal("border").executes(context -> toBorder(context, -1))
+                .then(argument("border", IntegerArgumentType.integer(1, ShoresLanding.DOMINIONS - 1))
+                        .executes(context -> toBorder(context, IntegerArgumentType.getInteger(context, "border"))))
+                .then(literal("where").executes(ShoresCommands::whereBorder))
+                .then(literal("pay").executes(context -> tollBorder(context, true)))
+                .then(literal("refuse").executes(context -> tollBorder(context, false)))
+                .then(literal("forget").executes(context ->
+                {
+                    net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds.forget(context.getSource().getPlayerOrException());
+                    context.getSource().sendSuccess(() -> Component.literal("Every hold has forgotten what you paid and refused"), true);
+                    return 1;
+                }));
+    }
+
+    /**
+     * Stands the caller on the track west of a border's crossing, the nearest one's with no border given: before a hold's gate, two blocks out from its
+     * Taken, or at the foot of a span's west approach, facing east along it.
+     */
+    private static int toBorder(CommandContext<CommandSourceStack> context, int border) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+            return 0;
+        if (border < 0)
+            border = Math.clamp(net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds.borderNear(player.level() == level ? player.getX() : 0), 1,
+                    ShoresLanding.DOMINIONS - 1);
+        var plan = ShoresPlan.of(level.getSeed());
+        var crossing = plan.crossing(border);
+        int x, z;
+        if (crossing instanceof net.voxelindustry.voidheart.common.world.shores.ShoresHold hold)
+        {
+            x = hold.wall() - 8;
+            z = -hold.pass();
+        }
+        else if (crossing instanceof net.voxelindustry.voidheart.common.world.shores.ShoresBridge bridge)
+        {
+            x = bridge.west() - net.voxelindustry.voidheart.common.world.shores.ShoresBridge.APPROACH;
+            z = -bridge.pass();
+        }
+        else
+        {
+            int line = ShoresTerrain.WEST + border * VoidShores.DOMINION_WIDTH;
+            int at = border;
+            context.getSource().sendFailure(Component.literal("Nothing crosses border " + at + " at " + line));
+            return 0;
+        }
+        level.getChunk(x >> 4, z >> 4);
+        int top = ShoresTerrain.writtenTop(plan, x, z);
+        TeleportUtil.teleport(player, level, new Vec3(x + 0.5, top + 1, z + 0.5), -90, 0);
+        String what = crossing instanceof net.voxelindustry.voidheart.common.world.shores.ShoresHold ? "hold" : "span";
+        int at = border;
+        context.getSource().sendSuccess(() -> Component.literal("Before the " + what + " on border " + at + ", facing east"), true);
+        return 1;
+    }
+
+    private static int whereBorder(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null || player.level() != level)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return 0;
+        }
+        int border = net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds.borderNear(player.getX());
+        var crossing = ShoresPlan.of(level.getSeed()).crossing(border);
+        String line;
+        if (crossing instanceof net.voxelindustry.voidheart.common.world.shores.ShoresHold hold)
+        {
+            boolean passes = net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds.passes(level, player, border);
+            boolean refused = net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds.refused(level, player, border);
+            line = "Hold on border " + border + ": wall at x " + hold.wall() + ", gate at z " + -hold.pass() + " floor " + hold.floor() + ", tower "
+                   + (hold.towerInland() ? "inland" : "seaward") + " base " + hold.base() + ", toll box at " + java.util.Arrays.toString(hold.tollBox())
+                   + "; you " + (passes ? "may pass" : refused ? "are refused" : "haven't paid") + (hold.atGate(player.getX(), player.getZ()) ? ", at its gate" : "");
+        }
+        else if (crossing instanceof net.voxelindustry.voidheart.common.world.shores.ShoresBridge bridge)
+            line = "Span on border " + border + ": deck " + bridge.deck() + " from x " + bridge.west() + " to " + bridge.east() + " at z " + -bridge.pass() + ", "
+                   + bridge.arches() + " arches";
+        else
+            line = "Nothing crosses border " + border;
+        String said = line;
+        context.getSource().sendSuccess(() -> Component.literal(said), false);
+        return 1;
+    }
+
+    /** Pays the nearest hold's toll for the caller, or has it refuse them. */
+    private static int tollBorder(CommandContext<CommandSourceStack> context, boolean pay) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null || player.level() != level)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return 0;
+        }
+        int border = net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds.borderNear(player.getX());
+        if (pay)
+            net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds.pay(level, player, border);
+        else
+            net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds.refuse(level, player, border);
+        context.getSource().sendSuccess(() -> Component.literal((pay ? "Paid the toll at border " : "Refused at border ") + border), true);
+        return 1;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> flotsam()
+    {
+        var shape = literal("flotsam").executes(ShoresCommands::washFlotsam)
+                .then(literal("crate").executes(context -> layFlotsam(context, net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin.OVERWORLD)))
+                .then(literal("case").executes(context -> layFlotsam(context, net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin.DAEDALUS)))
+                .then(literal("where").executes(ShoresCommands::whereFlotsam))
+                .then(literal("crumble").executes(context -> flotsamEach(context, true)))
+                .then(literal("dry").executes(context -> flotsamEach(context, false)))
+                .then(literal("forget").executes(context ->
+                {
+                    net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTides.forget();
+                    context.getSource().sendSuccess(() -> Component.literal("The falling tide will wash up near everyone again"), true);
+                    return 1;
+                }));
+        var bundle = literal("bundle").executes(context -> layFlotsam(context, null));
+        for (var theme : net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme.values())
+        {
+            var origin = net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin.valueOf(theme.name());
+            bundle.then(literal(theme.name().toLowerCase(java.util.Locale.ROOT)).executes(context -> layFlotsam(context, origin)));
+        }
+        return shape.then(bundle);
+    }
+
+    /** Washes up what a falling tide would leave near the caller, all at once whatever the tide, past the dominion's cap. */
+    private static int washFlotsam(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null || player.level() != level)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return 0;
+        }
+        int laid = net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTides.washNow(level, player.getBlockX());
+        context.getSource().sendSuccess(() -> Component.literal("The tide left " + laid + " near " + player.getBlockX()), true);
+        return laid;
+    }
+
+    /** Lays one bundle of a world, or a dungeon's picked at random, on the ground two blocks before the caller. */
+    private static int layFlotsam(CommandContext<CommandSourceStack> context,
+            net.voxelindustry.voidheart.common.content.shores.army.@org.jspecify.annotations.Nullable TakenOrigin origin) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null || player.level() != level)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return 0;
+        }
+        var themes = net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme.values();
+        var world = origin != null ? origin
+                : net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin.valueOf(themes[level.getRandom().nextInt(themes.length)].name());
+        var ahead = player.blockPosition().relative(player.getDirection(), 2);
+        var at = new BlockPos(ahead.getX(), level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, ahead.getX(), ahead.getZ()),
+                ahead.getZ());
+        var pos = net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTides.layNow(level, at, world);
+        context.getSource().sendSuccess(() -> Component.literal("Laid a " + world.name().toLowerCase(java.util.Locale.ROOT) + " bundle at " + pos.getX() + " "
+                                                                + pos.getY() + " " + pos.getZ()), true);
+        return 1;
+    }
+
+    /** Lists the bundles lying loaded, opened or not. */
+    private static int whereFlotsam(CommandContext<CommandSourceStack> context)
+    {
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        var lying = net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTides.lying();
+        var text = new StringBuilder(lying.size() + " unopened bundles lying loaded");
+        for (var pos : lying)
+            text.append("\n").append(pos.getX()).append(' ').append(pos.getY()).append(' ').append(pos.getZ());
+        context.getSource().sendSuccess(() -> Component.literal(text.toString()), false);
+        return lying.size();
+    }
+
+    /** Crumbles, or dries, every bundle lying loaded within 96 blocks of the caller. */
+    private static int flotsamEach(CommandContext<CommandSourceStack> context, boolean crumble) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null || player.level() != level)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return 0;
+        }
+        int count = net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTides.each(level, player.blockPosition(), 96, crumble);
+        context.getSource().sendSuccess(() -> Component.literal((crumble ? "Crumbled " : "Dried ") + count + " bundles"), true);
+        return count;
+    }
+
+    /** How far inland of a flock's perch the player is stood to watch it against the sea, outside its startling reach. */
+    private static final int FLOCK_STAND = 14;
+
+    /** Stands the player on the strand inland of the nearest resting flock in their dominion, or the first of a dominion's, looking at it. */
+    private static int goToFlock(CommandContext<CommandSourceStack> context, int asked) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null)
+        {
+            context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
+            return 0;
+        }
+        boolean onShores = player.level() == level;
+        int dominion = asked >= 0 ? asked : onShores ? ShoresTerrain.dominionNear(player.getBlockX()) : 0;
+        long now = level.getGameTime();
+        int index = onShores && asked < 0 ? GullFlocks.nearestResting(level, dominion, player.getX(), player.getZ(), now) : -1;
+        var flights = GullFlocks.flocks(level, dominion);
+        if (index < 0)
+        {
+            for (int each = 0; each < flights.length && index < 0; each++)
+                if (flights[each].resting(now))
+                    index = each;
+        }
+        if (index < 0)
+        {
+            context.getSource().sendFailure(Component.literal("Dominion " + dominion + " has no flock resting"));
+            return 0;
+        }
+        var flight = flights[index];
+        var plan = ShoresPlan.of(level.getSeed());
+        int standZ = flight.toZ() - FLOCK_STAND;
+        int ground = ShoresTerrain.surface(plan, flight.toX(), standZ);
+        double y = ground == ShoresTerrain.NONE ? flight.toY() : ground + 1;
+        TeleportUtil.teleport(player, level, new Vec3(flight.toX() + 0.5, y, standZ + 0.5), 0, 10);
+        ShoresConnections.forget(player);
+        int shown = index;
+        context.getSource().sendSuccess(() -> Component.literal("Flock " + shown + " of dominion " + dominion + ", " + flight.birds() + " birds, resting at "
+                                                                + flight.toX() + " " + flight.toY() + " " + flight.toZ()), false);
+        return 1;
+    }
+
+    /** Startles the resting flock nearest the caller, as a sprint near it would: it rises and its throne hears where. */
+    private static int startleFlock(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null || player.level() != level)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return 0;
+        }
+        int dominion = ShoresTerrain.dominionNear(player.getBlockX());
+        long now = level.getGameTime();
+        int index = GullFlocks.nearestResting(level, dominion, player.getX(), player.getZ(), now);
+        if (index < 0)
+        {
+            context.getSource().sendFailure(Component.literal("No flock rests in dominion " + dominion));
+            return 0;
+        }
+        GullFlocks.startle(level, dominion, index, now);
+        var flight = GullFlocks.flocks(level, dominion)[index];
+        context.getSource().sendSuccess(() -> Component.literal("Startled flock " + index + "; it settles at " + flight.toX() + " " + flight.toY() + " "
+                                                                + flight.toZ() + " in " + (flight.landed() - now) / 20 + " s"), true);
+        return 1;
+    }
+
+    /** Sets every flock of the caller's dominion back on its first perch at once. */
+    private static int settleFlocks(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null || player.level() != level)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return 0;
+        }
+        int dominion = ShoresTerrain.dominionNear(player.getBlockX());
+        GullFlocks.settle(level, dominion);
+        context.getSource().sendSuccess(() -> Component.literal("Every flock of dominion " + dominion + " rests on its first perch"), true);
+        return 1;
+    }
+
+    /** Lists where each flock of the caller's dominion rests or flies. */
+    private static int whereFlocks(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        var level = VoidShores.level(context.getSource().getServer());
+        if (level == null || player.level() != level)
+        {
+            context.getSource().sendFailure(Component.literal("Not on the Shores"));
+            return 0;
+        }
+        int dominion = ShoresTerrain.dominionNear(player.getBlockX());
+        long now = level.getGameTime();
+        var flights = GullFlocks.flocks(level, dominion);
+        var lines = new StringBuilder("Dominion " + dominion + "'s flocks:");
+        for (int index = 0; index < flights.length; index++)
+        {
+            GullFlight.Flight flight = flights[index];
+            lines.append("\n ").append(index).append(": ").append(flight.birds()).append(" birds ")
+                    .append(flight.resting(now) ? "resting at " : "flying to ").append(flight.toX()).append(' ').append(flight.toY()).append(' ').append(flight.toZ());
+        }
+        context.getSource().sendSuccess(() -> Component.literal(lines.toString()), false);
+        return flights.length;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> mark()

@@ -9435,6 +9435,135 @@
       }
     ]
   },
+  "ambient.shores.gulls.scatter": {
+    "subtitle": "subtitles.voidheart.ambient.shores.gulls.scatter",
+    "sounds": [
+      {
+        "name": "minecraft:entity.bat.takeoff",
+        "type": "event",
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:entity.parrot.fly",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "ambient.shores.gulls.cry": {
+    "subtitle": "subtitles.voidheart.ambient.shores.gulls.cry",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.screech",
+        "type": "event",
+        "pitch": 1.55,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:entity.fox.screech",
+        "type": "event",
+        "pitch": 1.75,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ambient.shores.gulls.chatter": {
+    "subtitle": "subtitles.voidheart.ambient.shores.gulls.chatter",
+    "sounds": [
+      {
+        "name": "minecraft:entity.parrot.ambient",
+        "type": "event",
+        "pitch": 1.35,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:entity.chicken.ambient",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 0.3
+      }
+    ]
+  },
+  "ambient.shores.muster.drum": {
+    "subtitle": "subtitles.voidheart.ambient.shores.muster.drum",
+    "sounds": [
+      {
+        "name": "minecraft:note/bd",
+        "type": "file",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:note/bd",
+        "type": "file",
+        "pitch": 0.62,
+        "volume": 0.9
+      }
+    ]
+  },
+  "ambient.shores.muster.stamp": {
+    "subtitle": "subtitles.voidheart.ambient.shores.muster.stamp",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.9
+      }
+    ]
+  },
+  "ambient.shores.muster.present": {
+    "subtitle": "subtitles.voidheart.ambient.shores.muster.present",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_iron",
+        "type": "event",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:item.armor.equip_netherite",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.8
+      }
+    ]
+  },
+  "ambient.shores.muster.pen": {
+    "subtitle": "subtitles.voidheart.ambient.shores.muster.pen",
+    "sounds": [
+      {
+        "name": "minecraft:entity.villager.ambient",
+        "type": "event",
+        "pitch": 0.65,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:entity.wandering_trader.ambient",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.4
+      }
+    ]
+  },
+  "block.kiln_crucible.roar": {
+    "subtitle": "subtitles.voidheart.block.kiln_crucible.roar",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.ambient",
+        "type": "event",
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:block.blastfurnace.fire_crackle",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
   "entity.precentor.cue": {
     "subtitle": "subtitles.voidheart.entity.precentor.cue",
     "sounds": [

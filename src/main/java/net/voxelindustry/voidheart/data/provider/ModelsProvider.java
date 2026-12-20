@@ -1213,6 +1213,7 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.SALVAGED_PLATING, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.BREAKER_FUSE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.JAMMING_SPOOL, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.GRAPNEL, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_PLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_UPGRADE_SMITHING_TEMPLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.TARNISHED_SCUTE, ModelTemplates.FLAT_ITEM);

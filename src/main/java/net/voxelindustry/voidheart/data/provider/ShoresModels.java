@@ -39,6 +39,9 @@ import net.voxelindustry.voidheart.common.world.shores.MooringChain;
 import net.voxelindustry.voidheart.common.content.shores.PaleNicheBlock;
 import net.voxelindustry.voidheart.common.content.shores.PaleReliefBlock;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
+import net.voxelindustry.voidheart.common.content.shores.survey.SurveyStakeBlock;
+import net.voxelindustry.voidheart.common.content.shores.survey.SurveyCairnBlock;
+import net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamBlock;
 import net.voxelindustry.voidheart.common.content.shores.army.KilnCrucibleBlock;
 import net.voxelindustry.voidheart.common.content.shores.mark.BarqueOarBlock;
 import net.voxelindustry.voidheart.common.content.shores.mark.PaleUrnBlock;
@@ -108,6 +111,9 @@ final class ShoresModels
         weepingMenhir(generator);
         varied(generator, ShoresContent.TARN_CRUST, "tarn_crust", 10, 8, 4, 2);
         paleUrn(generator);
+        flotsam(generator);
+        tollBox(generator);
+        survey(generator);
         barqueOar(generator);
         lampPost(generator);
         avenueLamp(generator);
@@ -705,6 +711,306 @@ final class ShoresModels
                 .select(false, BlockModelGenerators.plainVariant(shut))
                 .select(true, BlockModelGenerators.plainVariant(open))));
         generator.registerSimpleItemModel(block, shut);
+    }
+
+    /**
+     * What the tide leaves on the strand, each shape dry and wet, its long side across the facing it was left at: an overworld's plank crate with two
+     * ropes round it, a Daedalus case with two steel bands and a handle, and a dungeon's sack netted over its cloth, which is dyed by its theme
+     * (tint 0) and tied at the neck. Each sits a pixel sunk in the ash. The textures come from {@code .claude/tools/shores_flotsam.lua}.
+     */
+    private static void flotsam(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.FLOTSAM;
+        var models = new java.util.EnumMap<FlotsamBlock.Shape, Identifier[]>(FlotsamBlock.Shape.class);
+        for (var shape : FlotsamBlock.Shape.values())
+        {
+            var dry = ModelLocationUtils.getModelLocation(block, "_" + shape.getSerializedName());
+            var wet = ModelLocationUtils.getModelLocation(block, "_" + shape.getSerializedName() + "_wet");
+            generator.modelOutput.accept(dry, () -> flotsamModel(shape, ""));
+            generator.modelOutput.accept(wet, () -> flotsamModel(shape, "_wet"));
+            models.put(shape, new Identifier[] { dry, wet });
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(PropertyDispatch.initial(FlotsamBlock.SHAPE, FlotsamBlock.FRESH,
+                FlotsamBlock.FACING).generate((shape, fresh, facing) -> turned(models.get(shape)[fresh ? 1 : 0], facing))));
+        generator.registerSimpleItemModel(block, models.get(FlotsamBlock.Shape.CRATE)[0]);
+    }
+
+    /** A border hold's toll box: a stone of the post with the offering box standing out of its face, its face turned to its facing. */
+    private static void tollBox(BlockModelGenerators generator)
+    {
+        var block = ShoresContent.TOLL_BOX;
+        var model = ModelLocationUtils.getModelLocation(block);
+        generator.modelOutput.accept(model, ShoresModels::tollBoxModel);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(PropertyDispatch.initial(
+                net.voxelindustry.voidheart.common.content.shores.hold.TollBoxBlock.FACING).generate(facing -> turned(model, facing))));
+        generator.registerSimpleItemModel(block, model);
+    }
+
+    /** How far the offering box stands out of the toll box's face, and its box in pixels. */
+    private static final int[] TOLL_BOX_OUT = { 3, 3, -3, 13, 11, 0 };
+
+    /**
+     * The survey's cairn and stake, each turned the way its rag streams: the cairn's lower half its pile's first courses, its upper half the last with the
+     * rod standing out of the capstone, and the stake a lone rod. The pile takes the stones' sheet by where each face stands in its block, the rods their
+     * banded strip and the rags their sheet. The textures come from {@code .claude/tools/shores_survey.lua}.
+     */
+    private static void survey(BlockModelGenerators generator)
+    {
+        var cairn = ShoresContent.SURVEY_CAIRN;
+        var lower = ModelLocationUtils.getModelLocation(cairn, "_lower");
+        var upper = ModelLocationUtils.getModelLocation(cairn, "_upper");
+        generator.modelOutput.accept(lower, () -> surveyModel(SurveyCairnBlock.LOWER_BOXES, null, null, 0));
+        generator.modelOutput.accept(upper, () -> surveyModel(SurveyCairnBlock.UPPER_BOXES, SurveyCairnBlock.ROD, SurveyCairnBlock.RAG, 4));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(cairn).with(PropertyDispatch.initial(SurveyCairnBlock.FACING, SurveyCairnBlock.HALF)
+                .generate((facing, half) -> turned(half == DoubleBlockHalf.LOWER ? lower : upper, facing))));
+        generator.registerSimpleFlatItemModel(cairn.asItem());
+
+        var stake = ShoresContent.SURVEY_STAKE;
+        var model = ModelLocationUtils.getModelLocation(stake);
+        generator.modelOutput.accept(model, () -> surveyModel(new double[0][], SurveyStakeBlock.ROD, SurveyStakeBlock.RAG, 10));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(stake).with(PropertyDispatch.initial(SurveyStakeBlock.FACING)
+                .generate(facing -> turned(model, facing))));
+        generator.registerSimpleItemModel(stake, model);
+    }
+
+    /**
+     * @param ragU where the rag's tile starts across the rods' sheet, its tied edge on the left
+     */
+    private static JsonObject surveyModel(double[][] stones, double @org.jspecify.annotations.Nullable [] rod, double @org.jspecify.annotations.Nullable [] rag,
+                                          int ragU)
+    {
+        var elements = new JsonArray();
+        for (double[] box : stones)
+            elements.add(pieceBox(box, direction -> "#stones", true));
+        if (rod != null)
+        {
+            var faces = new JsonObject();
+            for (var direction : Direction.values())
+            {
+                var json = new JsonObject();
+                boolean end = direction.getAxis() == Direction.Axis.Y;
+                json.add("uv", end ? decimals(2, 0, 4, 2) : decimals(0, 0, 2, 16));
+                json.addProperty("texture", "#rod");
+                if (direction == Direction.DOWN && rod[1] == 0)
+                    json.addProperty("cullface", "down");
+                faces.add(direction.getSerializedName(), json);
+            }
+            var element = new JsonObject();
+            element.add("from", decimals(rod[0], rod[1], rod[2]));
+            element.add("to", decimals(rod[3], rod[4], rod[5]));
+            element.add("faces", faces);
+            elements.add(element);
+        }
+        if (rag != null)
+        {
+            // A sheet with no thickness, seen from either side: its tied edge against the rod at the south, streaming north
+            double length = rag[5] - rag[2];
+            double height = rag[4] - rag[1];
+            var faces = new JsonObject();
+            var east = new JsonObject();
+            east.add("uv", decimals(ragU, 0, ragU + length, height));
+            east.addProperty("texture", "#rod");
+            faces.add("east", east);
+            var west = new JsonObject();
+            west.add("uv", decimals(ragU + length, 0, ragU, height));
+            west.addProperty("texture", "#rod");
+            faces.add("west", west);
+            var element = new JsonObject();
+            element.add("from", decimals(rag[0], rag[1], rag[2]));
+            element.add("to", decimals(rag[3], rag[4], rag[5]));
+            element.add("faces", faces);
+            elements.add(element);
+        }
+        var model = pieceModel(elements, stones.length > 0 ? "survey_stones" : "survey_rod", "stones", "survey_stones", "rod", "survey_rod");
+        model.addProperty("ambientocclusion", false);
+        return model;
+    }
+
+    private static JsonObject tollBoxModel()
+    {
+        var textures = new JsonObject();
+        textures.addProperty("particle", MODID + ":block/shores/toll_box_face");
+        textures.addProperty("face", MODID + ":block/shores/toll_box_face");
+        textures.addProperty("stone", MODID + ":block/shores/pale_ashlar_c0_0");
+        textures.addProperty("box", MODID + ":block/shores/toll_box");
+
+        var elements = new JsonArray();
+        var stone = new JsonObject();
+        stone.add("from", vector(0, 0, 0));
+        stone.add("to", vector(16, 16, 16));
+        var stoneFaces = new JsonObject();
+        for (var face : Direction.values())
+        {
+            var json = new JsonObject();
+            json.addProperty("texture", face == Direction.NORTH ? "#face" : "#stone");
+            json.addProperty("cullface", face.getSerializedName());
+            stoneFaces.add(face.getSerializedName(), json);
+        }
+        stone.add("faces", stoneFaces);
+        elements.add(stone);
+
+        // The offering box: its front carved, its top slotted, its sides plain; it stands on nothing, so its foot shows a side's stone
+        var out = new JsonObject();
+        out.add("from", vector(TOLL_BOX_OUT[0], TOLL_BOX_OUT[1], TOLL_BOX_OUT[2]));
+        out.add("to", vector(TOLL_BOX_OUT[3], TOLL_BOX_OUT[4], TOLL_BOX_OUT[5]));
+        var outFaces = new JsonObject();
+        outFaces.add("north", tollFace(3, 5, 13, 13));
+        outFaces.add("up", tollFace(3, 0, 13, 3));
+        outFaces.add("down", tollFace(3, 10, 13, 13));
+        outFaces.add("east", tollFace(0, 5, 3, 13));
+        outFaces.add("west", tollFace(0, 5, 3, 13));
+        out.add("faces", outFaces);
+        elements.add(out);
+
+        var model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
+    }
+
+    private static JsonObject tollFace(int u0, int v0, int u1, int v1)
+    {
+        var json = new JsonObject();
+        json.addProperty("texture", "#box");
+        json.add("uv", vector(u0, v0, u1, v1));
+        return json;
+    }
+
+    /** A crate's boxes, from and to in pixels: its body, then its two ropes. */
+    private static final double[][] CRATE_BOXES  = {
+            { 2, -1, 3, 14, 10, 13 },
+            { 4.5, -1, 2.8, 5.5, 10.2, 13.2 },
+            { 10.5, -1, 2.8, 11.5, 10.2, 13.2 } };
+    /** A case's boxes: its body, its two bands and its handle's posts and grip. */
+    private static final double[][] CASE_BOXES   = {
+            { 1, -1, 4, 15, 7, 12 },
+            { 3.5, -1, 3.8, 4.5, 7.2, 12.2 },
+            { 11.5, -1, 3.8, 12.5, 7.2, 12.2 },
+            { 6, 7, 7.5, 7, 8.5, 8.5 },
+            { 9, 7, 7.5, 10, 8.5, 8.5 },
+            { 7, 7.5, 7.5, 9, 8.5, 8.5 } };
+    /** A sack's boxes: its belly, its shoulders, its neck and the tuft of its tied mouth; then the cord round its neck. */
+    private static final double[][] BUNDLE_BOXES = {
+            { 3, -1, 3, 13, 6, 13 },
+            { 4, 6, 4, 12, 9, 12 },
+            { 6, 9, 6, 10, 11, 10 },
+            { 6.5, 11, 6.5, 9.5, 12.5, 9.5 },
+            { 5.8, 9.4, 5.8, 10.2, 10.4, 10.2 } };
+    /** How far the net stands off the sack's cloth, so the two never share a plane, and the glints off whatever they lie on. */
+    private static final double     NET_OFF      = 0.15;
+    private static final double     GLINT_OFF    = 0.08;
+    /** How bright a wet bundle's glints are, whatever the light round it. */
+    private static final int        GLINT_LIGHT  = 10;
+
+    private static JsonObject flotsamModel(FlotsamBlock.Shape shape, String wet)
+    {
+        var textures = new JsonObject();
+        var elements = new JsonArray();
+        String particle;
+        switch (shape)
+        {
+            case CRATE ->
+            {
+                particle = "flotsam_crate_side";
+                for (var name : List.of("side", "end", "top", "rope"))
+                    textures.addProperty(name, MODID + ":block/shores/flotsam_crate_" + name + wet);
+                elements.add(flotsamBox(CRATE_BOXES[0], direction -> direction.getAxis() == Direction.Axis.Z ? "#side"
+                        : direction.getAxis() == Direction.Axis.X ? "#end" : direction == Direction.UP ? "#top" : null, false));
+                for (int rope = 1; rope < CRATE_BOXES.length; rope++)
+                    elements.add(flotsamBox(CRATE_BOXES[rope], direction -> direction == Direction.DOWN ? null : "#rope", false));
+            }
+            case CASE ->
+            {
+                particle = "flotsam_case_side";
+                for (var name : List.of("side", "end", "top", "band"))
+                    textures.addProperty(name, MODID + ":block/shores/flotsam_case_" + name + wet);
+                elements.add(flotsamBox(CASE_BOXES[0], direction -> direction.getAxis() == Direction.Axis.Z ? "#side"
+                        : direction.getAxis() == Direction.Axis.X ? "#end" : direction == Direction.UP ? "#top" : null, false));
+                for (int band = 1; band < CASE_BOXES.length; band++)
+                    elements.add(flotsamBox(CASE_BOXES[band], direction -> direction == Direction.DOWN ? null : "#band", false));
+            }
+            default ->
+            {
+                particle = "flotsam_bundle_cloth";
+                textures.addProperty("cloth", MODID + ":block/shores/flotsam_bundle_cloth" + wet);
+                textures.addProperty("net", MODID + ":block/shores/flotsam_bundle_net" + wet);
+                textures.addProperty("cord", MODID + ":block/shores/flotsam_crate_rope" + wet);
+                for (int box = 0; box < 3; box++)
+                    elements.add(flotsamBox(BUNDLE_BOXES[box], direction -> direction == Direction.DOWN ? null : "#cloth", true));
+                // The tuft of its tied mouth, turned off the sack's square
+                var tuft = flotsamBox(BUNDLE_BOXES[3], direction -> direction == Direction.DOWN ? null : "#cloth", true);
+                var turn = new JsonObject();
+                turn.add("origin", decimals(8, 11, 8));
+                turn.addProperty("axis", "y");
+                turn.addProperty("angle", 45);
+                tuft.add("rotation", turn);
+                elements.add(tuft);
+                // The net over its belly and shoulders, its own faces only where the cloth under it shows
+                for (int box = 0; box < 2; box++)
+                {
+                    double[] cloth = BUNDLE_BOXES[box];
+                    double[] net = { cloth[0] - NET_OFF, cloth[1], cloth[2] - NET_OFF, cloth[3] + NET_OFF, cloth[4] + NET_OFF, cloth[5] + NET_OFF };
+                    boolean top = box == 1;
+                    elements.add(flotsamBox(net, direction -> direction == Direction.DOWN || direction == Direction.UP && !top ? null : "#net", false));
+                }
+                elements.add(flotsamBox(BUNDLE_BOXES[4], direction -> direction.getAxis().isVertical() ? null : "#cord", false));
+            }
+        }
+        // Wet, the starlight of the nothing glints on it, lit whatever the light round it
+        if (!wet.isEmpty())
+        {
+            textures.addProperty("glints", MODID + ":block/shores/flotsam_glints");
+            double off = shape == FlotsamBlock.Shape.BUNDLE ? NET_OFF + GLINT_OFF : GLINT_OFF;
+            double[] body = switch (shape)
+            {
+                case CRATE -> CRATE_BOXES[0];
+                case CASE -> CASE_BOXES[0];
+                case BUNDLE -> BUNDLE_BOXES[0];
+            };
+            double[] over = { body[0] - off, body[1], body[2] - off, body[3] + off, body[4] + off, body[5] + off };
+            var glints = flotsamBox(over, direction -> direction == Direction.DOWN || shape == FlotsamBlock.Shape.BUNDLE && direction == Direction.UP ? null
+                    : "#glints", false);
+            glints.addProperty("shade", false);
+            glints.addProperty("light_emission", GLINT_LIGHT);
+            elements.add(glints);
+        }
+        textures.addProperty("particle", MODID + ":block/shores/" + particle + wet);
+        var model = new JsonObject();
+        model.addProperty("parent", "minecraft:block/block");
+        model.add("textures", textures);
+        model.add("elements", elements);
+        return model;
+    }
+
+    /**
+     * A box of flotsam, each side's picture taken from the middle of its sheet's width at the rows its height stands at, the sheet's foot a pixel under
+     * the block where the boxes sink, so the salt and soaking at a sheet's foot only show low down; a top's is taken from its sheet's middle.
+     */
+    private static JsonObject flotsamBox(double[] box, java.util.function.Function<Direction, String> texture, boolean tinted)
+    {
+        var faces = new JsonObject();
+        for (var direction : Direction.values())
+        {
+            var name = texture.apply(direction);
+            if (name == null)
+                continue;
+            double wide = direction.getAxis() == Direction.Axis.X ? box[5] - box[2] : box[3] - box[0];
+            double tall = direction.getAxis().isVertical() ? box[5] - box[2] : box[4] - box[1];
+            var json = new JsonObject();
+            json.addProperty("texture", name);
+            json.add("uv", direction.getAxis().isVertical()
+                    ? decimals(8 - wide / 2, 8 - tall / 2, 8 + wide / 2, 8 + tall / 2)
+                    : decimals(8 - wide / 2, 15 - box[4], 8 + wide / 2, 15 - box[1]));
+            if (tinted)
+                json.addProperty("tintindex", 0);
+            faces.add(direction.getSerializedName(), json);
+        }
+        var element = new JsonObject();
+        element.add("from", decimals(box[0], box[1], box[2]));
+        element.add("to", decimals(box[3], box[4], box[5]));
+        element.add("faces", faces);
+        return element;
     }
 
     /** The urn's boxes, foot to lip, each its from and to in pixels. */

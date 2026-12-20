@@ -1,0 +1,189 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "texture": "#end",
+          "uv": [
+            3.0,
+            5.0,
+            13.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#side",
+          "uv": [
+            2.0,
+            5.0,
+            14.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            2.0,
+            5.0,
+            14.0,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#top",
+          "uv": [
+            2.0,
+            3.0,
+            14.0,
+            13.0
+          ]
+        },
+        "west": {
+          "texture": "#end",
+          "uv": [
+            3.0,
+            5.0,
+            13.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        2.0,
+        -1.0,
+        3.0
+      ],
+      "to": [
+        14.0,
+        10.0,
+        13.0
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#rope",
+          "uv": [
+            2.8000000000000007,
+            4.800000000000001,
+            13.2,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#rope",
+          "uv": [
+            7.5,
+            4.800000000000001,
+            8.5,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#rope",
+          "uv": [
+            7.5,
+            4.800000000000001,
+            8.5,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#rope",
+          "uv": [
+            7.5,
+            2.8000000000000007,
+            8.5,
+            13.2
+          ]
+        },
+        "west": {
+          "texture": "#rope",
+          "uv": [
+            2.8000000000000007,
+            4.800000000000001,
+            13.2,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        4.5,
+        -1.0,
+        2.8
+      ],
+      "to": [
+        5.5,
+        10.2,
+        13.2
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#rope",
+          "uv": [
+            2.8000000000000007,
+            4.800000000000001,
+            13.2,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#rope",
+          "uv": [
+            7.5,
+            4.800000000000001,
+            8.5,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#rope",
+          "uv": [
+            7.5,
+            4.800000000000001,
+            8.5,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#rope",
+          "uv": [
+            7.5,
+            2.8000000000000007,
+            8.5,
+            13.2
+          ]
+        },
+        "west": {
+          "texture": "#rope",
+          "uv": [
+            2.8000000000000007,
+            4.800000000000001,
+            13.2,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        10.5,
+        -1.0,
+        2.8
+      ],
+      "to": [
+        11.5,
+        10.2,
+        13.2
+      ]
+    }
+  ],
+  "textures": {
+    "end": "voidheart:block/shores/flotsam_crate_end",
+    "particle": "voidheart:block/shores/flotsam_crate_side",
+    "rope": "voidheart:block/shores/flotsam_crate_rope",
+    "side": "voidheart:block/shores/flotsam_crate_side",
+    "top": "voidheart:block/shores/flotsam_crate_top"
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "variants": {
+    "facing=east,fresh=false,shape=bundle": {
+      "model": "voidheart:block/flotsam_bundle",
+      "y": 90
+    },
+    "facing=east,fresh=false,shape=case": {
+      "model": "voidheart:block/flotsam_case",
+      "y": 90
+    },
+    "facing=east,fresh=false,shape=crate": {
+      "model": "voidheart:block/flotsam_crate",
+      "y": 90
+    },
+    "facing=east,fresh=true,shape=bundle": {
+      "model": "voidheart:block/flotsam_bundle_wet",
+      "y": 90
+    },
+    "facing=east,fresh=true,shape=case": {
+      "model": "voidheart:block/flotsam_case_wet",
+      "y": 90
+    },
+    "facing=east,fresh=true,shape=crate": {
+      "model": "voidheart:block/flotsam_crate_wet",
+      "y": 90
+    },
+    "facing=north,fresh=false,shape=bundle": {
+      "model": "voidheart:block/flotsam_bundle"
+    },
+    "facing=north,fresh=false,shape=case": {
+      "model": "voidheart:block/flotsam_case"
+    },
+    "facing=north,fresh=false,shape=crate": {
+      "model": "voidheart:block/flotsam_crate"
+    },
+    "facing=north,fresh=true,shape=bundle": {
+      "model": "voidheart:block/flotsam_bundle_wet"
+    },
+    "facing=north,fresh=true,shape=case": {
+      "model": "voidheart:block/flotsam_case_wet"
+    },
+    "facing=north,fresh=true,shape=crate": {
+      "model": "voidheart:block/flotsam_crate_wet"
+    },
+    "facing=south,fresh=false,shape=bundle": {
+      "model": "voidheart:block/flotsam_bundle",
+      "y": 180
+    },
+    "facing=south,fresh=false,shape=case": {
+      "model": "voidheart:block/flotsam_case",
+      "y": 180
+    },
+    "facing=south,fresh=false,shape=crate": {
+      "model": "voidheart:block/flotsam_crate",
+      "y": 180
+    },
+    "facing=south,fresh=true,shape=bundle": {
+      "model": "voidheart:block/flotsam_bundle_wet",
+      "y": 180
+    },
+    "facing=south,fresh=true,shape=case": {
+      "model": "voidheart:block/flotsam_case_wet",
+      "y": 180
+    },
+    "facing=south,fresh=true,shape=crate": {
+      "model": "voidheart:block/flotsam_crate_wet",
+      "y": 180
+    },
+    "facing=west,fresh=false,shape=bundle": {
+      "model": "voidheart:block/flotsam_bundle",
+      "y": 270
+    },
+    "facing=west,fresh=false,shape=case": {
+      "model": "voidheart:block/flotsam_case",
+      "y": 270
+    },
+    "facing=west,fresh=false,shape=crate": {
+      "model": "voidheart:block/flotsam_crate",
+      "y": 270
+    },
+    "facing=west,fresh=true,shape=bundle": {
+      "model": "voidheart:block/flotsam_bundle_wet",
+      "y": 270
+    },
+    "facing=west,fresh=true,shape=case": {
+      "model": "voidheart:block/flotsam_case_wet",
+      "y": 270
+    },
+    "facing=west,fresh=true,shape=crate": {
+      "model": "voidheart:block/flotsam_crate_wet",
+      "y": 270
+    }
+  }
+}

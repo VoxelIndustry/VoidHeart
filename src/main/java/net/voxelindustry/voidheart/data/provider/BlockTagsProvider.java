@@ -207,6 +207,7 @@ public class BlockTagsProvider extends FabricTagsProvider.BlockTagsProvider
         pickaxeMineable.add(ShoresContent.BLACK_GLASS.builtInRegistryHolder().key());
         pickaxeMineable.add(ShoresContent.TIDE_GLASS.builtInRegistryHolder().key());
         pickaxeMineable.add(ShoresContent.TIDE_GLASS_PANE.builtInRegistryHolder().key());
+        axeMineable.add(ShoresContent.SURVEY_STAKE.builtInRegistryHolder().key());
         // Since 26.3 blocks_motion is a tag, not a property: every solid block of ours must be in it, or suffocation,
         // teleport targets, rain, snow and heightmaps pass through it. A block counts if any of its states is solid, not only
         // its default, and a dynamic shape is never solid by state, so the sinking sand is named

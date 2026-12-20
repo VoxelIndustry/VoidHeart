@@ -81,6 +81,13 @@ public final class ShoresContent
     public static Block PALE_URN;
     public static BlockEntityType<net.voxelindustry.voidheart.common.content.shores.mark.PaleUrnTile> PALE_URN_TILE;
 
+    // What the tide of nothing leaves on the strand as it falls, taken back by the next
+    public static Block FLOTSAM;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTile> FLOTSAM_TILE;
+    public static Block TOLL_BOX;
+    // The atelier's maker's survey from the sealed dominion's landing to his camp
+    public static Block SURVEY_CAIRN;
+    public static Block SURVEY_STAKE;
 
     // What stands on each muster kiln's hearth, where captives are made Taken
     public static Block KILN_CRUCIBLE;
@@ -333,6 +340,27 @@ public final class ShoresContent
                         .pushReaction(PushReaction.IMMOVEABLE), false);
         VoidHeartTiles.registerTile(PALE_URN_TILE = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.shores.mark.PaleUrnTile::new,
                 PALE_URN).build(), "pale_urn");
+        // Soaked wood, steel and cloth, broken by hand; it spills what it holds and leaves nothing of itself
+        FLOTSAM = VoidHeartBlocks.registerBlock("flotsam", net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BLACK)
+                        .sound(SoundType.WOOD)
+                        .strength(0.8F)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.POPPED), false);
+        VoidHeartTiles.registerTile(FLOTSAM_TILE = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTile::new,
+                FLOTSAM).build(), "flotsam");
+        TOLL_BOX = VoidHeartBlocks.registerBlock("toll_box", net.voxelindustry.voidheart.common.content.shores.hold.TollBoxBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.QUARTZ)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .sound(SoundType.STONE)
+                        .strength(-1, 3600000)
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), false);
     }
 
     /** The camp's tents: cloth, so it drops by hand. */
@@ -342,6 +370,25 @@ public final class ShoresContent
         FIELD_CANVAS_STAIRS = VoidHeartBlocks.registerBlock("field_canvas_stairs",
                 properties -> new CustomStairsBlock(FIELD_CANVAS.defaultBlockState(), properties), canvas(), true);
         FIELD_CANVAS_SLAB = VoidHeartBlocks.registerBlock("field_canvas_slab", SlabBlock::new, canvas(), true);
+        // The survey's marks: a cairn of piled stones to a pickaxe, a wooden stake by hand
+        SURVEY_CAIRN = VoidHeartBlocks.registerBlock("survey_cairn", net.voxelindustry.voidheart.common.content.shores.survey.SurveyCairnBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_PURPLE)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.STONE)
+                        .strength(1.5F, 6.0F)
+                        .noOcclusion()
+                        .pushReaction(PushReaction.POPPED), true);
+        SURVEY_STAKE = VoidHeartBlocks.registerBlock("survey_stake", net.voxelindustry.voidheart.common.content.shores.survey.SurveyStakeBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BROWN)
+                        .instrument(NoteBlockInstrument.BASS)
+                        .sound(SoundType.WOOD)
+                        .strength(0.5F)
+                        .noOcclusion()
+                        .ignitedByLava()
+                        .pushReaction(PushReaction.POPPED), true);
     }
 
     private static BlockBehaviour.Properties canvas()

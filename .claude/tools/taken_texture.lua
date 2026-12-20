@@ -31,6 +31,10 @@ local BLOOD = hex("1A0E10")
 local PALLID = hex("8E857A")
 local HAIRS = { hex("3A2A20"), hex("1E1A1C"), hex("7A766E"), hex("5A3020"), hex("8A7A5A") }
 local CORD = hex("4A3C2E")
+-- A carrier's burden: a crate's dark boards and the sooted iron binding them, and a sack's hessian
+local CRATE = hex("4E3E2E")
+local IRON = hex("2A2826")
+local HESSIAN = hex("857A66")
 -- The shielding rune: a green cut into the cloth, and the light it gives
 local RUNE = hex("3E9C7A")
 local RUNE_LIGHT = hex("8AF0BC")
@@ -365,6 +369,29 @@ local function paint(origin)
   box(104, 0, 1, 7, 3, metal, 70)
   for y = 3, 9 do put(104, y, shade(metal, 30)) end
   box(112, 0, 1, 1, 2, shade(metal, -10), 71)
+
+  -- What a carrier takes from its barrack to its kiln, the same in every world's sheet: a crate of dark boards bound in sooted iron at its corners, and a
+  -- sack of coarse ash-grey hessian, its neck bound with cord
+  box(64, 42, 8, 7, 6, CRATE, 92)
+  for x = 64, 91 do
+    for _, row in ipairs({ 2, 4 }) do put(x, 48 + row, shade(get(x, 48 + row), -26)) end
+  end
+  for x = 70, 77 do if (x - 70) % 3 == 2 then put(x, 43, shade(CRATE, -24)) put(x, 45, shade(CRATE, -24)) end end
+  for _, x in ipairs({ 64, 69, 70, 77, 78, 83, 84, 91 }) do for y = 48, 54 do put(x, y, shade(IRON, (y == 48) and 14 or 0)) end end
+  for _, y in ipairs({ 42, 47 }) do for x = 70, 77 do put(x, y, IRON) end end
+  for _, x in ipairs({ 70, 77 }) do for y = 42, 47 do put(x, y, IRON) end end
+  box(96, 42, 7, 8, 6, HESSIAN, 93)
+  for y = 42, 55 do
+    -- the weave over the faces alone, the top and bottom faces' rows only as wide as they are
+    local x0, x1 = 96, 121
+    if y < 48 then x0, x1 = 102, 115 end
+    for x = x0, x1 do
+      if (x + y) % 2 == 0 and hash(x, y, 94) < 0.5 then put(x, y, shade(get(x, y), -10)) end
+    end
+  end
+  for x = 96, 121 do put(x, 55, shade(HESSIAN, -30)) put(x, 54, shade(HESSIAN, -18)) end
+  box(96, 56, 3, 2, 3, HESSIAN, 95)
+  for x = 96, 107 do put(x, 60, CORD) end
 
   -- A captive's bare head: hair over its crown, back and the top of its sides, a pallid face with hollow eyes, a mouth pressed shut
   local hair = HAIRS[1 + math.floor(hash(seed0, 3, 81) * #HAIRS)]

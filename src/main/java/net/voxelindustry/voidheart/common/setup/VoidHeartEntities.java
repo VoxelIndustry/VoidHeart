@@ -190,6 +190,7 @@ public class VoidHeartEntities
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Standard> STANDARD;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.RuneBanner> RUNE_BANNER;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner> COVENANT_BANNER;
+    public static EntityType<net.voxelindustry.voidheart.common.content.shores.dredge.Grapnel> GRAPNEL;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.Novice> NOVICE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.NoviceRune> NOVICE_RUNE;
     public static EntityType<net.voxelindustry.voidheart.common.content.shores.army.WreckEngine> WRECK_ENGINE;
@@ -386,6 +387,13 @@ public class VoidHeartEntities
                 .clientTrackingRange(10)
                 .noLootTable());
         FabricDefaultAttributeRegistry.register(COVENANT_BANNER, net.voxelindustry.voidheart.common.content.shores.banner.CovenantBanner.createAttributes());
+        GRAPNEL = register("grapnel", EntityType.Builder.<net.voxelindustry.voidheart.common.content.shores.dredge.Grapnel>of(
+                        net.voxelindustry.voidheart.common.content.shores.dredge.Grapnel::new, MobCategory.MISC)
+                .sized(0.25F, 0.25F)
+                .clientTrackingRange(4)
+                .updateInterval(5)
+                .noSave()
+                .noSummon());
         NOVICE = register("novice", EntityType.Builder.of(net.voxelindustry.voidheart.common.content.shores.army.Novice::new, MobCategory.MONSTER)
                 .sized(0.5F, 1.6F)
                 .eyeHeight(1.3F)

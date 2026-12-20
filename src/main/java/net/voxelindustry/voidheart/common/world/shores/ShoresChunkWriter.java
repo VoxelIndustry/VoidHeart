@@ -63,9 +63,12 @@ final class ShoresChunkWriter
         }
         if (!any)
         {
-            // Out over the sea a chunk holds nothing but the moorings' chains and the worlds they hold
+            // Out over the sea a chunk holds nothing but the moorings' chains and the worlds they hold, and past the ends the islets' snapped chains
             int dominion = ShoresTerrain.dominionNear(minX + SECTION / 2);
-            if (plan.moorings(dominion).touches(minX, minZ, minX + SECTION - 1, minZ + SECTION - 1))
+            int maxX = minX + SECTION - 1;
+            int maxZ = minZ + SECTION - 1;
+            var islet = maxX < ShoresTerrain.WEST ? plan.isletTower(true) : minX >= ShoresTerrain.EAST ? plan.isletTower(false) : null;
+            if (plan.moorings(dominion).touches(minX, minZ, maxX, maxZ) || islet != null && islet.touches(minX, minZ, maxX, maxZ))
             {
                 build(chunk, plan, lands);
                 Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
@@ -182,7 +185,7 @@ final class ShoresChunkWriter
                         }
                         if (build == ShoresBuild.CHAIN)
                         {
-                            var piece = ((ShoresMoorings) structure).chainAt(x, y, z);
+                            var piece = structure instanceof ShoresIsletTower islet ? islet.chainAt(x, y, z) : ((ShoresMoorings) structure).chainAt(x, y, z);
                             sections[chunk.getSectionIndex(y)].setBlockState(dx, y & (SECTION - 1), dz, ShoresContent.MOORING_CHAIN.of(piece), false);
                             continue;
                         }
@@ -196,6 +199,16 @@ final class ShoresChunkWriter
                             || build == ShoresBuild.CENSER || build == ShoresBuild.BELL)
                         {
                             ShoresMarkBlocks.write(chunk, (ShoresMarks) structure, build, x, y, z, plan.seed());
+                            continue;
+                        }
+                        if (build == ShoresBuild.HOLD)
+                        {
+                            ShoresHoldBlocks.write(chunk, (ShoresHold) structure, x, y, z);
+                            continue;
+                        }
+                        if (build == ShoresBuild.SURVEY)
+                        {
+                            ShoresSurveyBlocks.write(chunk, (ShoresSurvey) structure, x, y, z);
                             continue;
                         }
                         if (build == ShoresBuild.CAMP)
@@ -228,7 +241,7 @@ final class ShoresChunkWriter
         var niche = sealed ? ShoresContent.CITADEL_NICHE : ShoresContent.PALE_NICHE;
         return switch (build)
         {
-            case EMPTY, AIR, WRECK, CAMP, RELIEF, CHAIN, MOORED, SARCOPHAGUS, MENHIR, URN, BARQUE, AVENUE, STELA, ALMS, CENSER, BELL -> Blocks.AIR.defaultBlockState();
+            case EMPTY, AIR, WRECK, CAMP, RELIEF, CHAIN, MOORED, SARCOPHAGUS, MENHIR, URN, BARQUE, AVENUE, STELA, ALMS, CENSER, BELL, HOLD, SURVEY -> Blocks.AIR.defaultBlockState();
             case CRUST -> ShoresContent.TARN_CRUST.defaultBlockState();
             case FILL -> ShoresContent.SHORE_ROCK.defaultBlockState();
             case ASHLAR -> CoursedBlock.at(ashlar.defaultBlockState(), y);

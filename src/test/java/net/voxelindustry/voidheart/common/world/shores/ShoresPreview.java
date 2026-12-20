@@ -245,6 +245,112 @@ class ShoresPreview
         }
     }
 
+    @Test
+    void drawCrossings() throws IOException
+    {
+        FOLDER.mkdirs();
+        boolean hold = false, bridge = false;
+        for (int border = 1; border < ShoresPlan.DOMINIONS; border++)
+        {
+            int line = WEST + border * VoidShores.DOMINION_WIDTH;
+            if (!hold && PLAN.hold(border) != null)
+            {
+                hold = true;
+                var laid = PLAN.hold(border);
+                int pass = laid.pass();
+                int high = laid.base() + ShoresHold.TALL + 4;
+                int low = laid.floor() - 8;
+                // From above, across the wall along the track and along the wall through the gate and the tower
+                ImageIO.write(crossingTop(line - 46, line + 46, pass - 26, pass + 26, low, high), "png", new File(FOLDER, "hold_plan.png"));
+                ImageIO.write(tombSlice(93, high - low, (a, b) -> new int[] { line - 46 + a, high - b, -pass }), "png", new File(FOLDER, "hold_cut_track.png"));
+                ImageIO.write(tombSlice(53, high - low, (a, b) -> new int[] { line, high - b, -(pass - 26 + a) }), "png", new File(FOLDER, "hold_cut_wall.png"));
+            }
+            if (!bridge && PLAN.bridge(border) != null)
+            {
+                bridge = true;
+                var laid = PLAN.bridge(border);
+                int pass = laid.pass();
+                int high = laid.deck() + 5;
+                int low = laid.deck() - 24;
+                int from = laid.west() - ShoresBridge.APPROACH - 4;
+                int to = laid.east() + ShoresBridge.APPROACH + 4;
+                ImageIO.write(crossingTop(from, to, pass - 10, pass + 10, low, high), "png", new File(FOLDER, "bridge_plan.png"));
+                ImageIO.write(tombSlice(to - from + 1, high - low, (a, b) -> new int[] { from + a, high - b, -pass }), "png", new File(FOLDER, "bridge_cut.png"));
+                ImageIO.write(tombSlice(to - from + 1, high - low, (a, b) -> new int[] { from + a, high - b, -(pass + ShoresBridge.WIDE_HALF) }), "png",
+                        new File(FOLDER, "bridge_face.png"));
+            }
+        }
+    }
+
+    @Test
+    void drawLandmarks() throws IOException
+    {
+        FOLDER.mkdirs();
+        // The survey from the landing to the camp, its marks the brick red of the rods' paint
+        var survey = PLAN.survey();
+        var camp = PLAN.camp(ShoresLanding.SEALED);
+        int west = camp.west() - 8;
+        int east = survey.start()[0] + 24;
+        int near = -survey.start()[1] - 16;
+        int far = ShoresCamp.SOUTH + ShoresCamp.DEPTH + 8;
+        ImageIO.write(crossingTop(west, east, near, far, ShoresTerrain.STRAND_TOP - 6, ShoresTerrain.STRAND_TOP + 40, 3), "png", new File(FOLDER, "survey_plan.png"));
+        int cairns = (int) survey.marks().stream().filter(ShoresSurvey.Mark::cairn).count();
+        System.out.println("Survey: " + survey.marks().size() + " marks, " + cairns + " cairns of " + survey.stations().size() + " stations");
+
+        for (boolean end : new boolean[] { true, false })
+        {
+            var tower = PLAN.isletTower(end);
+            if (tower == null)
+                continue;
+            var mooring = tower.mooring();
+            var chain = mooring.chain();
+            String name = end ? "west" : "east";
+            int high = mooring.deck() + ShoresMooring.ROOF + 4;
+            int low = chain.bottom(chain.cells() - 1) - 6;
+            ImageIO.write(crossingTop(mooring.x() - 70, mooring.x() + 70, -chain.lastZ() - 10, mooring.south() + 90, low, high, 3), "png",
+                    new File(FOLDER, "islet_tower_" + name + "_plan.png"));
+            int from = -chain.lastZ() - 4;
+            int to = mooring.south() + ShoresMooring.TOWER_LENGTH + 6;
+            ImageIO.write(tombSlice(to - from + 1, high - low, (a, b) -> new int[] { mooring.x(), high - b, -(to - a) }), "png",
+                    new File(FOLDER, "islet_tower_" + name + "_cut.png"));
+            System.out.println("Islet tower " + name + ": x " + mooring.x() + " fray " + ShoresTerrain.fray(mooring.x()) + " inland " + mooring.south()
+                               + ", chain " + chain.cells() + " cells");
+        }
+    }
+
+    /** A box of the coast from above, six pixels a block, each column the colour of its highest written block, darker the lower it lies. */
+    private static BufferedImage crossingTop(int west, int east, int nearInland, int farInland, int low, int high)
+    {
+        return crossingTop(west, east, nearInland, farInland, low, high, 6);
+    }
+
+    private static BufferedImage crossingTop(int west, int east, int nearInland, int farInland, int low, int high, int scale)
+    {
+        var image = new BufferedImage((east - west + 1) * scale, (farInland - nearInland + 1) * scale, BufferedImage.TYPE_INT_RGB);
+        for (int x = west; x <= east; x++)
+        {
+            for (int inland = nearInland; inland <= farInland; inland++)
+            {
+                int z = -inland;
+                int color = VOID;
+                for (int y = high; y >= low; y--)
+                {
+                    int written = writtenColor(x, y, z);
+                    if (written != VOID)
+                    {
+                        color = scale(written, 0.5F + (y - low) / (float) (high - low) * 0.6F);
+                        break;
+                    }
+                }
+                int px = (x - west) * scale, py = (farInland - inland) * scale;
+                for (int da = 0; da < scale; da++)
+                    for (int db = 0; db < scale; db++)
+                        image.setRGB(px + da, py + db, (da == 0 || db == 0) && color != VOID ? scale(color, 0.85F) : color);
+            }
+        }
+        return image;
+    }
+
     /** A mark from above, six pixels a block, each column the colour of its highest written block, darker the lower it lies. */
     private static BufferedImage markTop(ShoresMark mark)
     {
@@ -543,6 +649,8 @@ class ShoresPreview
             case ALMS -> 0xC9A447;
             case CENSER -> 0x5A4A3E;
             case BELL -> 0x7A5A30;
+            case HOLD -> 0xA89A78;
+            case SURVEY -> 0xC0503C;
             case EMPTY, AIR -> VOID;
         };
     }

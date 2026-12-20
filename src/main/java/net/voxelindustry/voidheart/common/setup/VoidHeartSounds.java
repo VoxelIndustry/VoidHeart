@@ -368,6 +368,14 @@ public final class VoidHeartSounds
     public static final SoundEvent PRECENTOR_GRILLE_SHUT = register("block.precentor_grille.shut");
     public static final SoundEvent GREAT_BELL_TOLL       = register("block.great_bell.toll");
     public static final SoundEvent GREAT_BELL_HUM        = register("block.great_bell.hum");
+    public static final SoundEvent GULLS_SCATTER         = register("ambient.shores.gulls.scatter");
+    public static final SoundEvent GULLS_CRY             = register("ambient.shores.gulls.cry");
+    public static final SoundEvent GULLS_CHATTER         = register("ambient.shores.gulls.chatter");
+    public static final SoundEvent MUSTER_DRUM           = register("ambient.shores.muster.drum");
+    public static final SoundEvent MUSTER_STAMP          = register("ambient.shores.muster.stamp");
+    public static final SoundEvent MUSTER_PRESENT        = register("ambient.shores.muster.present");
+    public static final SoundEvent MUSTER_PEN            = register("ambient.shores.muster.pen");
+    public static final SoundEvent KILN_ROAR             = register("block.kiln_crucible.roar");
     public static final SoundEvent BELL_ROPE_TAUT        = register("block.bell_rope.taut");
     public static final SoundEvent WEEPER_WEEP           = register("entity.weeper.weep");
     public static final SoundEvent WEEPER_TEAR           = register("entity.weeper.tear");

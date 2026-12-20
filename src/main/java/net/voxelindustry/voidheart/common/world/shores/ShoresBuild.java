@@ -65,7 +65,11 @@ public enum ShoresBuild
     /** A step of one of the Thurifer's censer courts' stairs, its censer or the censer's chain, which the court itself says. */
     CENSER,
     /** A step up onto one of the Precentor's bell frames, its bell or its rope, which the frame itself says. */
-    BELL;
+    BELL,
+    /** A border hold's toll box or an upturned stair at its gate's arch, which the hold itself says. */
+    HOLD,
+    /** A cairn or stake of the atelier's maker's survey, which the survey itself says. */
+    SURVEY;
 
     private static final ShoresBuild[] VALUES = values();
 
