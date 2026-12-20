@@ -87,6 +87,7 @@ final class WorksView
     private static final int ATHANOR_PIP = 0xFF6FA0E0;
     private static final int STONECUTTER_PIP = 0xFFB8B0A0;
     private static final int GLEBE_PIP       = 0xFF8FB070;
+    private static final int SMITHING_PIP    = 0xFF9AA4B8;
 
     private final HoardMenu menu;
     /** Lays the slab's torn edge over what was drawn in the hole, set by the screen that baked it. */
@@ -270,6 +271,7 @@ final class WorksView
             case ATHANOR -> new net.minecraft.world.item.ItemStack(net.voxelindustry.voidheart.common.setup.VoidHeartBlocks.ATHANOR);
             case STONECUTTER -> new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONECUTTER);
             case GLEBE -> new net.minecraft.world.item.ItemStack(net.voxelindustry.voidheart.common.content.glebe.GlebeContent.TRELLIS);
+            case SMITHING -> new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SMITHING_TABLE);
         };
     }
 
@@ -358,6 +360,7 @@ final class WorksView
             case ATHANOR -> ATHANOR_PIP;
             case STONECUTTER -> STONECUTTER_PIP;
             case GLEBE -> GLEBE_PIP;
+            case SMITHING -> SMITHING_PIP;
         };
     }
 
