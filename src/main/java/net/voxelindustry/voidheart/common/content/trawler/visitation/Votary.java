@@ -232,7 +232,7 @@ public class Votary extends VoidMonster implements PartyBoss
         float damage = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
         var zone = new AABB(at.x - VotaryUnwinding.GLYPH_RADIUS, at.y - 0.5, at.z - VotaryUnwinding.GLYPH_RADIUS,
                 at.x + VotaryUnwinding.GLYPH_RADIUS, at.y + 2, at.z + VotaryUnwinding.GLYPH_RADIUS);
-        for (var player : level.getEntitiesOfClass(Player.class, zone, EntitySelector.NO_CREATIVE_OR_SPECTATOR))
+        for (var player : level.getEntitiesOfClass(Player.class, zone, EntitySelector.NO_CREATIVE_OR_SPECTATOR.and(player -> !UsherSeats.isSeated(player))))
         {
             if (player.position().multiply(1, 0, 1).distanceTo(at.multiply(1, 0, 1)) <= VotaryUnwinding.GLYPH_RADIUS)
                 player.hurtServer(level, damageSources().indirectMagic(this, this), damage);

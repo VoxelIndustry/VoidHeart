@@ -441,11 +441,14 @@ public class TrawlAnchorEntity extends Mob
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.RAID_HORN.value(), getSoundSource(), 6, 0.5F);
     }
 
-    /** The players standing by it, at least one, none of them seated by the dark's head. */
+    /**
+     * The players standing by it, at least one. Those the dark's head has seated count too: they rise within seconds and face the wave as the others do,
+     * though the charge waits on the others alone.
+     */
     private int defenders(ServerLevel level)
     {
         return Math.max(1, (int) level.players().stream()
-                .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator() && !UsherSeats.isSeated(player)
+                .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator()
                                   && player.distanceToSqr(this) < TrawlBalance.SET_PLAYER_RANGE * TrawlBalance.SET_PLAYER_RANGE)
                 .count());
     }
