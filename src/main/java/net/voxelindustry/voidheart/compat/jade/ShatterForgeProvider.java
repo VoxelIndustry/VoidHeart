@@ -4,12 +4,14 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.VoidHeart;
 import net.voxelindustry.voidheart.common.content.beam.BeamComposition;
 import net.voxelindustry.voidheart.common.content.beam.FormationError;
+import net.voxelindustry.voidheart.common.content.shatterforge.ForgeFaultText;
 import net.voxelindustry.voidheart.common.content.shatterforge.ForgeOverclock;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
 import snownee.jade.api.BlockAccessor;
@@ -38,14 +40,14 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
         if (accessor.getBlockEntity() instanceof ShatterForgeTile forge)
         {
             var crafting = forge.getRecipeState() != null;
-            var error = forge.getFormationError();
+            var faults = forge.getFormationFaults();
 
             return new Data(crafting ? forge.getRecipeState().getInputs(ItemStack.class).stream().map(ingredient -> ingredient.getRaw()).toList() : List.of(),
                     crafting ? forge.getRecipeState().completionDelta() : -1F,
                     crafting ? forge.getRecipeState().getOutput(ItemStack.class, 0) : ItemStack.EMPTY,
                     forge.getBeamComposition(),
                     new BeamComposition(crafting ? forge.getRequiredAspects() : Map.of(), 0),
-                    error == null ? "" : error.name(),
+                    ForgeFaultText.lines(faults, forge.tier().frame()),
                     forge.isOutputBlocking() ? STALL_OUTPUT : forge.hasNoRecipe() ? STALL_NO_RECIPE : STALL_NONE,
                     forge.getOverclock(),
                     crafting && forge.isPowerStarved());
@@ -80,7 +82,7 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
      * @param inputs  the craft's ingredients, one to a pillar
      * @param starved whether the craft waits on void energy it can't draw
      */
-    public record Data(List<ItemStack> inputs, float progress, ItemStack output, BeamComposition beam, BeamComposition required, String error,
+    public record Data(List<ItemStack> inputs, float progress, ItemStack output, BeamComposition beam, BeamComposition required, List<Component> errors,
                        int stall, int overclock, boolean starved)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = StreamCodec.composite(
@@ -89,7 +91,7 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
                 ItemStack.OPTIONAL_STREAM_CODEC, Data::output,
                 BeamComposition.STREAM_CODEC, Data::beam,
                 BeamComposition.STREAM_CODEC, Data::required,
-                ByteBufCodecs.STRING_UTF8, Data::error,
+                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), Data::errors,
                 ByteBufCodecs.VAR_INT, Data::stall,
                 ByteBufCodecs.VAR_INT, Data::overclock,
                 ByteBufCodecs.BOOL, Data::starved,
@@ -130,9 +132,10 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
                 }
                 else if (data.stall() == STALL_OUTPUT)
                     tooltip.add(Component.translatable("voidheart.jade.shatter_forge.output_full").withStyle(ChatFormatting.YELLOW));
-                else if (!data.error().isEmpty())
+                else if (!data.errors().isEmpty())
                 {
-                    tooltip.add(Component.translatable(FormationError.valueOf(data.error()).translationKey()).withStyle(ChatFormatting.RED));
+                    for (var line : data.errors())
+                        tooltip.add(line.copy().withStyle(ChatFormatting.RED));
                     if (accessor.getBlockEntity() instanceof ShatterForgeTile forge)
                         appendUnreached(tooltip, forge);
                 }

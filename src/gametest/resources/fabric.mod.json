@@ -159,6 +159,7 @@
       "net.voxelindustry.voidheart.gametest.ResearchToastClientTest",
       "net.voxelindustry.voidheart.gametest.ShatterForgeClientTest",
       "net.voxelindustry.voidheart.gametest.ShatterForgeTiersClientTest",
+      "net.voxelindustry.voidheart.gametest.ShatterForgeFaultsClientTest",
       "net.voxelindustry.voidheart.gametest.ForgeRelaySupplyClientTest",
       "net.voxelindustry.voidheart.gametest.StationFoundationsClientTest",
       "net.voxelindustry.voidheart.gametest.AltarEssenceClientTest",

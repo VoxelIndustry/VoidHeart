@@ -73,6 +73,28 @@ class ShatterForgeLayoutTest
 
     @ParameterizedTest
     @EnumSource(ForgeFrame.class)
+    void branch_givenBuiltOffAFocus_thenResolverTakesItsPairs(ForgeFrame frame)
+    {
+        for (var pairs : new int[]{0, 2})
+        {
+            setUp(frame);
+            build(Direction.SOUTH, 1, false);
+            // The test view turns every focus north, back toward the forge
+            var focus = ShatterForgeLayout.endSlot(FORGE, Direction.SOUTH, 1, frame);
+            view.kinds.put(focus, BeamNodeKind.FOCUS);
+            for (var block : ShatterForgeLayout.branch(focus, Direction.EAST, pairs, frame))
+                view.kinds.put(block.pos(), block.kind());
+
+            var resolution = BeamResolver.resolve(view, FORGE);
+
+            assertThat(resolution.error()).isEmpty();
+            assertThat(resolution.totalPairs()).isEqualTo(1 + pairs);
+            assertThat(resolution.itemSources()).containsExactly(ShatterForgeLayout.endSlot(focus, Direction.EAST, pairs, frame));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(ForgeFrame.class)
     void inferDirection_givenNothingBuilt_thenFront(ForgeFrame frame)
     {
         setUp(frame);

@@ -101,11 +101,12 @@ class ForgeSelectionTest
     }
 
     @Test
-    void choose_givenPinnedWithTooFewPairs_thenTooFewMonoliths()
+    void choose_givenPinnedWithTooFewPairs_thenTooShortForThePairsItAsks()
     {
         var choice = ForgeSelection.choose(iron(), BeamComposition.of(FIERY, 3), 1, seethingSteel.getId(), recipe -> true);
 
-        assertThat(choice.error()).isEqualTo(FormationError.TOO_FEW_MONOLITH);
+        assertThat(choice.error()).isEqualTo(FormationError.TOO_SHORT);
+        assertThat(choice.pairs()).isEqualTo(3);
     }
 
     @Test

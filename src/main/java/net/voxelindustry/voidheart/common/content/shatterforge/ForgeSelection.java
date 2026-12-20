@@ -32,17 +32,23 @@ public final class ForgeSelection
     /**
      * @param error  null when a recipe was chosen, else why none could run
      * @param unpaid when short of essence, the least demanding recipe the build could otherwise run, whose lack is the one to report
+     * @param pairs  when too short, the fewest pairs a recipe its beam could run asks, the forge's own counted; else 0
      */
-    public record Choice(@Nullable ShatterForgeRecipe recipe, @Nullable FormationError error, @Nullable ShatterForgeRecipe unpaid)
+    public record Choice(@Nullable ShatterForgeRecipe recipe, @Nullable FormationError error, @Nullable ShatterForgeRecipe unpaid, int pairs)
     {
         static Choice of(ShatterForgeRecipe recipe)
         {
-            return new Choice(recipe, null, null);
+            return new Choice(recipe, null, null, 0);
         }
 
         static Choice none(@Nullable FormationError error)
         {
-            return new Choice(null, error, null);
+            return new Choice(null, error, null, 0);
+        }
+
+        static Choice tooShort(int pairs)
+        {
+            return new Choice(null, FormationError.TOO_SHORT, null, pairs);
         }
     }
 
@@ -126,8 +132,11 @@ public final class ForgeSelection
         var passing = runnable(candidates, beam, totalPairs);
         if (passing.isEmpty())
         {
-            var aspectsMet = candidates.stream().anyMatch(recipe -> beam.satisfies(recipe.getAspects()));
-            return Choice.none(aspectsMet ? FormationError.TOO_FEW_MONOLITH : FormationError.MISSING_ASPECTS);
+            var fewest = candidates.stream()
+                    .filter(recipe -> beam.satisfies(recipe.getAspects()))
+                    .mapToInt(ShatterForgeRecipe::getMonolithCount)
+                    .min();
+            return fewest.isPresent() ? Choice.tooShort(fewest.getAsInt()) : Choice.none(FormationError.MISSING_ASPECTS);
         }
 
         for (var recipe : passing)
@@ -135,6 +144,6 @@ public final class ForgeSelection
             if (hasEssence.test(recipe))
                 return Choice.of(recipe);
         }
-        return new Choice(null, FormationError.NOT_ENOUGH_ESSENCE, passing.getLast());
+        return new Choice(null, FormationError.NOT_ENOUGH_ESSENCE, passing.getLast(), 0);
     }
 }

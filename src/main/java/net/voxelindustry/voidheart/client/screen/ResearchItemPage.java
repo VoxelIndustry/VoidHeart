@@ -505,6 +505,8 @@ final class ResearchItemPage
                 sections.add(Section.grid(Component.translatable("voidheart.page.made.crafting"), sheet.gridCells()));
             else if (sheet.kind() == RecipeSheet.Kind.ATHANOR)
                 sections.add(Section.athanor(Component.translatable("voidheart.page.made.athanor"), sheet.inputs(), aspectNotes(sheet)));
+            else if (sheet.kind() == RecipeSheet.Kind.SMITHING)
+                sections.add(Section.flow(Component.translatable("voidheart.page.made.smithing"), sheet.inputs(), Optional.empty()));
             else if (sheet.kind() == RecipeSheet.Kind.CRAFTING)
                 sections.add(Section.crafting(Component.translatable("voidheart.page.made.crafting_any"), sheet.inputs(), noteOf(sheet)));
             else
