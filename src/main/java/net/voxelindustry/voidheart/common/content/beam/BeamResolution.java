@@ -16,7 +16,7 @@ import java.util.Optional;
  * @param totalPairs             pairs on every track of the graph, the forge's own pair excluded
  * @param structureBlocks        conduits, monoliths, foci and collectors that should light up while crafting
  * @param frame                  how the forge's tracks are built
- * @param error                  first formation error encountered, empty if the graph is valid
+ * @param fault                  first formation fault encountered and where, empty if the graph is valid
  * @param tracks                 every track walked, those walked before an error included
  */
 public record BeamResolution(BeamComposition result,
@@ -25,17 +25,22 @@ public record BeamResolution(BeamComposition result,
                              List<BlockPos> itemSources,
                              int totalPairs,
                              List<BlockPos> structureBlocks,
-                             Optional<FormationError> error,
+                             Optional<FormationFault> fault,
                              List<BeamTrack> tracks,
                              ForgeFrame frame)
 {
-    public static BeamResolution failed(FormationError error, List<BeamTrack> tracks, ForgeFrame frame)
+    public static BeamResolution failed(FormationFault fault, List<BeamTrack> tracks, ForgeFrame frame)
     {
-        return new BeamResolution(BeamComposition.EMPTY, List.of(), Map.of(), List.of(), 0, List.of(), Optional.of(error), List.copyOf(tracks), frame);
+        return new BeamResolution(BeamComposition.EMPTY, List.of(), Map.of(), List.of(), 0, List.of(), Optional.of(fault), List.copyOf(tracks), frame);
+    }
+
+    public Optional<FormationError> error()
+    {
+        return fault.map(FormationFault::error);
     }
 
     public boolean isValid()
     {
-        return error.isEmpty();
+        return fault.isEmpty();
     }
 }

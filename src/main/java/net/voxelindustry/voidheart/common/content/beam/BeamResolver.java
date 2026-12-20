@@ -61,18 +61,18 @@ public final class BeamResolver
         }
         catch (FormationException e)
         {
-            return BeamResolution.failed(e.error, run.tracks, frame);
+            return BeamResolution.failed(e.fault, run.tracks, frame);
         }
     }
 
     private static final class FormationException extends RuntimeException
     {
-        private final FormationError error;
+        private final FormationFault fault;
 
-        private FormationException(FormationError error)
+        private FormationException(FormationFault fault)
         {
-            super(error.name(), null, false, false);
-            this.error = error;
+            super(fault.error().name(), null, false, false);
+            this.fault = fault;
         }
     }
 
@@ -110,16 +110,19 @@ public final class BeamResolver
             var conduitFront = is(forgePos.below().relative(front), BeamNodeKind.CONDUIT);
             var conduitBack = is(forgePos.below().relative(back), BeamNodeKind.CONDUIT);
             if (conduitFront && conduitBack)
-                throw new FormationException(FormationError.CONDUIT_BOTH_DIRECTION);
+                throw new FormationException(FormationFault.at(FormationError.CONDUIT_BOTH_DIRECTION, forgePos.below().relative(back), BeamNodeKind.CONDUIT));
             if (!conduitFront && !conduitBack)
-                throw new FormationException(FormationError.NO_PILLAR_AT_END);
+                throw new FormationException(FormationFault.at(FormationError.NO_TRACK, forgePos.below().relative(front), BeamNodeKind.CONDUIT).withTrack(front));
 
             var track = resolveTrack(forgePos, conduitFront ? front : back, false);
 
             if (itemSources.isEmpty())
-                throw new FormationException(FormationError.NO_PILLAR_AT_END);
+            {
+                var misread = TrackFaults.noItemSource(view, tracks);
+                throw new FormationException(misread != null ? misread : FormationFault.of(FormationError.NO_ITEM_SOURCE));
+            }
             if (itemSources.size() > 1 && !frame.manyIngredients())
-                throw new FormationException(FormationError.MULTIPLE_ITEM_SOURCES);
+                throw new FormationException(FormationFault.at(FormationError.MULTIPLE_ITEM_SOURCES, itemSources.get(1), BeamNodeKind.PILLAR));
 
             return new BeamResolution(track.beam(),
                     List.copyOf(segments),
@@ -145,14 +148,19 @@ public final class BeamResolver
         private void require(BlockPos pos, BeamNodeKind kind, FormationError error)
         {
             if (!is(pos, kind))
-                throw new FormationException(error);
+                throw new FormationException(FormationFault.at(error, pos, kind));
             structure.add(pos);
         }
 
         private void requireColumn(BlockPos pos, FormationError error)
         {
-            if (!frame.isColumn(view.kindAt(pos)))
-                throw new FormationException(error);
+            var kind = view.kindAt(pos);
+            if (!frame.isColumn(kind))
+            {
+                // Monoliths still stand in old builds a player may take a new forge's columns from
+                var misbuilt = kind == BeamNodeKind.MONOLITH ? FormationError.MONOLITH_IN_COLUMN : error;
+                throw new FormationException(FormationFault.at(misbuilt, pos, frame.column()));
+            }
             structure.add(pos);
         }
 
@@ -172,7 +180,8 @@ public final class BeamResolver
         }
 
         /**
-         * @param optional whether a track with no emitter at all is left unused, returning null, rather than failing
+         * @param optional whether a track with no emitter at all is left unused, returning null, rather than failing, unless something standing
+         *                 out of place near its end was plainly meant for it ({@link TrackFaults#noEmitter})
          */
         private TrackResult resolveTrack(BlockPos origin, Direction d, boolean optional)
         {
@@ -199,19 +208,25 @@ public final class BeamResolver
                 }
             }
 
-            if (emitterF < 0 && optional)
-                return null;
+            if (emitterF < 0)
+            {
+                var fault = TrackFaults.noEmitter(view, frame, origin, d, optional);
+                if (fault == null)
+                    return null;
+                throw new FormationException(fault);
+            }
             var pitch = frame.pitch();
-            if (emitterF < 0 || (emitterF - 1) % pitch != 0)
-                throw new FormationException(FormationError.NO_PILLAR_AT_END);
+            var emitterBase = at(origin, d, emitterF, 0, 0);
+            if ((emitterF - 1) % pitch != 0)
+                throw new FormationException(TrackFaults.offSlot(view, frame, origin, d, emitterF, emitterKind,
+                        emitterKind == BeamNodeKind.COLLECTOR ? emitterBase.above() : emitterBase));
 
             var k = (emitterF - 1) / pitch;
-            var emitterBase = at(origin, d, emitterF, 0, 0);
 
             for (var i = 0; i < k; i++)
             {
                 for (var f = pitch * i + 1; f <= pitch * (i + 1); f++)
-                    require(at(origin, d, f, 0, -1), BeamNodeKind.CONDUIT, FormationError.TOO_FEW_MONOLITH);
+                    require(at(origin, d, f, 0, -1), BeamNodeKind.CONDUIT, FormationError.CONDUIT_MISSING);
                 checkPair(origin, d, pitch * (i + 1), FormationError.TOO_FEW_MONOLITH);
             }
             totalPairs += k;
@@ -318,11 +333,11 @@ public final class BeamResolver
         private TrackResult resolveFocus(BlockPos focusPos, Direction d)
         {
             if (!visitedFoci.add(focusPos))
-                throw new FormationException(FormationError.BEAM_LOOP);
+                throw new FormationException(FormationFault.at(FormationError.BEAM_LOOP, focusPos, BeamNodeKind.FOCUS));
 
             var facing = view.focusFacing(focusPos);
             if (facing != d.getOpposite())
-                throw new FormationException(FormationError.INVALID_FOCUS_ORIENTATION);
+                throw new FormationException(FormationFault.at(FormationError.INVALID_FOCUS_ORIENTATION, focusPos, BeamNodeKind.FOCUS).withTrack(d));
 
             var beam = BeamComposition.EMPTY;
             Map<BlockPos, Integer> contributions = new HashMap<>();

@@ -20,10 +20,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState.HintDraw;
 import net.voxelindustry.voidheart.common.block.StateProperties;
 import net.voxelindustry.voidheart.common.content.beam.BeamNodeKind;
+import net.voxelindustry.voidheart.common.content.beam.FormationFault;
 import net.voxelindustry.voidheart.common.content.beam.LevelBeamWorldView;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout.Part;
@@ -44,6 +47,8 @@ public class ForgePreviewRender
     private static final int FULL_BRIGHT    = 15728880;
     private static final float BLOCKED_GROW = 0.04F;
     private static final float LABEL_LIFT   = 1.25F;
+    private static final String FAULT_MISSING_LABEL = "voidheart.shatter_forge.fault.missing";
+    private static final String FAULT_HERE_LABEL    = "voidheart.shatter_forge.fault.here";
 
     private static final StaticGeoGhostRender COLLECTOR_GHOST = new StaticGeoGhostRender(
             Identifier.fromNamespaceAndPath(VoidHeart.MODID, "ravenous_collector"),
@@ -54,9 +59,13 @@ public class ForgePreviewRender
 
     static void collectHints(ShatterForgeTile forge, List<HintDraw> hints)
     {
-        if (!forge.isPreviewActive())
-            return;
+        if (forge.isPreviewActive())
+            collectPreviewHints(forge, hints);
+        collectFaultHints(forge, hints);
+    }
 
+    private static void collectPreviewHints(ShatterForgeTile forge, List<HintDraw> hints)
+    {
         var level = forge.getLevel();
         var view = new LevelBeamWorldView(level);
         var forgePos = forge.getBlockPos();
@@ -77,8 +86,7 @@ public class ForgePreviewRender
             if (block.part() == Part.PILLAR && ShatterForgeLayout.isEmitter(view, block.pos()))
                 continue;
 
-            var actual = level.getBlockState(block.pos());
-            var free = actual.isAir() || !actual.getFluidState().isEmpty() && actual.canBeReplaced();
+            var free = isFree(level.getBlockState(block.pos()));
 
             var ghostState = ghostState(block, conduits);
             hints.add(new HintDraw(block.pos().subtract(forgePos), ghostState, free ? HintKind.MISSING : HintKind.CONFLICT, ghostState.isSolidRender(), null, 0));
@@ -92,6 +100,87 @@ public class ForgePreviewRender
                 continue;
             hints.add(new HintDraw(collectorPos.subtract(forgePos), null, HintKind.OPTIONAL, false, label, labelWidth));
         }
+    }
+
+    /**
+     * Where the build's fault lies: the block out of place drawn red over itself, or a ghost of what is missing, and a ghost where a block out of
+     * place belongs. Spots the preview already draws are left to it.
+     */
+    private static void collectFaultHints(ShatterForgeTile forge, List<HintDraw> hints)
+    {
+        var level = forge.getLevel();
+        var fault = forge.getFormationFault();
+        if (level == null || !ForgeFaultMarks.shows(forge, fault, level.getGameTime()))
+            return;
+
+        var forgePos = forge.getBlockPos();
+        var drawn = new HashSet<BlockPos>();
+        for (var hint : hints)
+            drawn.add(hint.offset());
+
+        var font = Minecraft.getInstance().font;
+        if (fault.at() != null && drawn.add(fault.at().subtract(forgePos)))
+        {
+            var actual = level.getBlockState(fault.at());
+            if (isFree(actual))
+                addFaultGhost(hints, level, forgePos, fault.at(), fault, HintKind.MISSING, FAULT_MISSING_LABEL, font);
+            else
+                hints.add(new HintDraw(fault.at().subtract(forgePos), actual.is(VoidHeartBlocks.RAVENOUS_COLLECTOR) ? null : actual, HintKind.BLOCKED, false,
+                        null, 0));
+        }
+        if (fault.expected() != null && drawn.add(fault.expected().subtract(forgePos)))
+        {
+            var kind = isFree(level.getBlockState(fault.expected())) ? HintKind.MISSING : HintKind.CONFLICT;
+            addFaultGhost(hints, level, forgePos, fault.expected(), fault, kind, FAULT_HERE_LABEL, font);
+        }
+    }
+
+    private static void addFaultGhost(List<HintDraw> hints, Level level, BlockPos forgePos, BlockPos pos, FormationFault fault, HintKind kind, String labelKey,
+                                      net.minecraft.client.gui.Font font)
+    {
+        var label = Component.translatable(labelKey).getVisualOrderText();
+        var offset = pos.subtract(forgePos);
+        if (fault.subject() == BeamNodeKind.COLLECTOR)
+        {
+            hints.add(new HintDraw(offset, null, kind, false, label, font.width(label)));
+            return;
+        }
+        var ghost = faultGhost(level, pos, fault);
+        if (ghost != null)
+            hints.add(new HintDraw(offset, ghost, kind, ghost.isSolidRender(), label, font.width(label)));
+    }
+
+    /**
+     * What the fault's subject would look like at a spot, joined to the blocks of its kind beside it.
+     */
+    private static @org.jspecify.annotations.Nullable BlockState faultGhost(Level level, BlockPos pos, FormationFault fault)
+    {
+        return switch (fault.subject())
+        {
+            case PILLAR -> VoidHeartBlocks.VOID_PILLAR.defaultBlockState();
+            // A focus's output faces back along its track, toward what it feeds
+            case FOCUS -> VoidHeartBlocks.BEAM_FOCUS.defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, fault.track() == null ? Direction.NORTH : fault.track().getOpposite());
+            case CONDUIT ->
+            {
+                var conduits = new HashSet<BlockPos>();
+                for (var direction : Direction.values())
+                {
+                    if (level.getBlockState(pos.relative(direction)).is(VoidHeartBlocks.VOID_CONDUIT))
+                        conduits.add(pos.relative(direction));
+                }
+                yield conduitState(pos, conduits);
+            }
+            case MONOLITH -> VoidHeartBlocks.VOID_MONOLITH.defaultBlockState()
+                    .setValue(StateProperties.UP, level.getBlockState(pos.above()).is(VoidHeartBlocks.VOID_MONOLITH))
+                    .setValue(StateProperties.DOWN, level.getBlockState(pos.below()).is(VoidHeartBlocks.VOID_MONOLITH));
+            default -> null;
+        };
+    }
+
+    private static boolean isFree(BlockState state)
+    {
+        return state.isAir() || !state.getFluidState().isEmpty() && state.canBeReplaced();
     }
 
     /**
@@ -162,12 +251,25 @@ public class ForgePreviewRender
 
         for (var hint : hints)
         {
-            if (hint.kind() == HintKind.OPTIONAL)
+            if (hint.ghostState() == null)
             {
-                // Only the collector is optional, it renders through GeckoLib so its ghost is drawn from the geo model
+                // A collector renders through GeckoLib, so its ghost is drawn from the geo model
+                var color = switch (hint.kind())
+                {
+                    case OPTIONAL -> OPTIONAL_COLOR;
+                    case MISSING -> GHOST_COLOR;
+                    case CONFLICT, BLOCKED -> CONFLICT_COLOR;
+                };
                 poseStack.pushPose();
                 poseStack.translate(hint.offset().getX(), hint.offset().getY(), hint.offset().getZ());
-                COLLECTOR_GHOST.submit(poseStack, collector, OPTIONAL_COLOR);
+                // Over a collector standing there, grown a little so it doesn't share the real model's faces
+                if (hint.kind() == HintKind.BLOCKED)
+                {
+                    poseStack.translate(0.5F, 0, 0.5F);
+                    poseStack.scale(1 + BLOCKED_GROW, 1 + BLOCKED_GROW, 1 + BLOCKED_GROW);
+                    poseStack.translate(-0.5F, -BLOCKED_GROW / 2, -0.5F);
+                }
+                COLLECTOR_GHOST.submit(poseStack, collector, color);
                 poseStack.popPose();
 
                 if (hint.label() != null)

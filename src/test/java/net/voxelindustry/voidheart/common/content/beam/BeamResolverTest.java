@@ -274,23 +274,26 @@ class BeamResolverTest
     }
 
     @Test
-    void resolve_givenOnlyCollectors_thenNoPillarAtEnd()
+    void resolve_givenOnlyCollectors_thenNoItemSource()
     {
         view.forge(FORGE);
         view.track(FORGE, Direction.NORTH, 1);
         view.collectorEmitter(FORGE, Direction.NORTH, 4, FIERY);
 
-        assertError(FormationError.NO_PILLAR_AT_END);
+        assertError(FormationError.NO_ITEM_SOURCE);
     }
 
     @Test
-    void resolve_givenEmitterNotOnPairBoundary_thenNoPillarAtEnd()
+    void resolve_givenPillarOnePastItsSlot_thenTooFarAndMarksTheSlot()
     {
         view.forge(FORGE);
         view.track(FORGE, Direction.NORTH, 1);
-        view.emitter(FORGE, Direction.NORTH, 5, BeamNodeKind.PILLAR);
+        var pillar = view.emitter(FORGE, Direction.NORTH, 5, BeamNodeKind.PILLAR);
 
-        assertError(FormationError.NO_PILLAR_AT_END);
+        var fault = assertFault(FormationError.END_TOO_FAR);
+        assertThat(fault.at()).isEqualTo(pillar);
+        assertThat(fault.expected()).isEqualTo(FORGE.north(4));
+        assertThat(fault.subject()).isEqualTo(BeamNodeKind.PILLAR);
     }
 
     @Test
@@ -331,14 +334,17 @@ class BeamResolverTest
     }
 
     @Test
-    void resolve_givenMissingMonolith_thenTooFewMonolith()
+    void resolve_givenMissingMonolith_thenTooFewMonolithAtIt()
     {
         view.forge(FORGE);
         view.track(FORGE, Direction.NORTH, 2);
         view.emitter(FORGE, Direction.NORTH, 7, BeamNodeKind.PILLAR);
-        view.kinds.remove(view.at(FORGE, Direction.NORTH, 6, 2, 1));
+        var missing = view.at(FORGE, Direction.NORTH, 6, 2, 1);
+        view.kinds.remove(missing);
 
-        assertError(FormationError.TOO_FEW_MONOLITH);
+        var fault = assertFault(FormationError.TOO_FEW_MONOLITH);
+        assertThat(fault.at()).isEqualTo(missing);
+        assertThat(fault.subject()).isEqualTo(BeamNodeKind.MONOLITH);
     }
 
     @Test
@@ -403,7 +409,7 @@ class BeamResolverTest
     }
 
     @Test
-    void resolve_givenFocusBranchEmitterOffItsPairs_thenStillNoPillarAtEnd()
+    void resolve_givenFocusBranchEmitterOffItsPairs_thenTooFarOnThatBranch()
     {
         var focus = FORGE.north(4);
         view.forge(FORGE);
@@ -412,29 +418,238 @@ class BeamResolverTest
         view.track(focus, Direction.EAST, 1);
         view.emitter(focus, Direction.EAST, 4, BeamNodeKind.PILLAR);
         view.track(focus, Direction.WEST, 1);
-        view.collectorEmitter(focus, Direction.WEST, 5, FIERY);
+        var collector = view.collectorEmitter(focus, Direction.WEST, 5, FIERY);
 
-        assertError(FormationError.NO_PILLAR_AT_END);
+        var fault = assertFault(FormationError.END_TOO_FAR);
+        assertThat(fault.at()).isEqualTo(collector);
+        assertThat(fault.expected()).isEqualTo(focus.west(4).above());
+        assertThat(fault.track()).isEqualTo(Direction.WEST);
         // The focus walks its east input before its west one, and a failed resolution keeps the tracks walked before
         // it for the slot hints
         assertThat(BeamResolver.resolve(view, FORGE).tracks()).extracting(BeamTrack::direction).containsExactly(Direction.EAST);
     }
 
     @Test
-    void resolve_givenForgeTrackWithNothingAtItsEnd_thenNoPillarAtEnd()
+    void resolve_givenForgeTrackWithNothingAtItsEnd_thenLeadsNowhereAndMarksTheSlot()
     {
         view.forge(FORGE);
         view.track(FORGE, Direction.NORTH, 1);
 
-        assertError(FormationError.NO_PILLAR_AT_END);
+        var fault = assertFault(FormationError.TRACK_LEADS_NOWHERE);
+        assertThat(fault.at()).isEqualTo(FORGE.north(4));
+        assertThat(fault.subject()).isEqualTo(BeamNodeKind.PILLAR);
+    }
+
+    @Test
+    void resolve_givenNoConduitUnderTheForgesFrontOrBack_thenNoTrack()
+    {
+        view.forge(FORGE);
+
+        var fault = assertFault(FormationError.NO_TRACK);
+        assertThat(fault.at()).isEqualTo(FORGE.below().north());
+        assertThat(fault.subject()).isEqualTo(BeamNodeKind.CONDUIT);
+    }
+
+    @Test
+    void resolve_givenConduitMissingFromTheLine_thenConduitMissingAtIt()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 2);
+        view.emitter(FORGE, Direction.NORTH, 7, BeamNodeKind.PILLAR);
+        var missing = view.at(FORGE, Direction.NORTH, 5, 0, -1);
+        view.kinds.remove(missing);
+
+        var fault = assertFault(FormationError.CONDUIT_MISSING);
+        assertThat(fault.at()).isEqualTo(missing);
+        assertThat(fault.subject()).isEqualTo(BeamNodeKind.CONDUIT);
+    }
+
+    @Test
+    void resolve_givenNothingAtTheEndAndAConduitMissingMidway_thenTheSlotStaysPastTheLastPair()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 2);
+        view.kinds.remove(view.at(FORGE, Direction.NORTH, 2, 0, -1));
+
+        var fault = assertFault(FormationError.TRACK_LEADS_NOWHERE);
+        assertThat(fault.at()).isEqualTo(FORGE.north(7));
+    }
+
+    @Test
+    void resolve_givenPillarBesideItsSlot_thenBesideAndMarksTheSlot()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        var pillar = view.emitter(FORGE, Direction.NORTH, 5, BeamNodeKind.PILLAR).relative(Direction.EAST);
+        view.kinds.remove(FORGE.north(5));
+        view.kinds.put(pillar, BeamNodeKind.PILLAR);
+
+        var fault = assertFault(FormationError.END_BESIDE);
+        assertThat(fault.at()).isEqualTo(pillar);
+        assertThat(fault.expected()).isEqualTo(FORGE.north(4));
+    }
+
+    @Test
+    void resolve_givenPillarOverItsSlot_thenTooHigh()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        var pillar = FORGE.north(4).above();
+        view.kinds.put(pillar, BeamNodeKind.PILLAR);
+
+        var fault = assertFault(FormationError.END_TOO_HIGH);
+        assertThat(fault.at()).isEqualTo(pillar);
+        assertThat(fault.expected()).isEqualTo(FORGE.north(4));
+    }
+
+    @Test
+    void resolve_givenFocusBesideItsSlot_thenBesideNamingTheFocus()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        var focus = FORGE.north(4).west();
+        view.focus(focus, Direction.SOUTH);
+
+        var fault = assertFault(FormationError.END_BESIDE);
+        assertThat(fault.subject()).isEqualTo(BeamNodeKind.FOCUS);
+        assertThat(fault.track()).isEqualTo(Direction.NORTH);
+    }
+
+    @Test
+    void resolve_givenPillarPastTheLongestTrack_thenTooFar()
+    {
+        view.forge(FORGE);
+        var pairs = ForgeFrame.OLD.maxTrackPairs();
+        view.track(FORGE, Direction.NORTH, pairs);
+        var pillar = FORGE.north(ForgeFrame.OLD.maxTrackLength() + 1);
+        view.kinds.put(pillar, BeamNodeKind.PILLAR);
+
+        var fault = assertFault(FormationError.END_TOO_FAR);
+        assertThat(fault.at()).isEqualTo(pillar);
+        assertThat(fault.expected()).isEqualTo(FORGE.north(3 * pairs + 1));
+    }
+
+    @Test
+    void resolve_givenCollectorOverAGapOffTheSlots_thenCollectorOverGapAtTheGap()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 2);
+        view.emitter(FORGE, Direction.NORTH, 7, BeamNodeKind.PILLAR);
+        collector(view.at(FORGE, Direction.NORTH, 5, 0, 1), FIERY);
+        var gap = view.at(FORGE, Direction.NORTH, 5, 0, -1);
+        view.kinds.remove(gap);
+
+        var fault = assertFault(FormationError.COLLECTOR_OVER_GAP);
+        assertThat(fault.at()).isEqualTo(gap);
+        assertThat(fault.subject()).isEqualTo(BeamNodeKind.CONDUIT);
+    }
+
+    @Test
+    void resolve_givenCollectorOverAGapOnASlot_thenCollectorOverGapRatherThanNoItemSource()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 2);
+        view.emitter(FORGE, Direction.NORTH, 7, BeamNodeKind.PILLAR);
+        collector(view.at(FORGE, Direction.NORTH, 4, 0, 1), FIERY);
+        var gap = view.at(FORGE, Direction.NORTH, 4, 0, -1);
+        view.kinds.remove(gap);
+
+        var fault = assertFault(FormationError.COLLECTOR_OVER_GAP);
+        assertThat(fault.at()).isEqualTo(gap);
+    }
+
+    @Test
+    void resolve_givenCollectorEndingATrackOverAConduit_thenCollectorOverConduit()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        collector(view.at(FORGE, Direction.NORTH, 4, 0, 1), FIERY);
+        var under = view.at(FORGE, Direction.NORTH, 4, 0, -1);
+        view.kinds.put(under, BeamNodeKind.CONDUIT);
+
+        var fault = assertFault(FormationError.COLLECTOR_OVER_CONDUIT);
+        assertThat(fault.at()).isEqualTo(under);
+    }
+
+    @Test
+    void resolve_givenFocusBranchWithAPairAndItsPillarBeside_thenBesideRatherThanUnused()
+    {
+        var focus = FORGE.north(4);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.focus(focus, Direction.SOUTH);
+        view.track(focus, Direction.EAST, 1);
+        view.emitter(focus, Direction.EAST, 4, BeamNodeKind.PILLAR);
+        view.track(focus, Direction.WEST, 1);
+        var astray = focus.west(4).north();
+        view.kinds.put(astray, BeamNodeKind.PILLAR);
+
+        var fault = assertFault(FormationError.END_BESIDE);
+        assertThat(fault.at()).isEqualTo(astray);
+        assertThat(fault.expected()).isEqualTo(focus.west(4));
+    }
+
+    @Test
+    void resolve_givenFocusInputWithNoPairAndAPillarBesideIt_thenLeavesItUnused()
+    {
+        var focus = FORGE.north(4);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.focus(focus, Direction.SOUTH);
+        view.track(focus, Direction.EAST, 1);
+        view.emitter(focus, Direction.EAST, 4, BeamNodeKind.PILLAR);
+        // A single conduit under the west input, as a track crossing there lays, with a pillar standing near it
+        view.track(focus, Direction.WEST, 0);
+        view.kinds.put(focus.west().north(), BeamNodeKind.PILLAR);
+
+        assertThat(BeamResolver.resolve(view, FORGE).error()).isEmpty();
+    }
+
+    @Test
+    void resolve_givenTwoPillarsOnAnOldForge_thenMarksTheSecond()
+    {
+        var focus = FORGE.north();
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 0);
+        view.focus(focus, Direction.SOUTH);
+        view.track(focus, Direction.NORTH, 1);
+        view.emitter(focus, Direction.NORTH, 4, BeamNodeKind.PILLAR);
+        view.track(focus, Direction.EAST, 1);
+        var second = view.emitter(focus, Direction.EAST, 4, BeamNodeKind.PILLAR);
+
+        assertThat(assertFault(FormationError.MULTIPLE_ITEM_SOURCES).at()).isEqualTo(second);
+    }
+
+    @Test
+    void codec_givenAPlacedFault_thenRoundTrips()
+    {
+        var fault = FormationFault.moved(FormationError.END_BESIDE, FORGE.north(4).east(), FORGE.north(4), BeamNodeKind.FOCUS, Direction.NORTH);
+
+        var encoded = FormationFault.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, fault).getOrThrow();
+
+        assertThat(FormationFault.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, encoded).getOrThrow()).isEqualTo(fault);
+    }
+
+    @Test
+    void codec_givenAnErrorNoLongerKnown_thenFails()
+    {
+        var json = com.google.gson.JsonParser.parseString("{\"error\": \"NO_PILLAR_AT_END\"}");
+
+        assertThat(FormationFault.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).result()).isEmpty();
     }
 
     private void assertError(FormationError expected)
+    {
+        assertFault(expected);
+    }
+
+    private FormationFault assertFault(FormationError expected)
     {
         var resolution = BeamResolver.resolve(view, FORGE);
 
         assertThat(resolution.isValid()).isFalse();
         assertThat(resolution.error()).contains(expected);
+        return resolution.fault().orElseThrow();
     }
 
     @Test
@@ -468,18 +683,34 @@ class BeamResolverTest
     }
 
     @Test
-    void graven_givenOldPitch_thenNoPillarAtEnd()
+    void graven_givenPillarAtTheOldPitchsSlot_thenTooCloseAndMarksTheSlotPastThePair()
     {
         view = new FakeView(ForgeFrame.GRAVEN);
         view.forge(FORGE);
         view.track(FORGE, Direction.NORTH, 2);
         view.emitter(FORGE, Direction.NORTH, 7, BeamNodeKind.PILLAR);
 
-        assertError(FormationError.NO_PILLAR_AT_END);
+        var fault = assertFault(FormationError.END_TOO_CLOSE);
+        assertThat(fault.expected()).isEqualTo(FORGE.north(9));
     }
 
     @Test
-    void graven_givenMonolithColumns_thenTooFewMonolith()
+    void graven_givenPairsLaidAtTheOldPitch_thenWrongPitch()
+    {
+        var old = new FakeView(ForgeFrame.OLD);
+        old.forge(FORGE);
+        old.track(FORGE, Direction.NORTH, 2);
+        old.emitter(FORGE, Direction.NORTH, 7, BeamNodeKind.PILLAR);
+        view = new FakeView(ForgeFrame.GRAVEN);
+        old.kinds.forEach((pos, kind) -> view.kinds.put(pos, kind == BeamNodeKind.MONOLITH ? BeamNodeKind.CONDUIT : kind));
+        view.axes.putAll(old.axes);
+
+        var fault = assertFault(FormationError.WRONG_PITCH);
+        assertThat(fault.at()).isEqualTo(view.at(FORGE, Direction.NORTH, 3, -2, 0));
+    }
+
+    @Test
+    void graven_givenMonolithColumns_thenMonolithInColumnAtIt()
     {
         view = new FakeView(ForgeFrame.GRAVEN);
         view.forge(FORGE);
@@ -487,7 +718,9 @@ class BeamResolverTest
         view.emitter(FORGE, Direction.NORTH, 5, BeamNodeKind.PILLAR);
         view.kinds.put(FORGE.north(4).east(2), BeamNodeKind.MONOLITH);
 
-        assertError(FormationError.TOO_FEW_MONOLITH);
+        var fault = assertFault(FormationError.MONOLITH_IN_COLUMN);
+        assertThat(fault.at()).isEqualTo(FORGE.north(4).east(2));
+        assertThat(fault.subject()).isEqualTo(BeamNodeKind.CONDUIT);
     }
 
     @Test

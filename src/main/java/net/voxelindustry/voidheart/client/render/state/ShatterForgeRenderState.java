@@ -38,7 +38,8 @@ public class ShatterForgeRenderState extends FloatingItemRenderState
     }
 
     /**
-     * @param label text floating above the hint, null for none
+     * @param ghostState what to draw, null for a Ravenous Collector, drawn from its geo model
+     * @param label      text floating above the hint, null for none
      */
     public record HintDraw(BlockPos offset, @Nullable BlockState ghostState, HintKind kind, boolean shrink, @Nullable FormattedCharSequence label, int labelWidth)
     {
