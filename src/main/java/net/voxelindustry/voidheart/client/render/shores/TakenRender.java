@@ -62,6 +62,8 @@ public class TakenRender extends MobRenderer<Taken, TakenRenderState, TakenModel
         state.aggressive = taken.isAggressive();
         state.attack = taken.getSwingAnimation(partialTicks);
         state.atAttention = !state.aggressive && state.walkAnimationSpeed < STANDING;
+        state.bearing = taken.bearing();
+        state.burden = taken.burden();
         state.sunk = taken.sunk(partialTicks) * taken.getBbHeight();
     }
 

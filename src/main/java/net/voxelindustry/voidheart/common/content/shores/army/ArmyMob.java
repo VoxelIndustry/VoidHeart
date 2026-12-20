@@ -1,6 +1,10 @@
 package net.voxelindustry.voidheart.common.content.shores.army;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -10,6 +14,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
@@ -17,9 +22,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.mob.VoidMonster;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
+import net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds;
 import net.voxelindustry.voidheart.common.content.shores.mark.CenserSmokes;
 import net.voxelindustry.voidheart.common.content.shores.mark.AvenueLamps;
+import net.voxelindustry.voidheart.common.world.shores.MusterDrill;
 import net.voxelindustry.voidheart.common.world.shores.ShoresMarch;
+import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTide;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.jspecify.annotations.Nullable;
@@ -30,6 +38,8 @@ import java.util.EnumSet;
  * What every one of a muster's army shares. One placed at a post stands there, turning only its head, and walks back to it once it has nobody left to
  * fight. One sent out in a wave goes where {@link MusterWaves} orders it, and walks back to its camp's gate and in once its wave is over or lost. None of
  * them go near the tide of nothing while it is in, nor into the light of a lamp burning on one of the Lamplighter's avenues ({@link AvenueLamps}).
+ * Between fights, while someone is near enough to keep it awake, one at a post may have a chore: the yard's companies drill on their muster's drum clock
+ * ({@link MusterDrill}), pacing off their posts and back, a carrier walks its round between a barrack and a kiln, and a stoker stokes its kiln.
  */
 public abstract class ArmyMob extends VoidMonster
 {
@@ -53,17 +63,82 @@ public abstract class ArmyMob extends VoidMonster
     /** How far the army sees whoever stands deep in the sea-fret, or out of it from inside. */
     public static final double  FRET_SIGHT  = 12;
 
+    private static final EntityDataAccessor<Byte> DATA_BEARING = SynchedEntityData.defineId(ArmyMob.class, EntityDataSerializers.BYTE);
+    /** How it holds itself at its chore, for its renderer: at ease, presenting arms, or bringing a foot down in a stamp. */
+    public static final byte AT_EASE = 0, PRESENTING = 1, STAMPING = 2;
+
+    /** What it does at its post between fights while someone is near. */
+    public enum Chore
+    {
+        NONE,
+        /** Drills with its company on the yard. */
+        DRILL,
+        /** Carries a burden between a barrack and a kiln, its post moving from one end of its round to the other. */
+        CARRY,
+        /** Stokes the kiln its post stands before. */
+        STOKE
+    }
+
     private @Nullable BlockPos post;
     private float              postYaw;
+    // Unknown until it looks itself up, for one placed before there were chores
+    private @Nullable Chore    chore;
+    private MusterDrill.Step   drill = MusterDrill.AT_EASE;
     /** For one sent out in a wave, the place inside its camp's gate it goes back in at. */
     private @Nullable BlockPos gate;
     private @Nullable Vec3     order;
     private double             orderSpeed = 1;
     private long               orderedAt;
+    /** For one of a border hold's guards, the dominion east of the border it keeps, else -1. */
+    private int                hold = -1;
 
     protected ArmyMob(EntityType<? extends ArmyMob> type, Level level)
     {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder)
+    {
+        super.defineSynchedData(builder);
+        builder.define(DATA_BEARING, AT_EASE);
+    }
+
+    /** How it holds itself at its chore, one of {@link #AT_EASE}, {@link #PRESENTING} or {@link #STAMPING}. */
+    public byte bearing()
+    {
+        return entityData.get(DATA_BEARING);
+    }
+
+    public void setChore(Chore chore)
+    {
+        this.chore = chore;
+    }
+
+    public Chore chore()
+    {
+        return chore == null ? Chore.NONE : chore;
+    }
+
+    /**
+     * Where it stands at its post now: on it, or paced forward of it while its company drills. Null with no post.
+     */
+    public @Nullable BlockPos spot()
+    {
+        if (post == null || drill.forward() == 0)
+            return post;
+        return post.relative(Direction.fromYRot(postYaw), drill.forward());
+    }
+
+    /** The way it faces at its post now: its post's way, or the other while its company has turned about. */
+    public float facing()
+    {
+        return drill.about() ? postYaw + 180 : postYaw;
+    }
+
+    public float postYaw()
+    {
+        return postYaw;
     }
 
     /** The goals that keep it clear of the tide, back at its post and where its wave orders it, at the priorities given. */
@@ -85,6 +160,18 @@ public abstract class ArmyMob extends VoidMonster
     public @Nullable BlockPos post()
     {
         return post;
+    }
+
+    /** Posts it as one of the guards of the hold on a border, given by the dominion east of it. */
+    public void keepHold(int border)
+    {
+        hold = border;
+    }
+
+    /** The border whose hold it guards, by the dominion east of it, or -1 for one of a muster's own. */
+    public int hold()
+    {
+        return hold;
     }
 
     /** Sends it out in a wave, to come back in at a place inside its camp's gate. */
@@ -112,24 +199,55 @@ public abstract class ArmyMob extends VoidMonster
         return order;
     }
 
-    /** Whether it stands at its post with nobody to fight, as the army stands to attention. */
+    /** Whether it stands at its post with nobody to fight, as the army stands to attention; drilling, where its drill has it stand. */
     public boolean isAtPost()
     {
-        return post != null && getTarget() == null && distanceToSqr(Vec3.atBottomCenterOf(post)) <= AT_POST * AT_POST;
+        var spot = spot();
+        return spot != null && getTarget() == null && distanceToSqr(Vec3.atBottomCenterOf(spot)) <= AT_POST * AT_POST;
     }
 
     @Override
     protected void customServerAiStep(ServerLevel level)
     {
         super.customServerAiStep(level);
-        if (isAtPost() && getNavigation().isDone())
+        if (chore == null)
+            chore = choreOf(level);
+        drill = chore == Chore.DRILL && post != null && gate == null ? MusterStirring.drill(level, VoidShores.dominionAt(post.getX())) : MusterDrill.AT_EASE;
+        boolean standing = isAtPost() && getNavigation().isDone();
+        if (standing)
         {
-            float yaw = Mth.approachDegrees(getYRot(), postYaw, FACE_TURN);
+            float yaw = Mth.approachDegrees(getYRot(), facing(), FACE_TURN);
             setYRot(yaw);
             yBodyRot = yaw;
         }
+        entityData.set(DATA_BEARING, !standing ? AT_EASE : drill.present() ? PRESENTING : drill.stamp() ? STAMPING : AT_EASE);
         if (gate != null && level.getGameTime() - orderedAt > ORPHANED)
             goBackIn(level);
+    }
+
+    /** The chore of the post it was placed at by its muster, looked up for one placed before there were chores: the yard's companies drill. */
+    private Chore choreOf(ServerLevel level)
+    {
+        if (post == null || level.dimension() != VoidShores.WORLD_KEY)
+            return Chore.NONE;
+        int dominion = VoidShores.dominionAt(post.getX());
+        if (dominion < 0)
+            return Chore.NONE;
+        var army = ShoresPlan.of(level.getSeed()).army(dominion);
+        if (army == null)
+            return Chore.NONE;
+        for (var placed : army.posts())
+        {
+            if (placed.x() != post.getX() || placed.y() != post.getY() || placed.z() != post.getZ())
+                continue;
+            return switch (placed.kind())
+            {
+                case YARD, STANDARD, NOVICE -> Chore.DRILL;
+                case STOKER -> Chore.STOKE;
+                default -> Chore.NONE;
+            };
+        }
+        return Chore.NONE;
     }
 
     /** Sends it back in at its camp's gate now, its wave over. */
@@ -178,6 +296,9 @@ public abstract class ArmyMob extends VoidMonster
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage)
     {
+        // Whoever strikes one of a hold's guards has refused its toll
+        if (hold >= 0 && source.getEntity() instanceof Player player && !player.isCreative())
+            BorderHolds.refuse(level, player, hold);
         // A rune banner near takes most of a blow, short of what nothing wards against
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))
         {
@@ -230,6 +351,9 @@ public abstract class ArmyMob extends VoidMonster
     @Override
     public boolean canAttack(LivingEntity target)
     {
+        // A hold's guards leave be whoever hasn't refused its toll
+        if (hold >= 0 && target instanceof Player player && (!(level() instanceof ServerLevel level) || !BorderHolds.refused(level, player, hold)))
+            return false;
         return super.canAttack(target) && !ShoresMarch.nearTide(-target.getZ(), tideLine()) && seenThroughHaze(this, target);
     }
 
@@ -288,6 +412,10 @@ public abstract class ArmyMob extends VoidMonster
         }
         if (gate != null)
             output.store("gate", BlockPos.CODEC, gate);
+        if (chore != null)
+            output.putByte("chore", (byte) chore.ordinal());
+        if (hold >= 0)
+            output.putInt("hold", hold);
     }
 
     @Override
@@ -297,15 +425,25 @@ public abstract class ArmyMob extends VoidMonster
         post = input.read("post", BlockPos.CODEC).orElse(null);
         postYaw = input.getFloatOr("post_yaw", 0);
         gate = input.read("gate", BlockPos.CODEC).orElse(null);
+        int saved = input.getByteOr("chore", (byte) -1);
+        chore = saved >= 0 && saved < Chore.values().length ? Chore.values()[saved] : null;
+        hold = input.getIntOr("hold", -1);
     }
 
     /** Back to its post once it has nobody left to fight. */
     private final class ReturnToPostGoal extends Goal
     {
         private static final int    REPATH_TICKS = 40;
-        private static final double LAST_STEPS   = 2;
+        // A drill's paces are walked straight, short of a path
+        private static final double LAST_STEPS   = MusterDrill.PACES + 0.5;
+        /** How long a straight walk may go without closing on its spot by a little before a path around is sought. */
+        private static final int    STALL_TICKS  = 20;
+        private static final double PROGRESS     = 0.05;
 
-        private int repath;
+        private int         repath;
+        private @Nullable Vec3 walkingTo;
+        private double      closest;
+        private int         stalled;
 
         ReturnToPostGoal()
         {
@@ -328,24 +466,51 @@ public abstract class ArmyMob extends VoidMonster
         public void start()
         {
             repath = 0;
+            walkingTo = null;
         }
 
         @Override
         public void tick()
         {
-            if (post == null)
+            var to = spot();
+            if (to == null)
                 return;
-            var spot = Vec3.atBottomCenterOf(post);
-            // The last steps straight onto the post, as a path ends anywhere on the post's block or beside it
-            if (distanceToSqr(spot) < LAST_STEPS * LAST_STEPS && getNavigation().isDone())
+            var spot = Vec3.atBottomCenterOf(to);
+            if (!spot.equals(walkingTo))
             {
+                walkingTo = spot;
+                closest = Double.MAX_VALUE;
+                stalled = 0;
+            }
+            double away = Math.sqrt(distanceToSqr(spot));
+            // The last steps straight onto the post, as a path ends anywhere on the post's block or beside it, unless something stands in the way
+            if (away < LAST_STEPS && getNavigation().isDone() && stalled < STALL_TICKS)
+            {
+                if (away < closest - PROGRESS)
+                {
+                    closest = away;
+                    stalled = 0;
+                }
+                else
+                    stalled++;
                 getMoveControl().setWantedPosition(spot.x, spot.y, spot.z, RETURN_SPEED);
                 return;
+            }
+            if (stalled >= STALL_TICKS)
+            {
+                // Held up walking straight, so a path around it now, and straight again from wherever that ends
+                closest = Double.MAX_VALUE;
+                stalled = 0;
+                repath = 0;
             }
             if (--repath > 0)
                 return;
             repath = REPATH_TICKS;
-            getNavigation().moveTo(getNavigation().createPath(post, 0), RETURN_SPEED);
+            // A carrier's round may run further than a path reaches at once
+            if (chore == Chore.CARRY)
+                travel(spot, RETURN_SPEED);
+            else
+                getNavigation().moveTo(getNavigation().createPath(to, 0), RETURN_SPEED);
         }
 
         @Override

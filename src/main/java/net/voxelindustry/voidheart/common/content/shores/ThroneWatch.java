@@ -183,8 +183,8 @@ public final class ThroneWatch
     }
 
     /**
-     * A place a dominion's own land sounded from, as a Precentor's bell does when tolled: kept for its muster as if its throne had seen someone there, and the horn
-     * sounded, while its pilgrim stands. Nobody is flared, since nobody was seen.
+     * A place a dominion's own land sounded from, as a Precentor's bell does when tolled or a flock of gulls rising: kept for its muster as if its throne had seen someone there, and
+     * the horn sounded, while its pilgrim stands. Nobody is flared, since nobody was seen.
      */
     public static void heard(ServerLevel level, int dominion, BlockPos at)
     {

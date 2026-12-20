@@ -65,6 +65,7 @@ public final class ShoresMobRenderers
         ModelLayerRegistry.registerModelLayer(RuneBannerModel.LAYER, RuneBannerModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.RUNE_BANNER, RuneBannerRender::new);
         EntityRenderers.register(VoidHeartEntities.COVENANT_BANNER, CovenantBannerRender::new);
+        EntityRenderers.register(VoidHeartEntities.GRAPNEL, GrapnelRender::new);
         ModelLayerRegistry.registerModelLayer(NoviceModel.LAYER, NoviceModel::createLayer);
         EntityRenderers.register(VoidHeartEntities.NOVICE, NoviceRender::new);
         EntityRenderers.register(VoidHeartEntities.NOVICE_RUNE, NoviceRuneRender::new);

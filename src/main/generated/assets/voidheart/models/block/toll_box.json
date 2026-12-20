@@ -1,0 +1,108 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#stone"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#stone"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#face"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#stone"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#stone"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#stone"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#box",
+          "uv": [
+            3,
+            10,
+            13,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#box",
+          "uv": [
+            0,
+            5,
+            3,
+            13
+          ]
+        },
+        "north": {
+          "texture": "#box",
+          "uv": [
+            3,
+            5,
+            13,
+            13
+          ]
+        },
+        "up": {
+          "texture": "#box",
+          "uv": [
+            3,
+            0,
+            13,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#box",
+          "uv": [
+            0,
+            5,
+            3,
+            13
+          ]
+        }
+      },
+      "from": [
+        3,
+        3,
+        -3
+      ],
+      "to": [
+        13,
+        11,
+        0
+      ]
+    }
+  ],
+  "textures": {
+    "box": "voidheart:block/shores/toll_box",
+    "face": "voidheart:block/shores/toll_box_face",
+    "particle": "voidheart:block/shores/toll_box_face",
+    "stone": "voidheart:block/shores/pale_ashlar_c0_0"
+  }
+}

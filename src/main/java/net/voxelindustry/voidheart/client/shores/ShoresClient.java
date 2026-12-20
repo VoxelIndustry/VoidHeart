@@ -90,6 +90,9 @@ public final class ShoresClient
         BatonHud.register();
         ReliefReading.register();
         CoffleRopes.register();
+        ShoreGulls.register();
+        FlotsamCloth.register();
+        net.voxelindustry.voidheart.client.render.shores.GullRender.register();
     }
 
     public static ShoresClocks.Times times()
@@ -111,6 +114,7 @@ public final class ShoresClient
         WeepingWeather.forget();
         BarqueHolds.forget();
         CenserSmokes.forget();
+        ShoreGulls.forget();
     }
 
     /** The tide drawing the player seaward, a Ferryman's current toward it, its hall's tide toward the side walls and a barque's hold's toward its stern. */

@@ -155,6 +155,9 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
                 ShoresContent.BARQUE_OAR, ShoresContent.LAMP_POST, ShoresContent.TALLY_STELA, ShoresContent.LEDGER_STONE, ShoresContent.ALMS_TABLE))
             dropSelf(block);
         add(ShoresContent.FIELD_CANVAS_SLAB, this::createSlabItemTable);
+        dropSelf(ShoresContent.SURVEY_STAKE);
+        add(ShoresContent.SURVEY_CAIRN, block -> createSinglePropConditionTable(block, net.voxelindustry.voidheart.common.content.shores.survey.SurveyCairnBlock.HALF,
+                DoubleBlockHalf.LOWER));
         dropOther(ShoresContent.TRODDEN_ASH, ShoresContent.ASH_SOIL);
         dropOther(ShoresContent.TARN_CRUST, ShoresContent.ASH_SOIL);
         dropOther(ShoresContent.PALE_RELIEF, ShoresContent.PALE_ASHLAR);

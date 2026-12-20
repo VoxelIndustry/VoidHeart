@@ -244,6 +244,14 @@ public class RecipesProvider extends FabricRecipeProvider
                     .define('S', Items.STICK)
                     .unlockedBy(getHasName(VoidHeartItems.PILGRIM_CLOTH), has(VoidHeartItems.PILGRIM_CLOTH))
                     .save(output);
+            // The grapnel: two iron prongs on a shank bound in pilgrim cloth, on a lead for its line
+            shaped(RecipeCategory.TOOLS, VoidHeartItems.GRAPNEL)
+                    .pattern("I I").pattern(" C ").pattern(" L ")
+                    .define('I', Items.IRON_INGOT)
+                    .define('C', VoidHeartItems.PILGRIM_CLOTH)
+                    .define('L', Items.LEAD)
+                    .unlockedBy(getHasName(VoidHeartItems.PILGRIM_CLOTH), has(VoidHeartItems.PILGRIM_CLOTH))
+                    .save(output);
             shaped(RecipeCategory.DECORATIONS, ShoresContent.TIDE_GLASS_PANE, 16)
                     .pattern("GGG").pattern("GGG")
                     .define('G', ShoresContent.TIDE_GLASS)

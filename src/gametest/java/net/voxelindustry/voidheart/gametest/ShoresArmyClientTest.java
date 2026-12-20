@@ -50,6 +50,7 @@ public class ShoresArmyClientTest implements FabricClientGameTest
         {
             var server = world.getServer();
             server.runCommand("voidheart shores weep calm 600");
+            server.runCommand("voidheart shores muster drill calm 60");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");
             var saved = context.computeOnClient(minecraft -> new ClientSettings(minecraft.options.getCameraType(), minecraft.gui.hud.isHidden()));
@@ -107,9 +108,11 @@ public class ShoresArmyClientTest implements FabricClientGameTest
         int checked = 0;
         for (var post : posts)
         {
-            if (Math.abs(post.x() - near.x()) > 24 || Math.abs(post.z() - near.z()) > 24 || post.kind() == ShoresArmy.Kind.WALL)
+            // A carrier may be anywhere on its round
+            if (Math.abs(post.x() - near.x()) > 24 || Math.abs(post.z() - near.z()) > 24 || post.kind() == ShoresArmy.Kind.WALL
+                || post.kind() == ShoresArmy.Kind.CARRIER)
                 continue;
-            if (post.kind() == ShoresArmy.Kind.NOVICE)
+            if (post.kind() == ShoresArmy.Kind.NOVICE || post.kind() == ShoresArmy.Kind.STOKER)
             {
                 var novices = level.getEntities(VoidHeartEntities.NOVICE, new AABB(new BlockPos(post.x(), post.y(), post.z())).inflate(AT_POST),
                         novice -> novice.isAlive());
