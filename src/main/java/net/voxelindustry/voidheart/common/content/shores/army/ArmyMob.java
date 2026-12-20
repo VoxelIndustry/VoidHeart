@@ -436,8 +436,14 @@ public abstract class ArmyMob extends VoidMonster
         private static final int    REPATH_TICKS = 40;
         // A drill's paces are walked straight, short of a path
         private static final double LAST_STEPS   = MusterDrill.PACES + 0.5;
+        /** How long a straight walk may go without closing on its spot by a little before a path around is sought. */
+        private static final int    STALL_TICKS  = 20;
+        private static final double PROGRESS     = 0.05;
 
-        private int repath;
+        private int         repath;
+        private @Nullable Vec3 walkingTo;
+        private double      closest;
+        private int         stalled;
 
         ReturnToPostGoal()
         {
@@ -460,6 +466,7 @@ public abstract class ArmyMob extends VoidMonster
         public void start()
         {
             repath = 0;
+            walkingTo = null;
         }
 
         @Override
@@ -469,11 +476,32 @@ public abstract class ArmyMob extends VoidMonster
             if (to == null)
                 return;
             var spot = Vec3.atBottomCenterOf(to);
-            // The last steps straight onto the post, as a path ends anywhere on the post's block or beside it
-            if (distanceToSqr(spot) < LAST_STEPS * LAST_STEPS && getNavigation().isDone())
+            if (!spot.equals(walkingTo))
             {
+                walkingTo = spot;
+                closest = Double.MAX_VALUE;
+                stalled = 0;
+            }
+            double away = Math.sqrt(distanceToSqr(spot));
+            // The last steps straight onto the post, as a path ends anywhere on the post's block or beside it, unless something stands in the way
+            if (away < LAST_STEPS && getNavigation().isDone() && stalled < STALL_TICKS)
+            {
+                if (away < closest - PROGRESS)
+                {
+                    closest = away;
+                    stalled = 0;
+                }
+                else
+                    stalled++;
                 getMoveControl().setWantedPosition(spot.x, spot.y, spot.z, RETURN_SPEED);
                 return;
+            }
+            if (stalled >= STALL_TICKS)
+            {
+                // Held up walking straight, so a path around it now, and straight again from wherever that ends
+                closest = Double.MAX_VALUE;
+                stalled = 0;
+                repath = 0;
             }
             if (--repath > 0)
                 return;

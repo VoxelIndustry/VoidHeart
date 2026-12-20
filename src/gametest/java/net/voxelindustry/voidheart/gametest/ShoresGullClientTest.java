@@ -142,7 +142,9 @@ public class ShoresGullClientTest implements FabricClientGameTest
                 if (answered)
                     waitFor(context, server, WAVE_TICKS, "The muster should send its wave to where the flock rose", minecraft -> MusterWaves.wave(dominion) != null);
 
-                // Rising off the wrack and wheeling over it, from inland
+                // Rising off the wrack and wheeling over it, from inland, once the client has the flight the server started
+                waitForClient(context, SETTLE_TICKS, "The client should be told of the flock's flight " + flown,
+                        minecraft -> flown.equals(ShoreGulls.flight(dominion, index)));
                 server.runCommand("gamemode spectator @a");
                 server.runCommand(IN_SHORES + "tp @a " + aimedPose(perchX, resting.toY() + 3, perchZ - 12, perchX, resting.toY() + 5, perchZ));
                 waitForClient(context, GullFlight.RISE + WHEELING, "The client should see the flock rise",
@@ -161,7 +163,7 @@ public class ShoresGullClientTest implements FabricClientGameTest
                         VoidShores.level(minecraft).getGameTime() >= landed + SETTLED_AFTER);
                 world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
                 expectClient(context, "The client should have the flock resting on its new perch", minecraft ->
-                        ShoreGulls.flight(dominion, index).resting(minecraft.level.getGameTime()));
+                        flown.equals(ShoreGulls.flight(dominion, index)) && ShoreGulls.flight(dominion, index).resting(minecraft.level.getGameTime()));
                 context.takeScreenshot("shores-gull-settled");
 
                 server.runCommand("execute as @a run voidheart shores flock settle");

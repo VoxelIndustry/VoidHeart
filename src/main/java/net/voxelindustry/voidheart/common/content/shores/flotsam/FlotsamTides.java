@@ -287,7 +287,8 @@ public final class FlotsamTides
     }
 
     /**
-     * The nearest unopened bundle within {@link #GLEAN_REACH} of a Gleaner's home that no other Gleaner is making for, now claimed by this one, or null.
+     * The nearest unopened bundle within {@link #GLEAN_REACH} of a Gleaner's home that no other Gleaner is making for and it hasn't lately given up on,
+     * now claimed by this one, or null.
      */
     public static @Nullable BlockPos claim(ServerLevel level, Gleaner gleaner, BlockPos home)
     {
@@ -298,7 +299,7 @@ public final class FlotsamTides
             var claimant = CLAIMS.get(pos);
             if (claimant != null && !claimant.equals(gleaner.getUUID()) && level.getEntity(claimant) instanceof Gleaner other && other.isAlive())
                 continue;
-            if (home.distSqr(pos) > GLEAN_REACH * GLEAN_REACH || !level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof FlotsamTile tile) || !tile.sealed())
+            if (gleaner.shuns(pos) || home.distSqr(pos) > GLEAN_REACH * GLEAN_REACH || !level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof FlotsamTile tile) || !tile.sealed())
                 continue;
             double away = gleaner.distanceToSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             if (away < nearest)

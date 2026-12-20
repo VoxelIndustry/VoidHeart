@@ -287,11 +287,17 @@ public final class ShoresSkyRender
         double near = Math.max(CHAIN_LEAST, CHAIN_THICK * world.width());
         double[] bearings = new double[CHAIN_POINTS + 1];
         double[] elevations = new double[CHAIN_POINTS + 1];
+        double sag = world.sag() * span * 4;
+        // Hanging over the horizon it lies along it rather than under; still rising under it, it hangs from its fastening, sagging no lower than that
+        boolean rising = fromElevation < toElevation;
+        if (rising)
+            sag = Math.min(sag, toElevation - fromElevation);
         for (int i = 0; i <= CHAIN_POINTS; i++)
         {
             double t = i / (double) CHAIN_POINTS;
             bearings[i] = fromBearing + (toBearing - fromBearing) * t;
-            elevations[i] = Math.max(toElevation, fromElevation + (toElevation - fromElevation) * t - world.sag() * span * 4 * t * (1 - t));
+            double hung = fromElevation + (toElevation - fromElevation) * t - sag * t * (1 - t);
+            elevations[i] = rising ? hung : Math.max(toElevation, hung);
         }
         double u = 0;
         for (int i = 0; i < CHAIN_POINTS; i++)

@@ -82,7 +82,7 @@ public final class MusterStirring
     }
 
     /** Holds every muster off its drill for a while, a drill already begun breaking off, for review. */
-    public static void calm(ServerLevel level, int ticks)
+    public static void calm(ServerLevel level, long ticks)
     {
         calmUntil = level.getGameTime() + ticks;
     }

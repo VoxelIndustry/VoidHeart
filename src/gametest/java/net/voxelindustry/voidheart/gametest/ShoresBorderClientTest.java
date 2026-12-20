@@ -52,7 +52,6 @@ public class ShoresBorderClientTest implements FabricClientGameTest
         {
             var server = world.getServer();
             server.runCommand("voidheart shores weep calm 600");
-            server.runCommand("voidheart shores fret stop");
             server.runCommand("voidheart shores muster drill calm 600");
             server.runCommand("voidheart shores tide low");
             world.getConnection().waitForChunksRender();
@@ -63,6 +62,7 @@ public class ShoresBorderClientTest implements FabricClientGameTest
                 server.runCommand("execute as @a run voidheart shores enter " + DOMINION);
                 context.waitTicks(SETTLE_TICKS);
                 world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+                server.runCommand("execute as @a run voidheart shores fret stop");
                 server.runCommand("voidheart curse stop @a");
                 long seed = server.computeOnServer(minecraft -> VoidShores.level(minecraft).getSeed());
                 var plan = ShoresPlan.of(seed);
@@ -96,7 +96,6 @@ public class ShoresBorderClientTest implements FabricClientGameTest
         int border = hold.border();
         server.runCommand("gamemode creative @a");
         aim(context, server, wall - 24.5, floor + 6, -pass + 0.5, wall + 0.5, floor + 4, -pass + 0.5, 5);
-        fly(server);
         world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
 
         // Its herald on its tower's top and four Taken at its gate, at their posts
@@ -208,7 +207,6 @@ public class ShoresBorderClientTest implements FabricClientGameTest
         int deck = bridge.deck();
         server.runCommand("gamemode creative @a");
         aim(context, server, bridge.west() - ShoresBridge.APPROACH + 0.5, deck + 3, -pass + 0.5, bridge.east() + 0.5, deck + 1, -pass + 0.5, 5);
-        fly(server);
         world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
         context.waitTicks(SETTLE_TICKS);
         server.runOnServer(minecraft ->
@@ -250,14 +248,19 @@ public class ShoresBorderClientTest implements FabricClientGameTest
             int settleTicks)
     {
         server.runCommand(IN + aimedPose(feetX, feetY, feetZ, x, y, z));
+        // Landing ends creative flight, so it is set again before the wait, or the player falls out of the pose
+        fly(server);
         context.waitTicks(settleTicks);
     }
 
+    /** Keeps a creative player flying; one in survival walks as they stand. */
     private static void fly(TestServerContext server)
     {
         server.runOnServer(minecraft ->
         {
             var player = player(minecraft);
+            if (!player.getAbilities().mayfly)
+                return;
             player.getAbilities().flying = true;
             player.onUpdateAbilities();
         });

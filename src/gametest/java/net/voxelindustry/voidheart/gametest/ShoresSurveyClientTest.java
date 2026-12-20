@@ -83,7 +83,6 @@ public class ShoresSurveyClientTest implements FabricClientGameTest
         var along = marks.get(Math.min(LOOK_ALONG, marks.size() - 1));
         int[] start = survey.start();
         aim(context, server, start[0] + 0.5, first.y() + 4, start[1] + 6.5, along.x() + 0.5, along.y(), along.z() + 0.5);
-        fly(server);
         world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
         context.takeScreenshot("shores-survey-landing");
 
@@ -119,13 +118,10 @@ public class ShoresSurveyClientTest implements FabricClientGameTest
         var cairn = marks.stream().filter(ShoresSurvey.Mark::cairn).skip(1).findFirst().orElseThrow();
         var stake = marks.stream().filter(mark -> !mark.cairn()).findFirst().orElseThrow();
         aim(context, server, cairn.x() + 2.5, cairn.y() + 0.4, cairn.z() + 2.5, cairn.x() + 0.5, cairn.y() + 0.9, cairn.z() + 0.5);
-        fly(server);
         context.takeScreenshot("shores-survey-cairn");
         aim(context, server, cairn.x() - 1.5, cairn.y() + 0.4, cairn.z() + 2.5, cairn.x() + 0.5, cairn.y() + 0.9, cairn.z() + 0.5);
-        fly(server);
         context.takeScreenshot("shores-survey-cairn-other-side");
         aim(context, server, stake.x() + 2.0, stake.y() + 0.2, stake.z() + 1.5, stake.x() + 0.5, stake.y() + 0.6, stake.z() + 0.5);
-        fly(server);
         context.takeScreenshot("shores-survey-stake");
 
         // A cairn broken by its top drops one cairn and takes its foot with it; a stake broken by hand drops itself
@@ -189,7 +185,6 @@ public class ShoresSurveyClientTest implements FabricClientGameTest
         double middleZ = chain.firstZ() + middle + 0.5;
         double side = west ? -26 : 26;
         aim(context, server, chain.x() + side + 0.5, mooring.deck() + 6, middleZ, chain.x() + 0.5, chain.halves(middle) / 2.0 - 4, middleZ);
-        fly(server);
         world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
         context.waitTicks(SETTLE_TICKS);
         context.takeScreenshot("shores-islet-" + end + "-chain");
@@ -216,6 +211,8 @@ public class ShoresSurveyClientTest implements FabricClientGameTest
     private static void aim(ClientGameTestContext context, TestServerContext server, double feetX, double feetY, double feetZ, double x, double y, double z)
     {
         server.runCommand(IN + aimedPose(feetX, feetY, feetZ, x, y, z));
+        // Landing ends creative flight, so it is set again before the wait, or the player falls out of the pose
+        fly(server);
         context.waitTicks(5);
     }
 

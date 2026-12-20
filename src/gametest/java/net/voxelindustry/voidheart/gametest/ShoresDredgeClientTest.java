@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.voxelindustry.voidheart.common.content.shores.dredge.Dredging;
@@ -58,6 +59,11 @@ public class ShoresDredgeClientTest implements FabricClientGameTest
                 context.runOnClient(minecraft -> minecraft.player.getInventory().setSelectedSlot(0));
                 context.waitTicks(SETTLE_TICKS);
                 server.runOnServer(minecraft -> expect(player(minecraft).getMainHandItem().is(VoidHeartItems.GRAPNEL), "The dredge command should hand a grapnel"));
+                // The grapnel in the inventory, as the hotbar's and the survival inventory's slots show it
+                context.getInput().pressKey(options -> options.keyInventory);
+                waitForClient(context, SETTLE_TICKS, "The inventory should open", minecraft -> minecraft.gui.screen() instanceof InventoryScreen);
+                context.takeScreenshot("shores-dredge-inventory");
+                context.setScreen(() -> null);
                 hideGui(context, true);
 
                 // Cast off the strand's edge, it sinks into the drift, catches and reeled in brings up its catch, wearing the grapnel

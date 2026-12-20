@@ -79,12 +79,7 @@ public final class GullFlocks
         TOLD.retainAll(here);
         for (var player : level.players())
         {
-            int dominion = ShoresTerrain.dominionNear(player.getBlockX());
-            if (FLIGHTS[dominion] == null)
-            {
-                flocks(level, dominion);
-                broadcast(level, dominion, -1);
-            }
+            flocks(level, ShoresTerrain.dominionNear(player.getBlockX()));
             if (TOLD.add(player))
                 ServerPlayNetworking.send(player, all());
         }
@@ -108,7 +103,7 @@ public final class GullFlocks
         }
     }
 
-    /** A dominion's flocks as they fly now, made as they first settle if nobody has been there yet. */
+    /** A dominion's flocks as they fly now, made as they first settle if nobody has been there yet, and told to everyone in the Shores then. */
     public static GullFlight.Flight[] flocks(ServerLevel level, int dominion)
     {
         var flights = FLIGHTS[dominion];
@@ -125,6 +120,7 @@ public final class GullFlocks
                 flights[index] = GullFlight.Flight.resting(flock.seed(), flock.birds(), perch.x(), perch.y(), perch.z(), 0);
             }
             FLIGHTS[dominion] = flights;
+            broadcast(level, dominion, -1);
         }
         return flights;
     }

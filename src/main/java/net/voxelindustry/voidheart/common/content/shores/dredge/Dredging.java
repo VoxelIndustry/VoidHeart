@@ -8,7 +8,9 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresFlotsam;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -17,7 +19,14 @@ import java.util.UUID;
 public final class Dredging
 {
     private static final Map<UUID, Grapnel> OUT    = new HashMap<>();
-    private static final Map<Long, Long>    TAKEN  = new HashMap<>();
+    /** Each stretch on each tide it gave up its catch, kept from the tide before the newest on, as no grapnel stays out much longer. */
+    private static final Set<Stretch>       TAKEN  = new HashSet<>();
+    private static long                     newest = Long.MIN_VALUE;
+
+    /** One stretch of the drift on one tide. */
+    private record Stretch(long spot, long tide)
+    {
+    }
 
     private Dredging()
     {
@@ -31,7 +40,7 @@ public final class Dredging
     public static void reset()
     {
         OUT.clear();
-        TAKEN.clear();
+        forget();
     }
 
     /** The grapnel a player has out, or null. */
@@ -66,18 +75,24 @@ public final class Dredging
 
     public static boolean taken(long spot, long tide)
     {
-        var at = TAKEN.get(spot);
-        return at != null && at == tide;
+        return TAKEN.contains(new Stretch(spot, tide));
     }
 
+    /** Marks a stretch as having given up its catch on a tide, whichever tide it is, so a grapnel reeled in late never frees a later one's. */
     public static void take(long spot, long tide)
     {
-        TAKEN.put(spot, tide);
+        if (tide > newest)
+        {
+            newest = tide;
+            TAKEN.removeIf(stretch -> stretch.tide() < tide - 1);
+        }
+        TAKEN.add(new Stretch(spot, tide));
     }
 
     /** Lets every stretch give again, for review. */
     public static void forget()
     {
         TAKEN.clear();
+        newest = Long.MIN_VALUE;
     }
 }

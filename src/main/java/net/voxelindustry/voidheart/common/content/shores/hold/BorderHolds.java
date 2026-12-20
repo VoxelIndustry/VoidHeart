@@ -114,7 +114,11 @@ public final class BorderHolds
         for (var player : level.players())
         {
             if (player.isSpectator() || player.isCreative())
+            {
+                // A crossing made while exempt isn't counted against them once they're back in survival
+                SIDES.keySet().removeIf(key -> key.player().equals(player.getUUID()));
                 continue;
+            }
             int border = borderNear(player.getX());
             var key = new Key(player.getUUID(), border);
             var hold = ShoresPlan.of(level.getSeed()).hold(border);

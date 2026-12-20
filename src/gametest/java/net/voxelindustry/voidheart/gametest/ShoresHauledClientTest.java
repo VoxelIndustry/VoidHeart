@@ -31,6 +31,10 @@ public class ShoresHauledClientTest implements FabricClientGameTest
     private static final double OVER  = 1.5;
     /** The field of view of the close shot. */
     private static final int    CLOSE_FOV = 30;
+    /** How many frames the frozen sweep takes, and how far the camera moves and turns between them, in blocks and degrees. */
+    private static final int    SWEEP_STEPS = 6;
+    private static final double SWEEP_STEP  = 0.4;
+    private static final double SWEEP_TURN  = 0.25;
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -67,9 +71,29 @@ public class ShoresHauledClientTest implements FabricClientGameTest
                 // Closer, through a narrow field of view, as a player would make it out
                 int fov = context.computeOnClient(minecraft -> minecraft.options.fov().get());
                 context.runOnClient(minecraft -> minecraft.options.fov().set(CLOSE_FOV));
-                aimAtWorld(context, world, server, x, y, z, -4);
-                context.takeScreenshot("shores-hauled-close");
-                context.runOnClient(minecraft -> minecraft.options.fov().set(fov));
+                try
+                {
+                    aimAtWorld(context, world, server, x, y, z, -4);
+                    context.takeScreenshot("shores-hauled-close");
+                    // Held still while the camera sweeps across its body, haze and chains, so frames differ only by where it looks from
+                    server.runCommand("tick freeze");
+                    try
+                    {
+                        for (int step = 0; step < SWEEP_STEPS; step++)
+                        {
+                            aimAtWorld(context, world, server, x + step * SWEEP_STEP, y, z + step * SWEEP_STEP * 0.6, -1 + step * SWEEP_TURN);
+                            context.takeScreenshot("shores-hauled-sweep-" + step);
+                        }
+                    }
+                    finally
+                    {
+                        server.runCommand("tick unfreeze");
+                    }
+                }
+                finally
+                {
+                    context.runOnClient(minecraft -> minecraft.options.fov().set(fov));
+                }
                 // Looking south, the sun and the far shape east of it
                 aim(context, world, server, x, y, z, -8, 3);
                 context.takeScreenshot("shores-hauled-sun");

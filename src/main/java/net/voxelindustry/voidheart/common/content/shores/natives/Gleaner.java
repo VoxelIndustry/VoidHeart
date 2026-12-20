@@ -81,9 +81,15 @@ public class Gleaner extends VoidMonster
     private static final double GLEAN_NEAR     = 1.6;
     private static final int    GLEAN_TICKS    = 40;
     private static final double GLEAN_SPEED    = 1.0;
+    /** How long it walks at a bundle without coming a little nearer before it gives it up, and how long it then leaves it be. */
+    private static final int    GLEAN_STALL    = 160;
+    private static final double GLEAN_PROGRESS = 0.5;
+    private static final int    GLEAN_SHUN     = 1200;
 
     private @Nullable BlockPos home;
     private final List<ItemStack> held = new ArrayList<>();
+    /** Bundles it couldn't reach, until when it leaves them be. Never saved. */
+    private final Map<BlockPos, Long> shunned = new HashMap<>();
     private long fleeUntil;
     private int  unseen;
 
@@ -335,6 +341,8 @@ public class Gleaner extends VoidMonster
         private int               look;
         private int               picking;
         private int               repath;
+        private double            closest;
+        private int               stalled;
 
         GleanGoal()
         {
@@ -365,6 +373,8 @@ public class Gleaner extends VoidMonster
         {
             picking = 0;
             repath = 0;
+            closest = Double.MAX_VALUE;
+            stalled = 0;
             getNavigation().setRequiredPathLength((float) net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTides.GLEAN_REACH + KEEP * 2);
         }
 
@@ -385,6 +395,20 @@ public class Gleaner extends VoidMonster
             {
                 picking = 0;
                 entityData.set(DATA_RUMMAGING, false);
+                double away = position().distanceTo(at);
+                if (away < closest - GLEAN_PROGRESS)
+                {
+                    closest = away;
+                    stalled = 0;
+                }
+                else if (++stalled >= GLEAN_STALL)
+                {
+                    // No way to it, so it leaves this one be a while for another
+                    shunned.put(bundle.immutable(), level.getGameTime() + GLEAN_SHUN);
+                    net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTides.release(bundle, Gleaner.this);
+                    bundle = null;
+                    return;
+                }
                 if (--repath <= 0)
                 {
                     repath = 20;
@@ -417,6 +441,14 @@ public class Gleaner extends VoidMonster
             getNavigation().setRequiredPathLength(16);
             look = GLEAN_LOOK;
         }
+    }
+
+    /** Whether it gave up on a bundle there a little while ago, having found no way to it. */
+    public boolean shuns(BlockPos pos)
+    {
+        long now = level().getGameTime();
+        shunned.values().removeIf(until -> until <= now);
+        return shunned.containsKey(pos);
     }
 
     /** Back to its wreck once it has nobody to fight. */

@@ -161,6 +161,11 @@ public class ShoresFlotsamClientTest implements FabricClientGameTest
                 context.takeScreenshot("shores-flotsam-fresh");
                 server.runCommand("execute as @a run voidheart shores flotsam dry");
                 context.waitTicks(5);
+                server.runOnServer(minecraft ->
+                {
+                    for (var pos : laid)
+                        expect(!VoidShores.level(minecraft).getBlockState(pos).getValue(FlotsamBlock.FRESH), "The bundle at " + pos + " should be dry");
+                });
                 context.takeScreenshot("shores-flotsam-dry");
                 aim(context, server, row + 1.5, rowY + 1.2, -rowInland - 2.2, row + 1.5, rowY + 0.3, -rowInland + 0.5, 5);
                 context.takeScreenshot("shores-flotsam-close");
@@ -213,7 +218,7 @@ public class ShoresFlotsamClientTest implements FabricClientGameTest
                     var gleaner = gleaner(minecraft, home);
                     return gleaner != null && !gleaner.held().isEmpty() && !VoidShores.level(minecraft).getBlockState(bundle).is(ShoresContent.FLOTSAM);
                 });
-                var held = server.computeOnServer(minecraft -> gleaner(minecraft, home).held());
+                var held = server.computeOnServer(minecraft -> gleaner(minecraft, home).held().stream().map(ItemStack::copy).toList());
 
                 // Opening one with it near turns it on the opener
                 server.runCommand("gamemode survival @a");
@@ -243,17 +248,27 @@ public class ShoresFlotsamClientTest implements FabricClientGameTest
                     fell[2] = gleaner.getZ();
                     gleaner.hurtServer(VoidShores.level(minecraft), VoidShores.level(minecraft).damageSources().playerAttack(player(minecraft)), 1000);
                 });
-                var firstHeld = held.getFirst();
-                waitFor(context, server, SETTLE_TICKS * 2, "A fallen Gleaner should drop what it gleaned, " + held, minecraft ->
-                        !VoidShores.level(minecraft).getEntitiesOfClass(ItemEntity.class, new AABB(BlockPos.containing(fell[0], fell[1], fell[2])).inflate(4),
-                                item -> ItemStack.isSameItemSameComponents(item.getItem(), firstHeld) && item.getItem().getCount() == firstHeld.getCount())
-                                .isEmpty());
+                waitFor(context, server, SETTLE_TICKS * 2, "A fallen Gleaner should drop all it gleaned, " + held, minecraft -> dropped(minecraft, fell, held));
             }
             finally
             {
                 restoreClient(context, server, saved);
             }
         }
+    }
+
+    /** Whether the items lying round a place hold every stack in a list, counted by kind, since dropped stacks of one kind may merge. */
+    private static boolean dropped(MinecraftServer minecraft, double[] at, List<ItemStack> held)
+    {
+        var lying = VoidShores.level(minecraft).getEntitiesOfClass(ItemEntity.class, new AABB(BlockPos.containing(at[0], at[1], at[2])).inflate(4), item -> true);
+        for (var stack : held)
+        {
+            int wanted = held.stream().filter(each -> ItemStack.isSameItemSameComponents(each, stack)).mapToInt(ItemStack::getCount).sum();
+            int found = lying.stream().filter(item -> ItemStack.isSameItemSameComponents(item.getItem(), stack)).mapToInt(item -> item.getItem().getCount()).sum();
+            if (found < wanted)
+                return false;
+        }
+        return true;
     }
 
     /** Puts the player's feet at one point in the Shores and their eyes on another, and lets it settle. */

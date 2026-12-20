@@ -326,7 +326,7 @@ final class ShoresCommands
             context.getSource().sendFailure(Component.literal("The Shores are not loaded"));
             return 0;
         }
-        net.voxelindustry.voidheart.common.content.shores.army.MusterStirring.calm(level, minutes * 60 * 20);
+        net.voxelindustry.voidheart.common.content.shores.army.MusterStirring.calm(level, minutes * 60L * 20);
         context.getSource().sendSuccess(() -> Component.literal("Every muster holds off its drill for " + minutes + " minutes"), true);
         return 1;
     }
@@ -1457,6 +1457,11 @@ final class ShoresCommands
             return 0;
         }
         int border = net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds.borderNear(player.getX());
+        if (ShoresPlan.of(level.getSeed()).hold(border) == null)
+        {
+            context.getSource().sendFailure(Component.literal("No hold stands on the nearest border, " + border));
+            return 0;
+        }
         if (pay)
             net.voxelindustry.voidheart.common.content.shores.hold.BorderHolds.pay(level, player, border);
         else

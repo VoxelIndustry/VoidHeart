@@ -55,6 +55,8 @@ public final class ShoresBridge implements ShoresStructure
     private final List<Integer> crowns = new ArrayList<>();
     /** The lowest land under each pier's footing, by pier. */
     private final List<Integer> footings = new ArrayList<>();
+    /** How far over the deck each approach's track stands, west then east, by row across the deck's width and by blocks out from its end. */
+    private final int[][][] approaches = new int[2][WIDE_HALF * 2 + 1][];
 
     private ShoresBridge(ShoresPlan plan, int border, int pass, int deck, int west, int east, int arches)
     {
@@ -99,6 +101,35 @@ public final class ShoresBridge implements ShoresStructure
         }
         bottom[0] = Integer.MIN_VALUE;
         bottom[east - west] = Integer.MIN_VALUE;
+        for (int row = 0; row <= WIDE_HALF * 2; row++)
+        {
+            approaches[0][row] = approach(plan, west, -1, pass - WIDE_HALF + row, deck);
+            approaches[1][row] = approach(plan, east, 1, pass - WIDE_HALF + row, deck);
+        }
+    }
+
+    /**
+     * An approach's track at one inland, by blocks out from the deck's end: it follows the land in steps of a block and meets it at its far end, as far as
+     * it can climb or fall to it from the deck.
+     */
+    private static int[] approach(ShoresPlan plan, int end, int step, int inland, int deck)
+    {
+        var rise = new int[APPROACH + 1];
+        int far = Math.clamp(over(plan, end + step * APPROACH, inland, deck), -APPROACH, APPROACH);
+        for (int away = 1; away <= APPROACH; away++)
+        {
+            int left = APPROACH - away;
+            int low = Math.max(rise[away - 1] - 1, far - left), high = Math.min(rise[away - 1] + 1, far + left);
+            rise[away] = Math.clamp(over(plan, end + step * away, inland, deck), low, high);
+        }
+        return rise;
+    }
+
+    /** How far the land stands over the deck at a column, the void lying as deep as an approach can fall. */
+    private static int over(ShoresPlan plan, int x, int inland, int deck)
+    {
+        int land = land(plan, x, inland);
+        return land == ShoresTerrain.NONE ? -APPROACH : land - deck;
     }
 
     /**
@@ -198,11 +229,11 @@ public final class ShoresBridge implements ShoresStructure
         return piers.size() + 1;
     }
 
-    /** The top block of the approach's track at an x off either end, given the land's own top there. */
-    public int approachTop(int x, int land)
+    /** The top block of the approach's track at an x off either end and an inland across the deck's width. */
+    public int approachTop(int x, int inland)
     {
         int away = x < west ? west - x : x - east;
-        return deck + Math.clamp(land - deck, -away, away);
+        return deck + approaches[x < west ? 0 : 1][inland - pass + WIDE_HALF][away];
     }
 
     private boolean onApproach(int x, int i)
@@ -236,7 +267,7 @@ public final class ShoresBridge implements ShoresStructure
             return top;
         int i = -z;
         if (onApproach(x, i))
-            return approachTop(x, top);
+            return approachTop(x, i);
         if (onDeck(x, i))
             return Math.min(top, deck);
         return top;
@@ -247,7 +278,7 @@ public final class ShoresBridge implements ShoresStructure
     {
         int i = -z;
         if (onApproach(x, i))
-            return Math.abs(i - pass) <= WALK_HALF && y == approachTop(x, land) ? ShoresBuild.TRACK : ShoresBuild.EMPTY;
+            return Math.abs(i - pass) <= WALK_HALF && y == approachTop(x, i) ? ShoresBuild.TRACK : ShoresBuild.EMPTY;
         if (onDeck(x, i))
         {
             boolean walk = Math.abs(i - pass) <= WALK_HALF;
