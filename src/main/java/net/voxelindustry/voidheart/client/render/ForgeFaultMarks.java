@@ -28,6 +28,9 @@ final class ForgeFaultMarks
         @Nullable
         private List<FormationFault> faults;
         private long                 until = Long.MIN_VALUE;
+        /** When the marks last came up, or the faults they show last changed. */
+        private long                 since = Long.MIN_VALUE;
+        private boolean              showing;
     }
 
     private ForgeFaultMarks()
@@ -46,15 +49,28 @@ final class ForgeFaultMarks
         else if (!faults.equals(seen.faults))
         {
             seen.faults = faults;
+            seen.since = now;
             if (isNear(forge))
                 seen.until = now + LINGER_TICKS;
         }
 
-        if (faults.stream().noneMatch(FormationFault::isPlaced))
-            return false;
-        if (isLookingAt(forge, faults))
+        var shown = faults.stream().anyMatch(FormationFault::isPlaced);
+        if (shown && isLookingAt(forge, faults))
             seen.until = now + LINGER_TICKS;
-        return now < seen.until;
+        shown &= now < seen.until;
+        if (shown && !seen.showing)
+            seen.since = now;
+        seen.showing = shown;
+        return shown;
+    }
+
+    /**
+     * @return the tick the forge's marks came up or last changed, while they show, for what plays from then on
+     */
+    static long since(ShatterForgeTile forge)
+    {
+        var seen = SEEN.get(forge);
+        return seen == null || !seen.showing ? Long.MIN_VALUE : seen.since;
     }
 
     private static boolean isNear(ShatterForgeTile forge)

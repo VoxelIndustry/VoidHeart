@@ -33,6 +33,7 @@ public class ShatterForgeRender implements BlockEntityRenderer<ShatterForgeTile,
 
         state.hints.clear();
         ForgePreviewRender.collectHints(forge, state.hints);
+        ForgeTracePulse.extract(forge, state.pulse, partialTicks, cameraPosition);
 
         VoidBeamRender.extract(forge, state, partialTicks);
     }
@@ -42,6 +43,7 @@ public class ShatterForgeRender implements BlockEntityRenderer<ShatterForgeTile,
     {
         itemRender.submit(state, poseStack, collector, camera);
         ForgePreviewRender.submitHints(state.hints, poseStack, collector, camera);
+        ForgeTracePulse.submit(state.pulse, poseStack, collector);
         VoidBeamRender.submit(state, poseStack, collector);
     }
 

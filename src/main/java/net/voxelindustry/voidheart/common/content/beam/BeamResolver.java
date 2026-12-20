@@ -79,6 +79,7 @@ public final class BeamResolver
         private final List<BeamResolution.Focus> foci = new ArrayList<>();
         private final List<BeamResolution.Input> idleInputs = new ArrayList<>();
         private final List<BeamResolution.Input> strayFoci = new ArrayList<>();
+        private final List<BeamResolution.Leg> legs = new ArrayList<>();
         private final Set<BlockPos> beamPaths = new HashSet<>();
         private final Set<BlockPos> claimedCollectors = new HashSet<>();
         private int totalPairs = 0;
@@ -131,7 +132,8 @@ public final class BeamResolver
                     List.copyOf(tracks),
                     frame,
                     List.copyOf(foci),
-                    List.copyOf(idleInputs));
+                    List.copyOf(idleInputs),
+                    List.copyOf(legs));
         }
 
         /**
@@ -151,7 +153,7 @@ public final class BeamResolver
 
         private BeamResolution failed()
         {
-            return BeamResolution.failed(faults, tracks, frame, foci, idleInputs);
+            return BeamResolution.failed(faults, tracks, frame, foci, idleInputs, legs);
         }
 
         /**
@@ -247,19 +249,28 @@ public final class BeamResolver
                 if (fault != null)
                 {
                     fault(fault);
+                    brokenLeg(origin, d, fault);
                     if (fault.subject() == BeamNodeKind.FOCUS && fault.at() != null)
                         strayFoci.add(new BeamResolution.Input(fault.at(), d));
                 }
                 else
+                {
                     idleInputs.add(new BeamResolution.Input(origin.immutable(), d));
+                    var run = 0;
+                    while (run < frame.maxTrackLength() && is(at(origin, d, run + 1, 0, -1), BeamNodeKind.CONDUIT))
+                        run++;
+                    legs.add(new BeamResolution.Leg(origin.immutable(), d, Math.max(1, run), BeamResolution.LegEnd.IDLE, null));
+                }
                 return null;
             }
             var pitch = frame.pitch();
             var emitterBase = at(origin, d, emitterF, 0, 0);
             if ((emitterF - 1) % pitch != 0)
             {
-                fault(TrackFaults.offSlot(view, frame, origin, d, emitterF, emitterKind,
-                        emitterKind == BeamNodeKind.COLLECTOR ? emitterBase.above() : emitterBase));
+                var fault = TrackFaults.offSlot(view, frame, origin, d, emitterF, emitterKind,
+                        emitterKind == BeamNodeKind.COLLECTOR ? emitterBase.above() : emitterBase);
+                fault(fault);
+                brokenLeg(origin, d, fault);
                 // A focus out of place still has its inputs looked over, which stand on their own
                 if (emitterKind == BeamNodeKind.FOCUS)
                     resolveFocus(emitterBase, d);
@@ -324,6 +335,7 @@ public final class BeamResolver
 
             beam = beam.plusUnattuned(k);
             tracks.add(new BeamTrack(origin, d, k, emitterKind, emitterPos, retunePos, pitch));
+            legs.add(new BeamResolution.Leg(origin.immutable(), d, emitterF, BeamResolution.LegEnd.SOUND, emitterPos.immutable()));
 
             if (retunePos == null)
             {
@@ -367,6 +379,16 @@ public final class BeamResolver
                 }
             }
             return null;
+        }
+
+        /**
+         * A leg ending on the block a fault names, as far out along the track as that block stands.
+         */
+        private void brokenLeg(BlockPos origin, Direction d, FormationFault fault)
+        {
+            var end = fault.at() != null ? fault.at() : at(origin, d, TrackFaults.endSlot(view, frame, origin, d), 0, 0);
+            var length = Math.clamp(alongTrack(origin, d, end), 1, frame.maxTrackLength());
+            legs.add(new BeamResolution.Leg(origin.immutable(), d, length, BeamResolution.LegEnd.BROKEN, end.immutable()));
         }
 
         private static int alongTrack(BlockPos origin, Direction d, BlockPos pos)

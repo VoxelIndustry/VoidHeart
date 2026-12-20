@@ -572,6 +572,40 @@ class BeamResolverTest
     }
 
     @Test
+    void resolve_givenFocusWithASoundAndAnIdleInput_thenKeepsEachLegAndHowItEnds()
+    {
+        var focus = FORGE.north(4);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.focus(focus, Direction.SOUTH);
+        view.track(focus, Direction.EAST, 1);
+        var pillar = view.emitter(focus, Direction.EAST, 4, BeamNodeKind.PILLAR);
+        view.track(focus, Direction.WEST, 0);
+
+        var legs = BeamResolver.resolve(view, FORGE).legs();
+
+        assertThat(legs).containsExactly(
+                new BeamResolution.Leg(focus, Direction.EAST, 4, BeamResolution.LegEnd.SOUND, pillar),
+                new BeamResolution.Leg(focus, Direction.WEST, 1, BeamResolution.LegEnd.IDLE, null),
+                new BeamResolution.Leg(FORGE, Direction.NORTH, 4, BeamResolution.LegEnd.SOUND, focus));
+    }
+
+    @Test
+    void resolve_givenPillarsOffTheirSlots_thenTheirLegsEndBrokenWhereTheyStand()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        var pillar = view.emitter(FORGE, Direction.NORTH, 4, BeamNodeKind.PILLAR).north().east();
+        view.kinds.remove(FORGE.north(4));
+        view.kinds.put(pillar, BeamNodeKind.PILLAR);
+
+        var legs = BeamResolver.resolve(view, FORGE).legs();
+
+        // One past its slot and one aside, a near miss, out as far as it stands
+        assertThat(legs).containsExactly(new BeamResolution.Leg(FORGE, Direction.NORTH, 5, BeamResolution.LegEnd.BROKEN, pillar));
+    }
+
+    @Test
     void resolve_givenEveryColumnOfALongTrackMissing_thenKeepsAtMostTheCap()
     {
         view.forge(FORGE);

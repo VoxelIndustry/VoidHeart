@@ -127,7 +127,7 @@ public class ForgePreviewRender
         var view = new LevelBeamWorldView(level);
         var frame = forge.tier().frame();
         var forgePos = forge.getBlockPos();
-        var resolution = branchResolution(forge, level, view);
+        var resolution = walk(forge);
         if (resolution.foci().isEmpty())
             return;
 
@@ -204,8 +204,10 @@ public class ForgePreviewRender
     /**
      * The build as the client sees it, walked again only every few ticks rather than each frame.
      */
-    private static BeamResolution branchResolution(ShatterForgeTile forge, Level level, LevelBeamWorldView view)
+    static BeamResolution walk(ShatterForgeTile forge)
     {
+        var level = forge.getLevel();
+        var view = new LevelBeamWorldView(level);
         var now = level.getGameTime();
         var cached = BRANCH_WALKS.get(forge);
         if (cached != null && now >= cached.at() && now - cached.at() < BRANCH_WALK_TICKS)

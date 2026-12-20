@@ -11,6 +11,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.voxelindustry.voidheart.client.render.ForgeTrace;
+import net.voxelindustry.voidheart.client.render.ForgeTracePulse;
+import net.voxelindustry.voidheart.common.content.beam.BeamResolution;
 import net.voxelindustry.voidheart.common.content.beam.FormationError;
 import net.voxelindustry.voidheart.common.content.beam.FormationFault;
 import net.voxelindustry.voidheart.common.content.beam.ForgeFrame;
@@ -26,7 +29,8 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * A forge built a little wrong on real blocks names what is wrong and marks where: a pillar a block past its slot, red, with a ghost where it belongs;
  * a conduit taken from the line, as a ghost the moment it goes; a collector ending the track beside its line, red, with its ghost over the slot.
- * Jade tells each in words naming the block, and every fault of a build at once, each marked; a focus's branches show in its preview.
+ * Jade tells each in words naming the block, and every fault of a build at once, each marked; a focus's branches show in its preview, and a pulse
+ * runs out along the build to where it breaks.
  */
 public class ShatterForgeFaultsClientTest implements FabricClientGameTest
 {
@@ -199,6 +203,8 @@ public class ShatterForgeFaultsClientTest implements FabricClientGameTest
         aimFrom(context, server, MULTI.getX() + 6.5, FEET + 7, MULTI.getZ() + 1.5, MULTI.getX() + 1.5, FEET, MULTI_FOCUS.getZ() + 0.5, 3);
         context.takeScreenshot("forge-fault-multi");
 
+        var flaring = pulse(context, server);
+
         server.runOnServer(minecraft -> forge(minecraft, MULTI).stepPreview(minecraft.getPlayerList().getPlayers().getFirst(), false));
         waitForClient(context, 40, "the client's forge should show its preview",
                 minecraft -> minecraft.level.getBlockEntity(MULTI) instanceof ShatterForgeTile tile && tile.isPreviewActive());
@@ -208,17 +214,75 @@ public class ShatterForgeFaultsClientTest implements FabricClientGameTest
         // From the north-west, past the pairs' columns, close on the idle input and its ghost
         aimFrom(context, server, MULTI_FOCUS.getX() - 4.5, FEET + 2.5, MULTI_FOCUS.getZ() - 2.5, MULTI_FOCUS.getX() - 0.5, FEET + 0.5, MULTI_FOCUS.getZ() + 0.5, 3);
         context.takeScreenshot("forge-fault-multi-preview-idle");
-        sweep(context, server);
+        sweep(context, server, flaring);
         hideGui(context, false);
     }
 
     /**
-     * The game held still while the camera steps along the branch past the focus, where the fault marks and the preview's ghosts overlap, so a frame
-     * that differs from its neighbours shows flicker rather than motion.
+     * The trace pulse over the same build, held at each moment that tells something: the spark on the forge's track, sputtering past the missing column,
+     * glinting on the focus as the branches leave it, the idle input fizzling while the east spark runs, and the east one's flare on its pillar; then the
+     * flare at night.
      */
-    private static void sweep(ClientGameTestContext context, TestServerContext server)
+    private static float pulse(ClientGameTestContext context, TestServerContext server)
+    {
+        var plan = context.computeOnClient(minecraft -> ForgeTracePulse.planOf((ShatterForgeTile) minecraft.level.getBlockEntity(MULTI)));
+        var forgeLeg = run(plan, MULTI, Direction.NORTH);
+        var east = run(plan, MULTI_FOCUS, Direction.EAST);
+        var west = run(plan, MULTI_FOCUS, Direction.WEST);
+        expect(forgeLeg.end() == BeamResolution.LegEnd.SOUND && forgeLeg.leg().length() == MULTI.getZ() - MULTI_FOCUS.getZ(),
+                "the forge's spark should run to the focus and end sound, it is " + forgeLeg);
+        expect(east.end() == BeamResolution.LegEnd.BROKEN && MULTI_EAST.east().equals(east.leg().at()) && Math.abs(east.start() - forgeLeg.arrival()) < 1.0E-3F,
+                "the east spark should leave as the first arrives and end broken on the pillar past its slot, it is " + east);
+        expect(west.end() == BeamResolution.LegEnd.IDLE, "the west spark should lead nowhere, it is " + west);
+        var sputter = plan.marks().stream().filter(mark -> mark.at().equals(MULTI_COLUMN)).findFirst();
+        expect(sputter.isPresent() && !sputter.get().flare(), "the spark should sputter past the missing column, the marks are " + plan.marks());
+
+        // Close beside the forge's track, then from the south-east over the whole build, then past the east pillar, the GUI already hidden
+        aimFrom(context, server, MULTI.getX() + 3.5, FEET + 2, MULTI.getZ() - 0.5, MULTI.getX() + 0.5, FEET, MULTI.getZ() - 3.5, 3);
+        try
+        {
+            held(context, forgeLeg.arrival() * 0.3F, "forge-fault-pulse-run-close");
+            aimFrom(context, server, MULTI.getX() + 6.5, FEET + 7, MULTI.getZ() + 1.5, MULTI.getX() + 1.5, FEET, MULTI_FOCUS.getZ() + 0.5, 3);
+            held(context, forgeLeg.arrival() * 0.3F, "forge-fault-pulse-run");
+            held(context, sputter.get().time() + 1.5F, "forge-fault-pulse-sputter");
+            held(context, forgeLeg.arrival() + 1, "forge-fault-pulse-focus");
+            held(context, west.arrival() + 2, "forge-fault-pulse-fizzle");
+            held(context, east.arrival() + 2, "forge-fault-pulse-flare");
+            var pillar = MULTI_EAST.east();
+            aimFrom(context, server, pillar.getX() + 3.5, FEET + 2.5, pillar.getZ() - 3.5, pillar.getX() + 0.5, FEET + 0.5, pillar.getZ() + 0.5, 3);
+            held(context, east.arrival() + 2, "forge-fault-pulse-flare-close");
+            freezeTime(server, "midnight");
+            held(context, east.arrival() + 2, "forge-fault-pulse-flare-night");
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> ForgeTracePulse.holdAt(-1));
+            freezeTime(server, "noon");
+        }
+        return east.arrival() + 2;
+    }
+
+    private static ForgeTrace.Run run(ForgeTrace.Plan plan, BlockPos origin, Direction direction)
+    {
+        return plan.runs().stream().filter(run -> run.leg().origin().equals(origin) && run.leg().direction() == direction).findFirst()
+                .orElseThrow(() -> new AssertionError("the pulse should run from " + origin + " " + direction + ", its runs are " + plan.runs()));
+    }
+
+    private static void held(ClientGameTestContext context, float time, String name)
+    {
+        context.runOnClient(minecraft -> ForgeTracePulse.holdAt(time));
+        context.waitTicks(2);
+        context.takeScreenshot(name);
+    }
+
+    /**
+     * The game held still while the camera steps along the branch past the focus, where the fault marks, the preview's ghosts and the pulse's flare
+     * overlap, so a frame that differs from its neighbours shows flicker rather than motion.
+     */
+    private static void sweep(ClientGameTestContext context, TestServerContext server, float flaring)
     {
         server.runCommand("tick freeze");
+        context.runOnClient(minecraft -> ForgeTracePulse.holdAt(flaring));
         try
         {
             for (var step = 0; step < SWEEP_STEPS; step++)
@@ -230,6 +294,7 @@ public class ShatterForgeFaultsClientTest implements FabricClientGameTest
         }
         finally
         {
+            context.runOnClient(minecraft -> ForgeTracePulse.holdAt(-1));
             server.runCommand("tick unfreeze");
         }
     }

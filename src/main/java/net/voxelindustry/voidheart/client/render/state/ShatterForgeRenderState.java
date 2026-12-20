@@ -48,4 +48,6 @@ public class ShatterForgeRenderState extends FloatingItemRenderState
     public final List<VeilDraw>   veils   = new ArrayList<>();
     public final List<StrandDraw> strands = new ArrayList<>();
     public final List<HintDraw>   hints   = new ArrayList<>();
+    /** The trace pulse of a failing build this frame, turned to the camera. */
+    public final net.voxelindustry.voidheart.client.render.ForgeTracePulse.Layers pulse = new net.voxelindustry.voidheart.client.render.ForgeTracePulse.Layers();
 }
