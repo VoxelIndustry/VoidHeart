@@ -87,7 +87,6 @@
       "net.voxelindustry.voidheart.gametest.RequiemClientTest",
       "net.voxelindustry.voidheart.gametest.NocturnClientTest",
       "net.voxelindustry.voidheart.gametest.TabernacleClientTest",
-      "net.voxelindustry.voidheart.gametest.CreedClientTest",
       "net.voxelindustry.voidheart.gametest.AlmsClientTest",
       "net.voxelindustry.voidheart.gametest.MatinsClientTest",
       "net.voxelindustry.voidheart.gametest.StigmaClientTest",

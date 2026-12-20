@@ -11,7 +11,6 @@ public final class CurseTimings
     public static final int REQUIEM_TICKS = 800;
     public static final int NOCTURN_TICKS = 1800;
     public static final int TABERNACLE_TICKS = 1200;
-    public static final int CREED_TICKS = 900;
     public static final int ALMS_TICKS = 1200;
     public static final int OMEN_TICKS  = 300;
     public static final int VIGIL_TICKS = 212;
@@ -37,7 +36,6 @@ public final class CurseTimings
             case REQUIEM -> REQUIEM_TICKS;
             case NOCTURN -> NOCTURN_TICKS;
             case TABERNACLE -> TABERNACLE_TICKS;
-            case CREED -> CREED_TICKS;
             case ALMS -> ALMS_TICKS;
             case OMEN -> OMEN_TICKS;
             case VIGIL -> VIGIL_TICKS;
