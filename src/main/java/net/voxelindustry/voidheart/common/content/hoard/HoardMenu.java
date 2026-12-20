@@ -65,6 +65,8 @@ public class HoardMenu extends AbstractContainerMenu
     /** The hoard the block opens onto, or the bag's own, null on the client. */
     @Nullable
     private final HoardKey key;
+    /** Whether an admin is looking into another player's hoard, which shows that hoard alone, in any dimension. */
+    private final boolean admin;
     /** Per section, what was last sent of it: whether it showed, which hoard, its version and what the viewer knew, as a covenant's veils the rest. */
     private final Sent[] sent = { new Sent(), new Sent() };
     @Nullable
@@ -126,10 +128,10 @@ public class HoardMenu extends AbstractContainerMenu
 
     public HoardMenu(int containerId, Inventory inventory, Opening opening)
     {
-        this(containerId, inventory, opening, null);
+        this(containerId, inventory, opening, null, false);
     }
 
-    private HoardMenu(int containerId, Inventory inventory, Opening opening, @Nullable HoardKey key)
+    private HoardMenu(int containerId, Inventory inventory, Opening opening, @Nullable HoardKey key, boolean admin)
     {
         super(HoardContent.HOARD_MENU, containerId);
         this.player = inventory.player;
@@ -137,6 +139,7 @@ public class HoardMenu extends AbstractContainerMenu
         this.works = opening.works();
         this.carried = opening.carried();
         this.key = key;
+        this.admin = admin;
         // Works are planned on a player's own hoard
         this.session = works && key != null && !key.isCovenant() && inventory.player instanceof ServerPlayer serverPlayer
                 ? new WorksSession(serverPlayer, key.id(), containerId) : null;
@@ -189,14 +192,28 @@ public class HoardMenu extends AbstractContainerMenu
         open(player, key, new Opening(source, works, false));
     }
 
+    /**
+     * Opens another player's hoard for an admin, in any dimension, whether that player is online or not. It shows that hoard alone, and what the admin
+     * moves is not logged.
+     */
+    public static void openOf(ServerPlayer admin, UUID owner, Component name)
+    {
+        open(admin, HoardKey.personal(owner), new Opening(admin.blockPosition(), false, false), true, name);
+    }
+
     private static boolean open(ServerPlayer player, @Nullable HoardKey key, Opening opening)
+    {
+        return open(player, key, opening, false, null);
+    }
+
+    private static boolean open(ServerPlayer player, @Nullable HoardKey key, Opening opening, boolean admin, @Nullable Component title)
     {
         if (key == null)
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".hoard.no_pocket"));
             return false;
         }
-        if (HoardReach.forbidden(player.level()))
+        if (!admin && HoardReach.forbidden(player.level()))
         {
             player.sendOverlayMessage(Component.translatable(MODID + ".hoard.forbidden"));
             return false;
@@ -213,13 +230,13 @@ public class HoardMenu extends AbstractContainerMenu
             @Override
             public Component getDisplayName()
             {
-                return Component.translatable(MODID + (works ? ".reckoning" : ".hoard"));
+                return title != null ? title : Component.translatable(MODID + (works ? ".reckoning" : ".hoard"));
             }
 
             @Override
             public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player)
             {
-                return new HoardMenu(containerId, inventory, opening, key);
+                return new HoardMenu(containerId, inventory, opening, key, admin);
             }
         });
         return true;
@@ -241,7 +258,7 @@ public class HoardMenu extends AbstractContainerMenu
 
     private PocketHoard.@Nullable Hoard hoard(HoardKey of)
     {
-        if (key == null || !(player instanceof ServerPlayer serverPlayer) || HoardReach.forbidden(serverPlayer.level()) || !foldStillOpens(serverPlayer))
+        if (key == null || !(player instanceof ServerPlayer serverPlayer) || (!admin && HoardReach.forbidden(serverPlayer.level())) || !foldStillOpens(serverPlayer))
             return null;
         return PocketHoard.get(serverPlayer.level().getServer()).of(of);
     }
@@ -254,6 +271,8 @@ public class HoardMenu extends AbstractContainerMenu
     {
         if (key == null || !(player instanceof ServerPlayer serverPlayer))
             return null;
+        if (admin)
+            return section == HoardPayloads.PERSONAL ? key : null;
         if (carried && section != HoardPayloads.PERSONAL)
             return null;
         if (section == HoardPayloads.PERSONAL)
@@ -270,7 +289,7 @@ public class HoardMenu extends AbstractContainerMenu
      */
     private boolean foldStillOpens(ServerPlayer viewer)
     {
-        if (carried || !(viewer.level().getBlockEntity(source) instanceof FoldTile fold))
+        if (carried || admin || !(viewer.level().getBlockEntity(source) instanceof FoldTile fold))
             return true;
         return fold.hoardKey().map(key::equals).orElse(false)
                 && (fold.getOwner() == null || Widening.reaches(viewer.level().getServer(), viewer.getUUID(), fold.getOwner(), fold.getWidenedTo()));
@@ -631,7 +650,7 @@ public class HoardMenu extends AbstractContainerMenu
      */
     private int affordable(int wanted)
     {
-        if (carried || !(player.level() instanceof ServerLevel level))
+        if (carried || admin || !(player.level() instanceof ServerLevel level))
             return wanted;
         long energy = VoidEnergy.available(level, source, player);
         return energy >= wanted * HoardBalance.FOLD_COST_PER_ITEM ? wanted : (int) (energy / HoardBalance.FOLD_COST_PER_ITEM);
@@ -640,7 +659,7 @@ public class HoardMenu extends AbstractContainerMenu
     /** Draws the toll of what moved by hand, as a hopper's moves through a Fold pay it. */
     private void pay(int moved)
     {
-        if (moved > 0 && !carried && player.level() instanceof ServerLevel level)
+        if (moved > 0 && !carried && !admin && player.level() instanceof ServerLevel level)
             VoidEnergy.draw(level, source, moved * HoardBalance.FOLD_COST_PER_ITEM, player);
     }
 
@@ -671,7 +690,7 @@ public class HoardMenu extends AbstractContainerMenu
     /** Counts what the player moved in the ledger, when the hoard is a covenant's. */
     private void log(HoardKey of, HoardLedger.Kind kind, ItemVariant variant, long count)
     {
-        if (player instanceof ServerPlayer serverPlayer)
+        if (!admin && player instanceof ServerPlayer serverPlayer)
             HoardLogs.item(serverPlayer.level().getServer(), of, player.getUUID(), kind, variant, count);
     }
 
@@ -721,9 +740,9 @@ public class HoardMenu extends AbstractContainerMenu
     @Override
     public boolean stillValid(Player player)
     {
-        if (!player.isAlive() || HoardReach.forbidden(player.level()))
+        if (!player.isAlive() || (!admin && HoardReach.forbidden(player.level())))
             return false;
-        if (carried ? !HoardBagItem.carries(player, works) : player.distanceToSqr(Vec3.atCenterOf(source)) > REACH_SQR)
+        if (!admin && (carried ? !HoardBagItem.carries(player, works) : player.distanceToSqr(Vec3.atCenterOf(source)) > REACH_SQR))
             return false;
         if (key != null && player instanceof ServerPlayer serverPlayer && !foldStillOpens(serverPlayer))
             return false;
