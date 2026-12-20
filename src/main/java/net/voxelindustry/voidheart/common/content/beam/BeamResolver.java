@@ -12,7 +12,6 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -37,10 +36,16 @@ import java.util.Set;
  * one or more, one ingredient each.</li>
  * <li>Tracks may cross: the conduit where they meet belongs to both.</li>
  * </ul>
+ * A fault ends only the track it lies on: the walk goes on through the rest of the graph, a focus out of place included, so that every fault of
+ * the build is told at once, the first met first.
  */
 public final class BeamResolver
 {
     private static final int[] ROW_ORDER = {0, -1, 1, -2, 2};
+    /**
+     * The most faults a resolution keeps, which bounds what a forge saves and syncs of a build left in pieces.
+     */
+    public static final int MAX_FAULTS = 32;
 
     private BeamResolver()
     {
@@ -54,26 +59,7 @@ public final class BeamResolver
     public static BeamResolution resolve(BeamWorldView view, BlockPos forgePos)
     {
         var frame = view.forgeFrame(forgePos);
-        var run = new Run(view, frame);
-        try
-        {
-            return run.resolve(forgePos);
-        }
-        catch (FormationException e)
-        {
-            return BeamResolution.failed(e.fault, run.tracks, frame);
-        }
-    }
-
-    private static final class FormationException extends RuntimeException
-    {
-        private final FormationFault fault;
-
-        private FormationException(FormationFault fault)
-        {
-            super(fault.error().name(), null, false, false);
-            this.fault = fault;
-        }
+        return new Run(view, frame).resolve(forgePos);
     }
 
     private record TrackResult(BeamComposition beam, Map<BlockPos, Integer> contributions)
@@ -89,6 +75,9 @@ public final class BeamResolver
         private final List<BlockPos> itemSources = new ArrayList<>();
         private final Set<BlockPos> visitedFoci = new HashSet<>();
         private final List<BeamTrack> tracks = new ArrayList<>();
+        private final List<FormationFault> faults = new ArrayList<>();
+        private final List<BeamResolution.Focus> foci = new ArrayList<>();
+        private final List<BeamResolution.Input> idleInputs = new ArrayList<>();
         private final Set<BlockPos> beamPaths = new HashSet<>();
         private final Set<BlockPos> claimedCollectors = new HashSet<>();
         private int totalPairs = 0;
@@ -109,20 +98,26 @@ public final class BeamResolver
 
             var conduitFront = is(forgePos.below().relative(front), BeamNodeKind.CONDUIT);
             var conduitBack = is(forgePos.below().relative(back), BeamNodeKind.CONDUIT);
+            // With no one track to follow, there is nothing further to walk
             if (conduitFront && conduitBack)
-                throw new FormationException(FormationFault.at(FormationError.CONDUIT_BOTH_DIRECTION, forgePos.below().relative(back), BeamNodeKind.CONDUIT));
-            if (!conduitFront && !conduitBack)
-                throw new FormationException(FormationFault.at(FormationError.NO_TRACK, forgePos.below().relative(front), BeamNodeKind.CONDUIT).withTrack(front));
+                fault(FormationFault.at(FormationError.CONDUIT_BOTH_DIRECTION, forgePos.below().relative(back), BeamNodeKind.CONDUIT));
+            else if (!conduitFront && !conduitBack)
+                fault(FormationFault.at(FormationError.NO_TRACK, forgePos.below().relative(front), BeamNodeKind.CONDUIT).withTrack(front));
+            if (conduitFront == conduitBack)
+                return failed();
 
             var track = resolveTrack(forgePos, conduitFront ? front : back, false);
 
-            if (itemSources.isEmpty())
+            // Short of item sources for a fault upstream, the build lacks nothing more
+            if (itemSources.isEmpty() && faults.isEmpty())
             {
                 var misread = TrackFaults.noItemSource(view, tracks);
-                throw new FormationException(misread != null ? misread : FormationFault.of(FormationError.NO_ITEM_SOURCE));
+                fault(misread != null ? misread : FormationFault.of(FormationError.NO_ITEM_SOURCE));
             }
             if (itemSources.size() > 1 && !frame.manyIngredients())
-                throw new FormationException(FormationFault.at(FormationError.MULTIPLE_ITEM_SOURCES, itemSources.get(1), BeamNodeKind.PILLAR));
+                fault(FormationFault.at(FormationError.MULTIPLE_ITEM_SOURCES, itemSources.get(1), BeamNodeKind.PILLAR));
+            if (!faults.isEmpty() || track == null)
+                return failed();
 
             return new BeamResolution(track.beam(),
                     List.copyOf(segments),
@@ -130,9 +125,28 @@ public final class BeamResolver
                     List.copyOf(itemSources),
                     totalPairs,
                     List.copyOf(structure),
-                    Optional.empty(),
+                    List.of(),
                     List.copyOf(tracks),
-                    frame);
+                    frame,
+                    List.copyOf(foci),
+                    List.copyOf(idleInputs));
+        }
+
+        private BeamResolution failed()
+        {
+            return BeamResolution.failed(faults, tracks, frame, foci, idleInputs);
+        }
+
+        /**
+         * Keeps a fault unless one is already kept for its block, as a pair's middle conduit is also its track's line.
+         */
+        private void fault(FormationFault fault)
+        {
+            if (faults.size() >= MAX_FAULTS)
+                return;
+            if (fault.at() != null && faults.stream().anyMatch(kept -> fault.at().equals(kept.at())))
+                return;
+            faults.add(fault);
         }
 
         private BlockPos at(BlockPos origin, Direction d, int f, int r, int y)
@@ -148,8 +162,9 @@ public final class BeamResolver
         private void require(BlockPos pos, BeamNodeKind kind, FormationError error)
         {
             if (!is(pos, kind))
-                throw new FormationException(FormationFault.at(error, pos, kind));
-            structure.add(pos);
+                fault(FormationFault.at(error, pos, kind));
+            else
+                structure.add(pos);
         }
 
         private void requireColumn(BlockPos pos, FormationError error)
@@ -159,13 +174,14 @@ public final class BeamResolver
             {
                 // Monoliths still stand in old builds a player may take a new forge's columns from
                 var misbuilt = kind == BeamNodeKind.MONOLITH ? FormationError.MONOLITH_IN_COLUMN : error;
-                throw new FormationException(FormationFault.at(misbuilt, pos, frame.column()));
+                fault(FormationFault.at(misbuilt, pos, frame.column()));
             }
-            structure.add(pos);
+            else
+                structure.add(pos);
         }
 
         /**
-         * Checks the sideways conduit row and the pair of columns at distance f from an origin.
+         * Checks the sideways conduit row and the pair of columns at distance f from an origin, keeping a fault for each block missing.
          */
         private void checkPair(BlockPos origin, Direction d, int f, FormationError error)
         {
@@ -211,15 +227,23 @@ public final class BeamResolver
             if (emitterF < 0)
             {
                 var fault = TrackFaults.noEmitter(view, frame, origin, d, optional);
-                if (fault == null)
-                    return null;
-                throw new FormationException(fault);
+                if (fault != null)
+                    fault(fault);
+                else
+                    idleInputs.add(new BeamResolution.Input(origin.immutable(), d));
+                return null;
             }
             var pitch = frame.pitch();
             var emitterBase = at(origin, d, emitterF, 0, 0);
             if ((emitterF - 1) % pitch != 0)
-                throw new FormationException(TrackFaults.offSlot(view, frame, origin, d, emitterF, emitterKind,
+            {
+                fault(TrackFaults.offSlot(view, frame, origin, d, emitterF, emitterKind,
                         emitterKind == BeamNodeKind.COLLECTOR ? emitterBase.above() : emitterBase));
+                // A focus out of place still has its inputs looked over, which stand on their own
+                if (emitterKind == BeamNodeKind.FOCUS)
+                    resolveFocus(emitterBase, d);
+                return null;
+            }
 
             var k = (emitterF - 1) / pitch;
 
@@ -333,11 +357,19 @@ public final class BeamResolver
         private TrackResult resolveFocus(BlockPos focusPos, Direction d)
         {
             if (!visitedFoci.add(focusPos))
-                throw new FormationException(FormationFault.at(FormationError.BEAM_LOOP, focusPos, BeamNodeKind.FOCUS));
+            {
+                fault(FormationFault.at(FormationError.BEAM_LOOP, focusPos, BeamNodeKind.FOCUS));
+                return new TrackResult(BeamComposition.EMPTY, Map.of());
+            }
 
+            // Turned away, its inputs are not where its track expects them, so they are not walked
             var facing = view.focusFacing(focusPos);
             if (facing != d.getOpposite())
-                throw new FormationException(FormationFault.at(FormationError.INVALID_FOCUS_ORIENTATION, focusPos, BeamNodeKind.FOCUS).withTrack(d));
+            {
+                fault(FormationFault.at(FormationError.INVALID_FOCUS_ORIENTATION, focusPos, BeamNodeKind.FOCUS).withTrack(d));
+                return new TrackResult(BeamComposition.EMPTY, Map.of());
+            }
+            foci.add(new BeamResolution.Focus(focusPos.immutable(), facing));
 
             var beam = BeamComposition.EMPTY;
             Map<BlockPos, Integer> contributions = new HashMap<>();

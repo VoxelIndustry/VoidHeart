@@ -23,7 +23,6 @@ import snownee.jade.api.ui.JadeUI;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 public class ShatterForgeProvider implements StreamServerDataProvider<BlockAccessor, ShatterForgeProvider.Data>
 {
@@ -41,14 +40,14 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
         if (accessor.getBlockEntity() instanceof ShatterForgeTile forge)
         {
             var crafting = forge.getRecipeState() != null;
-            var fault = forge.getFormationFault();
+            var faults = forge.getFormationFaults();
 
             return new Data(crafting ? forge.getRecipeState().getInputs(ItemStack.class).stream().map(ingredient -> ingredient.getRaw()).toList() : List.of(),
                     crafting ? forge.getRecipeState().completionDelta() : -1F,
                     crafting ? forge.getRecipeState().getOutput(ItemStack.class, 0) : ItemStack.EMPTY,
                     forge.getBeamComposition(),
                     new BeamComposition(crafting ? forge.getRequiredAspects() : Map.of(), 0),
-                    Optional.ofNullable(fault).map(placed -> ForgeFaultText.message(placed, forge.tier().frame())),
+                    ForgeFaultText.lines(faults, forge.tier().frame()),
                     forge.isOutputBlocking() ? STALL_OUTPUT : forge.hasNoRecipe() ? STALL_NO_RECIPE : STALL_NONE,
                     forge.getOverclock(),
                     crafting && forge.isPowerStarved());
@@ -83,7 +82,7 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
      * @param inputs  the craft's ingredients, one to a pillar
      * @param starved whether the craft waits on void energy it can't draw
      */
-    public record Data(List<ItemStack> inputs, float progress, ItemStack output, BeamComposition beam, BeamComposition required, Optional<Component> error,
+    public record Data(List<ItemStack> inputs, float progress, ItemStack output, BeamComposition beam, BeamComposition required, List<Component> errors,
                        int stall, int overclock, boolean starved)
     {
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = StreamCodec.composite(
@@ -92,7 +91,7 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
                 ItemStack.OPTIONAL_STREAM_CODEC, Data::output,
                 BeamComposition.STREAM_CODEC, Data::beam,
                 BeamComposition.STREAM_CODEC, Data::required,
-                ComponentSerialization.OPTIONAL_STREAM_CODEC, Data::error,
+                ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), Data::errors,
                 ByteBufCodecs.VAR_INT, Data::stall,
                 ByteBufCodecs.VAR_INT, Data::overclock,
                 ByteBufCodecs.BOOL, Data::starved,
@@ -133,9 +132,10 @@ public class ShatterForgeProvider implements StreamServerDataProvider<BlockAcces
                 }
                 else if (data.stall() == STALL_OUTPUT)
                     tooltip.add(Component.translatable("voidheart.jade.shatter_forge.output_full").withStyle(ChatFormatting.YELLOW));
-                else if (data.error().isPresent())
+                else if (!data.errors().isEmpty())
                 {
-                    tooltip.add(data.error().get().copy().withStyle(ChatFormatting.RED));
+                    for (var line : data.errors())
+                        tooltip.add(line.copy().withStyle(ChatFormatting.RED));
                     if (accessor.getBlockEntity() instanceof ShatterForgeTile forge)
                         appendUnreached(tooltip, forge);
                 }

@@ -26,7 +26,7 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 /**
  * A forge built a little wrong on real blocks names what is wrong and marks where: a pillar a block past its slot, red, with a ghost where it belongs;
  * a conduit taken from the line, as a ghost the moment it goes; a collector ending the track beside its line, red, with its ghost over the slot.
- * Jade tells each in words naming the block.
+ * Jade tells each in words naming the block, and every fault of a build at once, each marked; a focus's branches show in its preview.
  */
 public class ShatterForgeFaultsClientTest implements FabricClientGameTest
 {
@@ -43,6 +43,12 @@ public class ShatterForgeFaultsClientTest implements FabricClientGameTest
     private static final BlockPos BESIDE           = new BlockPos(40, FEET, 0);
     private static final BlockPos BESIDE_SLOT      = ShatterForgeLayout.endSlot(BESIDE, Direction.NORTH, PAIRS, FRAME);
     private static final BlockPos BESIDE_COLLECTOR = BESIDE_SLOT.above().east();
+
+    // Clear of the other builds, which a branch walking west would otherwise run into
+    private static final BlockPos MULTI        = new BlockPos(60, FEET, 24);
+    private static final BlockPos MULTI_FOCUS  = ShatterForgeLayout.endSlot(MULTI, Direction.NORTH, PAIRS, FRAME);
+    private static final BlockPos MULTI_COLUMN = MULTI.north(FRAME.pitch()).east(2).above();
+    private static final BlockPos MULTI_EAST   = ShatterForgeLayout.endSlot(MULTI_FOCUS, Direction.EAST, 1, FRAME);
 
     private static final int JADE_SETTLE_TICKS = 20;
     private static final int CHECK_TICKS       = 80;
@@ -67,6 +73,7 @@ public class ShatterForgeFaultsClientTest implements FabricClientGameTest
                 pillarTooFar(context, server);
                 conduitTaken(context, server);
                 collectorBeside(context, server);
+                severalFaults(context, server);
             }
             finally
             {
@@ -150,6 +157,59 @@ public class ShatterForgeFaultsClientTest implements FabricClientGameTest
     }
 
     /**
+     * A column gone from the forge's own track and, past a focus, a pillar a block past its branch's slot: both are told and marked, the column
+     * first. The focus's other input, a conduit leading nowhere, is no fault, but its preview ghosts a pillar over it saying so.
+     */
+    private static void severalFaults(ClientGameTestContext context, TestServerContext server)
+    {
+        build(server, MULTI, false);
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            level.setBlockAndUpdate(MULTI_FOCUS, VoidHeartBlocks.BEAM_FOCUS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+            level.setBlockAndUpdate(MULTI_COLUMN, Blocks.AIR.defaultBlockState());
+            for (var block : ShatterForgeLayout.branch(MULTI_FOCUS, Direction.EAST, 1, FRAME))
+            {
+                if (block.part() != ShatterForgeLayout.Part.PILLAR)
+                    level.setBlockAndUpdate(block.pos(), VoidHeartBlocks.VOID_CONDUIT.defaultBlockState());
+            }
+            level.setBlockAndUpdate(MULTI_EAST.east(), VoidHeartBlocks.VOID_PILLAR.defaultBlockState());
+            level.setBlockAndUpdate(MULTI_FOCUS.west().below(), VoidHeartBlocks.VOID_CONDUIT.defaultBlockState());
+        });
+
+        waitFor(context, server, CHECK_TICKS, () -> "the forge should show two faults, it shows " + faultsOf(server, MULTI),
+                minecraft -> forge(minecraft, MULTI).getFormationFaults().size() == 2);
+        var faults = server.computeOnServer(minecraft -> forge(minecraft, MULTI).getFormationFaults());
+        expect(faults.getFirst().error() == FormationError.TOO_FEW_MONOLITH && MULTI_COLUMN.equals(faults.getFirst().at()),
+                "the missing column should be told first, the faults are " + faults);
+        expect(faults.get(1).error() == FormationError.END_TOO_FAR && MULTI_EAST.east().equals(faults.get(1).at()) && MULTI_EAST.equals(faults.get(1).expected()),
+                "the branch's pillar should be told too far, the faults are " + faults);
+        waitForClient(context, 40, "the client's forge should hold the server's faults " + faults,
+                minecraft -> minecraft.level.getBlockEntity(MULTI) instanceof ShatterForgeTile tile && tile.getFormationFaults().equals(faults));
+        var lines = context.computeOnClient(minecraft -> ForgeFaultText.lines(faults, FRAME).size());
+        expect(lines == 2, "Jade should tell each fault on a line of its own, it has " + lines);
+        var idle = context.computeOnClient(minecraft -> net.voxelindustry.voidheart.common.content.beam.BeamResolver.resolve(minecraft.level, MULTI).idleInputs());
+        expect(idle.equals(java.util.List.of(new net.voxelindustry.voidheart.common.content.beam.BeamResolution.Input(MULTI_FOCUS, Direction.WEST))),
+                "the focus's west input should be left idle, the idle inputs are " + idle);
+
+        jade(context, server, MULTI, "forge-fault-multi-jade");
+        hideGui(context, true);
+        aimFrom(context, server, MULTI.getX() + 6.5, FEET + 7, MULTI.getZ() + 1.5, MULTI.getX() + 1.5, FEET, MULTI_FOCUS.getZ() + 0.5, 3);
+        context.takeScreenshot("forge-fault-multi");
+
+        server.runOnServer(minecraft -> forge(minecraft, MULTI).stepPreview(minecraft.getPlayerList().getPlayers().getFirst(), false));
+        waitForClient(context, 40, "the client's forge should show its preview",
+                minecraft -> minecraft.level.getBlockEntity(MULTI) instanceof ShatterForgeTile tile && tile.isPreviewActive());
+        context.waitTicks(5);
+        aimFrom(context, server, MULTI.getX() + 6.5, FEET + 7, MULTI.getZ() + 1.5, MULTI.getX() + 1.5, FEET, MULTI_FOCUS.getZ() + 0.5, 3);
+        context.takeScreenshot("forge-fault-multi-preview");
+        // From the north-west, past the pairs' columns, close on the idle input and its ghost
+        aimFrom(context, server, MULTI_FOCUS.getX() - 4.5, FEET + 2.5, MULTI_FOCUS.getZ() - 2.5, MULTI_FOCUS.getX() - 0.5, FEET + 0.5, MULTI_FOCUS.getZ() + 0.5, 3);
+        context.takeScreenshot("forge-fault-multi-preview-idle");
+        hideGui(context, false);
+    }
+
+    /**
      * A forge facing north with two pairs of conduit columns along its track, and its source pillar if asked.
      */
     private static void build(TestServerContext server, BlockPos forge, boolean pillar)
@@ -210,6 +270,11 @@ public class ShatterForgeFaultsClientTest implements FabricClientGameTest
     private static ShatterForgeTile forge(MinecraftServer minecraft, BlockPos pos)
     {
         return (ShatterForgeTile) minecraft.overworld().getBlockEntity(pos);
+    }
+
+    private static String faultsOf(TestServerContext server, BlockPos forge)
+    {
+        return server.computeOnServer(minecraft -> String.valueOf(forge(minecraft, forge).getFormationFaults()));
     }
 
     private static String faultOf(TestServerContext server, BlockPos forge)

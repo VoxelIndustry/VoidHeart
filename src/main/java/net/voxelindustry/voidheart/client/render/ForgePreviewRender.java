@@ -25,7 +25,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.voxelindustry.voidheart.client.render.state.ShatterForgeRenderState.HintDraw;
 import net.voxelindustry.voidheart.common.block.StateProperties;
+import net.voxelindustry.voidheart.common.content.beam.BeamFocusBlock;
 import net.voxelindustry.voidheart.common.content.beam.BeamNodeKind;
+import net.voxelindustry.voidheart.common.content.beam.BeamResolution;
+import net.voxelindustry.voidheart.common.content.beam.BeamResolver;
+import net.voxelindustry.voidheart.common.content.beam.BeamTrack;
+import net.voxelindustry.voidheart.common.content.beam.ForgeFrame;
+import net.voxelindustry.voidheart.common.content.beam.TrackFaults;
 import net.voxelindustry.voidheart.common.content.beam.FormationFault;
 import net.voxelindustry.voidheart.common.content.beam.LevelBeamWorldView;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeLayout;
@@ -49,6 +55,11 @@ public class ForgePreviewRender
     private static final float LABEL_LIFT   = 1.25F;
     private static final String FAULT_MISSING_LABEL = "voidheart.shatter_forge.fault.missing";
     private static final String FAULT_HERE_LABEL    = "voidheart.shatter_forge.fault.here";
+    private static final String BRANCH_NOWHERE_LABEL = "voidheart.shatter_forge.preview.leads_nowhere";
+    private static final int    LABELLED_FAULTS     = 3;
+    private static final int    BRANCH_WALK_TICKS   = 5;
+
+    private static final Map<ShatterForgeTile, BranchWalk> BRANCH_WALKS = new java.util.WeakHashMap<>();
 
     private static final StaticGeoGhostRender COLLECTOR_GHOST = new StaticGeoGhostRender(
             Identifier.fromNamespaceAndPath(VoidHeart.MODID, "ravenous_collector"),
@@ -59,9 +70,13 @@ public class ForgePreviewRender
 
     static void collectHints(ShatterForgeTile forge, List<HintDraw> hints)
     {
-        if (forge.isPreviewActive())
+        var preview = forge.isPreviewActive();
+        if (preview)
             collectPreviewHints(forge, hints);
+        // A fault's marks keep their words over the branches' ghosts, which show where they would stand anyway
         collectFaultHints(forge, hints);
+        if (preview)
+            collectBranchHints(forge, hints);
     }
 
     private static void collectPreviewHints(ShatterForgeTile forge, List<HintDraw> hints)
@@ -103,14 +118,116 @@ public class ForgePreviewRender
     }
 
     /**
+     * Each input with a conduit under it of every focus the build reaches, ghosted out to what ends it: as many pairs as its end standing on a
+     * slot asks, else as far as its furthest pair begun. One that nothing ends, which the forge leaves unused, says so over its end.
+     */
+    private static void collectBranchHints(ShatterForgeTile forge, List<HintDraw> hints)
+    {
+        var level = forge.getLevel();
+        var view = new LevelBeamWorldView(level);
+        var frame = forge.tier().frame();
+        var forgePos = forge.getBlockPos();
+        var resolution = branchResolution(forge, level, view);
+        if (resolution.foci().isEmpty())
+            return;
+
+        var drawn = new HashSet<BlockPos>();
+        for (var hint : hints)
+            drawn.add(hint.offset());
+        var font = Minecraft.getInstance().font;
+        var nowhere = Component.translatable(BRANCH_NOWHERE_LABEL).getVisualOrderText();
+        var optional = Component.translatable("voidheart.shatter_forge.preview.optional_collector").getVisualOrderText();
+
+        // Conduits other tracks lay, which a focus's input with no pair of its own may only be crossing
+        var laid = new HashSet<BlockPos>();
+        for (var walked : resolution.tracks())
+        {
+            for (var block : ShatterForgeLayout.branch(walked.origin(), walked.direction(), walked.pairs(), frame))
+            {
+                if (block.kind() == BeamNodeKind.CONDUIT)
+                    laid.add(block.pos());
+            }
+        }
+
+        for (var focus : resolution.foci())
+        {
+            // A focus to be moved has its branches ghosted once it stands where it belongs, not out from where it stands now
+            if (resolution.faults().stream().anyMatch(fault -> fault.expected() != null && focus.pos().equals(fault.at())))
+                continue;
+
+            for (var face : BeamFocusBlock.getInputFaces(focus.output()))
+            {
+                var under = focus.pos().below().relative(face);
+                if (view.kindAt(under) != BeamNodeKind.CONDUIT)
+                    continue;
+
+                var track = resolution.tracks().stream().filter(walked -> walked.origin().equals(focus.pos()) && walked.direction() == face).findFirst();
+                var pairs = track.map(BeamTrack::pairs).orElseGet(() -> (TrackFaults.endSlot(view, frame, focus.pos(), face) - 1) / frame.pitch());
+                var idle = resolution.idleInputs().contains(new BeamResolution.Input(focus.pos(), face));
+                // A pillar set over a crossing track's conduit would end that track, so none is asked for there
+                if (idle && pairs == 0 && laid.contains(under))
+                    continue;
+                var blocks = ShatterForgeLayout.branch(focus.pos(), face, pairs, frame);
+
+                var conduits = new HashSet<BlockPos>();
+                for (var block : blocks)
+                {
+                    if (block.kind() == BeamNodeKind.CONDUIT)
+                        conduits.add(block.pos());
+                }
+                for (var block : blocks)
+                {
+                    var offset = block.pos().subtract(forgePos);
+                    if (block.isMet(view.kindAt(block.pos()), frame) || drawn.contains(offset))
+                        continue;
+                    if (block.part() == Part.PILLAR && ShatterForgeLayout.isEmitter(view, block.pos()))
+                        continue;
+
+                    var free = isFree(level.getBlockState(block.pos()));
+                    var ghostState = ghostState(block, conduits);
+                    var labelled = idle && block.part() == Part.PILLAR;
+                    hints.add(new HintDraw(offset, ghostState, free ? HintKind.MISSING : HintKind.CONFLICT, ghostState.isSolidRender(),
+                            labelled ? nowhere : null, labelled ? font.width(nowhere) : 0));
+                    drawn.add(offset);
+                }
+
+                for (var slot : track.map(BeamTrack::collectorSlots).orElse(List.of()))
+                {
+                    var offset = slot.subtract(forgePos);
+                    if (level.isEmptyBlock(slot) && drawn.add(offset))
+                        hints.add(new HintDraw(offset, null, HintKind.OPTIONAL, false, optional, font.width(optional)));
+                }
+            }
+        }
+    }
+
+    /**
+     * The build as the client sees it, walked again only every few ticks rather than each frame.
+     */
+    private static BeamResolution branchResolution(ShatterForgeTile forge, Level level, LevelBeamWorldView view)
+    {
+        var now = level.getGameTime();
+        var cached = BRANCH_WALKS.get(forge);
+        if (cached != null && now >= cached.at() && now - cached.at() < BRANCH_WALK_TICKS)
+            return cached.resolution();
+        var resolution = BeamResolver.resolve(view, forge.getBlockPos());
+        BRANCH_WALKS.put(forge, new BranchWalk(now, resolution));
+        return resolution;
+    }
+
+    private record BranchWalk(long at, BeamResolution resolution)
+    {
+    }
+
+    /**
      * Where the build's fault lies: the block out of place drawn red over itself, or a ghost of what is missing, and a ghost where a block out of
      * place belongs. Spots the preview already draws are left to it.
      */
     private static void collectFaultHints(ShatterForgeTile forge, List<HintDraw> hints)
     {
         var level = forge.getLevel();
-        var fault = forge.getFormationFault();
-        if (level == null || !ForgeFaultMarks.shows(forge, fault, level.getGameTime()))
+        var faults = forge.getFormationFaults();
+        if (level == null || !ForgeFaultMarks.shows(forge, faults, level.getGameTime()))
             return;
 
         var forgePos = forge.getBlockPos();
@@ -119,35 +236,47 @@ public class ForgePreviewRender
             drawn.add(hint.offset());
 
         var font = Minecraft.getInstance().font;
-        if (fault.at() != null && drawn.add(fault.at().subtract(forgePos)))
+        // Past a few, only the fault told first is labelled, so the labels don't crowd the build
+        var labelAll = faults.stream().filter(FormationFault::isPlaced).count() <= LABELLED_FAULTS;
+        var first = true;
+        for (var fault : faults)
         {
-            var actual = level.getBlockState(fault.at());
-            if (isFree(actual))
-                addFaultGhost(hints, level, forgePos, fault.at(), fault, HintKind.MISSING, FAULT_MISSING_LABEL, font);
-            else
-                hints.add(new HintDraw(fault.at().subtract(forgePos), actual.is(VoidHeartBlocks.RAVENOUS_COLLECTOR) ? null : actual, HintKind.BLOCKED, false,
-                        null, 0));
-        }
-        if (fault.expected() != null && drawn.add(fault.expected().subtract(forgePos)))
-        {
-            var kind = isFree(level.getBlockState(fault.expected())) ? HintKind.MISSING : HintKind.CONFLICT;
-            addFaultGhost(hints, level, forgePos, fault.expected(), fault, kind, FAULT_HERE_LABEL, font);
+            var labelled = labelAll || first;
+            // The first fault drawn takes the label, not one with nothing to mark or whose spots the preview already draws
+            var before = hints.size();
+            if (fault.at() != null && drawn.add(fault.at().subtract(forgePos)))
+            {
+                var actual = level.getBlockState(fault.at());
+                if (isFree(actual))
+                    addFaultGhost(hints, level, forgePos, fault.at(), fault, HintKind.MISSING, labelled ? FAULT_MISSING_LABEL : null, font);
+                else
+                    hints.add(new HintDraw(fault.at().subtract(forgePos), actual.is(VoidHeartBlocks.RAVENOUS_COLLECTOR) ? null : actual, HintKind.BLOCKED,
+                            false, null, 0));
+            }
+            if (fault.expected() != null && drawn.add(fault.expected().subtract(forgePos)))
+            {
+                var kind = isFree(level.getBlockState(fault.expected())) ? HintKind.MISSING : HintKind.CONFLICT;
+                addFaultGhost(hints, level, forgePos, fault.expected(), fault, kind, labelled ? FAULT_HERE_LABEL : null, font);
+            }
+            if (hints.size() > before)
+                first = false;
         }
     }
 
-    private static void addFaultGhost(List<HintDraw> hints, Level level, BlockPos forgePos, BlockPos pos, FormationFault fault, HintKind kind, String labelKey,
-                                      net.minecraft.client.gui.Font font)
+    private static void addFaultGhost(List<HintDraw> hints, Level level, BlockPos forgePos, BlockPos pos, FormationFault fault, HintKind kind,
+                                      @org.jspecify.annotations.Nullable String labelKey, net.minecraft.client.gui.Font font)
     {
-        var label = Component.translatable(labelKey).getVisualOrderText();
+        var label = labelKey == null ? null : Component.translatable(labelKey).getVisualOrderText();
+        var width = label == null ? 0 : font.width(label);
         var offset = pos.subtract(forgePos);
         if (fault.subject() == BeamNodeKind.COLLECTOR)
         {
-            hints.add(new HintDraw(offset, null, kind, false, label, font.width(label)));
+            hints.add(new HintDraw(offset, null, kind, false, label, width));
             return;
         }
         var ghost = faultGhost(level, pos, fault);
         if (ghost != null)
-            hints.add(new HintDraw(offset, ghost, kind, ghost.isSolidRender(), label, font.width(label)));
+            hints.add(new HintDraw(offset, ghost, kind, ghost.isSolidRender(), label, width));
     }
 
     /**

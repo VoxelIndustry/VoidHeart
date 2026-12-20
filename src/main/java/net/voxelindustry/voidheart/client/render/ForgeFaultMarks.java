@@ -7,8 +7,8 @@ import net.voxelindustry.voidheart.common.content.beam.FormationFault;
 import net.voxelindustry.voidheart.common.content.shatterforge.ShatterForgeTile;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.WeakHashMap;
 
 /**
@@ -26,33 +26,33 @@ final class ForgeFaultMarks
     private static final class Seen
     {
         @Nullable
-        private FormationFault fault;
-        private long           until = Long.MIN_VALUE;
+        private List<FormationFault> faults;
+        private long                 until = Long.MIN_VALUE;
     }
 
     private ForgeFaultMarks()
     {
     }
 
-    static boolean shows(ShatterForgeTile forge, @Nullable FormationFault fault, long now)
+    static boolean shows(ShatterForgeTile forge, List<FormationFault> faults, long now)
     {
         var seen = SEEN.get(forge);
         if (seen == null)
         {
             seen = new Seen();
-            seen.fault = fault;
+            seen.faults = faults;
             SEEN.put(forge, seen);
         }
-        else if (!Objects.equals(seen.fault, fault))
+        else if (!faults.equals(seen.faults))
         {
-            seen.fault = fault;
+            seen.faults = faults;
             if (isNear(forge))
                 seen.until = now + LINGER_TICKS;
         }
 
-        if (fault == null || !fault.isPlaced())
+        if (faults.stream().noneMatch(FormationFault::isPlaced))
             return false;
-        if (isLookingAt(forge, fault))
+        if (isLookingAt(forge, faults))
             seen.until = now + LINGER_TICKS;
         return now < seen.until;
     }
@@ -63,11 +63,11 @@ final class ForgeFaultMarks
         return player != null && player.position().closerThan(net.minecraft.world.phys.Vec3.atCenterOf(forge.getBlockPos()), NOTICE_RANGE);
     }
 
-    private static boolean isLookingAt(ShatterForgeTile forge, FormationFault fault)
+    private static boolean isLookingAt(ShatterForgeTile forge, List<FormationFault> faults)
     {
         if (!(Minecraft.getInstance().hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK)
             return false;
         var pos = hit.getBlockPos();
-        return pos.equals(forge.getBlockPos()) || pos.equals(fault.at()) || pos.equals(fault.expected());
+        return pos.equals(forge.getBlockPos()) || faults.stream().anyMatch(fault -> pos.equals(fault.at()) || pos.equals(fault.expected()));
     }
 }

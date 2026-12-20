@@ -424,9 +424,125 @@ class BeamResolverTest
         assertThat(fault.at()).isEqualTo(collector);
         assertThat(fault.expected()).isEqualTo(focus.west(4).above());
         assertThat(fault.track()).isEqualTo(Direction.WEST);
-        // The focus walks its east input before its west one, and a failed resolution keeps the tracks walked before
-        // it for the slot hints
-        assertThat(BeamResolver.resolve(view, FORGE).tracks()).extracting(BeamTrack::direction).containsExactly(Direction.EAST);
+        // A fault ends only its own branch, so the east one and the forge's own track are still walked for the slot hints
+        assertThat(BeamResolver.resolve(view, FORGE).tracks()).extracting(BeamTrack::direction).containsExactly(Direction.EAST, Direction.NORTH);
+    }
+
+    @Test
+    void resolve_givenBothFocusBranchesOffTheirSlots_thenReportsEachInInputOrder()
+    {
+        var focus = FORGE.north(4);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.focus(focus, Direction.SOUTH);
+        view.track(focus, Direction.EAST, 1);
+        var east = view.emitter(focus, Direction.EAST, 5, BeamNodeKind.PILLAR);
+        view.track(focus, Direction.WEST, 1);
+        var west = view.collectorEmitter(focus, Direction.WEST, 5, FIERY);
+
+        var faults = BeamResolver.resolve(view, FORGE).faults();
+
+        assertThat(faults).extracting(FormationFault::error).containsExactly(FormationError.END_TOO_FAR, FormationError.END_TOO_FAR);
+        assertThat(faults).extracting(FormationFault::at).containsExactly(east, west);
+        assertThat(faults).extracting(FormationFault::track).containsExactly(Direction.EAST, Direction.WEST);
+    }
+
+    @Test
+    void resolve_givenTwoColumnBlocksMissing_thenAFaultForEach()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 2);
+        view.emitter(FORGE, Direction.NORTH, 7, BeamNodeKind.PILLAR);
+        var low = FORGE.north(3).east(2);
+        var high = FORGE.north(6).west(2).above(2);
+        view.kinds.remove(low);
+        view.kinds.remove(high);
+
+        var faults = BeamResolver.resolve(view, FORGE).faults();
+
+        assertThat(faults).extracting(FormationFault::at).containsExactly(low, high);
+        assertThat(faults).extracting(FormationFault::error).containsOnly(FormationError.TOO_FEW_MONOLITH);
+    }
+
+    @Test
+    void resolve_givenAPairsMiddleConduitMissing_thenOneFaultForIt()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.emitter(FORGE, Direction.NORTH, 4, BeamNodeKind.PILLAR);
+        var middle = FORGE.north(3).below();
+        view.kinds.remove(middle);
+
+        // It is both the track's line and the pair's row, and is only told once
+        var faults = BeamResolver.resolve(view, FORGE).faults();
+
+        assertThat(faults).hasSize(1);
+        assertThat(faults.getFirst().at()).isEqualTo(middle);
+        assertThat(faults.getFirst().error()).isEqualTo(FormationError.CONDUIT_MISSING);
+    }
+
+    @Test
+    void resolve_givenFocusOffItsSlot_thenItsBranchesAreStillLookedOver()
+    {
+        var focus = FORGE.north(5);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.kinds.put(FORGE.north(4).below(), BeamNodeKind.CONDUIT);
+        view.focus(focus, Direction.SOUTH);
+        view.track(focus, Direction.EAST, 1);
+        var east = view.emitter(focus, Direction.EAST, 5, BeamNodeKind.PILLAR);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.faults()).extracting(FormationFault::error).containsExactly(FormationError.END_TOO_FAR, FormationError.END_TOO_FAR);
+        assertThat(resolution.faults()).extracting(FormationFault::at).containsExactly(focus, east);
+        assertThat(resolution.foci()).containsExactly(new BeamResolution.Focus(focus, Direction.SOUTH));
+    }
+
+    @Test
+    void resolve_givenStructureFaultAndNoItemSource_thenOnlyTheStructureFault()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.collectorEmitter(FORGE, Direction.NORTH, 4, FIERY);
+        var column = FORGE.north(3).east(2).above();
+        view.kinds.remove(column);
+
+        var faults = BeamResolver.resolve(view, FORGE).faults();
+
+        assertThat(faults).extracting(FormationFault::at).containsExactly(column);
+    }
+
+    @Test
+    void resolve_givenFocusWithAnInputLeadingNowhere_thenValidAndKeepsItIdle()
+    {
+        var focus = FORGE.north(4);
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 1);
+        view.focus(focus, Direction.SOUTH);
+        view.track(focus, Direction.EAST, 1);
+        view.emitter(focus, Direction.EAST, 4, BeamNodeKind.PILLAR);
+        view.track(focus, Direction.WEST, 0);
+
+        var resolution = BeamResolver.resolve(view, FORGE);
+
+        assertThat(resolution.isValid()).isTrue();
+        assertThat(resolution.foci()).containsExactly(new BeamResolution.Focus(focus, Direction.SOUTH));
+        assertThat(resolution.idleInputs()).containsExactly(new BeamResolution.Input(focus, Direction.WEST));
+    }
+
+    @Test
+    void resolve_givenEveryColumnOfALongTrackMissing_thenKeepsAtMostTheCap()
+    {
+        view.forge(FORGE);
+        view.track(FORGE, Direction.NORTH, 10);
+        view.emitter(FORGE, Direction.NORTH, 31, BeamNodeKind.PILLAR);
+        view.kinds.entrySet().removeIf(entry -> entry.getValue() == ForgeFrame.OLD.column() && entry.getKey().getZ() < 0);
+
+        var faults = BeamResolver.resolve(view, FORGE).faults();
+
+        assertThat(faults).hasSize(BeamResolver.MAX_FAULTS);
+        assertThat(faults.getFirst().at()).isEqualTo(FORGE.north(3).west(2));
     }
 
     @Test
