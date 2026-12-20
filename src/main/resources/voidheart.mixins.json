@@ -58,6 +58,7 @@
     "MixinLivingEntityAnchor",
     "MixinLivingEntityWrithingHold",
     "MixinLivingEntityDiverHold",
+    "MixinLivingEntityUsherSeat",
     "MixinEntityAnchor",
     "MixinLivingEntityVoidArmor",
     "MixinLivingEntityWallPassage",

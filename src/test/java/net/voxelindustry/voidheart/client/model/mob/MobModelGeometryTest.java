@@ -145,6 +145,10 @@ class MobModelGeometryTest
             new Model("dullahan", DullahanModel::createBodyLayer, "dullahan"),
             new Model("lesser_shoggoth", LesserShoggothModel::createBodyLayer, "lesser_shoggoth"),
             new Model("vile_flesh_mass", VileFleshMassModel::createBodyLayer, "vile_flesh_mass"),
+            new Model("glutton", GluttonModel::createBodyLayer, "glutton"),
+            new Model("gyre", GyreModel::createBodyLayer, "gyre"),
+            new Model("votary", VotaryModel::createBodyLayer, "votary"),
+            new Model("usher", UsherModel::createBodyLayer, "usher"),
             new Model("void_armor", VoidArmorModel::createLayer, "void_armor"),
             new Model("void_armor_open", VoidArmorModel::createOpenLayer, "void_armor")), kits()).toList();
 

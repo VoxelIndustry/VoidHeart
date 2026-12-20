@@ -4,6 +4,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Visitation;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -64,6 +68,10 @@ public final class VoidHeartSounds
     public static final MobSounds LEGIONARY         = mob("legionary");
     public static final MobSounds CENTURION         = mob("centurion");
     public static final MobSounds LESSER_SHOGGOTH   = mob("lesser_shoggoth");
+    public static final MobSounds GLUTTON           = mob("glutton");
+    public static final MobSounds GYRE              = mob("gyre");
+    public static final MobSounds VOTARY            = mob("votary");
+    public static final MobSounds USHER             = mob("usher");
     public static final MobSounds VILE_FLESH_MASS   = mob("vile_flesh_mass");
     public static final MobSounds MARIONETTE        = mob("marionette");
     public static final MobSounds DULLAHAN          = mob("dullahan");
@@ -173,6 +181,26 @@ public final class VoidHeartSounds
     public static final SoundEvent DRAGOON_BEAM     = register("entity.kernacian_dragoon.beam");
     public static final SoundEvent SHOGGOTH_LASH    = register("entity.lesser_shoggoth.lash");
     public static final SoundEvent SHOGGOTH_SPLIT   = register("entity.lesser_shoggoth.split");
+    public static final SoundEvent GLUTTON_BITE     = register("entity.glutton.bite");
+    public static final SoundEvent GLUTTON_GORGE    = register("entity.glutton.gorge");
+    public static final SoundEvent GLUTTON_RETCH    = register("entity.glutton.retch");
+    public static final SoundEvent GYRE_BLESS       = register("entity.gyre.bless");
+    public static final SoundEvent GYRE_SNAP        = register("entity.gyre.snap");
+    public static final SoundEvent GYRE_BUD         = register("entity.gyre.bud");
+    public static final SoundEvent GYRE_GATHER      = register("entity.gyre.gather");
+    public static final SoundEvent GYRE_FLARE       = register("entity.gyre.flare");
+    public static final SoundEvent VOTARY_UNWIND    = register("entity.votary.unwind");
+    public static final SoundEvent VOTARY_CUT       = register("entity.votary.cut");
+    public static final SoundEvent VOTARY_VEIL      = register("entity.votary.veil");
+    public static final SoundEvent VOTARY_CAST      = register("entity.votary.cast");
+    public static final SoundEvent VOTARY_BURST     = register("entity.votary.burst");
+    public static final SoundEvent USHER_OFFER      = register("entity.usher.offer");
+    public static final SoundEvent USHER_SEAT       = register("entity.usher.seat");
+    public static final SoundEvent USHER_REFUSED    = register("entity.usher.refused");
+    public static final SoundEvent USHER_FREE       = register("entity.usher.free");
+    public static final SoundEvent USHER_STRIKE     = register("entity.usher.strike");
+    /** Each power's horn, sounded through a bubble as its visitation comes to an anchor. */
+    private static final Map<Visitation, SoundEvent> VISITATION_HORNS = visitationHorns();
     public static final SoundEvent MASS_SWEEP       = register("entity.vile_flesh_mass.sweep");
     public static final SoundEvent MASS_GRAB        = register("entity.vile_flesh_mass.grab");
     public static final SoundEvent MASS_SPIT        = register("entity.vile_flesh_mass.spit");
@@ -529,6 +557,19 @@ public final class VoidHeartSounds
 
     private VoidHeartSounds()
     {
+    }
+
+    private static Map<Visitation, SoundEvent> visitationHorns()
+    {
+        var horns = new EnumMap<Visitation, SoundEvent>(Visitation.class);
+        for (var power : Visitation.values())
+            horns.put(power, register("event.visitation." + power.getSerializedName()));
+        return horns;
+    }
+
+    public static SoundEvent visitationHorn(Visitation power)
+    {
+        return VISITATION_HORNS.get(power);
     }
 
     public static void register()

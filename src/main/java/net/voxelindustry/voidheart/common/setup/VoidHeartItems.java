@@ -332,6 +332,10 @@ public class VoidHeartItems
         registerSpawnEgg("pendulum", VoidHeartEntities.PENDULUM);
         registerSpawnEgg("lesser_shoggoth", VoidHeartEntities.LESSER_SHOGGOTH);
         registerSpawnEgg("vile_flesh_mass", VoidHeartEntities.VILE_FLESH_MASS);
+        registerSpawnEgg("glutton", VoidHeartEntities.GLUTTON);
+        registerSpawnEgg("gyre", VoidHeartEntities.GYRE);
+        registerSpawnEgg("votary", VoidHeartEntities.VOTARY);
+        registerSpawnEgg("usher", VoidHeartEntities.USHER);
         registerSpawnEgg("treant", VoidHeartEntities.TREANT);
         registerSpawnEgg("marionette_soldier", VoidHeartEntities.MARIONETTE_SOLDIER);
         registerSpawnEgg("marionette_dancer", VoidHeartEntities.MARIONETTE_DANCER);

@@ -90,7 +90,7 @@ public class EntityTypeTagsProvider extends FabricTagsProvider.EntityTypeTagsPro
 
         // A Contravoid field sickens monsters, but no boss, warden, head mob or head unit, pilgrim or player's creature, so it never stands in for a fight
         tag(VoidHeartTags.RESISTS_VOID_SICKNESS, ARMORED_CONVOY, STOKER, MARSHAL, GUNLAYER, TREANT, CANTOR, FOREMAN, SENESCHAL, UNDERTOW, CAP_MOTHER, COLONY_BELL,
-                AUROCHS, SANDCLAD, PENITENT, PEACOCK, UNDERSTUDY, LAMMERGEIER, WEEPER, FERRYMAN, LAMPLIGHTER, TALLYMAN, ALMONER, THURIFER, PRECENTOR,
+                AUROCHS, SANDCLAD, PENITENT, PEACOCK, UNDERSTUDY, LAMMERGEIER, WEEPER, FERRYMAN, LAMPLIGHTER, TALLYMAN, ALMONER, THURIFER, PRECENTOR, GLUTTON, GYRE, VOTARY, USHER,
                 AbominationContent.SMALL_ABOMINATION, AbominationContent.MEDIUM_ABOMINATION, AbominationContent.LARGE_ABOMINATION)
                 .addTag(VoidHeartTags.SHRUGS_OFF_CREATURES)
                 .addTag(VoidHeartTags.RUNE_BOSSES);
