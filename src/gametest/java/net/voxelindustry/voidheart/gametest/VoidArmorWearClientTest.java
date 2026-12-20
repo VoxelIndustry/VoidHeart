@@ -81,6 +81,7 @@ public class VoidArmorWearClientTest implements FabricClientGameTest
                 archNeedsRoom(context, server);
                 deathSendsHome(context, server);
                 homelessParksBesideRespawn(context, server);
+                stepInUnderLowCeiling(context, server);
                 context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
             }
         }
@@ -314,6 +315,55 @@ public class VoidArmorWearClientTest implements FabricClientGameTest
         expect(phase(server) == null && distance >= 0 && distance < 3,
                 "Expected a frame with no base left to stand beside its respawned wearer, distance " + distance + ", parked " + parked.size());
         context.takeScreenshot("void-armor-parked-at-respawn");
+    }
+
+    /**
+     * Where the frame can't stand but can crouch, as before a two-high doorway, a use still steps in, crouched; under a one-high ceiling it refuses.
+     */
+    private static void stepInUnderLowCeiling(ClientGameTestContext context, TestServerContext server)
+    {
+        var spot = new BlockPos(20, GROUND_Y, -10);
+        var feet = Vec3.atBottomCenterOf(spot);
+        server.runCommand("fill " + at(spot.offset(-1, 1, -1)) + " " + at(spot.offset(1, 1, 1)) + " minecraft:stone");
+        server.runOnServer(minecraft ->
+        {
+            var level = minecraft.overworld();
+            var parked = level.getEntitiesOfClass(ParkedArmor.class, new AABB(BlockPos.ZERO).inflate(64, 128, 64));
+            expect(parked.size() == 1, "Expected one parked frame to move under the ceiling, found " + parked.size());
+            parked.getFirst().setPos(feet);
+            var player = player(minecraft);
+            // Clear of the ceiling's footprint, so the player isn't left in the stone
+            player.teleportTo(level, feet.x, feet.y, feet.z - 2.5, java.util.Set.of(), 0, 0, true);
+            var refusal = ArmorWear.refusal(player, parked.getFirst().frame(), feet);
+            expect(refusal != null && refusal.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translatable
+                   && translatable.getKey().endsWith(".void_armor.no_room"), "Expected no room to step in under a ceiling one block up, got " + refusal);
+        });
+        server.runCommand("fill " + at(spot.offset(-1, 1, -1)) + " " + at(spot.offset(1, 1, 1)) + " minecraft:air");
+        server.runCommand("fill " + at(spot.offset(-1, 2, -1)) + " " + at(spot.offset(1, 2, 1)) + " minecraft:stone");
+        context.waitTicks(3);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var parked = minecraft.overworld().getEntitiesOfClass(ParkedArmor.class, new AABB(spot).inflate(2));
+            expect(parked.size() == 1, "Expected the parked frame under the two-high ceiling");
+            var result = parked.getFirst().interact(player, InteractionHand.MAIN_HAND, feet);
+            expect(result.consumesAction(), "Expected a use to step into a frame with room only to crouch, got " + result);
+        });
+        context.waitTicks(ArmorBalance.STEP_IN_TICKS + 5);
+        expect(phase(server) == WornArmor.Phase.WORN, "Expected the frame worn under the two-high ceiling, got " + phase(server));
+        double height = server.computeOnServer(minecraft -> player(minecraft).getBbHeight());
+        boolean crouched = server.computeOnServer(minecraft -> player(minecraft).getPose() == net.minecraft.world.entity.Pose.CROUCHING);
+        expect(crouched && height < 2, "Expected the wearer crouched under the two-high ceiling, height " + height);
+        boolean clear = server.computeOnServer(minecraft -> !player(minecraft).isInWall());
+        expect(clear, "Expected the crouched wearer clear of the ceiling");
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        context.waitTicks(3);
+        context.takeScreenshot("void-armor-crouched-in");
+        context.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+        server.runCommand("fill " + at(spot.offset(-1, 2, -1)) + " " + at(spot.offset(1, 2, 1)) + " minecraft:air");
+        context.waitTicks(5);
+        holdSneakOut(context);
+        expect(phase(server) == null, "Expected to step out once the ceiling was gone, got " + phase(server));
     }
 
     private static void holdSneakOut(ClientGameTestContext context)
