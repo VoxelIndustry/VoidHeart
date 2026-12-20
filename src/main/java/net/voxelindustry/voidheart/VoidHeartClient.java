@@ -411,6 +411,7 @@ public class VoidHeartClient implements ClientModInitializer
         SkinGlints.register();
         ClientTickEvents.END_CLIENT_TICK.register(ClarityFog::tick);
         net.voxelindustry.voidheart.client.shores.ShoresClient.register();
+        net.voxelindustry.voidheart.client.render.palatine.PalatineHorizon.register();
         net.voxelindustry.voidheart.client.rune.SwingChainClient.register();
         net.voxelindustry.voidheart.client.underway.ConvoyClient.register();
         net.voxelindustry.voidheart.client.underway.UnderwaySignReading.register();

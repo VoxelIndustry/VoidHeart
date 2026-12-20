@@ -136,6 +136,7 @@
     "client.MixinLevelExtractorOculus",
     "client.MixinLevelExtractorWallPassage",
     "client.MixinLevelRendererOculus",
+    "client.MixinLevelRendererPalatineHorizon",
     "client.MixinLightmapExtractorVoidArmor",
     "client.MixinAvatarRendererAssaultStaff",
     "client.MixinAvatarRendererVoidArmor",

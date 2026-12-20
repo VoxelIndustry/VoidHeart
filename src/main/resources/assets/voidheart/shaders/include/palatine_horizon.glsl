@@ -1,0 +1,27 @@
+#ifndef VOIDHEART_PALATINE_HORIZON_GLSL
+#define VOIDHEART_PALATINE_HORIZON_GLSL
+
+layout(std140) uniform HorizonFrame {
+    // The camera's turn, as the terrain's model view
+    mat4 HorizonView;
+    // x: how much nearer than they lie positions are drawn, y: where the land is wholly fogged spherically, z: and cylindrically,
+    // w: how far depth is kept as the terrain's own before it is spread out over the rest of the way
+    vec4 HorizonReach;
+    // x: blocks over which the haze thickens, y: the most of it, z: blocks over which the lines come in past the land, w: the camera's height
+    vec4 HorizonHaze;
+    // The fog's colour, which the land is wholly fogged to and the masses take
+    vec4 HorizonFog;
+};
+
+layout(std140) uniform HorizonDraw {
+    // xyz: the mesh's origin from the camera, w: blocks to a unit of its positions
+    vec4 DrawOffset;
+    // xy: the way the mesh's +z points, on x and z; z: 0 a cell, 1 the Seat, 2 the abyss behind; w: its own most haze, or 0
+    vec4 DrawTurn;
+};
+
+const int KIND_CELL = 0;
+const int KIND_SEAT = 1;
+const int KIND_BACKDROP = 2;
+
+#endif

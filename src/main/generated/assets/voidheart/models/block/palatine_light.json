@@ -1,0 +1,49 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#light"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#light"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#light"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#light"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#light"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#light"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "light": "voidheart:block/palatine/light",
+    "particle": "voidheart:block/palatine/light"
+  }
+}

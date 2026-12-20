@@ -1,0 +1,88 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#down"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#east"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#north"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#south"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#up"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#west"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "cullface": "east",
+          "texture": "#east_glow"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#north_glow"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#south_glow"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#west_glow"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "down": "voidheart:block/palatine/dressed_4",
+    "east": "voidheart:block/palatine/glyph_11",
+    "east_glow": "voidheart:block/palatine/glyph_11_glow",
+    "north": "voidheart:block/palatine/glyph_11",
+    "north_glow": "voidheart:block/palatine/glyph_11_glow",
+    "particle": "voidheart:block/palatine/dressed_1",
+    "south": "voidheart:block/palatine/glyph_11",
+    "south_glow": "voidheart:block/palatine/glyph_11_glow",
+    "up": "voidheart:block/palatine/dressed_4",
+    "west": "voidheart:block/palatine/glyph_11",
+    "west_glow": "voidheart:block/palatine/glyph_11_glow"
+  }
+}

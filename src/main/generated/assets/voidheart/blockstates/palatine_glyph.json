@@ -1,0 +1,128 @@
+{
+  "variants": {
+    "upright=false": [
+      {
+        "model": "voidheart:block/palatine_glyph_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_14",
+        "weight": 6
+      }
+    ],
+    "upright=true": [
+      {
+        "model": "voidheart:block/palatine_glyph_col_blank",
+        "weight": 7
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_1",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_2",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_3",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_4",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_5",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_6",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_7",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_8",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_9",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_10",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_11",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_12",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_13",
+        "weight": 6
+      },
+      {
+        "model": "voidheart:block/palatine_glyph_col_14",
+        "weight": 6
+      }
+    ]
+  }
+}

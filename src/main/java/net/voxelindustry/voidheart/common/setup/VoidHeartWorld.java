@@ -45,6 +45,7 @@ public class VoidHeartWorld
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath(MODID, "daedalus_gen"), DaedalusChunkGenerator.CODEC);
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Identifier.fromNamespaceAndPath(MODID, "daedalus_biomes"), DaedalusBiomeSource.CODEC);
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath(MODID, "shores_gen"), ShoresChunkGenerator.CODEC);
+        Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath(MODID, "palatine_gen"), net.voxelindustry.voidheart.common.world.palatine.PalatineChunkGenerator.CODEC);
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Identifier.fromNamespaceAndPath(MODID, "shores_biomes"), ShoresBiomeSource.CODEC);
 
         var voidMonolithPlacedRegistryKey = ResourceKey.create(Registries.PLACED_FEATURE, Identifier.fromNamespaceAndPath(MODID, "void_monolith"));

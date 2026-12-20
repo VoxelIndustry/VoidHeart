@@ -1,0 +1,88 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#down"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#east"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#north"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#south"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#up"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#west"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#down_glow"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#north_glow"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#south_glow"
+        },
+        "up": {
+          "cullface": "up",
+          "texture": "#up_glow"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "down": "voidheart:block/palatine/carved_3",
+    "down_glow": "voidheart:block/palatine/carved_3_glow",
+    "east": "voidheart:block/palatine/carved_0",
+    "north": "voidheart:block/palatine/carved_3",
+    "north_glow": "voidheart:block/palatine/carved_3_glow",
+    "particle": "voidheart:block/palatine/dressed_1",
+    "south": "voidheart:block/palatine/carved_3",
+    "south_glow": "voidheart:block/palatine/carved_3_glow",
+    "up": "voidheart:block/palatine/carved_3",
+    "up_glow": "voidheart:block/palatine/carved_3_glow",
+    "west": "voidheart:block/palatine/carved_0"
+  }
+}

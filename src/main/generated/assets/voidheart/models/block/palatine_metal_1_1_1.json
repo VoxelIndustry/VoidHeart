@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "voidheart:block/palatine/metal_1_0",
+    "east": "voidheart:block/palatine/metal_0_0",
+    "north": "voidheart:block/palatine/metal_0_0",
+    "particle": "voidheart:block/palatine/metal_1_1",
+    "south": "voidheart:block/palatine/metal_1_0",
+    "up": "voidheart:block/palatine/metal_1_1",
+    "west": "voidheart:block/palatine/metal_1_0"
+  }
+}

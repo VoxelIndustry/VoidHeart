@@ -243,6 +243,7 @@ public class VoidHeart implements ModInitializer
         net.voxelindustry.voidheart.common.content.monastery.MonasteryContent.register();
         net.voxelindustry.voidheart.common.content.saltpits.SaltPitsContent.register();
         net.voxelindustry.voidheart.common.content.shores.ShoresContent.register();
+        net.voxelindustry.voidheart.common.content.palatine.PalatineContent.register();
         net.voxelindustry.voidheart.common.content.shores.ShoresEnvironment.register();
         net.voxelindustry.voidheart.common.content.geode.GeodeContent.register();
         net.voxelindustry.voidheart.common.content.theatre.TheatreContent.register();
