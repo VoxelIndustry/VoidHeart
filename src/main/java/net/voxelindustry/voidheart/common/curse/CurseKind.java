@@ -27,7 +27,6 @@ public enum CurseKind
     HYMN("hymn", 64, Needs.NOTHING, false),
     MATINS("matins", 70, Needs.BED, false),
     VIGIL("vigil", 82, Needs.NOTHING, false),
-    CREED("creed", 94, Needs.DOORWAY, false),
     TITHE("tithe", 100, Needs.LIGHT, true),
     STIGMA("stigma", 106, Needs.NOTHING, true),
     RAPTURE("rapture", 118, Needs.NIGHT_SKY, false);
@@ -85,7 +84,6 @@ public enum CurseKind
             case DARK -> darkNear(player);
             case PLOT -> PsalmSite.find(PsalmSite.terrainOf(player.level()), player.getX(), player.getY(), player.getZ(), player.getYRot(), false, 0) != null;
             case CHEST -> LiddedChests.any(player.level(), player.getEyePosition(), CHEST_REACH);
-            case DOORWAY -> CreedSite.find(CreedSite.terrainOf(player.level()), player.getX(), player.getY(), player.getZ(), 0) != null;
             case BED -> player.isSleeping();
             case BAIT -> !player.getInventory().isEmpty()
                     && AlmsSite.find(PsalmSite.terrainOf(player.level()), player.getX(), player.getY(), player.getZ(), player.getYRot(), 0) != null;
@@ -102,7 +100,6 @@ public enum CurseKind
             case DARK -> "darkness nearby";
             case PLOT -> "level ground a few blocks away";
             case CHEST -> "a chest nearby";
-            case DOORWAY -> "a dark wall a few blocks away";
             case BAIT -> "something carried and open ground a few steps away";
             case BED -> "to lie in a bed";
         };
@@ -150,7 +147,6 @@ public enum CurseKind
         DARK,
         PLOT,
         CHEST,
-        DOORWAY,
         BAIT,
         BED
     }

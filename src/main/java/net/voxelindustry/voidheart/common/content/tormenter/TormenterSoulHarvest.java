@@ -15,7 +15,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartDataComponents;
-import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +36,7 @@ public final class TormenterSoulHarvest
 
     public static void onDeath(LivingEntity killed, DamageSource source)
     {
-        if (!(killed instanceof Mob) || killed.getType().builtInRegistryHolder().is(VoidHeartTags.TORMENTER_REFUSES))
+        if (!(killed instanceof Mob) || !TormenterSouls.takes(killed.getType()))
             return;
         if (!(source.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer)
             return;

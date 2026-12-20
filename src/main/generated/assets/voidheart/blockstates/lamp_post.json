@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "head=false": {
+      "model": "voidheart:block/lamp_post"
+    },
+    "head=true": {
+      "model": "voidheart:block/lamp_post_head"
+    }
+  }
+}

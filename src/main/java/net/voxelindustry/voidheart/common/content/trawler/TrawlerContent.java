@@ -81,6 +81,7 @@ public final class TrawlerContent
         WORLD_THREAD = VoidHeartItems.registerItem("world_thread", properties -> new WorldThreadItem(properties.rarity(Rarity.UNCOMMON)));
         WORLD_KERNEL = VoidHeartItems.registerItem("world_kernel", properties -> new LoreItem(properties.rarity(Rarity.EPIC), "voidheart.world_kernel.lore"));
         TrawlPayloads.register();
+        net.voxelindustry.voidheart.common.content.trawler.visitation.Visitations.register();
 
         var setAnchor = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "set_trawl_anchor"));
         SET_ANCHOR = Registry.register(BuiltInRegistries.ENTITY_TYPE, setAnchor, EntityType.Builder.of(TrawlAnchorEntity::new, MobCategory.MISC)

@@ -13,11 +13,15 @@ import net.voxelindustry.voidheart.client.render.shores.ShoresMobRenderers;
 import net.voxelindustry.voidheart.client.render.shores.ShoresSkyRender;
 import net.voxelindustry.voidheart.client.render.shores.ThroneSightRender;
 import net.voxelindustry.voidheart.client.render.shores.HallTideRender;
+import net.voxelindustry.voidheart.client.render.shores.CenserSmokeRender;
+import net.voxelindustry.voidheart.client.render.shores.FretRender;
 import net.voxelindustry.voidheart.client.render.shores.IncenseRender;
 import net.voxelindustry.voidheart.client.render.shores.LampDarkRender;
 import net.voxelindustry.voidheart.client.render.shores.TideRender;
 import net.voxelindustry.voidheart.common.content.shores.ShoresClocks;
 import net.voxelindustry.voidheart.common.content.shores.ShoresTideEffects;
+import net.voxelindustry.voidheart.common.content.shores.mark.BarqueHolds;
+import net.voxelindustry.voidheart.common.content.shores.mark.CenserSmokes;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.Ferryman;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymanCurrent;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.FerrymansOar;
@@ -73,8 +77,11 @@ public final class ShoresClient
         ClientTickEvents.END_CLIENT_TICK.register(ShoresClient::tick);
         TideRender.register();
         HallTideRender.register();
+        net.voxelindustry.voidheart.client.render.shores.BarqueHoldRender.register();
         LampDarkRender.register();
         IncenseRender.register();
+        FretRender.register();
+        CenserSmokeRender.register();
         WeepingWeather.register();
         ThroneSightRender.register();
         ShoresSkyRender.register();
@@ -82,6 +89,10 @@ public final class ShoresClient
         TallyHud.register();
         BatonHud.register();
         ReliefReading.register();
+        CoffleRopes.register();
+        ShoreGulls.register();
+        FlotsamCloth.register();
+        net.voxelindustry.voidheart.client.render.shores.GullRender.register();
     }
 
     public static ShoresClocks.Times times()
@@ -101,9 +112,12 @@ public final class ShoresClient
         synced = false;
         ShoresClocks.seenByClient(times);
         WeepingWeather.forget();
+        BarqueHolds.forget();
+        CenserSmokes.forget();
+        ShoreGulls.forget();
     }
 
-    /** The tide drawing the player seaward, a Ferryman's current toward it and its hall's tide toward the side walls. */
+    /** The tide drawing the player seaward, a Ferryman's current toward it, its hall's tide toward the side walls and a barque's hold's toward its stern. */
     private static void drawn(Minecraft minecraft, LocalPlayer player, double time, boolean wading)
     {
         if (!wading && ShoresTide.inTide(time, player.getY(), player.getZ()) && !player.isSpectator() && !player.getAbilities().flying)
@@ -122,6 +136,9 @@ public final class ShoresClient
             if (pull != null)
                 player.setDeltaMovement(player.getDeltaMovement().add(pull));
         }
+        var held = BarqueHolds.pullOnClient(player, time);
+        if (held != null)
+            player.setDeltaMovement(player.getDeltaMovement().add(held));
     }
 
     /** The haze parting on the vision over the sea, heard as it opens, and its closing. */

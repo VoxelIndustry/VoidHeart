@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "voidheart:block/pale_urn"
+    },
+    "open=true": {
+      "model": "voidheart:block/pale_urn_open"
+    }
+  }
+}

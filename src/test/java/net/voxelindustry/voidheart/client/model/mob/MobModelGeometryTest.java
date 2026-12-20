@@ -136,6 +136,7 @@ class MobModelGeometryTest
             new Model("gleaner", GleanerModel::createLayer, "shores/gleaner"),
             new Model("backwash", BackwashModel::createLayer, "shores/backwash"),
             new Model("wreckbound", WreckboundModel::createLayer, "shores/wreckbound/overworld"),
+            new Model("unraised_husk", UnraisedHuskModel::createLayer, "shores/unraised_husk"),
             new Model("sealed_apparatus", net.voxelindustry.voidheart.client.render.shores.SealedApparatusModel::createLayer, "shores/sealed_apparatus"),
             new Model("void_ghoul", VoidGhoulModel::createBodyLayer, "void_ghoul"),
             new Model("void_skeleton", VoidSkeletonModel::createBodyLayer, "void_skeleton"),
@@ -145,6 +146,10 @@ class MobModelGeometryTest
             new Model("dullahan", DullahanModel::createBodyLayer, "dullahan"),
             new Model("lesser_shoggoth", LesserShoggothModel::createBodyLayer, "lesser_shoggoth"),
             new Model("vile_flesh_mass", VileFleshMassModel::createBodyLayer, "vile_flesh_mass"),
+            new Model("glutton", GluttonModel::createBodyLayer, "glutton"),
+            new Model("gyre", GyreModel::createBodyLayer, "gyre"),
+            new Model("votary", VotaryModel::createBodyLayer, "votary"),
+            new Model("usher", UsherModel::createBodyLayer, "usher"),
             new Model("void_armor", VoidArmorModel::createLayer, "void_armor"),
             new Model("void_armor_open", VoidArmorModel::createOpenLayer, "void_armor")), kits()).toList();
 
@@ -154,7 +159,8 @@ class MobModelGeometryTest
             "fallen_novice /torso#2", "fallen_adept /torso#2", "fallen_adept /torso#3",
             "fallen_bishop /head#5", "fallen_elder /head#5", "fallen_bishop /left_arm#0", "fallen_bishop /right_arm#0", "apostle /left_arm#0", "apostle /right_arm#0",
             "void_skeleton /body#0", "void_skeleton /head#0",
-            "wraith /head#1", "wraith /head#3", "wraith /skirt#0", "wraith /torso#1");
+            "wraith /head#1", "wraith /head#3", "wraith /skirt#0", "wraith /torso#1",
+            "unraised_husk /head/hat#0");
 
     /**
      * The Abominations' bodies are laid out from a seed, so a spread of sizes, forms, parts and seeds stands for them.

@@ -1,6 +1,7 @@
 package net.voxelindustry.voidheart.common.content.trawler;
 
 import net.voxelindustry.voidheart.common.content.glebe.WildStock;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.VisitationBalance;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTheme;
 import org.jspecify.annotations.Nullable;
@@ -42,11 +43,32 @@ public record HarvestYield(int threads, int ideas, int sparks, int breakthroughs
 
     public static HarvestYield of(int depth, DungeonSize size)
     {
+        return of(depth, size, false);
+    }
+
+    /**
+     * @param visited whether the head of the visitation at its anchor was slain, which swells its knowledge and insights by
+     *                {@link VisitationBalance#HARVEST_SHARE}
+     */
+    public static HarvestYield of(int depth, DungeonSize size, boolean visited)
+    {
         double scale = TrawlBalance.harvestScale(size);
-        int threads = (int) Math.round(TrawlBalance.harvestKnowledge(depth) * scale / TrawlBalance.THREAD_KNOWLEDGE);
-        double left = Math.round(TrawlBalance.harvestInsights(depth) * scale);
+        double knowledge = TrawlBalance.harvestKnowledge(depth) * scale * (visited ? 1 + VisitationBalance.HARVEST_SHARE : 1);
+        int threads = (int) Math.round(knowledge / TrawlBalance.THREAD_KNOWLEDGE);
 
         var counts = new int[Insight.values().length];
+        double insights = TrawlBalance.harvestInsights(depth) * scale;
+        deal(counts, depth, Math.round(insights));
+        // Dealt apart, so the share always comes as at least one more item rather than vanishing in the rounding of the whole
+        if (visited)
+            deal(counts, depth, Math.max(Insight.IDEA.least, Math.round(insights * VisitationBalance.HARVEST_SHARE)));
+        return new HarvestYield(threads, counts[Insight.IDEA.ordinal()], counts[Insight.SPARK.ordinal()], counts[Insight.BREAKTHROUGH.ordinal()], 1,
+                TrawlBalance.harvestFragments(size));
+    }
+
+    /** Deals that many insights out as items, the largest the depth gives first. */
+    private static void deal(int[] counts, int depth, double left)
+    {
         var kinds = Insight.values();
         for (int kind = kinds.length - 1; kind >= 0; kind--)
         {
@@ -59,8 +81,6 @@ public record HarvestYield(int threads, int ideas, int sparks, int breakthroughs
                 left -= insight.mean();
             }
         }
-        return new HarvestYield(threads, counts[Insight.IDEA.ordinal()], counts[Insight.SPARK.ordinal()], counts[Insight.BREAKTHROUGH.ordinal()], 1,
-                TrawlBalance.harvestFragments(size));
     }
 
     /**

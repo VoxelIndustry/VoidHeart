@@ -14,6 +14,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.voxelindustry.voidheart.client.render.VoidHeartRenderTypes;
 import net.voxelindustry.voidheart.client.shores.ShoresClient;
+import net.voxelindustry.voidheart.common.world.shores.HauledWorld;
 import net.voxelindustry.voidheart.common.world.shores.ThroneVision;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 import org.joml.Vector4f;
@@ -34,6 +35,12 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
  * thin away on the shape come back. Its sheets come from {@code .claude/tools/shores_vision.lua}: the body blended over the sky and its light added
  * after, each shown texel by texel as their mask says the haze parts, laid on a grid of {@link #VISION_COLUMNS} by {@link #VISION_ROWS} quads over the
  * sky's round, and the banks over them, each a grid of {@link #HAZE_CELLS} squared; all of it only while the vision lasts.
+ * <p>
+ * About every 45 minutes a taken world is hauled in on the horizon ({@link HauledWorld}): it rises out of a bank of haze west of the sun, hangs while
+ * the chains running from it to the line of moorings far down the coast come taut, is drawn west along the horizon on them, shrinking and paling as it
+ * goes further off, and fades into the haze where they meet the coast. Its sheets come from {@code .claude/tools/shores_hauled.lua}, a row for each
+ * world, drawn through the vision's own layers so it comes out of the haze and goes back into it texel by texel, cut off at the horizon, on a grid of
+ * {@link #HAULED_COLUMNS} by {@link #HAULED_ROWS}; its haze is one bank, and each chain a strip of {@link #CHAIN_POINTS} links facing the camera.
  */
 @Environment(EnvType.CLIENT)
 public final class ShoresSkyRender
@@ -89,6 +96,38 @@ public final class ShoresSkyRender
     private static final double BREATH_SLOW    = 2 * Math.PI / 97;
     private static final double BREATH_SLOWER  = 2 * Math.PI / 151;
 
+    private static final Identifier HAULED       = Identifier.fromNamespaceAndPath(MODID, "textures/environment/shores_hauled.png");
+    private static final Identifier HAULED_MASK  = Identifier.fromNamespaceAndPath(MODID, "textures/environment/shores_hauled_mask.png");
+    private static final RenderType HAULED_BODY  = VoidHeartRenderTypes.throneVision(HAULED, HAULED_MASK);
+    private static final RenderType HAULED_GLOW  = VoidHeartRenderTypes.throneVisionLight(
+            Identifier.fromNamespaceAndPath(MODID, "textures/environment/shores_hauled_glow.png"), HAULED_MASK);
+    private static final RenderType HAULED_HAZE  = VoidHeartRenderTypes.throneVisionHaze(
+            Identifier.fromNamespaceAndPath(MODID, "textures/environment/shores_hauled_haze.png"));
+    private static final RenderType HAULED_CHAIN = VoidHeartRenderTypes.throneVisionHaze(
+            Identifier.fromNamespaceAndPath(MODID, "textures/environment/shores_hauled_chain.png"));
+    /** The grid its sheets are laid on. */
+    private static final int    HAULED_COLUMNS = 16;
+    private static final int    HAULED_ROWS    = 8;
+    /** Where the horizon cuts it off as it rises, in degrees: under the far shape's foot, so it climbs out of the haze there. */
+    private static final double HAULED_CUT     = -1.4;
+    /** How dark it is while near, its sheets holding its far colours, and how much its windows dim as it goes off. */
+    private static final float  HAULED_NEAR    = 0.55F;
+    private static final float  WINDOWS_FAR    = 0.45F;
+    /** Its haze's bank: how much wider than it and how tall for its height, and how far under the horizon its foot is, in degrees. */
+    private static final double BANK_WIDE      = 1.8;
+    private static final double BANK_TALL      = 0.75;
+    private static final double BANK_UNDER     = 0.6;
+    /** How many points along each chain, how thick it is at the world for its width and at least, and how thick where it meets the coast, in
+     * degrees; how dark it is, and from how far along it thins into the haze there. */
+    private static final int    CHAIN_POINTS   = 48;
+    private static final double CHAIN_THICK    = 0.034;
+    private static final double CHAIN_LEAST    = 0.17;
+    private static final double CHAIN_MOORED   = 0.12;
+    private static final float  CHAIN_ALPHA    = 0.9F;
+    private static final double CHAIN_THINS    = 0.55;
+    /** How long a link of the chain's sheet is for its thickness, as its texels lie. */
+    private static final double LINK_LENGTH    = 2.5;
+
     private ShoresSkyRender()
     {
     }
@@ -133,6 +172,7 @@ public final class ShoresSkyRender
         long from = ShoresClient.times().visionFrom();
         float far = ThroneVision.farShape(from, time);
         submitVision(context, from, time);
+        submitHauled(context, time);
         if (far <= 0)
             return;
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), VoidHeartRenderTypes.THRONE_LIGHT, (pose, buffer) ->
@@ -192,13 +232,131 @@ public final class ShoresSkyRender
         }
     }
 
+    /** The world hauled in on the horizon, if one is: its body and light cut off at the horizon, its chains, and the haze it rises out of. */
+    private static void submitHauled(LevelRenderContext context, double time)
+    {
+        var pose = ShoresClient.times().hauled(time);
+        if (pose == null)
+            return;
+        double distance = Math.min(DISTANCE, context.levelState().cameraRenderState.depthFar * VISION_REACH);
+        var collector = context.submitNodeCollector();
+        double foot = Math.toRadians(pose.foot());
+        double height = Math.toRadians(pose.height());
+        double cut = Math.toRadians(HAULED_CUT);
+        double above = Math.min(1, (foot + height - cut) / height);
+        float dim = (float) (HAULED_NEAR + (1 - HAULED_NEAR) * pose.travel());
+        if (pose.shown() > 0 && above > 0)
+        {
+            double vTop = pose.world() / (double) HauledWorld.WORLDS;
+            double vBottom = vTop + above / HauledWorld.WORLDS;
+            int alpha = Math.round(pose.shown() * 255);
+            int body = ARGB.color(alpha, ARGB.colorFromFloat(1, dim, dim, dim) & 0xFFFFFF);
+            float windows = (float) (1 - WINDOWS_FAR * pose.travel());
+            int light = ARGB.color(alpha, ARGB.colorFromFloat(1, windows, windows, windows) & 0xFFFFFF);
+            var sheet = new Sheet(Math.toRadians(pose.bearing()), Math.toRadians(pose.width() / 2), -1, 1, Math.max(foot, cut), foot + height - Math.max(foot, cut),
+                    distance, HAULED_COLUMNS, Math.max(1, (int) Math.ceil(HAULED_ROWS * above)), false, vTop, vBottom);
+            collector.submitCustomGeometry(context.poseStack(), HAULED_BODY, (buffer, consumer) -> sheet.emit(buffer, consumer, body));
+            collector.submitCustomGeometry(context.poseStack(), HAULED_GLOW, (buffer, consumer) -> sheet.emit(buffer, consumer, light));
+            collector.submitCustomGeometry(context.poseStack(), HAULED_CHAIN, (buffer, consumer) ->
+            {
+                for (var chain : HauledWorld.CHAINS)
+                    chain(buffer, consumer, pose, chain[0], chain[1], distance, dim);
+            });
+        }
+        if (pose.haze() > 0)
+        {
+            int color = ARGB.color(Math.round(pose.haze() * 255), 0xFFFFFF);
+            double bankFoot = Math.toRadians(HAULED_CUT - BANK_UNDER);
+            var bank = new Sheet(Math.toRadians(pose.bearing()), Math.toRadians(pose.width() / 2), -BANK_WIDE, BANK_WIDE, bankFoot,
+                    height * BANK_TALL + cut - bankFoot, distance, HAZE_CELLS, HAZE_CELLS / 2, false);
+            collector.submitCustomGeometry(context.poseStack(), HAULED_HAZE, (buffer, consumer) -> bank.emit(buffer, consumer, color));
+        }
+    }
+
+    /**
+     * A chain from where it is made fast on the world down to where it meets the coast, sagging between, thinning and fading into the haze toward the
+     * coast. It is a strip of links whose edges at each point are shared by the links either side, turned square to the chain there.
+     */
+    private static void chain(PoseStack.Pose pose, VertexConsumer buffer, HauledWorld.Pose world, double across, double up, double distance, float dim)
+    {
+        double fromBearing = world.bearingAt(across);
+        double fromElevation = world.elevationAt(up);
+        double toBearing = world.moored();
+        double toElevation = HauledWorld.MOORED_AT;
+        double span = Math.hypot(toBearing - fromBearing, toElevation - fromElevation);
+        double near = Math.max(CHAIN_LEAST, CHAIN_THICK * world.width());
+        double[] bearings = new double[CHAIN_POINTS + 1];
+        double[] elevations = new double[CHAIN_POINTS + 1];
+        double sag = world.sag() * span * 4;
+        // Hanging over the horizon it lies along it rather than under; still rising under it, it hangs from its fastening, sagging no lower than that
+        boolean rising = fromElevation < toElevation;
+        if (rising)
+            sag = Math.min(sag, toElevation - fromElevation);
+        for (int i = 0; i <= CHAIN_POINTS; i++)
+        {
+            double t = i / (double) CHAIN_POINTS;
+            bearings[i] = fromBearing + (toBearing - fromBearing) * t;
+            double hung = fromElevation + (toElevation - fromElevation) * t - sag * t * (1 - t);
+            elevations[i] = rising ? hung : Math.max(toElevation, hung);
+        }
+        double u = 0;
+        for (int i = 0; i < CHAIN_POINTS; i++)
+        {
+            double t0 = i / (double) CHAIN_POINTS;
+            double t1 = (i + 1) / (double) CHAIN_POINTS;
+            double thick0 = near + (CHAIN_MOORED - near) * t0;
+            double thick1 = near + (CHAIN_MOORED - near) * t1;
+            double length = Math.hypot(bearings[i + 1] - bearings[i], elevations[i + 1] - elevations[i]);
+            double u1 = u + length / (LINK_LENGTH * (thick0 + thick1) / 2);
+            int color0 = chainColor(world, t0, dim);
+            int color1 = chainColor(world, t1, dim);
+            chainPoint(pose, buffer, bearings, elevations, i, thick0, 1, distance, (float) u, color0);
+            chainPoint(pose, buffer, bearings, elevations, i, thick0, -1, distance, (float) u, color0);
+            chainPoint(pose, buffer, bearings, elevations, i + 1, thick1, -1, distance, (float) u1, color1);
+            chainPoint(pose, buffer, bearings, elevations, i + 1, thick1, 1, distance, (float) u1, color1);
+            u = u1;
+        }
+    }
+
+    private static int chainColor(HauledWorld.Pose world, double t, float dim)
+    {
+        double thinned = Math.clamp((t - CHAIN_THINS) / (1 - CHAIN_THINS), 0, 1);
+        float alpha = (float) (CHAIN_ALPHA * world.shown() * (1 - thinned * thinned));
+        return ARGB.colorFromFloat(alpha, dim, dim, dim);
+    }
+
+    /** One edge of the chain at a point along it, a side's half thickness off it, square to the chain there. */
+    private static void chainPoint(PoseStack.Pose pose, VertexConsumer buffer, double[] bearings, double[] elevations, int i, double thick, int side,
+                                   double distance, float u, int color)
+    {
+        int before = Math.max(0, i - 1);
+        int after = Math.min(bearings.length - 1, i + 1);
+        double along = bearings[after] - bearings[before];
+        double rise = elevations[after] - elevations[before];
+        double length = Math.hypot(along, rise);
+        double bearing = Math.toRadians(bearings[i] - rise / length * thick / 2 * side);
+        double elevation = Math.toRadians(elevations[i] + along / length * thick / 2 * side);
+        double flat = Math.cos(elevation) * distance;
+        buffer.addVertex(pose, (float) (Math.sin(bearing) * flat), (float) (Math.sin(elevation) * distance), (float) (Math.cos(bearing) * flat))
+                .setColor(color)
+                .setUv(u, side > 0 ? 0 : 1)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(LightCoordsUtil.FULL_BRIGHT)
+                .setNormal(pose, 0, 0, -1);
+    }
+
     /**
      * A sheet over the sky's round: across from {@code from} to {@code to}, in half widths either side of a bearing, with -1 to the east as the strand
      * faces south; up from an elevation by a height; its texture flipped across for a bank on the west side, whose torn edge must face the middle too.
      */
     private record Sheet(double bearing, double half, double from, double to, double foot, double height, double distance, int columns, int rows,
-                         boolean flip)
+                         boolean flip, double vTop, double vBottom)
     {
+        Sheet(double bearing, double half, double from, double to, double foot, double height, double distance, int columns, int rows, boolean flip)
+        {
+            this(bearing, half, from, to, foot, height, distance, columns, rows, flip, 0, 1);
+        }
+
         void emit(PoseStack.Pose pose, VertexConsumer buffer, int color)
         {
             for (int column = 0; column < columns; column++)
@@ -221,7 +379,7 @@ public final class ShoresSkyRender
             double flat = Math.cos(elevation) * distance;
             buffer.addVertex(pose, (float) (Math.sin(along) * flat), (float) (Math.sin(elevation) * distance), (float) (Math.cos(along) * flat))
                     .setColor(color)
-                    .setUv(flip ? 1 - u : u, v)
+                    .setUv(flip ? 1 - u : u, (float) (vTop + (vBottom - vTop) * v))
                     .setOverlay(OverlayTexture.NO_OVERLAY)
                     .setLight(LightCoordsUtil.FULL_BRIGHT)
                     .setNormal(pose, 0, 0, -1);

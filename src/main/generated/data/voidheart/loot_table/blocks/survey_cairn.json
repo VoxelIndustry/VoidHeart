@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "voidheart:survey_cairn",
+            "state": {
+              "half": "lower"
+            }
+          },
+          "name": "voidheart:survey_cairn"
+        }
+      ],
+      "rolls": 1
+    }
+  ]
+}

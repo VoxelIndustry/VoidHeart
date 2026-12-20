@@ -4,6 +4,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
+import net.voxelindustry.voidheart.common.content.trawler.visitation.Visitation;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
@@ -64,6 +68,10 @@ public final class VoidHeartSounds
     public static final MobSounds LEGIONARY         = mob("legionary");
     public static final MobSounds CENTURION         = mob("centurion");
     public static final MobSounds LESSER_SHOGGOTH   = mob("lesser_shoggoth");
+    public static final MobSounds GLUTTON           = mob("glutton");
+    public static final MobSounds GYRE              = mob("gyre");
+    public static final MobSounds VOTARY            = mob("votary");
+    public static final MobSounds USHER             = mob("usher");
     public static final MobSounds VILE_FLESH_MASS   = mob("vile_flesh_mass");
     public static final MobSounds MARIONETTE        = mob("marionette");
     public static final MobSounds DULLAHAN          = mob("dullahan");
@@ -173,6 +181,26 @@ public final class VoidHeartSounds
     public static final SoundEvent DRAGOON_BEAM     = register("entity.kernacian_dragoon.beam");
     public static final SoundEvent SHOGGOTH_LASH    = register("entity.lesser_shoggoth.lash");
     public static final SoundEvent SHOGGOTH_SPLIT   = register("entity.lesser_shoggoth.split");
+    public static final SoundEvent GLUTTON_BITE     = register("entity.glutton.bite");
+    public static final SoundEvent GLUTTON_GORGE    = register("entity.glutton.gorge");
+    public static final SoundEvent GLUTTON_RETCH    = register("entity.glutton.retch");
+    public static final SoundEvent GYRE_BLESS       = register("entity.gyre.bless");
+    public static final SoundEvent GYRE_SNAP        = register("entity.gyre.snap");
+    public static final SoundEvent GYRE_BUD         = register("entity.gyre.bud");
+    public static final SoundEvent GYRE_GATHER      = register("entity.gyre.gather");
+    public static final SoundEvent GYRE_FLARE       = register("entity.gyre.flare");
+    public static final SoundEvent VOTARY_UNWIND    = register("entity.votary.unwind");
+    public static final SoundEvent VOTARY_CUT       = register("entity.votary.cut");
+    public static final SoundEvent VOTARY_VEIL      = register("entity.votary.veil");
+    public static final SoundEvent VOTARY_CAST      = register("entity.votary.cast");
+    public static final SoundEvent VOTARY_BURST     = register("entity.votary.burst");
+    public static final SoundEvent USHER_OFFER      = register("entity.usher.offer");
+    public static final SoundEvent USHER_SEAT       = register("entity.usher.seat");
+    public static final SoundEvent USHER_REFUSED    = register("entity.usher.refused");
+    public static final SoundEvent USHER_FREE       = register("entity.usher.free");
+    public static final SoundEvent USHER_STRIKE     = register("entity.usher.strike");
+    /** Each power's horn, sounded through a bubble as its visitation comes to an anchor. */
+    private static final Map<Visitation, SoundEvent> VISITATION_HORNS = visitationHorns();
     public static final SoundEvent MASS_SWEEP       = register("entity.vile_flesh_mass.sweep");
     public static final SoundEvent MASS_GRAB        = register("entity.vile_flesh_mass.grab");
     public static final SoundEvent MASS_SPIT        = register("entity.vile_flesh_mass.spit");
@@ -323,6 +351,12 @@ public final class VoidHeartSounds
     public static final MobSounds  WRECKBOUND            = mob("wreckbound");
     public static final SoundEvent WRECKBOUND_BIND       = register("entity.wreckbound.bind");
     public static final SoundEvent WRECKBOUND_LOOSE      = register("entity.wreckbound.loose");
+    public static final MobSounds  UNRAISED_HUSK         = mob("unraised_husk");
+    public static final SoundEvent UNRAISED_HUSK_RISE    = register("entity.unraised_husk.rise");
+    public static final SoundEvent UNRAISED_HUSK_TELL    = register("entity.unraised_husk.tell");
+    public static final SoundEvent UNRAISED_HUSK_VEIL    = register("entity.unraised_husk.veil");
+    public static final SoundEvent UNRAISED_HUSK_EMERGE  = register("entity.unraised_husk.emerge");
+    public static final SoundEvent UNRAISED_HUSK_SHIELD  = register("entity.unraised_husk.shield");
     public static final MobSounds  PILGRIM               = mob("pilgrim");
     public static final SoundEvent PILGRIM_WAKE          = register("entity.pilgrim.wake");
     public static final SoundEvent PILGRIM_RUNE_BREAK    = register("entity.pilgrim.rune_break");
@@ -332,6 +366,17 @@ public final class VoidHeartSounds
     public static final SoundEvent BLOOD_VEIL_LIFT       = register("block.blood_veil.lift");
     public static final SoundEvent PRECENTOR_GRILLE_MOVE = register("block.precentor_grille.move");
     public static final SoundEvent PRECENTOR_GRILLE_SHUT = register("block.precentor_grille.shut");
+    public static final SoundEvent GREAT_BELL_TOLL       = register("block.great_bell.toll");
+    public static final SoundEvent GREAT_BELL_HUM        = register("block.great_bell.hum");
+    public static final SoundEvent GULLS_SCATTER         = register("ambient.shores.gulls.scatter");
+    public static final SoundEvent GULLS_CRY             = register("ambient.shores.gulls.cry");
+    public static final SoundEvent GULLS_CHATTER         = register("ambient.shores.gulls.chatter");
+    public static final SoundEvent MUSTER_DRUM           = register("ambient.shores.muster.drum");
+    public static final SoundEvent MUSTER_STAMP          = register("ambient.shores.muster.stamp");
+    public static final SoundEvent MUSTER_PRESENT        = register("ambient.shores.muster.present");
+    public static final SoundEvent MUSTER_PEN            = register("ambient.shores.muster.pen");
+    public static final SoundEvent KILN_ROAR             = register("block.kiln_crucible.roar");
+    public static final SoundEvent BELL_ROPE_TAUT        = register("block.bell_rope.taut");
     public static final SoundEvent WEEPER_WEEP           = register("entity.weeper.weep");
     public static final SoundEvent WEEPER_TEAR           = register("entity.weeper.tear");
     public static final SoundEvent WEEPERS_VEIL_SPILL    = register("item.weepers_veil.spill");
@@ -521,6 +566,14 @@ public final class VoidHeartSounds
     public static final SoundEvent SHORES_GUST           = register("ambient.shores.gust");
     public static final SoundEvent SHORES_BELLS          = register("ambient.shores.bells");
     public static final SoundEvent SHORES_DRUMS          = register("ambient.shores.drums");
+    // Each dominion's own air over the coast's, from its pilgrim's work, borrowing no hazard's or pilgrim's warning; the sealed dominion has none
+    public static final SoundEvent SHORES_WEEPER         = register("ambient.shores.weeper");
+    public static final SoundEvent SHORES_FERRYMAN       = register("ambient.shores.ferryman");
+    public static final SoundEvent SHORES_LAMPLIGHTER    = register("ambient.shores.lamplighter");
+    public static final SoundEvent SHORES_TALLYMAN       = register("ambient.shores.tallyman");
+    public static final SoundEvent SHORES_ALMONER        = register("ambient.shores.almoner");
+    public static final SoundEvent SHORES_THURIFER       = register("ambient.shores.thurifer");
+    public static final SoundEvent SHORES_PRECENTOR      = register("ambient.shores.precentor");
     // The haze over the sea parting on the vision at the Precentor's fall, and closing again
     public static final SoundEvent SHORES_VISION         = register("ambient.shores.vision");
     public static final SoundEvent SHORES_VISION_CLOSE   = register("ambient.shores.vision_close");
@@ -529,6 +582,19 @@ public final class VoidHeartSounds
 
     private VoidHeartSounds()
     {
+    }
+
+    private static Map<Visitation, SoundEvent> visitationHorns()
+    {
+        var horns = new EnumMap<Visitation, SoundEvent>(Visitation.class);
+        for (var power : Visitation.values())
+            horns.put(power, register("event.visitation." + power.getSerializedName()));
+        return horns;
+    }
+
+    public static SoundEvent visitationHorn(Visitation power)
+    {
+        return VISITATION_HORNS.get(power);
     }
 
     public static void register()

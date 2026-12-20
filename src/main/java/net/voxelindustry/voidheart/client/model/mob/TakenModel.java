@@ -12,6 +12,8 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.voxelindustry.voidheart.client.render.state.TakenRenderState;
+import net.voxelindustry.voidheart.common.content.shores.army.ArmyMob;
+import net.voxelindustry.voidheart.common.content.shores.army.Taken;
 import net.voxelindustry.voidheart.common.content.shores.army.TakenOrigin;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
@@ -47,6 +49,16 @@ public class TakenModel extends EntityModel<TakenRenderState>
     private static final float TABARD_FOLLOW    = 0.6F;
     private static final float TABARD_SWAY      = 0.05F;
     private static final float ATTENTION_ARM_IN = 0.04F;
+    /** Presenting arms: the weapon brought up upright before the hood, the other hand on it. */
+    private static final float PRESENT_ARM      = -1.0F;
+    private static final float PRESENT_IN       = -0.35F;
+    private static final float PRESENT_SUPPORT  = -0.9F;
+    private static final float PRESENT_SUPPORT_IN = 0.5F;
+    /** A stamp's foot raised before it comes down. */
+    private static final float STAMP_RAISE      = -0.6F;
+    /** Carrying: both arms out before it under the burden, a little in toward it. */
+    private static final float CARRY_ARM        = -1.15F;
+    private static final float CARRY_IN         = 0.25F;
 
     // The fist, in the arm's frame, and the weapon held a little in front of it
     private static final float FIST_Y = 9.5F;
@@ -60,6 +72,8 @@ public class TakenModel extends EntityModel<TakenRenderState>
     private final ModelPart tabardFront;
     private final ModelPart tabardBack;
     private final ModelPart held;
+    private final ModelPart crate;
+    private final ModelPart sack;
     private final TakenOrigin.Weapon weapon;
 
     public TakenModel(ModelPart root, TakenOrigin.Weapon weapon)
@@ -75,6 +89,8 @@ public class TakenModel extends EntityModel<TakenRenderState>
         leftLeg = root.getChild("left_leg");
         this.weapon = weapon;
         held = rightArm.getChild("weapon");
+        crate = root.getChild("crate");
+        sack = root.getChild("sack");
     }
 
     private static boolean isPolearm(TakenOrigin.Weapon weapon)
@@ -98,6 +114,12 @@ public class TakenModel extends EntityModel<TakenRenderState>
             case BLADE -> blade();
             case GLAIVE -> glaive();
         }, PartPose.offset(0, FIST_Y, FIST_Z));
+        // What a carrier holds out before it between its hands: a crate, or a sack bound at its neck
+        mesh.getRoot().addOrReplaceChild("crate", CubeListBuilder.create().texOffs(64, 42).addBox(-4, 3, -11, 8, 7, 6, new CubeDeformation(-0.1F)),
+                PartPose.ZERO);
+        mesh.getRoot().addOrReplaceChild("sack", CubeListBuilder.create()
+                .texOffs(96, 42).addBox(-3.5F, 2.5F, -11, 7, 8, 6)
+                .texOffs(96, 56).addBox(-1.5F, 0.5F + ModelBoxes.GAP, -9.5F, 3, 2, 3), PartPose.ZERO);
         return LayerDefinition.create(mesh, 128, 64);
     }
 
@@ -204,7 +226,31 @@ public class TakenModel extends EntityModel<TakenRenderState>
         rightLeg.xRot = stride;
         leftLeg.xRot = -stride;
 
-        if (state.atAttention)
+        boolean carrying = state.burden != Taken.EMPTY_HANDED && !state.aggressive;
+        crate.visible = carrying && state.burden == Taken.CRATE;
+        sack.visible = carrying && state.burden == Taken.SACK;
+        held.visible = !carrying;
+        if (carrying)
+        {
+            rightArm.xRot = CARRY_ARM;
+            leftArm.xRot = CARRY_ARM;
+            rightArm.yRot = -CARRY_IN;
+            leftArm.yRot = CARRY_IN;
+            rightArm.zRot = 0;
+            leftArm.zRot = 0;
+        }
+        else if (state.bearing == ArmyMob.PRESENTING && !state.aggressive)
+        {
+            // The weapon brought up upright before the hood, the other hand on its haft
+            rightArm.xRot = PRESENT_ARM;
+            rightArm.yRot = PRESENT_IN;
+            leftArm.xRot = PRESENT_SUPPORT;
+            leftArm.yRot = PRESENT_SUPPORT_IN;
+            rightArm.zRot = 0;
+            leftArm.zRot = 0;
+            held.xRot = -PRESENT_ARM;
+        }
+        else if (state.atAttention)
         {
             // Arms at its sides, the weapon standing up from its fist
             rightArm.xRot = 0;
@@ -243,6 +289,9 @@ public class TakenModel extends EntityModel<TakenRenderState>
             leftArm.zRot = -0.06F;
             held.xRot = LEVELLED;
         }
+
+        if (state.bearing == ArmyMob.STAMPING && !state.aggressive)
+            rightLeg.xRot = STAMP_RAISE;
 
         tabardFront.xRot = -Math.abs(stride) * TABARD_FOLLOW + Mth.sin(state.ageInTicks * 0.07F) * TABARD_SWAY;
         tabardBack.xRot = Math.abs(stride) * TABARD_FOLLOW + Mth.sin(state.ageInTicks * 0.07F + 1.3F) * TABARD_SWAY;

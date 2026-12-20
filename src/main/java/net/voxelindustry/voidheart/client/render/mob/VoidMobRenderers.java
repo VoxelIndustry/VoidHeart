@@ -130,6 +130,11 @@ public final class VoidMobRenderers
         ModelLayerRegistry.registerModelLayer(MarionetteJesterModel.LAYER, MarionetteJesterModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(LesserShoggothModel.LAYER, LesserShoggothModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(VileFleshMassModel.LAYER, VileFleshMassModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.GluttonModel.LAYER, net.voxelindustry.voidheart.client.model.mob.GluttonModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.GyreModel.LAYER, net.voxelindustry.voidheart.client.model.mob.GyreModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.VotaryModel.LAYER, net.voxelindustry.voidheart.client.model.mob.VotaryModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.UsherModel.LAYER, net.voxelindustry.voidheart.client.model.mob.UsherModel::createBodyLayer);
+        ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.UsherModel.RIM_LAYER, net.voxelindustry.voidheart.client.model.mob.UsherModel::createRimLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.GorgerModel.LAYER, net.voxelindustry.voidheart.client.model.mob.GorgerModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.LampreyModel.LAYER, net.voxelindustry.voidheart.client.model.mob.LampreyModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(net.voxelindustry.voidheart.client.model.mob.JormungandrModel.LAYER, net.voxelindustry.voidheart.client.model.mob.JormungandrModel::createBodyLayer);
@@ -189,6 +194,10 @@ public final class VoidMobRenderers
         EntityRenderers.register(VoidHeartEntities.STALKING_WRAITH, StalkingWraithRender::new);
         EntityRenderers.register(VoidHeartEntities.LESSER_SHOGGOTH, LesserShoggothRender::new);
         EntityRenderers.register(VoidHeartEntities.VILE_FLESH_MASS, VileFleshMassRender::new);
+        EntityRenderers.register(VoidHeartEntities.GLUTTON, GluttonRender::new);
+        EntityRenderers.register(VoidHeartEntities.GYRE, GyreRender::new);
+        EntityRenderers.register(VoidHeartEntities.VOTARY, VotaryRender::new);
+        EntityRenderers.register(VoidHeartEntities.USHER, UsherRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.GORGER, GorgerRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.InvasionContent.LAMPREY, LampreyRender::new);
         EntityRenderers.register(net.voxelindustry.voidheart.common.invasion.worm.WormContent.JORMUNGANDR, JormungandrRender::new);

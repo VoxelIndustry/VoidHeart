@@ -14,6 +14,8 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTiles;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.SealedApparatusBlock;
 import net.voxelindustry.voidheart.common.content.shores.pilgrim.SealedApparatusTile;
+import net.voxelindustry.voidheart.common.content.shores.tomb.PaleSarcophagusBlock;
+import net.voxelindustry.voidheart.common.content.shores.tomb.PaleSarcophagusTile;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
@@ -29,6 +31,8 @@ public final class ShoresContent
     public static Block BLACK_GLASS;
     public static Block TIDE_GLASS;
     public static Block ASH_SOIL;
+    /** The packed ash of a drove road, trodden by the coffles. */
+    public static Block TRODDEN_ASH;
     public static Block SHORE_ROCK;
 
     public static Block PALE_ASHLAR;
@@ -52,9 +56,38 @@ public final class ShoresContent
     public static Block BLOOD_VEIL;
     public static Block PRECENTOR_GRILLE;
     public static Block SEALED_APPARATUS;
+    public static MooringChainBlock MOORING_CHAIN;
     public static Block TIDE_GLASS_PANE;
     public static BlockEntityType<TideWindowTile> TIDE_WINDOW_TILE;
     public static BlockEntityType<SealedApparatusTile> SEALED_APPARATUS_TILE;
+    // Where the Unraised lie in the cliff tombs, their gear about them
+    public static Block PALE_SARCOPHAGUS;
+    public static BlockEntityType<PaleSarcophagusTile> PALE_SARCOPHAGUS_TILE;
+
+    // The pilgrims' marks on their dominions' open land: the Weeper's menhirs round their tarns, and the urn every mark keeps
+    public static Block WEEPING_MENHIR;
+    public static Block TARN_CRUST;
+    public static Block BARQUE_OAR;
+    public static Block LAMP_POST;
+    public static Block AVENUE_LAMP;
+    public static Block TALLY_STELA;
+    public static Block LEDGER_STONE;
+    public static Block ALMS_TABLE;
+    public static Block ALMS_BOWL;
+    public static Block HUNG_CENSER;
+    public static Block GREAT_BELL;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.shores.mark.GreatBellTile> GREAT_BELL_TILE;
+    public static Block BELL_ROPE;
+    public static Block PALE_URN;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.shores.mark.PaleUrnTile> PALE_URN_TILE;
+
+    // What the tide of nothing leaves on the strand as it falls, taken back by the next
+    public static Block FLOTSAM;
+    public static BlockEntityType<net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTile> FLOTSAM_TILE;
+    public static Block TOLL_BOX;
+    // The atelier's maker's survey from the sealed dominion's landing to his camp
+    public static Block SURVEY_CAIRN;
+    public static Block SURVEY_STAKE;
 
     // What stands on each muster kiln's hearth, where captives are made Taken
     public static Block KILN_CRUCIBLE;
@@ -107,6 +140,10 @@ public final class ShoresContent
                 .noOcclusion(), true);
         VoidHeartTiles.registerTile(TIDE_WINDOW_TILE = FabricBlockEntityTypeBuilder.create(TideWindowTile::new, TIDE_GLASS_PANE).build(), "tide_glass_pane");
         ASH_SOIL = VoidHeartBlocks.registerBlock("ash_soil", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_GRAY)
+                .sound(SoundType.GRAVEL)
+                .strength(0.6F), true);
+        TRODDEN_ASH = VoidHeartBlocks.registerBlock("trodden_ash", Block::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_GRAY)
                 .sound(SoundType.GRAVEL)
                 .strength(0.6F), true);
@@ -178,6 +215,29 @@ public final class ShoresContent
         VoidHeartTiles.registerTile(SEALED_APPARATUS_TILE = FabricBlockEntityTypeBuilder.create(SealedApparatusTile::new, SEALED_APPARATUS).build(),
                 "sealed_apparatus");
 
+        PALE_SARCOPHAGUS = VoidHeartBlocks.registerBlock("pale_sarcophagus", PaleSarcophagusBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.QUARTZ)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .sound(SoundType.CALCITE)
+                        .strength(-1, 3600000)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), false);
+        VoidHeartTiles.registerTile(PALE_SARCOPHAGUS_TILE = FabricBlockEntityTypeBuilder.create(PaleSarcophagusTile::new, PALE_SARCOPHAGUS).build(), "pale_sarcophagus");
+
+        MOORING_CHAIN = (MooringChainBlock) VoidHeartBlocks.registerBlock("mooring_chain", MooringChainBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BLACK)
+                        .sound(SoundType.NETHERITE_BLOCK)
+                        .strength(-1, 3600000)
+                        .noOcclusion()
+                        .forceSolidOn()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), false);
+
         KILN_CRUCIBLE = VoidHeartBlocks.registerBlock("kiln_crucible", net.voxelindustry.voidheart.common.content.shores.army.KilnCrucibleBlock::new,
                 BlockBehaviour.Properties.of()
                         .mapColor(MapColor.TERRACOTTA_BLACK)
@@ -191,6 +251,116 @@ public final class ShoresContent
         registerLamps();
         registerDrifts();
         registerCanvas();
+        registerMarks();
+    }
+
+    /**
+     * The marks: the menhirs, oars, lamp-posts, stelae, ledger stones and alms tables can be quarried as the way's stone is, the crust dug as ash is,
+     * and nothing breaks an urn, an avenue's lamp, an alms bowl, a censer or a great bell and its rope.
+     */
+    private static void registerMarks()
+    {
+        WEEPING_MENHIR = VoidHeartBlocks.registerBlock("weeping_menhir", net.voxelindustry.voidheart.common.content.shores.mark.WeepingMenhirBlock::new,
+                paleStone(), true);
+        TARN_CRUST = VoidHeartBlocks.registerBlock("tarn_crust", Block::new, BlockBehaviour.Properties.of()
+                .mapColor(MapColor.COLOR_BLACK)
+                .sound(SoundType.MUD)
+                .strength(0.6F), true);
+        BARQUE_OAR = VoidHeartBlocks.registerBlock("barque_oar", net.voxelindustry.voidheart.common.content.shores.mark.BarqueOarBlock::new,
+                paleStone().noOcclusion(), true);
+        LAMP_POST = VoidHeartBlocks.registerBlock("lamp_post", net.voxelindustry.voidheart.common.content.shores.mark.LampPostBlock::new,
+                paleStone().noOcclusion(), true);
+        TALLY_STELA = VoidHeartBlocks.registerBlock("tally_stela", net.voxelindustry.voidheart.common.content.shores.mark.TallyStelaBlock::new,
+                paleStone().noOcclusion(), true);
+        LEDGER_STONE = VoidHeartBlocks.registerBlock("ledger_stone", net.voxelindustry.voidheart.common.content.shores.mark.LedgerStoneBlock::new,
+                paleStone(), true);
+        AVENUE_LAMP = VoidHeartBlocks.registerBlock("avenue_lamp", net.voxelindustry.voidheart.common.content.shores.mark.AvenueLampBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.QUARTZ)
+                        .sound(SoundType.LANTERN)
+                        .strength(-1, 3600000)
+                        .lightLevel(net.voxelindustry.voidheart.common.content.shores.mark.AvenueLampBlock::light)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), true);
+        ALMS_TABLE = VoidHeartBlocks.registerBlock("alms_table", net.voxelindustry.voidheart.common.content.shores.mark.AlmsTableBlock::new,
+                paleStone().noOcclusion(), true);
+        ALMS_BOWL = VoidHeartBlocks.registerBlock("alms_bowl", net.voxelindustry.voidheart.common.content.shores.mark.AlmsBowlBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.QUARTZ)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .sound(SoundType.DECORATED_POT)
+                        .strength(-1, 3600000)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), true);
+        HUNG_CENSER = VoidHeartBlocks.registerBlock("hung_censer", net.voxelindustry.voidheart.common.content.shores.mark.HungCenserBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.QUARTZ)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .sound(SoundType.DECORATED_POT)
+                        .strength(-1, 3600000)
+                        .lightLevel(state -> net.voxelindustry.voidheart.common.content.shores.mark.HungCenserBlock.LIGHT)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), true);
+        GREAT_BELL = VoidHeartBlocks.registerBlock("great_bell", net.voxelindustry.voidheart.common.content.shores.mark.GreatBellBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.TERRACOTTA_BROWN)
+                        .sound(SoundType.ANVIL)
+                        .strength(-1, 3600000)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), true);
+        VoidHeartTiles.registerTile(GREAT_BELL_TILE = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.shores.mark.GreatBellTile::new,
+                GREAT_BELL).build(), "great_bell");
+        BELL_ROPE = VoidHeartBlocks.registerBlock("bell_rope", net.voxelindustry.voidheart.common.content.shores.mark.BellRopeBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BLACK)
+                        .sound(SoundType.WOOL)
+                        .strength(-1, 3600000)
+                        .noOcclusion()
+                        .noCollision()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), true);
+        PALE_URN = VoidHeartBlocks.registerBlock("pale_urn", net.voxelindustry.voidheart.common.content.shores.mark.PaleUrnBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.QUARTZ)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .sound(SoundType.DECORATED_POT)
+                        .strength(-1, 3600000)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), false);
+        VoidHeartTiles.registerTile(PALE_URN_TILE = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.shores.mark.PaleUrnTile::new,
+                PALE_URN).build(), "pale_urn");
+        // Soaked wood, steel and cloth, broken by hand; it spills what it holds and leaves nothing of itself
+        FLOTSAM = VoidHeartBlocks.registerBlock("flotsam", net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BLACK)
+                        .sound(SoundType.WOOD)
+                        .strength(0.8F)
+                        .noOcclusion()
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.POPPED), false);
+        VoidHeartTiles.registerTile(FLOTSAM_TILE = FabricBlockEntityTypeBuilder.create(net.voxelindustry.voidheart.common.content.shores.flotsam.FlotsamTile::new,
+                FLOTSAM).build(), "flotsam");
+        TOLL_BOX = VoidHeartBlocks.registerBlock("toll_box", net.voxelindustry.voidheart.common.content.shores.hold.TollBoxBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.QUARTZ)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .sound(SoundType.STONE)
+                        .strength(-1, 3600000)
+                        .noLootTable()
+                        .isValidSpawn((state, level, pos, type) -> false)
+                        .pushReaction(PushReaction.IMMOVEABLE), false);
     }
 
     /** The camp's tents: cloth, so it drops by hand. */
@@ -200,6 +370,25 @@ public final class ShoresContent
         FIELD_CANVAS_STAIRS = VoidHeartBlocks.registerBlock("field_canvas_stairs",
                 properties -> new CustomStairsBlock(FIELD_CANVAS.defaultBlockState(), properties), canvas(), true);
         FIELD_CANVAS_SLAB = VoidHeartBlocks.registerBlock("field_canvas_slab", SlabBlock::new, canvas(), true);
+        // The survey's marks: a cairn of piled stones to a pickaxe, a wooden stake by hand
+        SURVEY_CAIRN = VoidHeartBlocks.registerBlock("survey_cairn", net.voxelindustry.voidheart.common.content.shores.survey.SurveyCairnBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_PURPLE)
+                        .instrument(NoteBlockInstrument.BASEDRUM)
+                        .requiresCorrectToolForDrops()
+                        .sound(SoundType.STONE)
+                        .strength(1.5F, 6.0F)
+                        .noOcclusion()
+                        .pushReaction(PushReaction.POPPED), true);
+        SURVEY_STAKE = VoidHeartBlocks.registerBlock("survey_stake", net.voxelindustry.voidheart.common.content.shores.survey.SurveyStakeBlock::new,
+                BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.COLOR_BROWN)
+                        .instrument(NoteBlockInstrument.BASS)
+                        .sound(SoundType.WOOD)
+                        .strength(0.5F)
+                        .noOcclusion()
+                        .ignitedByLava()
+                        .pushReaction(PushReaction.POPPED), true);
     }
 
     private static BlockBehaviour.Properties canvas()

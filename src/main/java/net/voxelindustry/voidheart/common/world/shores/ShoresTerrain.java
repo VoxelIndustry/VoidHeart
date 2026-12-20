@@ -295,6 +295,14 @@ public final class ShoresTerrain
     }
 
     /**
+     * The height the land rises to at a depth inland, before its relief and before the escarpment wanders: what the sea-fret's top follows.
+     */
+    public static float baseline(float inland)
+    {
+        return STRAND_TOP + rise(inland);
+    }
+
+    /**
      * How far the land has risen over the strand at a depth inland, before its relief.
      */
     private static float rise(float inland)

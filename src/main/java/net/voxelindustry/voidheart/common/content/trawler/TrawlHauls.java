@@ -100,8 +100,9 @@ public final class TrawlHauls extends SavedData
      * @param since   when its phase began, in the overworld's game time
      * @param ticks   how long its haul lasts once hooked
      * @param spoils  what the players who died in it carried
+     * @param visited whether the head of the visitation at its anchor was slain, which swells its harvest
      */
-    public record Haul(DungeonAddress address, BlockPos anchor, GlobalPos trawler, Phase phase, long since, int ticks, List<ItemStack> spoils)
+    public record Haul(DungeonAddress address, BlockPos anchor, GlobalPos trawler, Phase phase, long since, int ticks, List<ItemStack> spoils, boolean visited)
     {
         private static final Codec<Haul> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 DungeonAddress.CODEC.fieldOf("address").forGetter(Haul::address),
@@ -110,8 +111,10 @@ public final class TrawlHauls extends SavedData
                 Phase.CODEC.fieldOf("phase").forGetter(Haul::phase),
                 Codec.LONG.fieldOf("since").forGetter(Haul::since),
                 Codec.INT.optionalFieldOf("ticks", 0).forGetter(Haul::ticks),
-                ItemStack.CODEC.listOf().optionalFieldOf("spoils", List.of()).forGetter(Haul::spoils)
-        ).apply(instance, (address, anchor, trawler, phase, since, ticks, spoils) -> new Haul(address, anchor, trawler, phase, since, ticks, new ArrayList<>(spoils))));
+                ItemStack.CODEC.listOf().optionalFieldOf("spoils", List.of()).forGetter(Haul::spoils),
+                Codec.BOOL.optionalFieldOf("visited", false).forGetter(Haul::visited)
+        ).apply(instance, (address, anchor, trawler, phase, since, ticks, spoils, visited) -> new Haul(address, anchor, trawler, phase, since, ticks,
+                new ArrayList<>(spoils), visited)));
 
         /**
          * @return ticks since the grapple started down, negative before it does
@@ -129,8 +132,9 @@ public final class TrawlHauls extends SavedData
      *
      * @param done    ticks of its coming apart so far
      * @param waiting what it gave that found no room in the hold yet
+     * @param visited whether the head of the visitation at its anchor was slain, which swells what it gives
      */
-    public record Harvest(GlobalPos trawler, DungeonAddress address, int done, List<ItemStack> spoils, boolean yielded, List<ItemStack> waiting)
+    public record Harvest(GlobalPos trawler, DungeonAddress address, int done, List<ItemStack> spoils, boolean yielded, List<ItemStack> waiting, boolean visited)
     {
         private static final Codec<Harvest> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 GlobalPos.CODEC.fieldOf("trawler").forGetter(Harvest::trawler),
@@ -138,7 +142,8 @@ public final class TrawlHauls extends SavedData
                 Codec.INT.fieldOf("done").forGetter(Harvest::done),
                 ItemStack.CODEC.listOf().optionalFieldOf("spoils", List.of()).forGetter(Harvest::spoils),
                 Codec.BOOL.optionalFieldOf("yielded", false).forGetter(Harvest::yielded),
-                ItemStack.CODEC.listOf().optionalFieldOf("waiting", List.of()).forGetter(Harvest::waiting)
+                ItemStack.CODEC.listOf().optionalFieldOf("waiting", List.of()).forGetter(Harvest::waiting),
+                Codec.BOOL.optionalFieldOf("visited", false).forGetter(Harvest::visited)
         ).apply(instance, Harvest::new));
 
         /** Whether it has come apart and only waits for room in the hold. */
@@ -196,13 +201,30 @@ public final class TrawlHauls extends SavedData
 
     /**
      * Starts the grapple down for an anchor that has just locked. One already on its way keeps its time.
+     *
+     * @param visited whether the head of the visitation at the anchor was slain
      */
-    public void start(MinecraftServer server, DungeonAddress address, BlockPos anchor, GlobalPos trawler)
+    public void start(MinecraftServer server, DungeonAddress address, BlockPos anchor, GlobalPos trawler, boolean visited)
     {
         if (hauls.containsKey(address))
             return;
-        hauls.put(address, new Haul(address, anchor, trawler, Phase.GRAPPLE, ArmillaryConnections.now(server), 0, new ArrayList<>()));
+        hauls.put(address, new Haul(address, anchor, trawler, Phase.GRAPPLE, ArmillaryConnections.now(server), 0, new ArrayList<>(), visited));
         setDirty();
+    }
+
+    /**
+     * The head of the visitation at a haul's anchor was slain after the anchor locked: its harvest swells all the same.
+     *
+     * @return whether a haul of that bubble was waiting for it
+     */
+    public boolean visit(DungeonAddress address)
+    {
+        var haul = hauls.get(address);
+        if (haul == null || haul.visited())
+            return false;
+        hauls.put(address, new Haul(address, haul.anchor(), haul.trawler(), haul.phase(), haul.since(), haul.ticks(), haul.spoils(), true));
+        setDirty();
+        return true;
     }
 
     /** Brings a haul's grapple to the moment it bites, for commands. */
@@ -212,7 +234,7 @@ public final class TrawlHauls extends SavedData
         if (haul == null || haul.phase() != Phase.GRAPPLE)
             return false;
         long lockedAt = ArmillaryConnections.now(server) - TrawlBalance.GRAPPLE_DELAY_TICKS - TrawlBalance.GRAPPLE_DROP_TICKS - TrawlBalance.GRAPPLE_CLOSE_TICKS + 1;
-        hauls.put(address, new Haul(address, haul.anchor(), haul.trawler(), haul.phase(), lockedAt, haul.ticks(), haul.spoils()));
+        hauls.put(address, new Haul(address, haul.anchor(), haul.trawler(), haul.phase(), lockedAt, haul.ticks(), haul.spoils(), haul.visited()));
         setDirty();
         return true;
     }
@@ -228,7 +250,7 @@ public final class TrawlHauls extends SavedData
         if (through < now - haul.since())
             return false;
         long since = now - through;
-        hauls.put(address, new Haul(address, haul.anchor(), haul.trawler(), Phase.HAUL, since, haul.ticks(), haul.spoils()));
+        hauls.put(address, new Haul(address, haul.anchor(), haul.trawler(), Phase.HAUL, since, haul.ticks(), haul.spoils(), haul.visited()));
         ArmillaryConnections.get(server).decayIn(address, since + haul.ticks());
         setDirty();
         return true;
@@ -295,7 +317,7 @@ public final class TrawlHauls extends SavedData
             return;
         }
         tearing.put(haul.address(), new Tearing(tear));
-        hauls.put(haul.address(), new Haul(haul.address(), haul.anchor(), haul.trawler(), Phase.HAUL, now, tear.haulTicks(), haul.spoils()));
+        hauls.put(haul.address(), new Haul(haul.address(), haul.anchor(), haul.trawler(), Phase.HAUL, now, tear.haulTicks(), haul.spoils(), haul.visited()));
         setDirty();
         level.playSound(null, haul.anchor(), SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 3F, 0.4F);
         for (var player : inside)
@@ -504,7 +526,7 @@ public final class TrawlHauls extends SavedData
 
         if (haul != null)
         {
-            state.harvests.add(new Harvest(haul.trawler(), address, 0, spoils, false, List.of()));
+            state.harvests.add(new Harvest(haul.trawler(), address, 0, spoils, false, List.of(), haul.visited()));
             state.setDirty();
         }
     }
@@ -551,7 +573,7 @@ public final class TrawlHauls extends SavedData
     /** Lays a harvest of a bubble in a trawler's armillary, for commands. */
     public void addHarvest(GlobalPos trawler, DungeonAddress address)
     {
-        harvests.add(new Harvest(trawler, address, 0, List.of(), false, List.of()));
+        harvests.add(new Harvest(trawler, address, 0, List.of(), false, List.of(), false));
         setDirty();
     }
 
@@ -561,7 +583,7 @@ public final class TrawlHauls extends SavedData
         var harvest = harvestAt(trawler);
         if (harvest == null)
             return false;
-        replace(harvest, new Harvest(harvest.trawler(), harvest.address(), TrawlBalance.HARVEST_TICKS - 1, harvest.spoils(), harvest.yielded(), harvest.waiting()));
+        replace(harvest, new Harvest(harvest.trawler(), harvest.address(), TrawlBalance.HARVEST_TICKS - 1, harvest.spoils(), harvest.yielded(), harvest.waiting(), harvest.visited()));
         return true;
     }
 
@@ -579,14 +601,14 @@ public final class TrawlHauls extends SavedData
             return null;
         if (!harvest.isWaiting())
         {
-            harvest = new Harvest(harvest.trawler(), harvest.address(), harvest.done() + 1, harvest.spoils(), false, List.of());
+            harvest = new Harvest(harvest.trawler(), harvest.address(), harvest.done() + 1, harvest.spoils(), false, List.of(), harvest.visited());
             state.replace(state.harvestAt(trawler), harvest);
             if (!harvest.isWaiting())
                 return harvest;
         }
         if (!harvest.yielded())
         {
-            var gives = new ArrayList<ItemStack>(yieldOf(harvest.address()));
+            var gives = new ArrayList<ItemStack>(yieldOf(harvest.address(), harvest.visited()));
             int strands = HarvestYield.strands(harvest.address().difficulty(), level.getRandom().nextDouble());
             if (strands > 0)
                 gives.add(CreationStrandItem.fresh(new ItemStack(CreationContent.STRAND_OF_CREATION, strands), level.getGameTime()));
@@ -603,7 +625,7 @@ public final class TrawlHauls extends SavedData
                     gives.add(new ItemStack(VoidHeartItems.WARP_SHARD, shards));
             }
             gives.addAll(harvest.spoils());
-            harvest = new Harvest(harvest.trawler(), harvest.address(), harvest.done(), List.of(), true, gives);
+            harvest = new Harvest(harvest.trawler(), harvest.address(), harvest.done(), List.of(), true, gives, harvest.visited());
             state.replace(state.harvestAt(trawler), harvest);
         }
         var left = new ArrayList<ItemStack>();
@@ -623,7 +645,7 @@ public final class TrawlHauls extends SavedData
         }
         if (left.size() != harvest.waiting().size() || !sameCounts(left, harvest.waiting()))
         {
-            harvest = new Harvest(harvest.trawler(), harvest.address(), harvest.done(), List.of(), true, left);
+            harvest = new Harvest(harvest.trawler(), harvest.address(), harvest.done(), List.of(), true, left, harvest.visited());
             state.replace(state.harvestAt(trawler), harvest);
         }
         return harvest;
@@ -661,7 +683,13 @@ public final class TrawlHauls extends SavedData
     /** What a bubble gives, as items. */
     public static List<ItemStack> yieldOf(DungeonAddress address)
     {
-        var yield = HarvestYield.of(address.difficulty(), address.size());
+        return yieldOf(address, false);
+    }
+
+    /** What a bubble gives, as items, the more when the head of the visitation at its anchor was slain. */
+    public static List<ItemStack> yieldOf(DungeonAddress address, boolean visited)
+    {
+        var yield = HarvestYield.of(address.difficulty(), address.size(), visited);
         var items = new ArrayList<ItemStack>();
         add(items, new ItemStack(TrawlerContent.WORLD_THREAD), yield.threads());
         add(items, new ItemStack(VoidHeartItems.IDEA_ABOUT_THE_VOID), yield.ideas());

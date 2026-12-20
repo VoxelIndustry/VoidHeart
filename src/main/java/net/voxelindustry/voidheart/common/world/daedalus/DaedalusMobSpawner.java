@@ -276,7 +276,7 @@ public final class DaedalusMobSpawner
         return DistrictPlan.index(placement.i(), placement.k(), placement.j());
     }
 
-    private static EntityType<? extends Mob> type(DaedalusMob mob)
+    public static EntityType<? extends Mob> type(DaedalusMob mob)
     {
         return switch (mob)
         {

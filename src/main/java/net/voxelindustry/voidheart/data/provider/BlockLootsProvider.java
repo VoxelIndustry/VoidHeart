@@ -151,9 +151,15 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         dropSaltPits();
         for (var block : List.of(ShoresContent.BONE_SAND, ShoresContent.BLACK_GLASS, ShoresContent.TIDE_GLASS, ShoresContent.TIDE_GLASS_PANE, ShoresContent.ASH_SOIL, ShoresContent.SHORE_ROCK,
                 ShoresContent.PALE_ASHLAR, ShoresContent.PALE_ASHLAR_STAIRS, ShoresContent.BLED_ASHLAR, ShoresContent.RUNE_CUT_ASHLAR, ShoresContent.PALE_FLAGSTONE,
-                ShoresContent.PALE_NICHE, ShoresContent.FIELD_CANVAS, ShoresContent.FIELD_CANVAS_STAIRS))
+                ShoresContent.PALE_NICHE, ShoresContent.FIELD_CANVAS, ShoresContent.FIELD_CANVAS_STAIRS, ShoresContent.WEEPING_MENHIR,
+                ShoresContent.BARQUE_OAR, ShoresContent.LAMP_POST, ShoresContent.TALLY_STELA, ShoresContent.LEDGER_STONE, ShoresContent.ALMS_TABLE))
             dropSelf(block);
         add(ShoresContent.FIELD_CANVAS_SLAB, this::createSlabItemTable);
+        dropSelf(ShoresContent.SURVEY_STAKE);
+        add(ShoresContent.SURVEY_CAIRN, block -> createSinglePropConditionTable(block, net.voxelindustry.voidheart.common.content.shores.survey.SurveyCairnBlock.HALF,
+                DoubleBlockHalf.LOWER));
+        dropOther(ShoresContent.TRODDEN_ASH, ShoresContent.ASH_SOIL);
+        dropOther(ShoresContent.TARN_CRUST, ShoresContent.ASH_SOIL);
         dropOther(ShoresContent.PALE_RELIEF, ShoresContent.PALE_ASHLAR);
         add(ShoresContent.KILN_CRUCIBLE, block -> LootTable.lootTable()
                 .withPool(applyExplosionCondition(block, LootPool.lootPool().add(LootItem.lootTableItem(VoidHeartItems.BLACK_BLOOD))))
