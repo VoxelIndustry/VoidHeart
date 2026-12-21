@@ -78,7 +78,32 @@ public final class VoidPalatine
      */
     public static PalatineVolumes.Volume visit(ServerPlayer player, PalatineVolumes.Kind kind)
     {
+        if (kind == PalatineVolumes.Kind.PROCESSIONAL)
+            return visitProcessional(player);
         return visit(player, (key, v) -> v.kind() == kind, kind.id());
+    }
+
+    /** Stands the player in the nearest processional, which lie thousands of blocks apart, further than the other kinds are looked for. */
+    private static PalatineVolumes.Volume visitProcessional(ServerPlayer player)
+    {
+        var level = level(player.level().getServer());
+        if (level == null)
+            throw new IllegalStateException("The palatine halls are not loaded");
+        long key = Palatine.key(level.getSeed());
+        int x = player.level() == level ? player.getBlockX() : 0;
+        int z = player.level() == level ? player.getBlockZ() : 0;
+        var processionals = new java.util.ArrayList<>(PalatineVolumes.processionals(key, x - PROCESSIONAL_SEARCH, z - PROCESSIONAL_SEARCH, x + PROCESSIONAL_SEARCH,
+                z + PROCESSIONAL_SEARCH));
+        processionals.sort(Comparator.comparingDouble(v -> v.distanceTo(x, z)));
+        for (var space : processionals)
+        {
+            var spot = spotIn(key, space);
+            if (spot == null)
+                continue;
+            TeleportUtil.teleport(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), yawToward(spot, space.centreX(), space.centreZ()), 0);
+            return space;
+        }
+        throw new IllegalStateException("No processional one can stand in within " + PROCESSIONAL_SEARCH + " blocks");
     }
 
     /** The interiors a hall or court may be filled with, as the review commands name them. */
@@ -127,6 +152,127 @@ public final class VoidPalatine
             }
         }
         throw new IllegalStateException("No " + name + " one can stand in within " + KIND_SEARCH_TO + " blocks");
+    }
+
+    /** How many cells out from the player's to look for a spot of a kind. */
+    private static final int SPOT_SEARCH_NODES = 8;
+    /** How far along each way from a spot to look for what it faces. */
+    private static final int FACING_REACH = 32;
+    /** How far round the player to look for a processional, two of their tiles each way. */
+    private static final int PROCESSIONAL_SEARCH = 2 * PalatineVolumes.PROCESSIONAL_PITCH;
+
+    /**
+     * Stands the player on the nearest spot of a kind the plans hold, a reliquary's dais, before a colossus or on a balcony, searching the cells out
+     * from theirs, or from the middle, a ring at a time: facing the Seat from a balcony, else the nearest thing standing before them at eye height.
+     *
+     * @return the spot reached
+     */
+    public static CellPlan.Spot visitSpot(ServerPlayer player, String kindOf)
+    {
+        var level = level(player.level().getServer());
+        if (level == null)
+            throw new IllegalStateException("The palatine halls are not loaded");
+        long key = Palatine.key(level.getSeed());
+        int x = player.level() == level ? player.getBlockX() : 0;
+        int z = player.level() == level ? player.getBlockZ() : 0;
+        if (kindOf.equals("colossus") || kindOf.equals("balcony"))
+        {
+            // Along the nearest processionals, which stand thousands of blocks apart, a cell at a time from the nearest
+            var processionals = new java.util.ArrayList<>(PalatineVolumes.processionals(key, x - PROCESSIONAL_SEARCH, z - PROCESSIONAL_SEARCH, x + PROCESSIONAL_SEARCH,
+                    z + PROCESSIONAL_SEARCH));
+            processionals.sort(Comparator.comparingDouble(v -> v.distanceTo(x, z)));
+            for (var processional : processionals)
+            {
+                if (PalatineReach.fate(key, processional) == VolumePlan.Fate.LEFT_OUT)
+                    continue;
+                var nodes = new java.util.ArrayList<NodePos>();
+                for (int j = Palatine.nodeOf(processional.z0()); j <= Palatine.nodeOf(processional.z1()); j++)
+                {
+                    for (int i = Palatine.nodeOf(processional.x0()); i <= Palatine.nodeOf(processional.x1()); i++)
+                        nodes.add(new NodePos(i, j));
+                }
+                nodes.sort(Comparator.comparingLong(node -> (long) (node.centreX() - x) * (node.centreX() - x) + (long) (node.centreZ() - z) * (node.centreZ() - z)));
+                for (var node : nodes)
+                {
+                    var spot = nearestSpot(key, java.util.List.of(node), kindOf, x, z);
+                    if (spot != null)
+                        return standAt(player, level, key, spot);
+                }
+            }
+            throw new IllegalStateException("No " + kindOf + " one can stand at along the processionals within " + PROCESSIONAL_SEARCH + " blocks");
+        }
+        int nodeX = Palatine.nodeOf(x);
+        int nodeZ = Palatine.nodeOf(z);
+        for (int ring = 0; ring <= SPOT_SEARCH_NODES; ring++)
+        {
+            var nodes = new java.util.ArrayList<NodePos>();
+            for (int j = nodeZ - ring; j <= nodeZ + ring; j++)
+            {
+                for (int i = nodeX - ring; i <= nodeX + ring; i++)
+                {
+                    if (Math.max(Math.abs(i - nodeX), Math.abs(j - nodeZ)) == ring)
+                        nodes.add(new NodePos(i, j));
+                }
+            }
+            var spot = nearestSpot(key, nodes, kindOf, x, z);
+            if (spot != null)
+                return standAt(player, level, key, spot);
+        }
+        throw new IllegalStateException("No " + kindOf + " one can stand at within " + SPOT_SEARCH_NODES + " cells");
+    }
+
+    /** The spot of a kind nearest a column that one can stand at in the cells given, or null if they hold none. */
+    private static CellPlan.@Nullable Spot nearestSpot(long key, java.util.List<NodePos> nodes, String kindOf, int x, int z)
+    {
+        CellPlan.Spot best = null;
+        long bestDistance = Long.MAX_VALUE;
+        for (var node : nodes)
+        {
+            for (var spot : PalatinePlans.get(key, node).spots)
+            {
+                if (!spot.kindOf().equals(kindOf) || !standable(key, spot))
+                    continue;
+                long distance = (long) (spot.x() - x) * (spot.x() - x) + (long) (spot.z() - z) * (spot.z() - z);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = spot;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static CellPlan.Spot standAt(ServerPlayer player, ServerLevel level, long key, CellPlan.Spot spot)
+    {
+        TeleportUtil.teleport(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), facing(key, spot), 0);
+        return spot;
+    }
+
+    /** Which way to face from a spot: the Seat's from a balcony, else the way the nearest block at eye height lies. */
+    private static float facing(long key, CellPlan.Spot spot)
+    {
+        if (spot.kindOf().equals("balcony"))
+        {
+            boolean alongX = PalatineSeat.axis(key) == PalatineVolumes.X;
+            int sense = PalatineSeat.sense(key);
+            return yawToward(spot, spot.x() + (alongX ? sense : 0), spot.z() + (alongX ? 0 : sense));
+        }
+        int[][] ways = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+        int[] nearest = ways[0];
+        int nearestReach = Integer.MAX_VALUE;
+        for (int[] way : ways)
+        {
+            for (int step = 1; step <= FACING_REACH && step < nearestReach; step++)
+            {
+                if (PalatinePlans.materialAt(key, spot.x() + way[0] * step, spot.y() + 1, spot.z() + way[1] * step) != PalatineMaterial.AIR)
+                {
+                    nearestReach = step;
+                    nearest = way;
+                }
+            }
+        }
+        return yawToward(spot, spot.x() + nearest[0], spot.z() + nearest[1]);
     }
 
     /** Where one can stand in a space, nearest its middle, from the spots the cells it meets hold, or null if it was left out or holds none. */

@@ -74,6 +74,16 @@ public final class PalatineVolumes
     static final double SHAFT_EVERY_STOREY = 0.6;
     static final int RIFT_PITCH = 280;
     static final double RIFT_ODDS = 0.5;
+    /**
+     * Processionals: one straight gallery a tile of this size, laid along the axis the Seat lies on, so one is always somewhere on the horizon pointing
+     * the way to it; and how long, wide and tall one is.
+     */
+    static final int PROCESSIONAL_PITCH = 4096;
+    static final double PROCESSIONAL_ODDS = 0.8;
+    public static final int PROCESSIONAL_WIDTH = 64;
+    public static final int PROCESSIONAL_STOREYS = 4;
+    static final int PROCESSIONAL_SHORTEST = 1600;
+    static final int PROCESSIONAL_LONGEST = 2800;
 
     /**
      * How far each kind of volume reaches from the point it is scattered from, and so how far round a window each grid is walked. A tall space or loft
@@ -101,6 +111,7 @@ public final class PalatineVolumes
     private static final long LOFT_SALT = 0x6C6F6674566F6CL;
     private static final long RIFT_SALT = 0x72696674566F6CL;
     private static final long SHAFT_SALT = 0x7370696E65566FL;
+    private static final long PROCESSIONAL_SALT = 0x70726F6365737356L;
     private static final int[][] SPILLS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
 
     // The order volumes are laid in: by what scattered them, then the grid point, then which of its volumes
@@ -113,6 +124,7 @@ public final class PalatineVolumes
     private static final int GALLERIES = 6;
     private static final int CROSSES = 7;
     private static final int BAYS = 8;
+    private static final int PROCESSIONALS = 9;
 
     public enum Kind
     {
@@ -124,7 +136,9 @@ public final class PalatineVolumes
         /** One reach of a gallery climbing or falling a storey at a time. */
         SCALA,
         /** A shaft from the abyss to the world's top, crossed by galleries at storey after storey. */
-        SHAFT;
+        SHAFT,
+        /** A gallery kilometres long on the axis the Seat lies on, its end toward the Seat opening onto a balcony, seated colossi along its walls. */
+        PROCESSIONAL;
 
         public String id()
         {
@@ -134,7 +148,7 @@ public final class PalatineVolumes
         /** The kinds one can be stood in by name, for review. */
         public static List<Kind> visitable()
         {
-            return List.of(HALL, COURT, WELL, LOFT, SHAFT, GALLERY, SCALA, BAY);
+            return List.of(HALL, COURT, WELL, LOFT, SHAFT, GALLERY, SCALA, BAY, PROCESSIONAL);
         }
     }
 
@@ -335,6 +349,14 @@ public final class PalatineVolumes
         return new Scatter(seed).plan(minX, minZ, maxX, maxZ);
     }
 
+    /** The processionals meeting the columns given, as {@link #scatter} finds them, without scattering anything else. */
+    public static List<Volume> processionals(long seed, int minX, int minZ, int maxX, int maxZ)
+    {
+        var all = new ArrayList<Volume>();
+        new Scatter(seed).processionals(minX, minZ, maxX, maxZ, all);
+        return all.stream().filter(v -> v.meets(minX, minZ, maxX, maxZ, 0)).sorted(Comparator.comparingLong(Volume::order)).toList();
+    }
+
     /** Volumes filed by the 64-block squares their shells reach, widened by a reach of their own. */
     static final class Index
     {
@@ -505,6 +527,7 @@ public final class PalatineVolumes
             all.addAll(galleries);
             all.addAll(crosses);
             all.addAll(bays);
+            processionals(minX, minZ, maxX, maxZ, all);
             var volumes = new ArrayList<Volume>();
             var kept = new HashMap<Volume, List<Integer>>();
             for (var v : all)
@@ -678,6 +701,43 @@ public final class PalatineVolumes
             }
             levels.put(shaft, standing);
             return shaft;
+        }
+
+        /**
+         * The processionals whose tiles lie near the window: each a straight gallery {@link #PROCESSIONAL_WIDTH} wide on the axis the Seat lies on, at a
+         * storey near the arrival's, its line and ends on the world's 16-block grid so its bays and colossi fall on the walls' grid.
+         */
+        private void processionals(int minX, int minZ, int maxX, int maxZ, List<Volume> out)
+        {
+            int axis = PalatineSeat.axis(seed);
+            int along0 = axis == X ? minX : minZ;
+            int along1 = axis == X ? maxX : maxZ;
+            int across0 = axis == X ? minZ : minX;
+            int across1 = axis == X ? maxZ : maxX;
+            for (int j = Math.floorDiv(along0 - PROCESSIONAL_PITCH, PROCESSIONAL_PITCH); j <= Math.floorDiv(along1, PROCESSIONAL_PITCH); j++)
+            {
+                for (int i = Math.floorDiv(across0 - PROCESSIONAL_PITCH, PROCESSIONAL_PITCH); i <= Math.floorDiv(across1, PROCESSIONAL_PITCH); i++)
+                {
+                    var processional = processional(axis, i, j);
+                    if (processional != null)
+                        out.add(processional);
+                }
+            }
+        }
+
+        /** The processional of one tile, {@code i} across the Seat's axis and {@code j} along it, or null. */
+        private Volume processional(int axis, int i, int j)
+        {
+            var random = new PalatineRandom(seed, PROCESSIONAL_SALT, i, j);
+            if (!random.chance(PROCESSIONAL_ODDS))
+                return null;
+            int length = 16 * random.between(PROCESSIONAL_SHORTEST / 16, PROCESSIONAL_LONGEST / 16);
+            int start = j * PROCESSIONAL_PITCH + 16 * random.between(0, (PROCESSIONAL_PITCH - length) / 16);
+            int across = i * PROCESSIONAL_PITCH + 16 * random.between(16, PROCESSIONAL_PITCH / 16 - 16);
+            int floor = random.between(-3, 2);
+            int half = PROCESSIONAL_WIDTH / 2;
+            return run(Kind.PROCESSIONAL, axis, start, start + length - 1, across - half, across + half - 1, floor, PROCESSIONAL_STOREYS,
+                    order(PROCESSIONALS, i, j, 0));
         }
 
         private Rift rift(int i, int j)

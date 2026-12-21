@@ -92,7 +92,7 @@ final class VolumeOrnament
 
     private static boolean gallery(Volume v)
     {
-        return v.kind() == Kind.GALLERY || v.kind() == Kind.SCALA;
+        return v.kind() == Kind.GALLERY || v.kind() == Kind.SCALA || v.kind() == Kind.PROCESSIONAL;
     }
 
     private static boolean room(Volume v)
@@ -468,7 +468,7 @@ final class VolumeOrnament
         for (int bay = first; bay <= last && bay * BAY + BAY - 1 <= u1; bay++)
         {
             int b0 = bay * BAY;
-            if (door != null && door.holdsBay(b0, side))
+            if (door != null && door.holdsBay(b0, side) || hidden(v, side, b0))
                 continue;
             if (takenAlong(v, axis, b0 - 2, b0 + BAY + 1, floor - DECK, top, wall0, wall1))
                 continue;
@@ -493,6 +493,73 @@ final class VolumeOrnament
             if (lightBottom > floor + rect + 12)
                 battered(walls, axis, b0 + 7, b0 + 8, lightBottom, spring - 3, wall0, wall1, true);
         }
+    }
+
+    /** Whether a colossus or a reliquary stands before this bay of a wall, which then stays plain behind it. */
+    private boolean hidden(Volume v, int side, int b0)
+    {
+        if (v.kind() == Kind.PROCESSIONAL)
+        {
+            for (var colossus : plan.colossi)
+            {
+                if (colossus.processional() == v && (colossus.axis() == X ? 2 : 0) + colossus.side() == side && colossus.hides(b0, BAY))
+                    return true;
+            }
+        }
+        else if (v.kind() == Kind.BAY)
+        {
+            for (var reliquary : plan.reliquaries)
+            {
+                if (reliquary.bay() == v && reliquary.backSide() == side && reliquary.hides(b0, BAY))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    // Reliquaries
+
+    /**
+     * The reliquary the key draws into a bay, at the middle of its back wall, or null: only a bay that runs long enough and reaches back far enough,
+     * level with the gallery it opens off, where no other space's shell nor any cut takes its room, from its floor to the bay's roof.
+     */
+    Reliquary reliquary(Volume bay)
+    {
+        if (!Reliquary.drawn(seed, bay))
+            return null;
+        int axis = longAxis(bay);
+        if (bay.along1(axis) - bay.along0(axis) + 1 < Reliquary.LEAST_LENGTH || bay.across1(axis) - bay.across0(axis) + 1 < Reliquary.LEAST_DEPTH + WALL)
+            return null;
+        // The gallery it opens off overlaps its mouth's edge, at its own floor
+        int middle = Math.floorDiv(bay.along0(axis) + bay.along1(axis) + 1, 2);
+        int open = 0;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            int across = side < 0 ? bay.across0(axis) : bay.across1(axis);
+            int x = axis == X ? middle : across;
+            int z = axis == X ? across : middle;
+            if (shells.any(x, z, x, z, v -> v != bay && (v.kind() == Kind.GALLERY || v.kind() == Kind.SCALA) && v.holds(x, z) && v.y0() == bay.y0()))
+                open = open == 0 ? side : 2;
+        }
+        if (open != -1 && open != 1)
+            return null;
+        int out = -open;
+        int back = open < 0 ? bay.across1(axis) : bay.across0(axis);
+        var reliquary = new Reliquary(bay, axis, back, out, middle);
+        // No other space's air or deck in its room, from its floor to the bay's ceiling and out through the back wall, so nothing hangs over it nor any
+        // pier stands in it; a space beyond the back wall shares the wall's outer layer, which the niche leaves whole, and leaves it undressed
+        int[] room = reliquary.room();
+        int y0 = bay.y0() - DECK;
+        int y1 = bay.roof();
+        if (shells.any(room[0], room[2], room[3], room[5], v -> !v.equals(bay) && v.x0() <= room[3] && v.x1() >= room[0] && v.z0() <= room[5] && v.z1() >= room[2]
+                && v.bottom() <= y1 && v.y1() >= y0))
+            return null;
+        for (var cut : plan.cutsNear(room[0], room[2], room[3], room[5]))
+        {
+            if (cut.bottom() <= y1 && cut.top() >= y0)
+                return null;
+        }
+        return reliquary;
     }
 
     /** A blind bay carved as a false door: nested frames, the outer dark and the inner lit, a column of glyphs down its middle and now and then a socket. */
@@ -771,7 +838,7 @@ final class VolumeOrnament
                 int x = a * PIER_GRID + PIER_GRID / 2;
                 int z = b * PIER_GRID + PIER_GRID / 2;
                 int reach = conduit ? 7 : size / 2 + 6;
-                if (taken(null, x - reach, Palatine.MIN_Y, z - reach, x + reach - 1, Palatine.MAX_Y, z + reach - 1))
+                if (taken(null, x - reach, Palatine.MIN_Y, z - reach, x + reach - 1, Palatine.MAX_Y, z + reach - 1) || plan.onBalcony(x - reach, z - reach, x + reach - 1, z + reach - 1, 0))
                     continue;
                 sizes.put(key(a, b), conduit ? -1 : size);
                 if (!plan.near(x - reach, z - reach, x + reach, z + reach, 0))
@@ -804,7 +871,8 @@ final class VolumeOrnament
                                 ? PlanBox.of(x + size / 2, level, z - 2, x + PIER_GRID - other / 2 - 1, level + 3, z + 1, STONE)
                                 : PlanBox.of(x - 2, level, z + size / 2, x + 1, level + 3, z + PIER_GRID - other / 2 - 1, STONE);
                         if (plan.near(girder.minX(), girder.minZ(), girder.maxX(), girder.maxZ(), 0)
-                                && !taken(null, girder.minX() - 1, girder.minY() - 1, girder.minZ() - 1, girder.maxX() + 1, girder.maxY() + 1, girder.maxZ() + 1))
+                                && !taken(null, girder.minX() - 1, girder.minY() - 1, girder.minZ() - 1, girder.maxX() + 1, girder.maxY() + 1, girder.maxZ() + 1)
+                                && !plan.onBalcony(girder.minX(), girder.minZ(), girder.maxX(), girder.maxZ(), 1))
                             frame.add(girder);
                     }
                 }

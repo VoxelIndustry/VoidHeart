@@ -43,6 +43,8 @@ import net.voxelindustry.voidheart.common.world.palatine.AbyssFall;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineAbyss;
 import net.voxelindustry.voidheart.common.world.palatine.SealedDoor;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial;
+import net.voxelindustry.voidheart.common.world.palatine.Reliquary;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBlocks;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
@@ -175,6 +177,8 @@ public class PalatineClientTest implements FabricClientGameTest
                 abyss(context, world, server);
                 sockets(context, world, server);
                 sealedDoors(context, world, server);
+                processional(context, world, server);
+                reliquary(context, world, server);
 
                 int fps = context.computeOnClient(minecraft -> minecraft.getFps());
                 double tickMillis = server.computeOnServer(minecraft -> minecraft.getAverageTickTimeNanos() / 1e6);
@@ -1182,6 +1186,114 @@ public class PalatineClientTest implements FabricClientGameTest
                 return true;
         }
         return false;
+    }
+
+    /** The way the player faces, as a step along one axis. */
+    private static int[] facingStep(MinecraftServer minecraft)
+    {
+        var facing = player(minecraft).getDirection();
+        return new int[] { facing.getStepX(), facing.getStepZ() };
+    }
+
+    /**
+     * Down a processional: along it both ways, in the dark and with night vision; before a colossus, which stands where the plan says, looking up it
+     * from its feet; and from a balcony toward the Seat.
+     */
+    private static void processional(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        var processional = arrive(context, world, server, PalatineVolumes.Kind.PROCESSIONAL);
+        var feet = feet(server);
+        double eye = feet[1] + 1.62;
+        double[] way = along(processional, feet);
+        for (boolean lit : new boolean[] { false, true })
+        {
+            if (lit)
+                server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+            String suffix = lit ? "-lit" : "-dark";
+            look(context, server, feet, feet[0] + way[0] * 300, eye + 8, feet[2] + way[1] * 300, "palatine-processional-along" + suffix);
+            look(context, server, feet, feet[0] - way[0] * 300, eye + 8, feet[2] - way[1] * 300, "palatine-processional-back" + suffix);
+        }
+        server.runCommand("effect clear @a");
+
+        server.runCommand("execute as @a run voidheart palatine colossus");
+        context.waitTicks(20);
+        waitForLand(context, world);
+        var colossus = feet(server);
+        int[] step = server.computeOnServer(PalatineClientTest::facingStep);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = player.level();
+            var pos = player.blockPosition();
+            int solid = -1;
+            for (int ahead = 1; ahead <= 24 && solid < 0; ahead++)
+            {
+                if (!level.getBlockState(pos.offset(step[0] * ahead, 1, step[1] * ahead)).isAir())
+                    solid = ahead;
+            }
+            expect(solid > 0, "A colossus should stand before " + pos.toShortString());
+            for (int up = 0; up < 40; up += 8)
+            {
+                var block = pos.offset(step[0] * solid, up, step[1] * solid);
+                var material = PalatinePlans.materialAt(Palatine.key(level.getSeed()), block.getX(), block.getY(), block.getZ());
+                expect(level.getBlockState(block).isAir() == (material == PalatineMaterial.AIR),
+                        "The colossus should stand as the plan lays it at " + block.toShortString() + ", " + material + " there");
+            }
+        });
+        for (boolean lit : new boolean[] { false, true })
+        {
+            if (lit)
+                server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+            String suffix = lit ? "-lit" : "-dark";
+            double cx = colossus[0] + step[0] * 6;
+            double cz = colossus[2] + step[1] * 6;
+            look(context, server, colossus, cx, colossus[1] + 30, cz, "palatine-colossus-up" + suffix);
+            double[] back = { colossus[0] - step[0] * 18, colossus[1], colossus[2] - step[1] * 18 };
+            look(context, server, back, cx, colossus[1] + 40, cz, "palatine-colossus-whole" + suffix);
+        }
+        server.runCommand("effect clear @a");
+
+        server.runCommand("execute as @a run voidheart palatine balcony");
+        context.waitTicks(20);
+        waitForLand(context, world);
+        var balcony = feet(server);
+        int[] toSeat = server.computeOnServer(PalatineClientTest::facingStep);
+        look(context, server, balcony, balcony[0] + toSeat[0] * 300, balcony[1] + 1.62 - 20, balcony[2] + toSeat[1] * 300, "palatine-balcony-dark");
+        server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+        look(context, server, balcony, balcony[0] + toSeat[0] * 300, balcony[1] + 1.62 - 20, balcony[2] + toSeat[1] * 300, "palatine-balcony-lit");
+        server.runCommand("effect clear @a");
+    }
+
+    /** On a reliquary's dais: its plinth, case and socket stand as the plan lays them; seen from the dais and from the foot of its steps. */
+    private static void reliquary(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        server.runCommand("execute as @a run voidheart palatine reliquary");
+        context.waitTicks(20);
+        waitForLand(context, world);
+        var dais = feet(server);
+        int[] step = server.computeOnServer(PalatineClientTest::facingStep);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = player.level();
+            var pos = player.blockPosition();
+            expect(level.getBlockState(pos.offset(step[0] * 2, 0, step[1] * 2)).is(PalatineContent.METAL), "The reliquary's plinth should stand two ahead of " + pos.toShortString());
+            expect(level.getBlockState(pos.offset(step[0] * 3, 1, step[1] * 3)).is(PalatineContent.GLASS), "Its case should stand on the plinth");
+            int niche = Reliquary.DAIS + Reliquary.NICHE_DEEP;
+            expect(level.getBlockState(pos.offset(step[0] * niche, 4, step[1] * niche)).is(PalatineContent.SOCKET), "Its socket should be set in the niche's back");
+        });
+        for (boolean lit : new boolean[] { false, true })
+        {
+            if (lit)
+                server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+            String suffix = lit ? "-lit" : "-dark";
+            double cx = dais[0] + step[0] * 3;
+            double cz = dais[2] + step[1] * 3;
+            look(context, server, dais, cx, dais[1] + 1.2, cz, "palatine-reliquary-case" + suffix);
+            double[] foot = { dais[0] - step[0] * 12, dais[1] - Reliquary.STEPS, dais[2] - step[1] * 12 };
+            look(context, server, foot, cx, dais[1] + 3, cz, "palatine-reliquary-steps" + suffix);
+        }
+        server.runCommand("effect clear @a");
     }
 
     private static void holdBreath(ClientGameTestContext context, TestServerContext server, double phase)

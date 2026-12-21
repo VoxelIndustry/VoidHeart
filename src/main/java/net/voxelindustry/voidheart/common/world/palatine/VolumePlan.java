@@ -205,6 +205,14 @@ final class VolumePlan
     private final List<PlanBox> spans = new ArrayList<>();
     private final List<PlanBox> detail = new ArrayList<>();
     private final List<PlanBox> treads = new ArrayList<>();
+    /** The processionals' colossi and the reliquaries, written over everything but the flights. */
+    private final List<PlanBox> statues = new ArrayList<>();
+    /** Every flight that could cut into one laid in the cell, laid or not: what nothing standing on a floor may take room from. */
+    private final List<Stair> considered = new ArrayList<>();
+    final List<Processional.Colossus> colossi = new ArrayList<>();
+    final List<Reliquary> reliquaries = new ArrayList<>();
+    /** The balconies past the processionals' ends toward the Seat, {x0, z0, x1, z1}, kept clear of the lattice. */
+    final List<int[]> balconies = new ArrayList<>();
 
     VolumePlan(long seed, boolean laying, int minX, int minZ, int maxX, int maxZ, Settled settled, List<Lightwell> lightwells, List<Rift> rifts)
     {
@@ -297,6 +305,8 @@ final class VolumePlan
 
     static boolean hasLoggia(long seed, Volume v)
     {
+        if (v.kind() == Kind.PROCESSIONAL)
+            return false;
         return PalatineRandom.unit(PalatineRandom.hash(seed, LOGGIA_SALT, v.hash())) < LOGGIA_ODDS;
     }
 
@@ -768,6 +778,7 @@ final class VolumePlan
     void lay(List<Stair> planned, List<SealedDoor> placed)
     {
         planCuts();
+        planBalconies();
         var ornament = new VolumeOrnament(this);
         ornament.lattice(frame);
         for (var volume : volumes)
@@ -781,7 +792,13 @@ final class VolumePlan
                 ends(volume, ornament);
                 loggia(volume, ornament);
             }
+            else if (volume.kind() == Kind.PROCESSIONAL)
+            {
+                ends(volume, ornament);
+            }
         }
+        for (var balcony : balconies)
+            balcony(balcony);
         hangings();
         for (var volume : volumes)
         {
@@ -829,6 +846,7 @@ final class VolumePlan
         }
         int tiers = candidates.size();
         candidates.addAll(planned);
+        considered.addAll(candidates);
         for (int i = 0; i < candidates.size(); i++)
         {
             var stair = candidates.get(i);
@@ -839,6 +857,15 @@ final class VolumePlan
                 crossed = collide(candidates.get(before), stair);
             if (!crossed)
                 layFlight(stair);
+        }
+        colossi();
+        for (var volume : volumes)
+        {
+            if (volume.kind() != Kind.BAY || !near(volume, 2 * Reliquary.HALF))
+                continue;
+            var reliquary = ornament.reliquary(volume);
+            if (reliquary != null && !onConsidered(reliquary.room()))
+                reliquary(reliquary);
         }
         for (var volume : volumes)
         {
@@ -876,7 +903,7 @@ final class VolumePlan
     List<PlanBox> boxes()
     {
         var boxes = new ArrayList<PlanBox>();
-        for (var list : List.of(frame, shellBoxes, carving, walls, piers, decks, openings, inside, crossings, wells, spans, detail, treads))
+        for (var list : List.of(frame, shellBoxes, carving, walls, piers, decks, openings, inside, crossings, wells, spans, detail, statues, treads))
         {
             for (var box : list)
             {
@@ -936,18 +963,25 @@ final class VolumePlan
         }
     }
 
+    /** Whether a gallery's end comes out into nothing: 0 its low end along its long axis, 1 its high end. */
+    private boolean openEnd(Volume v, int end)
+    {
+        int axis = VolumeOrnament.longAxis(v);
+        int along = end == 0 ? v.along0(axis) - 2 : v.along1(axis) + 2;
+        int across = (v.across0(axis) + v.across1(axis)) / 2;
+        int x = axis == X ? along : across;
+        int z = axis == X ? across : along;
+        return !shells.any(x, z, x, z, other -> other != v && other.covers(x, z) && other.roof() >= v.y0() && other.bottom() <= v.y1());
+    }
+
     /** A gallery's end that comes out into nothing opens onto it. */
     private void ends(Volume v, VolumeOrnament ornament)
     {
         int axis = VolumeOrnament.longAxis(v);
         for (int end = 0; end < 2; end++)
         {
-            int along = end == 0 ? v.along0(axis) - 2 : v.along1(axis) + 2;
             int across = (v.across0(axis) + v.across1(axis)) / 2;
-            int x = axis == X ? along : across;
-            int z = axis == X ? across : along;
-            boolean open = !shells.any(x, z, x, z, other -> other != v && other.covers(x, z) && other.roof() >= v.y0() && other.bottom() <= v.y1());
-            if (!open)
+            if (!openEnd(v, end))
                 continue;
             int slab0 = end == 0 ? v.along0(axis) - WALL : v.along1(axis) + 1;
             int slab1 = slab0 + WALL - 1;
@@ -986,7 +1020,7 @@ final class VolumePlan
     private void deck(Volume v)
     {
         var deck = PlanBox.of(v.x0(), v.y0() - DECK, v.z0(), v.x1(), v.y0() - 1, v.z1(), PalatineMaterial.DECK);
-        (v.kind() == Kind.GALLERY || v.kind() == Kind.SCALA || v.kind() == Kind.BAY ? crossings : decks).add(deck);
+        (v.kind() == Kind.GALLERY || v.kind() == Kind.SCALA || v.kind() == Kind.BAY || v.kind() == Kind.PROCESSIONAL ? crossings : decks).add(deck);
     }
 
     private void spot(Volume v)
@@ -1003,6 +1037,7 @@ final class VolumePlan
             }
             case GALLERY -> standOn(v, cx, cz, "gallery");
             case BAY -> standOn(v, cx, cz, "bay");
+            case PROCESSIONAL -> standOn(v, cx, cz, "processional");
             case TIER -> standOn(v, cx, v.z0() + rimOf(v) / 2, "tier");
             default ->
             {
@@ -1167,7 +1202,8 @@ final class VolumePlan
                 if (under - surface < 6 || inRift(x, z, surface))
                     continue;
                 int h = PIER / 2;
-                if (onFlight(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1) || inInterior(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1))
+                if (onFlight(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1) || inInterior(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1)
+                        || onColossus(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1))
                     continue;
                 piers.add(PlanBox.of(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1, STONE));
                 ornament.deckPier(x, z, surface + 1, under, h, detail);
@@ -1373,6 +1409,164 @@ final class VolumePlan
             if (index < 4)
                 ornament.mouth(a, b, index, detail);
         }
+    }
+
+    // Processionals and reliquaries
+
+    /**
+     * The balcony past each processional's end toward the Seat, where that end comes out into nothing and no other space's shell nor any cut lies where
+     * it would run, from a storey under its floor to well over a player's head.
+     */
+    private void planBalconies()
+    {
+        for (var v : volumes)
+        {
+            if (v.kind() != Kind.PROCESSIONAL || !near(v, Processional.BALCONY + WALL + 64))
+                continue;
+            int[] b = Processional.balcony(seed, v);
+            if (!openEnd(v, Processional.seatAtHigh(seed) ? 1 : 0))
+                continue;
+            int y0 = v.y0() - DECK - STOREY;
+            int y1 = v.y0() + 16;
+            if (shells.any(b[0], b[1], b[2], b[3], other -> other != v && other.shellBottom() <= y1 && other.roof() >= y0))
+                continue;
+            boolean cut = false;
+            for (var c : cutsNear(b[0], b[1], b[2], b[3]))
+                cut |= c.bottom() <= y1 && c.top() >= y0;
+            if (!cut)
+                balconies.add(new int[] { b[0], b[1], b[2], b[3], v.y0() });
+        }
+    }
+
+    /** Whether any balcony, widened this much, meets the columns given. */
+    boolean onBalcony(int x0, int z0, int x1, int z1, int margin)
+    {
+        for (int[] b : balconies)
+        {
+            if (b[0] - margin <= x1 && b[2] + margin >= x0 && b[1] - margin <= z1 && b[3] + margin >= z0)
+                return true;
+        }
+        return false;
+    }
+
+    /** A balcony's deck, lit round its sides as every deck is, a green line along its lip, and a spot at its lip looking toward the Seat. */
+    private void balcony(int[] b)
+    {
+        int floor = b[4];
+        crossings.add(PlanBox.of(b[0], floor - DECK, b[1], b[2], floor - 1, b[3], PalatineMaterial.DECK));
+        ring(detail, b[0], b[1], b[2], b[3], floor - 2, LIGHT, PlanBox.INLAY);
+        ring(detail, b[0], b[1], b[2], b[3], floor - 1, MOSAIC_SLATE, PlanBox.DRESS_DECK);
+        ring(detail, b[0] + 1, b[1] + 1, b[2] - 1, b[3] - 1, floor - 1, MOSAIC_GREEN, PlanBox.DRESS_DECK);
+        int axis = PalatineSeat.axis(seed);
+        int lip = Processional.seatAtHigh(seed) ? (axis == X ? b[2] : b[3]) - 3 : (axis == X ? b[0] : b[1]) + 3;
+        int across = axis == X ? (b[1] + b[3]) / 2 : (b[0] + b[2]) / 2;
+        spots.add(PalatineVolumes.at(axis, lip, floor, across, "balcony"));
+    }
+
+    /**
+     * The colossi along each processional meeting the cell: a pair at each site, each standing where no other space's shell, no cut and no flight that
+     * could be laid takes any of its room.
+     */
+    private void colossi()
+    {
+        for (var v : volumes)
+        {
+            if (v.kind() != Kind.PROCESSIONAL || !near(v, 0))
+                continue;
+            int axis = VolumeOrnament.longAxis(v);
+            for (int site : Processional.sites(v, axis))
+            {
+                int u0 = site - Processional.COLOSSUS_HALF - Processional.SLIDE;
+                int u1 = site + Processional.COLOSSUS_HALF + Processional.SLIDE - 1;
+                if (axis == X ? !near(u0, v.z0(), u1, v.z1(), PIER) : !near(v.x0(), u0, v.x1(), u1, PIER))
+                    continue;
+                // The pair slides along together to the nearest stretch where both stand, else each to its own
+                Integer both = null;
+                for (int slide : Processional.SLIDES)
+                {
+                    if (both == null && colossusFits(new Processional.Colossus(v, axis, 0, site + slide)) && colossusFits(new Processional.Colossus(v, axis, 1, site + slide)))
+                        both = slide;
+                }
+                for (int side = 0; side < 2; side++)
+                {
+                    Processional.Colossus colossus = null;
+                    if (both != null)
+                        colossus = new Processional.Colossus(v, axis, side, site + both);
+                    else
+                    {
+                        for (int slide : Processional.SLIDES)
+                        {
+                            var candidate = new Processional.Colossus(v, axis, side, site + slide);
+                            if (colossus == null && colossusFits(candidate))
+                                colossus = candidate;
+                        }
+                    }
+                    if (colossus == null)
+                        continue;
+                    int[] room = colossus.room();
+                    colossi.add(colossus);
+                    colossus.lay(statues);
+                    spots.removeIf(spot -> HallWays.meets(new int[] { spot.x(), spot.y(), spot.z(), spot.x(), spot.y() + 1, spot.z() }, room));
+                    spots.add(colossus.before());
+                }
+            }
+        }
+    }
+
+    /** Whether no other space's shell, no cut and no flight that could be laid takes any of a colossus's room. */
+    private boolean colossusFits(Processional.Colossus colossus)
+    {
+        var v = colossus.processional();
+        int[] room = colossus.room();
+        if (shells.any(room[0], room[2], room[3], room[5], other -> other != v && other.shellBottom() <= room[4] && other.roof() >= room[1]))
+            return false;
+        for (var c : cutsNear(room[0], room[2], room[3], room[5]))
+        {
+            if (c.bottom() <= room[4] && c.top() >= room[1])
+                return false;
+        }
+        return !onConsidered(room);
+    }
+
+    /** Whether a box takes any of a colossus's room, so a pier from a deck hung over the processional stands clear of it. */
+    private boolean onColossus(int x0, int y0, int z0, int x1, int y1, int z1)
+    {
+        int[] box = { x0, y0, z0, x1, y1, z1 };
+        for (var colossus : colossi)
+        {
+            if (HallWays.meets(box, colossus.room()))
+                return true;
+        }
+        return false;
+    }
+
+    /** Whether any flight that could be laid round the cell, laid or not, takes room in the box given, {x0, y0, z0, x1, y1, z1}. */
+    private boolean onConsidered(int[] box)
+    {
+        for (var stair : considered)
+        {
+            if (stair.x0() - 1 > box[3] || stair.x1() + 1 < box[0] || stair.z0() - 1 > box[5] || stair.z1() + 1 < box[2])
+                continue;
+            for (int t = -1; t <= stair.past(); t++)
+            {
+                if (step(stair, t, 0) <= box[3] && box[0] <= step(stair, t, 3) && step(stair, t, 1) <= box[4] && box[1] <= step(stair, t, 4)
+                        && step(stair, t, 2) <= box[5] && box[2] <= step(stair, t, 5))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /** Lays a reliquary: its niche with the walls' openings, the rest over everything, its steps as a flight and a spot on its dais. */
+    private void reliquary(Reliquary reliquary)
+    {
+        reliquaries.add(reliquary);
+        reliquary.cut(walls);
+        reliquary.lay(statues);
+        int[] room = reliquary.room();
+        spots.removeIf(spot -> HallWays.meets(new int[] { spot.x(), spot.y(), spot.z(), spot.x(), spot.y() + 1, spot.z() }, room));
+        flights.add(reliquary.flight());
+        spots.add(reliquary.spot());
     }
 
     // Cells

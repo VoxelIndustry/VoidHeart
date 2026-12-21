@@ -160,7 +160,19 @@ class HorizonFormTest
     {
         double bearing = PalatineSeat.bearing(KEY);
         assertThat(bearing).isBetween(0.0, Math.PI * 2).isEqualTo(PalatineSeat.bearing(KEY));
-        assertThat(PalatineSeat.bearing(Palatine.key(99L))).isNotEqualTo(bearing);
+        // Square to the plan, and not the same way for every world
+        assertThat(bearing / (Math.PI / 2)).isCloseTo(Math.rint(bearing / (Math.PI / 2)), org.assertj.core.api.Assertions.within(1e-9));
+        var quarters = new java.util.HashSet<Integer>();
+        for (long seed = 0; seed < 16; seed++)
+            quarters.add(PalatineSeat.quarter(Palatine.key(seed)));
+        assertThat(quarters).hasSize(4);
+        for (long seed = 0; seed < 16; seed++)
+        {
+            long key = Palatine.key(seed);
+            double b = PalatineSeat.bearing(key);
+            double ahead = PalatineSeat.axis(key) == PalatineVolumes.X ? Math.sin(b) : -Math.cos(b);
+            assertThat(ahead).isCloseTo(PalatineSeat.sense(key), org.assertj.core.api.Assertions.within(1e-9));
+        }
         int[] quads = PalatineSeat.quads();
         assertThat(quads.length % HorizonForm.STRIDE).isZero();
         int lowest = Integer.MAX_VALUE;

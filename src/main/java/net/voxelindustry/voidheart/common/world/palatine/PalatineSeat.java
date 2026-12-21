@@ -77,10 +77,32 @@ public final class PalatineSeat
     {
     }
 
-    /** The bearing it lies on from anywhere in the halls, in radians clockwise from north, drawn from the key. */
+    /**
+     * The bearing it lies on from anywhere in the halls, in radians clockwise from north, drawn from the key: always along one of the plan's axes, so
+     * the halls are laid square to it and a processional's mouth frames it.
+     */
     public static double bearing(long key)
     {
-        return PalatineRandom.unit(PalatineRandom.hash(key, BEARING_SALT)) * Math.PI * 2;
+        return quarter(key) * Math.PI / 2;
+    }
+
+    /** Which of the four ways it lies: 0 north, 1 east, 2 south, 3 west. */
+    public static int quarter(long key)
+    {
+        return (int) Math.floor(PalatineRandom.unit(PalatineRandom.hash(key, BEARING_SALT)) * 4) & 3;
+    }
+
+    /** The plan's axis it lies along, {@link PalatineVolumes#X} or {@link PalatineVolumes#Z}. */
+    public static int axis(long key)
+    {
+        return quarter(key) % 2 == 1 ? PalatineVolumes.X : PalatineVolumes.Z;
+    }
+
+    /** Which way along {@link #axis} it lies, 1 or -1. */
+    public static int sense(long key)
+    {
+        int quarter = quarter(key);
+        return quarter == 1 || quarter == 2 ? 1 : -1;
     }
 
     public static int[] quads()

@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineSockets;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
+import net.voxelindustry.voidheart.common.world.palatine.CellPlan;
 import net.voxelindustry.voidheart.common.world.palatine.ConduitLight;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial;
 import net.voxelindustry.voidheart.common.world.palatine.HorizonKey;
@@ -34,7 +35,7 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * A way into the palatine halls and out of them for review, into a space of any kind or a hall filled with an interior, before a bundle of conduits, a
- * socket or a sealed door's wicket, and which spaces the player stands in;
+ * socket, a sealed door's wicket, a reliquary, a processional's colossus or balcony, and which spaces the player stands in;
  * and the halls' breath, where it stands for the player, held at a phase on every client in the halls or let go.
  */
 final class PalatineCommands
@@ -67,6 +68,9 @@ final class PalatineCommands
                 .then(literal("conduit").executes(PalatineCommands::conduit))
                 .then(literal("socket").executes(PalatineCommands::socket))
                 .then(literal("door").executes(PalatineCommands::door))
+                .then(literal("reliquary").executes(context -> spot(context, "reliquary", "A reliquary's dais")))
+                .then(literal("colossus").executes(context -> spot(context, "colossus", "Before a colossus of the processional")))
+                .then(literal("balcony").executes(context -> spot(context, "balcony", "On a processional's balcony, facing the Seat")))
                 .then(literal("breath").executes(PalatineCommands::breath)
                         .then(literal("free").executes(context -> holdBreath(context, -1)))
                         .then(argument("percent", DoubleArgumentType.doubleArg(0, 100))
@@ -191,6 +195,24 @@ final class PalatineCommands
         var tube = front;
         context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Conduits at %d %d; the next drop passes your eyes in the nearest in %.0f s",
                 tube.siteX(), tube.siteZ(), wait)), false);
+        return 1;
+    }
+
+    /** Stands the player on the nearest spot of a kind, a reliquary's dais, before a colossus or on a processional's balcony. */
+    private static int spot(CommandContext<CommandSourceStack> context, String kindOf, String said) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        CellPlan.Spot spot;
+        try
+        {
+            spot = VoidPalatine.visitSpot(player, kindOf);
+        }
+        catch (IllegalStateException e)
+        {
+            context.getSource().sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
+        context.getSource().sendSuccess(() -> Component.literal(said + " at " + spot.x() + " " + spot.y() + " " + spot.z()), false);
         return 1;
     }
 
