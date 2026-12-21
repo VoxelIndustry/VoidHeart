@@ -42,7 +42,10 @@
   ],
   "textures": {
     "east": "voidheart:block/palatine/carved_1",
-    "east_glow": "voidheart:block/palatine/carved_1_glow",
+    "east_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/carved_1_glow"
+    },
     "particle": "voidheart:block/palatine/dressed_1"
   }
 }

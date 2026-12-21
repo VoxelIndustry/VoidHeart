@@ -42,7 +42,10 @@
   ],
   "textures": {
     "down": "voidheart:block/palatine/light_0",
-    "down_glow": "voidheart:block/palatine/light_0_glow",
+    "down_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/light_0_glow"
+    },
     "particle": "voidheart:block/palatine/light_3"
   }
 }

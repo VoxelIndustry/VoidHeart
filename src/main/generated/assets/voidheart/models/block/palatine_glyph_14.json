@@ -75,14 +75,26 @@
   "textures": {
     "down": "voidheart:block/palatine/dressed_3",
     "east": "voidheart:block/palatine/glyph_14",
-    "east_glow": "voidheart:block/palatine/glyph_14_glow",
+    "east_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/glyph_14_glow"
+    },
     "north": "voidheart:block/palatine/glyph_14",
-    "north_glow": "voidheart:block/palatine/glyph_14_glow",
+    "north_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/glyph_14_glow"
+    },
     "particle": "voidheart:block/palatine/dressed_1",
     "south": "voidheart:block/palatine/glyph_14",
-    "south_glow": "voidheart:block/palatine/glyph_14_glow",
+    "south_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/glyph_14_glow"
+    },
     "up": "voidheart:block/palatine/dressed_3",
     "west": "voidheart:block/palatine/glyph_14",
-    "west_glow": "voidheart:block/palatine/glyph_14_glow"
+    "west_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/glyph_14_glow"
+    }
   }
 }

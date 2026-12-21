@@ -43,6 +43,9 @@
   "textures": {
     "particle": "voidheart:block/palatine/dressed_1",
     "west": "voidheart:block/palatine/carved_6",
-    "west_glow": "voidheart:block/palatine/carved_6_glow"
+    "west_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/carved_6_glow"
+    }
   }
 }

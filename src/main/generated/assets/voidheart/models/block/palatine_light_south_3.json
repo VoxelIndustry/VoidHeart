@@ -43,6 +43,9 @@
   "textures": {
     "particle": "voidheart:block/palatine/light_3",
     "south": "voidheart:block/palatine/light_3",
-    "south_glow": "voidheart:block/palatine/light_3_glow"
+    "south_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/light_3_glow"
+    }
   }
 }

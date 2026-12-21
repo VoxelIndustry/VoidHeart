@@ -1105,6 +1105,13 @@ public class PalatineClientTest implements FabricClientGameTest
         look(context, server, feet, feet[0] + wayX * 1000, eye, feet[2] + wayZ * 1000, "palatine-breath-horizon-still");
         server.runCommand("voidheart palatine breath free");
         look(context, server, feet, feet[0] + 1000, eye, feet[2] + 1000, "palatine-horizon-across");
+        // The same a hair further round, twice, so the lit lines on far walls can be held to how steady they stay as the camera turns
+        for (int turn = 1; turn <= 2; turn++)
+        {
+            context.runOnClient(minecraft -> minecraft.player.setYRot(minecraft.player.getYRot() + LINES_TURN));
+            context.waitTicks(2);
+            context.takeScreenshot("palatine-lines-turned-" + turn);
+        }
         look(context, server, feet, feet[0] + 600, eye - 700, feet[2] + 200, "palatine-horizon-down");
         context.runOnClient(minecraft -> PalatineHorizon.hide(true));
         context.waitTicks(2);
@@ -1147,6 +1154,9 @@ public class PalatineClientTest implements FabricClientGameTest
         fps = context.computeOnClient(minecraft -> minecraft.getFps());
         System.out.printf("Palatine horizon performance: %d fps at %d view chunks%n", fps, VIEW_CHUNKS);
     }
+
+    /** Degrees the camera turns between the captures that judge how steady far lit lines stay. */
+    private static final float LINES_TURN = 0.15F;
 
     /** Frames over which the camera is swept once round, level, while the horizon's cost is timed. */
     private static final int SWEEP_FRAMES = 60;

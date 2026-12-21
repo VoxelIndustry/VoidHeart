@@ -82,17 +82,35 @@
   ],
   "textures": {
     "down": "voidheart:block/palatine/socket",
-    "down_glow": "voidheart:block/palatine/socket_glow",
+    "down_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/socket_glow"
+    },
     "east": "voidheart:block/palatine/socket",
-    "east_glow": "voidheart:block/palatine/socket_glow",
+    "east_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/socket_glow"
+    },
     "north": "voidheart:block/palatine/socket",
-    "north_glow": "voidheart:block/palatine/socket_glow",
+    "north_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/socket_glow"
+    },
     "particle": "voidheart:block/palatine/socket",
     "south": "voidheart:block/palatine/socket",
-    "south_glow": "voidheart:block/palatine/socket_glow",
+    "south_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/socket_glow"
+    },
     "up": "voidheart:block/palatine/socket",
-    "up_glow": "voidheart:block/palatine/socket_glow",
+    "up_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/socket_glow"
+    },
     "west": "voidheart:block/palatine/socket",
-    "west_glow": "voidheart:block/palatine/socket_glow"
+    "west_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/socket_glow"
+    }
   }
 }

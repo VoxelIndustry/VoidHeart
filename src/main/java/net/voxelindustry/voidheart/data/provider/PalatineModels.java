@@ -250,8 +250,9 @@ final class PalatineModels
     }
 
     /**
-     * A cube drawing each face given its tile, then, over the faces whose tile has lit grooves, those grooves unshaded and lit in full. A face given
-     * no tile is left out.
+     * A cube drawing each face given its tile, then, over the faces whose tile has lit grooves, those grooves unshaded and lit in full. The grooves are
+     * forced translucent, so their mean mipmaps fade a far line by the share of the pixel it covers rather than cutting it into texels that flicker
+     * as the camera moves. A face given no tile is left out.
      */
     private static JsonObject overlaid(Map<Direction, String> tiles, String particle)
     {
@@ -267,7 +268,7 @@ final class PalatineModels
             base.add(name, face(name, "#" + name));
             if (glows(tile))
             {
-                textures.addProperty(name + "_glow", path(tile + "_glow"));
+                textures.add(name + "_glow", translucent(path(tile + "_glow")));
                 glow.add(name, face(name, "#" + name + "_glow"));
             }
         }
@@ -279,6 +280,14 @@ final class PalatineModels
         json.addProperty("parent", "minecraft:block/block");
         json.add("textures", textures);
         json.add("elements", elements);
+        return json;
+    }
+
+    private static JsonObject translucent(String sprite)
+    {
+        var json = new JsonObject();
+        json.addProperty("sprite", sprite);
+        json.addProperty("force_translucent", true);
         return json;
     }
 

@@ -570,9 +570,37 @@ local function lit(img)
   end
   return false
 end
+-- A glow overlay is drawn translucent (its models force it) and mipmapped by the mean rather than as a cutout, so a lit line seen from afar fades
+-- with the share of the pixel it covers instead of breaking into texels that flicker in and out as the camera moves. Its clear texels take the
+-- colour of the nearest lit one, so the mean darkens a line only by its alpha.
+local GLOW_META = '{\n  "texture": {\n    "mipmap_strategy": "mean"\n  }\n}\n'
+local function saveGlow(img, path)
+  local filled = Image(img.width, img.height, ColorMode.RGB)
+  for y = 0, img.height - 1 do
+    for x = 0, img.width - 1 do
+      local v = img:getPixel(x, y)
+      if pc.rgbaA(v) == 0 then
+        local best, bestD = nil, math.huge
+        for ly = 0, img.height - 1 do
+          for lx = 0, img.width - 1 do
+            local l = img:getPixel(lx, ly)
+            local d = math.abs(lx - x) + math.abs(ly - y)
+            if pc.rgbaA(l) > 0 and d < bestD then best, bestD = l, d end
+          end
+        end
+        v = pc.rgba(pc.rgbaR(best), pc.rgbaG(best), pc.rgbaB(best), 0)
+      end
+      filled:drawPixel(x, y, v)
+    end
+  end
+  save(filled, path)
+  local meta = assert(io.open(path .. ".mcmeta", "w"))
+  meta:write(GLOW_META)
+  meta:close()
+end
 for name, img in pairs(T) do
   save(img, out .. "/" .. name .. ".png")
-  if E[name] and lit(E[name]) then save(E[name], out .. "/" .. name .. "_glow.png") end
+  if E[name] and lit(E[name]) then saveGlow(E[name], out .. "/" .. name .. "_glow.png") end
 end
 mosaic("mosaic_split", TB, 3, 930, true)
 

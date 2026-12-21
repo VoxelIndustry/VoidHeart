@@ -42,7 +42,10 @@
   ],
   "textures": {
     "down": "voidheart:block/palatine/carved_6",
-    "down_glow": "voidheart:block/palatine/carved_6_glow",
+    "down_glow": {
+      "force_translucent": true,
+      "sprite": "voidheart:block/palatine/carved_6_glow"
+    },
     "particle": "voidheart:block/palatine/dressed_1"
   }
 }
