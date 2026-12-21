@@ -62,6 +62,8 @@ class AtelierGalleryTest
                     int back = Integer.signum(first.z1() - first.z0()) * 3;
                     var walker = new UnderwayWalker(canvas, first.x0(), PLATFORM_FLOOR + 1, first.z0() - back);
                     assertThat(walker.reaches(last.x1(), PLATFORM_FLOOR + 1, last.z1())).as("seed %d region %d %d", seed, rx, rz).isTrue();
+                    var armour = new FrameWalker(canvas, first.x0(), PLATFORM_FLOOR + 1, first.z0() - back);
+                    assertThat(armour.reaches(last.x1(), PLATFORM_FLOOR + 1, last.z1())).as("seed %d region %d %d in a Void Armor", seed, rx, rz).isTrue();
                     int middle = (AtelierPlan.MOUTH_X0 + AtelierPlan.MOUTH_X1) / 2;
                     assertThat(site.planX(last.x1(), last.z1())).isEqualTo(middle);
                     assertThat(site.planZ(last.x1(), last.z1())).isEqualTo(AtelierPlan.LENGTH);

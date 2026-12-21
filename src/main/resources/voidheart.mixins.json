@@ -77,6 +77,7 @@
     "MixinAvatarVoidArmor",
     "MixinPlayerVoidArmor",
     "MixinPlayerFirmament",
+    "MixinPlayerBackPortal",
     "MixinPlayerWallPassage",
     "MixinServerLevelWorldgenEntityId",
     "MixinServerPlayerGameModeColumns",

@@ -64,6 +64,7 @@ public class SecondHeartClientTest implements FabricClientGameTest
                 totemGoesFirst(context, server);
                 dyingViewDarkens(context, server);
                 voidFallReformsOnSafeGround(context, server);
+                walledNetherDeathReformsUnderTheRoof(context, server);
             } finally
             {
                 restoreClient(context, server, saved);
@@ -240,6 +241,46 @@ public class SecondHeartClientTest implements FabricClientGameTest
             expect(Math.abs(player.getY() - FLAT_FEET) < 0.6, "Expected the reform on the last safe ground, at " + player.position());
         });
         waitFor(context, server, HeartRules.SEQUENCE_TICKS, "Expected the sequence to end", minecraft -> SecondHeart.sequence(player(minecraft)) == null);
+    }
+
+    /**
+     * A heart fired with the player walled into the netherrack and no safe ground remembered reforms them on the nearest floor, never on the Nether's
+     * bedrock roof, which is the top of every Nether column.
+     */
+    private static void walledNetherDeathReformsUnderTheRoof(ClientGameTestContext context, TestServerContext server)
+    {
+        server.runCommand("execute as @a run voidheart secondheart grant");
+        // Set from the server, which loads the chunk, where a fill in an unloaded one does nothing
+        server.runOnServer(minecraft ->
+        {
+            var nether = minecraft.getLevel(net.minecraft.world.level.Level.NETHER);
+            for (var pos : net.minecraft.core.BlockPos.betweenClosed(-3, 99, -3, 3, 104, 3))
+                nether.setBlockAndUpdate(pos, pos.getY() == 99 ? net.minecraft.world.level.block.Blocks.NETHERRACK.defaultBlockState()
+                                                               : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        });
+        server.runCommand("execute in minecraft:the_nether run tp @a 0.5 100 0.5");
+        waitFor(context, server, 200, "Expected the player in the Nether",
+                minecraft -> player(minecraft).level().dimension() == net.minecraft.world.level.Level.NETHER && Math.abs(player(minecraft).getY() - 100) < 0.1);
+        server.runOnServer(minecraft ->
+        {
+            SecondHeart.clear();
+            var nether = player(minecraft).level();
+            nether.setBlockAndUpdate(new net.minecraft.core.BlockPos(0, 100, 0), net.minecraft.world.level.block.Blocks.NETHERRACK.defaultBlockState());
+            nether.setBlockAndUpdate(new net.minecraft.core.BlockPos(0, 101, 0), net.minecraft.world.level.block.Blocks.NETHERRACK.defaultBlockState());
+        });
+        server.runCommand("execute as @a run voidheart secondheart fire");
+        waitFor(context, server, HeartRules.SEQUENCE_TICKS, "Expected the reform", minecraft -> SecondHeart.elapsed(player(minecraft), 0) > HeartRules.BURST_TICK);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            expect(player.isAlive(), "Expected the player alive after the reform");
+            expect(player.level().dimension() == net.minecraft.world.level.Level.NETHER, "Expected the reform in the Nether");
+            expect(Math.abs(player.getY() - 100) < 0.1 && Math.abs(player.getX() - 0.5) < 4 && Math.abs(player.getZ() - 0.5) < 4,
+                    "Expected the reform on the floor beside the wall, not the roof, at " + player.position());
+        });
+        context.takeScreenshot("second-heart-nether-reform");
+        waitFor(context, server, HeartRules.SEQUENCE_TICKS, "Expected the sequence to end", minecraft -> SecondHeart.sequence(player(minecraft)) == null);
+        server.runCommand("execute in minecraft:overworld run tp @a " + X + " " + FLAT_FEET + " " + Z);
     }
 
     private static void waitForElapsed(ClientGameTestContext context, TestServerContext server, int ticks)

@@ -364,8 +364,13 @@ public class UnderwayHatchClientTest implements FabricClientGameTest
             for (var change : laid)
             {
                 var state = level.getBlockState(new BlockPos(change.x(), change.y(), change.z()));
-                boolean step = change.part() == HatchOpening.Part.STEP;
-                expect(state.is(step ? VoidHeartBlocks.UNDERWAY_STEEL_STAIRS : VoidHeartBlocks.UNDERWAY_GRATING), "Found " + state + " where the opening lays a " + change.part());
+                boolean laidRight = switch (change.part())
+                {
+                    case AIR -> state.isAir();
+                    case STEP -> state.is(VoidHeartBlocks.UNDERWAY_STEEL_STAIRS);
+                    case LANDING, CAP -> state.is(VoidHeartBlocks.UNDERWAY_GRATING);
+                };
+                expect(laidRight, "Found " + state + " where the opening lays a " + change.part());
             }
             var lower = laid.stream().filter(change -> change.part() == HatchOpening.Part.STEP && change.y() == FLOOR - 1).findFirst().orElseThrow();
             var facing = level.getBlockState(new BlockPos(lower.x(), lower.y(), lower.z())).getValue(StairBlock.FACING);
