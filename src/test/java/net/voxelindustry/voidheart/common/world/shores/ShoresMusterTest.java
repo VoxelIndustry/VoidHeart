@@ -163,6 +163,39 @@ class ShoresMusterTest
         });
     }
 
+    /** Both ends of every carrier's round and every stoker's post before its kiln can be walked to from the camp's gate and back. */
+    @Test
+    void everyCarriersRoundAndStokersPostCanBeWalkedToAndLeft()
+    {
+        forEachMuster((seed, plan, muster) ->
+        {
+            var army = plan.army(muster.dominion());
+            var world = new World(plan, muster.dominion());
+            var walk = new Walk(world, muster);
+            int[] gate = { muster.axis(), muster.floorAt(ShoresMuster.CAMP_START), ShoresMuster.CAMP_START };
+            var there = walk.reach(gate, false);
+            var back = walk.reach(gate, true);
+            var places = new ArrayList<int[]>();
+            for (var carry : army.carries())
+            {
+                places.add(new int[] { carry.store().x(), carry.store().y(), carry.store().z() });
+                places.add(new int[] { carry.kilnX(), carry.kilnY(), carry.kilnZ() });
+            }
+            for (var post : army.posts())
+                if (post.kind() == ShoresArmy.Kind.STOKER)
+                    places.add(new int[] { post.x(), post.y(), post.z() });
+            assertThat(army.carries()).isNotEmpty();
+            for (var place : places)
+            {
+                String where = "seed " + seed + " dominion " + muster.dominion() + " place " + place[0] + "," + place[1] + "," + place[2];
+                int key = walk.key(place[0], place[1], -place[2]);
+                assertThat(key).as(where + " lies in the walked area").isNotNegative();
+                assertThat(there[key]).as(where + " can be walked to").isTrue();
+                assertThat(back[key]).as(where + " can be walked back from").isTrue();
+            }
+        });
+    }
+
     @Test
     void kilnsStandOnBareHearthsUnderTheirChimneys()
     {

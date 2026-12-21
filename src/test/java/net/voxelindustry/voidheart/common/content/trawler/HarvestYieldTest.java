@@ -1,5 +1,6 @@
 package net.voxelindustry.voidheart.common.content.trawler;
 
+import net.voxelindustry.voidheart.common.content.trawler.visitation.VisitationBalance;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonSize;
 import org.junit.jupiter.api.Test;
 import java.util.HashSet;
@@ -96,5 +97,23 @@ class HarvestYieldTest
         assertThat(HarvestYield.warpShards(5, TrawlBalance.warpShardChance(5) - 0.01)).isEqualTo(1);
         for (int depth = 2; depth <= TrawlBalance.MAX_DEPTH; depth++)
             assertThat(TrawlBalance.warpShardChance(depth)).isGreaterThan(TrawlBalance.warpShardChance(depth - 1));
+    }
+
+    @Test
+    void aSlainVisitationHead_swellsKnowledgeAndInsights_butNotTheKernelOrFragments()
+    {
+        for (var size : DungeonSize.values())
+        {
+            for (int depth = 1; depth <= TrawlBalance.MAX_DEPTH; depth++)
+            {
+                var plain = HarvestYield.of(depth, size);
+                var visited = HarvestYield.of(depth, size, true);
+                assertThat(visited.knowledge()).as("depth %s %s", depth, size)
+                        .isCloseTo((int) (plain.knowledge() * (1 + VisitationBalance.HARVEST_SHARE)), within(TrawlBalance.THREAD_KNOWLEDGE));
+                assertThat(visited.insights()).as("depth %s %s", depth, size).isGreaterThan(plain.insights());
+                assertThat(visited.kernels()).isEqualTo(plain.kernels());
+                assertThat(visited.fragments()).isEqualTo(plain.fragments());
+            }
+        }
     }
 }

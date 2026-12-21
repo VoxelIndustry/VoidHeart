@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -101,6 +102,8 @@ public final class HoardContent
 
     private static final SimpleCommandExceptionType NO_COVENANT = new SimpleCommandExceptionType(Component.literal("You are in no covenant"));
 
+    private static final SimpleCommandExceptionType ONE_PLAYER = new SimpleCommandExceptionType(Component.literal("Name exactly one player"));
+
     /** Finds the hoard a review command works on. */
     @FunctionalInterface
     private interface HoardSource
@@ -122,6 +125,8 @@ public final class HoardContent
     public static void registerCommands(LiteralArgumentBuilder<CommandSourceStack> builder, CommandBuildContext registries)
     {
         builder.then(hoardCommands(literal("hoard"), registries, HoardContent::callerHoard)
+                .then(literal("of").then(hoardCommands(argument("player", GameProfileArgument.gameProfile()), registries, HoardContent::playerHoard)
+                        .executes(HoardContent::openOf)))
                 .then(hoardCommands(literal("covenant"), registries, HoardContent::covenantHoard)
                         .then(literal("log").executes(on(HoardContent::covenantHoard, HoardContent::log)))));
     }
@@ -152,6 +157,31 @@ public final class HoardContent
     {
         var player = context.getSource().getPlayerOrException();
         return PocketHoard.get(context.getSource().getServer()).of(player.getUUID());
+    }
+
+    /**
+     * Opens the named player's hoard on the caller's screen, whether that player is online or not.
+     */
+    private static int openOf(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var admin = context.getSource().getPlayerOrException();
+        var profiles = GameProfileArgument.getGameProfiles(context, "player");
+        if (profiles.size() != 1)
+            throw ONE_PLAYER.create();
+        var owner = profiles.iterator().next();
+        HoardMenu.openOf(admin, owner.id(), Component.literal("Hoard of " + owner.name()));
+        return 1;
+    }
+
+    /**
+     * @return the hoard of the named player, online or not
+     */
+    private static PocketHoard.Hoard playerHoard(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var profiles = GameProfileArgument.getGameProfiles(context, "player");
+        if (profiles.size() != 1)
+            throw ONE_PLAYER.create();
+        return PocketHoard.get(context.getSource().getServer()).of(profiles.iterator().next().id());
     }
 
     /**

@@ -1212,8 +1212,15 @@ public class ModelsProvider extends FabricModelProvider
         generator.generateTrimmableArmorSet(firmament.get(net.minecraft.world.item.equipment.ArmorType.HELMET), firmament.get(net.minecraft.world.item.equipment.ArmorType.CHESTPLATE),
                 firmament.get(net.minecraft.world.item.equipment.ArmorType.LEGGINGS), firmament.get(net.minecraft.world.item.equipment.ArmorType.BOOTS), false, java.util.Map.of());
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.SALVAGED_PLATING, ModelTemplates.FLAT_ITEM);
+        // Bound to a death, its tear stands open
+        var backPortal = net.voxelindustry.voidheart.common.content.backportal.BackPortalContent.EMERGENCY_BACK_PORTAL;
+        generator.itemModelOutput.accept(backPortal, net.minecraft.client.data.models.model.ItemModelUtils.conditional(
+                net.minecraft.client.data.models.model.ItemModelUtils.hasComponent(VoidHeartDataComponents.BACK_PORTAL_MARK),
+                net.minecraft.client.data.models.model.ItemModelUtils.plainModel(generator.createFlatItemModel(backPortal, "_bound", ModelTemplates.FLAT_ITEM)),
+                net.minecraft.client.data.models.model.ItemModelUtils.plainModel(generator.createFlatItemModel(backPortal, ModelTemplates.FLAT_ITEM))));
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.BREAKER_FUSE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.underway.UnderwayTools.JAMMING_SPOOL, ModelTemplates.FLAT_ITEM);
+        generator.generateFlatItem(VoidHeartItems.GRAPNEL, ModelTemplates.FLAT_HANDHELD_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_PLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(net.voxelindustry.voidheart.common.content.chthonian.ChthonianContent.CHTHONIAN_UPGRADE_SMITHING_TEMPLATE, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(AbominationContent.TARNISHED_SCUTE, ModelTemplates.FLAT_ITEM);

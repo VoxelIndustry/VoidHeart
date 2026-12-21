@@ -70,7 +70,6 @@ public final class CurseDirector
             case REQUIEM -> new RequiemCurse(seed, duration);
             case NOCTURN -> new NocturnCurse(seed, duration);
             case TABERNACLE -> new TabernacleCurse(seed, duration);
-            case CREED -> new CreedCurse(seed, duration);
             case ALMS -> new AlmsCurse(seed, duration);
             case OMEN -> new OmenCurse(seed, duration);
             case RAPTURE -> new RaptureCurse(seed, duration);

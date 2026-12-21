@@ -10,7 +10,9 @@ import java.util.SplittableRandom;
 /**
  * Where a muster stands its army when the camp generates: Taken before some of every barrack's niches, facing across the hall, two companies drawn up in
  * ranks on the drill yard either side of the road, facing the way to the citadel, each with a standard bearer before its front rank and a novice behind
- * its rear one, a Wreck-engine either side of the road at the yard's seaward edge, and heralds on the seaward wall watching the strand; and the captives its kilns make them of, one to three in each pen. Each is
+ * its rear one, a Wreck-engine either side of the road at the yard's seaward edge, heralds on the seaward wall watching the strand, two or three Taken
+ * carrying a sack or a crate between a barrack's door and a kiln's yard, a Novice before every kiln's mouth to stoke it; and the captives its kilns make
+ * them of, one to three in each pen. Each is
  * drawn an origin by weight. They are placed once and never come back, so a camp fought through stays thinned; the kilns' waves are what replaces them, and
  * each Taken a wave brings is a captive gone from the pens. Pure, so it can be tested without a world.
  */
@@ -41,7 +43,14 @@ public final class ShoresArmy
     /** How many Taken a wave brings with every kiln standing; each broken kiln thins it by a third. */
     public static final int WAVE = 12;
 
+    /** How many of the kilns have a Taken carrying to them from a barrack, at least and at most. */
+    static final int CARRIERS_LEAST = 2, CARRIERS_MOST = 3;
+    /** How far short of a kiln's dome its stoker stands before the mouth, and where a carrier sets its burden down: further out and to one side. */
+    public static final int STOKER_BEFORE = 1;
+    static final int SET_DOWN_BEFORE = 2, SET_DOWN_ASIDE = 2;
+
     private static final long ARMY_SALT    = 0xA2_3170L;
+    private static final long CHORE_SALT   = 0xC4_0E5AL;
     private static final long CAPTIVE_SALT = 0xCA_9714L;
 
     /** Across from the axis, where heralds stand on the seaward wall's walk either side of the gatehouse. */
@@ -58,7 +67,11 @@ public final class ShoresArmy
         /** A Wreck-engine at the drill yard's seaward edge, beside the road, facing down it. */
         ENGINE,
         /** A herald on the seaward wall, watching the strand. */
-        WALL
+        WALL,
+        /** A Taken carrying between a barrack's door, where it stands, and a kiln's yard. */
+        CARRIER,
+        /** A Novice before a kiln's mouth, stoking it. */
+        STOKER
     }
 
     /** One of the army at its post, in world coordinates, feet on the floor. */
@@ -82,8 +95,17 @@ public final class ShoresArmy
         }
     }
 
+    /**
+     * A Taken's round between a barrack and a kiln: its post just inside the barrack's street door, facing into the hall, where it takes up its burden,
+     * and the place in the kiln's yard before the mouth where it sets it down, facing the kiln, in world coordinates. It carries a crate or a sack.
+     */
+    public record Carry(Post store, int kilnX, int kilnY, int kilnZ, float kilnYaw, boolean crate)
+    {
+    }
+
     private final List<Post>    posts    = new ArrayList<>();
     private final List<Captive> captives = new ArrayList<>();
+    private final List<Carry>   carries  = new ArrayList<>();
 
     ShoresArmy(ShoresPlan plan, ShoresMuster muster)
     {
@@ -127,10 +149,82 @@ public final class ShoresArmy
                         false, Kind.WALL));
         }
 
+        chores(new SplittableRandom(plan.seed() ^ CHORE_SALT ^ muster.dominion() * 0x9E37_79B9L), muster);
+
         var held = new SplittableRandom(plan.seed() ^ CAPTIVE_SALT ^ muster.dominion() * 0x9E37_79B9L);
         var pits = muster.pits();
         for (int pit = 0; pit < pits.size(); pit++)
             pen(held, muster.axis(), pits.get(pit), pit);
+    }
+
+    /**
+     * A stoker before every kiln's mouth, and a carrier for two or three of them, each from the nearest barrack door no other carrier stands at. Drawn from a
+     * random of their own after the rest, so the rest stand as they did before there were any.
+     */
+    private void chores(SplittableRandom random, ShoresMuster muster)
+    {
+        var kilns = muster.kilns();
+        for (var kiln : kilns)
+        {
+            int sign = Integer.signum(kiln[0] - muster.axis());
+            posts.add(post(random, kiln[0] - sign * (mouthOff() + STOKER_BEFORE), kiln[1], kiln[2], awayFromRoad(sign), Kind.STOKER));
+        }
+        var order = new ArrayList<Integer>();
+        for (int index = 0; index < kilns.size(); index++)
+            order.add(index);
+        for (int index = order.size() - 1; index > 0; index--)
+            Collections.swap(order, index, random.nextInt(index + 1));
+        int count = Math.min(kilns.size(), CARRIERS_LEAST + random.nextInt(CARRIERS_MOST - CARRIERS_LEAST + 1));
+        var taken = new java.util.HashSet<Integer>();
+        for (int each = 0; each < count; each++)
+        {
+            var kiln = kilns.get(order.get(each));
+            int sign = Integer.signum(kiln[0] - muster.axis());
+            int setX = kiln[0] - sign * (mouthOff() + SET_DOWN_BEFORE);
+            int setZ = kiln[2] + SET_DOWN_ASIDE;
+            int best = -1;
+            int nearest = Integer.MAX_VALUE;
+            var barracks = muster.barracks();
+            for (int index = 0; index < barracks.size(); index++)
+            {
+                if (taken.contains(index))
+                    continue;
+                int[] door = barrackDoor(muster, barracks.get(index));
+                int away = Math.abs(door[0] - setX) + Math.abs(door[2] - setZ) + 4 * Math.abs(door[1] - kiln[1]);
+                if (away < nearest)
+                {
+                    nearest = away;
+                    best = index;
+                }
+            }
+            if (best < 0)
+                break;
+            taken.add(best);
+            int[] door = barrackDoor(muster, barracks.get(best));
+            int doorSign = Integer.signum(door[0] - muster.axis());
+            var store = post(random, door[0], door[1], door[2], awayFromRoad(doorSign), Kind.CARRIER);
+            posts.add(store);
+            carries.add(new Carry(store, setX, kiln[1], setZ, awayFromRoad(sign), random.nextBoolean()));
+        }
+    }
+
+    /** How far from a kiln's hearth toward the road the outside of its dome's mouth lies. */
+    private static int mouthOff()
+    {
+        return ShoresMuster.KILN_MOUTH;
+    }
+
+    /** Just inside a barrack's street door, on its floor. */
+    private static int[] barrackDoor(ShoresMuster muster, int[] barrack)
+    {
+        int sign = Integer.signum(barrack[0] - muster.axis());
+        return new int[] { muster.axis() + sign * (ShoresMuster.LOT_NEAR + 1), barrack[1], barrack[2] };
+    }
+
+    /** Facing away from the road, toward a lot on one side of it: east for a lot east of it. */
+    private static float awayFromRoad(int sign)
+    {
+        return sign > 0 ? 270 : 90;
     }
 
     /**
@@ -169,6 +263,32 @@ public final class ShoresArmy
     public List<Post> posts()
     {
         return Collections.unmodifiableList(posts);
+    }
+
+    /** The middle of each of a muster's two yard companies, in world coordinates: x, feet y, z. */
+    public static List<int[]> companies(ShoresMuster muster)
+    {
+        var yard = muster.terraces().getLast();
+        int middle = (yard.south() + yard.north()) / 2;
+        return List.of(new int[] { muster.axis() - COMPANY_U, yard.level(), -middle }, new int[] { muster.axis() + COMPANY_U, yard.level(), -middle });
+    }
+
+    /** Every carrier's round between its barrack and its kiln. */
+    public List<Carry> carries()
+    {
+        return Collections.unmodifiableList(carries);
+    }
+
+    /** The round of the carrier standing at a post, or null if none does. */
+    public @org.jspecify.annotations.Nullable Carry carry(int x, int y, int z)
+    {
+        for (var carry : carries)
+        {
+            var store = carry.store();
+            if (store.x() == x && store.y() == y && store.z() == z)
+                return carry;
+        }
+        return null;
     }
 
     /** Every captive in the pens, numbered by their place in the list. */

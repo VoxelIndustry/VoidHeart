@@ -35,6 +35,10 @@ public class NoviceModel extends EntityModel<NoviceRenderState>
     private static final float RAISE_OUT = 0.35F;
     private static final float TREMBLE  = 0.06F;
     private static final float ARM_IN   = 0.05F;
+    /** Stoking: both sleeves out toward the kiln's mouth, heaving further in and the robe leaning after them as the fire flares. */
+    private static final float STOKE_REACH = -1.0F;
+    private static final float STOKE_HEAVE = -0.6F;
+    private static final float STOKE_LEAN  = 0.18F;
 
     private final ModelPart head;
     private final ModelPart body;
@@ -94,6 +98,17 @@ public class NoviceModel extends EntityModel<NoviceRenderState>
                 rightArm.zRot = 0;
                 leftArm.xRot = 0;
                 leftArm.zRot = -ARM_IN;
+            }
+            case Novice.STOKING ->
+            {
+                // Furthest in as the fire flares out of the mouth
+                float phase = (state.ageInTicks - Novice.STOKE_FLARE) / Novice.STOKE_EVERY;
+                float heave = 0.5F + 0.5F * Mth.cos(phase * Mth.TWO_PI);
+                rightArm.xRot = STOKE_REACH + STOKE_HEAVE * heave;
+                leftArm.xRot = STOKE_REACH + STOKE_HEAVE * heave;
+                rightArm.zRot = ARM_IN;
+                leftArm.zRot = -ARM_IN;
+                body.xRot += STOKE_LEAN * heave;
             }
             case Novice.CASTING ->
             {

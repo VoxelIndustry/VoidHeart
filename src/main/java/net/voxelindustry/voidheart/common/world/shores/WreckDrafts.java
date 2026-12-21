@@ -65,6 +65,15 @@ final class WreckDrafts
             DungeonMaterial.MARBLE_INLAY, DungeonMaterial.FRESCO, DungeonMaterial.ICON, DungeonMaterial.SEAT, DungeonMaterial.MUSIC_STAND,
             DungeonMaterial.TRUNK, DungeonMaterial.SANDBAG, DungeonMaterial.DRESSING_TABLE, DungeonMaterial.LITTER);
 
+    /** What a moored hall keeps on top: its lights, still lit. */
+    private static final Set<DungeonMaterial> MOORED_KEEPS = mooredKeeps();
+    /** A moored hall is drawn from rooms this wide or wider, as many cells as its room allows up to the most. */
+    private static final int MOORED_ROOM_LEAST  = 6;
+    private static final int MOORED_CELLS_LEAST = 7;
+    private static final int MOORED_CELLS_MOST  = 9;
+    /** How deep under its floor a moored hall's masonry runs before its world's rock. */
+    private static final int MOORED_FOOTING     = 2;
+
     // Corners
     private static final int CORNER_LEAST    = 22;
     private static final int CORNER_MOST     = 28;
@@ -82,6 +91,12 @@ final class WreckDrafts
     private static final Set<DaedalusMaterial> CORNER_DROPS = EnumSet.of(
             DaedalusMaterial.AIR, DaedalusMaterial.OPENING, DaedalusMaterial.BOUND, DaedalusMaterial.WATER, DaedalusMaterial.LAMP,
             DaedalusMaterial.SHRINE_LAMP, DaedalusMaterial.VENT, DaedalusMaterial.CACHE, DaedalusMaterial.HATCH, DaedalusMaterial.SHROUD);
+    /** A moored corner keeps its lamps, still lit. */
+    private static final Set<DaedalusMaterial> MOORED_CORNER_DROPS = EnumSet.of(
+            DaedalusMaterial.AIR, DaedalusMaterial.OPENING, DaedalusMaterial.BOUND, DaedalusMaterial.WATER, DaedalusMaterial.VENT, DaedalusMaterial.CACHE,
+            DaedalusMaterial.HATCH, DaedalusMaterial.SHROUD);
+    private static final int MOORED_CORNER_LEAST = 36;
+    private static final int MOORED_CORNER_MOST  = 44;
 
     // Overworld land
     private static final int LAND_RADIUS_LEAST = 12;
@@ -100,6 +115,12 @@ final class WreckDrafts
     private static final int GARDEN_ACROSS     = 5;
     private static final int GARDEN_ALONG      = 6;
     private static final int TUFT_ONE_IN       = 9;
+    private static final int MOORED_RADIUS_LEAST = 24;
+    private static final int MOORED_RADIUS_MOST  = 28;
+    /** Under a moored piece of land, stone gives way to deepslate this far under its grass. */
+    private static final int DEEPSLATE_UNDER     = 10;
+    private static final float GRAVEL_SHARE      = 0.12F;
+    private static final float TUFF_SHARE        = 0.08F;
     private static final int[][] SIDES = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
 
     private WreckDrafts()
@@ -132,6 +153,36 @@ final class WreckDrafts
 
         /** Whether one side of it is broken open down to the sand. */
         boolean breach();
+
+        /**
+         * What a moored world is made of under its ground, a block this far under its ground's top, torn out of its world with it; 0 for nothing there.
+         *
+         * @param footWest  its footprint's west edge, as it was laid
+         * @param footNorth its footprint's north edge
+         */
+        int stratum(int x, int y, int z, int under, int footWest, int footNorth, long seed);
+
+        /** What a moored world's ground is laid of round what it brought, where the world gave nothing. */
+        int ground();
+    }
+
+    /** A moored world of some kind, sized to about twice a wreck, or null for a Daedalus corner that found no tier worth taking. */
+    static @Nullable Draft moored(ShoresWreck.Kind kind, long seed, SplittableRandom random)
+    {
+        return switch (kind)
+        {
+            case DUNGEON -> mooredHall(random);
+            case DAEDALUS -> mooredCorner(seed, random);
+            case OVERWORLD -> mooredLand(random);
+        };
+    }
+
+    private static Set<DungeonMaterial> mooredKeeps()
+    {
+        var keeps = EnumSet.copyOf(HALL_KEEPS);
+        keeps.addAll(EnumSet.of(DungeonMaterial.LANTERN, DungeonMaterial.GLOW, DungeonMaterial.CAP_GLOW, DungeonMaterial.SCONCE, DungeonMaterial.CANDELABRA,
+                DungeonMaterial.CHANDELIER, DungeonMaterial.FOOTLIGHT, DungeonMaterial.LIMELIGHT, DungeonMaterial.FILL_LIGHT));
+        return keeps;
     }
 
     /** A wreck's draft, or null for a Daedalus corner that found no tier worth taking. */
@@ -168,13 +219,23 @@ final class WreckDrafts
     {
         for (int attempt = 0; ; attempt++)
         {
-            var hall = drawHall(tide, random);
+            var hall = drawHall(tide, false, random);
             if (hall.keptShare() >= HALL_KEPT && hall.stands() || attempt >= HALL_TRIES)
                 return hall;
         }
     }
 
-    private static Hall drawHall(boolean tide, SplittableRandom random)
+    static Hall mooredHall(SplittableRandom random)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            var hall = drawHall(false, true, random);
+            if (hall.keptShare() >= HALL_KEPT && hall.stands() || attempt >= HALL_TRIES)
+                return hall;
+        }
+    }
+
+    private static Hall drawHall(boolean tide, boolean moored, SplittableRandom random)
     {
         var theme = HALL_THEMES.get(random.nextInt(HALL_THEMES.size()));
         var kit = DungeonKit.of(theme);
@@ -189,6 +250,8 @@ final class WreckDrafts
             if (!room.isLeaf())
                 rooms.add(room);
         }
+        if (moored && rooms.stream().anyMatch(room -> room.maxWidth() >= MOORED_ROOM_LEAST))
+            rooms.removeIf(room -> room.maxWidth() < MOORED_ROOM_LEAST);
         int total = rooms.stream().mapToInt(RoomKind::weight).sum();
         int pick = random.nextInt(total);
         var room = rooms.getFirst();
@@ -202,8 +265,14 @@ final class WreckDrafts
             }
         }
         int cap = tide ? HALL_CELLS_TIDE : HALL_CELLS;
-        int width = cells(room.minWidth(), room.maxWidth(), cap, random) * DungeonSize.CELL;
-        int depth = cells(room.minWidth(), room.maxWidth(), cap, random) * DungeonSize.CELL;
+        int least = room.minWidth();
+        if (moored)
+        {
+            cap = MOORED_CELLS_MOST;
+            least = Math.max(least, Math.min(room.maxWidth(), MOORED_CELLS_LEAST));
+        }
+        int width = cells(least, room.maxWidth(), cap, random) * DungeonSize.CELL;
+        int depth = cells(least, room.maxWidth(), cap, random) * DungeonSize.CELL;
         // A single storey would sink out of sight
         int height = cells(Math.max(HALL_LEAST_STOREYS, room.minHeight()), Math.max(HALL_LEAST_STOREYS, room.maxHeight()), HALL_STOREYS, random)
                      * DungeonSize.CELL;
@@ -212,7 +281,7 @@ final class WreckDrafts
         var canvas = new RoomCanvas(width, height, depth, RandomSource.create(roomSeed), blueprint, true);
         room.builder().accept(canvas);
         canvas.finish();
-        return new Hall(theme, canvas);
+        return new Hall(theme, canvas, moored);
     }
 
     private static int cells(int least, int most, int cap, SplittableRandom random)
@@ -222,7 +291,7 @@ final class WreckDrafts
     }
 
     /** A hall of one of the dungeons' themes, drawn whole by its room plan, then sunk level into the sand. */
-    record Hall(DungeonTheme dungeonTheme, RoomCanvas canvas) implements Draft
+    record Hall(DungeonTheme dungeonTheme, RoomCanvas canvas, boolean moored) implements Draft
     {
         @Override
         public ShoresWreck.Kind kind()
@@ -292,7 +361,8 @@ final class WreckDrafts
         @Override
         public IntBinaryOperator lay(ShoresWreck wreck, int footWest, int footNorth, SplittableRandom random, long seed)
         {
-            int floor = lowestLand(wreck, footWest, footNorth, width(), depth()) - SINK_LEAST - random.nextInt(SINK_MOST - SINK_LEAST + 1);
+            int floor = lowestLand(wreck, footWest, footNorth, width(), depth()) - (moored ? 0 : SINK_LEAST + random.nextInt(SINK_MOST - SINK_LEAST + 1));
+            var keeps = moored ? MOORED_KEEPS : HALL_KEEPS;
             for (int y = -1; y <= canvas.h; y++)
             {
                 for (int z = 0; z <= canvas.d; z++)
@@ -300,12 +370,25 @@ final class WreckDrafts
                     for (int x = 0; x <= canvas.w; x++)
                     {
                         short cell = canvas.rawCell(x, y + RoomCanvas.BELOW, z);
-                        if (HALL_KEEPS.contains(DungeonCell.material(cell)))
+                        if (keeps.contains(DungeonCell.material(cell)))
                             wreck.set(footWest + x, floor + y, footNorth + z, cell & ShoresWreck.CODE);
                     }
                 }
             }
             return landBase(wreck);
+        }
+
+        @Override
+        public int stratum(int x, int y, int z, int under, int footWest, int footNorth, long seed)
+        {
+            return DungeonCell.of(under <= MOORED_FOOTING ? DungeonMaterial.WALL
+                                  : ShoresNoise.hash(x, y * 31 + z, seed + 83) < GRAVEL_SHARE ? DungeonMaterial.ROCK_NATIVE : DungeonMaterial.ROCK) & ShoresWreck.CODE;
+        }
+
+        @Override
+        public int ground()
+        {
+            return DungeonCell.of(DungeonMaterial.FLOOR) & ShoresWreck.CODE;
         }
 
         @Override
@@ -331,12 +414,24 @@ final class WreckDrafts
 
     static @Nullable Corner corner(long seed, SplittableRandom random)
     {
+        return corner(seed, random, false);
+    }
+
+    static @Nullable Corner mooredCorner(long seed, SplittableRandom random)
+    {
+        return corner(seed, random, true);
+    }
+
+    private static @Nullable Corner corner(long seed, SplittableRandom random, boolean moored)
+    {
         long districtSeed = seed ^ DAEDALUS_SALT;
+        int least = moored ? MOORED_CORNER_LEAST : CORNER_LEAST;
+        int most = moored ? MOORED_CORNER_MOST : CORNER_MOST;
         for (int attempt = 0; attempt < CORNER_TRIES; attempt++)
         {
             var district = new DistrictPos(random.nextInt(-DISTRICT_REACH, DISTRICT_REACH + 1), random.nextInt(-DISTRICT_REACH, DISTRICT_REACH + 1));
-            int width = random.nextInt(CORNER_LEAST, CORNER_MOST + 1);
-            int depth = random.nextInt(CORNER_LEAST, CORNER_MOST + 1);
+            int width = random.nextInt(least, most + 1);
+            int depth = random.nextInt(least, most + 1);
             int corner = random.nextInt(4);
             int minX = district.originX() + ((corner & 1) == 0 ? 0 : DistrictPos.SIZE - width);
             int minZ = district.originZ() + ((corner & 2) == 0 ? 0 : DistrictPos.SIZE - depth);
@@ -345,7 +440,7 @@ final class WreckDrafts
             DistrictPlans.paint(districtSeed, canvas);
             int tier = tier(canvas, random);
             if (tier >= 0)
-                return new Corner(DaedalusTheme.at(district), canvas, tier);
+                return new Corner(DaedalusTheme.at(district), canvas, tier, moored);
         }
         return null;
     }
@@ -407,7 +502,7 @@ final class WreckDrafts
     }
 
     /** A tier of the corner of a district far off in the Daedalus, its rooms' walls standing without the mass round them, its floor sunk level into the sand. */
-    record Corner(DaedalusTheme daedalusTheme, DaedalusCanvas canvas, int tier) implements Draft
+    record Corner(DaedalusTheme daedalusTheme, DaedalusCanvas canvas, int tier, boolean moored) implements Draft
     {
         @Override
         public ShoresWreck.Kind kind()
@@ -436,8 +531,9 @@ final class WreckDrafts
         @Override
         public IntBinaryOperator lay(ShoresWreck wreck, int footWest, int footNorth, SplittableRandom random, long seed)
         {
-            int floor = lowestLand(wreck, footWest, footNorth, width(), depth()) - SINK_LEAST - random.nextInt(SINK_MOST - SINK_LEAST + 1);
+            int floor = lowestLand(wreck, footWest, footNorth, width(), depth()) - (moored ? 0 : SINK_LEAST + random.nextInt(SINK_MOST - SINK_LEAST + 1));
             int from = DistrictPos.floorY(tier);
+            var drops = moored ? MOORED_CORNER_DROPS : CORNER_DROPS;
             for (int y = -1; y <= CORNER_HEIGHT; y++)
             {
                 for (int z = 0; z < canvas.depth; z++)
@@ -447,7 +543,7 @@ final class WreckDrafts
                         int sourceX = canvas.minX() + x;
                         int sourceZ = canvas.minZ() + z;
                         int material = canvas.raw(sourceX, from + y, sourceZ);
-                        if (material < DaedalusCanvas.PROP_BASE && CORNER_DROPS.contains(DaedalusMaterial.of(material)))
+                        if (material < DaedalusCanvas.PROP_BASE && drops.contains(DaedalusMaterial.of(material)))
                             continue;
                         // The mass the district is carved from stands only as the walls of its rooms, so the corner reads as their ruin
                         if (material == DaedalusMaterial.FILL.ordinal() && y > 0 && !bordersOpen(canvas, sourceX, from + y, sourceZ))
@@ -457,6 +553,28 @@ final class WreckDrafts
                 }
             }
             return landBase(wreck);
+        }
+
+        /** The tiers under the one it brought, their rooms opening in its torn underside. */
+        @Override
+        public int stratum(int x, int y, int z, int under, int footWest, int footNorth, long seed)
+        {
+            int sourceX = canvas.minX() + x - footWest;
+            int sourceZ = canvas.minZ() + z - footNorth;
+            int sourceY = DistrictPos.floorY(tier) - under;
+            if (sourceX < canvas.minX() || sourceX > canvas.maxX() || sourceZ < canvas.minZ() || sourceZ > canvas.maxZ() || sourceY < 0)
+                return DaedalusMaterial.FILL.ordinal();
+            int material = canvas.raw(sourceX, sourceY, sourceZ);
+            if (material >= DaedalusCanvas.PROP_BASE)
+                return 0;
+            var kind = DaedalusMaterial.of(material);
+            return CORNER_DROPS.contains(kind) || kind.isPassable() ? 0 : material;
+        }
+
+        @Override
+        public int ground()
+        {
+            return DaedalusMaterial.FLOOR.ordinal();
         }
 
         @Override
@@ -485,7 +603,14 @@ final class WreckDrafts
         int radius = tide ? LAND_RADIUS_TIDE : random.nextInt(LAND_RADIUS_LEAST, LAND_RADIUS_MOST + 1);
         int across = tide || random.nextBoolean() ? 5 : 7;
         int along = tide || random.nextBoolean() ? 7 : 9;
-        return new Land(radius, random.nextInt(WOODS), across, along, random.nextInt(4), random.nextInt(4), random.nextBoolean());
+        return new Land(radius, random.nextInt(WOODS), across, along, random.nextInt(4), random.nextInt(4), random.nextBoolean(), false);
+    }
+
+    /** A wider piece of land torn off sheer all round, its farmstead's lanterns still lit. */
+    static Land mooredLand(SplittableRandom random)
+    {
+        int radius = random.nextInt(MOORED_RADIUS_LEAST, MOORED_RADIUS_MOST + 1);
+        return new Land(radius, random.nextInt(WOODS), 7, 9, random.nextInt(4), random.nextInt(4), random.nextBoolean(), true);
     }
 
     /**
@@ -497,8 +622,9 @@ final class WreckDrafts
      * @param door the side its door faces, north, east, south or west
      * @param torn the side the land broke off on
      * @param gardenLeft which side of the house its garden lies on
+     * @param moored whether it is a moored world's, torn off sheer all round and lit
      */
-    record Land(int radius, int wood, int across, int along, int door, int torn, boolean gardenLeft) implements Draft
+    record Land(int radius, int wood, int across, int along, int door, int torn, boolean gardenLeft, boolean moored) implements Draft
     {
         @Override
         public ShoresWreck.Kind kind()
@@ -522,6 +648,21 @@ final class WreckDrafts
         public int depth()
         {
             return radius * 2 + 1;
+        }
+
+        @Override
+        public int stratum(int x, int y, int z, int under, int footWest, int footNorth, long seed)
+        {
+            float grain = ShoresNoise.hash(x, y * 31 + z, seed + 89);
+            if (under >= DEEPSLATE_UNDER)
+                return (grain < TUFF_SHARE ? WreckBlock.TUFF : WreckBlock.DEEPSLATE).code();
+            return (grain < GRAVEL_SHARE ? WreckBlock.GRAVEL : WreckBlock.STONE).code();
+        }
+
+        @Override
+        public int ground()
+        {
+            return WreckBlock.GRASS.code();
         }
 
         @Override
@@ -557,8 +698,8 @@ final class WreckDrafts
                         highest = Math.max(highest, wreck.land(middleX + dx, middleZ + dz));
                 }
             }
-            // The flat lies a block over the highest sand under it, so none of it is buried
-            int ground = highest + 1;
+            // The flat lies a block over the highest sand under it, so none of it is buried; a moored world's is the ground it was given
+            int ground = moored ? highest : highest + 1;
 
             int size = width();
             var surface = new int[size * size];
@@ -572,7 +713,7 @@ final class WreckDrafts
                     float dist = (float) Math.sqrt(dx * dx + dz * dz) + (ShoresNoise.smooth(x / 4F, z / 4F, seed + 71) - 0.5F) * LAND_WOBBLE;
                     if (dist > radius)
                         continue;
-                    boolean sheer = dist > flat && dx * SIDES[torn][0] + dz * SIDES[torn][1] > dist * TORN_ARC;
+                    boolean sheer = moored || dist > flat && dx * SIDES[torn][0] + dz * SIDES[torn][1] > dist * TORN_ARC;
                     int top = dist <= flat || sheer ? ground : ground - (int) Math.ceil((dist - flat) * LAND_SLOPE / (radius - flat));
                     surface[(z - footNorth) * size + x - footWest] = top;
                     int land = wreck.land(x, z);
@@ -596,6 +737,8 @@ final class WreckDrafts
             if (!garden(wreck, house, surface, footWest, footNorth, ground))
                 hay(wreck, house, surface, footWest, footNorth, ground);
             tree(wreck, house, surface, footWest, footNorth, ground, random);
+            if (moored)
+                lanterns(wreck, house, surface, footWest, footNorth, ground);
             tufts(wreck, surface, footWest, footNorth, seed);
 
             return (x, z) -> house.under(x, z, 1) ? ground + 1 : Integer.MAX_VALUE;
@@ -657,6 +800,22 @@ final class WreckDrafts
                 }
             }
             return true;
+        }
+
+        /** A lantern on a post at the path's end and one on the floor inside by the door, still lit. */
+        private void lanterns(ShoresWreck wreck, House house, int[] surface, int footWest, int footNorth, int ground)
+        {
+            int x = house.x(across / 2 + 1, -PATH_LENGTH);
+            int z = house.z(across / 2 + 1, -PATH_LENGTH);
+            if (surfaceAt(surface, footWest, footNorth, x, z) == ground && wreck.code(x, ground + 1, z) == 0)
+            {
+                wreck.set(x, ground + 1, z, WreckBlock.FENCE.code());
+                wreck.set(x, ground + 2, z, WreckBlock.LANTERN.code());
+            }
+            int inX = house.x(1, 1);
+            int inZ = house.z(1, 1);
+            if (wreck.code(inX, ground + 1, inZ) == 0)
+                wreck.set(inX, ground + 1, inZ, WreckBlock.LANTERN.code());
         }
 
         private void hay(ShoresWreck wreck, House house, int[] surface, int footWest, int footNorth, int ground)

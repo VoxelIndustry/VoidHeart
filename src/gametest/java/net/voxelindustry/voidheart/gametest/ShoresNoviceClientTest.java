@@ -48,6 +48,7 @@ public class ShoresNoviceClientTest implements FabricClientGameTest
         {
             var server = world.getServer();
             server.runCommand("voidheart shores weep calm 600");
+            server.runCommand("voidheart shores muster drill calm 60");
             server.runCommand("voidheart shores tide low");
             world.getConnection().waitForChunksRender();
             server.runCommand("gamemode spectator @a");

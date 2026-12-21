@@ -53,8 +53,10 @@ public final class Blueprints
     public static final Identifier STASIS_FIELD = Identifier.fromNamespaceAndPath(MODID, "stasis_field");
     /** Learned on first setting foot in the Underway, never from a contraption. */
     public static final Identifier CHTHONIAN_ARMOR = Identifier.fromNamespaceAndPath(MODID, "chthonian_armor");
+    /** Learned on first setting foot in the Underway, never from a contraption. */
+    public static final Identifier EMERGENCY_BACK_PORTAL = Identifier.fromNamespaceAndPath(MODID, "emergency_back_portal");
     public static final Set<Identifier> STUDIED = Set.of(VOID_ARMOR, UNDERWAY_KEY, HOARD_BAG, LOYAL_TOOLS, WORLD_TRAWLER, WIDE_COFFERS, CONTRAVOID_PYLON, HUNGER_BENEATH,
-            IMPURE_REINCARNATION, REVERSE_FIELD_FOLD, CONTRAVOID_CANNON, SIC_MUNDUS, STASIS_FIELD, CHTHONIAN_ARMOR);
+            IMPURE_REINCARNATION, REVERSE_FIELD_FOLD, CONTRAVOID_CANNON, SIC_MUNDUS, STASIS_FIELD, CHTHONIAN_ARMOR, EMERGENCY_BACK_PORTAL);
 
     /** The warp blights, kept for the blessed contraptions still to come: no contraption offers them yet. */
     public static final Identifier WARP_BLIGHT_RAPIER = Identifier.fromNamespaceAndPath(MODID, "warp_blight_rapier");

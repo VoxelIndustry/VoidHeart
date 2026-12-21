@@ -72,4 +72,38 @@ class AnchorDefenceTest
         assertThat(defence.anchorHits()).isEqualTo(TrawlBalance.ANCHOR_HITS);
         assertThat(defence.lull()).isZero();
     }
+
+    @Test
+    void aSwallowedRib_staysDownThroughTheLull_untilItIsRetchedUp()
+    {
+        var defence = new AnchorDefence();
+        int rib = defence.ribFor(3, 0);
+        defence.hit(3, 0);
+        defence.eat(rib);
+        defence.hit(-3, 0);
+        assertThat(defence.eaten()).isEqualTo(1 << rib);
+
+        for (int tick = 0; tick < TrawlBalance.RIB_LULL_TICKS; tick++)
+            defence.tick();
+        assertThat(defence.ribs()).as("the other broken rib grows back").isEqualTo(AnchorDefence.ALL_RIBS & ~(1 << rib));
+        for (int tick = 0; tick < TrawlBalance.RIB_LULL_TICKS * 2; tick++)
+            assertThat(defence.tick()).as("nothing left to grow").isFalse();
+
+        assertThat(defence.retch()).isTrue();
+        assertThat(defence.ribs()).isEqualTo(AnchorDefence.ALL_RIBS);
+        assertThat(defence.eaten()).isZero();
+        assertThat(defence.retch()).as("nothing left to retch").isFalse();
+    }
+
+    @Test
+    void onlyABrokenRib_canBeSwallowed_andSavedSwallowedRibsStayDown()
+    {
+        var defence = new AnchorDefence();
+        defence.eat(0);
+        assertThat(defence.eaten()).as("a standing rib isn't torn off").isZero();
+
+        var saved = new AnchorDefence(AnchorDefence.ALL_RIBS, TrawlBalance.ANCHOR_HITS, 0, 0b0101);
+        assertThat(saved.ribs()).isEqualTo(0b1010);
+        assertThat(saved.eaten()).isEqualTo(0b0101);
+    }
 }

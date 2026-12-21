@@ -121,6 +121,7 @@ public class HoardClientTest implements FabricClientGameTest
             checkInserterThroughFold(context, server);
             checkForbiddenDimensions(context, server);
             checkStrangersTurnedAway(context, server);
+            checkOfflinePlayerHoard(context, server);
             context.getInput().pressKey(InputConstants.KEY_F1);
             aimFrom(context, server, FOLD.getX() + 3.5, FLAT_FEET + 1, FOLD.getZ() - 3.5, FOLD.getX() - 0.5, FLAT_FEET + 0.8, FOLD.getZ() + 0.5, 5);
             context.takeScreenshot("hoard-fold-and-coffer");
@@ -902,6 +903,40 @@ public class HoardClientTest implements FabricClientGameTest
     {
         var covenant = Covenants.of(minecraft, player(minecraft).getUUID()).orElseThrow(() -> new AssertionError("the player is in no covenant"));
         return PocketHoard.get(minecraft).ofCovenant(covenant.id());
+    }
+
+    /**
+     * The hoard command reaches a player who is not online, by a name the server remembers.
+     */
+    private static void checkOfflinePlayerHoard(ClientGameTestContext context, TestServerContext server)
+    {
+        var ghost = UUID.nameUUIDFromBytes("offline-hoard-owner".getBytes());
+        server.runOnServer(minecraft -> {
+            minecraft.services().nameToIdCache().add(new net.minecraft.server.players.NameAndId(ghost, "OfflineOwner"));
+            PocketHoard.get(minecraft).of(ghost).setCoffer(new net.minecraft.core.BlockPos(0, 0, 0), 100);
+        });
+        server.runCommand("execute as @p run voidheart hoard of OfflineOwner fill minecraft:diamond 3");
+        server.runOnServer(minecraft ->
+        {
+            expect(minecraft.getPlayerList().getPlayer(ghost) == null, "the offline owner is online");
+            var held = PocketHoard.get(minecraft).of(ghost).count(DIAMOND);
+            expect(held == 3, "an offline player's hoard holds " + held + " diamonds after the command, expected 3");
+        });
+        // The bare command opens the screen onto that hoard, and a take through it comes out of it
+        server.runCommand("execute as @p run voidheart hoard of OfflineOwner");
+        context.waitFor(minecraft -> minecraft.gui.screen() instanceof HoardScreen, 40);
+        context.runOnClient(minecraft -> ClientPlayNetworking.send(new HoardPayloads.Take(minecraft.player.containerMenu.containerId, HoardPayloads.PERSONAL,
+                DIAMOND, HoardPayloads.Grab.STACK)));
+        context.waitTicks(5);
+        server.runOnServer(minecraft ->
+        {
+            var left = PocketHoard.get(minecraft).of(ghost).count(DIAMOND);
+            expect(left == 0, "the admin's screen left " + left + " diamonds in the offline player's hoard");
+            expect(player(minecraft).containerMenu.getCarried().is(DIAMOND.getItem()), "the admin did not take the diamonds");
+            player(minecraft).containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+        });
+        context.runOnClient(minecraft -> minecraft.player.closeContainer());
+        context.waitTicks(3);
     }
 
     /**

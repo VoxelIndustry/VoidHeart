@@ -45,6 +45,8 @@ final class AltarDraughts
                 "armor_void_intake", "armor_ablative_plating");
         // A veil woven wide enough to part the stone round a frame
         stillness(3_000, "wraith_pall");
+        // A tear folded small enough to carry, kept still until a death opens it
+        stillness(1_500, "emergency_back_portal");
         // What settles void energy into essence is primed with the first thing it settles into
         stillness(4_000, "pit_head");
         // A Greater slate remembers a heavier rune; a Supreme one is cut for what the reactor's research teaches

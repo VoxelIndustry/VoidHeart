@@ -64,6 +64,7 @@ public final class ShoresWreck
     private final Kind      kind;
     private final int       theme;
     private final boolean   tide;
+    private final boolean   moored;
     private final int       minX;
     private final int       minY;
     private final int       minZ;
@@ -76,6 +77,8 @@ public final class ShoresWreck
     private final int[]     low;
     private final int[]     high;
     private final List<int[]> chests = new ArrayList<>();
+    /** Where feet come onto it, which every walk through it starts from, or null to start from any edge of its box. */
+    private int[]           entry;
 
     /**
      * @param theme the dungeon theme or Daedalus theme it was cut from, or the wood of overworld land
@@ -83,9 +86,18 @@ public final class ShoresWreck
      */
     ShoresWreck(Kind kind, int theme, boolean tide, int minX, int minY, int minZ, int sizeX, int sizeY, int sizeZ, int ring, int[] lands)
     {
+        this(kind, theme, tide, false, minX, minY, minZ, sizeX, sizeY, sizeZ, ring, lands);
+    }
+
+    /**
+     * @param moored whether it is a whole world moored offshore rather than washed up: unworn, its lights still lit, its chests the richest
+     */
+    ShoresWreck(Kind kind, int theme, boolean tide, boolean moored, int minX, int minY, int minZ, int sizeX, int sizeY, int sizeZ, int ring, int[] lands)
+    {
         this.kind = kind;
         this.theme = theme;
         this.tide = tide;
+        this.moored = moored;
         this.minX = minX;
         this.minY = minY;
         this.minZ = minZ;
@@ -113,6 +125,29 @@ public final class ShoresWreck
     public boolean tide()
     {
         return tide;
+    }
+
+    /** Whether it is a world moored offshore, unworn and still lit, rather than a wreck washed up. */
+    public boolean moored()
+    {
+        return moored;
+    }
+
+    /** Where feet come onto a moored world, or null for a wreck, which is walked into from any side. */
+    public int[] entry()
+    {
+        return entry == null ? null : entry.clone();
+    }
+
+    void setEntry(int x, int y, int z)
+    {
+        entry = new int[] { x, y, z };
+    }
+
+    /** Forgets the land it was laid on, once its own blocks hold everything feet stand on: a moored world's ground is its own, over the void. */
+    void forgetLand()
+    {
+        java.util.Arrays.fill(lands, NONE);
     }
 
     /** Its chests, each a world x, y and z. */
@@ -338,7 +373,12 @@ public final class ShoresWreck
     {
         var seen = new boolean[cells.length];
         var queue = new ArrayDeque<int[]>();
-        for (int z = minZ; z <= maxZ(); z++)
+        if (entry != null && standsAt(entry[0], entry[1], entry[2]))
+        {
+            seen[index(entry[0], entry[1], entry[2])] = true;
+            queue.add(entry.clone());
+        }
+        for (int z = minZ; z <= maxZ() && entry == null; z++)
         {
             for (int x = minX; x <= maxX(); x++)
             {

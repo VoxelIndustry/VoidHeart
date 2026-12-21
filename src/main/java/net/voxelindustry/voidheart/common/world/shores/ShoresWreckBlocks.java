@@ -31,12 +31,14 @@ import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
  * Turns a wreck's codes into blocks as the chunk writer lays them: a hall in its theme's palette, a Daedalus corner in its district's, overworld land in
- * vanilla blocks of its wood. A dead world's lights are out, so nothing a wreck holds gives light. Its chests take the strand's loot, richer in the tide.
+ * vanilla blocks of its wood. A dead world's lights are out, so nothing a wreck holds gives light, but a world moored offshore is still lit. Its chests take
+ * the strand's loot, richer in the tide and richest in a moored world.
  */
 public final class ShoresWreckBlocks
 {
     public static final ResourceKey<LootTable> LOOT      = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MODID, "chests/shores_wreck"));
     public static final ResourceKey<LootTable> TIDE_LOOT = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MODID, "chests/shores_wreck_tide"));
+    public static final ResourceKey<LootTable> MOORED_LOOT = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(MODID, "chests/shores_moored"));
 
     private static final DungeonTheme[]  DUNGEON_THEMES  = DungeonTheme.values();
     private static final DaedalusTheme[] DAEDALUS_THEMES = DaedalusTheme.values();
@@ -67,7 +69,7 @@ public final class ShoresWreckBlocks
             {
                 chunk.setBlockEntity(entity);
                 if ((code & ShoresWreck.CHEST) != 0 && entity instanceof RandomizableContainerBlockEntity container)
-                    container.setLootTable(wreck.tide() ? TIDE_LOOT : LOOT, seed ^ pos.asLong());
+                    container.setLootTable(wreck.moored() ? MOORED_LOOT : wreck.tide() ? TIDE_LOOT : LOOT, seed ^ pos.asLong());
             }
         }
         if (joins(wreck, code, state))
@@ -107,10 +109,12 @@ public final class ShoresWreckBlocks
                     state = Blocks.DIRT.defaultBlockState();
             }
         }
-        if (state.hasProperty(BlockStateProperties.LIT))
-            state = state.setValue(BlockStateProperties.LIT, false);
         if (state.hasProperty(BlockStateProperties.WATERLOGGED))
             state = state.setValue(BlockStateProperties.WATERLOGGED, false);
+        if (wreck.moored())
+            return state.hasProperty(BlockStateProperties.LIT) ? state.setValue(BlockStateProperties.LIT, true) : state;
+        if (state.hasProperty(BlockStateProperties.LIT))
+            state = state.setValue(BlockStateProperties.LIT, false);
         return state.getLightEmission() > 0 ? Blocks.AIR.defaultBlockState() : state;
     }
 
@@ -158,6 +162,9 @@ public final class ShoresWreckBlocks
             case BOOKSHELF -> Blocks.BOOKSHELF.defaultBlockState();
             case HAY -> Blocks.HAY_BLOCK.defaultBlockState().setValue(BlockStateProperties.AXIS, facing.getAxis());
             case CHEST -> Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, flat);
+            case LANTERN -> Blocks.LANTERN.defaultBlockState();
+            case DEEPSLATE -> Blocks.DEEPSLATE.defaultBlockState();
+            case TUFF -> Blocks.TUFF.defaultBlockState();
         };
     }
 }

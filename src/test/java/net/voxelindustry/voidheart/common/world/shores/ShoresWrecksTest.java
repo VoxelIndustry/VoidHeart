@@ -114,8 +114,18 @@ class ShoresWrecksTest
                     assertThat(ShoresTerrain.surface(plan, x, z)).as("seed %d at %d %d", seed, x, z).isEqualTo(land);
                     for (var structure : plan.structures(dominion))
                     {
-                        if (!(structure instanceof ShoresWrecks))
-                            assertThat(structure.builtSpan(x, z)).as("seed %d at %d %d", seed, x, z).isNull();
+                        if (structure instanceof ShoresWrecks)
+                            continue;
+                        var span = structure.builtSpan(x, z);
+                        // Only a mooring's chain passes over a wreck, high over it
+                        if (structure instanceof ShoresMoorings && span != null)
+                        {
+                            var wreckSpan = wreck.span(x, z);
+                            int top = Math.max(land, wreckSpan == null ? land : wreckSpan[1]);
+                            assertThat(span[0]).as("seed %d at %d %d", seed, x, z).isGreaterThan(top + ShoresMooring.LAND_CLEAR - 1);
+                        }
+                        else
+                            assertThat(span).as("seed %d at %d %d", seed, x, z).isNull();
                     }
                 }
             }

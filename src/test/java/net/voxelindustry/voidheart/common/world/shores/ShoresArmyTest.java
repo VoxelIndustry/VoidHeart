@@ -169,6 +169,69 @@ class ShoresArmyTest
     }
 
     @Test
+    void aNoviceStandsBeforeEveryKilnsMouthFacingIt()
+    {
+        forEachArmy((seed, plan, dominion, army) ->
+        {
+            var muster = plan.muster(dominion);
+            var stokers = army.posts().stream().filter(post -> post.kind() == ShoresArmy.Kind.STOKER).toList();
+            assertThat(stokers).hasSize(ShoresMuster.KILNS);
+            for (var kiln : muster.kilns())
+            {
+                int sign = Integer.signum(kiln[0] - muster.axis());
+                var stoker = stokers.stream().filter(post -> post.z() == kiln[2] && post.y() == kiln[1]
+                                                             && post.x() == kiln[0] - sign * (ShoresMuster.KILN_MOUTH + ShoresArmy.STOKER_BEFORE)).findFirst();
+                assertThat(stoker).as("a stoker before the kiln at %d %d %d, seed %d", kiln[0], kiln[1], kiln[2], seed).isPresent();
+                // Facing away from the road, toward the mouth
+                var facing = net.minecraft.core.Direction.fromYRot(stoker.get().yaw());
+                assertThat(facing.getStepX()).isEqualTo(sign);
+            }
+        });
+    }
+
+    @Test
+    void twoOrThreeCarriersEachWalkFromABarrackDoorOfTheirOwnToAKilnsYard()
+    {
+        forEachArmy((seed, plan, dominion, army) ->
+        {
+            var muster = plan.muster(dominion);
+            var world = new World(plan, dominion);
+            var carries = army.carries();
+            assertThat(carries.size()).as("seed %d dominion %d", seed, dominion).isBetween(ShoresArmy.CARRIERS_LEAST, ShoresArmy.CARRIERS_MOST);
+            var stores = new HashSet<Long>();
+            var kilns = new HashSet<Long>();
+            for (var carry : carries)
+            {
+                var store = carry.store();
+                assertThat(store.kind()).isEqualTo(ShoresArmy.Kind.CARRIER);
+                assertThat(army.posts()).contains(store);
+                assertThat(army.carry(store.x(), store.y(), store.z())).isEqualTo(carry);
+                assertThat(stores.add(((long) store.x() << 32) ^ (store.z() & 0xFFFF_FFFFL))).isTrue();
+                // Just inside a barrack's street door
+                assertThat(muster.barracks().stream().anyMatch(barrack -> barrack[2] == store.z() && barrack[1] == store.y()
+                        && Math.abs(store.x() - muster.axis()) == ShoresMuster.LOT_NEAR + 1 && Integer.signum(barrack[0] - muster.axis()) == Integer.signum(store.x() - muster.axis())))
+                        .as("%s stands inside a barrack's door, seed %d", store, seed).isTrue();
+                // Before a kiln's mouth, to one side, one carrier to a kiln
+                var kiln = muster.kilns().stream().filter(each -> each[1] == carry.kilnY() && Math.abs(each[2] - carry.kilnZ()) == ShoresArmy.SET_DOWN_ASIDE
+                        && each[0] - Integer.signum(each[0] - muster.axis()) * (ShoresMuster.KILN_MOUTH + ShoresArmy.SET_DOWN_BEFORE) == carry.kilnX()).findFirst();
+                assertThat(kiln).as("%s sets down before a kiln, seed %d", carry, seed).isPresent();
+                assertThat(kilns.add(((long) kiln.get()[0] << 32) ^ (kiln.get()[2] & 0xFFFF_FFFFL))).isTrue();
+                int inland = -carry.kilnZ();
+                assertThat(world.solid(carry.kilnX(), carry.kilnY() - 1, inland)).as("floor where %s sets down, seed %d", carry, seed).isTrue();
+                for (int up = 0; up < HEADROOM; up++)
+                    assertThat(world.solid(carry.kilnX(), carry.kilnY() + up, inland)).as("room %d where %s sets down, seed %d", up, carry, seed).isFalse();
+            }
+        });
+    }
+
+    @Test
+    void theYardsDrillNeverStepsOneRankOntoAnother()
+    {
+        assertThat(MusterDrill.PACES).isLessThan(ShoresArmy.RANK_SPACING);
+        assertThat(MusterDrill.PACES).isLessThanOrEqualTo(ShoresArmy.STANDARD_BEFORE);
+    }
+
+    @Test
     void theArmyIsDrawnFromManyWorlds()
     {
         var seen = EnumSet.noneOf(TakenOrigin.class);

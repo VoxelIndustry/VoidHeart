@@ -1,10 +1,13 @@
 package net.voxelindustry.voidheart.common.content.shores.army;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -30,13 +33,20 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The musters' rank and file: one of the people of a taken world, hooded in pale cloth and still wearing its world's gear and arms. It fights in melee
- * whoever it sees, and otherwise keeps to its post or its wave's orders as all the army does ({@link ArmyMob}).
+ * whoever it sees, and otherwise keeps to its post or its wave's orders as all the army does ({@link ArmyMob}). A carrier walks its round between a
+ * barrack and a kiln, taking up its sack or crate at the barrack, setting it down before the kiln's mouth and walking back empty.
  */
 public class Taken extends ArmyMob
 {
     private static final EntityDataAccessor<Byte>    DATA_ORIGIN = SynchedEntityData.defineId(Taken.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> DATA_SECOND = SynchedEntityData.defineId(Taken.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte>    DATA_EMERGE = SynchedEntityData.defineId(Taken.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte>    DATA_BURDEN = SynchedEntityData.defineId(Taken.class, EntityDataSerializers.BYTE);
+
+    /** What it carries in its arms: nothing, a sack or a crate. */
+    public static final byte EMPTY_HANDED = 0, SACK = 1, CRATE = 2;
+    /** How long a carrier stands at either end of its round before it sets off for the other. */
+    public static final int  CARRY_PAUSE  = 60;
 
     /** Standing, rising out of black blood or sinking back into it. */
     private static final byte STANDING = 0, RISING = 1, SINKING = 2;
@@ -47,6 +57,14 @@ public class Taken extends ArmyMob
 
     /** How long it has been rising or sinking, counted on each side from when it sees it start. */
     private int emergeAge;
+
+    // A carrier's round, its post the end it walks to next
+    private @Nullable BlockPos carryStore;
+    private float              storeYaw;
+    private @Nullable BlockPos carryKiln;
+    private float              kilnYaw;
+    private boolean            carriesCrate;
+    private int                waited;
 
     private static final int    EXPERIENCE   = 12;
     private static final double HEALTH       = 60;
@@ -77,6 +95,7 @@ public class Taken extends ArmyMob
         builder.define(DATA_ORIGIN, (byte) 0);
         builder.define(DATA_SECOND, false);
         builder.define(DATA_EMERGE, STANDING);
+        builder.define(DATA_BURDEN, EMPTY_HANDED);
     }
 
     @Override
@@ -119,6 +138,59 @@ public class Taken extends ArmyMob
     {
         entityData.set(DATA_ORIGIN, (byte) origin.ordinal());
         entityData.set(DATA_SECOND, secondWeapon);
+    }
+
+    /** Sets it walking a round between a barrack's door, where it stands now, and a kiln's yard, carrying a crate or a sack from the one to the other. */
+    public void carry(BlockPos store, float storeYaw, BlockPos kiln, float kilnYaw, boolean crate)
+    {
+        carryStore = store.immutable();
+        this.storeYaw = storeYaw;
+        carryKiln = kiln.immutable();
+        this.kilnYaw = kilnYaw;
+        carriesCrate = crate;
+        setChore(Chore.CARRY);
+        setPost(store, storeYaw);
+    }
+
+    /** What it carries in its arms, one of {@link #EMPTY_HANDED}, {@link #SACK} or {@link #CRATE}. */
+    public byte burden()
+    {
+        return entityData.get(DATA_BURDEN);
+    }
+
+    /** The two ends of its round, the barrack's then the kiln's, or null for one that carries nothing. */
+    public BlockPos @Nullable [] round()
+    {
+        return carryStore == null || carryKiln == null ? null : new BlockPos[] { carryStore, carryKiln };
+    }
+
+    @Override
+    protected void customServerAiStep(ServerLevel level)
+    {
+        super.customServerAiStep(level);
+        if (chore() != Chore.CARRY || carryStore == null || carryKiln == null || !isAtPost() || !getNavigation().isDone())
+        {
+            waited = 0;
+            return;
+        }
+        if (++waited < CARRY_PAUSE)
+            return;
+        waited = 0;
+        boolean atKiln = carryKiln.equals(post());
+        if (atKiln)
+        {
+            // Set down before the kiln's mouth, then back empty for another
+            if (burden() != EMPTY_HANDED)
+                level.playSound(null, blockPosition(), carriesCrate ? SoundEvents.WOOD_PLACE : SoundEvents.WOOL_PLACE, SoundSource.HOSTILE, 0.8F, 0.7F);
+            entityData.set(DATA_BURDEN, EMPTY_HANDED);
+            setPost(carryStore, storeYaw);
+        }
+        else
+        {
+            entityData.set(DATA_BURDEN, carriesCrate ? CRATE : SACK);
+            level.playSound(null, blockPosition(), carriesCrate ? SoundEvents.WOOD_HIT : SoundEvents.WOOL_HIT, SoundSource.HOSTILE, 0.8F, 0.7F);
+            setPost(carryKiln, kilnYaw);
+        }
     }
 
     /** Stands it up out of black blood: it can't act until it has risen. */
@@ -209,6 +281,15 @@ public class Taken extends ArmyMob
         output.putBoolean("second_weapon", entityData.get(DATA_SECOND));
         output.putByte("emerge", entityData.get(DATA_EMERGE));
         output.putInt("emerge_age", emergeAge);
+        if (carryStore != null && carryKiln != null)
+        {
+            output.store("carry_store", BlockPos.CODEC, carryStore);
+            output.putFloat("carry_store_yaw", storeYaw);
+            output.store("carry_kiln", BlockPos.CODEC, carryKiln);
+            output.putFloat("carry_kiln_yaw", kilnYaw);
+            output.putBoolean("carry_crate", carriesCrate);
+            output.putByte("burden", entityData.get(DATA_BURDEN));
+        }
     }
 
     @Override
@@ -219,6 +300,12 @@ public class Taken extends ArmyMob
         entityData.set(DATA_SECOND, input.getBooleanOr("second_weapon", false));
         entityData.set(DATA_EMERGE, input.getByteOr("emerge", STANDING));
         emergeAge = input.getIntOr("emerge_age", 0);
+        carryStore = input.read("carry_store", BlockPos.CODEC).orElse(null);
+        storeYaw = input.getFloatOr("carry_store_yaw", 0);
+        carryKiln = input.read("carry_kiln", BlockPos.CODEC).orElse(null);
+        kilnYaw = input.getFloatOr("carry_kiln_yaw", 0);
+        carriesCrate = input.getBooleanOr("carry_crate", false);
+        entityData.set(DATA_BURDEN, input.getByteOr("burden", EMPTY_HANDED));
     }
 
     @Override

@@ -35,7 +35,11 @@ public enum WreckBlock
     BARREL,
     BOOKSHELF,
     HAY,
-    CHEST;
+    CHEST,
+    /** A moored world's, still lit. */
+    LANTERN,
+    DEEPSLATE,
+    TUFF;
 
     private static final WreckBlock[] VALUES     = values();
     private static final Direction[]  DIRECTIONS = Direction.values();

@@ -190,8 +190,11 @@ public final class UnderwayChunkWriter
             case STAIRS_NORTH, STAIRS_EAST, STAIRS_SOUTH, STAIRS_WEST -> materials[material.ordinal()].setValue(StairBlock.WATERLOGGED, isFlooded(canvas, x, y, z));
             case DOOR ->
             {
-                // A door beside it is the other leaf of the same doorway, not the way through
-                boolean alongX = isWayThrough(canvas.get(x - 1, y, z)) || isWayThrough(canvas.get(x + 1, y, z));
+                // A door beside it is the other leaf of the same doorway, not the way through, and it says which way the doorway runs better than the air
+                // beside a leaf, which a leaf at a gallery's corner has on two sides
+                boolean pairAlongX = canvas.get(x - 1, y, z) == UnderwayMaterial.DOOR || canvas.get(x + 1, y, z) == UnderwayMaterial.DOOR;
+                boolean pairAlongZ = canvas.get(x, y, z - 1) == UnderwayMaterial.DOOR || canvas.get(x, y, z + 1) == UnderwayMaterial.DOOR;
+                boolean alongX = pairAlongZ || !pairAlongX && (isWayThrough(canvas.get(x - 1, y, z)) || isWayThrough(canvas.get(x + 1, y, z)));
                 boolean upper = canvas.get(x, y - 1, z) == UnderwayMaterial.DOOR;
                 // The two leaves of a double door hang from its jambs and meet in the middle
                 boolean hingeRight = canvas.get(alongX ? x : x + 1, y, alongX ? z - 1 : z) == UnderwayMaterial.DOOR;
@@ -218,7 +221,8 @@ public final class UnderwayChunkWriter
             }
             case EMBRASURE ->
             {
-                boolean alongX = canvas.get(x - 1, y, z).isOpen() || canvas.get(x + 1, y, z).isOpen();
+                // A guard room's door leaf beside its slit lies in the wall, not on the way the slit looks
+                boolean alongX = isWayThrough(canvas.get(x - 1, y, z)) || isWayThrough(canvas.get(x + 1, y, z));
                 yield materials[material.ordinal()].setValue(UnderwayEmbrasureBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z);
             }
             default -> materials[material.ordinal()];

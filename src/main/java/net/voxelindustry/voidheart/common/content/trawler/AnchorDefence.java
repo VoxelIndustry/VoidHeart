@@ -3,7 +3,8 @@ package net.voxelindustry.voidheart.common.content.trawler;
 /**
  * What stands between a set anchor and the mobs sent against it: four ribs arched over it, one on each side, one cracked away by each hit, then the anchor itself for a
  * few hits more. Left alone for a while, the broken ribs grow back from the floor and stand whole again. The anchor's own hits never come back.
- * Pure, so it is unit tested.
+ * A rib a visitation's glutton tore off and swallowed doesn't grow back until it retches them all up, when they stand at once. Pure, so it is unit
+ * tested.
  */
 public final class AnchorDefence
 {
@@ -22,17 +23,47 @@ public final class AnchorDefence
     private int ribs;
     private int anchorHits;
     private int lull;
+    private int eaten;
 
     public AnchorDefence()
     {
-        this(ALL_RIBS, TrawlBalance.ANCHOR_HITS, 0);
+        this(ALL_RIBS, TrawlBalance.ANCHOR_HITS, 0, 0);
     }
 
     public AnchorDefence(int ribs, int anchorHits, int lull)
     {
-        this.ribs = ribs & ALL_RIBS;
+        this(ribs, anchorHits, lull, 0);
+    }
+
+    public AnchorDefence(int ribs, int anchorHits, int lull, int eaten)
+    {
+        this.eaten = eaten & ALL_RIBS;
+        this.ribs = ribs & ALL_RIBS & ~this.eaten;
         this.anchorHits = Math.clamp(anchorHits, 0, TrawlBalance.ANCHOR_HITS);
         this.lull = Math.clamp(lull, 0, TrawlBalance.RIB_LULL_TICKS);
+    }
+
+    /** @return a bit for each rib swallowed, which stays down until it is retched up */
+    public int eaten()
+    {
+        return eaten;
+    }
+
+    /** Swallows a broken rib, so it doesn't grow back. */
+    public void eat(int rib)
+    {
+        if (rib >= 0 && rib < RIBS && (ribs & 1 << rib) == 0)
+            eaten |= 1 << rib;
+    }
+
+    /** @return whether any swallowed rib came back, standing whole at once */
+    public boolean retch()
+    {
+        if (eaten == 0)
+            return false;
+        ribs |= eaten;
+        eaten = 0;
+        return true;
     }
 
     /** @return a bit for each rib still standing */
@@ -102,14 +133,15 @@ public final class AnchorDefence
         return anchorHits == 0 ? Outcome.ANCHOR_BROKEN : Outcome.ANCHOR_HIT;
     }
 
-    /** @return whether the broken ribs stood whole again on this tick */
+    /** @return whether the broken ribs stood whole again on this tick, those swallowed staying down */
     public boolean tick()
     {
-        if (ribs == ALL_RIBS)
+        int growing = ALL_RIBS & ~eaten;
+        if ((ribs & growing) == growing)
             return false;
         if (++lull < TrawlBalance.RIB_LULL_TICKS)
             return false;
-        ribs = ALL_RIBS;
+        ribs = growing;
         lull = 0;
         return true;
     }

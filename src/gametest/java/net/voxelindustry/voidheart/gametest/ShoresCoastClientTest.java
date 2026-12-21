@@ -6,9 +6,13 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.common.content.glebe.PlaceGrowth;
 import net.voxelindustry.voidheart.common.content.shores.ShoresContent;
 import net.voxelindustry.voidheart.common.world.shores.ShoresBiomeSource;
 import net.voxelindustry.voidheart.common.world.shores.ShoresMuster;
@@ -16,6 +20,7 @@ import net.voxelindustry.voidheart.common.world.shores.ShoresPlan;
 import net.voxelindustry.voidheart.common.world.shores.ShoresTerrain;
 import net.voxelindustry.voidheart.common.world.shores.VoidShores;
 
+import java.util.Arrays;
 import java.util.Set;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
@@ -101,6 +106,13 @@ public class ShoresCoastClientTest implements FabricClientGameTest
         }
     }
 
+    /** Whether a block is one of the far places' wild growths, which sprout on the ground as it is written and aren't the plan's. */
+    private static boolean wildGrowth(BlockState state)
+    {
+        var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return VoidHeart.MODID.equals(id.getNamespace()) && Arrays.stream(PlaceGrowth.values()).anyMatch(growth -> growth.id.equals(id.getPath()));
+    }
+
     /**
      * Every column around the landing stands as high as the plan says, what the pilgrims built on it included.
      */
@@ -115,6 +127,8 @@ public class ShoresCoastClientTest implements FabricClientGameTest
             {
                 int planned = ShoresTerrain.writtenTop(ShoresPlan.of(seed), x, z);
                 int written = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                if (written >= level.getMinY() && wildGrowth(level.getBlockState(new BlockPos(x, written, z))))
+                    written--;
                 boolean empty = written < level.getMinY();
                 if (planned == ShoresTerrain.NONE ? !empty : planned != written)
                 {

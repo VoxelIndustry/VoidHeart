@@ -32,9 +32,9 @@ public final class ShoresArmySpawner
             {
                 case WALL -> VoidHeartEntities.HERALD.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
                 case STANDARD -> VoidHeartEntities.STANDARD.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
-                case NOVICE -> VoidHeartEntities.NOVICE.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+                case NOVICE, STOKER -> VoidHeartEntities.NOVICE.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
                 case ENGINE -> VoidHeartEntities.WRECK_ENGINE.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
-                case BARRACK, YARD -> VoidHeartEntities.TAKEN.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+                case BARRACK, YARD, CARRIER -> VoidHeartEntities.TAKEN.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
             };
             if (mob == null)
                 continue;
@@ -49,6 +49,15 @@ public final class ShoresArmySpawner
             if (mob instanceof Herald herald)
                 herald.serve(dominion);
             mob.setPost(pos, post.yaw());
+            mob.setChore(switch (post.kind())
+            {
+                case YARD, STANDARD, NOVICE -> ArmyMob.Chore.DRILL;
+                case STOKER -> ArmyMob.Chore.STOKE;
+                default -> ArmyMob.Chore.NONE;
+            });
+            var carry = post.kind() == ShoresArmy.Kind.CARRIER ? army.carry(post.x(), post.y(), post.z()) : null;
+            if (carry != null && mob instanceof Taken taken)
+                taken.carry(pos, post.yaw(), new BlockPos(carry.kilnX(), carry.kilnY(), carry.kilnZ()), carry.kilnYaw(), carry.crate());
             region.addFreshEntity(mob);
         }
 
@@ -69,6 +78,40 @@ public final class ShoresArmySpawner
             captive.setOrigin(held.origin());
             captive.hold(dominion, number, new BlockPos(pen[0], pen[1], pen[2]));
             region.addFreshEntity(captive);
+        }
+    }
+
+    /** Stands a border hold's herald on its tower's top and its Taken at its gate's mouths, as the chunks they stand in generate. */
+    static void spawnHold(WorldGenRegion region)
+    {
+        var chunk = region.getCenter();
+        int border = Math.round((chunk.getMiddleBlockX() - ShoresTerrain.WEST) / (float) VoidShores.DOMINION_WIDTH);
+        var hold = ShoresPlan.of(region.getSeed()).hold(border);
+        if (hold == null)
+            return;
+        for (var guard : hold.guards())
+        {
+            if (!guard.inChunk(chunk.x(), chunk.z()))
+                continue;
+            ArmyMob mob = guard.herald()
+                          ? VoidHeartEntities.HERALD.create(region.getLevel(), EntitySpawnReason.STRUCTURE)
+                          : VoidHeartEntities.TAKEN.create(region.getLevel(), EntitySpawnReason.STRUCTURE);
+            if (mob == null)
+                continue;
+            var pos = new BlockPos(guard.x(), guard.y(), guard.z());
+            mob.snapTo(guard.x() + 0.5, guard.y(), guard.z() + 0.5, guard.yaw(), 0);
+            mob.setYHeadRot(guard.yaw());
+            mob.setYBodyRot(guard.yaw());
+            mob.setPersistenceRequired();
+            mob.finalizeSpawn(region, region.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
+            if (mob instanceof Taken taken)
+                taken.setOrigin(guard.origin(), guard.secondWeapon());
+            if (mob instanceof Herald herald)
+                herald.serve(hold.dominion());
+            mob.setPost(pos, guard.yaw());
+            mob.setChore(ArmyMob.Chore.NONE);
+            mob.keepHold(border);
+            region.addFreshEntity(mob);
         }
     }
 

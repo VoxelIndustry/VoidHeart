@@ -56,7 +56,7 @@ public final class ShoresMuster implements ShoresStructure
     /** Ground left clear between a lot and its terrace's edges. */
     static final int        MARGIN        = 3;
     /** The lots either side of the road, across from the axis: a street runs between the kerb and the near edge. */
-    static final int        LOT_NEAR      = KERB + 6;
+    public static final int LOT_NEAR      = KERB + 6;
     static final int        LOT_FAR       = CAMP_HALF - WALL - 3;
 
     // Barracks
@@ -70,6 +70,8 @@ public final class ShoresMuster implements ShoresStructure
     /** The kiln, a bottle narrowing to its chimney, its radius at each height up from its floor; it is hollow a shell's width in, open up its flue. */
     private static final float[] DOME       = { 4.6F, 4.6F, 4.6F, 4.6F, 4.3F, 4.0F, 3.6F, 3.2F, 2.8F, 2.3F, 1.6F, 1.6F, 1.6F, 1.6F };
     private static final float   DOME_SHELL = 1.1F;
+    /** How far from a kiln's hearth toward its yard's gate the outside of its dome's mouth lies. */
+    public static final int      KILN_MOUTH = (int) Math.ceil(DOME[0]);
     static final int             DOME_RUNES = 2;
     public static final int      KILN_HEIGHT = DOME.length;
     /** One stain in this many on a pit's walls, and one rune in {@link ShoresCitadel#BLEED_ONE_IN} bleeding. */
@@ -786,7 +788,7 @@ public final class ShoresMuster implements ShoresStructure
         side(sign, a0, a0, mid, mid, 3, 3, AIR);
 
         int centre = a0 + KILN_YARD / 2;
-        int reach = (int) Math.ceil(DOME[0]);
+        int reach = KILN_MOUTH;
         for (int h = 0; h < DOME.length; h++)
         {
             float radius = DOME[h];
