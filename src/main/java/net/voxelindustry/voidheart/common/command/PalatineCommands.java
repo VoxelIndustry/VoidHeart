@@ -35,7 +35,7 @@ import static net.minecraft.commands.Commands.literal;
 
 /**
  * A way into the palatine halls and out of them for review, into a space of any kind or a hall filled with an interior, before a bundle of conduits, a
- * socket, a sealed door's wicket, a reliquary, a processional's colossus or balcony, a fallen shard or a confluence, and which spaces the player stands in;
+ * socket, a sealed door's wicket, a reliquary, a kneeling place, a processional's colossus or balcony, a fallen shard or a confluence, and which spaces the player stands in;
  * and the halls' breath, where it stands for the player, held at a phase on every client in the halls or let go.
  */
 final class PalatineCommands
@@ -69,6 +69,7 @@ final class PalatineCommands
                 .then(literal("socket").executes(PalatineCommands::socket))
                 .then(literal("door").executes(PalatineCommands::door))
                 .then(literal("reliquary").executes(context -> spot(context, "reliquary", "A reliquary's dais")))
+                .then(literal("kneeling").executes(context -> spot(context, "kneeling", "On the socket of a kneeling place")))
                 .then(literal("colossus").executes(context -> spot(context, "colossus", "Before a colossus of the processional")))
                 .then(literal("balcony").executes(context -> spot(context, "balcony", "On a processional's balcony, facing the Seat")))
                 .then(literal("shard").executes(context -> spot(context, "shard", "Before a fallen shard")))

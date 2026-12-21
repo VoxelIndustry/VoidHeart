@@ -372,7 +372,7 @@ final class VolumePlan
         prepare();
         for (var v : volumes)
         {
-            if (v.floored() && whole.covers(v, HallInterior.MARGIN))
+            if ((v.floored() || v.kind() == Kind.WELL) && whole.covers(v, HallInterior.MARGIN))
                 interior(v, whole);
         }
         for (var hanging : hangings)
@@ -406,7 +406,7 @@ final class VolumePlan
     /** The interior filling a hall of this plan, worked out once, or null if it holds none. */
     private @Nullable HallInterior interior(Volume v, @Nullable VolumePlan whole)
     {
-        if (!v.floored() || HallInterior.kindOf(seed, v) == HallInterior.Kind.PLAIN)
+        if (!v.floored() && v.kind() != Kind.WELL || HallInterior.kindOf(seed, v) == HallInterior.Kind.PLAIN)
             return null;
         var interior = interiors.get(v);
         if (interior == null && !interiors.containsKey(v))
@@ -725,6 +725,9 @@ final class VolumePlan
     /** Whether two flights would cut into each other: a tread, its headroom or the deck under it, or the steps off either end, in the other's. */
     static boolean collide(Stair a, Stair b)
     {
+        // The runs of one descent meet only on the landings between them, as they are laid to
+        if (a.kind().equals(Descent.KIND) && b.kind().equals(Descent.KIND) && a.low().equals(b.low()))
+            return false;
         if (a.x0() - 1 > b.x1() + 1 || b.x0() - 1 > a.x1() + 1 || a.z0() - 1 > b.z1() + 1 || b.z0() - 1 > a.z1() + 1
                 || a.y0() - 1 > b.y0() + b.rise() + 2 || b.y0() - 1 > a.y0() + a.rise() + 2)
             return false;
@@ -1196,14 +1199,22 @@ final class VolumePlan
                     continue;
                 int under = v.y0() - DECK - 1;
                 int surface = Palatine.MIN_Y - 1;
+                // The floor it stands on, if it stands on one rather than on a roof
+                Volume ground = null;
                 for (var other : shells.near(x, z, x, z))
                 {
                     if (other == v)
                         continue;
-                    if (other.covers(x, z) && other.roof() < under)
-                        surface = Math.max(surface, other.roof());
-                    if (other.floored() && other.holds(x, z) && other.y0() - 1 < under && other.y1() >= under && !inOpening(other, x, z, 0))
-                        surface = Math.max(surface, other.y0() - 1);
+                    if (other.covers(x, z) && other.roof() < under && other.roof() > surface)
+                    {
+                        surface = other.roof();
+                        ground = null;
+                    }
+                    if (other.floored() && other.holds(x, z) && other.y0() - 1 < under && other.y1() >= under && !inOpening(other, x, z, 0) && other.y0() - 1 > surface)
+                    {
+                        surface = other.y0() - 1;
+                        ground = other;
+                    }
                 }
                 if (under - surface < 6 || inRift(x, z, surface))
                     continue;
@@ -1213,8 +1224,66 @@ final class VolumePlan
                     continue;
                 piers.add(PlanBox.of(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1, STONE));
                 ornament.deckPier(x, z, surface + 1, under, h, detail);
+                if (ground != null)
+                    kneel(ground, x, z, surface + 1, under);
             }
         }
+    }
+
+    /**
+     * A kneeling place at a pier's foot, if the pier is drawn to hold one and, facing one way or another, its floor is whole round the socket and no
+     * flight that could be laid, interior, colossus or cut takes its room.
+     */
+    private void kneel(Volume ground, int x, int z, int floor, int top)
+    {
+        int first = KneelingPlace.drawn(seed, x, z);
+        if (first < 0)
+            return;
+        int h = PIER / 2;
+        for (int n = 0; n < 4; n++)
+        {
+            var place = new KneelingPlace(x, z, floor, top, (first + n) % 4);
+            if (fits(place, ground, h))
+            {
+                place.lay(seed, h, piers, detail);
+                spots.add(new CellPlan.Spot(place.socketX(), floor, place.socketZ(), "kneeling"));
+                return;
+            }
+        }
+    }
+
+    private boolean fits(KneelingPlace place, Volume ground, int half)
+    {
+        int[] columns = place.ground();
+        for (int cx = columns[0]; cx <= columns[2]; cx++)
+        {
+            for (int cz = columns[1]; cz <= columns[3]; cz++)
+            {
+                if (!floorAt(ground, cx, cz) || inShaft(cx, cz))
+                    return false;
+            }
+        }
+        for (int[] room : place.rooms(half))
+        {
+            if (onConsidered(room) || inInterior(room[0], room[1], room[2], room[3], room[4], room[5]) || onColossus(room[0], room[1], room[2], room[3], room[4], room[5]))
+                return false;
+            for (var cut : cutsNear(room[0], room[2], room[3], room[5]))
+            {
+                if (cut.bottom() <= room[4] && cut.top() >= room[1])
+                    return false;
+            }
+            // No other space's walls or decks stand in it: it lies wholly in the air of every space it meets, on the same floor or under its deck
+            for (var other : shells.near(room[0], room[2], room[3], room[5]))
+            {
+                if (other == ground || other.shellBottom() > room[4] || other.roof() < room[1])
+                    continue;
+                boolean inside = other.holds(room[0], room[2]) && other.holds(room[3], room[5]) && other.y1() >= room[4]
+                        && (!other.floored() || other.y0() == place.floor() || other.y0() - DECK > room[4]);
+                if (!inside)
+                    return false;
+            }
+        }
+        return true;
     }
 
     /** Whether a box takes room any flight laid climbs through, the step before its foot and the one past its top counted. */

@@ -31,7 +31,7 @@ final class HallInterior
 {
     enum Kind
     {
-        PLAIN, CARCERI, HYPOSTYLE, AUDIENCE, WEIGHING, LAMPADARIUM, SLEEPERS, STELES;
+        PLAIN, CARCERI, HYPOSTYLE, AUDIENCE, WEIGHING, LAMPADARIUM, SLEEPERS, STELES, DESCENT;
 
         /** Whether the space's tiers shrink to ledges along its walls round it. */
         boolean ledges()
@@ -42,13 +42,13 @@ final class HallInterior
         /** Whether the space's tiers are still climbed up its walls as a bare one's, the interior joining none of them. */
         boolean keepsTiers()
         {
-            return this == AUDIENCE || this == WEIGHING || this == LAMPADARIUM || this == SLEEPERS || this == STELES;
+            return this == AUDIENCE || this == WEIGHING || this == LAMPADARIUM || this == SLEEPERS || this == STELES || this == DESCENT;
         }
 
         /** How many levels the space must have to stand on, its floor counted, to hold it. */
         int leastLevels()
         {
-            return this == AUDIENCE || this == LAMPADARIUM || this == STELES ? 1 : 2;
+            return this == AUDIENCE || this == LAMPADARIUM || this == STELES || this == DESCENT ? 1 : 2;
         }
     }
 
@@ -98,9 +98,11 @@ final class HallInterior
         this.hall = hall;
     }
 
-    /** Which interior a hall or court holds, from the key and the space alone; only a floored one holds one. */
+    /** Which interior a hall, court or well holds, from the key and the space alone; of the halls and courts only a floored one holds one. */
     static Kind kindOf(long key, Volume v)
     {
+        if (v.kind() == PalatineVolumes.Kind.WELL)
+            return PalatineRandom.unit(PalatineRandom.hash(key, KIND_SALT, v.hash())) < Descent.ODDS ? Kind.DESCENT : Kind.PLAIN;
         if (v.kind() != PalatineVolumes.Kind.HALL && v.kind() != PalatineVolumes.Kind.COURT || !v.floored())
             return Kind.PLAIN;
         double roll = PalatineRandom.unit(PalatineRandom.hash(key, KIND_SALT, v.hash()));
@@ -164,6 +166,7 @@ final class HallInterior
             case LAMPADARIUM -> Lampadarium.plan(site);
             case SLEEPERS -> SleepersCourt.plan(site);
             case STELES -> SteleField.plan(site);
+            case DESCENT -> Descent.plan(site);
             case PLAIN -> null;
         };
     }

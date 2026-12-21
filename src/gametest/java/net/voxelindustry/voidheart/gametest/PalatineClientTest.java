@@ -179,6 +179,7 @@ public class PalatineClientTest implements FabricClientGameTest
                 sealedDoors(context, world, server);
                 processional(context, world, server);
                 reliquary(context, world, server);
+                kneeling(context, world, server);
                 fallenShard(context, world, server);
                 confluence(context, world, server);
 
@@ -820,6 +821,16 @@ public class PalatineClientTest implements FabricClientGameTest
                 expect(glyph != null, "Glyphs should be written on the stele before " + before[0] + " " + before[2]);
                 look(context, server, before, glyph[0], glyph[1] + 6, glyph[2], "palatine-steles-stele");
             }
+            case "descent" ->
+            {
+                var end = spotIn(server, hall, "descent");
+                expect(end != null, "The descent should end on a landing");
+                stoodOn(context, world, server, end, "the descent's last landing");
+                var socket = nearest(server, end, 3, 6, PalatineContent.SOCKET);
+                expect(socket != null, "A socket should be set in the wall over the descent's last landing at " + end[0] + " " + end[1] + " " + end[2]);
+                look(context, server, end, socket[0], socket[1], socket[2], "palatine-descent-socket");
+                look(context, server, end, hall.centreX() + 0.5, end[1] + 70, hall.centreZ() + 0.5, "palatine-descent-climb");
+            }
             case "lampadarium" ->
             {
                 var bridge = spotIn(server, hall, "bridge");
@@ -1411,6 +1422,45 @@ public class PalatineClientTest implements FabricClientGameTest
             look(context, server, dais, cx, dais[1] + 1.2, cz, "palatine-reliquary-case" + suffix);
             double[] foot = { dais[0] - step[0] * 12, dais[1] - Reliquary.STEPS, dais[2] - step[1] * 12 };
             look(context, server, foot, cx, dais[1] + 3, cz, "palatine-reliquary-steps" + suffix);
+        }
+        server.runCommand("effect clear @a");
+    }
+
+    /** On a kneeling place's socket: five cushions kneel round it, and the finned pier stands beyond them; seen from the socket and from outside the ring. */
+    private static void kneeling(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        server.runCommand("execute as @a run voidheart palatine kneeling");
+        context.waitTicks(20);
+        waitForLand(context, world);
+        var socket = feet(server);
+        int cushions = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = player.level();
+            var pos = player.blockPosition();
+            expect(level.getBlockState(pos.below()).is(PalatineContent.SOCKET), "A socket should be set in the floor under " + pos.toShortString());
+            int found = 0;
+            for (int dx = -5; dx <= 5; dx++)
+            {
+                for (int dz = -5; dz <= 5; dz++)
+                {
+                    if (level.getBlockState(pos.offset(dx, 0, dz)).is(PalatineContent.METAL))
+                        found++;
+                }
+            }
+            return found;
+        });
+        expect(cushions == 5, "Five cushions should kneel round the socket, found " + cushions);
+        var pier = nearest(server, socket, 8, 18, PalatineContent.LIGHT);
+        expect(pier != null, "A finned pier should stand near the kneeling place at " + socket[0] + " " + socket[2]);
+        for (boolean lit : new boolean[] { false, true })
+        {
+            if (lit)
+                server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+            String suffix = lit ? "-lit" : "-dark";
+            look(context, server, socket, pier[0], socket[1] + 6, pier[2], "palatine-kneeling-pier" + suffix);
+            double[] outside = { socket[0] + (socket[0] - pier[0]) * 0.8, socket[1], socket[2] + (socket[2] - pier[2]) * 0.8 };
+            look(context, server, outside, socket[0], socket[1], socket[2], "palatine-kneeling-ring" + suffix);
         }
         server.runCommand("effect clear @a");
     }
