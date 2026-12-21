@@ -14,14 +14,16 @@ import net.minecraft.resources.Identifier;
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The halls' far cells, the Seat and the abyss behind them, drawn opaque with the solid terrain. Positions are drawn
- * nearer than they lie so the far plane never cuts them, and the fragment shader writes the depth their true distance
- * gives, the same as the terrain's out to where the land ends, so terrain always stands in front and far masses hide each
- * other in the right order. Both faces are drawn: what is seen of a cell through its open side is its inner face.
+ * The halls' far cells, the Seat and the abyss behind them, drawn opaque with the solid terrain after it. Positions are
+ * projected where they truly lie, through the terrain's own projection with its view bobbing, and the vertex shader holds
+ * their depth to one over their distance, matching the terrain's half the far plane off and never reaching the far end, so
+ * the far plane never cuts them, terrain always stands in front and far masses hide each other in the right order. The
+ * fragment shader never writes depth, so what is hidden fails the depth test before it is shaded. Both faces are drawn:
+ * what is seen of a cell through its open side is its inner face.
  */
 public final class HorizonPipeline
 {
-    /** Position in blocks or units from the mesh's origin with the face, then the light step in red: twelve bytes a vertex. */
+    /** Position in blocks or units from the mesh's origin with the face, then the light step in red and the quad's corner in green and blue: twelve bytes a vertex. */
     public static final VertexFormat VERTEX_FORMAT = VertexFormat.builder(0)
             .addAttribute("Position", GpuFormat.RGBA16_SINT)
             .addAttribute("Color", GpuFormat.RGBA8_UNORM)

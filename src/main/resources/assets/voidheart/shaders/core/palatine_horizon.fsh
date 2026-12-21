@@ -1,14 +1,13 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-#include <minecraft:projection.glsl>
 #include <voidheart:palatine_horizon.glsl>
 #include <voidheart:palatine_breath.glsl>
 
-layout(location = 0) in vec3 viewPos;
 layout(location = 1) in vec3 worldPos;
 layout(location = 2) flat in int face;
 layout(location = 3) in float light;
+layout(location = 4) in vec2 corner;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -32,6 +31,10 @@ const float HORIZON_EDGE = 0.15;
 const float WORLD_TOP = 384.0;
 const float WORLD_BOTTOM = -384.0;
 const float FRAME_FADE = 4096.0;
+// A lit face glows faintly over the whole of it and fully along its edges, about a pixel wide however far off it lies, so the far light reads as
+// lines as the land's does rather than as glowing slabs; a face only a few pixels across is all edge
+const float LIT_FILL = 0.3;
+const float EDGE_PIXELS = 1.0;
 
 // Sunk into the abyss, its murk swallows the glow and whatever stands in it alike, as it fogs the land
 vec3 backdrop(vec3 dir) {
@@ -40,26 +43,22 @@ vec3 backdrop(vec3 dir) {
     return mix(glow, HorizonFog.rgb, HorizonFog.a);
 }
 
-float depthAt(float distance) {
-    vec4 clip = ProjMat * vec4(0.0, 0.0, -distance, 1.0);
-    return clip.z / clip.w;
-}
-
 void main() {
+    // How far from the face's nearest edge, in pixels, taken before anything is discarded
+    vec2 fromEdges = min(corner, 1.0 - corner) / max(fwidth(corner), vec2(1e-6));
+    float edge = 1.0 - smoothstep(0.5 * EDGE_PIXELS, 1.5 * EDGE_PIXELS, min(fromEdges.x, fromEdges.y));
     int kind = int(DrawTurn.z + 0.5);
     vec3 dir = normalize(worldPos);
     if (kind == KIND_BACKDROP) {
         fragColor = vec4(backdrop(dir), 1.0);
-        gl_FragDepth = 0.0;
         return;
     }
 
-    float ahead = -viewPos.z;
     float spherical = length(worldPos);
     float cylindrical = max(length(worldPos.xz), abs(worldPos.y));
     // How far past where the loaded land is wholly fogged: nearer, the land itself is drawn
     float beyond = max(spherical - HorizonReach.y, cylindrical - HorizonReach.z);
-    if (ahead <= 0.0 || beyond < 0.0) {
+    if (beyond < 0.0) {
         discard;
     }
 
@@ -81,13 +80,9 @@ void main() {
     float runOut = kind == KIND_SEAT ? 1.0 : 1.0 - smoothstep(0.0, FRAME_FADE, past);
     // The breath swells the lines as a wave passes, as it does the land's
     float glow = breathGlow(breathPhase(worldPos.xz, HorizonBreath), HorizonBreathShape);
-    color += breathe(LINE * (lines * light * comeIn * runOut), glow, HorizonBreathShape);
+    color += breathe(LINE * (lines * light * mix(LIT_FILL, 1.0, edge) * comeIn * runOut), glow, HorizonBreathShape);
 
     float most = DrawTurn.w > 0.0 ? DrawTurn.w : HorizonHaze.y;
     float haze = min(most, 1.0 - exp(-beyond / HorizonHaze.x));
     fragColor = vec4(mix(mix(color, backdrop(dir), haze), HorizonFog.rgb, HorizonFog.a), 1.0);
-
-    // The terrain's own depth out to the cut, then spread thinner with distance, still falling and never reaching the far end
-    float cut = HorizonReach.w;
-    gl_FragDepth = ahead <= cut ? depthAt(ahead) : depthAt(cut) * cut / ahead;
 }

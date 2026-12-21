@@ -68,17 +68,15 @@ public final class PalatineHorizon
     private static final int QUEUED = 2;
 
     /** Blocks over which the haze thickens past the land, and the most of it; the Seat keeps more of itself. */
-    private static final float HAZE_LENGTH = 2500;
-    private static final float HAZE_MOST = 0.8F;
+    private static final float HAZE_LENGTH = 3200;
+    private static final float HAZE_MOST = 0.6F;
     private static final float SEAT_HAZE = 0.2F;
     /** Blocks past the land over which the lines come in. */
     private static final float LINE_RAMP = 128;
-    /** Everything is drawn within this share of the far plane, the furthest point lying this far off. */
-    private static final float DRAWN_WITHIN = 0.45F;
-    private static final float FURTHEST = 40_000;
-    /** Depth is kept as the terrain's own out to this share of the far plane, past every loaded block. */
-    private static final float DEPTH_KEPT = 0.5F;
-    private static final float BACKDROP_SIZE = 4000;
+    /** The horizon's depth matches the terrain's own this share of the far plane off, past every loaded block, and falls as one over distance from there. */
+    private static final float DEPTH_MATCHED = 0.5F;
+    /** Half the abyss's box round the camera, past the furthest of the Seat, so it lies behind everything. */
+    private static final float BACKDROP_SIZE = 60_000;
 
     private static final int FRAME_UBO_SIZE = new Std140SizeCalculator().putMat4f().putVec4().putVec4().putVec4().putVec4().putVec4().get();
     private static final int DRAW_UBO_SIZE = new Std140SizeCalculator().putVec4().putVec4().get();
@@ -128,7 +126,7 @@ public final class PalatineHorizon
     {
     }
 
-    private record FrameData(Matrix4fc view, float drawn, float sphericalEnd, float cylindricalEnd, float depthKept, float cameraY, Vector4f fog,
+    private record FrameData(Matrix4fc view, float depthMatched, float sphericalEnd, float cylindricalEnd, float cameraY, Vector4f fog,
                              float murk, float[] breath) implements DynamicGpuDataStorage.DynamicGpuData
     {
         @Override
@@ -136,7 +134,7 @@ public final class PalatineHorizon
         {
             Std140Builder.intoBuffer(buffer)
                     .putMat4f(view)
-                    .putVec4(drawn, sphericalEnd, cylindricalEnd, depthKept)
+                    .putVec4(depthMatched, sphericalEnd, cylindricalEnd, 0)
                     .putVec4(HAZE_LENGTH, HAZE_MOST, LINE_RAMP, cameraY)
                     .putVec4(fog.x(), fog.y(), fog.z(), murk)
                     .putVec4(breath[0], breath[1], breath[2], breath[3])
@@ -285,27 +283,34 @@ public final class PalatineHorizon
         frameUbos.endFrame();
         drawUbos.endFrame();
 
-        float drawn = DRAWN_WITHIN * camera.depthFar / FURTHEST;
         double breath = PalatineBreathClient.cameraPhase(cameraX, cameraZ, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
         // Outside the halls, where the horizon is never drawn, a phase midway between two waves keeps everything still
-        frameSlice = frameUbos.writeData(new FrameData(camera.viewRotationMatrix, drawn, sphericalEnd, cylindricalEnd, DEPTH_KEPT * camera.depthFar,
+        frameSlice = frameUbos.writeData(new FrameData(camera.viewRotationMatrix, DEPTH_MATCHED * camera.depthFar, sphericalEnd, cylindricalEnd,
                 (float) cameraY, fog.color, murk, BreathPass.travel(Double.isNaN(breath) ? 0.5 : breath)));
 
         var sides = sidePlanes(camera.projectionMatrix, camera.viewRotationMatrix);
         var drawData = new ArrayList<DrawData>();
         var buffers = new ArrayList<GpuBuffer>();
         var counts = new ArrayList<Integer>();
-        for (var entry : MESHES.entrySet())
+        // Nearest first, so what a nearer cell hides of a further one fails the depth test before it is shaded
+        var inView = new ArrayList<NodePos>();
+        if (!swallowed && !cellsHidden)
         {
-            var node = entry.getKey();
-            var mesh = entry.getValue();
-            float x = (float) (node.minX() - cameraX);
-            float z = (float) (node.minZ() - cameraZ);
             float y0 = (float) (Palatine.MIN_Y - HorizonForm.EXTENT - cameraY);
             float y1 = (float) (Palatine.MAX_Y + 1 + HorizonForm.EXTENT - cameraY);
-            if (swallowed || cellsHidden || !inside(sides, x, y0, z, x + Palatine.PITCH, y1, z + Palatine.PITCH))
-                continue;
-            drawData.add(new DrawData(x, (float) -cameraY, z, 1, 0, 1, 0, 0));
+            for (var node : MESHES.keySet())
+            {
+                float x = (float) (node.minX() - cameraX);
+                float z = (float) (node.minZ() - cameraZ);
+                if (inside(sides, x, y0, z, x + Palatine.PITCH, y1, z + Palatine.PITCH))
+                    inView.add(node);
+            }
+            inView.sort(Comparator.comparingDouble(node -> nearest(node, cameraX, cameraZ)));
+        }
+        for (var node : inView)
+        {
+            var mesh = MESHES.get(node);
+            drawData.add(new DrawData((float) (node.minX() - cameraX), (float) -cameraY, (float) (node.minZ() - cameraZ), 1, 0, 1, 0, 0));
             buffers.add(mesh.vertices());
             counts.add(mesh.quadCount());
             drawnCells++;
@@ -370,9 +375,7 @@ public final class PalatineHorizon
             for (int j = lowJ; j <= highJ; j++)
             {
                 var node = new NodePos(i, j);
-                double nearX = Math.clamp(cameraX, node.minX(), node.maxX() + 1) - cameraX;
-                double nearZ = Math.clamp(cameraZ, node.minZ(), node.maxZ() + 1) - cameraZ;
-                double near = Math.sqrt(nearX * nearX + nearZ * nearZ);
+                double near = nearest(node, cameraX, cameraZ);
                 double farX = Math.max(Math.abs(node.minX() - cameraX), Math.abs(node.maxX() + 1 - cameraX));
                 double farZ = Math.max(Math.abs(node.minZ() - cameraZ), Math.abs(node.maxZ() + 1 - cameraZ));
                 if (near > RADIUS || Math.max(farX, farZ) < landReach)
@@ -381,6 +384,14 @@ public final class PalatineHorizon
             }
         }
         return wanted;
+    }
+
+    /** How far the camera stands from the nearest column of a cell. */
+    private static double nearest(NodePos node, double cameraX, double cameraZ)
+    {
+        double nearX = Math.clamp(cameraX, node.minX(), node.maxX() + 1) - cameraX;
+        double nearZ = Math.clamp(cameraZ, node.minZ(), node.maxZ() + 1) - cameraZ;
+        return Math.sqrt(nearX * nearX + nearZ * nearZ);
     }
 
     private static int scaleFor(double near, @Nullable CellMesh held)
@@ -508,7 +519,7 @@ public final class PalatineHorizon
         }
     }
 
-    /** Four corners a quad, each its position, face and light step, laid out by {@link HorizonPipeline#VERTEX_FORMAT}. */
+    /** Four corners a quad, each its position, face, light step and which corner of the quad it is, laid out by {@link HorizonPipeline#VERTEX_FORMAT}. */
     static ByteBuffer vertices(int[] quads, int quadCount)
     {
         var buffer = MemoryUtil.memAlloc(quadCount * 4 * HorizonPipeline.VERTEX_BYTES);
@@ -523,34 +534,34 @@ public final class PalatineHorizon
             {
                 case 0, 1 ->
                 {
-                    corner(buffer, x0, y0, z0, face, light);
-                    corner(buffer, x1, y0, z0, face, light);
-                    corner(buffer, x1, y0, z1, face, light);
-                    corner(buffer, x0, y0, z1, face, light);
+                    corner(buffer, x0, y0, z0, face, light, 0, 0);
+                    corner(buffer, x1, y0, z0, face, light, 1, 0);
+                    corner(buffer, x1, y0, z1, face, light, 1, 1);
+                    corner(buffer, x0, y0, z1, face, light, 0, 1);
                 }
                 case 2, 3 ->
                 {
-                    corner(buffer, x0, y0, z0, face, light);
-                    corner(buffer, x1, y0, z0, face, light);
-                    corner(buffer, x1, y1, z0, face, light);
-                    corner(buffer, x0, y1, z0, face, light);
+                    corner(buffer, x0, y0, z0, face, light, 0, 0);
+                    corner(buffer, x1, y0, z0, face, light, 1, 0);
+                    corner(buffer, x1, y1, z0, face, light, 1, 1);
+                    corner(buffer, x0, y1, z0, face, light, 0, 1);
                 }
                 default ->
                 {
-                    corner(buffer, x0, y0, z0, face, light);
-                    corner(buffer, x0, y1, z0, face, light);
-                    corner(buffer, x0, y1, z1, face, light);
-                    corner(buffer, x0, y0, z1, face, light);
+                    corner(buffer, x0, y0, z0, face, light, 0, 0);
+                    corner(buffer, x0, y1, z0, face, light, 1, 0);
+                    corner(buffer, x0, y1, z1, face, light, 1, 1);
+                    corner(buffer, x0, y0, z1, face, light, 0, 1);
                 }
             }
         }
         return buffer.flip();
     }
 
-    private static void corner(ByteBuffer buffer, int x, int y, int z, int face, byte light)
+    private static void corner(ByteBuffer buffer, int x, int y, int z, int face, byte light, int u, int v)
     {
         buffer.putShort((short) x).putShort((short) y).putShort((short) z).putShort((short) face);
-        buffer.put(light).put((byte) 0).put((byte) 0).put((byte) -1);
+        buffer.put(light).put((byte) (u * 255)).put((byte) (v * 255)).put((byte) -1);
     }
 
     /** The view's four side planes, left, right, bottom and top, each pointing inward; near and far are left out, since cells lie past the far plane. */

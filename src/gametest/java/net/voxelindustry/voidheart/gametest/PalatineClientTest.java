@@ -1086,6 +1086,12 @@ public class PalatineClientTest implements FabricClientGameTest
         context.waitTicks(2);
         var stats = context.computeOnClient(minecraft -> PalatineHorizon.stats());
         System.out.printf("Palatine horizon: %d cells held, %d drawn with %d quads looking along the void%n", stats.cells(), stats.drawnCells(), stats.drawnQuads());
+        double sweptShown = sweepMillis(context);
+        context.runOnClient(minecraft -> PalatineHorizon.hide(true));
+        double sweptHidden = sweepMillis(context);
+        context.runOnClient(minecraft -> PalatineHorizon.hide(false));
+        System.out.printf("Palatine horizon sweep: %.1f ms a frame shown, %.1f hidden%n", sweptShown, sweptHidden);
+        aimInHalls(context, server, feet, feet[0] + 1000, eye, feet[2]);
         expect(stats.drawnCells() > 20, "Looking along the void should draw far cells, drew " + stats.drawnCells());
         // Along whichever axis the waves of the breath run most, one held so far out, the light it has passed on the way still swelling; then held
         // between two waves
@@ -1140,6 +1146,26 @@ public class PalatineClientTest implements FabricClientGameTest
         look(context, server, feet, feet[0] + 1000, eye, feet[2] + 1000, "palatine-horizon-across-far");
         fps = context.computeOnClient(minecraft -> minecraft.getFps());
         System.out.printf("Palatine horizon performance: %d fps at %d view chunks%n", fps, VIEW_CHUNKS);
+    }
+
+    /** Frames over which the camera is swept once round, level, while the horizon's cost is timed. */
+    private static final int SWEEP_FRAMES = 60;
+
+    /** The wall time of a frame while the camera turns once round, level: the virtual clock runs as fast as the frames are drawn. */
+    private static double sweepMillis(ClientGameTestContext context)
+    {
+        long start = System.nanoTime();
+        for (int frame = 0; frame < SWEEP_FRAMES; frame++)
+        {
+            float yaw = frame * 360F / SWEEP_FRAMES;
+            context.runOnClient(minecraft ->
+            {
+                minecraft.player.setYRot(yaw);
+                minecraft.player.setXRot(0);
+            });
+            context.waitTicks(1);
+        }
+        return (System.nanoTime() - start) / 1e6 / SWEEP_FRAMES;
     }
 
     private static boolean clearAround(long key, int x, int y, int z, int room)

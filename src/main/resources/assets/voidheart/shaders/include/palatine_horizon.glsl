@@ -4,8 +4,8 @@
 layout(std140) uniform HorizonFrame {
     // The camera's turn, as the terrain's model view
     mat4 HorizonView;
-    // x: how much nearer than they lie positions are drawn, y: where the land is wholly fogged spherically, z: and cylindrically,
-    // w: how far depth is kept as the terrain's own before it is spread out over the rest of the way
+    // x: how far off the terrain's own depth is matched, the horizon's falling from there as one over its distance; y: where the land is wholly
+    // fogged spherically, z: and cylindrically; w: unused
     vec4 HorizonReach;
     // x: blocks over which the haze thickens, y: the most of it, z: blocks over which the lines come in past the land, w: the camera's height
     vec4 HorizonHaze;
