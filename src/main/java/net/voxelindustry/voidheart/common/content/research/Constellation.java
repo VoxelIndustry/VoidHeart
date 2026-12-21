@@ -32,6 +32,9 @@ public final class Constellation implements Comparable<Constellation>
     public static final Constellation CRYSTALLOGRAPHY = builtIn("crystallography");
     public static final Constellation GLEBE           = builtIn("glebe");
 
+    /** What a research standing over the eye belongs to, which is no constellation: never laid out as an island nor named on the map. */
+    public static final Constellation NONE            = builtIn("none");
+
     /** The mod's own, in the order the map lays them out. */
     public static final List<Constellation> BUILT_IN = List.of(RITES, ARTIFICES, ARCHIVE, TRAVEL, DEITIES, RUNES, ABOMINATIONS, CRYSTALLOGRAPHY, GLEBE);
 
@@ -71,6 +74,12 @@ public final class Constellation implements Comparable<Constellation>
     public Identifier id()
     {
         return id;
+    }
+
+    /** Whether this is a constellation at all, rather than {@link #NONE}. */
+    public boolean isNamed()
+    {
+        return this != NONE;
     }
 
     public boolean isBuiltIn()

@@ -137,7 +137,34 @@ class ResearchTreeDataTest
     @Test
     void tree_everyConstellationHasResearch()
     {
-        assertThat(TREE.values().stream().map(Research::constellation).distinct()).containsExactlyInAnyOrderElementsOf(Constellation.BUILT_IN);
+        assertThat(TREE.values().stream().map(Research::constellation).filter(Constellation::isNamed).distinct())
+                .containsExactlyInAnyOrderElementsOf(Constellation.BUILT_IN);
+    }
+
+    @Test
+    void threshold_standsAloneOverTheEyeOnceTheShoresAreReached()
+    {
+        var thresholds = ResearchPage.thresholds(TREE);
+        assertThat(thresholds).containsOnlyKeys(id("rubicon"));
+        var threshold = thresholds.get(id("rubicon"));
+        assertThat(threshold.constellation()).isEqualTo(Constellation.NONE);
+        assertThat(threshold.requires()).as("nothing on the map leads to it").isEmpty();
+        assertThat(threshold.blueprint()).contains(net.voxelindustry.voidheart.common.content.blight.Blueprints.RUBICON);
+        assertThat(net.voxelindustry.voidheart.common.content.blight.Blueprints.STUDIED).contains(threshold.blueprint().orElseThrow());
+        assertThat(threshold.hiddenUntil()).containsExactly(id("the_shores"));
+        // Only what stands over the eye is in no constellation
+        TREE.forEach((id, research) -> assertThat(research.constellation() == Constellation.NONE).as("constellation of %s", id)
+                .isEqualTo(research.page() == ResearchPage.THRESHOLD));
+    }
+
+    @Test
+    void starFace_onlyOpensOnceTheThresholdIsFinished()
+    {
+        assertThat(ResearchPage.starOpen(TREE, List.of(id("the_shores")))).isFalse();
+        assertThat(ResearchPage.starOpen(TREE, List.of(id("the_shores"), id("rubicon")))).isTrue();
+        // What lies on the star's face hangs from the threshold or from itself, so nothing there shows before the star can be turned to
+        var star = ResearchPage.laidOut(TREE, ResearchPage.STAR);
+        star.forEach((id, research) -> assertThat(research.requires().isEmpty() && research.hiddenUntil().isEmpty()).as("root %s", id).isFalse());
     }
 
     @Test

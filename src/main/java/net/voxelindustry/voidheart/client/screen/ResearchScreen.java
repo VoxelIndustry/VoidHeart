@@ -55,6 +55,7 @@ import net.voxelindustry.voidheart.common.content.research.KnowledgeRepositoryMe
 import net.voxelindustry.voidheart.common.content.research.Offering;
 import net.voxelindustry.voidheart.common.content.research.RecipeSheet;
 import net.voxelindustry.voidheart.common.content.research.Research;
+import net.voxelindustry.voidheart.common.content.research.ResearchPage;
 import net.voxelindustry.voidheart.common.content.rune.Glyph;
 import net.voxelindustry.voidheart.common.content.rune.Litanies;
 import net.voxelindustry.voidheart.common.content.rune.RuneContent;
@@ -67,7 +68,9 @@ import org.joml.Vector2i;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -198,6 +201,10 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private static final int        PAN_SLOP = 3;
     /** How far one notch of the wheel pans the map. */
     private static final int        PAN_STEP = 24;
+    /** How far the crown in the star has formed before anything on its face is finished. */
+    private static final float      CROWN_START = 0.4F;
+    /** How long the map takes to come up out of the dark after turning over to another face. */
+    private static final long       TURN_MILLIS = 650;
 
     enum NodeState
     {
@@ -258,9 +265,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private ResearchInsightButton     insightButton;
     private List<Identifier>          frontier = List.of();
 
-    /** Where the map was panned to, kept for the next time the screen opens. */
-    private static double              panX;
-    private static double              panY;
+    /** The face the repository was last turned to, and where each face's map was panned to, kept for the next time the screen opens. */
+    private static ResearchPage                    face = ResearchPage.EYE;
+    private static final Map<ResearchPage, double[]> PANS = new EnumMap<>(ResearchPage.class);
+    /** When the map last turned over to another face, which it comes up out of the dark from; -1 before it ever did. */
+    private long                       turnedAt = -1;
+    /** Which face each baked dark was painted for, so the old one only fades out over a map of the same face. */
+    private final Map<Identifier, ResearchPage> bakedFor = new HashMap<>();
 
     private Identifier                 voidCurrent = VOID_A;
     private Identifier                 voidPrevious = VOID_B;
@@ -416,7 +427,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         int rim = Math.clamp((int) (width * 0.045F), RIM_MIN, RIM_MAX);
         left = rim;
         right = width - rim;
-        map = new ResearchMapView(font, tree, left, right, height, seed(), panX, panY);
+        // A face that can no longer be turned to, such as the star in a mate's repository who has not opened it, gives way to the eye. The face last turned
+        // to is kept, since the tree read may only be a mate's or not yet answered, and the map turns back to it once it can
+        map = mapOf(face == ResearchPage.STAR && !starOpen() ? ResearchPage.EYE : face);
 
         hasPrevious = false;
         bakeSlab();
@@ -584,7 +597,77 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private void bake(Identifier target)
     {
         var depths = map.depths();
-        ResearchVoid.bakeDepths(minecraft, target, depths.minX(), depths.minY(), depths.width(), depths.height(), map.lights(), seed());
+        ResearchVoid.bakeDepths(minecraft, target, depths.minX(), depths.minY(), depths.width(), depths.height(), map.lights(), seed(), map.tone());
+        bakedFor.put(target, map.page());
+    }
+
+    private ResearchMapView mapOf(ResearchPage page)
+    {
+        var pan = PANS.getOrDefault(page, new double[2]);
+        return new ResearchMapView(font, tree, page, left, right, height, seed(), pan[0], pan[1]);
+    }
+
+    /** Whether the star's face can be turned to: whatever stands over the eye is finished, in the tree shown. */
+    public boolean starOpen()
+    {
+        var thresholds = ResearchPage.thresholds(tree);
+        return !thresholds.isEmpty() && thresholds.entrySet().stream().allMatch(entry -> stateOf(entry.getKey(), entry.getValue()) == NodeState.DONE);
+    }
+
+    /** The face a research is found on. */
+    private ResearchPage faceOf(Identifier research)
+    {
+        var found = tree.get(research);
+        return found == null ? ResearchPage.EYE : found.page().face();
+    }
+
+    /** Whether a research can be shown, turning the map over to its face first when it lies on the other one. */
+    private boolean bringFace(Identifier research)
+    {
+        var target = faceOf(research);
+        if (target == map.page())
+            return true;
+        if (target == ResearchPage.STAR && !starOpen())
+            return false;
+        turnTo(target, false);
+        return true;
+    }
+
+    /**
+     * Turns the map over onto another face: the eye's islands or the star's. What was chosen on the other face is let go, and the new face comes up out of
+     * the dark, its own dark painted afresh.
+     *
+     * @param looked whether the player turned it, by looking into the eye or away from the star, which plays its sound
+     */
+    private void turnTo(ResearchPage page, boolean looked)
+    {
+        if (page == map.page())
+            return;
+        rememberPan();
+        face = page;
+        map = mapOf(page);
+        hasPrevious = false;
+        bake(voidCurrent);
+        bakeSlab();
+        if (selected != null && !map.shows(selected))
+            selected = null;
+        lastClicked = null;
+        fedOpen = false;
+        discoveriesOpen = false;
+        turnedAt = Util.getMillis();
+        map.startle(turnedAt);
+        rebuildFrontier();
+        if (looked)
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(page == ResearchPage.STAR ? SoundEvents.AMETHYST_BLOCK_RESONATE : SoundEvents.SCULK_CLICKING,
+                    page == ResearchPage.STAR ? 0.6F : 1.4F));
+    }
+
+    /** How far the crown in the star has formed: a little from the start, the rest as the star's face is finished. */
+    private float crownFormed()
+    {
+        var star = ResearchPage.laidOut(tree, ResearchPage.STAR);
+        long done = star.keySet().stream().filter(snapshot.completed()::contains).count();
+        return CROWN_START + (1 - CROWN_START) * (star.isEmpty() ? 0 : done / (float) star.size());
     }
 
     private void send(Action.Kind kind, Identifier research)
@@ -692,6 +775,16 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
         boolean quiet = visiting() || seenVisiting;
         seenVisiting = visiting();
+        // A face that can no longer be turned to gives way to the eye, as a mate's tree swaps in for one's own, without forgetting the face last turned to,
+        // which the map turns back to once the tree read can show it again
+        if (map.page() == ResearchPage.STAR && !starOpen())
+        {
+            var kept = face;
+            turnTo(ResearchPage.EYE, false);
+            face = kept;
+        }
+        else if (face == ResearchPage.STAR && map.page() == ResearchPage.EYE && starOpen())
+            turnTo(ResearchPage.STAR, false);
         if (quiet)
         {
             rebuildFrontier();
@@ -772,6 +865,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private void rebuildFrontier()
     {
         frontier = tree.entrySet().stream()
+                .filter(entry -> map.shows(entry.getKey()))
                 .filter(entry -> stateOf(entry.getKey(), entry.getValue()) == NodeState.REVEALED || stateOf(entry.getKey(), entry.getValue()) == NodeState.UNKNOWN)
                 .sorted(Comparator.<Map.Entry<Identifier, Research>>comparingInt(entry -> stateOf(entry.getKey(), entry.getValue()) == NodeState.REVEALED ? 0 : 1)
                         .thenComparingDouble(entry -> -snapshot.progress().getOrDefault(entry.getKey(), 0D) / snapshot.knowledgeCost(entry.getKey(), entry.getValue()))
@@ -780,7 +874,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 .map(Map.Entry::getKey)
                 .toList();
 
-        if (selected != null && (!tree.containsKey(selected) || stateOf(selected, tree.get(selected)) == NodeState.HIDDEN))
+        if (selected != null && (!tree.containsKey(selected) || stateOf(selected, tree.get(selected)) == NodeState.HIDDEN || !map.shows(selected)))
             selected = null;
     }
 
@@ -925,6 +1019,23 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
                 .append(insightCount(price));
     }
 
+    /** Whether the cursor is on an eye that can be looked into, or a star that can be looked away from, with nothing over it. */
+    private boolean eyeHovered(double mouseX, double mouseY)
+    {
+        return !modal() && starOpen() && map.overEye(mouseX, mouseY) && !overTablet(mouseX, mouseY) && !underCard(mouseX, mouseY);
+    }
+
+    /** Just after turning over, the hole is still dark, and the new face comes up out of it. */
+    private void extractTurn(GuiGraphicsExtractor graphics)
+    {
+        if (turnedAt < 0)
+            return;
+        float t = (Util.getMillis() - turnedAt) / (float) TURN_MILLIS;
+        if (t >= 1)
+            return;
+        graphics.fill(left, 0, right, height, ARGB.color((int) (255 * (1 - t) * (1 - t)), map.tone().deep()));
+    }
+
     static void tablet(GuiGraphicsExtractor graphics, Bounds bounds)
     {
         graphics.fill(bounds.x(), bounds.y(), bounds.x() + bounds.width(), bounds.y() + bounds.height(), TABLET_COLOR);
@@ -938,6 +1049,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         open();
 
         map.extractDepths(graphics, voidCurrent, 0xFFFFFFFF);
+        if (hasPrevious && bakedFor.get(voidPrevious) != map.page())
+            hasPrevious = false;
         if (hasPrevious)
         {
             float fade = (Util.getMillis() - bakedAt) / (float) FADE_MILLIS;
@@ -948,7 +1061,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         }
 
         float fullness = snapshot.cap() > 0 ? (float) Math.min(1, shownKnowledge() / snapshot.cap()) : 0;
-        map.extract(graphics, mouseX, mouseY, voidCurrent, height, fullness, !starving(), canRefine(), selected, modal() ? null : hoveredNode(mouseX, mouseY));
+        map.extract(graphics, mouseX, mouseY, voidCurrent, height, fullness, !starving(), canRefine(), selected, modal() ? null : hoveredNode(mouseX, mouseY),
+                starOpen(), eyeHovered(mouseX, mouseY), crownFormed());
+        extractTurn(graphics);
         // The card is drawn over all of this, after the widgets, so what it covers is not lit by a cursor that is on the card
         if (underCard(mouseX, mouseY))
         {
@@ -2103,7 +2218,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         var lines = layout.lines();
         int spaced = layout.spaced();
         int unlocksAt = layout.unlocksAt();
-        int sigilSpace = ResearchMapView.SIGIL_SIZE + ResearchMapView.SIGIL_GAP;
+        int sigilSpace = research.constellation().isNamed() ? ResearchMapView.SIGIL_SIZE + ResearchMapView.SIGIL_GAP : 0;
         int constellationColor = 0xFF000000 | ConstellationLook.of(research.constellation()).rgb();
         // What is scrolled out of the tablet is cut at its edge, and only what is wholly shown answers the cursor
         var shown = new Bounds(x, y + PAD, boxWidth, view);
@@ -2189,7 +2304,7 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         int nameColor = unknown ? MUTED_COLOR : state == NodeState.DONE ? KNOWN_COLOR : state == NodeState.ACTIVE ? ACTIVE_COLOR : FRONTIER_COLOR;
         font.split(unknown && !named(research) ? Component.translatable("voidheart.research.unread") : Component.translatable(Research.nameKey(selected)), inner)
                 .forEach(line -> lines.add(new Line(line, nameColor)));
-        int sigilSpace = ResearchMapView.SIGIL_SIZE + ResearchMapView.SIGIL_GAP;
+        int sigilSpace = research.constellation().isNamed() ? ResearchMapView.SIGIL_SIZE + ResearchMapView.SIGIL_GAP : 0;
         int constellationColor = 0xFF000000 | ConstellationLook.of(research.constellation()).rgb();
         font.split(Component.translatable(research.constellation().nameKey()), inner - sigilSpace).forEach(line -> lines.add(new Line(line, constellationColor)));
         int spaced = lines.size();
@@ -2557,6 +2672,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
         else if (insightButton.visible && mouseX >= insightButton.getX() && mouseX < insightButton.getX() + insightButton.getWidth() && mouseY >= insightButton.getY()
                  && mouseY < insightButton.getY() + insightButton.getHeight())
             extractInsightTooltip(graphics, mouseX, mouseY);
+        else if (eyeHovered(mouseX, mouseY))
+            wrappedTooltip(graphics, font, List.of(Component.translatable(map.page() == ResearchPage.EYE ? "voidheart.research.page.to_star" : "voidheart.research.page.to_eye")),
+                    mouseX, mouseY);
     }
 
     /**
@@ -2801,6 +2919,13 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             return super.mouseClicked(event, doubleClick) || true;
         }
 
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && eyeHovered(event.x(), event.y()))
+        {
+            selected = null;
+            turnTo(map.page() == ResearchPage.EYE ? ResearchPage.STAR : ResearchPage.EYE, true);
+            return true;
+        }
+
         var node = map.nodeAt(event.x(), event.y());
         if (node.isPresent())
         {
@@ -2870,14 +2995,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     /** Lets the map rest where it does when first opened, for tests that pan it. */
     public static void resetPan()
     {
-        panX = 0;
-        panY = 0;
+        PANS.clear();
+    }
+
+    /** Turns the repository back to the eye's face for the next time it opens, for tests that start from it. */
+    public static void resetFace()
+    {
+        face = ResearchPage.EYE;
     }
 
     private void rememberPan()
     {
-        panX = map.panX();
-        panY = map.panY();
+        PANS.put(map.page(), new double[] { map.panX(), map.panY() });
     }
 
     /** Brings what was just chosen into view, for a choice made where the map was not looked at, from the keyboard or a link. */
@@ -2885,6 +3014,9 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     {
         // A name being written on the covenant is not thrown away by a reveal that comes in meanwhile
         if (research != null && covenantName.visible)
+            return;
+        // A research on a face that cannot be turned to yet is never chosen
+        if (research != null && !bringFace(research))
             return;
         selected = research;
         if (research != null)
@@ -3131,6 +3263,18 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     public int[] eyePosition()
     {
         return new int[] { map.eyeX(), map.eyeY() };
+    }
+
+    /** The face the map is turned to, for tests. */
+    public ResearchPage face()
+    {
+        return map.page();
+    }
+
+    /** Whether the map shows a research on the face it is turned to, for tests. */
+    public boolean showsOnFace(Identifier id)
+    {
+        return map.shows(id);
     }
 
     public int[] actionPosition()
@@ -3447,7 +3591,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             var state = stateOf(id, research);
             if (state == NodeState.HIDDEN)
                 return;
-            shownConstellations.add(research.constellation());
+            if (research.constellation().isNamed())
+                shownConstellations.add(research.constellation());
             boolean unknown = state == NodeState.UNKNOWN;
             if (!unknown || named(research))
                 entries.add(new ResearchSearch.Entry(ResearchSearch.Kind.RESEARCH, id, Component.translatable(Research.nameKey(id)).getString(),
@@ -3508,8 +3653,11 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
             case RESEARCH -> showOnMap(entry.id());
             case CONSTELLATION ->
             {
+                var constellation = constellationOf(entry.id());
+                tree.entrySet().stream().filter(found -> found.getValue().constellation() == constellation).map(Map.Entry::getKey).sorted().findFirst()
+                        .ifPresent(this::bringFace);
                 selected = null;
-                map.revealConstellation(constellationOf(entry.id()));
+                map.revealConstellation(constellation);
                 rememberPan();
             }
         }
@@ -3617,7 +3765,8 @@ public class ResearchScreen extends AbstractContainerScreen<KnowledgeRepositoryM
     private void moveSelection(int by)
     {
         var order = new ArrayList<Identifier>();
-        snapshot.active().ifPresent(order::add);
+        // Stepping keeps to the face shown, as the frontier does, rather than turning the map over to what runs on the other one
+        snapshot.active().filter(map::shows).ifPresent(order::add);
         order.addAll(frontier);
         if (order.isEmpty())
             return;

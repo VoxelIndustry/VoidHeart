@@ -13,6 +13,7 @@ import net.voxelindustry.voidheart.client.screen.ResearchScreen.NodeState;
 import net.voxelindustry.voidheart.common.content.research.Constellation;
 import net.voxelindustry.voidheart.common.content.research.GoldenPath;
 import net.voxelindustry.voidheart.common.content.research.Research;
+import net.voxelindustry.voidheart.common.content.research.ResearchPage;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,11 +23,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
 
 import static net.voxelindustry.voidheart.VoidHeart.MODID;
 
 /**
- * The hole in the slab: an eye that opens as knowledge fills, islands of research around it, and the dark between them.
+ * The hole in the slab: an eye that opens as knowledge fills, islands of research around it, and the dark between them. Over the eye stands the threshold,
+ * and once it is finished the eye turns the map over onto the star's face, where a violet star stands in the eye's place, see {@link StarView}.
  * <p>
  * The map keeps its size on every screen. Where the screen is too small for it, it pans under the slab; where it is larger, the dark simply goes on.
  */
@@ -156,9 +159,22 @@ final class ResearchMapView
     {
     }
 
+    /** What is laid out for one face of one tree in one frame, kept so that turning between faces never settles a map again. */
+    private record Laid(Map<Identifier, Research> tree, ResearchMapPlan.Frame frame, ResearchMapPlan plan, Map<Identifier, ResearchMapPlan.Spot> thresholds)
+    {
+    }
+
+    /** How the eye shows that it can be looked into: its iris turns the star's violet and its brackets show once the cursor is on it. */
+    private static final int EYE_OPEN_RGB = 0xB58CF2;
+
     private final Font                      font;
+    /** What this face shows: its islands, and on the eye's face the thresholds over the eye. */
     private final Map<Identifier, Research> tree;
+    private final ResearchPage              page;
     private final ResearchMapPlan           plan;
+    /** Where each research shown is, the plan's and the thresholds'. */
+    private final Map<Identifier, ResearchMapPlan.Spot> nodes;
+    private final StarView                  star = new StarView();
     private ResearchMapPlan.Bounds          depths;
     private int[]                           rangeX;
     private int[]                           rangeY;
@@ -183,33 +199,37 @@ final class ResearchMapView
     private final int                       height;
     private long                            startledAt = -1;
 
-    private static Map<Identifier, Research> lastTree;
-    private static ResearchMapPlan.Frame     lastFrame;
-    private static ResearchMapPlan           lastPlan;
+    private static final Map<ResearchPage, Laid> LAID = new java.util.EnumMap<>(ResearchPage.class);
 
     /**
-     * The plan laid out last time for this tree and frame, which holds until a data pack changes the tree, so that the screen does not settle the whole map
-     * again each time it opens. Kept here rather than in the planner, which stays pure. Only for the render thread.
+     * The plan laid out last time for this face's tree and frame, which holds until a data pack changes the tree, so that the screen does not settle the
+     * whole map again each time it opens or turns. Kept here rather than in the planner, which stays pure. Only for the render thread.
      */
-    private static ResearchMapPlan cachedPlan(Map<Identifier, Research> tree, ResearchMapPlan.Frame frame)
+    private static Laid laid(ResearchPage page, Map<Identifier, Research> islands, Map<Identifier, Research> thresholds, ResearchMapPlan.Frame frame)
     {
-        if (lastPlan == null || !frame.equals(lastFrame) || !tree.equals(lastTree))
+        var last = LAID.get(page);
+        if (last == null || !frame.equals(last.frame()) || !islands.equals(last.tree()) || !last.thresholds().keySet().equals(thresholds.keySet()))
         {
-            lastPlan = ResearchMapPlan.plan(tree, frame);
-            lastTree = Map.copyOf(tree);
-            lastFrame = frame;
+            var plan = ResearchMapPlan.plan(islands, frame);
+            last = new Laid(Map.copyOf(islands), frame, plan, Map.copyOf(ThresholdPlace.place(List.copyOf(thresholds.keySet()), plan, frame)));
+            LAID.put(page, last);
         }
-        return lastPlan;
+        return last;
     }
 
     /**
      * @param panX how far the eye was panned from where it rests, carried over from the last time the map was shown
      * @param panY likewise
      */
-    ResearchMapView(Font font, Map<Identifier, Research> tree, int left, int right, int height, long seed, double panX, double panY)
+    ResearchMapView(Font font, Map<Identifier, Research> wholeTree, ResearchPage page, int left, int right, int height, long seed, double panX, double panY)
     {
         this.font = font;
-        this.tree = tree;
+        this.page = page.face();
+        var islands = ResearchPage.laidOut(wholeTree, this.page);
+        var thresholds = this.page == ResearchPage.EYE ? ResearchPage.thresholds(wholeTree) : Map.<Identifier, Research>of();
+        var shown = new TreeMap<>(islands);
+        shown.putAll(thresholds);
+        this.tree = shown;
         this.left = left;
         this.right = right;
         this.height = height;
@@ -217,14 +237,21 @@ final class ResearchMapView
         this.eyeScale = EYE_SCALE;
 
         var nameWidths = new HashMap<Constellation, Integer>();
-        for (var constellation : constellations(tree))
+        for (var constellation : constellations(islands))
             nameWidths.put(constellation, SIGIL_SIZE + SIGIL_GAP + font.width(Component.translatable(constellation.nameKey())));
-        this.plan = cachedPlan(tree,new ResearchMapPlan.Frame(eyeHalfWidth(eyeScale), eyeHalfHeight(eyeScale), NODE_SIZE, nameWidths, NAME_HEIGHT));
-        this.paths = plan.links();
-        this.maw = new MawView(tree, plan.nodes(), seed);
+        var frame = new ResearchMapPlan.Frame(eyeHalfWidth(eyeScale), eyeHalfHeight(eyeScale), NODE_SIZE, nameWidths, NAME_HEIGHT);
+        var laid = laid(this.page, islands, thresholds, frame);
+        this.plan = laid.plan();
+        var placed = new HashMap<>(plan.nodes());
+        placed.putAll(laid.thresholds());
+        this.nodes = Map.copyOf(placed);
+        var routes = new ArrayList<>(plan.links());
+        laid.thresholds().forEach((id, spot) -> routes.add(ThresholdPlace.root(id, spot, frame)));
+        this.paths = List.copyOf(routes);
+        this.maw = new MawView(tree, nodes, seed);
 
         fit(panX, panY);
-        var bounds = plan.bounds();
+        var bounds = covered();
 
         var random = new Random(seed);
         for (int i = 0; i < WATCHERS * 12 && watchers.size() < WATCHERS; i++)
@@ -232,7 +259,7 @@ final class ResearchMapView
             int x = depths.minX() + 14 + random.nextInt(Math.max(1, depths.width() - 28));
             int y = depths.minY() + 12 + random.nextInt(Math.max(1, depths.height() - 24));
             boolean clear = x < bounds.minX() - WATCHER_CLEAR || x > bounds.maxX() + WATCHER_CLEAR || y < bounds.minY() - WATCHER_CLEAR || y > bounds.maxY() + WATCHER_CLEAR
-                    || plan.nodes().values().stream().allMatch(node -> Math.abs(node.x() - x) > NODE_SIZE + WATCHER_CLEAR || Math.abs(node.y() - y) > NODE_SIZE + WATCHER_CLEAR)
+                    || nodes.values().stream().allMatch(node -> Math.abs(node.x() - x) > NODE_SIZE + WATCHER_CLEAR || Math.abs(node.y() - y) > NODE_SIZE + WATCHER_CLEAR)
                     && Math.abs(x) > eyeHalfWidth(eyeScale) + WATCHER_CLEAR * 2;
             if (clear)
                 watchers.add(new Watcher(x, y, random.nextFloat()));
@@ -244,7 +271,7 @@ final class ResearchMapView
      */
     private void fit(double panX, double panY)
     {
-        var bounds = plan.bounds();
+        var bounds = covered();
         var mouth = maw.bounds();
         if (mouth != null)
             bounds = new ResearchMapPlan.Bounds(Math.min(bounds.minX(), mouth.minX()), Math.min(bounds.minY(), mouth.minY()), Math.max(bounds.maxX(), mouth.maxX()),
@@ -269,6 +296,22 @@ final class ResearchMapView
         place(centerX + panX, centerY + panY);
         goalX = eyeX;
         goalY = eyeY;
+    }
+
+    /** What the plan covers, with the thresholds over the eye. */
+    private ResearchMapPlan.Bounds covered()
+    {
+        var bounds = plan.bounds();
+        int half = NODE_SIZE / 2;
+        for (var id : tree.keySet())
+        {
+            if (plan.nodes().containsKey(id))
+                continue;
+            var spot = nodes.get(id);
+            bounds = new ResearchMapPlan.Bounds(Math.min(bounds.minX(), spot.x() - half), Math.min(bounds.minY(), spot.y() - half), Math.max(bounds.maxX(), spot.x() + half),
+                    Math.max(bounds.maxY(), spot.y() + half));
+        }
+        return bounds;
     }
 
     /** Pans again over what the map now covers, once Maw has come further through, keeping where the player had it. */
@@ -317,7 +360,7 @@ final class ResearchMapView
     /** Glides the map until a research is in view, if it is not already. */
     void reveal(Identifier id)
     {
-        var node = plan.nodes().get(id);
+        var node = nodes.get(id);
         if (node != null)
             revealBox(node.x() - NODE_SIZE / 2, node.y() - NODE_SIZE / 2, node.x() + NODE_SIZE / 2, node.y() + NODE_SIZE / 2);
     }
@@ -430,12 +473,29 @@ final class ResearchMapView
 
     int nodeX(Identifier id)
     {
-        return plan.nodes().get(id).x() + originX();
+        return nodes.get(id).x() + originX();
     }
 
     int nodeY(Identifier id)
     {
-        return plan.nodes().get(id).y() + originY();
+        return nodes.get(id).y() + originY();
+    }
+
+    /** Whether this face shows the research, as an island's or over the eye. */
+    boolean shows(Identifier id)
+    {
+        return nodes.containsKey(id);
+    }
+
+    ResearchPage page()
+    {
+        return page;
+    }
+
+    /** Whether the cursor is on the eye, or on the star in its place. */
+    boolean overEye(double mouseX, double mouseY)
+    {
+        return mouseX >= left && mouseX < right && Math.abs(mouseX - originX()) <= SCLERA_W * eyeScale / 2D && Math.abs(mouseY - originY()) <= SCLERA_H * eyeScale / 2D;
     }
 
     /**
@@ -445,13 +505,16 @@ final class ResearchMapView
     {
         var lights = new ArrayList<ResearchVoid.Light>();
         double reach = LIGHT_REACH * 0.5;
-        lights.add(new ResearchVoid.Light(0, 0, reach * 0.9, 0.95, ResearchVoid.LIT_RGB));
+        if (page == ResearchPage.STAR)
+            star.addLight(lights, reach);
+        else
+            lights.add(new ResearchVoid.Light(0, 0, reach * 0.9, 0.95, ResearchVoid.LIT_RGB));
         maw.addLight(lights);
         tree.forEach((id, research) ->
         {
             var state = ResearchScreen.stateOf(id, research);
             if (state != NodeState.HIDDEN)
-                lights.add(new ResearchVoid.Light(plan.nodes().get(id).x(), plan.nodes().get(id).y(), reach * (state == NodeState.UNKNOWN ? 0.42 : 0.62), state == NodeState.UNKNOWN ? 0.34 : 0.62, ConstellationLook.of(research.constellation()).lightRgb()));
+                lights.add(new ResearchVoid.Light(nodes.get(id).x(), nodes.get(id).y(), reach * (state == NodeState.UNKNOWN ? 0.42 : 0.62), state == NodeState.UNKNOWN ? 0.34 : 0.62, ConstellationLook.of(research.constellation()).lightRgb()));
         });
         return lights;
     }
@@ -494,8 +557,19 @@ final class ResearchMapView
         startledAt = at;
     }
 
+    /** The tone the dark behind this face is painted in. */
+    ResearchVoid.Tone tone()
+    {
+        return page == ResearchPage.STAR ? ResearchVoid.STAR_TONE : ResearchVoid.EYE_TONE;
+    }
+
+    /**
+     * @param eyeOpen    whether the eye can be looked into, or the star looked away from
+     * @param eyeHovered whether the cursor is on it meanwhile
+     * @param crown      how far the crown in the star has formed, from 0 to 1
+     */
     void extract(GuiGraphicsExtractor graphics, int mouseX, int mouseY, Identifier background, int screenH,
-                 float fullness, boolean flowing, boolean canRefine, Identifier selected, Identifier hovered)
+                 float fullness, boolean flowing, boolean canRefine, Identifier selected, Identifier hovered, boolean eyeOpen, boolean eyeHovered, float crown)
     {
         long now = Util.getMillis();
         glide(now);
@@ -510,8 +584,16 @@ final class ResearchMapView
         extractEmbers(graphics, now);
         extractSeam(graphics, now);
         links.forEach(link -> extractLink(graphics, link, lineage, running, flowing, now));
-        extractEye(graphics, running, mouseX, mouseY, background, fullness, canRefine, now);
+        if (page == ResearchPage.STAR)
+        {
+            star.extract(graphics, originX(), originY(), fullness, canRefine, startleAt(now), crown, now);
+            extractRoots(graphics, running, originX(), originY(), StarView.CORE_RADIUS, StarView.CORE_RADIUS, 1, 1);
+        }
+        else
+            extractEye(graphics, running, mouseX, mouseY, background, fullness, canRefine, eyeOpen, now);
         extractInsights(graphics, now);
+        if (eyeOpen && eyeHovered)
+            brackets(graphics, originX(), originY(), SCLERA_W * eyeScale / 2 + 2, SCLERA_H * eyeScale / 2 + 2, ResearchScreen.TEXT_COLOR);
         extractNames(graphics, selected, hovered);
         tree.forEach((id, research) -> extractNode(graphics, id, research, now));
         extractShadows(graphics);
@@ -992,7 +1074,19 @@ final class ResearchMapView
     /**
      * Lids are the background itself drawn back over the eye a column at a time, so they cut any curve at no more than a few hundred quads.
      */
-    private void extractEye(GuiGraphicsExtractor graphics, Set<Identifier> running, int mouseX, int mouseY, Identifier background, float fullness, boolean canRefine, long now)
+    /** How startled the eye is now, by a research read or finished or an insight arriving, from 0 to 1. */
+    private float startleAt(long now)
+    {
+        float startle = 0;
+        for (var bloom : blooms)
+            startle = Math.max(startle, 1 - (now - bloom.start()) / (float) (bloom.finished() ? FINISH_MILLIS : BLOOM_MILLIS));
+        if (startledAt >= 0 && now >= startledAt)
+            startle = Math.max(startle, 1 - (now - startledAt) / (float) BLOOM_MILLIS);
+        return Math.clamp(startle, 0, 1);
+    }
+
+    private void extractEye(GuiGraphicsExtractor graphics, Set<Identifier> running, int mouseX, int mouseY, Identifier background, float fullness, boolean canRefine,
+                            boolean eyeOpen, long now)
     {
         int centerX = originX();
         int centerY = originY();
@@ -1006,12 +1100,7 @@ final class ResearchMapView
         if (intoBlink < BLINK_MILLIS)
             blink = Math.abs(intoBlink / (BLINK_MILLIS / 2F) - 1);
 
-        float startle = 0;
-        for (var bloom : blooms)
-            startle = Math.max(startle, 1 - (now - bloom.start()) / (float) (bloom.finished() ? FINISH_MILLIS : BLOOM_MILLIS));
-
-        if (startledAt >= 0 && now >= startledAt)
-            startle = Math.max(startle, 1 - (now - startledAt) / (float) BLOOM_MILLIS);
+        float startle = startleAt(now);
 
         // The upper lid carries the closing, so a hungry eye looks hooded rather than squashed
         float open = Math.clamp(MIN_OPEN + (1 - MIN_OPEN) * fullness + startle * 0.5F, 0, 1);
@@ -1025,7 +1114,8 @@ final class ResearchMapView
         int irisSize = IRIS_SIZE * eyeScale;
         int irisX = centerX + (int) gazeX - irisSize / 2;
         int irisY = centerY + (int) gazeY - irisSize / 2;
-        int irisRgb = ResearchScreen.snapshot.active().isPresent() ? ResearchScreen.ACTIVE_RGB : ResearchScreen.FRONTIER_RGB;
+        // Once it can be looked into, its iris takes the violet of what lies behind it, whatever runs
+        int irisRgb = eyeOpen ? EYE_OPEN_RGB : ResearchScreen.snapshot.active().isPresent() ? ResearchScreen.ACTIVE_RGB : ResearchScreen.FRONTIER_RGB;
         graphics.blit(RenderPipelines.GUI_TEXTURED, SPRITES, irisX, irisY, IRIS_U, EYE_ROW, irisSize, irisSize, IRIS_SIZE, IRIS_SIZE, ATLAS, ATLAS, ARGB.color(255, irisRgb));
 
         int pupilW = Math.max(2, Math.round((2 + 4 * (1 - fullness) + startle * -2) * eyeScale));
@@ -1166,11 +1256,14 @@ final class ResearchMapView
     /** Every constellation a research of the tree is in, the mod's own and any an addon brought. */
     static List<Constellation> constellations(Map<Identifier, Research> tree)
     {
-        return tree.values().stream().map(Research::constellation).distinct().sorted().toList();
+        return tree.values().stream().map(Research::constellation).filter(Constellation::isNamed).distinct().sorted().toList();
     }
 
     static void sigil(GuiGraphicsExtractor graphics, Constellation constellation, int x, int y, int alpha)
     {
+        // What is in no constellation wears no sigil
+        if (!constellation.isNamed())
+            return;
         var look = ConstellationLook.of(constellation);
         if (look.sigil() != null)
             graphics.blit(RenderPipelines.GUI_TEXTURED, look.sigil(), x, y, 0, 0, SIGIL_SIZE, SIGIL_SIZE, SIGIL_SIZE, SIGIL_SIZE, ARGB.color(alpha, look.rgb()));
@@ -1297,13 +1390,18 @@ final class ResearchMapView
 
     static void brackets(GuiGraphicsExtractor graphics, int x, int y, int reach, int color)
     {
+        brackets(graphics, x, y, reach, reach, color);
+    }
+
+    static void brackets(GuiGraphicsExtractor graphics, int x, int y, int reachX, int reachY, int color)
+    {
         int arm = 4;
         for (int sx = -1; sx <= 1; sx += 2)
         {
             for (int sy = -1; sy <= 1; sy += 2)
             {
-                int cornerX = x + sx * reach;
-                int cornerY = y + sy * reach;
+                int cornerX = x + sx * reachX;
+                int cornerY = y + sy * reachY;
                 graphics.fill(Math.min(cornerX, cornerX - sx * arm), cornerY, Math.max(cornerX, cornerX - sx * arm) + 1, cornerY + 1, color);
                 graphics.fill(cornerX, Math.min(cornerY, cornerY - sy * arm), cornerX + 1, Math.max(cornerY, cornerY - sy * arm) + 1, color);
             }

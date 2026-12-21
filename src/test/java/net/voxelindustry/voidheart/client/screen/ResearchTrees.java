@@ -40,6 +40,7 @@ final class ResearchTrees
     {
     }
 
+    /** The shipped tree as the eye's face lays it out. */
     static TreeMap<Identifier, Research> shipped()
     {
         var tree = new TreeMap<Identifier, Research>();
@@ -56,7 +57,8 @@ final class ResearchTrees
         {
             throw new UncheckedIOException(e);
         }
-        return tree;
+        // Only the islands round the eye are planned: what stands over the eye and what lies on the star's face are laid out apart
+        return new TreeMap<>(net.voxelindustry.voidheart.common.content.research.ResearchPage.laidOut(tree, net.voxelindustry.voidheart.common.content.research.ResearchPage.EYE));
     }
 
     /**
