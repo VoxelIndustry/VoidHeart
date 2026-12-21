@@ -9,6 +9,8 @@
     "MixinServerLevelStillAir",
     "MixinLightEngineAllicium",
     "MixinLevelChunkKnittingWalls",
+    "MixinLevelChunkPalatineLiquids",
+    "MixinBucketItemPalatine",
     "MixinLevelChunkGlebeShade",
     "MixinBlockStateKnittedDrops",
     "MixinAbstractArrowVoidArmor",

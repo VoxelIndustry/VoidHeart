@@ -52,6 +52,14 @@ import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 
 import org.jspecify.annotations.Nullable;
 
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.core.Direction;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -154,6 +162,7 @@ public class PalatineClientTest implements FabricClientGameTest
                 gallery(context, world, server);
                 server.runOnServer(PalatineClientTest::checkChunkMatchesThePlan);
                 knitting(context, server);
+                liquids(context, world, server);
                 horizon(context, world, server);
                 hall(context, world, server);
                 interiors(context, world, server);
@@ -276,6 +285,104 @@ public class PalatineClientTest implements FabricClientGameTest
         aimFrom(context, server, cx, origin.getY(), cz - 16, cx, cy, cz, 10);
         context.takeScreenshot("palatine-sample-night");
         freezeTime(server, "noon");
+    }
+
+    /** Ticks a poured bucket, a liquid set down or broken ice is given to show what the halls make of it. */
+    private static final int LIQUID_TICKS = 10;
+
+    /** Half the side of the platform laid in the halls' air for the liquids to be tried on. */
+    private static final int PLATFORM = 3;
+
+    /**
+     * On a platform laid in the halls' air, in survival, the player put back where they stood after: a bucket of water and one of lava aimed at it by hand are both refused and kept full, nothing
+     * poured, on the server or the client; water set down there is drained and a waterlogged stair dried; ice broken leaves no water.
+     */
+    private static void liquids(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        var start = feet(server);
+        var floor = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = (ServerLevel) player.level();
+            long key = Palatine.key(level.getSeed());
+            var node = NodePos.containing(player.getBlockX(), player.getBlockZ());
+            for (int offset = 24; offset <= Palatine.PITCH; offset += 8)
+            {
+                int x = node.centreX() + offset;
+                int z = node.centreZ() - offset;
+                for (int y = 120; y < Palatine.MAX_Y - LOOKOUT_ROOM; y += 4)
+                {
+                    if (!clearAround(key, x, y, z, LOOKOUT_ROOM))
+                        continue;
+                    for (int dx = -PLATFORM; dx <= PLATFORM; dx++)
+                    {
+                        for (int dz = -PLATFORM; dz <= PLATFORM; dz++)
+                            level.setBlockAndUpdate(new BlockPos(x + dx, y - 1, z + dz), PalatineContent.STONE.defaultBlockState());
+                    }
+                    return new BlockPos(x, y - 1, z);
+                }
+            }
+            throw new AssertionError("The halls round " + node + " should have room in the air for a platform");
+        });
+        var above = floor.above();
+        server.runCommand("execute in " + VoidPalatine.WORLD_KEY.identifier() + " run tp @a "
+                + aimedPose(floor.getX() + 0.5, above.getY(), floor.getZ() - 2.5, floor.getX() + 0.5, above.getY(), floor.getZ() + 0.5));
+        context.waitTicks(20);
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        server.runCommand("gamemode survival @a");
+        for (var bucket : List.of(Items.WATER_BUCKET, Items.LAVA_BUCKET))
+        {
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                player.getInventory().setItem(0, new ItemStack(bucket));
+                player.getInventory().setSelectedSlot(0);
+            });
+            waitForClient(context, 20, "The player should hold " + bucket + ", aiming at the floor's top", minecraft ->
+                    minecraft.player.getMainHandItem().is(bucket) && minecraft.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+                    && hit.getBlockPos().equals(floor) && hit.getDirection() == Direction.UP);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+            context.waitTicks(LIQUID_TICKS);
+            server.runOnServer(minecraft ->
+            {
+                var player = player(minecraft);
+                var poured = player.level().getBlockState(above);
+                expect(poured.isAir(), bucket + " should not pour in the halls, found " + poured);
+                expect(player.getMainHandItem().is(bucket), bucket + " should be kept full, holds " + player.getMainHandItem());
+            });
+            boolean pouredOnClient = context.computeOnClient(minecraft -> !minecraft.level.getBlockState(above).isAir());
+            expect(!pouredOnClient, bucket + " should not show poured on the client");
+        }
+
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = player.level();
+            level.setBlockAndUpdate(above, Blocks.WATER.defaultBlockState());
+            level.setBlockAndUpdate(above.east(), PalatineContent.STAIRS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true));
+            level.setBlockAndUpdate(above.west(), Blocks.ICE.defaultBlockState());
+            player.getInventory().setItem(0, ItemStack.EMPTY);
+            player.gameMode.destroyBlock(above.west());
+        });
+        context.waitTicks(LIQUID_TICKS);
+        server.runOnServer(minecraft ->
+        {
+            var level = player(minecraft).level();
+            expect(level.getBlockState(above).isAir(), "Water set down in the halls should be drained, found " + level.getBlockState(above));
+            var stair = level.getBlockState(above.east());
+            expect(stair.is(PalatineContent.STAIRS) && !stair.getValue(BlockStateProperties.WATERLOGGED), "A waterlogged stair should be dried, found " + stair);
+            expect(level.getBlockState(above.west()).isAir(), "Ice broken in the halls should leave no water, found " + level.getBlockState(above.west()));
+            for (int dx = -PLATFORM; dx <= PLATFORM; dx++)
+            {
+                for (int dz = -PLATFORM; dz <= PLATFORM; dz++)
+                {
+                    level.setBlockAndUpdate(floor.offset(dx, 1, dz), Blocks.AIR.defaultBlockState());
+                    level.setBlockAndUpdate(floor.offset(dx, 0, dz), Blocks.AIR.defaultBlockState());
+                }
+            }
+        });
+        server.runCommand("gamemode creative @a");
+        aimInHalls(context, server, start, start[0], start[1], start[2] + 10);
     }
 
     private static Block sampleBlock(int x, int y)

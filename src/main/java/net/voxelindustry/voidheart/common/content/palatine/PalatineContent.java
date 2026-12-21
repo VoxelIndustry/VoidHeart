@@ -65,6 +65,7 @@ public final class PalatineContent
                 .lightLevel(state -> STRIP_LIGHT), true);
         net.voxelindustry.voidheart.common.world.palatine.HorizonKey.install();
         net.voxelindustry.voidheart.common.world.palatine.AbyssFall.register();
+        PalatineLiquids.register();
     }
 
     private static BlockBehaviour.Properties stone(MapColor color)

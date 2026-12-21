@@ -21,6 +21,7 @@
     },
     "minecraft:gameplay/can_start_raid": false,
     "minecraft:gameplay/respawn_anchor_works": false,
+    "minecraft:gameplay/water_evaporates": true,
     "minecraft:visual/fog_color": "#020605",
     "minecraft:visual/sky_color": "#000000",
     "minecraft:visual/ambient_light_color": "#1c2a26"
