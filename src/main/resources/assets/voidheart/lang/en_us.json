@@ -4589,6 +4589,8 @@
   "death.attack.voidheart.abyss_crush.item": "%1$s was crushed into the dark by %2$s using %3$s",
   "death.attack.voidheart.torn_away": "%1$s was torn away with a dying world",
   "death.attack.voidheart.torn_away.player": "%1$s was torn away with a dying world",
+  "death.attack.voidheart.palatine_abyss": "%1$s was swallowed by the abyss",
+  "death.attack.voidheart.palatine_abyss.player": "%1$s was swallowed by the abyss fleeing %2$s",
   "death.attack.voidheart.shores_tide": "%1$s was drawn out by the tide of nothing",
   "death.attack.voidheart.shores_tide.player": "%1$s was drawn out by the tide of nothing while fleeing %2$s",
   "death.attack.voidheart.eclipse_share": "%1$s shared another's wound",

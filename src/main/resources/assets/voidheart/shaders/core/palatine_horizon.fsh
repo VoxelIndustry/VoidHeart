@@ -33,9 +33,11 @@ const float WORLD_TOP = 384.0;
 const float WORLD_BOTTOM = -384.0;
 const float FRAME_FADE = 4096.0;
 
+// Sunk into the abyss, its murk swallows the glow and whatever stands in it alike, as it fogs the land
 vec3 backdrop(vec3 dir) {
     float down = -dir.y;
-    return ABYSS_GLOW * smoothstep(-0.02, HORIZON_EDGE, down) * mix(ABYSS_AT_HORIZON, 1.0, clamp(down, 0.0, 1.0));
+    vec3 glow = ABYSS_GLOW * smoothstep(-0.02, HORIZON_EDGE, down) * mix(ABYSS_AT_HORIZON, 1.0, clamp(down, 0.0, 1.0));
+    return mix(glow, HorizonFog.rgb, HorizonFog.a);
 }
 
 float depthAt(float distance) {
@@ -83,7 +85,7 @@ void main() {
 
     float most = DrawTurn.w > 0.0 ? DrawTurn.w : HorizonHaze.y;
     float haze = min(most, 1.0 - exp(-beyond / HorizonHaze.x));
-    fragColor = vec4(mix(color, backdrop(dir), haze), 1.0);
+    fragColor = vec4(mix(mix(color, backdrop(dir), haze), HorizonFog.rgb, HorizonFog.a), 1.0);
 
     // The terrain's own depth out to the cut, then spread thinner with distance, still falling and never reaching the far end
     float cut = HorizonReach.w;

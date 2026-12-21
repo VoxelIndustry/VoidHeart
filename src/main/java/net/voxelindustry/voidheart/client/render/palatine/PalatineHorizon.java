@@ -15,11 +15,13 @@ import net.minecraft.client.renderer.DynamicGpuDataStorage;
 import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.client.palatine.PalatineAbyssClient;
 import net.voxelindustry.voidheart.client.palatine.PalatineBreathClient;
 import net.voxelindustry.voidheart.common.world.palatine.HorizonForm;
 import net.voxelindustry.voidheart.common.world.palatine.HorizonKey;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineAbyss;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineSeat;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
@@ -127,7 +129,7 @@ public final class PalatineHorizon
     }
 
     private record FrameData(Matrix4fc view, float drawn, float sphericalEnd, float cylindricalEnd, float depthKept, float cameraY, Vector4f fog,
-                             float[] breath) implements DynamicGpuDataStorage.DynamicGpuData
+                             float murk, float[] breath) implements DynamicGpuDataStorage.DynamicGpuData
     {
         @Override
         public void write(ByteBuffer buffer)
@@ -136,7 +138,7 @@ public final class PalatineHorizon
                     .putMat4f(view)
                     .putVec4(drawn, sphericalEnd, cylindricalEnd, depthKept)
                     .putVec4(HAZE_LENGTH, HAZE_MOST, LINE_RAMP, cameraY)
-                    .putVec4(fog.x(), fog.y(), fog.z(), 1)
+                    .putVec4(fog.x(), fog.y(), fog.z(), murk)
                     .putVec4(breath[0], breath[1], breath[2], breath[3])
                     .putVec4((float) PalatineBreath.SWELL, (float) PalatineBreath.EBB, PalatineBreath.LIFT, PalatineBreath.FLARE);
         }
@@ -256,18 +258,24 @@ public final class PalatineHorizon
         double cameraY = camera.pos.y;
         double cameraZ = camera.pos.z;
         float landReach = Math.min(sphericalEnd, cylindricalEnd);
+        // Sunk deep enough into the abyss, the murk has swallowed every cell and the Seat: they are kept as they are for the way back up
+        float murk = PalatineAbyss.horizonMurk(PalatineAbyssClient.sunk());
+        boolean swallowed = murk >= 1;
 
-        var wanted = wantedCells(cameraX, cameraZ, landReach);
-        for (var iterator = MESHES.entrySet().iterator(); iterator.hasNext(); )
+        if (!swallowed)
         {
-            var entry = iterator.next();
-            if (!wanted.containsKey(entry.getKey()))
+            var wanted = wantedCells(cameraX, cameraZ, landReach);
+            for (var iterator = MESHES.entrySet().iterator(); iterator.hasNext(); )
             {
-                entry.getValue().vertices().close();
-                iterator.remove();
+                var entry = iterator.next();
+                if (!wanted.containsKey(entry.getKey()))
+                {
+                    entry.getValue().vertices().close();
+                    iterator.remove();
+                }
             }
+            requestBuilds(wanted, cameraX, cameraZ);
         }
-        requestBuilds(wanted, cameraX, cameraZ);
 
         if (frameUbos == null || drawUbos == null)
         {
@@ -281,7 +289,7 @@ public final class PalatineHorizon
         double breath = PalatineBreathClient.cameraPhase(cameraX, cameraZ, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
         // Outside the halls, where the horizon is never drawn, a phase midway between two waves keeps everything still
         frameSlice = frameUbos.writeData(new FrameData(camera.viewRotationMatrix, drawn, sphericalEnd, cylindricalEnd, DEPTH_KEPT * camera.depthFar,
-                (float) cameraY, fog.color, BreathPass.travel(Double.isNaN(breath) ? 0.5 : breath)));
+                (float) cameraY, fog.color, murk, BreathPass.travel(Double.isNaN(breath) ? 0.5 : breath)));
 
         var sides = sidePlanes(camera.projectionMatrix, camera.viewRotationMatrix);
         var drawData = new ArrayList<DrawData>();
@@ -295,7 +303,7 @@ public final class PalatineHorizon
             float z = (float) (node.minZ() - cameraZ);
             float y0 = (float) (Palatine.MIN_Y - HorizonForm.EXTENT - cameraY);
             float y1 = (float) (Palatine.MAX_Y + 1 + HorizonForm.EXTENT - cameraY);
-            if (cellsHidden || !inside(sides, x, y0, z, x + Palatine.PITCH, y1, z + Palatine.PITCH))
+            if (swallowed || cellsHidden || !inside(sides, x, y0, z, x + Palatine.PITCH, y1, z + Palatine.PITCH))
                 continue;
             drawData.add(new DrawData(x, (float) -cameraY, z, 1, 0, 1, 0, 0));
             buffers.add(mesh.vertices());
@@ -304,13 +312,17 @@ public final class PalatineHorizon
             drawnQuads += mesh.quadCount();
         }
 
-        var seatMesh = seat();
-        double bearing = PalatineSeat.bearing(key);
-        float aheadX = (float) Math.sin(bearing);
-        float aheadZ = (float) -Math.cos(bearing);
-        drawData.add(new DrawData(aheadX * PalatineSeat.DISTANCE, (float) -cameraY, aheadZ * PalatineSeat.DISTANCE, PalatineSeat.UNIT, aheadX, aheadZ, 1, SEAT_HAZE));
-        buffers.add(seatMesh.vertices());
-        counts.add(seatMesh.quadCount());
+        if (!swallowed)
+        {
+            var seatMesh = seat();
+            double bearing = PalatineSeat.bearing(key);
+            float aheadX = (float) Math.sin(bearing);
+            float aheadZ = (float) -Math.cos(bearing);
+            drawData.add(new DrawData(aheadX * PalatineSeat.DISTANCE, (float) -cameraY, aheadZ * PalatineSeat.DISTANCE, PalatineSeat.UNIT, aheadX, aheadZ, 1,
+                    SEAT_HAZE));
+            buffers.add(seatMesh.vertices());
+            counts.add(seatMesh.quadCount());
+        }
 
         var backdropMesh = backdrop();
         drawData.add(new DrawData(0, 0, 0, BACKDROP_SIZE, 0, 1, 2, 0));

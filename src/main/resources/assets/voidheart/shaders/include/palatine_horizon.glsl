@@ -9,7 +9,7 @@ layout(std140) uniform HorizonFrame {
     vec4 HorizonReach;
     // x: blocks over which the haze thickens, y: the most of it, z: blocks over which the lines come in past the land, w: the camera's height
     vec4 HorizonHaze;
-    // The fog's colour, which the land is wholly fogged to and the masses take
+    // rgb: the fog's colour, which the land is wholly fogged to and the masses take; a: how much of the horizon the abyss's murk has swallowed
     vec4 HorizonFog;
     // The halls' breath: xy the way its waves run, z one over their wavelength, w the camera's phase
     vec4 HorizonBreath;

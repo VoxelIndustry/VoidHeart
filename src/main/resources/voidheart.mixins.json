@@ -93,6 +93,7 @@
     "client.ParticleStillAirAccessor",
     "client.MixinAtmosphericFogClarity",
     "client.MixinFogRendererConvoy",
+    "client.MixinFogRendererPalatineAbyss",
     "client.MixinEquipmentLayerRendererChthonian",
     "client.MixinGuiGraphicsAppetiteSparks",
     "client.MixinClientLevelWeeping",

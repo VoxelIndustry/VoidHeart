@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.attribute.AmbientMoodSettings;
 import net.minecraft.world.attribute.EnvironmentAttributes;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.palatine.PalatineBreathClient;
+import net.voxelindustry.voidheart.client.palatine.PalatineAbyssClient;
 import net.voxelindustry.voidheart.client.particle.PalatineMoteParticle;
 import net.voxelindustry.voidheart.client.render.palatine.BreathPass;
 import net.voxelindustry.voidheart.client.render.palatine.ConduitLightRender;
@@ -36,6 +38,8 @@ import net.voxelindustry.voidheart.common.world.palatine.NodeKind;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
+import net.voxelindustry.voidheart.common.world.palatine.AbyssFall;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineAbyss;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBlocks;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
@@ -49,6 +53,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -92,6 +97,11 @@ public class PalatineClientTest implements FabricClientGameTest
     private static final double MOTES_HEIGHT = Palatine.ABYSS_TOP - 14;
     private static final int MOTES_GATHERED = 300;
     private static final int MOTES_TIMEOUT_TICKS = 600;
+    // Hovering halfway down the abyss, where the horizon is swallowed, then just over the floor; and how near the fog should end there
+    private static final double ABYSS_MID = (Palatine.ABYSS_TOP + Palatine.MIN_Y) / 2.0;
+    private static final double ABYSS_DEEP = Palatine.MIN_Y + 10;
+    private static final float ABYSS_DEEP_FOG = PalatineAbyss.FLOOR_FOG_END + 8;
+    private static final int SWALLOW_TIMEOUT_TICKS = 100;
     private static final int CONDUIT_TIMEOUT_TICKS = (int) Math.ceil(ConduitLight.SPACING / ConduitLight.FALL * 20) + 40;
     private static final int SOUND_DRAWS = 64;
 
@@ -132,6 +142,7 @@ public class PalatineClientTest implements FabricClientGameTest
                 audience(context, world, server);
                 breath(context, world, server);
                 conduits(context, world, server);
+                abyss(context, world, server);
 
                 int fps = context.computeOnClient(minecraft -> minecraft.getFps());
                 double tickMillis = server.computeOnServer(minecraft -> minecraft.getAverageTickTimeNanos() / 1e6);
@@ -657,6 +668,58 @@ public class PalatineClientTest implements FabricClientGameTest
         context.takeScreenshot("palatine-motes-breath");
         server.runCommand("voidheart palatine breath free");
         System.out.printf("Palatine motes: %d over the abyss%n", over0);
+    }
+
+    /**
+     * Sinking into the abyss beside the conduits: the fog closes in and the horizon is swallowed halfway down, and just over the floor little but the
+     * murk is left; then, in survival, the abyss swallows whoever sinks past its floor, and they come back to the halls.
+     */
+    private static void abyss(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        var feet = feet(server);
+        aimInHalls(context, server, feet, feet[0], feet[1] - 6, feet[2] - 30);
+        context.waitTicks(4);
+        float over = context.computeOnClient(minecraft -> PalatineAbyssClient.fogEnd());
+        int overCells = context.computeOnClient(minecraft -> PalatineHorizon.stats().drawnCells());
+        expect(overCells > 0, "The horizon should be drawn over the abyss's top, drew " + overCells + " cells");
+
+        double[] mid = { feet[0], ABYSS_MID, feet[2] };
+        look(context, server, mid, feet[0], ABYSS_MID - 6, feet[2] - 30, "palatine-abyss-mid");
+        float midFog = context.computeOnClient(minecraft -> PalatineAbyssClient.fogEnd());
+        int midCells = context.computeOnClient(minecraft -> PalatineHorizon.stats().drawnCells());
+        expect(midFog < over, "The fog should close in halfway down the abyss, ending at " + midFog + " from " + over);
+        expect(midCells == 0, "The horizon should be swallowed halfway down the abyss, drew " + midCells + " cells");
+        look(context, server, mid, feet[0], ABYSS_MID + 60, feet[2] - 20, "palatine-abyss-mid-up");
+
+        double[] deep = { feet[0], ABYSS_DEEP, feet[2] };
+        look(context, server, deep, feet[0], ABYSS_DEEP - 2, feet[2] - 30, "palatine-abyss-deep");
+        float deepFog = context.computeOnClient(minecraft -> PalatineAbyssClient.fogEnd());
+        expect(deepFog <= ABYSS_DEEP_FOG, "The fog should end within " + ABYSS_DEEP_FOG + " blocks just over the floor, ends at " + deepFog);
+        System.out.printf("Palatine abyss: fog ends at %.0f over it, %.0f halfway, %.0f by the floor%n", over, midFog, deepFog);
+
+        server.runCommand("gamerule immediate_respawn true");
+        server.runCommand("gamemode survival @a");
+        context.waitTicks(5);
+        var sinking = new AtomicReference<ServerPlayer>();
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            sinking.set(player);
+            player.teleportTo(feet[0], Palatine.MIN_Y - 1, feet[2]);
+        });
+        waitFor(context, server, SWALLOW_TIMEOUT_TICKS, "The abyss should swallow whoever sinks past its floor", minecraft -> sinking.get().isDeadOrDying());
+        server.runOnServer(minecraft ->
+        {
+            var source = sinking.get().getLastDamageSource();
+            expect(source != null && source.is(AbyssFall.SWALLOWED), "The abyss should be what killed the player, not " + source);
+            String message = source.getLocalizedDeathMessage(sinking.get()).getString();
+            expect(message.contains("swallowed by the abyss"), "The death should read as the abyss's, not " + message);
+        });
+        context.waitTicks(20);
+        server.runCommand("gamemode creative @a");
+        server.runCommand("execute as @a run voidheart palatine enter");
+        context.waitTicks(20);
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
     }
 
     /**
