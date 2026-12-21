@@ -112,7 +112,7 @@ class SealedDoorTest
                     for (int y = f; y < f + SealedDoor.WICKET_HIGH; y++)
                     {
                         assertThat(at(region, door, u, y, leaves)).as("the wicket's opening in " + where).isEqualTo(PalatineMaterial.AIR);
-                        assertThat(at(region, door, u, y, behind)).as("the wicket's leaf in " + where).isEqualTo(PalatineMaterial.METAL);
+                        assertThat(at(region, door, u, y, behind)).as("the wicket's leaf in " + where).matches(material -> material == PalatineMaterial.METAL || material.isWicket());
                     }
                 }
                 assertThat(at(region, door, w0 - 1, f, leaves)).as("the wicket's frame in " + where).isEqualTo(PalatineMaterial.CARVED);
@@ -123,11 +123,19 @@ class SealedDoorTest
                 int before = face - door.into();
                 assertThat(region.canStand(door.x(w0, before), f, door.z(w0, before))).as("standing before the wicket of " + where).isTrue();
 
-                // The wall's outer layer is whole behind the door: nothing pierced it from the void
+                // The wall's outer layer is whole behind the door: nothing pierced it from the void but the narrow way behind its wicket
+                boolean way = NarrowWay.of(seed, door) != null;
                 for (int u = m - SealedDoor.HALF_SPAN - 2; u < m + SealedDoor.HALF_SPAN + 2; u++)
                 {
                     for (int y = f; y <= f + SealedDoor.HEIGHT + 8; y++)
+                    {
+                        if (way && u >= w0 && u < w0 + NarrowWay.WIDE && y < f + NarrowWay.HIGH)
+                        {
+                            assertThat(at(region, door, u, y, outer)).as("the narrow way at %d %d behind %s", u, y, where).isEqualTo(PalatineMaterial.AIR);
+                            continue;
+                        }
                         assertThat(at(region, door, u, y, outer)).as("the outer layer at %d %d behind %s", u, y, where).isNotEqualTo(PalatineMaterial.AIR);
+                    }
                 }
             }
         }

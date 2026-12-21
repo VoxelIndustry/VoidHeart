@@ -33,6 +33,7 @@ import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
 import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
+import net.voxelindustry.voidheart.common.content.palatine.PalatineLeafBlock;
 import net.voxelindustry.voidheart.common.world.daedalus.WallKnit;
 import net.voxelindustry.voidheart.common.world.palatine.ConduitLight;
 import net.voxelindustry.voidheart.common.world.palatine.CellPlan;
@@ -180,6 +181,7 @@ public class PalatineClientTest implements FabricClientGameTest
                 processional(context, world, server);
                 reliquary(context, world, server);
                 kneeling(context, world, server);
+                narrowWays(context, world, server);
                 fallenShard(context, world, server);
                 confluence(context, world, server);
 
@@ -1239,7 +1241,8 @@ public class PalatineClientTest implements FabricClientGameTest
             expect(level.getBlockState(doorPos(door, m - SealedDoor.HALF_LEAVES - 2, f + 20, door.face())).is(PalatineContent.METAL), "The jambs should be living metal");
             expect(level.getBlockState(doorPos(door, w0, f, leaves)).isAir() && level.getBlockState(doorPos(door, w0, f + 2, leaves)).isAir(),
                     "The wicket should open a step into the leaf");
-            expect(level.getBlockState(doorPos(door, w0, f + 1, behind)).is(PalatineContent.METAL), "The wicket's own leaf should stand behind it");
+            var wicket = level.getBlockState(doorPos(door, w0, f + 1, behind));
+            expect(wicket.is(PalatineContent.METAL) || wicket.is(PalatineContent.LEAF), "The wicket's own leaf should stand behind it");
             expect(level.getBlockState(doorPos(door, w0 - 1, f + 1, leaves)).is(PalatineContent.CARVED), "The wicket should stand in a lit frame");
         });
         context.takeScreenshot("palatine-door-wicket");
@@ -1431,6 +1434,8 @@ public class PalatineClientTest implements FabricClientGameTest
     {
         server.runCommand("execute as @a run voidheart palatine kneeling");
         context.waitTicks(20);
+        long key = server.computeOnServer(minecraft -> Palatine.key(VoidPalatine.level(minecraft).getSeed()));
+        System.out.println("Palatine key: " + key);
         waitForLand(context, world);
         var socket = feet(server);
         int cushions = server.computeOnServer(minecraft ->
@@ -1463,6 +1468,102 @@ public class PalatineClientTest implements FabricClientGameTest
             look(context, server, outside, socket[0], socket[1], socket[2], "palatine-kneeling-ring" + suffix);
         }
         server.runCommand("effect clear @a");
+    }
+
+    /**
+     * A narrow way: its far door, a false door from the hall that stays shut for whoever stands before it there; opening from inside for whoever comes
+     * to it along the way and shutting once they have gone; the way seen from behind its wicket; and the wicket, shut to whoever stands before it in
+     * the gallery with nothing, opening once they carry a warp shard.
+     */
+    private static void narrowWays(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        server.runCommand("clear @a");
+        server.runCommand("execute as @a run voidheart palatine way out");
+        context.waitTicks(20);
+        waitForLand(context, world);
+        var hall = feet(server);
+        var door = leafNear(server, hall, false);
+        expect(door != null, "A far door should stand before " + hall[0] + " " + hall[1] + " " + hall[2]);
+        context.waitTicks(20);
+        expect(!leafOpen(server, door), "The far door should stay shut to whoever stands before it in the hall");
+        server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+        look(context, server, new double[] { door[0] + 0.5 - door[3] * 4, door[1], door[2] + 0.5 - door[4] * 4 }, door[0] + 0.5, door[1] + 1.5, door[2] + 0.5,
+                "palatine-way-false-door");
+        // From inside, along the way
+        double[] within = { door[0] + 0.5 + door[3] * 2, door[1], door[2] + 0.5 + door[4] * 2 };
+        aimInHalls(context, server, within, door[0] + 0.5 - door[3] * 6, door[1] + 1.5, door[2] + 0.5 - door[4] * 6);
+        waitForLeaf(context, server, door, true, 60, "The far door should open for whoever comes to it along the way");
+        context.waitTicks(4);
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        context.takeScreenshot("palatine-way-door-open");
+        aimInHalls(context, server, new double[] { door[0] + 0.5 - door[3] * 8, door[1], door[2] + 0.5 - door[4] * 8 }, door[0] + 0.5, door[1] + 1.5, door[2] + 0.5);
+        waitForLeaf(context, server, door, false, 80, "The far door should shut once nobody is near it");
+
+        server.runCommand("execute as @a run voidheart palatine way");
+        context.waitTicks(20);
+        waitForLand(context, world);
+        var inside = feet(server);
+        context.takeScreenshot("palatine-way-inside");
+        var wicket = leafNear(server, inside, true);
+        expect(wicket != null, "A wicket's leaf should stand behind " + inside[0] + " " + inside[1] + " " + inside[2]);
+        // It opened for whoever stood behind it; out in the gallery, away from it, it shuts
+        double[] away = { wicket[0] + 0.5 - wicket[3] * 10, wicket[1], wicket[2] + 0.5 - wicket[4] * 10 };
+        aimInHalls(context, server, away, wicket[0] + 0.5, wicket[1] + 1, wicket[2] + 0.5);
+        waitForLeaf(context, server, wicket, false, 80, "The wicket should shut once nobody is near it");
+        double[] gallery = { wicket[0] + 0.5 - wicket[3] * 3, wicket[1], wicket[2] + 0.5 - wicket[4] * 3 };
+        aimInHalls(context, server, gallery, wicket[0] + 0.5, wicket[1] + 1, wicket[2] + 0.5);
+        context.waitTicks(30);
+        expect(!leafOpen(server, wicket), "The wicket should stay shut to whoever stands before it with nothing");
+        context.takeScreenshot("palatine-way-wicket-shut");
+        server.runCommand("give @a voidheart:warp_shard");
+        waitForLeaf(context, server, wicket, true, 60, "The wicket should open for whoever carries a warp shard");
+        context.waitTicks(4);
+        world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+        context.takeScreenshot("palatine-way-wicket-open");
+        server.runCommand("clear @a");
+        server.runCommand("effect clear @a");
+    }
+
+    /** The lowest block of the nearest narrow way's leaf round a place, a wicket's or a far door's: x, y, z and the step toward its inner side. */
+    private static int @org.jspecify.annotations.Nullable [] leafNear(TestServerContext server, double[] feet, boolean wicket)
+    {
+        return server.computeOnServer(minecraft ->
+        {
+            var level = VoidPalatine.level(minecraft);
+            int[] best = null;
+            double bestDistance = Double.MAX_VALUE;
+            var origin = BlockPos.containing(feet[0], feet[1], feet[2]);
+            for (var at : BlockPos.betweenClosed(origin.offset(-6, -1, -6), origin.offset(6, 4, 6)))
+            {
+                var state = level.getBlockState(at);
+                if (!state.is(PalatineContent.LEAF) || state.getValue(PalatineLeafBlock.WICKET) != wicket || level.getBlockState(at.below()).is(PalatineContent.LEAF))
+                    continue;
+                double distance = at.distToCenterSqr(feet[0], feet[1], feet[2]);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    var facing = state.getValue(PalatineLeafBlock.FACING);
+                    best = new int[] { at.getX(), at.getY(), at.getZ(), facing.getStepX(), facing.getStepZ() };
+                }
+            }
+            return best;
+        });
+    }
+
+    private static void waitForLeaf(ClientGameTestContext context, TestServerContext server, int[] leaf, boolean open, int ticks, String said)
+    {
+        for (int tick = 0; tick < ticks && leafOpen(server, leaf) != open; tick++)
+            context.waitTick();
+        expect(leafOpen(server, leaf) == open, said);
+    }
+
+    private static boolean leafOpen(TestServerContext server, int[] leaf)
+    {
+        return server.computeOnServer(minecraft ->
+        {
+            var state = VoidPalatine.level(minecraft).getBlockState(new BlockPos(leaf[0], leaf[1], leaf[2]));
+            return state.is(PalatineContent.LEAF) && state.getValue(PalatineLeafBlock.OPEN);
+        });
     }
 
     /** From a tier of the nearest fallen shard's well: the crystal stands in the world as the plan lays it, seen across the well, up toward its tip and, from the tier's edge, down it. */

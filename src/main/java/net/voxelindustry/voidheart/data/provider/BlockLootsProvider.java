@@ -73,7 +73,7 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
         // The halls' stone drops itself the first time it is taken; what knits back drops nothing (KnittingWalls)
         for (var block : List.of(PalatineContent.STONE, PalatineContent.STAIRS, PalatineContent.GLASS, PalatineContent.CONDUIT, PalatineContent.LIGHT,
                 PalatineContent.GREEN, PalatineContent.SOCKET, PalatineContent.MOSAIC, PalatineContent.MOSAIC_SLATE, PalatineContent.MOSAIC_GREEN,
-                PalatineContent.CARVED, PalatineContent.CARVED_DARK, PalatineContent.GLYPH, PalatineContent.REEDED, PalatineContent.METAL))
+                PalatineContent.CARVED, PalatineContent.CARVED_DARK, PalatineContent.GLYPH, PalatineContent.REEDED, PalatineContent.METAL, PalatineContent.LEAF))
             this.dropSelf(block);
         // A fallen shard's crystal is too much of the seat's power to carry off whole: it breaks to nothing
         this.add(PalatineContent.SHARD, noDrop());

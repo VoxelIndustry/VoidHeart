@@ -871,6 +871,19 @@ final class VolumeOrnament
      * The lattice between the spaces round the cell: at each site of a world grid, by chance, a pier from the abyss to the top or a bundle of conduits,
      * wherever its whole column is clear of every space and cut; girders between neighbouring piers at a few heights, where nothing lies in their way.
      */
+    /**
+     * How far round the lattice's site at a grid square its pier or bundle of conduits would reach, were the column clear of every space, or 0 if the
+     * site holds neither.
+     */
+    static int latticeReach(long seed, int a, int b)
+    {
+        var random = new PalatineRandom(seed, FRAME_SALT, a, b);
+        if (!random.chance(PIER_ODDS))
+            return 0;
+        int size = PIER_SIZES[random.nextInt(PIER_SIZES.length)];
+        return random.chance(CONDUIT_ODDS) ? 7 : size / 2 + 6;
+    }
+
     void lattice(List<PlanBox> frame)
     {
         // Sites a girder from the cell's own could reach are measured, the piers themselves only laid where they meet the cell

@@ -24,6 +24,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
+import net.voxelindustry.voidheart.common.content.palatine.PalatineLeafBlock;
 import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
@@ -512,6 +513,9 @@ public final class KnittingWalls
             return false;
         var block = planned.getBlock();
         if (block instanceof JoiningBlock || block instanceof GlyphBlock)
+            return true;
+        // A narrow way's leaf is the plan's own whether it stands open or shut
+        if (block instanceof PalatineLeafBlock)
             return true;
         return block == PalatineContent.STAIRS && state.getValue(StairBlock.FACING) == planned.getValue(StairBlock.FACING)
                && state.getValue(StairBlock.HALF) == planned.getValue(StairBlock.HALF);

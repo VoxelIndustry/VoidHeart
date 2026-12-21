@@ -35,6 +35,7 @@ public final class PalatineContent
     public static Block REEDED;
     public static Block METAL;
     public static Block SHARD;
+    public static Block LEAF;
 
     private PalatineContent()
     {
@@ -55,6 +56,10 @@ public final class PalatineContent
         GLYPH = VoidHeartBlocks.registerBlock("palatine_glyph", GlyphBlock::new, stone(MapColor.COLOR_BLACK), true);
         REEDED = VoidHeartBlocks.registerBlock("palatine_reeded", RotatedPillarBlock::new, stone(MapColor.COLOR_BLACK), true);
         METAL = VoidHeartBlocks.registerBlock("palatine_metal", ModuleBlock.Paneled::new, stone(MapColor.COLOR_GRAY).sound(SoundType.NETHERITE_BLOCK), true);
+        LEAF = VoidHeartBlocks.registerBlock("palatine_leaf", PalatineLeafBlock::new, stone(MapColor.COLOR_GRAY).sound(SoundType.NETHERITE_BLOCK)
+                .isSuffocating((state, level, pos) -> !state.getValue(PalatineLeafBlock.OPEN))
+                .isViewBlocking((state, level, pos, box) -> !state.getValue(PalatineLeafBlock.OPEN)), true);
+        PalatineLeafBlock.register();
         SHARD = VoidHeartBlocks.registerBlock("palatine_shard", Block::new, stone(MapColor.COLOR_BLACK).sound(SoundType.AMETHYST).strength(6.0F, 12.0F), true);
         // Glass breaks to any tool and drops by hand, as the mod's other glass does, but a pickaxe takes it fastest
         GLASS = VoidHeartBlocks.registerBlock("palatine_glass", TransparentBlock::new, glass(MapColor.COLOR_BLACK), true);

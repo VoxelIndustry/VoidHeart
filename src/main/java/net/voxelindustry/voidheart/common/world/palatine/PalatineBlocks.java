@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
 import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
+import net.voxelindustry.voidheart.common.content.palatine.PalatineLeafBlock;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
 
 /**
@@ -42,6 +43,10 @@ public final class PalatineBlocks
             case STONE -> ashlar[index(ModuleBlock.ASHLAR, x, y, z)];
             case GREEN -> veins[index(ModuleBlock.VEINS, x, y, z)];
             case METAL -> panels[index(ModuleBlock.PANELS, x, y, z)];
+            case WICKET_NORTH, FALSE_NORTH -> PalatineLeafBlock.closed(Direction.NORTH, material.isWicket(), x, y, z);
+            case WICKET_EAST, FALSE_EAST -> PalatineLeafBlock.closed(Direction.EAST, material.isWicket(), x, y, z);
+            case WICKET_SOUTH, FALSE_SOUTH -> PalatineLeafBlock.closed(Direction.SOUTH, material.isWicket(), x, y, z);
+            case WICKET_WEST, FALSE_WEST -> PalatineLeafBlock.closed(Direction.WEST, material.isWicket(), x, y, z);
             default -> byMaterial[material.ordinal()];
         };
     }
@@ -121,6 +126,7 @@ public final class PalatineBlocks
                 case STAIR_EAST -> stair(Direction.EAST);
                 case STAIR_SOUTH -> stair(Direction.SOUTH);
                 case STAIR_WEST -> stair(Direction.WEST);
+                case WICKET_NORTH, WICKET_EAST, WICKET_SOUTH, WICKET_WEST, FALSE_NORTH, FALSE_EAST, FALSE_SOUTH, FALSE_WEST -> PalatineContent.LEAF.defaultBlockState();
             };
         }
         byMaterial = built;

@@ -205,6 +205,10 @@ final class VolumePlan
     private final List<PlanBox> spans = new ArrayList<>();
     private final List<PlanBox> detail = new ArrayList<>();
     private final List<PlanBox> treads = new ArrayList<>();
+    /** The narrow ways behind the sealed doors near the cell, laid only by a plan laying a cell. */
+    final List<NarrowWay> ways = new ArrayList<>();
+    /** The room inside the narrow ways, written after everything. */
+    private final List<PlanBox> wayInside = new ArrayList<>();
     /** The processionals' colossi and the reliquaries, written over everything but the flights. */
     private final List<PlanBox> statues = new ArrayList<>();
     /** Every flight that could cut into one laid in the cell, laid or not: what nothing standing on a floor may take room from. */
@@ -790,6 +794,14 @@ final class VolumePlan
         planBalconies();
         var ornament = new VolumeOrnament(this);
         ornament.lattice(frame);
+        for (var way : ways)
+        {
+            way.lay(frame, wayInside);
+            int[] entry = way.entry();
+            int[] exit = way.exit();
+            spots.add(new CellPlan.Spot(entry[0], entry[1], entry[2], "way"));
+            spots.add(new CellPlan.Spot(exit[0], exit[1], exit[2], "way_out"));
+        }
         for (var volume : volumes)
         {
             if (volume.kind() == Kind.TIER || !near(volume, DRESS_REACH))
@@ -912,7 +924,7 @@ final class VolumePlan
     List<PlanBox> boxes()
     {
         var boxes = new ArrayList<PlanBox>();
-        for (var list : List.of(frame, shellBoxes, carving, walls, piers, decks, openings, inside, crossings, wells, spans, detail, statues, treads))
+        for (var list : List.of(frame, shellBoxes, carving, walls, piers, decks, openings, inside, crossings, wells, spans, detail, statues, treads, wayInside))
         {
             for (var box : list)
             {
@@ -1187,10 +1199,12 @@ final class VolumePlan
     /** Piers on one grid for the world, under a deck down to the nearest floor or roof below it, or into the abyss. */
     private void piers(Volume v, VolumeOrnament ornament)
     {
-        int firstX = Math.ceilDiv(Math.max(v.x0() + PIER, minX - PIER), PIER_GRID) * PIER_GRID;
-        int firstZ = Math.ceilDiv(Math.max(v.z0() + PIER, minZ - PIER), PIER_GRID) * PIER_GRID;
-        int lastX = Math.min(v.x1() - PIER, maxX + PIER);
-        int lastZ = Math.min(v.z1() - PIER, maxZ + PIER);
+        // Piers further out than their own width are walked only for the kneeling places at their feet, which reach further
+        int reach = PIER + KneelingPlace.OUT + KneelingPlace.REACH;
+        int firstX = Math.ceilDiv(Math.max(v.x0() + PIER, minX - reach), PIER_GRID) * PIER_GRID;
+        int firstZ = Math.ceilDiv(Math.max(v.z0() + PIER, minZ - reach), PIER_GRID) * PIER_GRID;
+        int lastX = Math.min(v.x1() - PIER, maxX + reach);
+        int lastZ = Math.min(v.z1() - PIER, maxZ + reach);
         for (int x = firstX; x <= lastX; x += PIER_GRID)
         {
             for (int z = firstZ; z <= lastZ; z += PIER_GRID)
@@ -1222,8 +1236,11 @@ final class VolumePlan
                 if (onFlight(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1) || inInterior(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1)
                         || onColossus(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1))
                     continue;
-                piers.add(PlanBox.of(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1, STONE));
-                ornament.deckPier(x, z, surface + 1, under, h, detail);
+                if (x >= minX - PIER && x <= maxX + PIER && z >= minZ - PIER && z <= maxZ + PIER)
+                {
+                    piers.add(PlanBox.of(x - h, surface + 1, z - h, x + h - 1, under, z + h - 1, STONE));
+                    ornament.deckPier(x, z, surface + 1, under, h, detail);
+                }
                 if (ground != null)
                     kneel(ground, x, z, surface + 1, under);
             }
@@ -1691,6 +1708,7 @@ final class VolumePlan
         placed.sort(Comparator.comparingLong(door -> door.gallery().order()));
         var plan = new VolumePlan(key, true, minX, minZ, maxX, maxZ, settled, field.lightwells(), field.rifts());
         plan.spots.addAll(field.spots());
+        plan.ways.addAll(NarrowWay.near(key, minX, minZ, maxX, maxZ));
         plan.lay(planned, placed);
         var spots = plan.spots.stream().filter(spot -> spot.x() >= minX && spot.x() <= maxX && spot.z() >= minZ && spot.z() <= maxZ).toList();
         var flights = plan.flights.stream().filter(flight -> meets(flight, minX, minZ, maxX, maxZ)).toList();

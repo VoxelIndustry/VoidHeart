@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class KneelingPlaceTest
 {
-    private static final long[] SEEDS = { 1234L, 77L };
+    private static final long[] SEEDS = { 1234L, 77L, -5700478399615702835L };
     private static final int CELLS = 3;
 
     /**
@@ -62,5 +62,25 @@ class KneelingPlaceTest
         }
         System.out.printf("%d kneeling places%n", places);
         assertThat(places).isPositive();
+    }
+
+    /** A kneeling place whose pier stands in one cell and one of whose cushions lies in the next, which once left that cushion out. */
+    @Test
+    void layWholeAcrossACellEdge()
+    {
+        long key = -5700478399615702835L;
+        var region = new PalatineRegion(key);
+        int x = 11808, y = 0, z = -6878;
+        assertThat(region.get(x, y - 1, z)).isEqualTo(PalatineMaterial.SOCKET);
+        int cushions = 0;
+        for (int dx = -5; dx <= 5; dx++)
+        {
+            for (int dz = -5; dz <= 5; dz++)
+            {
+                if (region.get(x + dx, y, z + dz) == PalatineMaterial.METAL)
+                    cushions++;
+            }
+        }
+        assertThat(cushions).as("the cushions round the socket on both sides of the cell's edge").isEqualTo(KneelingPlace.CUSHIONS);
     }
 }

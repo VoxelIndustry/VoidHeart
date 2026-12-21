@@ -160,6 +160,8 @@ public final class VoidPalatine
 
     /** How many cells out from the player's to look for a spot of a kind. */
     private static final int SPOT_SEARCH_NODES = 8;
+    /** How far round the player the narrow ways are looked for, past the reach of a few regions' sealed doors. */
+    private static final int WAY_SEARCH = 1536;
     /** How far along each way from a spot to look for what it faces. */
     private static final int FACING_REACH = 32;
     /** How far round the player to look for a processional, two of their tiles each way. */
@@ -212,6 +214,22 @@ public final class VoidPalatine
                     return standAt(player, level, key, spot);
             }
             throw new IllegalStateException("No " + kindOf + " one can stand before near");
+        }
+        if (kindOf.equals("way") || kindOf.equals("way_out"))
+        {
+            // Behind the wicket of the nearest sealed door a way finds room behind, facing along it, or past its far door, facing back at it
+            var ways = new java.util.ArrayList<>(NarrowWay.near(key, x - WAY_SEARCH, z - WAY_SEARCH, x + WAY_SEARCH, z + WAY_SEARCH));
+            ways.sort(Comparator.comparingDouble(way -> Math.hypot(way.entry()[0] - x, way.entry()[2] - z)));
+            if (ways.isEmpty())
+                throw new IllegalStateException("No narrow way within " + WAY_SEARCH + " blocks");
+            var way = ways.getFirst();
+            boolean out = kindOf.equals("way_out");
+            int[] at = out ? way.exit() : way.entry();
+            var spot = new CellPlan.Spot(at[0], at[1], at[2], kindOf);
+            int[] toward = out ? new int[] { at[0] - (way.axis() == PalatineVolumes.X ? way.sense() : 0), 0, at[2] - (way.axis() == PalatineVolumes.Z ? way.sense() : 0) }
+                    : new int[] { way.squares().get(1)[0] + 1, 0, way.squares().get(1)[2] + 1 };
+            TeleportUtil.teleport(player, level, new Vec3(at[0] + 0.5, at[1], at[2] + 0.5), yawToward(spot, toward[0], toward[2]), 0);
+            return spot;
         }
         if (kindOf.equals("colossus") || kindOf.equals("balcony"))
         {

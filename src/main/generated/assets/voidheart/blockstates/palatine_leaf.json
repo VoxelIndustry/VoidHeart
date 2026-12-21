@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "panel_x=0,panel_y=0,panel_z=0": {
+      "model": "voidheart:block/palatine_metal_0_0_0"
+    },
+    "panel_x=0,panel_y=0,panel_z=1": {
+      "model": "voidheart:block/palatine_metal_0_0_1"
+    },
+    "panel_x=0,panel_y=1,panel_z=0": {
+      "model": "voidheart:block/palatine_metal_0_1_0"
+    },
+    "panel_x=0,panel_y=1,panel_z=1": {
+      "model": "voidheart:block/palatine_metal_0_1_1"
+    },
+    "panel_x=1,panel_y=0,panel_z=0": {
+      "model": "voidheart:block/palatine_metal_1_0_0"
+    },
+    "panel_x=1,panel_y=0,panel_z=1": {
+      "model": "voidheart:block/palatine_metal_1_0_1"
+    },
+    "panel_x=1,panel_y=1,panel_z=0": {
+      "model": "voidheart:block/palatine_metal_1_1_0"
+    },
+    "panel_x=1,panel_y=1,panel_z=1": {
+      "model": "voidheart:block/palatine_metal_1_1_1"
+    }
+  }
+}

@@ -54,6 +54,7 @@ final class PalatineModels
         module(generator, PalatineContent.STONE, ModuleBlock.ASHLAR, "ashlar");
         module(generator, PalatineContent.GREEN, ModuleBlock.VEINS, "malachite");
         module(generator, PalatineContent.METAL, ModuleBlock.PANELS, "metal");
+        leaf(generator);
         stairs(generator);
         mosaic(generator, PalatineContent.MOSAIC, "black");
         mosaic(generator, PalatineContent.MOSAIC_SLATE, "slate");
@@ -109,6 +110,16 @@ final class PalatineModels
         });
         generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(dispatch));
         generator.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_1_1_1"));
+    }
+
+    /** A narrow way's leaf is the halls' steel to look at, panel for panel, whichever way it faces; open, it is not drawn. */
+    private static void leaf(BlockModelGenerators generator)
+    {
+        var module = ModuleBlock.PANELS;
+        var dispatch = PropertyDispatch.initial(module.x(), module.y(), module.z()).generate((x, y, z) ->
+                BlockModelGenerators.plainVariant(ModelLocationUtils.getModelLocation(PalatineContent.METAL, "_" + x + "_" + y + "_" + z)));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(PalatineContent.LEAF).with(dispatch));
+        generator.registerSimpleItemModel(PalatineContent.LEAF, ModelLocationUtils.getModelLocation(PalatineContent.METAL, "_1_1_1"));
     }
 
     private static void stairs(BlockModelGenerators generator)

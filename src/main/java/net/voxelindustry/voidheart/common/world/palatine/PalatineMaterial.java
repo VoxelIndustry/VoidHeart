@@ -38,7 +38,17 @@ public enum PalatineMaterial
     STAIR_NORTH,
     STAIR_EAST,
     STAIR_SOUTH,
-    STAIR_WEST;
+    STAIR_WEST,
+    /** A narrow way's wicket, steel to look at, opening toward the way it faces for whoever carries a warp shard. */
+    WICKET_NORTH,
+    WICKET_EAST,
+    WICKET_SOUTH,
+    WICKET_WEST,
+    /** The door a narrow way comes out of, steel to look at, opening only from the way it faces. */
+    FALSE_NORTH,
+    FALSE_EAST,
+    FALSE_SOUTH,
+    FALSE_WEST;
 
     private static final PalatineMaterial[] VALUES = values();
 
@@ -54,6 +64,28 @@ public enum PalatineMaterial
         if (dx < 0)
             return STAIR_WEST;
         return dz > 0 ? STAIR_SOUTH : STAIR_NORTH;
+    }
+
+    /** A leaf that opens toward a way one step along {@code dx, dz}: a wicket, or the door the way comes out of. */
+    public static PalatineMaterial leaf(boolean wicket, int dx, int dz)
+    {
+        if (dx > 0)
+            return wicket ? WICKET_EAST : FALSE_EAST;
+        if (dx < 0)
+            return wicket ? WICKET_WEST : FALSE_WEST;
+        if (dz > 0)
+            return wicket ? WICKET_SOUTH : FALSE_SOUTH;
+        return wicket ? WICKET_NORTH : FALSE_NORTH;
+    }
+
+    public boolean isLeaf()
+    {
+        return ordinal() >= WICKET_NORTH.ordinal() && ordinal() <= FALSE_WEST.ordinal();
+    }
+
+    public boolean isWicket()
+    {
+        return ordinal() >= WICKET_NORTH.ordinal() && ordinal() <= WICKET_WEST.ordinal();
     }
 
     public boolean isAir()
