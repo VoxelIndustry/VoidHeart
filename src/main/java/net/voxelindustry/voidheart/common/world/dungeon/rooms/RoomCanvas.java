@@ -3,6 +3,7 @@ package net.voxelindustry.voidheart.common.world.dungeon.rooms;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonBlueprint;
+import net.voxelindustry.voidheart.common.world.dungeon.DungeonCell;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonGrid;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonMaterial;
 import net.voxelindustry.voidheart.common.world.dungeon.DungeonTemplate;
@@ -241,6 +242,49 @@ public final class RoomCanvas
     public void finish()
     {
         afterDoors.forEach(part -> part.accept(this));
+        keepLandings();
+    }
+
+    /**
+     * Keeps the floor each kept flight tops out onto and the floor its foot is climbed from, with standing room over both. Erosion, frost and
+     * growths spare the treads, so a landing left to them would be bitten away, leaving a block of air between a flight and its floor.
+     */
+    private void keepLandings()
+    {
+        for (int y = -BELOW; y <= h; y++)
+        {
+            for (int z = 0; z <= d; z++)
+            {
+                for (int x = 0; x <= w; x++)
+                {
+                    if (!isKept(x, y, z) || !isTread(x, y, z))
+                        continue;
+                    var up = DungeonCell.facing(cells.cell(x, y + BELOW, z));
+                    int dx = up.getStepX();
+                    int dz = up.getStepZ();
+                    if (!isTread(x + dx, y + 1, z + dz))
+                    {
+                        for (int above = 0; above <= 2; above++)
+                            keep(x + dx, y + above, z + dz);
+                    }
+                    if (!isTread(x - dx, y - 1, z - dz))
+                    {
+                        for (int above = -1; above <= 1; above++)
+                            keep(x - dx, y + above, z - dz);
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean isTread(int x, int y, int z)
+    {
+        if (x < 0 || z < 0 || x > w || z > d || y < -BELOW || y > h)
+            return false;
+        short cell = cells.cell(x, y + BELOW, z);
+        var material = DungeonCell.material(cell);
+        return (material == DungeonMaterial.STAIRS || material == DungeonMaterial.METAL_STAIRS) && !DungeonCell.flipped(cell)
+               && DungeonCell.facing(cell).getAxis().isHorizontal();
     }
 
     /**
