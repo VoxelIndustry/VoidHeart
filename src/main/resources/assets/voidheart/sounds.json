@@ -8295,6 +8295,26 @@
       }
     ]
   },
+  "palatine.socket_kindle": {
+    "subtitle": "subtitles.voidheart.palatine.socket_kindle",
+    "sounds": [
+      {
+        "name": "minecraft:block/amethyst/resonate1",
+        "pitch": 0.5,
+        "volume": 0.45
+      },
+      {
+        "name": "minecraft:block/amethyst/resonate3",
+        "pitch": 0.5,
+        "volume": 0.45
+      },
+      {
+        "name": "minecraft:block/amethyst/shimmer",
+        "pitch": 0.55,
+        "volume": 0.35
+      }
+    ]
+  },
   "ambient.palatine.breath": {
     "subtitle": "subtitles.voidheart.ambient.palatine.breath",
     "sounds": [

@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.voxelindustry.voidheart.client.palatine.PalatineBreathClient;
 import net.voxelindustry.voidheart.client.palatine.PalatineAbyssClient;
+import net.voxelindustry.voidheart.client.palatine.SocketWakeClient;
 import net.voxelindustry.voidheart.client.particle.PalatineMoteParticle;
 import net.voxelindustry.voidheart.client.render.palatine.BreathPass;
 import net.voxelindustry.voidheart.client.render.palatine.ConduitLightRender;
@@ -45,6 +46,7 @@ import net.voxelindustry.voidheart.common.world.palatine.PalatineBlocks;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineSeat;
 import net.voxelindustry.voidheart.client.render.palatine.PalatineHorizon;
+import net.voxelindustry.voidheart.client.render.palatine.SocketWakeRender;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 
 import java.util.ArrayList;
@@ -102,6 +104,10 @@ public class PalatineClientTest implements FabricClientGameTest
     private static final double ABYSS_DEEP = Palatine.MIN_Y + 10;
     private static final float ABYSS_DEEP_FOG = PalatineAbyss.FLOOR_FOG_END + 8;
     private static final int SWALLOW_TIMEOUT_TICKS = 100;
+    // Before a socket at a well: how bright the nearest should kindle, how far back the wider look stands, and how long it all may take
+    private static final double SOCKET_NEAREST = 0.95;
+    private static final double SOCKET_WIDE_BACK = 12;
+    private static final int SOCKET_TIMEOUT_TICKS = 200;
     private static final int CONDUIT_TIMEOUT_TICKS = (int) Math.ceil(ConduitLight.SPACING / ConduitLight.FALL * 20) + 40;
     private static final int SOUND_DRAWS = 64;
 
@@ -143,6 +149,7 @@ public class PalatineClientTest implements FabricClientGameTest
                 breath(context, world, server);
                 conduits(context, world, server);
                 abyss(context, world, server);
+                sockets(context, world, server);
 
                 int fps = context.computeOnClient(minecraft -> minecraft.getFps());
                 double tickMillis = server.computeOnServer(minecraft -> minecraft.getAverageTickTimeNanos() / 1e6);
@@ -723,6 +730,53 @@ public class PalatineClientTest implements FabricClientGameTest
     }
 
     /**
+     * Before a socket up a well's mouth: dark and empty, then kindled once the player carries a warp shard, chiming as each kindles, close and from
+     * further back; carried away, the sockets go dark again.
+     */
+    private static void sockets(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        SoundEventListener listener = (SoundInstance sound, WeighedSoundEvents events, float range) -> HEARD.add(sound.getIdentifier());
+        context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
+        try
+        {
+            HEARD.clear();
+            arrive(context, world, server, NodeKind.WELL);
+            server.runCommand("execute as @a run voidheart palatine socket");
+            context.waitTicks(20);
+            world.getConnection().waitForChunksRender(false, CHUNK_TIMEOUT_TICKS);
+            expect(context.computeOnClient(minecraft -> SocketWakeClient.kindled()) == 0, "No socket should kindle with no shard borne");
+            context.takeScreenshot("palatine-socket-empty");
+
+            server.runCommand("give @a voidheart:warp_shard");
+            waitForClient(context, SOCKET_TIMEOUT_TICKS, "The socket before a shard's bearer should kindle wholly",
+                    minecraft -> SocketWakeClient.brightest() >= SOCKET_NEAREST);
+            context.takeScreenshot("palatine-socket-kindled");
+            expect(context.computeOnClient(minecraft -> SocketWakeRender.drawn()) > 0, "Kindled sockets should be drawn");
+            waitForClient(context, SOCKET_TIMEOUT_TICKS, "A socket should chime as it kindles",
+                    minecraft -> SocketWakeClient.chimes() > 0 && HEARD.contains(VoidHeartSounds.PALATINE_SOCKET_KINDLE.location()));
+            int kindled = context.computeOnClient(minecraft -> SocketWakeClient.kindled());
+            int chimes = context.computeOnClient(minecraft -> SocketWakeClient.chimes());
+
+            var feet = feet(server);
+            float yaw = server.computeOnServer(minecraft -> player(minecraft).getYRot());
+            double dx = -Math.sin(Math.toRadians(yaw));
+            double dz = Math.cos(Math.toRadians(yaw));
+            double eye = feet[1] + 1.62;
+            double[] back = { feet[0] - dx * SOCKET_WIDE_BACK, feet[1], feet[2] - dz * SOCKET_WIDE_BACK };
+            look(context, server, back, feet[0] + dx * 6, eye, feet[2] + dz * 6, "palatine-socket-kindled-wide");
+            System.out.printf("Palatine sockets: %d kindled round a warp shard, %d chimes%n", kindled, chimes);
+
+            server.runCommand("clear @a voidheart:warp_shard");
+            waitForClient(context, SOCKET_TIMEOUT_TICKS, "Carried away, the sockets should go dark", minecraft -> SocketWakeClient.sockets().isEmpty());
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
+            server.runCommand("clear @a voidheart:warp_shard");
+        }
+    }
+
+    /**
      * Whether the conduit tube nearest the camera holds a drop's head between these heights from the eyes, or, not by the head, any of its light
      * there.
      */
@@ -757,7 +811,7 @@ public class PalatineClientTest implements FabricClientGameTest
     {
         var random = RandomSource.create(17);
         var ambience = VoidHeartSounds.PALATINE;
-        for (var event : List.of(ambience.loop(), ambience.mood(), ambience.additions(), VoidHeartSounds.PALATINE_BREATH))
+        for (var event : List.of(ambience.loop(), ambience.mood(), ambience.additions(), VoidHeartSounds.PALATINE_BREATH, VoidHeartSounds.PALATINE_SOCKET_KINDLE))
         {
             var events = minecraft.getSoundManager().getSoundEvent(event.location());
             if (events == null)

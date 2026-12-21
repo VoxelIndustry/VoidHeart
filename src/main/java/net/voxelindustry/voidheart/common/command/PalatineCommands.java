@@ -5,10 +5,13 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.voxelindustry.voidheart.common.content.palatine.PalatineSockets;
 import net.voxelindustry.voidheart.common.util.TeleportUtil;
 import net.voxelindustry.voidheart.common.world.palatine.ConduitLight;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial;
@@ -20,13 +23,16 @@ import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Locale;
 
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
 /**
- * A way into the palatine halls and out of them for review, to a node of any kind or before a bundle of conduits, and where in them the player stands;
+ * A way into the palatine halls and out of them for review, to a node of any kind, before a bundle of conduits or before a socket, and where in them the
+ * player stands;
  * and the halls' breath, where it stands for the player, held at a phase on every client in the halls or let go.
  */
 final class PalatineCommands
@@ -34,6 +40,9 @@ final class PalatineCommands
     /** How far round the player to look for conduits, and how far south of a bundle's site to stand them. */
     private static final double CONDUIT_SEARCH = 640;
     private static final double CONDUIT_STAND = 16;
+    /** How far round the player to look for a socket, and how far before its open face to stand them. */
+    private static final double SOCKET_SEARCH = 96;
+    private static final int SOCKET_STAND = 6;
 
     private PalatineCommands()
     {
@@ -50,6 +59,7 @@ final class PalatineCommands
                 .then(literal("where").executes(PalatineCommands::where))
                 .then(node)
                 .then(literal("conduit").executes(PalatineCommands::conduit))
+                .then(literal("socket").executes(PalatineCommands::socket))
                 .then(literal("breath").executes(PalatineCommands::breath)
                         .then(literal("free").executes(context -> holdBreath(context, -1)))
                         .then(argument("percent", DoubleArgumentType.doubleArg(0, 100))
@@ -161,6 +171,52 @@ final class PalatineCommands
         context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "Conduits at %d %d; the next drop passes your eyes in the nearest in %.0f s",
                 tube.siteX(), tube.siteZ(), wait)), false);
         return 1;
+    }
+
+    /** Stands the player before the nearest socket with room before one of its sides, their eyes level with it and facing it. */
+    private static int socket(CommandContext<CommandSourceStack> context) throws CommandSyntaxException
+    {
+        var player = context.getSource().getPlayerOrException();
+        if (!(player.level() instanceof ServerLevel level) || level.dimension() != VoidPalatine.WORLD_KEY)
+        {
+            context.getSource().sendFailure(Component.literal("Not in the palatine halls"));
+            return 0;
+        }
+        var sockets = new ArrayList<BlockPos>();
+        var eyes = player.getEyePosition();
+        PalatineSockets.near(level, eyes, SOCKET_SEARCH, sockets::add);
+        sockets.sort(Comparator.comparingDouble(pos -> eyes.distanceToSqr(Vec3.atCenterOf(pos))));
+        for (var pos : sockets)
+        {
+            for (var side : Direction.Plane.HORIZONTAL)
+            {
+                if (!roomBefore(level, pos, side))
+                    continue;
+                if (player.getAbilities().mayfly)
+                {
+                    player.getAbilities().flying = true;
+                    player.onUpdateAbilities();
+                }
+                var front = Vec3.atCenterOf(pos).relative(side, SOCKET_STAND);
+                TeleportUtil.teleport(player, level, new Vec3(front.x, front.y - player.getEyeHeight(), front.z), side.getOpposite().toYRot(), 0);
+                context.getSource().sendSuccess(() -> Component.literal("A socket at " + pos.toShortString() + "; carry a warp shard to wake it"), false);
+                return 1;
+            }
+        }
+        context.getSource().sendFailure(Component.literal("No socket with room before it near"));
+        return 0;
+    }
+
+    /** Whether the air runs clear before a socket's side as far as the player is stood, with room for them there. */
+    private static boolean roomBefore(ServerLevel level, BlockPos socket, Direction side)
+    {
+        for (int step = 1; step <= SOCKET_STAND; step++)
+        {
+            if (!level.getBlockState(socket.relative(side, step)).isAir())
+                return false;
+        }
+        var stand = socket.relative(side, SOCKET_STAND);
+        return level.getBlockState(stand.below()).isAir() && level.getBlockState(stand.below(2)).isAir();
     }
 
     private static int breath(CommandContext<CommandSourceStack> context) throws CommandSyntaxException

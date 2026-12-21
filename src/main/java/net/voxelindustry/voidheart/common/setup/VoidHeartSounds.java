@@ -432,6 +432,7 @@ public final class VoidHeartSounds
     // The palatine halls' air, and the swell as a wave of their breath reaches the listener
     public static final Ambience PALATINE                = ambience("palatine");
     public static final SoundEvent PALATINE_BREATH       = register("ambient.palatine.breath");
+    public static final SoundEvent PALATINE_SOCKET_KINDLE = register("palatine.socket_kindle");
 
     // A rite at the Void Altar, low and breathing; the second of a pair is layered under the first and has no subtitle of its own
     public static final SoundEvent ALTAR_IGNITE          = register("block.void_altar.ignite");

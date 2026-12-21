@@ -2,7 +2,7 @@
 -- a frieze of the halls' own glyphs (glyph_<k>, upright glyph_col_<k>, each with a _glow overlay of its lit strokes), raised bands outlined by lit
 -- grooves for every join of a face (carved_<ports>, ports 1 left, 2 right, 4 top, 8 bottom, with carved_<ports>_glow), the same bands cut
 -- dark (carved_dark_<ports>), reeded stone, malachite in a 4x4 module, steel in 2x2 panels, three mosaics in four variants each, the socket in its
--- lit cartouche, the light strips for every join of a face (light_<ports>, a filament in dark glass, with light_<ports>_glow), obsidian glass and
+-- lit cartouche and its hollow kindled (socket_kindled, laid over it by the client), the light strips for every join of a face (light_<ports>, a filament in dark glass, with light_<ports>_glow), obsidian glass and
 -- the conduits'.
 -- Params: out=<dir> (textures/block/palatine), optional boards=<dir> for 10x10 samples, a wall elevation and a floor, each lit and in the dark
 local out = app.params["out"]
@@ -439,6 +439,28 @@ local function socket()
       if math.abs(px) + math.abs(py) * 0.8 <= 4.6 then E.socket:drawPixel(x, y, CLEAR) end
     end
   end
+  -- Kindled: the hollow filled with light from deep inside, laid additively over the socket while a shard of what sat in it is near. The heart is
+  -- brightest, the facets on its lit side next, each dimming toward the rim, and nothing outside the hollow
+  local KINDLE = ramp({ "#0B3122", "#0F422E", "#14563B", "#1A6B49", "#228257", "#3A9A6E", "#4FAF82" })
+  local kindled = Image(16, 16, ColorMode.RGB)
+  kindled:clear(CLEAR)
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local px, py = x + 0.5 - 8, y + 0.5 - 8
+      local d = math.abs(px) + math.abs(py) * 0.8
+      if d <= 4.6 then
+        local index
+        if d < 1.6 then
+          index = 7
+        else
+          local litSide = (px < 0 and 1 or 0) + (py < 0 and 1 or 0)
+          index = 3.4 + litSide * 0.8 - (d - 1.6) / 3.0 * 2.4
+        end
+        kindled:drawPixel(x, y, col(KINDLE, index))
+      end
+    end
+  end
+  T.socket_kindled = kindled
 end
 
 -- A light strip: a slot of dark glass with a fine filament threaded from the middle of each side that joins another strip to the middle, bent
