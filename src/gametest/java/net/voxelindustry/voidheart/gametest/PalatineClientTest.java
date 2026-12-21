@@ -5,23 +5,35 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundEventListener;
+import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.attribute.AmbientMoodSettings;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.client.palatine.PalatineBreathClient;
+import net.voxelindustry.voidheart.client.render.palatine.BreathPass;
 import net.voxelindustry.voidheart.common.content.daedalus.KnittingWalls;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
-import net.voxelindustry.voidheart.common.content.palatine.CarvedBlock;
+import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
 import net.voxelindustry.voidheart.common.world.daedalus.WallKnit;
 import net.voxelindustry.voidheart.common.world.palatine.NodeKind;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
+import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineBlocks;
 import net.voxelindustry.voidheart.common.world.palatine.PalatinePlans;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineSeat;
@@ -30,6 +42,10 @@ import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
 
@@ -37,7 +53,9 @@ import static net.voxelindustry.voidheart.gametest.GameTestKit.*;
  * The palatine halls in a real client. A cube of ashlar shows whether every face's joints line up into courses, and a sample wall of every block, by
  * day and by night, how they read together and how their glyphs and grooves glow; the halls are reached at a well, a nave, a Carceri, a Hypostyle and
  * an Audience and seen from their lookouts in the dark and with night vision; every block of the chunk underfoot is what the plan says; and a wall broken
- * there drops its block, knits back as the plan has it, and broken again drops nothing.
+ * there drops its block, knits back as the plan has it, and broken again drops nothing. The halls breathe: a wave held in view brightens the lines of the
+ * land and the horizon, held between two waves it leaves them still, and let go it sounds its swell as the next wave reaches the player, in the halls'
+ * own air.
  */
 public class PalatineClientTest implements FabricClientGameTest
 {
@@ -59,6 +77,13 @@ public class PalatineClientTest implements FabricClientGameTest
     private static final double AUDIENCE_SEAT_RISE = 37.6;
     /** How far out the court's corner the hall is looked up from lies, on both axes. */
     private static final int AUDIENCE_CORNER = 84;
+    /** How far ahead of the camera a wave of the breath is held to be looked at, on the land and on the horizon. */
+    private static final int BREATH_ON_LAND = 120;
+    private static final int BREATH_ON_HORIZON = 700;
+    private static final int LOOP_TIMEOUT_TICKS = 200;
+    private static final int SOUND_DRAWS = 64;
+
+    private static final Set<Identifier> HEARD = ConcurrentHashMap.newKeySet();
 
     @Override
     public void runTest(ClientGameTestContext context)
@@ -93,6 +118,7 @@ public class PalatineClientTest implements FabricClientGameTest
                 carceri(context, world, server);
                 hypostyle(context, world, server);
                 audience(context, world, server);
+                breath(context, world, server);
 
                 int fps = context.computeOnClient(minecraft -> minecraft.getFps());
                 double tickMillis = server.computeOnServer(minecraft -> minecraft.getAverageTickTimeNanos() / 1e6);
@@ -122,8 +148,8 @@ public class PalatineClientTest implements FabricClientGameTest
         var state = block.defaultBlockState();
         if (block instanceof ModuleBlock module)
             return module.module().at(state, pos);
-        if (block instanceof CarvedBlock)
-            return CarvedBlock.joined(state, direction -> level.getBlockState(pos.relative(direction)).is(block));
+        if (block instanceof JoiningBlock)
+            return JoiningBlock.joined(state, direction -> level.getBlockState(pos.relative(direction)).is(block));
         if (block instanceof GlyphBlock)
             return GlyphBlock.oriented(state, direction -> level.getBlockState(pos.relative(direction)).is(block));
         return state;
@@ -525,6 +551,88 @@ public class PalatineClientTest implements FabricClientGameTest
     }
 
     /**
+     * At a nave, looking down a gallery: a wave of the breath held a little way down it, then held between two waves, in the dark; the air is the halls'
+     * own, every sound of it picks a file, and let go the breath sounds its swell as the next wave reaches the player.
+     */
+    private static void breath(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        SoundEventListener listener = (SoundInstance sound, WeighedSoundEvents events, float range) -> HEARD.add(sound.getIdentifier());
+        context.runOnClient(minecraft -> minecraft.getSoundManager().addListener(listener));
+        try
+        {
+            HEARD.clear();
+            arrive(context, world, server, NodeKind.NAVE);
+            var feet = feet(server);
+            float yaw = server.computeOnServer(minecraft -> player(minecraft).getYRot());
+            double eye = feet[1] + 1.62;
+            double dx = -Math.sin(Math.toRadians(yaw));
+            double dz = Math.cos(Math.toRadians(yaw));
+            double[] travel = server.computeOnServer(minecraft -> PalatineBreath.travel(Palatine.key(VoidPalatine.level(minecraft).getSeed())));
+            // Down the gallery the way the waves run, so the lines between the camera and a wave just past it still swell
+            double toward = dx * travel[0] + dz * travel[1];
+            if (toward < 0)
+            {
+                dx = -dx;
+                dz = -dz;
+                toward = -toward;
+            }
+            holdBreath(context, server, BREATH_ON_LAND * toward / PalatineBreath.WAVELENGTH);
+            look(context, server, feet, feet[0] + dx * 300, eye + 4, feet[2] + dz * 300, "palatine-breath-gallery");
+            expect(context.computeOnClient(minecraft -> BreathPass.ran()), "A wave held " + BREATH_ON_LAND + " blocks down the gallery should be drawn on the land");
+            holdBreath(context, server, 0.5);
+            look(context, server, feet, feet[0] + dx * 300, eye + 4, feet[2] + dz * 300, "palatine-breath-gallery-still");
+            expect(!context.computeOnClient(minecraft -> BreathPass.ran()), "Held between two waves, the land's breath should not be drawn");
+
+            context.runOnClient(PalatineClientTest::checkSoundsResolve);
+            var ambience = VoidHeartSounds.PALATINE;
+            waitForClient(context, LOOP_TIMEOUT_TICKS, "The air in the halls should be " + ambience.loop().location(), minecraft ->
+                    minecraft.level.environmentAttributes().getValue(EnvironmentAttributes.AMBIENT_SOUNDS, minecraft.player.position()).loop()
+                            .map(loop -> loop.value() == ambience.loop()).orElse(false));
+            var mood = context.computeOnClient(minecraft -> minecraft.level.environmentAttributes().getValue(EnvironmentAttributes.AMBIENT_SOUNDS, minecraft.player.position())
+                    .mood().map(AmbientMoodSettings::soundEvent).map(holder -> holder.value()).orElse(null));
+            expect(mood == ambience.mood(), "The mood in the halls should be " + ambience.mood().location());
+            waitForClient(context, LOOP_TIMEOUT_TICKS, "The loop " + ambience.loop().location() + " should start playing in the halls",
+                    minecraft -> HEARD.contains(ambience.loop().location()));
+
+            server.runCommand("voidheart palatine breath free");
+            int before = context.computeOnClient(minecraft -> PalatineBreathClient.swells());
+            waitForClient(context, (int) Math.ceil(PalatineBreath.PERIOD * 20) + 40, "Let go, the breath should sound its swell as the next wave reaches the player",
+                    minecraft -> PalatineBreathClient.swells() > before && HEARD.contains(VoidHeartSounds.PALATINE_BREATH.location()));
+        }
+        finally
+        {
+            context.runOnClient(minecraft -> minecraft.getSoundManager().removeListener(listener));
+            server.runCommand("voidheart palatine breath free");
+        }
+    }
+
+    private static void holdBreath(ClientGameTestContext context, TestServerContext server, double phase)
+    {
+        server.runCommand(String.format(java.util.Locale.ROOT, "voidheart palatine breath %.4f", phase * 100));
+        context.waitTicks(2);
+    }
+
+    private static void checkSoundsResolve(Minecraft minecraft)
+    {
+        var random = RandomSource.create(17);
+        var ambience = VoidHeartSounds.PALATINE;
+        for (var event : List.of(ambience.loop(), ambience.mood(), ambience.additions(), VoidHeartSounds.PALATINE_BREATH))
+        {
+            var events = minecraft.getSoundManager().getSoundEvent(event.location());
+            if (events == null)
+                throw new AssertionError("The client does not know the sound " + event.location());
+            var files = new HashSet<Identifier>();
+            for (int draw = 0; draw < SOUND_DRAWS; draw++)
+                files.add(events.getSound(random).getPath());
+            for (var file : files)
+            {
+                if (minecraft.getResourceManager().getResource(file).isEmpty())
+                    throw new AssertionError(event.location() + " picks the missing file " + file);
+            }
+        }
+    }
+
+    /**
      * Hovering in the void where four cells meet, at a short view distance so the far cells fill most of the view: out
      * along the void, across it, down into the abyss, up, and toward the Seat, then the cost of drawing them.
      */
@@ -573,6 +681,17 @@ public class PalatineClientTest implements FabricClientGameTest
         var stats = context.computeOnClient(minecraft -> PalatineHorizon.stats());
         System.out.printf("Palatine horizon: %d cells held, %d drawn with %d quads looking along the void%n", stats.cells(), stats.drawnCells(), stats.drawnQuads());
         expect(stats.drawnCells() > 20, "Looking along the void should draw far cells, drew " + stats.drawnCells());
+        // Along whichever axis the waves of the breath run most, one held so far out, the light it has passed on the way still swelling; then held
+        // between two waves
+        double[] travel = server.computeOnServer(minecraft -> PalatineBreath.travel(Palatine.key(VoidPalatine.level(minecraft).getSeed())));
+        boolean onX = Math.abs(travel[0]) >= Math.abs(travel[1]);
+        double wayX = onX ? Math.signum(travel[0]) : 0;
+        double wayZ = onX ? 0 : Math.signum(travel[1]);
+        holdBreath(context, server, BREATH_ON_HORIZON * (wayX * travel[0] + wayZ * travel[1]) / PalatineBreath.WAVELENGTH);
+        look(context, server, feet, feet[0] + wayX * 1000, eye, feet[2] + wayZ * 1000, "palatine-breath-horizon");
+        holdBreath(context, server, 0.5);
+        look(context, server, feet, feet[0] + wayX * 1000, eye, feet[2] + wayZ * 1000, "palatine-breath-horizon-still");
+        server.runCommand("voidheart palatine breath free");
         look(context, server, feet, feet[0] + 1000, eye, feet[2] + 1000, "palatine-horizon-across");
         look(context, server, feet, feet[0] + 600, eye - 700, feet[2] + 200, "palatine-horizon-down");
         context.runOnClient(minecraft -> PalatineHorizon.hide(true));

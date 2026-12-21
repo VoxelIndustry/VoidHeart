@@ -5,14 +5,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.voxelindustry.voidheart.common.content.palatine.CarvedBlock;
 import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
+import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
 
 /**
- * Turns what a plan writes into the halls' blocks. Patterned stone takes its part of the pattern from where it stands, and carved bands and glyphs
- * join their neighbours as the plan has them, so the halls written, knitted and laid by hand all join alike.
+ * Turns what a plan writes into the halls' blocks. Patterned stone takes its part of the pattern from where it stands, and carved bands, glyphs and
+ * light strips join their neighbours as the plan has them, so the halls written, knitted and laid by hand all join alike.
  */
 public final class PalatineBlocks
 {
@@ -32,7 +32,7 @@ public final class PalatineBlocks
     {
     }
 
-    /** The block for a material that joins nothing; carved bands and glyphs come out unjoined. */
+    /** The block for a material that joins nothing; carved bands, glyphs and light strips come out unjoined. */
     public static BlockState state(PalatineMaterial material, int x, int y, int z)
     {
         if (byMaterial == null)
@@ -51,7 +51,8 @@ public final class PalatineBlocks
         var state = state(material, x, y, z);
         return switch (material)
         {
-            case CARVED, CARVED_DARK -> CarvedBlock.joined(state, direction -> carved(neighbours.at(x + direction.getStepX(), y + direction.getStepY(), z + direction.getStepZ())));
+            case CARVED, CARVED_DARK -> JoiningBlock.joined(state, direction -> carved(neighbours.at(x + direction.getStepX(), y + direction.getStepY(), z + direction.getStepZ())));
+            case LIGHT -> JoiningBlock.joined(state, direction -> neighbours.at(x + direction.getStepX(), y + direction.getStepY(), z + direction.getStepZ()) == PalatineMaterial.LIGHT);
             case GLYPH -> GlyphBlock.oriented(state, direction -> neighbours.at(x + direction.getStepX(), y + direction.getStepY(), z + direction.getStepZ()) == PalatineMaterial.GLYPH);
             default -> state;
         };
@@ -60,7 +61,7 @@ public final class PalatineBlocks
     /** Whether a material's block depends on its neighbours. */
     public static boolean joins(PalatineMaterial material)
     {
-        return carved(material) || material == PalatineMaterial.GLYPH;
+        return carved(material) || material == PalatineMaterial.GLYPH || material == PalatineMaterial.LIGHT;
     }
 
     /** Lit and dark bands join each other, so a band may run on dark where the light stops. */

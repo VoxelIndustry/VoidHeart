@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "voidheart:block/palatine_light"
+    "model": "voidheart:block/palatine_light_inventory"
   }
 }

@@ -3,6 +3,7 @@
 
 #include <minecraft:projection.glsl>
 #include <voidheart:palatine_horizon.glsl>
+#include <voidheart:palatine_breath.glsl>
 
 layout(location = 0) in vec3 viewPos;
 layout(location = 1) in vec3 worldPos;
@@ -16,12 +17,13 @@ const vec3 UNDERLIT = vec3(0.022, 0.090, 0.064);
 const float SIDE_UNDERLIT = 0.4;
 const float ABYSS_TOP = -256.0;
 const float ABYSS_DEPTH = 2048.0;
-const vec3 LINE = vec3(0.30, 1.00, 0.62);
+// The halls' lines as their filaments and grooves glow, low and mossy rather than bright
+const vec3 LINE = vec3(0.20, 0.62, 0.42);
 const float LINE_STRENGTH = 0.85;
 // The Seat's stone holds a faint light of its own, its face toward the halls the most, and its lines burn brighter
 const vec3 SEAT_STONE = vec3(0.016, 0.068, 0.048);
 const vec3 SEAT_FACE = vec3(0.024, 0.095, 0.068);
-const float SEAT_LINES = 1.6;
+const float SEAT_LINES = 2.6;
 // The abyss below glows faintly, a little already at the horizon so what stands there shows against it; above is only black
 const vec3 ABYSS_GLOW = vec3(0.030, 0.150, 0.100);
 const float ABYSS_AT_HORIZON = 0.3;
@@ -75,7 +77,9 @@ void main() {
     float comeIn = clamp(beyond / HorizonHaze.z, 0.0, 1.0);
     float past = max(worldY - WORLD_TOP, WORLD_BOTTOM - worldY);
     float runOut = kind == KIND_SEAT ? 1.0 : 1.0 - smoothstep(0.0, FRAME_FADE, past);
-    color += LINE * (lines * light * comeIn * runOut);
+    // The breath swells the lines as a wave passes, as it does the land's
+    float glow = breathGlow(breathPhase(worldPos.xz, HorizonBreath), HorizonBreathShape);
+    color += breathe(LINE * (lines * light * comeIn * runOut), glow, HorizonBreathShape);
 
     float most = DrawTurn.w > 0.0 ? DrawTurn.w : HorizonHaze.y;
     float haze = min(most, 1.0 - exp(-beyond / HorizonHaze.x));

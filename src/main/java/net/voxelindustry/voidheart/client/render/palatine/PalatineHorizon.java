@@ -15,10 +15,12 @@ import net.minecraft.client.renderer.DynamicGpuDataStorage;
 import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.voxelindustry.voidheart.VoidHeart;
+import net.voxelindustry.voidheart.client.palatine.PalatineBreathClient;
 import net.voxelindustry.voidheart.common.world.palatine.HorizonForm;
 import net.voxelindustry.voidheart.common.world.palatine.HorizonKey;
 import net.voxelindustry.voidheart.common.world.palatine.NodePos;
 import net.voxelindustry.voidheart.common.world.palatine.Palatine;
+import net.voxelindustry.voidheart.common.world.palatine.PalatineBreath;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineSeat;
 import net.voxelindustry.voidheart.common.world.palatine.VoidPalatine;
 import net.voxelindustry.voidheart.compat.iris.IrisCompat;
@@ -45,7 +47,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * The halls beyond the loaded land, out to {@link #RADIUS} blocks: each cell's {@link HorizonForm} built off the render
  * thread from the key the server sends, nearest first and coarser further off, uploaded a few a frame and drawn as black
  * masses with green lines in a haze of their own, coming in where the loaded land is wholly fogged. The Seat stands beyond
- * them all on its bearing, and the abyss glows faintly behind everything.
+ * them all on its bearing, and the abyss glows faintly behind everything. The halls' breath runs over their lines and the Seat's as it does over the land's.
  * <p>
  * Under a shader pack nothing is drawn, since the pack may not run this pipeline; that path is unverified.
  */
@@ -76,7 +78,7 @@ public final class PalatineHorizon
     private static final float DEPTH_KEPT = 0.5F;
     private static final float BACKDROP_SIZE = 4000;
 
-    private static final int FRAME_UBO_SIZE = new Std140SizeCalculator().putMat4f().putVec4().putVec4().putVec4().get();
+    private static final int FRAME_UBO_SIZE = new Std140SizeCalculator().putMat4f().putVec4().putVec4().putVec4().putVec4().putVec4().get();
     private static final int DRAW_UBO_SIZE = new Std140SizeCalculator().putVec4().putVec4().get();
 
     private static final Map<NodePos, CellMesh> MESHES = new HashMap<>();
@@ -124,8 +126,8 @@ public final class PalatineHorizon
     {
     }
 
-    private record FrameData(Matrix4fc view, float drawn, float sphericalEnd, float cylindricalEnd, float depthKept, float cameraY, Vector4f fog)
-            implements DynamicGpuDataStorage.DynamicGpuData
+    private record FrameData(Matrix4fc view, float drawn, float sphericalEnd, float cylindricalEnd, float depthKept, float cameraY, Vector4f fog,
+                             float[] breath) implements DynamicGpuDataStorage.DynamicGpuData
     {
         @Override
         public void write(ByteBuffer buffer)
@@ -134,7 +136,9 @@ public final class PalatineHorizon
                     .putMat4f(view)
                     .putVec4(drawn, sphericalEnd, cylindricalEnd, depthKept)
                     .putVec4(HAZE_LENGTH, HAZE_MOST, LINE_RAMP, cameraY)
-                    .putVec4(fog.x(), fog.y(), fog.z(), 1);
+                    .putVec4(fog.x(), fog.y(), fog.z(), 1)
+                    .putVec4(breath[0], breath[1], breath[2], breath[3])
+                    .putVec4((float) PalatineBreath.SWELL, (float) PalatineBreath.EBB, PalatineBreath.LIFT, PalatineBreath.FLARE);
         }
     }
 
@@ -168,6 +172,18 @@ public final class PalatineHorizon
             key = payload.key();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(PalatineHorizon::clear));
+    }
+
+    /** Whether the client knows what the halls are planned from, and so is in them. */
+    public static boolean known()
+    {
+        return known;
+    }
+
+    /** What the halls are planned from, once {@link #known}. */
+    public static long key()
+    {
+        return key;
     }
 
     public static void hide(boolean hide)
@@ -220,6 +236,7 @@ public final class PalatineHorizon
         FRAME_DRAWS.clear();
         drawnCells = 0;
         drawnQuads = 0;
+        BreathPass.landReach(0, 0);
         if (!shown())
         {
             if (!MESHES.isEmpty() || !BUILDING.isEmpty())
@@ -227,16 +244,17 @@ public final class PalatineHorizon
             return;
         }
         upload();
+        var fog = camera.fogData;
+        // Where the loaded land is wholly fogged, as vanilla's fog works it out
+        float sphericalEnd = fog.environmentalEnd;
+        float cylindricalEnd = fog.renderDistanceEnd;
+        BreathPass.landReach(sphericalEnd, cylindricalEnd);
         if (hidden)
             return;
 
         double cameraX = camera.pos.x;
         double cameraY = camera.pos.y;
         double cameraZ = camera.pos.z;
-        var fog = camera.fogData;
-        // Where the loaded land is wholly fogged, as vanilla's fog works it out
-        float sphericalEnd = fog.environmentalEnd;
-        float cylindricalEnd = fog.renderDistanceEnd;
         float landReach = Math.min(sphericalEnd, cylindricalEnd);
 
         var wanted = wantedCells(cameraX, cameraZ, landReach);
@@ -260,8 +278,10 @@ public final class PalatineHorizon
         drawUbos.endFrame();
 
         float drawn = DRAWN_WITHIN * camera.depthFar / FURTHEST;
+        double breath = PalatineBreathClient.cameraPhase(cameraX, cameraZ, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        // Outside the halls, where the horizon is never drawn, a phase midway between two waves keeps everything still
         frameSlice = frameUbos.writeData(new FrameData(camera.viewRotationMatrix, drawn, sphericalEnd, cylindricalEnd, DEPTH_KEPT * camera.depthFar,
-                (float) cameraY, fog.color));
+                (float) cameraY, fog.color, BreathPass.travel(Double.isNaN(breath) ? 0.5 : breath)));
 
         var sides = sidePlanes(camera.projectionMatrix, camera.viewRotationMatrix);
         var drawData = new ArrayList<DrawData>();

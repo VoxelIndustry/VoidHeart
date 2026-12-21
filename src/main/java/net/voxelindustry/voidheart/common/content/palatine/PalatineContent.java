@@ -12,7 +12,7 @@ import net.voxelindustry.voidheart.common.setup.VoidHeartBlocks;
 
 /**
  * What the palatine halls are built of: dark ashlar and its stairs, floors of mosaic, stone carved with bands and glyphs, reeded stone, malachite,
- * dark metal, obsidian glass, the conduits' darker glass, strips of green light and empty sockets. All of it can be broken, and the halls knit it back.
+ * dark metal, obsidian glass, the conduits' darker glass, strips of dark glass threaded with light and empty sockets. All of it can be broken, and the halls knit it back.
  */
 public final class PalatineContent
 {
@@ -57,7 +57,7 @@ public final class PalatineContent
         // Glass breaks to any tool and drops by hand, as the mod's other glass does, but a pickaxe takes it fastest
         GLASS = VoidHeartBlocks.registerBlock("palatine_glass", TransparentBlock::new, glass(MapColor.COLOR_BLACK), true);
         CONDUIT = VoidHeartBlocks.registerBlock("palatine_conduit", TransparentBlock::new, glass(MapColor.COLOR_GREEN), true);
-        LIGHT = VoidHeartBlocks.registerBlock("palatine_light", Block::new, BlockBehaviour.Properties.of()
+        LIGHT = VoidHeartBlocks.registerBlock("palatine_light", LightStripBlock::new, BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_LIGHT_GREEN)
                 .instrument(NoteBlockInstrument.HAT)
                 .sound(SoundType.GLASS)

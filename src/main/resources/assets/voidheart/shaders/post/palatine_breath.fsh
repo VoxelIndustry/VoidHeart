@@ -1,0 +1,56 @@
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+
+#include <voidheart:palatine_breath.glsl>
+
+// The halls' breath on the loaded land: the lines of light swell as a wave reaches them and ebb after it, each pixel finding where it lies from the depth.
+// Only the halls' green light is touched, picked by its hue; the horizon past where the land is wholly fogged breathes in its own shader.
+
+uniform sampler2D InSampler;
+uniform sampler2D DepthSampler;
+
+layout(location = 0) in vec2 texCoord;
+
+layout(std140) uniform SamplerInfo {
+    vec2 OutSize;
+    vec2 InSize;
+    vec2 DepthSize;
+};
+
+layout(std140) uniform PalatineBreath {
+    // From the screen and depth back to the offset from the camera
+    mat4 InverseViewProjection;
+    vec4 Travel;
+    // z: how much brighter the lines are at the crest, w: how far toward a pale green they whiten
+    vec4 Shape;
+    // x: where the land is wholly fogged spherically, y: and cylindrically
+    vec4 Reach;
+};
+
+layout(location = 0) out vec4 fragColor;
+
+// How much a colour is the halls' lit green rather than its stone, fogged or not
+float lit(vec3 color) {
+    return smoothstep(0.06, 0.20, color.g - color.r) * smoothstep(0.18, 0.34, color.g);
+}
+
+void main() {
+    vec4 color = texture(InSampler, texCoord);
+    float depth = texture(DepthSampler, texCoord).r;
+    float amount = lit(color.rgb);
+    // The far end of the depth is 0: nothing drawn there
+    if (depth <= 0.0 || amount <= 0.0) {
+        fragColor = vec4(color.rgb, 1.0);
+        return;
+    }
+
+    vec4 point = InverseViewProjection * vec4(texCoord * 2.0 - 1.0, depth, 1.0);
+    vec3 offset = point.xyz / point.w;
+    if (length(offset) > Reach.x || max(length(offset.xz), abs(offset.y)) > Reach.y) {
+        fragColor = vec4(color.rgb, 1.0);
+        return;
+    }
+
+    float glow = breathGlow(breathPhase(offset.xz, Travel), Shape);
+    fragColor = vec4(mix(color.rgb, breathe(color.rgb, glow, Shape), amount), 1.0);
+}

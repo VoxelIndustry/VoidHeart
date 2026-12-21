@@ -18,7 +18,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.random.Weighted;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.block.Block;
-import net.voxelindustry.voidheart.common.content.palatine.CarvedBlock;
+import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
 import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
 import net.voxelindustry.voidheart.common.content.palatine.ModuleBlock;
 import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
@@ -56,15 +56,15 @@ final class PalatineModels
         mosaic(generator, PalatineContent.MOSAIC, "black");
         mosaic(generator, PalatineContent.MOSAIC_SLATE, "slate");
         mosaic(generator, PalatineContent.MOSAIC_GREEN, "green");
-        carved(generator, PalatineContent.CARVED, "carved_");
-        carved(generator, PalatineContent.CARVED_DARK, "carved_dark_");
+        joined(generator, PalatineContent.CARVED, "carved_", "dressed_1");
+        joined(generator, PalatineContent.CARVED_DARK, "carved_dark_", "dressed_1");
+        joined(generator, PalatineContent.LIGHT, "light_", "light_3");
         glyph(generator);
         reeded(generator);
         socket(generator);
         for (var block : new Block[] { PalatineContent.GLASS, PalatineContent.CONDUIT })
             generator.createTrivialBlock(block, net.minecraft.client.data.models.model.TexturedModel.createDefault(
                     target -> TextureMapping.cube(texture(name(target))), ModelTemplates.CUBE_ALL));
-        light(generator);
     }
 
     private static String name(Block block)
@@ -134,7 +134,7 @@ final class PalatineModels
         generator.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_1"));
     }
 
-    /** Which way along a face is its texture's right, left, top and bottom, as the band tiles' ports 2, 1, 4 and 8 read them. */
+    /** Which way along a face is its texture's right, left, top and bottom, as the band and strip tiles' ports 2, 1, 4 and 8 read them. */
     private static Direction[] frame(Direction face)
     {
         return switch (face)
@@ -165,7 +165,7 @@ final class PalatineModels
     }
 
     /** Each face is a part of its own, picked by the four joins in its plane, so six sixteens of faces draw every state. */
-    private static void carved(BlockModelGenerators generator, Block block, String bands)
+    private static void joined(BlockModelGenerators generator, Block block, String bands, String particle)
     {
         var parts = MultiPartGenerator.multiPart(block);
         for (var face : Direction.values())
@@ -176,12 +176,12 @@ final class PalatineModels
                 var tiles = new EnumMap<Direction, String>(Direction.class);
                 tiles.put(face, bands + ports);
                 var model = ModelLocationUtils.getModelLocation(block, "_" + face.getSerializedName() + "_" + ports);
-                generator.modelOutput.accept(model, () -> overlaid(tiles, "dressed_1"));
+                generator.modelOutput.accept(model, () -> overlaid(tiles, particle));
                 parts.with(BlockModelGenerators.condition()
-                        .term(CarvedBlock.JOINS.get(frame[1]), (ports & 1) != 0)
-                        .term(CarvedBlock.JOINS.get(frame[0]), (ports & 2) != 0)
-                        .term(CarvedBlock.JOINS.get(frame[2]), (ports & 4) != 0)
-                        .term(CarvedBlock.JOINS.get(frame[3]), (ports & 8) != 0), BlockModelGenerators.plainVariant(model));
+                        .term(JoiningBlock.JOINS.get(frame[1]), (ports & 1) != 0)
+                        .term(JoiningBlock.JOINS.get(frame[0]), (ports & 2) != 0)
+                        .term(JoiningBlock.JOINS.get(frame[2]), (ports & 4) != 0)
+                        .term(JoiningBlock.JOINS.get(frame[3]), (ports & 8) != 0), BlockModelGenerators.plainVariant(model));
             }
         }
         generator.blockStateOutput.accept(parts);
@@ -190,7 +190,7 @@ final class PalatineModels
         for (var face : Direction.values())
             tiles.put(face, bands + ports(face, across));
         var item = ModelLocationUtils.getModelLocation(block, "_inventory");
-        generator.modelOutput.accept(item, () -> overlaid(tiles, "dressed_1"));
+        generator.modelOutput.accept(item, () -> overlaid(tiles, particle));
         generator.registerSimpleItemModel(block, item);
     }
 
@@ -238,12 +238,15 @@ final class PalatineModels
         generator.registerSimpleItemModel(block, model);
     }
 
-    /** Which tiles have lit grooves to lay over again: the glyphs, the lit bands and the socket, never a blank, a dark band or a face with no band. */
+    /**
+     * Which tiles have lit grooves to lay over again: the glyphs, the lit bands, the strips' filaments and the socket, never a blank, a dark band, a face
+     * with no band or a strip's face inside a field of strips.
+     */
     private static boolean glows(String tile)
     {
-        if (tile.startsWith("carved_dark_") || tile.equals("carved_0"))
+        if (tile.startsWith("carved_dark_") || tile.equals("carved_0") || tile.equals("light_15"))
             return false;
-        return tile.equals("socket") || tile.startsWith("glyph_") && !tile.endsWith("blank") || tile.startsWith("carved_");
+        return tile.equals("socket") || tile.startsWith("glyph_") && !tile.endsWith("blank") || tile.startsWith("carved_") || tile.startsWith("light_");
     }
 
     /**
@@ -299,31 +302,6 @@ final class PalatineModels
         }
         element.add("faces", faces);
         return element;
-    }
-
-    /** A strip of light, unshaded and lit in full on every face. */
-    private static void light(BlockModelGenerators generator)
-    {
-        var block = PalatineContent.LIGHT;
-        var model = ModelLocationUtils.getModelLocation(block);
-        generator.modelOutput.accept(model, () ->
-        {
-            var textures = new JsonObject();
-            textures.addProperty("particle", path("light"));
-            textures.addProperty("light", path("light"));
-            var faces = new JsonObject();
-            for (var face : Direction.values())
-                faces.add(face.getSerializedName(), face(face.getSerializedName(), "#light"));
-            var elements = new JsonArray();
-            elements.add(cube(faces, true));
-            var json = new JsonObject();
-            json.addProperty("parent", "minecraft:block/block");
-            json.add("textures", textures);
-            json.add("elements", elements);
-            return json;
-        });
-        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, BlockModelGenerators.plainVariant(model)));
-        generator.registerSimpleItemModel(block, model);
     }
 
     private static JsonArray vector(int... values)

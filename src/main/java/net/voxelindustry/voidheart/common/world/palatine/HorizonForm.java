@@ -27,8 +27,8 @@ public final class HorizonForm
     /** Ints a quad takes in {@link Form#quads}: face, the two corners, light step. */
     public static final int STRIDE = 8;
 
-    /** How much of a face each lit material lights, beside the area it covers: a strip is all light, glyphs and grooves only partly. */
-    private static final float LIGHT_SHARE = 1;
+    /** How much of a face each lit material lights, beside the area it covers: a strip only along its filament, glyphs and grooves by their strokes. */
+    private static final float LIGHT_SHARE = 0.15F;
     private static final float GLYPH_SHARE = 0.18F;
     private static final float CARVED_SHARE = 0.08F;
     private static final float SOCKET_SHARE = 0.3F;

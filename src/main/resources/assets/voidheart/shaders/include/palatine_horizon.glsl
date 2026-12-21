@@ -11,6 +11,10 @@ layout(std140) uniform HorizonFrame {
     vec4 HorizonHaze;
     // The fog's colour, which the land is wholly fogged to and the masses take
     vec4 HorizonFog;
+    // The halls' breath: xy the way its waves run, z one over their wavelength, w the camera's phase
+    vec4 HorizonBreath;
+    // x, y: the shares over which the light swells and ebbs; z, w: how much brighter the lines grow and how much pale light they take on at the crest
+    vec4 HorizonBreathShape;
 };
 
 layout(std140) uniform HorizonDraw {

@@ -2,7 +2,8 @@
 -- a frieze of the halls' own glyphs (glyph_<k>, upright glyph_col_<k>, each with a _glow overlay of its lit strokes), raised bands outlined by lit
 -- grooves for every join of a face (carved_<ports>, ports 1 left, 2 right, 4 top, 8 bottom, with carved_<ports>_glow), the same bands cut
 -- dark (carved_dark_<ports>), reeded stone, malachite in a 4x4 module, steel in 2x2 panels, three mosaics in four variants each, the socket in its
--- lit cartouche, the light, obsidian glass and the conduits'.
+-- lit cartouche, the light strips for every join of a face (light_<ports>, a filament in dark glass, with light_<ports>_glow), obsidian glass and
+-- the conduits'.
 -- Params: out=<dir> (textures/block/palatine), optional boards=<dir> for 10x10 samples, a wall elevation and a floor, each lit and in the dark
 local out = app.params["out"]
 local boards = app.params["boards"]
@@ -30,10 +31,11 @@ local CLEAR = pc.rgba(0, 0, 0, 0)
 -- Basalt: a dark greywacke, cool and faintly green, granular, with pale flecks
 local B = ramp({ "#060809", "#0A0D0E", "#0E1213", "#121718", "#161C1D", "#1B2223", "#212929", "#283131", "#303A3A", "#3A4545", "#475353" })
 local BASE = 5
--- The glow in carved channels, dim to bright
-local G = ramp({ "#0E4A31", "#14693F", "#1C8F58", "#27B370", "#45D892", "#8FF3C4" })
--- Light strips
-local LIGHT = ramp({ "#139A63", "#1FC07D", "#38DB96", "#6CF0B6", "#A8FFD6" })
+-- The glow in carved channels, dim to bright: a low, mossy green that reads as light in the dark without glaring
+local G = ramp({ "#0B3122", "#0F422E", "#14563B", "#1A6B49", "#228257", "#3A9A6E" })
+-- A light strip's filament, dim to bright, and the dark glass it is threaded through
+local FILAMENT = ramp({ "#0C3626", "#124A34", "#1A6447", "#227E59", "#2E966B" })
+local HOUSING = ramp({ "#020504", "#040A08", "#06100D", "#0A1915", "#0F241D" })
 -- Malachite, deep to vivid
 local M = ramp({ "#021A0C", "#042513", "#07321A", "#0B4123", "#10552E", "#176C3B", "#20884B", "#2FA65E" })
 -- Gunmetal, the living metal of trims and jambs
@@ -439,13 +441,60 @@ local function socket()
   end
 end
 
-local function light()
-  reseed(31)
+-- A light strip: a slot of dark glass with a fine filament threaded from the middle of each side that joins another strip to the middle, bent
+-- round a corner and ending in a bead where it stops. A face with a run straight through it takes the joins across it for strips laid beside it,
+-- so a wide strip draws parallel lines, and a face with runs through it both ways lies inside a field of strips and is dark glass alone, so a
+-- field draws its outline. Ports: 1 left, 2 right, 4 top, 8 bottom.
+local FILAMENT_CORE = 1.05
+local FILAMENT_HALO = 2.1
+local function strip(ports)
+  reseed(1000 + ports)
   local img = newImage(16, 16)
-  for y = 0, 15 do
-    for x = 0, 15 do img:drawPixel(x, y, col(LIGHT, 3 + (rand() < 0.06 and 1 or 0))) end
+  local lit = newImage(16, 16)
+  local cloud = noise(16, 16, 8)
+  local across, along = ports & 3 == 3, ports & 12 == 12
+  local paths = {}
+  local open = {}
+  for _, bit in ipairs({ 1, 2, 4, 8 }) do
+    if ports & bit ~= 0 then open[#open + 1] = bit end
   end
-  T.light, E.light = img, img
+  if across and along then
+    open = {}
+  elseif across then
+    paths[1] = { { 0, 8 }, { 16, 8 } }
+  elseif along then
+    paths[1] = { { 8, 0 }, { 8, 16 } }
+  elseif #open == 2 then
+    local a, b = PORT[open[1]], PORT[open[2]]
+    paths[1] = { { a[1], a[2] }, { 8 + 3 * a[3], 8 + 3 * a[4] }, { 8 + 3 * b[3], 8 + 3 * b[4] }, { b[1], b[2] } }
+  elseif #open == 1 then
+    local a = PORT[open[1]]
+    paths[1] = { { a[1], a[2] }, { 8, 8 } }
+  end
+  local bead = not across and not along and #open <= 1
+  for y = 0, 15 do
+    for x = 0, 15 do
+      local px, py = x + 0.5, y + 0.5
+      local d = 99
+      for _, path in ipairs(paths) do
+        for k = 1, #path - 1 do
+          d = math.min(d, (segment(px, py, path[k][1], path[k][2], path[k + 1][1], path[k + 1][2])))
+        end
+      end
+      if bead then d = math.min(d, math.sqrt((px - 8) ^ 2 + (py - 8) ^ 2) - 0.6) end
+      if d < FILAMENT_CORE then
+        local c = col(FILAMENT, 3.6 + (rand() < 0.12 and 1 or 0) - (rand() < 0.1 and 1 or 0))
+        img:drawPixel(x, y, c)
+        lit:drawPixel(x, y, c)
+      elseif d < FILAMENT_HALO then
+        img:drawPixel(x, y, col(FILAMENT, 1))
+      else
+        local streak = ((x + 2 * y) % 11 == 0) and 1 or 0
+        img:drawPixel(x, y, col(HOUSING, 2 + (cloud(x, y) - 0.5) * 2 + streak))
+      end
+    end
+  end
+  T["light_" .. ports], E["light_" .. ports] = img, lit
 end
 
 -- Obsidian glass: black and glossy, faintly translucent, a green depth in long diagonal streaks that run on across a pane of many blocks; the
@@ -489,11 +538,10 @@ for v = 1, 4 do
   mosaic("mosaic_green_" .. v, TG, 3, 920 + v)
 end
 socket()
-light()
+for ports = 0, 15 do strip(ports) end
 glass("glass", GLASS, 214, 9, false)
 glass("conduit", CONDUIT_GLASS, 200, 13, true)
 
--- The light glows whole, so it needs no overlay
 local function lit(img)
   for px in img:pixels() do
     if pc.rgbaA(px()) > 0 then return true end
@@ -502,7 +550,7 @@ local function lit(img)
 end
 for name, img in pairs(T) do
   save(img, out .. "/" .. name .. ".png")
-  if E[name] and name ~= "light" and lit(E[name]) then save(E[name], out .. "/" .. name .. "_glow.png") end
+  if E[name] and lit(E[name]) then save(E[name], out .. "/" .. name .. "_glow.png") end
 end
 mosaic("mosaic_split", TB, 3, 930, true)
 
@@ -599,6 +647,24 @@ local function mosaicAt(kind, bx, by)
   return "mosaic_" .. kind .. "_" .. (math.floor(hash(5, bx, by) * 4) + 1)
 end
 
+-- Light strips as the halls lay them: a line turning a corner, a strip two wide, a lamp's face, a line running up into it, and one ending alone
+local stripCells = {}
+for x = 1, 8 do stripCells[x .. ":1"] = true end
+for y = 1, 4 do stripCells["8:" .. y] = true end
+for x = 1, 6 do stripCells[x .. ":3"] = true; stripCells[x .. ":4"] = true end
+for x = 5, 8 do for y = 6, 8 do stripCells[x .. ":" .. y] = true end end
+for y = 6, 9 do stripCells["2:" .. y] = true end
+stripCells["3:7"] = true
+local function stripAt(x, y)
+  if not stripCells[x .. ":" .. y] then return mosaicAt("black", x, y) end
+  local p = 0
+  if stripCells[(x - 1) .. ":" .. y] then p = p | 1 end
+  if stripCells[(x + 1) .. ":" .. y] then p = p | 2 end
+  if stripCells[x .. ":" .. (y - 1)] then p = p | 4 end
+  if stripCells[x .. ":" .. (y + 1)] then p = p | 8 end
+  return "light_" .. p
+end
+
 -- Ten by ten samples
 local samples = {
   { "ashlar", function(x, y) return "ashlar_" .. (x % 8) .. "_" .. (y % 4) end },
@@ -609,9 +675,10 @@ local samples = {
   { "malachite", function(x, y) return "malachite_" .. (x % 4) .. "_" .. (y % 4) end },
   { "reeded", function() return "reeded" end },
   { "gunmetal", function(x, y) return "metal_" .. (x % 2) .. "_" .. (y % 2) end },
+  { "strips", stripAt },
 }
-local sheet = newImage(4 * 168 + 8, 2 * 168 + 8, hex("#FF00FF"))
-local sheetDark = newImage(4 * 168 + 8, 2 * 168 + 8, hex("#FF00FF"))
+local sheet = newImage(4 * 168 + 8, 3 * 168 + 8, hex("#FF00FF"))
+local sheetDark = newImage(4 * 168 + 8, 3 * 168 + 8, hex("#FF00FF"))
 for k, s in ipairs(samples) do
   local img, glow = board(10, 10, s[2])
   local ox, oy = 8 + ((k - 1) % 4) * 168, 8 + ((k - 1) // 4) * 168
@@ -658,7 +725,7 @@ local function elevation(bx, by)
   if by == 1 or by == 2 then return "reeded" end
   if by == 3 then return "malachite_" .. (bx % 4) .. "_" .. (by % 4) end
   if by == 4 or by == 16 then return glyphAt(bx, by) end
-  if by == 17 then return "light" end
+  if by == 17 then return "light_3" end
   if by >= 18 then return "ashlar_" .. (bx % 8) .. "_" .. (by % 4) end
   local half = 5 - (15 - by) // 4
   local d = math.abs(bx - 15.5)
@@ -682,7 +749,7 @@ save(scaled(dark(elev, elevGlow, 0.35), 2), boards .. "/elevation_dark.png")
 -- slate lozenge outlined in green
 local FW, FH = 28, 18
 local function floorAt(bx, by)
-  if by == 0 or by == FH - 1 then return "light" end
+  if by == 0 or by == FH - 1 then return "light_3" end
   if by == 1 or by == FH - 2 then return mosaicAt("slate", bx, by) end
   if by == 2 or by == FH - 3 then
     -- chevrons: a green tooth every four blocks, cut on both diagonals
