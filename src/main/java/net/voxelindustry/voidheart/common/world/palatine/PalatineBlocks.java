@@ -110,6 +110,7 @@ public final class PalatineBlocks
                 case MOSAIC_GREEN -> PalatineContent.MOSAIC_GREEN.defaultBlockState();
                 case CARVED -> PalatineContent.CARVED.defaultBlockState();
                 case CARVED_DARK -> PalatineContent.CARVED_DARK.defaultBlockState();
+                case SHARD -> PalatineContent.SHARD.defaultBlockState();
                 case GLYPH -> PalatineContent.GLYPH.defaultBlockState();
                 case REEDED -> PalatineContent.REEDED.defaultBlockState();
                 case GLASS -> PalatineContent.GLASS.defaultBlockState();

@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.Kind;
 import net.voxelindustry.voidheart.common.world.palatine.PalatineVolumes.Volume;
 
+import java.util.Comparator;
 import java.util.List;
 
 import static net.voxelindustry.voidheart.common.world.palatine.PalatineMaterial.*;
@@ -209,7 +210,54 @@ final class VolumeOrnament
             }
         }
         if (v.kind() == Kind.WELL)
-            armillary(v, carving, detail);
+        {
+            var shard = FallenShard.in(plan.seed, v);
+            var confluence = shard == null ? Confluence.in(plan.seed, v) : null;
+            if (shard != null)
+            {
+                shard.lay(carving, plan.minX, plan.minZ, plan.maxX, plan.maxZ);
+                tierSpots(v, "shard", (int) Math.floor(shard.cy()));
+            }
+            else if (confluence != null)
+            {
+                confluence.lay(carving, detail, plan.minX, plan.minZ, plan.maxX, plan.maxZ);
+                tierSpots(v, "confluence", confluence.cy());
+            }
+            else
+                armillary(v, carving, detail);
+        }
+    }
+
+    /**
+     * A spot of a kind on each side of two of a well's tiers, to look across it from: its highest and its middle one, or the two nearest a height given
+     * other than {@link Integer#MIN_VALUE}.
+     */
+    private void tierSpots(Volume v, String kind, int nearY)
+    {
+        var levels = plan.levelsOf(v);
+        if (levels.isEmpty())
+            return;
+        var sorted = levels.stream().sorted().toList();
+        int[] chosen = { sorted.get(sorted.size() - 1), sorted.get(sorted.size() / 2) };
+        if (nearY != Integer.MIN_VALUE)
+        {
+            // The two tiers nearest the height it hangs at
+            var nearest = levels.stream().sorted(Comparator.comparingInt(level -> Math.abs(level * STOREY - nearY))).toList();
+            chosen = new int[] { nearest.get(0), nearest.get(Math.min(1, nearest.size() - 1)) };
+        }
+        int cx = (v.x0() + v.x1()) / 2;
+        int cz = (v.z0() + v.z1()) / 2;
+        int edge = VolumePlan.RIM / 2;
+        for (int level : chosen)
+        {
+            int y = level * STOREY;
+            int[][] sides = { { v.x0() + edge, cz }, { v.x1() - edge, cz }, { cx, v.z0() + edge }, { cx, v.z1() - edge } };
+            for (int[] at : sides)
+            {
+                if (plan.near(at[0], at[1], at[0], at[1], 0))
+                    plan.spots.add(new CellPlan.Spot(at[0], y, at[1], kind));
+            }
+        }
     }
 
     /**

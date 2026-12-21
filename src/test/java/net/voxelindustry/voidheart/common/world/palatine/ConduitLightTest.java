@@ -32,10 +32,13 @@ class ConduitLightTest
                                 found.add(column(ConduitLight.glassX(tube) + x, ConduitLight.glassZ(tube) + z));
                         }
                     }
+                    // A confluence's glass is its own, not the lattice's
+                    var confluences = Confluence.near(key, node.centreX() - Palatine.PITCH, node.centreZ() - Palatine.PITCH, node.centreX() + Palatine.PITCH, node.centreZ() + Palatine.PITCH);
                     // A tube on a cell's edge is planned cut to the cell, so every column of it must be found
                     for (var box : plan.boxes)
                     {
-                        if (box.material() != PalatineMaterial.CONDUIT)
+                        if (box.material() != PalatineMaterial.CONDUIT
+                                || confluences.stream().anyMatch(c -> c.well().holds(box.minX(), box.minZ()) && c.well().holds(box.maxX(), box.maxZ())))
                             continue;
                         planned++;
                         for (int x = box.minX(); x <= box.maxX(); x++)

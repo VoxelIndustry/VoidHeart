@@ -33,6 +33,8 @@ public enum PalatineMaterial
     METAL,
     /** Stone carved with the same raised bands, its grooves dark: the light has not reached them. Joins lit bands as it joins its own. */
     CARVED_DARK,
+    /** A fallen shard's black crystal, starred: what is left of a shard of the seat's power too large to carry. */
+    SHARD,
     STAIR_NORTH,
     STAIR_EAST,
     STAIR_SOUTH,

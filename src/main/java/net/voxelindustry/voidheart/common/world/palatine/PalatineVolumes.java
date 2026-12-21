@@ -357,6 +357,23 @@ public final class PalatineVolumes
         return all.stream().filter(v -> v.meets(minX, minZ, maxX, maxZ, 0)).sorted(Comparator.comparingLong(Volume::order)).toList();
     }
 
+    /** The wells whose middles lie in the columns given, as {@link #scatter} finds them, without scattering anything else. */
+    static List<Volume> wells(long seed, int minX, int minZ, int maxX, int maxZ)
+    {
+        var scatter = new Scatter(seed);
+        var wells = new ArrayList<Volume>();
+        for (int j = Math.floorDiv(minZ - HALL_JITTER, HALL_PITCH); j <= Math.floorDiv(maxZ + HALL_JITTER, HALL_PITCH) + 1; j++)
+        {
+            for (int i = Math.floorDiv(minX - HALL_JITTER, HALL_PITCH); i <= Math.floorDiv(maxX + HALL_JITTER, HALL_PITCH) + 1; i++)
+            {
+                var hall = scatter.hall(i, j);
+                if (hall != null && hall.kind() == Kind.WELL && hall.centreX() >= minX && hall.centreX() <= maxX && hall.centreZ() >= minZ && hall.centreZ() <= maxZ)
+                    wells.add(hall);
+            }
+        }
+        return wells;
+    }
+
     /** Volumes filed by the 64-block squares their shells reach, widened by a reach of their own. */
     static final class Index
     {

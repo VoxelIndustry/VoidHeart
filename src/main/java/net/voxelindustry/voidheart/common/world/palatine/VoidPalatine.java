@@ -160,9 +160,20 @@ public final class VoidPalatine
     private static final int FACING_REACH = 32;
     /** How far round the player to look for a processional, two of their tiles each way. */
     private static final int PROCESSIONAL_SEARCH = 2 * PalatineVolumes.PROCESSIONAL_PITCH;
+    /** How far round the player to look for a confluence, which about one wide well in fourteen holds. */
+    private static final int CONFLUENCE_SEARCH = 4096;
+
+    /** The middle of the nearest confluence's bulb to a place in the halls and its radius, {x, y, z, radius}, or null if none lies near. */
+    public static int @Nullable [] confluenceNear(long key, int x, int z)
+    {
+        return Confluence.near(key, x - CONFLUENCE_SEARCH, z - CONFLUENCE_SEARCH, x + CONFLUENCE_SEARCH, z + CONFLUENCE_SEARCH).stream()
+                .min(Comparator.comparingDouble(confluence -> Math.hypot(confluence.cx() - x, confluence.cz() - z)))
+                .map(confluence -> new int[] { confluence.cx(), confluence.cy(), confluence.cz(), confluence.radius() })
+                .orElse(null);
+    }
 
     /**
-     * Stands the player on the nearest spot of a kind the plans hold, a reliquary's dais, before a colossus or on a balcony, searching the cells out
+     * Stands the player on the nearest spot of a kind the plans hold, a reliquary's dais, before a colossus, on a balcony or on a tier before a fallen shard or a confluence, searching the cells out
      * from theirs, or from the middle, a ring at a time: facing the Seat from a balcony, else the nearest thing standing before them at eye height.
      *
      * @return the spot reached
@@ -175,6 +186,29 @@ public final class VoidPalatine
         long key = Palatine.key(level.getSeed());
         int x = player.level() == level ? player.getBlockX() : 0;
         int z = player.level() == level ? player.getBlockZ() : 0;
+        if (kindOf.equals("shard") || kindOf.equals("confluence"))
+        {
+            // In the wells of the nearest fallen shards, one to a tile at most, or of the nearest confluences
+            var wells = new java.util.ArrayList<PalatineVolumes.Volume>();
+            if (kindOf.equals("shard"))
+                FallenShard.near(key, x - PROCESSIONAL_SEARCH, z - PROCESSIONAL_SEARCH, x + PROCESSIONAL_SEARCH, z + PROCESSIONAL_SEARCH).forEach(shard -> wells.add(shard.well()));
+            else
+                Confluence.near(key, x - CONFLUENCE_SEARCH, z - CONFLUENCE_SEARCH, x + CONFLUENCE_SEARCH, z + CONFLUENCE_SEARCH).forEach(confluence -> wells.add(confluence.well()));
+            wells.sort(Comparator.comparingDouble(well -> well.distanceTo(x, z)));
+            for (var well : wells)
+            {
+                var nodes = new java.util.ArrayList<NodePos>();
+                for (int j = Palatine.nodeOf(well.z0()); j <= Palatine.nodeOf(well.z1()); j++)
+                {
+                    for (int i = Palatine.nodeOf(well.x0()); i <= Palatine.nodeOf(well.x1()); i++)
+                        nodes.add(new NodePos(i, j));
+                }
+                var spot = nearestSpot(key, nodes, kindOf, well.centreX(), well.centreZ());
+                if (spot != null)
+                    return standAt(player, level, key, spot);
+            }
+            throw new IllegalStateException("No " + kindOf + " one can stand before near");
+        }
         if (kindOf.equals("colossus") || kindOf.equals("balcony"))
         {
             // Along the nearest processionals, which stand thousands of blocks apart, a cell at a time from the nearest
@@ -259,6 +293,51 @@ public final class VoidPalatine
             return yawToward(spot, spot.x() + (alongX ? sense : 0), spot.z() + (alongX ? 0 : sense));
         }
         int[][] ways = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+        if (spot.kindOf().equals("confluence"))
+        {
+            // From a tier, the way the bulb's glass lies
+            int[] toward = ways[0];
+            int nearest = Integer.MAX_VALUE;
+            for (int[] way : ways)
+            {
+                for (int step = 1; step < 128 && step < nearest; step++)
+                {
+                    boolean glass = false;
+                    for (int dy = -96; dy <= 96 && !glass; dy += 4)
+                        glass = PalatinePlans.materialAt(key, spot.x() + way[0] * step, spot.y() + dy, spot.z() + way[1] * step) == PalatineMaterial.CONDUIT;
+                    if (glass)
+                    {
+                        nearest = step;
+                        toward = way;
+                    }
+                }
+            }
+            return yawToward(spot, spot.x() + toward[0], spot.z() + toward[1]);
+        }
+        if (spot.kindOf().equals("shard"))
+        {
+            // From a tier, the way the crystal lies, looked for within three storeys over and under the eyes
+            int[] toward = ways[0];
+            int nearest = Integer.MAX_VALUE;
+            for (int[] way : ways)
+            {
+                for (int dy = -96; dy <= 96; dy += 4)
+                {
+                    for (int step = 1; step < 128 && step < nearest; step++)
+                    {
+                        var material = PalatinePlans.materialAt(key, spot.x() + way[0] * step, spot.y() + dy, spot.z() + way[1] * step);
+                        if (material == PalatineMaterial.SHARD)
+                        {
+                            nearest = step;
+                            toward = way;
+                        }
+                        if (material != PalatineMaterial.AIR)
+                            break;
+                    }
+                }
+            }
+            return yawToward(spot, spot.x() + toward[0], spot.z() + toward[1]);
+        }
         int[] nearest = ways[0];
         int nearestReach = Integer.MAX_VALUE;
         for (int[] way : ways)

@@ -179,6 +179,8 @@ public class PalatineClientTest implements FabricClientGameTest
                 sealedDoors(context, world, server);
                 processional(context, world, server);
                 reliquary(context, world, server);
+                fallenShard(context, world, server);
+                confluence(context, world, server);
 
                 int fps = context.computeOnClient(minecraft -> minecraft.getFps());
                 double tickMillis = server.computeOnServer(minecraft -> minecraft.getAverageTickTimeNanos() / 1e6);
@@ -1292,6 +1294,134 @@ public class PalatineClientTest implements FabricClientGameTest
             look(context, server, dais, cx, dais[1] + 1.2, cz, "palatine-reliquary-case" + suffix);
             double[] foot = { dais[0] - step[0] * 12, dais[1] - Reliquary.STEPS, dais[2] - step[1] * 12 };
             look(context, server, foot, cx, dais[1] + 3, cz, "palatine-reliquary-steps" + suffix);
+        }
+        server.runCommand("effect clear @a");
+    }
+
+    /** From a tier of the nearest fallen shard's well: the crystal stands in the world as the plan lays it, seen across the well, up toward its tip and, from the tier's edge, down it. */
+    private static void fallenShard(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        server.runCommand("execute as @a run voidheart palatine shard");
+        context.waitTicks(20);
+        waitForLand(context, world);
+        var tier = feet(server);
+        int[] step = server.computeOnServer(PalatineClientTest::facingStep);
+        server.runOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = player.level();
+            var pos = player.blockPosition();
+            long key = Palatine.key(level.getSeed());
+            int inWorld = 0;
+            int inPlan = 0;
+            BlockPos first = null;
+            for (int ahead = 4; ahead <= 120; ahead += 2)
+            {
+                for (int up = -100; up <= 100; up += 2)
+                {
+                    for (int side = -24; side <= 24; side += 2)
+                    {
+                        var at = pos.offset(step[0] * ahead + step[1] * side, up, step[1] * ahead + step[0] * side);
+                        if (level.getBlockState(at).is(PalatineContent.SHARD))
+                            inWorld++;
+                        if (PalatinePlans.materialAt(key, at.getX(), at.getY(), at.getZ()) == PalatineMaterial.SHARD)
+                        {
+                            inPlan++;
+                            if (first == null)
+                                first = at;
+                        }
+                    }
+                }
+            }
+            System.out.printf("Palatine shard before %s facing %d %d: %d sampled blocks of crystal in the world, %d in the plan, first %s%n", pos.toShortString(),
+                    step[0], step[1], inWorld, inPlan, first == null ? "none" : first.toShortString() + " " + level.getBlockState(first));
+            expect(inWorld > 0 && inWorld == inPlan, "A fallen shard's crystal should stand across the well from " + pos.toShortString() + " as the plan lays it");
+        });
+        double eye = tier[1] + 1.62;
+        for (boolean lit : new boolean[] { false, true })
+        {
+            if (lit)
+                server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+            String suffix = lit ? "-lit" : "-dark";
+            look(context, server, tier, tier[0] + step[0] * 60, eye, tier[2] + step[1] * 60, "palatine-shard-across" + suffix);
+            look(context, server, tier, tier[0] + step[0] * 40, eye + 50, tier[2] + step[1] * 40, "palatine-shard-up" + suffix);
+            double[] edge = { tier[0] + step[0] * (6), tier[1], tier[2] + step[1] * (6) };
+            look(context, server, edge, edge[0] + step[0] * 30, eye - 60, edge[2] + step[1] * 30, "palatine-shard-down" + suffix);
+        }
+        server.runCommand("effect clear @a");
+    }
+
+    /**
+     * From a tier of the nearest confluence's well: its glass, core and rings stand in the world as the plan lays them, seen across the well at the
+     * bulb, the glass's middle taken as where it hangs.
+     */
+    private static void confluence(ClientGameTestContext context, TestSingleplayerContext world, TestServerContext server)
+    {
+        server.runCommand("execute as @a run voidheart palatine confluence");
+        context.waitTicks(20);
+        waitForLand(context, world);
+        var tier = feet(server);
+        int[] step = server.computeOnServer(PalatineClientTest::facingStep);
+        double[] bulb = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            var level = player.level();
+            var pos = player.blockPosition();
+            long key = Palatine.key(level.getSeed());
+            int inWorld = 0;
+            int inPlan = 0;
+            int glass = 0;
+            double sumX = 0;
+            double sumY = 0;
+            double sumZ = 0;
+            for (int ahead = 4; ahead <= 120; ahead += 3)
+            {
+                for (int up = -240; up <= 200; up += 3)
+                {
+                    for (int side = -36; side <= 36; side += 3)
+                    {
+                        var at = pos.offset(step[0] * ahead + step[1] * side, up, step[1] * ahead + step[0] * side);
+                        if (!level.isInsideBuildHeight(at.getY()) || !level.isLoaded(at))
+                            continue;
+                        var planned = PalatinePlans.materialAt(key, at.getX(), at.getY(), at.getZ());
+                        if (planned != PalatineMaterial.CONDUIT && planned != PalatineMaterial.METAL)
+                            continue;
+                        inPlan++;
+                        var state = level.getBlockState(at);
+                        if (state.is(planned == PalatineMaterial.CONDUIT ? PalatineContent.CONDUIT : PalatineContent.METAL))
+                            inWorld++;
+                        if (planned == PalatineMaterial.CONDUIT)
+                        {
+                            glass++;
+                            sumX += at.getX();
+                            sumY += at.getY();
+                            sumZ += at.getZ();
+                        }
+                    }
+                }
+            }
+            System.out.printf("Palatine confluence before %s facing %d %d: %d sampled blocks of glass and metal in the world, %d in the plan%n", pos.toShortString(),
+                    step[0], step[1], inWorld, inPlan);
+            expect(inPlan > 0 && inWorld == inPlan, "A confluence should hang across the well from " + pos.toShortString() + " as the plan lays it");
+            return new double[] { sumX / glass, sumY / glass, sumZ / glass };
+        });
+        int[] middle = server.computeOnServer(minecraft ->
+        {
+            var player = player(minecraft);
+            return VoidPalatine.confluenceNear(Palatine.key(player.level().getSeed()), player.getBlockX(), player.getBlockZ());
+        });
+        expect(middle != null, "A confluence should lie near " + tier[0] + " " + tier[2]);
+        System.out.printf("Palatine confluence's glass centred near %.0f %.0f %.0f, its bulb's middle %d %d %d, radius %d%n", bulb[0], bulb[1], bulb[2], middle[0],
+                middle[1], middle[2], middle[3]);
+        // From the tier, then level with the bulb from over the tier's edge
+        double[] beside = { tier[0], middle[1] - 1.62, tier[2] };
+        for (boolean lit : new boolean[] { false, true })
+        {
+            if (lit)
+                server.runCommand("effect give @a minecraft:night_vision 600 0 true");
+            String suffix = lit ? "-lit" : "-dark";
+            look(context, server, tier, middle[0] + 0.5, middle[1], middle[2] + 0.5, "palatine-confluence" + suffix);
+            look(context, server, beside, middle[0] + 0.5, middle[1], middle[2] + 0.5, "palatine-confluence-level" + suffix);
         }
         server.runCommand("effect clear @a");
     }

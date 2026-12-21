@@ -42,6 +42,8 @@ final class PalatineModels
     private static final int GLYPH_WEIGHT = 6;
     private static final int BLANK_WEIGHT = 7;
     private static final int MOSAICS = 4;
+    /** The fallen shard's tiles, each face of a variant taking another. */
+    private static final int SHARDS = 4;
 
     private PalatineModels()
     {
@@ -62,6 +64,7 @@ final class PalatineModels
         glyph(generator);
         reeded(generator);
         socket(generator);
+        shard(generator);
         for (var block : new Block[] { PalatineContent.GLASS, PalatineContent.CONDUIT })
             generator.createTrivialBlock(block, net.minecraft.client.data.models.model.TexturedModel.createDefault(
                     target -> TextureMapping.cube(texture(name(target))), ModelTemplates.CUBE_ALL));
@@ -238,6 +241,24 @@ final class PalatineModels
         generator.registerSimpleItemModel(block, model);
     }
 
+    /** A fallen shard's crystal in its variants, laid at random, each starred by a lit overlay. */
+    private static void shard(BlockModelGenerators generator)
+    {
+        var block = PalatineContent.SHARD;
+        var variants = new ArrayList<Weighted<Variant>>();
+        for (int v = 0; v < SHARDS; v++)
+        {
+            var faces = new EnumMap<Direction, String>(Direction.class);
+            for (var face : Direction.values())
+                faces.put(face, "shard_" + ((v + face.ordinal()) % SHARDS));
+            var model = ModelLocationUtils.getModelLocation(block, "_" + v);
+            generator.modelOutput.accept(model, () -> overlaid(faces, "shard_0"));
+            variants.add(new Weighted<>(new Variant(model), 1));
+        }
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, new MultiVariant(WeightedList.of(variants))));
+        generator.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_0"));
+    }
+
     /**
      * Which tiles have lit grooves to lay over again: the glyphs, the lit bands, the strips' filaments and the socket, never a blank, a dark band, a face
      * with no band or a strip's face inside a field of strips.
@@ -246,7 +267,7 @@ final class PalatineModels
     {
         if (tile.startsWith("carved_dark_") || tile.equals("carved_0") || tile.equals("light_15"))
             return false;
-        return tile.equals("socket") || tile.startsWith("glyph_") && !tile.endsWith("blank") || tile.startsWith("carved_") || tile.startsWith("light_");
+        return tile.equals("socket") || tile.startsWith("shard_") || tile.startsWith("glyph_") && !tile.endsWith("blank") || tile.startsWith("carved_") || tile.startsWith("light_");
     }
 
     /**

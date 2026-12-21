@@ -75,6 +75,8 @@ public class BlockLootsProvider extends FabricBlockLootSubProvider
                 PalatineContent.GREEN, PalatineContent.SOCKET, PalatineContent.MOSAIC, PalatineContent.MOSAIC_SLATE, PalatineContent.MOSAIC_GREEN,
                 PalatineContent.CARVED, PalatineContent.CARVED_DARK, PalatineContent.GLYPH, PalatineContent.REEDED, PalatineContent.METAL))
             this.dropSelf(block);
+        // A fallen shard's crystal is too much of the seat's power to carry off whole: it breaks to nothing
+        this.add(PalatineContent.SHARD, noDrop());
         this.dropSelf(VoidHeartBlocks.INGROWN_KNOT);
         this.dropSelf(VoidHeartBlocks.CONDUCTOR_COIL);
         this.dropSelf(VoidHeartBlocks.STOKER_WHISTLE);
