@@ -594,7 +594,7 @@ local function saveGlow(img, path)
     end
   end
   save(filled, path)
-  local meta = assert(io.open(path .. ".mcmeta", "w"))
+  local meta = assert(io.open(path .. ".mcmeta", "wb"))
   meta:write(GLOW_META)
   meta:close()
 end
