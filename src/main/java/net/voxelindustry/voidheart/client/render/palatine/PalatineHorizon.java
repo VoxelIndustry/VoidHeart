@@ -114,8 +114,14 @@ public final class PalatineHorizon
     private static int drawnCells;
     private static int drawnQuads;
 
-    private record CellMesh(int scale, int quadCount, GpuBuffer vertices)
+    /** A cell's mesh at a scale; a cell with nothing to draw, or that failed to build, is held with no buffer so it isn't asked for again every frame. */
+    private record CellMesh(int scale, int quadCount, @Nullable GpuBuffer vertices)
     {
+        void close()
+        {
+            if (vertices != null)
+                vertices.close();
+        }
     }
 
     private record Fixed(int quadCount, GpuBuffer vertices)
@@ -201,13 +207,19 @@ public final class PalatineHorizon
         return new Stats(known, MESHES.size(), BUILDING.size(), drawnCells, drawnQuads);
     }
 
-    /** Forgets every cell, dropping builds still running. Render thread only. */
+    /** Forgets the key and every cell, dropping builds still running. Render thread only. */
     public static void clear()
     {
         known = false;
+        dropCells();
+    }
+
+    /** Forgets every cell, dropping builds still running, but keeps the key, so the horizon is raised again once it may be shown. Render thread only. */
+    private static void dropCells()
+    {
         EPOCH.incrementAndGet();
         for (var mesh : MESHES.values())
-            mesh.vertices().close();
+            mesh.close();
         MESHES.clear();
         BUILDING.clear();
         Built built;
@@ -239,8 +251,9 @@ public final class PalatineHorizon
         BreathPass.landReach(0, 0);
         if (!shown())
         {
+            // Only the cells: under a shader pack turned on in the halls the key is still wanted by the conduits and the breath, and by the horizon once it's off
             if (!MESHES.isEmpty() || !BUILDING.isEmpty())
-                clear();
+                dropCells();
             return;
         }
         upload();
@@ -268,7 +281,7 @@ public final class PalatineHorizon
                 var entry = iterator.next();
                 if (!wanted.containsKey(entry.getKey()))
                 {
-                    entry.getValue().vertices().close();
+                    entry.getValue().close();
                     iterator.remove();
                 }
             }
@@ -310,6 +323,8 @@ public final class PalatineHorizon
         for (var node : inView)
         {
             var mesh = MESHES.get(node);
+            if (mesh.vertices() == null)
+                continue;
             drawData.add(new DrawData((float) (node.minX() - cameraX), (float) -cameraY, (float) (node.minZ() - cameraZ), 1, 0, 1, 0, 0));
             buffers.add(mesh.vertices());
             counts.add(mesh.quadCount());
@@ -435,6 +450,8 @@ public final class PalatineHorizon
         try
         {
             var form = HorizonForm.form(buildKey, node, scale);
+            if (form.quadCount() == 0)
+                return new Built(epoch, buildKey, node, scale, null, 0);
             return new Built(epoch, buildKey, node, scale, vertices(form.quads(), form.quadCount()), form.quadCount());
         }
         catch (RuntimeException e)
@@ -458,13 +475,17 @@ public final class PalatineHorizon
                 continue;
             }
             BUILDING.remove(built.node());
+            var old = MESHES.remove(built.node());
+            if (old != null)
+                old.close();
             if (built.vertices() == null)
+            {
+                // Nothing to draw, or it failed: held empty at its scale, so it is neither drawn nor built again until its scale changes
+                MESHES.put(built.node(), new CellMesh(built.scale(), 0, null));
                 continue;
+            }
             try
             {
-                var old = MESHES.remove(built.node());
-                if (old != null)
-                    old.vertices().close();
                 if (built.quadCount() > 0)
                 {
                     var buffer = RenderSystem.getDevice().createBuffer(() -> "Halls horizon " + built.node(), GpuBuffer.USAGE_VERTEX, built.vertices());

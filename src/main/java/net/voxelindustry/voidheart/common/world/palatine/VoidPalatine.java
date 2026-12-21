@@ -41,12 +41,16 @@ public final class VoidPalatine
         return server.getLevel(WORLD_KEY);
     }
 
-    /** Somewhere new each time, standing in a space of a cell far out. */
-    public static void enter(ServerPlayer player)
+    /**
+     * Somewhere new each time, standing in a space of a cell far out.
+     *
+     * @return whether somewhere to stand was found and the player taken there
+     */
+    public static boolean enter(ServerPlayer player)
     {
         var level = level(player.level().getServer());
         if (level == null)
-            return;
+            return false;
         var random = player.getRandom();
         long key = Palatine.key(level.getSeed());
         for (int attempt = 0; attempt < ENTRY_ATTEMPTS; attempt++)
@@ -60,9 +64,10 @@ public final class VoidPalatine
             if (spot != null)
             {
                 TeleportUtil.teleport(player, level, new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5), yawToward(spot, node.centreX(), node.centreZ()), 0);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     /**

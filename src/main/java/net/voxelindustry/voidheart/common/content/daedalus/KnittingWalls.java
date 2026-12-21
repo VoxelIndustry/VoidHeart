@@ -18,10 +18,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.AABB;
+import net.voxelindustry.voidheart.common.content.palatine.GlyphBlock;
+import net.voxelindustry.voidheart.common.content.palatine.JoiningBlock;
+import net.voxelindustry.voidheart.common.content.palatine.PalatineContent;
 import net.voxelindustry.voidheart.common.setup.VoidHeartSounds;
 import net.voxelindustry.voidheart.common.setup.VoidHeartTags;
 import net.voxelindustry.voidheart.common.world.daedalus.DaedalusCanvas;
@@ -297,7 +301,7 @@ public final class KnittingWalls
         // entity's phase or a lamp, so the plan is only read when one may matter
         if (!now.isAir() && !now.canBeReplaced())
         {
-            if ((ledger.dueAt(pos) >= 0 || ledger.isPlugged(pos)) && now == planned(level, pos))
+            if ((ledger.dueAt(pos) >= 0 || ledger.isPlugged(pos)) && asPlanned(now, planned(level, pos)))
             {
                 ledger.remove(pos);
                 ledger.unplug(pos);
@@ -311,7 +315,7 @@ public final class KnittingWalls
             return;
         }
         var planned = planned(level, pos);
-        if (planned == null || old != planned)
+        if (planned == null || !asPlanned(old, planned))
             return;
         var at = pos.immutable();
         ledger.put(at, level.getGameTime() + (parting ? WallKnit.PARTED_TICKS : WallKnit.KNIT_TICKS));
@@ -427,7 +431,7 @@ public final class KnittingWalls
                 continue;
             var state = level.getBlockState(cursor);
             var planned = planned(level, cursor);
-            if (planned == null || state == planned)
+            if (planned == null || asPlanned(state, planned))
             {
                 // Put back by hand
                 done.add(entry.getLongKey());
@@ -491,7 +495,26 @@ public final class KnittingWalls
     {
         if (!knits(level) || !ledger(level).isKnitted(pos))
             return false;
-        return state == planned(level, pos);
+        return asPlanned(state, planned(level, pos));
+    }
+
+    /**
+     * Whether a block stands as the plan has it. The halls' carved bands, light strips and glyphs join the neighbours they have now, and their stairs
+     * turn their corners to them, so one whose neighbour was taken still counts as the plan's own once it differs only in how it meets them.
+     */
+    static boolean asPlanned(BlockState state, @Nullable BlockState planned)
+    {
+        if (planned == null)
+            return false;
+        if (state == planned)
+            return true;
+        if (state.getBlock() != planned.getBlock())
+            return false;
+        var block = planned.getBlock();
+        if (block instanceof JoiningBlock || block instanceof GlyphBlock)
+            return true;
+        return block == PalatineContent.STAIRS && state.getValue(StairBlock.FACING) == planned.getValue(StairBlock.FACING)
+               && state.getValue(StairBlock.HALF) == planned.getValue(StairBlock.HALF);
     }
 
     /** Knits every lost wall within reach of a place now, for review. */

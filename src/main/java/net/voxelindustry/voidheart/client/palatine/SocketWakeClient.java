@@ -161,7 +161,8 @@ public final class SocketWakeClient
             socket.light = SocketWake.step(socket.light, toward, 1 / 20.0);
             if (SocketWake.kindled(socket.before, socket.light))
                 rung.add(socket);
-            if (socket.light <= 0 && socket.before <= 0 && toward <= 0)
+            // One in reach the ripple hasn't come to yet is kept, so it kindles the tick the ripple reaches it rather than at the next look
+            if (socket.light <= 0 && socket.before <= 0 && toward <= 0 && (!bearer || distance > SocketWake.REACH))
                 iterator.remove();
         }
         rung.sort(Comparator.comparingDouble(socket -> eyes.distanceToSqr(Vec3.atCenterOf(socket.pos))));

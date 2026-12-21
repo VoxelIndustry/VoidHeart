@@ -81,7 +81,11 @@ final class PalatineCommands
             context.getSource().sendFailure(Component.literal("The palatine halls are not loaded"));
             return 0;
         }
-        VoidPalatine.enter(player);
+        if (!VoidPalatine.enter(player))
+        {
+            context.getSource().sendFailure(Component.literal("Found nowhere to stand in the cells tried"));
+            return 0;
+        }
         return 1;
     }
 
@@ -121,7 +125,16 @@ final class PalatineCommands
             context.getSource().sendFailure(Component.literal("The palatine halls are not loaded"));
             return 0;
         }
-        var reached = visit.apply(player);
+        PalatineVolumes.Volume reached;
+        try
+        {
+            reached = visit.apply(player);
+        }
+        catch (IllegalStateException e)
+        {
+            context.getSource().sendFailure(Component.literal(e.getMessage()));
+            return 0;
+        }
         long key = Palatine.key(VoidPalatine.level(context.getSource().getServer()).getSeed());
         context.getSource().sendSuccess(() -> Component.literal("In " + VoidPalatine.describe(key, reached)), false);
         return 1;
@@ -265,7 +278,7 @@ final class PalatineCommands
         long key = Palatine.key(player.level().getSeed());
         double phase = PalatineBreath.phase(PalatineBreath.along(key, player.getX(), player.getZ()), PalatineBreath.seconds(player.level().getGameTime(), 0));
         double next = (1 - phase) * PalatineBreath.PERIOD;
-        context.getSource().sendSuccess(() -> Component.literal(String.format("The last wave passed %.0f%% of a breath ago; the next reaches you in %.1f s",
+        context.getSource().sendSuccess(() -> Component.literal(String.format(Locale.ROOT, "The last wave passed %.0f%% of a breath ago; the next reaches you in %.1f s",
                 phase * 100, next)), false);
         return 1;
     }
@@ -279,7 +292,7 @@ final class PalatineCommands
             return 0;
         }
         HorizonKey.holdBreath(level, (float) phase);
-        context.getSource().sendSuccess(() -> Component.literal(phase < 0 ? "The halls breathe again" : String.format("The breath is held %.0f%% past a wave", phase * 100)), false);
+        context.getSource().sendSuccess(() -> Component.literal(phase < 0 ? "The halls breathe again" : String.format(Locale.ROOT, "The breath is held %.0f%% past a wave", phase * 100)), false);
         return 1;
     }
 }
